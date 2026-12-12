@@ -2055,6 +2055,22 @@ Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida
 
 Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
 
+## Short frames get their own staging (Dec 11, 2026, a first form)
+
+- The lead's build row of 6:41 PM MT, from the frame's short face: a window 704 by 396 or 852 by 393 is laid as Short but was
+  staged as Desktop. READ on stills of main 63f90176: Now's showcase stood over the hours' numbers, its week plates ran through
+  the readings (SUNSET 8:30 PM); the Sun's arch touched LAST LIGHT; the Storm's tower stood on CLOUD TOP; the Wind's dial on its
+  readings.
+- THE RULE: where the page says the frame is Short (`format.short`, src/core/frame.ts; filled in src/capture/drawn.ts from the
+  frame's own layout, one foreign line), the reference picture is laid so the screen's hero box stands in the middle of the room
+  right of the 300 px column, between the top row and the foot row (`shortFraming` of src/scenes/camera.ts, read by `restCamera`;
+  the numbers are `SHORT_ROOM` of src/scenes/settings.ts). Now stands its showcase alone: no week plates and no hour ring
+  (src/scenes/now/stage.ts). Nothing staged moves in metres: the lens and the axis take the framing.
+- Held by tests/stage-short.test.ts.
+- NOT done: Tonight's ribbon and the Places row (heroes as wide as their picture) keep the fitted framing; the Map keeps its
+  own; a change of size to or from Short is not glided (the framing steps in the frame the page's word changes); the hours' and
+  the days' small icons on Short are the frame's face, not the stage's.
+
 ## 61. Sun's arch, Humidity's drop and the sun on the arch, first makings on main (Dec 11, 2026, 2:08 PM MT; the lead's order of 1:13 PM MT: missing parts first)
 
 What my own eye finds wrong first, on the stills of the pages as they open (frame 0, three sizes). SUN: the arch is far fainter than the picture's: two thin pale outlines with almost no body between them, where the picture has thick clear glass with bright rims and a dark waterline at each foot; nothing of it shows on the water. The sun is a plain tan ball with a pale rim: no rays, no bright heart, no light laid on the sea under it. HUMIDITY: the drop's left rim is lit hard and wide and the right hardly at all; the water inside is paler than the picture's and has no mist over it; the gauge marks are short and only on the left.
@@ -2082,6 +2098,20 @@ Four numbers of `TOWER` (src/world/stage/settings.ts), read on thirteen trial se
 MEASURED on Desktop, means of 255: the anvil approved 46, 63, 87; before 28, 41, 66; now 44, 57, 84. The column at rest approved 78, 83, 98; before 62, 65, 91; now 82, 95, 127.
 
 Wrong, said first in the LAND mail: the balls read as frosted blue grey, not clear glass with glints; the column is bluer than the picture's; the strike lights neither the flat top nor the slab; the hurricane on Storm still takes no bolt and no glow (it goes with its laying near level, the lead's order); the dish's lip, drips and image are not made.
+
+## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
+
+The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
+
+What stands now, in three places:
+
+- The mover (`src/motion/stageMove.ts`, `GROUND_CARRIED` in `src/motion/travellers.ts`): in a move between the Map's slab and the Storm's, both slabs go with no arrival; the Map's stands to `bothTo` (0.75) of the slab traveller's way, the Storm's from `bothFrom` (0.25). Both carry `carryShare` (0 at the Map's rest, 1 at the Storm's, either way round) and the storm's place (`carryLatDeg`, `carryLonDeg`, from the Storm slab's own `latDeg`, `lonDeg`). Under reduced motion the mover's fade returns before this and nothing is written.
+- The stage's ride (`src/world/stage/ride.ts`, `GROUND_CARRY` in `src/world/stage/settings.ts`), laid in the world's pass (`src/world/index.ts`): the Storm's laying is the Map's own grown `times` about the storm's place and that place put on the origin (`groundCarry`, `src/scenes/storm/land.ts`; one sum with the Storm's laying, `grownTimes`). At a way `s` the Map's slab is handed `carryGrow = times^s`, the Storm's `times^(s - 1)`, so the two bodies are the same ground at the same size in every frame; both are handed the cell's point at `mix(map, origin, s)` (`carryX`, `carryZ`) and where that point lies on the body at rest (`carryFromX`, `carryFromZ`). Every object of a carried slab's unit is handed its slab's five numbers (`groundRiders`): the tower and the rod are laid by them (`laidOnGround`), so they stay on the cell's point and grow with the ground.
+- The land (`src/world/land/cross.ts`, the land's builder's `carriedBy`, `carryInto`, `countryStands`): the body is drawn so. Three lines of the stage's in the land's files, told to the land: `carryTop` (cross.ts) and its call in `index.ts` and `storm.ts`. The glass reads a slab's top by the stage's metres, so the body alone grew and the country's lines stood still under it (READ on the first frames); the pictures' matrix now has the carry undone first.
+
+No new body, no new shader text, no variant.
+
+READ on 26 frames of the head, Desktop, both ways (never motion): the country grows toward Atlanta with its lines and relief; the Storm's slab takes over at three quarters; the tower and the rod come in small on the cell's point and grow to their place. Wrong, said first in the LAND mail: the frame steps darker where the Map's body goes under and the Storm's dark piece stands alone; the country's middle is a wide blue face with few lines; the tower comes in from the lower right; the rain's curtain and the hurricane's spiral are not carried; iPad and iPhone are not drawn.
 
 ## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
 
