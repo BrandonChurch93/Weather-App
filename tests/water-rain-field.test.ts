@@ -25,6 +25,14 @@ describe('the rings that leave the rain\'s field', () => {
     expect(pipeline.indexOf('rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec);')).toBeGreaterThan(pipeline.indexOf('sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;'));
   });
 
+  it('dies away toward each plate, so a plate\'s own image in the water is not pushed into a second rim', () => {
+    const src = backgroundFrag(WATER.trains), field = src.indexOf('if(uRainField.z > 0.0){'), text = src.slice(field, field + 1600);
+    expect(RAIN_FIELD.clearM).toBeGreaterThan(0);
+    expect(text).toContain(`for(int i = 0; i < ${WATER.platesMost}; i++){`);
+    expect(text).toContain(`fClear = min(fClear, smoothstep(0.0, ${RAIN_FIELD.clearM.toFixed(4)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));`);
+    expect(text).toContain('* fIn * fPatch * fClear * sin(');
+  });
+
   it('stands at the rim of the fall\'s own box and is whole under a whole rain', () => {
     const [halfW, halfD, strength] = rainFieldNow(rain, BIRTHS_WHOLE, 0.3, loopSec);
     expect(halfW).toBeCloseTo((1.2 * RAIN_FIELD.inner) / 2, 9);
