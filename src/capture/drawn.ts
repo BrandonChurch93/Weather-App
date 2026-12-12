@@ -27,7 +27,7 @@ import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, t
 import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
 import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -1647,7 +1647,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
       // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
       if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
-      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+      const frames = warmFrames(), held = frames.find((one) => one.parts.includes(part));
+      // A part the page's own frames do not draw, whose bodies are told by its screen's staged objects (src/scenes/warm.ts, `warmHome`;
+      // FRAME's count D559): its door is handed that screen's frame at rest, for the state the page follows, so it makes them behind the cover.
+      const home = held ? null : warmHome(part);
+      const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+      const frame = held ? held.frame : home === null ? frames[0]!.frame : { ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route: home } })), reducedMotion: mover.reducedMotion };
+      return world.warmPart(part, frame, step);
     },
   };
 }
