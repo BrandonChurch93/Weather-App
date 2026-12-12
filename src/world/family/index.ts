@@ -597,7 +597,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
-  const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]> }>();
+  const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]>; ahead?: string }>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // The door behind the preloader (`doorway`): `way.open` in the door's walk, never in a draw.
   const way = doorway(context, part === 'small-icons' ? (dress) => clothes.hold(dress) : undefined), put = way.put;
@@ -659,7 +659,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const rides = floats !== null && carry < 1, weekKey = `${code}|${scale}|${size(span)}`;
         const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !rides ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${weekKey}${rides ? '|row' : ''}`;
         let seat = seats.get(icon.id);
-        if (seat?.key !== key) { if (seat) { clothes.loose(seat.key); clothes.loose(seat.key.replace(/\|row$/, '')); } seats.set(icon.id, (seat = { key, cuts: new Map() })); }
+        if (seat?.key !== key) { if (seat) { clothes.loose(seat.key); clothes.loose(seat.key.replace(/\|row$/, '')); if (seat.ahead) clothes.loose(seat.ahead); } seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
         // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
         // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
@@ -669,7 +669,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const burns = pieces.some((piece) => piece.fire === true);
           for (const s of ['small', 'medium'] as const) for (const row of [true, false]) {
             const plain = s !== scale && row === rides;
-            if ((s === scale && row === rides) || (!burns && !plain)) continue;
+            // The week's wear of a resting sun at its own word of size is met below, at the size the move asks it at (THE WEEK'S SUN AHEAD), and not here at the rest's.
+            if ((s === scale && row === rides) || (!burns && !plain) || (s === scale && !row && rides && carry === 0)) continue;
             const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
             const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
             for (const piece of cut) {
@@ -697,8 +698,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // This Week, the move's first 52 frames at every fourth: 163 buffers and 103 vertex arrays made late without this, 127 and 90 before the sun's carry.
         if (rides && carry === 0 && pieces.some((piece) => piece.fire === true)) {
           const led = pass.name === 'mirror';
+          seat.ahead = `${code}|${scale}|${size(step)}`;
           for (const piece of cuts.get(WEEK_AHEAD) ?? cuts.set(WEEK_AHEAD, iconPieces(code as PlateCode, step, scale, 'one').filter((piece) => piece.fire === true)).get(WEEK_AHEAD)!) {
-            const ahead = clothes.get(`${code}|${scale}|${size(step)}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, dressOf(piece, scale, 1, led)));
+            const ahead = clothes.get(`${seat.ahead}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, dressOf(piece, scale, 1, led)));
             if (way.open) { put(ahead.dress, pass, model); if (way.more) return; }
           }
         }
