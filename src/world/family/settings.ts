@@ -256,7 +256,7 @@ export const FREEZE = {
 // 45 px thick, its middle 0.18 right and 0.31 under. Now the cut's: the sun 0.88 (its ball 0.528), the bars the cut's at both scales (`SMALL_WEIGHT.thick` is not laid on them: 0.07 times it was 0.10).
 // The ball is 0.264 of the span in radius, so the sun stands 0.2 behind and the bars 0.14 before (`PLACES.I28`; at 0.12 and 0.1 the larger ball came through the long bar, SEEN).
 // NOT YET: the cut's long bar leans 2.4 degrees down to the right; ours lies level.
-export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445]], thickShare: 0.105, cover: 2.6, around: { medium: 10, small: 6 } } as const;
+export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445]], thickShare: 0.105, cover: 2.6, glass: 0.75, around: { medium: 10, small: 6 } } as const;
 /**
  * I29 Smoke: the sun with three strands of smoke rising across it, each [foot across, foot up, height, the wave's reach, which way it first leans, its hook's radius] in shares of the span; `waves` the
  * waves along a strand; its thickness, its foot's share of that (swelling to whole by `swellBy`), its hooked end's; the hook's share of a half turn. A grey pale body (`bright`, a share of the bolt's).
