@@ -27,6 +27,8 @@ export type VapourKind = {
   haze?: number;
   /** The share by which this kind's gaps, threads and creases even out to their means all through (a soft mist, no curls). Left out: none. */
   milk?: number;
+  /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
+  air?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -672,7 +674,7 @@ export const VAPOUR = {
     // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
     // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
     // where the picture is blue-grey is the frame's own light: no tint here.
-    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05 },
+    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
@@ -693,7 +695,16 @@ export const VAPOUR = {
     // dense 2 to 3.5 and bright 0.12 to 0.09. MEASURED on Desktop Now, frame 240, the darkest row as a share of the
     // air over it: at the right (x 1900 of 2816) 0.56, was 0.67, the picture's 0.50 to 0.64; at the left (x 300) 0.73,
     // the picture's 0.70 to 0.83. The steepest step under the foot 3.2 levels a row (was 2.8; a line stood at 8.5).
-    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09 },
+    // BY NIGHT (Dec 12, 2026, 4:45 AM MT, order 278; SKY's note of 3:15 AM: under Fog's grey night sky the bank and
+    // the cloud's inside stood black). `air`: the place's light does not stand under this share of the sky's own
+    // light behind it; the creases, formDim and coverShade fall on it after, so the share is over 1 for a free body.
+    // MEASURED on Desktop Now, frame 240, ui off, 10 PM: the bank 16,16,20 on a sky of 35,35,41 (was 8,8,10), the
+    // cloud's inside 15,16,19 (was 9,9,12; the kind `fog`, air 0.45); 7 PM the bank 95,90,86 and noon 154,151,146,
+    // as they were. One sitting, the bank at 0.6, 0.85 and 2 with the floor laid after the creases: 0.85 was a flat
+    // band by day with no line in it, 2 a bank lighter than the sky. WRONG STILL: 0.46 of the sky by night for 0.82
+    // by day; the bank's shaded underside is a little more even by day; the dark inside the glass under the lobes
+    // (the sculpture's shade on the bank) stays 11,10,13.
+    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09, air: 1.4 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -911,6 +922,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0,
   };
 }
