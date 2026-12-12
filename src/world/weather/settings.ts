@@ -680,7 +680,14 @@ export const SNOW = {
    * opens 41 to 42 draws with no fleck culled (0.33 opened 44), so at `low` the line holds nothing back. In the open fall iPad's and iPhone's counts open fewer draws than these at every level (at most 62,
    * 37 and 17, and 26, 19 and 17: a draw for each `perDraw` and one more for each of a layer's two lots), so there the
    * line is never met; in a box (`boxed.times`) a count is asked twice over at every level, and the line holds
-   * that too (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
+   * that too. DESKTOP AT `medium`, Dec 12, 2026 (the lead's word of 2:37 PM MT): the frame without the snow had grown to 104 to
+   * 107 draws (MEASURED: 181 a frame on two frames of the page at `medium`, 77 of them the snow's; 182 to 184 and 76 to 77 by
+   * the vapour's count on a live page), over the table's 180. So the line at `medium` is the table less 107 and 3 to
+   * spare, 70, and the count at `medium` is 0.6 of the whole: on the page it opens 66 draws on the same two frames, under
+   * the line, so no fleck is held back there (0.5 opened 57 and read thinner by eye, 0.4 opened 44 and read sparse); on a
+   * frame with no type to give way to the count alone asks 75 and the line holds, as at `high`. The lines of `high` and
+   * `low` stand as they were sized on Dec 8 and are not measured again here.
+   * (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
    * with the count asked once: 41 draws a frame at rest and 46 at the most, 13 of them the snow's, of the table's 140;
    * so twice over fits at `low` as at the others, and the Map's fall is one fall at every level). The falling snow opens 18 at most. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
    * in, after the glass, as in the glass's own pass (fault 156: drawn before the glass it cut a hole of its own shape
@@ -699,7 +706,7 @@ export const SNOW = {
    * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
    * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.31 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 82, low: 42 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.6, low: 0.31 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 42 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
