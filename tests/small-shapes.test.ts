@@ -136,7 +136,8 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I17', SPAN, 'small', 30)!.find((one) => one.key === 'bolt')!.dress.inner!.own).toBeDefined();
     expect(piecesOf('I06', SPAN, 'small', 30)![0].dress.inner!.own).toEqual(GLEAM.listMoon.own);
     expect(piecesOf('I06', SPAN, 'small', 30, 'title')![0].dress.inner!.own).toBeUndefined();
-    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].dress.inner!.own).toBeUndefined();
+    // RESTATED Dec 12, 2026 (the ring by night, settings RING_NIGHT; before: the ring moon's own colour `toBeUndefined()`): the ring's moon is lit in the list moon's cream, so it is lit by night.
+    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].dress.inner!.own).toEqual(GLEAM.listMoon.own);
     // Its own colour is cream, never the dusk sun's orange (red not over twice the blue), and it is held to the hour: half the share, half the light.
     expect(GLEAM.listMoon.own[0] / GLEAM.listMoon.own[2]).toBeLessThan(2);
     const full = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 1 })[0], half = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 0.5 })[0];
@@ -240,7 +241,8 @@ describe('the small things: shapes', () => {
     expect(at(0.1, { reduced: true })).toEqual(at(0.6));
     for (const [k, glow] of at(0.1).entries()) { expect(glow.along !== undefined, `glow ${k}`).toBe(GLEAM.listMoonGlow[k].half > 0); expect(glow.amount).toBeLessThan(GLEAM.listMoon.amount); expect(glow.amount).toBeCloseTo(GLEAM.listMoonGlow[k].amount, 9); }
     expect(at(0.1, { ownShare: 0.5 })[0].amount).toBeCloseTo(at(0.1, { ownShare: 1 })[0].amount / 2, 9);
-    for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).length).toBeLessThanOrEqual(1);
+    // RESTATED Dec 12, 2026 (the ring by night, settings RING_NIGHT; before: the ring moon's lights `.length` at most 1): the ring's moon names the glows and lights none of them by day; by night tests/small-ring-night.test.ts.
+    for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).filter((light) => light.amount > 0).length).toBeLessThanOrEqual(1);
     // The moon behind the list's cloud has its own share and place; the ring's keeps the moon's.
     expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}`);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
