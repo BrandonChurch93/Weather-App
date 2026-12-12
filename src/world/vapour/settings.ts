@@ -646,8 +646,10 @@ export const VAPOUR = {
     // builder): each had no row and drew by rainbow's, thin white swirls round a grey thread, where the pictures hold
     // a full white cumulus. Their own rows: a dense soft white mass, Showers' a little darker at its foot. WRONG STILL:
     // no warm light of the sun on the mass's near side; no cauliflower heads.
-    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.1, haze: 2, milk: 0.7, grain: 0.4 },
-    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1, haze: 2, milk: 0.7, grain: 0.4 },
+    // haze 2 to 0.6 (1:38 PM MT, the same day): at 2 the mass filled the right lobes before the sun; the picture's glass
+    // is clear there.
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.1, haze: 0.6, milk: 0.7, grain: 0.4 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1, haze: 0.6, milk: 0.7, grain: 0.4 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
@@ -719,7 +721,10 @@ export const VAPOUR = {
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
-    partly_cloudy_night: { dense: 0.9, darkBase: 0.3, fill: 1, bright: 14 },
+    // A FULL SOFT BODY (Dec 12, 2026, 1:38 PM MT, order 278, the quality queue; decided by the vapour's builder; SEEN
+    // on the close view beside the picture: pale lilac threads where the picture holds one soft moonlit mass). Old
+    // row: dense 0.9, darkBase 0.3, fill 1, bright 14. WRONG STILL: the picture's mass is greyer, dark underneath.
+    partly_cloudy_night: { dense: 2.5, darkBase: 0.7, fill: 1.3, bright: 10, haze: 2, milk: 0.8, grain: 0.4 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
