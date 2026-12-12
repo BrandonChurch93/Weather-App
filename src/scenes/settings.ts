@@ -77,8 +77,17 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
  * under 10 PM, Tornado's cloud covered the lower half of "73°", Sunny's top ray ended beside "84°". At 140 the box begins at
  * y 150 there, 16 px under the row, and what stands over the box (a ray's tip, about 7 px) stays under it too.
  * tests/now-short-hours-room.test.ts holds the room to the row's foot.
+ * `nowDaysPx` and `nowFallClearPx` (Dec 12, 2026; lines written by the screens' builder, named in its LAND mail). FOUND, MEASURED
+ * by the type judge on main b85928e4 at 852 by 393: the rain falls from the showcase onto the sea in the days row, and its
+ * splashes lie in Monday's numbers: "85°" stands at 1.36 to 1 under Showers, 1.96 under Rain, 1.97 under Rainbow, 2.48 under
+ * Heavy rain. `nowFootPx` is one number and the fall is a share of the box (0.63 of its height under its foot), so the taller
+ * the frame the deeper the fall lay in the row. THE RULE (`shortFraming`, `nowFallY`): the row the fall meets the sea on stands
+ * `nowFallClearPx` or more over the days, whose words begin `nowDaysPx` over the frame's foot at their highest (the row of
+ * src/ui/screens/now/small.tsx on a frame too low for the one line: 70 px, its first word 3 px under that; the one line begins
+ * 60 px over the foot); the room's foot is raised until it does, and the showcase is laid smaller for it (at 852 by 393 its
+ * box is 102 px high where it was 128). tests/now-short-fall-room.test.ts holds it.
  */
-export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
+export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, nowDaysPx: 70, nowFallClearPx: 8, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a

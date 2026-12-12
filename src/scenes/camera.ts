@@ -133,8 +133,42 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   if (box.x1 - box.x0 > config.sizes[format.layout].width * SHORT_ROOM.wideShare) return null;
   const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: now ? SHORT_ROOM.nowTopPx : SHORT_ROOM.topPx, y1: format.height - (now ? SHORT_ROOM.nowFootPx : SHORT_ROOM.footPx) };
   if (room.x1 <= room.x0 || room.y1 <= room.y0) return null;
-  const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (room.y1 - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
-  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
+  const laid = (foot: number): Framing => {
+    const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (foot - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
+    return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + foot) * HALF - (box.y0 + box.y1) * HALF * scale };
+  };
+  const whole = laid(room.y1);
+  if (!now) return whole;
+  // Now: what falls from the showcase ends over the days (`nowFallY`; a line written by the screens' builder, Dec 12, 2026).
+  // The row it meets the sea on goes down as the room's foot does, so the foot is raised until that row clears the days.
+  const fall = nowFallY(config, format.layout);
+  const most = format.height - SHORT_ROOM.nowDaysPx - SHORT_ROOM.nowFallClearPx;
+  const fallsAt = (framing: Framing): number => fall * framing.scale + framing.shiftY;
+  if (fallsAt(whole) <= most) return whole;
+  let clear: number = room.y0;
+  let over: number = room.y1;
+  for (let step = 0; step < SHORT_FALL_STEPS; step += 1) {
+    const mid = (clear + over) * HALF;
+    if (fallsAt(laid(mid)) <= most) clear = mid;
+    else over = mid;
+  }
+  // A frame so low that no foot clears the days keeps the whole room: the showcase is not laid at nothing.
+  return clear > room.y0 ? laid(clear) : whole;
+}
+
+/** The halvings the room's foot is found by: 2^-40 of the room, far under a bit of a px. */
+const SHORT_FALL_STEPS = 40;
+
+/**
+ * Where what falls from Now's showcase meets the sea, a row of the reference frame, CSS px: the sea's point right under the
+ * showcase, which stands `distanceM` before the level camera, the camera `heightM` over the sea (`restCamera`). Desktop: row
+ * 564.7. MEASURED on a still of main b85928e4 at 852 by 393 under Showers (Dec 12, 2026): the rain's splashes lie from y 349 to
+ * y 360 of the frame, rows 544 to 567 of the reference; this row is their near end.
+ */
+export function nowFallY(config: AppConfig, layout: Layout): number {
+  const camera = cameraConfig(config);
+  const rest = camera.now[layout];
+  return rest.horizonY + (camera.focalPx[layout] * rest.heightM) / rest.distanceM;
 }
 
 /**
