@@ -60,6 +60,14 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 1.5, bright: 0.16 });
     expect(spiralDress(0.263).milk!.billow).toBeUndefined();
     expect(TORNADO.spiral).toMatchObject({ radius: 0.6, soft: 0.0225, softer: 0.0026 });
+    // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
+    // width and their turn by its height; the spiral names none.
+    const streak = funnelDress(w, h).milk!.streak!;
+    expect(streak[0]).toBe(1.4);
+    expect(streak[1]).toBeCloseTo(w * 0.8, 12);
+    expect(streak[2]).toBe(0.04);
+    expect(streak[3]).toBeCloseTo((2 * Math.PI * 0.35) / h, 9);
+    expect(spiralDress(0.263).milk!.streak).toBeUndefined();
     expect(Math.min(...lobes.map((lobe) => lobe[3]))).toBeCloseTo(w * f.waist * f.soft, 3);
     expect(card(1, 2).positions).toHaveLength(12);
   });
