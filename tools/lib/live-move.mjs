@@ -79,7 +79,10 @@ export const CUT_SHARE = 0.5;
  *   the darker. `count` of such tiles over all steps, the `steps` that hold one, and the `worst` by step and tile.
  * - `pops`: from each step to the next (the rest before, the moving steps, the rest after), a tile's `change` of light
  *   against its `due`: the share of the move between the two steps, times the distance between the tile's two ends. A
- *   cross moves each tile by its due. A tile is a pop where its change is over its due by more than `pop`. `count`, the
+ *   cross moves each tile by its due. A tile is a pop where its change is over its due by more than `popLine`: `pop`
+ *   over the largest change of any tile between two steps AT REST BEFORE the move on this same page (`restMost.before`;
+ *   decision D534: smoke at rest moves a tile by 0.058 a step, so a change of 0.086 in its move is its own drift and no
+ *   pop; a page that stands still at rest keeps the line at `pop`). `count`, the
  *   `steps` at which one lands, and the `worst` by step (and the step it came `from`) and tile. The worst is given even
  *   when no tile is over, with its `by`. `byStep`: each step at which a tile pops, `{ step, from, share, tiles }`, with
  *   how many tiles pop there; `cuts`: those of them where CUT_SHARE of the tiles or more pop at once: the picture is cut
@@ -110,6 +113,9 @@ export function readTiles(rows, { over, pop }) {
     }
     if (any) outside.steps.push(row.step);
   }
+  const most = (list) => { let top = 0; for (let k = 1; k < list.length; k += 1) for (let tile = 0; tile < count; tile += 1) top = Math.max(top, Math.abs(list[k].tiles[tile] - list[k - 1].tiles[tile])); return top; };
+  const restMost = { before: most(rows.slice(0, first)), after: most(rows.slice(last + 1)) };
+  const popLine = pop + restMost.before;
   const chain = [{ row: before, share: 0 }, ...moving.map((row) => ({ row, share: row.share ?? 0 })), { row: after, share: 1 }];
   const pops = { count: 0, steps: [], worst: null, byStep: [], cuts: [] };
   for (let k = 1; k < chain.length; k += 1) {
@@ -118,7 +124,7 @@ export function readTiles(rows, { over, pop }) {
       const change = Math.abs(chain[k].row.tiles[tile] - chain[k - 1].row.tiles[tile]);
       const due = Math.abs(chain[k].share - chain[k - 1].share) * Math.abs(after.tiles[tile] - before.tiles[tile]);
       const by = change - due;
-      if (by > pop) { pops.count += 1; any += 1; }
+      if (by > popLine) { pops.count += 1; any += 1; }
       if (pops.worst === null || by > pops.worst.by) pops.worst = { step: chain[k].row.step, from: chain[k - 1].row.step, tile, change, due, by };
     }
     if (any > 0) {
@@ -128,6 +134,5 @@ export function readTiles(rows, { over, pop }) {
       if (any >= CUT_SHARE * count) pops.cuts.push(at);
     }
   }
-  const most = (list) => { let top = 0; for (let k = 1; k < list.length; k += 1) for (let tile = 0; tile < count; tile += 1) top = Math.max(top, Math.abs(list[k].tiles[tile] - list[k - 1].tiles[tile])); return top; };
-  return { tiles: Math.round(Math.sqrt(count)), over, pop, steps: moving.length, outside, pops, restMost: { before: most(rows.slice(0, first)), after: most(rows.slice(last + 1)) } };
+  return { tiles: Math.round(Math.sqrt(count)), over, pop, popLine, steps: moving.length, outside, pops, restMost };
 }

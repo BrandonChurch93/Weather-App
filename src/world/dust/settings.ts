@@ -66,8 +66,8 @@ export const RUN = {
   cells: [2, 7],
   fine: 3,
   /** The veil's half width: so many radii of the tube, and never less than this share of the box's width. */
-  wideTubes: 3.2,
-  wideLeast: 0.065,
+  wideTubes: 4.4,
+  wideLeast: 0.09,
   /** Round a curl the half width is never more than this share of the curl's own radius, so the veil does not fold over itself. */
   curlMost: 0.8,
   /** How far behind the stream's own middle the veil lies, as a share of the box's width (the tube's radius is 0.025 at most). */
@@ -77,18 +77,34 @@ export const RUN = {
   /** Where on the curl (a share of it) the dust leaves for the plume, and how much of it stays on the glass to the curl's tip. */
   leave: 0.42,
   pastLeave: 0.25,
-  /** The plume: its length as a share of the box's width in a wind of `atMph`, the least and most it grows with the wind, its half width at its end (a share of the box's width), how it leans off the wind's way (degrees, the way its curl winds), how far it sags (a share of its length), the share of it over which it gathers, and the power it thins by. */
-  plume: { long: 0.3, atMph: 30, least: 0.5, most: 1.5, wide: 0.075, leanDeg: 8, sag: 0.12, rise: 0.12, thin: 1.4 },
+  /** The plume: its length as a share of the box's width in a wind of `atMph`, the least and most it grows with the wind, its half width at its end (a share of the box's width) and the power it opens by, how it leans off the wind's way (degrees, the way its curl winds), how far it sags (a share of its length), the share of it over which it gathers, how much dust it carries where it is fullest (under 1, so the billows tear it from its root), the power it thins by, and its wave: the wave's height as a share of the way from the curl and the whole waves in a pattern's length. */
+  plume: { long: 0.46, atMph: 30, least: 0.5, most: 1.5, wide: 0.2, open: 0.6, leanDeg: 8, sag: 0.14, rise: 0.06, full: 0.85, thin: 1.4, wave: 0.07, waves: 2 },
+  /** The billows on the plume: the cells across it at its end (fewer than the veil's, so they are rounder than the streaks along the glass), and the share of its length over which they change from the veil's. */
+  plumeCells: 2.5,
+  plumeRound: 0.5,
+  /** How soft the plume's torn edge is at its end (softer than on the glass: the lead's eye of Dec 11, 2026, 5:09 PM MT read the plumes as brush strokes with dots). */
+  plumeSoft: 0.3,
+  /** How hard the billows tear the dust (1 leaves the edge a band; more carries the tears to the middle line), and the clump of thick brown dust that stands where the plume leaves the curl: where it is fullest and where it ends (shares of the plume's length), and how much of it is brown. */
+  tear: 1.9,
+  clump: { at: 0.07, to: 0.5, brown: 0.9 },
+  /** The cloud: the wide soft dust the wind brings round each stream's run (a first form, by eye on the approved picture: gold wisps far wider than the glass, from upwind of the tails). Its half width and how far upwind of the tail it begins (shares of the box's width), the share of its width it has where it begins, the steps of that reach, how much dust it carries where it is fullest, the share of the run over which it is gone at the run's end, its billows' cells across, how soft its torn edge is, how much of what is behind it its thickest place hides against the veil's, and how many times the thin dust's light it returns (the picture's wisps are paler gold than the air behind them). */
+  cloud: { wide: 0.17, before: 0.34, narrow: 0.35, steps: 8, full: 0.66, endsBy: 0.4, cells: 2.2, soft: 0.3, cover: 0.45, light: 1.4 },
   /** The grid: steps of the run, of the curl and of the plume. */
-  cut: [24, 28, 12],
-  /** Its matter: the pale dust's colour (linear, before the light), how much of what is behind it the thickest place hides, and the least share of that a thin place keeps. */
-  albedo: [0.9, 0.66, 0.4],
-  /** How many times the fills' light on a facing the dust in the air returns: it is lit through from every side, so it stands paler than the sky behind it (the fills alone return about a tenth of the dust sky's own light, SEEN Dec 11, 2026). By eye. */
-  gain: 30,
-  /** How dark its darkest streak is against its palest. */
-  dark: 0.5,
+  cut: [24, 28, 20],
+  /** The second size of billow goes this share of the first's whole patterns in a loop (whole, never none), so the billows change as they run. */
+  drift: 0.5,
+  /** Its matter where it is thin: the tan dust's colour (linear, before the light), and how many times the fills' light on a facing it returns (the fills alone return about a tenth of the dust sky's own light, SEEN Dec 11, 2026). By eye. */
+  albedo: [0.86, 0.5, 0.2],
+  gain: 8,
+  /** Its matter where it is thick: the brown of the heap's own dust, and its light the same way. By eye on the approved picture: darker than the air behind it. */
+  brown: [0.46, 0.25, 0.1],
+  brownGain: 2.8,
+  /** How much of what is behind it the thickest place hides, the least share of that a thin place keeps, and how soft the torn edge is (in the billow's own measure, 0 to 1). */
   dense: 0.95,
-  thin: 0.12,
+  thin: 0.4,
+  soft: 0.16,
+  /** The grain: grains along and across one cell of the first billow, the share of them that are dark specks, how much a speck hides, how dark the darkest grain is against the palest, and how many times as many grains lie across the plume's end as across the veil (the plume is that much wider, so a grain stays as small as it is on the glass), the share of the dark specks the plume keeps at its end, and a speck's width as a share of its cell's, the least and the most (it is round, not the cell's square). */
+  grain: { along: 70, across: 9, specks: 0.1, hides: 0.8, dark: 0.55, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
   /** The light on it: the fills' share and the sun's share. */
   fill: 1,
   key: 0.7,
@@ -133,8 +149,8 @@ export const GRAINS = {
 // Named settings of Dust's two events (MOTION 3.15, Events; the lines of src/motion/eventLines.ts fire them). The speeds and
 // the beats are the kit's own words; the rest are starting numbers of a first form.
 export const DUST_EVENTS = {
-  /** `gust` ("x 1.5 for 3 beats, the plume lengthens"): the stream's speed against its own, the beats it lasts, the share of it the speed rises over and falls over, and how much longer the plume stands at its fullest (a share of its length). */
-  gust: { name: 'gust', speed: 1.5, beats: 3, ease: 0.25, plume: 0.5 },
+  /** `gust` ("x 1.5 for 3 beats, the plume lengthens"): the stream's speed against its own, the beats it lasts, the share of it the speed rises over and falls over, how much longer the plume stands at its fullest (a share of its length), and how much more dust runs then (a share of the dust: the torn edges fill). */
+  gust: { name: 'gust', speed: 1.5, beats: 3, ease: 0.25, plume: 0.4, more: 0.5 },
   /** `lull` ("x 0.5 for 4 beats, the glass shows clear"): the same, and the share of the dust on the glass that is gone at its clearest. */
-  lull: { name: 'lull', speed: 0.5, beats: 4, ease: 0.25, clear: 0.75 },
+  lull: { name: 'lull', speed: 0.5, beats: 4, ease: 0.25, clear: 0.5 },
 } as const;

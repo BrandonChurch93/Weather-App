@@ -31,6 +31,44 @@ export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 
  */
 export const RING_NEAR_SHADOW = { blurPx: 8, share: 0.8, times: 2 } as const;
 
+/**
+ * The near ground of a word (kit/spec/SCREENS.md 8, the third of the three means, the type's own; faults 121, 125 and
+ * 378): in a kind whose whole sky is pale behind the type, where the scene's shade at its depth still leaves the words
+ * under 3 to 1, every word of the screens of the place wears, over its one soft shadow, a wide weak shadow by its own
+ * size (of an em, no offset), and every share of white is read as white. The large numeral does not wear it (a wide
+ * shadow of a numeral that size is drawn in squares by the browser, and a close one reads as a stain on the fog, the
+ * lead's word of Dec 11, 2026, 5:09 PM MT): it stands on `NEAR_VEIL`. MEASURED on fog at noon with the veil: no word
+ * under 3 to 1, the lowest 3.29 on Desktop, 3.29 on iPad, 3.14 on iPhone (35 of 57, 21 of 67 and 18 of 55 were under).
+ */
+export const NEAR_SHADOW = { blurEm: 0.7, share: 0.55, times: 3 } as const;
+/**
+ * The veil behind the large numeral in those kinds: one oval of the shadow's colour, `share` at its strongest, wider
+ * than the numeral's own box by `sideEm` on each side and `upEm` above and below (of the numeral's em), level to 42%
+ * of the way out and gone by its rim in seven even steps (`stops`: the way out, the share of `share`). No box and no
+ * edge (SCREENS 8, "Never a hard box"): at 1 to 1 the eye finds no line where it ends.
+ */
+export const NEAR_VEIL = {
+  share: 0.15,
+  sideEm: 1.1,
+  upEm: 0.65,
+  stops: [[0, 1], [0.42, 1], [0.52, 0.92], [0.62, 0.72], [0.72, 0.47], [0.82, 0.24], [0.92, 0.08], [1, 0]],
+} as const;
+/** The kinds whose words wear the near ground. */
+export const NEAR_KINDS: readonly string[] = ['fog'];
+/** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
+export const NEAR_ROUTES: readonly string[] = ['now'];
+/**
+ * The week row's near ground: in a kind whose sea runs rough, a white crest or the light's path on the water passes
+ * behind a day's words (MEASURED on Desktop: the third day's name at 1.36 to 1 under hurricane, 1.63 under windy, 2.67
+ * under blizzard; on iPhone the first day's low at 1.27 under windy, 2.16 under tornado). The crests move, so every day
+ * of the row wears, over its one soft shadow, a wide shadow by its own size and a close one (`NEAR_ROW_SHADOW`); the
+ * shares of white keep their order (a day not lit stays dimmer).
+ */
+export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
+export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
+/** The parts that wear it: the days of the week row on Now. */
+export const NEAR_ROW_PARTS = /^day:\d+$/;
+
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
 export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;

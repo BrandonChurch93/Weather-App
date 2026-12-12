@@ -76,12 +76,22 @@ describe("Dust's gust and lull", () => {
     let veil = 0, plume = 0, far = 0;
     for (let i = 0; i < points; i++) {
       const row = mesh.run[4 * i + 3], x = mesh.plume[2 * i];
-      if (row < 3) { veil++; expect(x).toBe(0); expect(mesh.plume[2 * i + 1]).toBe(0); }
+      // The rows: 0 to 2 the veils, 3 to 5 the plumes, 6 to 8 the clouds (which, as the veils, a gust does not carry).
+      if (row < 3 || row >= 6) { veil++; expect(x).toBe(0); expect(mesh.plume[2 * i + 1]).toBe(0); }
       else { plume++; expect(x).toBeGreaterThanOrEqual(0); far = Math.max(far, x); }
     }
     expect(veil).toBeGreaterThan(0);
     expect(plume).toBe(3 * 2 * (RUN.cut[2] + 1));
     // The far end lies about the plume's own length downwind.
     expect(far).toBeGreaterThan(0.9 * RUN.plume.long * 2 * Math.cos(RUN.plume.leanDeg * Math.PI / 180));
+  });
+
+  it('run more dust in a gust and no more in a lull, at rest or under reduced motion', () => {
+    expect(dustEvents([], false).more).toBe(0);
+    expect(dustEvents([{ name: G.name, share: 0.5 }], false).more).toBe(G.more);
+    expect(dustEvents([{ name: G.name, share: 1 }], false).more).toBe(0);
+    expect(dustEvents([{ name: G.name, share: 0.5 }], true).more).toBe(0);
+    expect(dustEvents([{ name: DUST_EVENTS.lull.name, share: 0.5 }], false).more).toBe(0);
+    expect(G.more).toBeGreaterThan(0);
   });
 });
