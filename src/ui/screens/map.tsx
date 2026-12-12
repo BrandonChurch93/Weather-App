@@ -14,7 +14,7 @@ import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
 import { mapStepAlone } from '../../motion/mover';
-import { CHIP_CROSS_BEATS, chipOver, chipParts, chipWords, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
+import { CHIP_CROSS_BEATS, SLAB_TRAVELLER, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -213,8 +213,14 @@ const map: ScreenDefinition = {
       const cross: ChipCross | undefined = stepping && before ? { share: Math.max(0, stepping.state.beat / CHIP_CROSS_BEATS), was: placeChips(placingAt(left, before)) } : undefined;
       HELD.set(nav, now.held);
       const storms = values.ids('storm');
+      // The chips come and go with the land (the stage's line of 4:38 PM MT, Dec 11, 2026: on Now to Map the chips stood at their
+      // rest places while the land still rose). They do not slide yet: the stage hands no point inside a move.
+      const slab = props.move && props.move.state.running && props.move.from.route !== props.move.to.route ? props.move.state.travels.find((one) => one.name === SLAB_TRAVELLER) : undefined;
+      const withLand = chipsWithLand(slab?.place, props.move?.to.route === 'map');
+      const riding = (list: ScreenPart[]): ScreenPart[] =>
+        withLand >= 1 ? list : list.map((part) => ({ ...part, content: <span style={{ display: 'block', opacity: withLand }} data-chip-ride={Math.floor(withLand * 1000 + 0.5) / 1000}>{part.content}</span> }));
       parts.push(
-        ...chipParts(
+        ...riding(chipParts(
           now.chips,
           layout,
           scale,
@@ -230,7 +236,7 @@ const map: ScreenDefinition = {
           cross ? crossFade(cross, now.chips) : now.fade,
           { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
           cross,
-        ),
+        )),
       );
       // The storm pointers (R25): a warned storm the view does not hold, at the edge of the map nearest to it, clear of the blocks and of the chips that stand.
       // Pressed, the view's middle goes to the storm and the view keeps its width; the address holds a hundredth of a degree.
