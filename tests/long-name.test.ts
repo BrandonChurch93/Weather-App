@@ -8,10 +8,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
+import { copy } from '../src/ui/copy';
 import { controlPlaces } from '../src/ui/controls/places';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { addPanelBox, nameEnd, placeOn, placePart, SHORT_LINE_CLEAR, TAB_PILL_HALF } from '../src/ui/screens/now/desktop';
+import { addPanelBox, nameEnd, nameRoomAt, pillBox, placeOn, placePart, SHORT_LINE_CLEAR, TAB_PILL_HALF } from '../src/ui/screens/now/desktop';
 import { SHORT_PILL_HALF } from '../src/ui/screens/reading/marks';
 import { diskSet, SHOWCASE } from './dataSet';
 
@@ -93,18 +94,67 @@ describe('Now: a long place name keeps to its room', () => {
     };
     for (const size of SIZES) {
       const html = drawn(size, 'Denver', 'Colorado');
-      expect(html, size.join('x')).not.toContain('text-overflow');
       const seat = nameEnd(propsOf(size, named('Denver', 'Colorado', false)), placeOn(frameLayout(size[0], size[1])).form)!;
       expect(seat.whole, size.join('x')).toBeUndefined();
+      // Held to a room only where the name can reach it at the largest text size (R44); written as it was elsewhere.
+      expect(html.includes('text-overflow'), size.join('x')).toBe(seat.room !== undefined);
     }
     const cut = drawn([667, 375], 'Rancho Santa Margarita', 'California');
     expect(cut).toContain('text-overflow:ellipsis');
     expect(cut).toContain('Rancho Santa Margarita</h1>');
     const seat = nameEnd(propsOf([667, 375], named('Rancho Santa Margarita', 'California', false)), 'short')!;
     expect(seat.whole).toBeGreaterThan(seat.end);
-    expect(cut).toContain(`max-width:${seat.end}px`);
-    // On a wide frame the same name stands whole.
-    expect(drawn([1440, 900], 'Rancho Santa Margarita', 'California')).not.toContain('text-overflow');
-    expect(drawn([393, 852], 'Rancho Santa Margarita', 'California')).not.toContain('text-overflow');
+    // The page holds the name to its room; the pill stands after the Short tab pill here, so the room is a plain length.
+    expect(seat.room).toBeDefined();
+    expect(nameRoomAt(seat.room!, 1)).toBeCloseTo(seat.end, 6);
+    expect(cut).toContain(`max-width:${seat.room!.clear}px`);
+    // On a wide frame the same name stands whole at f 1, and a short one is written as it was at any text size.
+    expect(nameEnd(propsOf([1440, 900], named('Rancho Santa Margarita', 'California', false)), 'canonical')!.whole).toBeUndefined();
+    expect(drawn([1440, 900], 'Denver', 'Colorado')).not.toContain('text-overflow');
+  });
+
+  it('with the text size raised (R44) a name that fits at 1 is held to its room, the pill after it', () => {
+    // 393 x 852: "Rancho Santa Margarita" and its pill fit at f 1 and not at 1.3.
+    const props = propsOf([393, 852], named('Rancho Santa Margarita', 'California', false));
+    const seat = nameEnd(props, 'short')!;
+    expect(seat.whole).toBeUndefined();
+    expect(seat.room).toBeDefined();
+    expect(seat.end * 1.3).toBeGreaterThan(nameRoomAt(seat.room!, 1.3));
+    const html = renderToStaticMarkup(placePart(props)[0]!.content as ReactElement);
+    expect(html).toContain('text-overflow:ellipsis');
+    expect(html).toMatch(/max-width:max\(0px, [\d.]+px - [\d.]+px \* clamp\(1, var\(--f, 1\), 1\.3\)\)/);
+    // The pill's left: the name's end by f, and no further than the room.
+    expect(html).toMatch(/left:calc\(min\([\d.]+px \* clamp\(1, var\(--f, 1\), 1\.3\), max\(0px, /);
+    // At every size and name, at f 1, 1.15 and 1.3: the name as held and the pill after it end before the control.
+    for (const [name, region] of NAMES) {
+      for (const size of SIZES) {
+        const at = propsOf(size, named(name, region, false));
+        const { frame } = at;
+        const on = placeOn(frame);
+        const end = nameEnd(at, on.form)!;
+        const x0 = on.at.space === 'frame' ? on.at.x : frame.x(on.at.x);
+        const after = controlAfter(at, end.high);
+        const natural = end.whole ?? end.end;
+        for (const f of [1, 1.15, 1.3]) {
+          const tag = `${size.join('x')} "${name}" f ${f}`;
+          if (end.room === undefined) {
+            // Never reached: the name at the largest size, and its pill where it stands beside, end before the control.
+            if (after !== null && !end.away) expect(x0 + natural * f, tag).toBeLessThanOrEqual(after - SHORT_LINE_CLEAR * frame.s + 1e-6);
+            continue;
+          }
+          const drawnEnd = Math.min(natural * f, nameRoomAt(end.room, f));
+          const pill = end.away ? 0 : end.room.fixed + end.room.word * f;
+          expect(after, tag).not.toBeNull();
+          expect(x0 + drawnEnd + pill, tag).toBeLessThanOrEqual(after! - SHORT_LINE_CLEAR * frame.s + 1e-6);
+          // The canvas's glass stands where the page's pill does: after the name as held, as wide as its word at f.
+          if (!end.away) {
+            const glass = pillBox(end, copy.action.added, frame.s, f);
+            expect(glass.x, tag).toBeCloseTo(drawnEnd + 12 * frame.s, 6);
+            expect(x0 + glass.x + glass.width, tag).toBeLessThanOrEqual(after! - SHORT_LINE_CLEAR * frame.s + 1e-6);
+            expect(glass.y + glass.height / 2, tag).toBeCloseTo((end.high * f) / 2, 6);
+          }
+        }
+      }
+    }
   });
 });
