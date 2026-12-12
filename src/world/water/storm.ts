@@ -73,6 +73,14 @@ export const STORM = {
   // camera (no pixel of Now moves), this share by the Map at rest. A first form: the storm still reads rougher
   // and darker than a calm day's Map, but as a chop, not as hills.
   steep: 0.3,
+  // `before` (KINDS, Dec 11, 2026, 3:41 PM MT: "the week's words stand on white glints"; TYPE, 5:42 PM). On a frame
+  // with plates the water nearer the eye than the plates is where the week's words stand. There a crest is a few
+  // plates long on the screen and its foam stood as broad smooth white patches under the words (proven: with the
+  // foam at 0 the white there was 0.0 % of the pixels, 1.4 to 2.8 % with it). The foam keeps the share `keep`
+  // nearer the eye than `from` times the plates' depth and is whole by `by` times it. A frame with no plate (the
+  // Map, the film's shots with no week) keeps all its foam. A first form: the picture's near foam is thin lace,
+  // ours has no lace yet, so the near water goes dark rather than white.
+  before: { keep: 0.15, from: 0.8, by: 0.97 },
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
@@ -127,6 +135,9 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
       stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
+      float beforeT = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+      stormFoam *= mix(1.0, mix(${f(STORM.before.keep, 3)}, 1.0, smoothstep(uStand.x * ${f(STORM.before.from, 3)}, uStand.x * ${f(STORM.before.by, 3)}, beforeT)), step(1e-4, uRow.y));
     }
 `;
 
