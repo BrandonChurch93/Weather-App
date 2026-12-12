@@ -74,6 +74,7 @@ uniform vec3 uPans;      // the pans of ice on the water: the x and z of the scu
 uniform vec4 uSlush;     // the pads of slush on the water: the x and z of the fall's middle, the fall's width, m, and how far the fall is here (0: none; see ./slush.ts)
 uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radius, m, and how far it is here (0: none; see ./ice.ts)
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
+uniform float uSkyAcross; // the half width the sky given back is read softly over across the bearing, in turns of the panorama (see settings, curtainsImage.across); 0 under every kind but the curtains'
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
@@ -214,6 +215,15 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       rSky = safeNormalize(vec3(rSky.x, rSky.y + uFarLift.x * (1.0 - smoothstep(uFarLift.y, uFarLift.z, underLine)), rSky.z));
     }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${f(WATER.underDark)} * under);
+    if(uSkyAcross > 0.0){ // the curtains' image: the sky read softly across the bearing, in place of the one read (see settings, curtainsImage.across)
+      vec3 sumT = vec3(0.0); float allT = 0.0;
+      for(int i = 0; i < ${WATER.curtainsImage.across.taps}; i++){
+        float o = (float(i) + 0.5) / float(${WATER.curtainsImage.across.taps}) * 2.0 - 1.0; float w = 1.0 - o * o; float ang = 6.28318530718 * o * uSkyAcross;
+        float ca = cos(ang), sa = sin(ang);
+        sumT += w * skySpan(vec3(rSky.x * ca - rSky.z * sa, rSky.y, rSky.x * sa + rSky.z * ca), uSkySpan); allT += w;
+      }
+      sky = sumT / max(allT, 1e-4) * (1.0 - ${f(WATER.underDark)} * under);
+    }
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     // The far sea's broad patches (see settings, farPatch): the sky given back is scaled by the world's noise read
     // on the water's plane, from the foot of the night's band and from before the eye; it drifts along the wind
