@@ -32,7 +32,7 @@ describe('family-guests-3: group 3 of the guest codes, each its own body', () =>
       expect(pieces.map((piece) => piece.name)).toEqual(['wind']);
       const dress = dressOf(pieces[0], scale);
       expect(dress.absorbPerM).toEqual(DUST.takes.map((v) => v / (SPAN * DUST.ribbons.thickShare)));
-      expect(dress.fire).toBeUndefined(); expect(dress.inner).toBeUndefined();
+      expect(dress.fire).toBeUndefined(); /* RESTATED Dec 12, 2026 (read: expect(dress.inner).toBeUndefined()): the ribbons hold the light that runs along them (RIBBON_RUN), in light()'s colour, none of their own. */ expect(dress.inner).toEqual({});
       const b = box(pieces[0].mesh.positions); expect(Math.max(-b.x0, b.x1)).toBeLessThanOrEqual(0.56); expect(Math.max(-b.y0, b.y1)).toBeLessThanOrEqual(0.5);
     }
     expect(DUST.ribbons.ribbons).toHaveLength(3);

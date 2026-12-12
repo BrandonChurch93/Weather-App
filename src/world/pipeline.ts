@@ -1380,7 +1380,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
     const view = frame.format.diagnostic;
     const layer = view === null ? undefined : LAYER_VIEWS.get(view);

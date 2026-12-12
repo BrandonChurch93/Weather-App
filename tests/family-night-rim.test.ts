@@ -21,7 +21,7 @@ describe('the week\'s icons by night', () => {
   });
   it('is told for every draw, and a sun, a moon and a bolt keep their own line', () => {
     const source = readFileSync(new URL('../src/world/family/index.ts', import.meta.url), 'utf8');
-    expect(source).toContain('const nightLine = 1 + (NIGHT_RIM[scale] - 1) * nightShare(pass.shared.light?.sunAltitudeDeg);');
+    expect(source).toContain('const nightLine = 1 + (NIGHT_RIM[scale] - 1) * bySun(pass, nightShare);');
     expect(source).toContain('one.dress.rimTimes(piece.fire || piece.inner || piece.pulse ? 1 : nightLine);');
   });
 });
