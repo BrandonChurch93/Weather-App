@@ -53,7 +53,9 @@ export const domesPart: PartFactory = (context): PartDrawer => {
     // the two beats times the opacity: the vapour beat wherever the jar forms or leaves at its seat (there the glass beat is never
     // ahead of it), and the glass beat for the jar that lifts (the world's builder, Dec 12, 2026: by the vapour beat alone the
     // lifting jar had no glass at all through its move).
-    draw(pass) { for (const jar of pass.objects) { const body = bodyOf(jar), a = jar.arrival; body.arrival(1, 1, a ? Math.max(a.vapour, a.glass) * a.opacity : 1); body.draw(pass, model.makeTranslation(...jar.at.position)); } },
+    // THE BEAT IS EASED (DOMES.ease, Dec 12, 2026): the rim's light is far over white, so by the bare beat the jar stood plain
+    // until its last frame and was gone in the next. The lifting jar's beat is 1, so its share is its opacity as before.
+    draw(pass) { for (const jar of pass.objects) { const body = bodyOf(jar), a = jar.arrival; body.arrival(1, 1, a ? Math.max(a.vapour, a.glass) ** DOMES.ease * a.opacity : 1); body.draw(pass, model.makeTranslation(...jar.at.position)); } },
     // THE DOOR (kit/03-METHOD.md part 16): the body is made whole behind the cover where the named frame holds a jar, its
     // mesh and then its dress's buffers and programs by the dress's own door, so the frame that first shows a jar makes nothing.
     warmBuffers(_renderer, _layout, frame) {

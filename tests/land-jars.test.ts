@@ -176,6 +176,14 @@ describe('what stands inside the jars of Places', () => {
     for (const name of ['createIconsDrawer', 'createDomeWeatherDrawer', 'createBolt', 'setNear', 'drawValleys']) expect(text, name).toContain(name);
   });
 
+  it('a storm jar with no glass draws no bolt: a frame\'s bolt does not hang on the frame before it', () => {
+    // Dec 12, 2026: told a share of 0 the bolt writes nothing; drawn all the same it showed the share it was told last.
+    const text = readFileSync('src/world/land/dome-inside.ts', 'utf8');
+    expect(text).toContain('if (here <= 0) continue;');
+    expect(text).toContain('glassHere(jar) ** JARS.bolt.ease');
+    expect(JARS.bolt.ease).toBeGreaterThanOrEqual(1);
+  });
+
   it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
     const A = JARS.air;
     expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night', 'sunny']);
