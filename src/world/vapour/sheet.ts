@@ -398,12 +398,17 @@ export function lullOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): num
  * `clear` times in a lull, by `eventStands`. No gust under reduced motion (3.10, 3.16: "no `gust`").
  * WRONG STILL: a whole length in six beats is twice the stream's speed at the gust's height, not the picture's 1.5
  * times, and two gusts that run together add; Windy's lull (x 0.6) is not read; the plume's speed does not change;
- * the whirls and the bands read neither.
+ * the whirls read neither.
+ * THE HURRICANE'S BANDS (Dec 12, 2026, 11:18 AM MT; kit/spec/MOTION.md 3.20, Events: "`gust`, bands x 1.3 and a sheet of
+ * spray crosses the water, 3 beats, 4 per schedule"; "Reduced motion: ... no `gust`"; the film's `closeups:tear`): the
+ * bands, the body between them and the rags run ahead by the same whole length a gust, as Windy's streams do.
+ * WRONG STILL there: a whole length in three beats is far over the picture's 1.3 times (the bands' own travel is one
+ * length in eight beats); x 1.3 itself is not a whole length and so would not close on the loop; no cover changes.
  */
 export const GUST = {
   /** The event's name; the share of its length it rises over, and falls over. */
   name: 'gust', ease: 0.3,
-  /** Windy: the whole lengths of their read the streams run ahead by in one gust. */
+  /** Windy and the hurricane's bands: the whole lengths of their read they run ahead by in one gust. */
   lengths: 1,
   /** Blizzard: the plume's cover at a gust's height, and at a lull's middle, times its own. */
   dense: 1.5, clear: 0.6,
@@ -676,6 +681,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
 export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
   (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
+  u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST; MOTION 3.20: "`gust`, bands x 1.3 ... 3 beats"): the bands, the body between and the rags run ahead, a whole length a gust
   (u.uCard!.value as Vector4).set(...B.card);
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
