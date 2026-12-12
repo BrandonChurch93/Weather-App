@@ -19,7 +19,8 @@
 //                      tree (the shot's middle frame, or the middle one of its frames that show the app, 960x540), under
 //                      out/work/previews/<the preview's name> - real stills/, with one sheet of them all. For previews
 //                      recorded with --standins, so the look is still judged; the desk's two small panes are boxes in it
-//   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
+//   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/;
+//                      a whole number is a film frame (--stills 1850,sizes:gust). One page, no cue check, no Part 0
 //   --stop             end every recording of this tool, detached or not (by their pid files); the frames recorded stay
 //
 //   The recording page draws nothing but the film's frames, in the film's order: the cue check has a page of its own,
@@ -140,8 +141,9 @@ if (shotsWanted) {
   if (unknown.length > 0) refuse(`--shots names ${unknown.join(', ')}; the cut list has shots 1 to ${cut.shots.length}.`);
 }
 if (stillsWanted) {
-  const unknown = stillsWanted.filter((id) => !cut.cues.some((cue) => cue.id === id));
-  if (unknown.length > 0) refuse(`--stills names ${unknown.join(', ')}; the cut list has no such cue.`);
+  // A still is asked by a cue's name or, as a whole number, by a film frame.
+  const unknown = stillsWanted.filter((id) => (/^\d+$/.test(id) ? Number(id) >= cut.frames : !cut.cues.some((cue) => cue.id === id)));
+  if (unknown.length > 0) refuse(`--stills names ${unknown.join(', ')}; the cut list has no such cue and no such frame (it has frames 0 to ${cut.frames - 1}).`);
 }
 
 /** The commit the tree is on, and whether tracked files differ from it. */
@@ -709,6 +711,33 @@ async function record() {
       await page.evaluate(() => window.drawn.ready);
       return { context, page };
     };
+    if (stillsWanted) {
+      mkdirSync(STILLS, { recursive: true });
+      // Stills draw their own cues' frames and nothing else: one page, one drawn pixel to a CSS px, no recording page,
+      // no cue check and no Part 0 before them (Dec 11, 2026: those came first and two stills took more than 165 s).
+      const { context: wholeContext, page: wholePage } = await openPage(1);
+      film = await wholePage.evaluate(() => window.drawn.film());
+      if (film.frames !== cut.frames || film.fps !== cut.fps || film.shots.length !== cut.shots.length) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
+      const made = [];
+      for (const id of stillsWanted) {
+        const cue = /^\d+$/.test(id) ? { frame: Number(id), at: null } : cut.cues.find((one) => one.id === id);
+        if (!cue) throw new Error(`--stills names ${id}; cut/CUTLIST.json has no such cue.`);
+        const drawnFrom = Date.now();
+        await wholePage.evaluate((n) => window.drawn.frame(n), cue.frame);
+        const file = join(STILLS, `${config.name} - Film Still - ${id.replace(':', ' ')} - frame ${cue.frame} - ${SIZE.page.width}x${SIZE.page.height}.png`);
+        await wholePage.screenshot({ path: file, type: 'png' });
+        const state = await wholePage.evaluate((n) => { const s = window.drawn.filmState(n); return { part: s.part, shot: s.shot, address: s.address, standIns: s.layer.standIns }; }, cue.frame);
+        made.push({ cue: id, frame: cue.frame, at: cue.at ?? null, file: relative(ROOT, file), sha256: sha256(readFileSync(file)), ...state });
+        say(`still: ${id}, frame ${cue.frame}: ${relative(ROOT, file)} (${((Date.now() - drawnFrom) / 1000).toFixed(1)} s, ${((Date.now() - started) / 1000).toFixed(1)} s since the start)`);
+      }
+      const street = (await wholePage.evaluate(() => window.drawn.info())).street ?? null;
+      if (errors.length > 0) throw new Error(`The page threw: ${errors.join('; ')}`);
+      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, outsideCalls: outside, made: now() });
+      await wholeContext.close();
+      if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
+      return;
+    }
+
     // The recording page. It draws the film's frames in the film's order and nothing else.
     const { context, page } = await openPage(SIZE.scale);
     film = await page.evaluate(() => window.drawn.film());
@@ -786,28 +815,6 @@ async function record() {
       return { wholeContext: whole.context, wholePage: whole.page };
     };
 
-    if (stillsWanted) {
-      mkdirSync(STILLS, { recursive: true });
-      const { wholeContext, wholePage } = await openWhole();
-      const made = [];
-      for (const id of stillsWanted) {
-        const cue = cut.cues.find((one) => one.id === id);
-        if (!cue) throw new Error(`--stills names ${id}; cut/CUTLIST.json has no such cue.`);
-        await wholePage.evaluate((n) => window.drawn.frame(n), cue.frame);
-        const file = join(STILLS, `${config.name} - Film Still - ${id.replace(':', ' ')} - frame ${cue.frame} - ${SIZE.page.width}x${SIZE.page.height}.png`);
-        await wholePage.screenshot({ path: file, type: 'png' });
-        const state = await wholePage.evaluate((n) => { const s = window.drawn.filmState(n); return { part: s.part, shot: s.shot, address: s.address, standIns: s.layer.standIns }; }, cue.frame);
-        made.push({ cue: id, frame: cue.frame, at: cue.at ?? null, file: relative(ROOT, file), sha256: sha256(readFileSync(file)), ...state });
-        say(`still: ${id}, frame ${cue.frame}: ${relative(ROOT, file)}`);
-      }
-      const street = (await wholePage.evaluate(() => window.drawn.info())).street ?? null;
-      if (errors.length > 0) throw new Error(`The page threw: ${errors.join('; ')}`);
-      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, outsideCalls: outside, made: now() });
-      await wholeContext.close();
-      await context.close();
-      if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
-      return;
-    }
 
     if (flag('panes')) {
       // Ruling 2: each pane is the app's own frame at its own size for that film frame, recorded in its own pass.
