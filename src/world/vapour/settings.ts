@@ -689,7 +689,7 @@ export const VAPOUR = {
     // Read by stills on Desktop Now, frame 240: skyGain 0.4 with the horizon's share alone was still pale lilac.
     // 11:03 PM MT: skyGain 0.05 to 0.02, sunFloor 0.25, dense 0.45 to 0.3, bright 1.5 to 1.1 (the row's note below, HOT'S STEAM IN PATCHES).
     'hot-haze': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1.1, skyGain: 0.02, sunFloor: 0.25 },
-    'cold-sea-smoke': { dense: 0.6, darkBase: 0, fill: 0.9, bright: 1 },
+    'cold-sea-smoke': { dense: 0.4, darkBase: 0, fill: 0.9, bright: 1.5 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
@@ -829,6 +829,13 @@ export const VAPOUR = {
     // dense 0.9 to 0.6; even 0.47, upright 2, lean 0.6, rise 1 as Hot's steam (even 0.52 with upright 4: one level
     // bar of milk). The box's top 3.2 to 5 degrees (src/scenes/cold/settings.ts). WRONG STILL: threads drawn out
     // level in the tufts, no glow under the sun, dimmer than the picture's.
+    // COLD'S SMOKE STANDS ON THE SEA (Dec 11, 2026, 11:19 PM MT; SEEN on the head before: a grey marbled band over the
+    // line with a firm foot on it and threads drawn out level). By stills on Desktop Now, frame 240: the box 2.5
+    // degrees under the line to 4 over (src/scenes/cold/settings.ts); the read as Hot's steam (upright 2 to 3, lean
+    // 0.6 to 1: strands that lean, not level threads), across 0.3 to 0.24 (tufts with thin air between), even 0.485,
+    // dense 0.6 to 0.4, bright 1 to 1.5 (white, as the picture's). With the box lowered alone and bright 1.5: one
+    // heavy white slab of level threads. WRONG STILL: no wide glow rising over the line under the sun, the tufts
+    // lower and wispier than the picture's soft columns, a lilac cast where the smoke is thinnest.
     // HOT'S STEAM IN PATCHES ON THE WATER (Dec 11, 2026, 11:03 PM MT; the lead's fault row: Hot has no rising columns;
     // SEEN on main: one white marbled ribbon over the line, white-blue on the amber air). By stills on Desktop Now,
     // frame 240: the box 3 degrees under the line to 3 over (src/scenes/hot/settings.ts), so the steam stands on the
@@ -841,7 +848,7 @@ export const VAPOUR = {
     // upright 5: one level band with rings. WRONG STILL: curls marbled inside the patches, no columns that stand
     // taller than wide, the patch under the sun no brighter than the others, cream where the picture's is gold.
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.3, section: 1.25, tile: 3, travel: 0.275, even: 0.47, under: 0.45, square: 1, upright: 2, lean: 0.6, rise: 1, masses: HEAPS_COLD },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).

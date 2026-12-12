@@ -39,5 +39,7 @@ export const THERMOMETER: InShare = { x: 0.64, y: -0.35, z: 0, w: 0.07, h: 0.57,
  * and 0.02 deep: a level bar. The same box the lead ruled on Dec 8, 2026, 5:23 and 5:26 AM MT.
  * highDeg 3.2 to 5 (the vapour's builder, Dec 11, 2026, 9:34 PM MT, under order 278): the picture's tufts rise higher over its
  * bank than a 3.2 degree box holds once the smoke's heaps stand tall and low by turns (src/world/vapour/settings.ts, HEAPS_COLD).
+ * lowDeg -0.6 to -2.5 and highDeg 5 to 4 (the vapour's builder, Dec 11, 2026, 11:19 PM MT, under order 278): at -0.6 the smoke's
+ * fullest part lay on the line as a firm foot; lower, its foot is on the near water and its top fades over the line.
  */
-export const SEA_SMOKE: FarBox = { bearingDeg: 0, lowDeg: -0.6, highDeg: 5, widthDeg: 100, distanceM: 60, depthShare: 0.06 };
+export const SEA_SMOKE: FarBox = { bearingDeg: 0, lowDeg: -2.5, highDeg: 4, widthDeg: 100, distanceM: 60, depthShare: 0.06 };
