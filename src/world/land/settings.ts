@@ -490,6 +490,17 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/**
+ * THE FIELD UNDER A HURRICANE'S ARMS on the Map (a first form of Dec 12, 2026; MOTION 8.2: under a rain cloud fine rain
+ * makes a moving patch of blue-white light on the glass; the hurricane stood over Miami with its rain in the air and no
+ * speck on the land under its arms). `part`: the stage's own name of the spiral (src/scenes/map/index.ts stages it flat
+ * over its place: the box's width across, 0.65 of it deep). `set`: the rain's grain (`GRAIN`, src/world/weather/settings.ts)
+ * with these in place of its own: about the spiral's own middle (`sideShare`, `nearShare` 0), to 0.42 of its width and
+ * 0.65 of that deep, spread near evenly (`gather` under 0.5 thins the eye a little), no soft cores (the eye is clear) and
+ * a slow fall of light to the reach. The land's rule stands: a speck lies on land alone, none on the sea beside it.
+ * By looks, one sitting. A START.
+ */
+export const SPIRAL_FIELD = { part: 'hurricane-spiral', set: { sideShare: 0, nearShare: 0, reachShare: 0.42, deepShare: 0.65, gather: 0.45, sizeM: [0.0004, 0.0014] as readonly [number, number], fall: 0.5, cores: [] as readonly (readonly [number, number])[], gain: 12 } } as const;
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;

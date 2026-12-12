@@ -28,7 +28,7 @@ import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, SPIRAL_FIELD, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
@@ -144,13 +144,13 @@ const BURSTS_KEPT = 6;
 
 /**
  * THE RAIN'S FIELD on the land (approved 09; the rain's own numbers, `GRAIN` of src/world/weather/settings.ts), through
- * the burst's maker (`burst`): the grain under a rain cloud, by the layout's count and its own numbers, and the band
- * through a storm cell's burst. Null for any other rider.
+ * the burst's maker (`burst`): the grain under a rain cloud, by the layout's count and its own numbers, the band
+ * through a storm cell's burst, and the wide field under a hurricane's arms (`SPIRAL_FIELD`). Null for any other rider.
  */
 function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string): TownsDrawn | null {
-  const cell = body.part === 'storm-cells';
-  if (!cell && body.part !== 'map-clouds') return null;
-  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
+  const cell = body.part === 'storm-cells', spiral = body.part === SPIRAL_FIELD.part;
+  if (!cell && !spiral && body.part !== 'map-clouds') return null;
+  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : spiral ? SPIRAL_FIELD.set : GRAIN.by[layout]) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
   return burst(cell ? id + ' band' : id, x, z, widthM, set, most);
 }
 
