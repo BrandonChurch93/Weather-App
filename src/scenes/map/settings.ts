@@ -254,6 +254,13 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 23.41 };
 /**
+ * The land's room on the iPhone reference frame (`shortPhone`, ./chips.ts; the keeper's line, Dec 12, 2026), rows of the 393 x 852
+ * frame: `topPx` the row of the land's far edge under the legend, `footPx` the row of its near tip over the layer row. MEASURED by
+ * eye on the head's own iPhone Map picture (1179 x 2556, the showcase's Denver): far edge 293, Texas' tip 678; approved iPhone 09
+ * holds the same land. `leastShare`: the land is never smaller than this share of its reference size (at 393 x 640 the share is 0.45).
+ */
+export const SHORT_PHONE_LAND = { topPx: 293, footPx: 678, leastShare: 0.4 } as const;
+/**
  * The opening view's seat (`mapViewAsked`, ./chips.ts). `SEAT_SAME_DEG`: a place this near Denver in latitude and in longitude is
  * Denver, and the camera is the rest camera as the pictures have it. `VIEW_TEXT_STEPS`: the steps to a degree in a view's text, the
  * hundredths an address holds.

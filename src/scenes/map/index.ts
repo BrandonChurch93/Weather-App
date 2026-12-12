@@ -105,7 +105,8 @@ export default defineScene({
       focalPx: seenBy.focalPx,
       axisX: seenBy.axisX,
       horizonY: null,
-      midRowY: format.height / 2,
+      // The axis row of `mapCamera`: the frame's middle row, and on a short phone the scaled reference's own (./chips.ts, `rest`).
+      midRowY: seenBy.axisY,
       near: CAMERA_NEAR_M,
       far: CAMERA_FAR_M,
       farSoftPx: camera.farSoftPx[layout] * k,
