@@ -76,7 +76,7 @@ const setKind = (name: string | undefined, u: VapourUniforms, to?: string, share
   u.uVAir.value = n[17]!;
   u.uVGrain.value = n[18]!;
   u.uVClear.value = n[19]!;
-  (u.uVLampCol.value as THREE.Vector3).set(LAMP_RGB[0] * n[20]!, LAMP_RGB[1] * n[20]!, LAMP_RGB[2] * n[20]!);
+  (u.uVLampCol.value as THREE.Vector4).w = n[20]!;
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -90,7 +90,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 }, uVLamp: { value: new THREE.Vector4(...VAPOUR.lamp.at) }, uVLampCol: { value: new THREE.Vector3() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 }, uVLamp: { value: new THREE.Vector4(...VAPOUR.lamp.at) }, uVLampCol: { value: new THREE.Vector4(LAMP_RGB[0] * VAPOUR.lamp.level, LAMP_RGB[1] * VAPOUR.lamp.level, LAMP_RGB[2] * VAPOUR.lamp.level, 0) },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
