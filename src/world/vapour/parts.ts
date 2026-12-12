@@ -8,7 +8,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
-import { BANDS, VEIL, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer } from './sheet';
+import { BANDS, VEIL, WISPS, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -94,4 +94,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
   // Hot's heat shimmer (MOTION 3.17): rings of bent light round the orb, the picture behind read at a bent place (./shimmer.ts); no object of its own, so its word is yes where an orb of Hot stands.
   register('hot-shimmer', createShimmerDrawer, shimmerStands);
+  // The tornado's two wisps (MOTION 3.19): the sheet's text on two cards that go round the funnel; no object of its own, so its word is yes where a funnel stands.
+  register('tornado-wisps', createWispsSheetDrawer, (frame) => frame.objects.some((one) => one.part === WISPS.of));
 }

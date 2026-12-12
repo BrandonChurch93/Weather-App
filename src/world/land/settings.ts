@@ -575,7 +575,7 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   `fall`: the cover falls with height by this power of the height left, to nothing at the top;
  *   `rise`: and grows by this much of itself over the height (0: thickest at the plate);
  *   `lump`: it goes up and down by this much of itself at the top (nothing at the plate) along the wall, a sine of
- *     `waves[1]` turns, begun `phase[1]` a row apart (0: no lumps: the fog's top is soft);
+ *     `waves[1]` turns, begun `phase[1]` a row apart (0: no lumps);
  *   `lift`: the wall's top is lifted and dropped along it by a sine of `waves[0]` turns, this much of its height,
  *     begun `phase[0]` a wall apart;
  *   `round`: the top falls to nothing toward the wall's two ends by this power of the sine of the way along, a mound
@@ -584,10 +584,12 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *     from side to side): a body of air seen from the side is thin where the eye's line only grazes it.
  *   THE FOG, A FIRST FORM (Dec 12, 2026, under order 278: a missing part runs before it is judged): its number was 0
  *   by the lead's ruling of Dec 9, 2026 (at the jar's two sides low down it showed an upright edge where it met the
- *   glass's rim), so the fog's jar held a cloud and no fog. It now stands to `top` with no lumps, a long soft fall and
- *   an `edge`, so its sides thin toward the glass. Still a plain soft column: no lumps at its top, one grey.
+ *   glass's rim), so the fog's jar held a cloud and no fog. Its first form of that morning stood as a plain column
+ *   with straight sides short of the glass: a grey box in a jar. A SECOND FORM (the same day): as wide as the jar,
+ *   thickest at the plate, its top lifted and lumped as a mist's is, and an `edge`: the outer wall thins toward the
+ *   glass and the inner walls sooner (./dome-inside.ts), so no upright line stands at a wall's end. Still one grey.
  *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
- *   jar): the fog's form at less cover and a softer edge, in a warm colour kept under the frame's light's limit.
+ *   jar): the fog's form, lower and at less cover, in a warm colour kept under the frame's light's limit.
  *   THE DROPS ON THE GLASS, A FIRST FORM (Dec 12, 2026, the same order; approved 16: fine drops stand on every jar's
  *   glass, more on the rain's): `drops`: `count` small pale dots on the near half of a jar's wall (`wet`: on the jar
  *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
@@ -608,10 +610,10 @@ export const JARS = {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7],
     mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0 },
     kinds: {
-      fog: { top: 0.6, colour: [15, 15, 15], cover: [0.7, 0.45, 0.45], fall: 3, lift: 0.1, lump: 0, round: 0.35, rise: 3, edge: 0.5 },
+      fog: { top: 0.47, colour: [15, 15, 15], cover: [0.85, 0.6, 0.6], fall: 0.8, lift: 0.24, lump: 1.4, round: 0.1, rise: 0, edge: 1 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
-      sunny: { top: 0.5, colour: [7, 4.2, 2.8], cover: [0.4, 0.28, 0.28], fall: 2, lift: 0.1, lump: 0, round: 0.35, rise: 2, edge: 1 },
+      sunny: { top: 0.42, colour: [7, 4.2, 2.8], cover: [0.42, 0.3, 0.3], fall: 0.8, lift: 0.24, lump: 1.4, round: 0.1, rise: 0, edge: 1 },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
