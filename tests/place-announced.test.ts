@@ -26,7 +26,7 @@ const propsOf = (route: string, size: readonly [number, number], values: Values,
   time: { motionBars: 0, worldMinutes: 0 },
   reducedMotion: false,
 }) as unknown as ScreenProps;
-const statusOf = (props: ScreenProps): ScreenPart[] => (SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts(props).filter((part) => part.name === ANNOUNCE_PART);
+const statusOf = (props: ScreenProps, screen = 'now'): ScreenPart[] => (SCREENS as unknown as Record<string, ScreenDefinition>)[screen]!.parts(props).filter((part) => part.name === ANNOUNCE_PART);
 
 let denver: Values;
 beforeAll(async () => {
@@ -70,7 +70,7 @@ describe('what is said', () => {
   });
 });
 
-describe('Now carries the polite status', () => {
+describe('Now and Storm carry the polite status', () => {
   for (const [word, W, H] of [['Desktop', 1920, 1080], ['iPad', 1194, 834], ['iPhone', 393, 852], ['Short', 852, 393]] as const) {
     it(`on ${word}: one status, polite, empty at first, not seen, no pointer, no box`, () => {
       const found = statusOf(propsOf('now', [W, H], denver));
@@ -90,5 +90,13 @@ describe('Now carries the polite status', () => {
   it('Glance and a bare state have none', () => {
     expect(statusOf(propsOf('now', [300, 300], denver))).toEqual([]);
     expect(statusOf(propsOf('now', [1920, 1080], denver, true))).toEqual([]);
+  });
+  it('Storm carries it too (a place under a warning opens there, not on Now), and none in a bare state', () => {
+    for (const [W, H] of [[1920, 1080], [1194, 834], [393, 852]] as const) {
+      const found = statusOf(propsOf('storm', [W, H], denver), 'storm');
+      expect(found.length).toBe(1);
+      expect(renderToStaticMarkup(found[0]!.content as ReactElement)).toContain('role="status"');
+    }
+    expect(statusOf(propsOf('storm', [1920, 1080], denver, true), 'storm')).toEqual([]);
   });
 });
