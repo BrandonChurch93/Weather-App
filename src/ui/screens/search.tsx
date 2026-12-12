@@ -194,6 +194,8 @@ function parts(props: ScreenProps): ScreenPart[] {
       at: { x, y, width: fieldWidth, height, space: 'frame' },
       title: true,
       role: 'list',
+      // The list's name read aloud: a list with no name is read as "list" alone.
+      spoken: copy.screen.search,
       content: (
         <Box fill>
           <Unseen>{copy.screen.search}</Unseen>
@@ -257,6 +259,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     // On the phone's plain dark screen the canvas is not seen (`searchCoversCanvas`): its type stands on its own ground.
     block: false,
     role: 'list',
+    spoken: copy.screen.search,
     content: (
       <Box>
         <Unseen>{copy.screen.search}</Unseen>
