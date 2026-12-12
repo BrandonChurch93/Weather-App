@@ -71,8 +71,10 @@ export const ROD = {
  * A BODY THAT RIDES THE SEA BY ITS ARRIVAL (./ride.ts): the Map's slab (`slabPart`), never in a frame that holds the
  * Storm's slab (`notWithPart`). `underM`: how far under the sea its highest ground stands at the far end of its way,
  * metres: 2 mm, so the last peak is under in the last frame of the leaving and stands out in the frames before it.
+ * `ease`: the power the share out of the sea goes by (0.5: half the way out in the first quarter of an arriving; a
+ * leaving slab keeps its top over the water for five sixths of its time and its peaks to the end). Read by eye on the frames.
  */
-export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', underM: 0.002 };
+export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', underM: 0.002, ease: 0.5 };
 /**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and

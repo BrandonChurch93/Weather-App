@@ -1,7 +1,7 @@
 // A BODY THAT RIDES THE SEA BY ITS ARRIVAL (src/world/stage/ride.ts): the Map's slab goes under the sea and comes out of it
 // as a rigid whole by the share the mover gives it, where the land's drawer draws no forming. Before it, Map to Places cut
 // in one frame at the half (frame 67 to 68: 23.12 of 255 against about 3.5 beside it). THE SECOND FORM (the lead's fault
-// rows of Dec 11, 2026, 5:48 PM MT): the slab starts down by its top and its highest ground and no more, by `settle`, so
+// rows of Dec 11, 2026, 5:48 PM MT): the slab starts down by its top and its highest ground and no more, quick at the end, so
 // its last peak goes under in the last frames of the leaving; the jars ride no more (they form at their seats).
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
@@ -52,18 +52,22 @@ describe('the ride by the arrival', () => {
     expect(at(0.95)).toBeGreaterThan(0);
     expect(at(1)).toBeLessThan(0);
   });
-  it('the way is the kit\'s `settle`: an arriving slab has three quarters of its way behind it at the half', () => {
-    const slab = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'form', share: 0.5 });
-    expect(seaShare(slab, frameOf([slab]))).toBeCloseTo(0.75, 12);
+  it('the way goes by `SEA_RIDE.ease`: an arriving slab is half out at the first quarter, a leaving one still half out at three quarters', () => {
+    const arriving = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'form', share: 0.25 }), leaving = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'unform', share: 0.75 });
+    expect(seaShare(arriving, frameOf([arriving]))).toBeCloseTo(Math.pow(0.25, SEA_RIDE.ease), 12);
+    expect(seaShare(leaving, frameOf([leaving]))).toBeCloseTo(seaShare(arriving, frameOf([arriving])), 12);
+    expect(SEA_RIDE.ease).toBe(0.5);
   });
-  it('no step of the way is a jump: 120 frames of a leaving slab, the most one frame moves is under a fiftieth of the way', () => {
-    const slab0 = body('map', SEA_RIDE.slabPart, 0.01, 0.02), depth = seaDepthM(slab0);
-    let most = 0, last = 0;
-    for (let k = 0; k <= 120; k++) {
-      const slab = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'unform', share: k / 120 }), down = seaRideM(slab, frameOf([slab]));
-      most = Math.max(most, Math.abs(down - last)); last = down;
+  it('the largest step of 60 frames of a leaving slab is its last, and it is under a seventh of the way', () => {
+    const depth = seaDepthM(body('map', SEA_RIDE.slabPart, 0.01, 0.02));
+    const steps: number[] = [];
+    let last = 0;
+    for (let k = 1; k <= 60; k++) {
+      const slab = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'unform', share: k / 60 }), down = seaRideM(slab, frameOf([slab]));
+      steps.push(Math.abs(down - last)); last = down;
     }
-    expect(most).toBeLessThan(depth / 50);
+    expect(Math.max(...steps)).toBe(steps[59]);
+    expect(steps[59]).toBeLessThan(depth / 7);
   });
   it('an arriving slab is wholly under at share 0 and at its place at share 1; only its height changes', () => {
     const under = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'form', share: 0 }), there = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'form', share: 1 });

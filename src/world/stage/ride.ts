@@ -6,8 +6,8 @@
 // own word for the slab: "rises out of the sea as a rigid whole"). It is laid here on the pass's objects (src/world/index.ts,
 // where a pass's objects are handed to their drawers), so the land's drawer is not touched and no shader text is new.
 // THE SECOND FORM (the lead's fault rows of 5:48 PM MT): the slab starts down by its own top and its highest ground
-// (the land's own word on the slab, `OVER_BOX_KEY`) and no more, and goes by the kit's `settle` run the other way (slow to
-// leave, quick at the end), so its last peak goes under in the last frames of its leaving and not 16 frames before. The
+// (the land's own word on the slab, `OVER_BOX_KEY`) and no more, slow to leave and quick at the end (`SEA_RIDE.ease`; read on
+// the frames: by the kit's `settle` only tips stood from frame 60 of 67), so its last peaks go under in the last frames. The
 // jars ride no more: they form at their seats by the glass's own forming (src/world/land/domes.ts).
 // NOT ridden: a body with no arrival (at rest, and the slab of Now to Map, which the mover already poses under the sea);
 // a body the mover fades (opacity under 1: the reduced fade); the slab in a frame that holds the Storm's slab (9.4, Map
@@ -25,11 +25,11 @@ export function ridesTheSea(object: WorldObject, frame: Pick<WorldFrame, 'object
   return object.part === SEA_RIDE.slabPart && !frame.objects.some((one) => one.part === SEA_RIDE.notWithPart);
 }
 
-/** How much of a riding body is out of the sea, 0 to 1: the mover's share by the kit's `settle` (9.1: three quarters of the way in the first half). 1 where the rule does not hold it. */
+/** How much of a riding body is out of the sea, 0 to 1: the mover's share to the power `SEA_RIDE.ease` (quick out of the sea, slow to its place; leaving, the other way). 1 where the rule does not hold it. */
 export function seaShare(object: WorldObject, frame: Pick<WorldFrame, 'objects'>): number {
   if (!ridesTheSea(object, frame)) return 1;
   const share = unit(object.arrival!.way === 'form' ? object.arrival!.share : 1 - object.arrival!.share);
-  return share * (2 - share);
+  return Math.pow(share, SEA_RIDE.ease);
 }
 
 /** How far down a riding body starts, metres: its box's top, its highest ground over that top (the land's word on it) and `underM`. */
