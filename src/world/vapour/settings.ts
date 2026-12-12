@@ -871,6 +871,9 @@ export const VAPOUR = {
     // angle (sunFloor 0.25; sunGain not raised), bright 1.5 to 1.1 (at 1.5 it was written white). At tile 6 and
     // upright 5: one level band with rings. WRONG STILL: curls marbled inside the patches, no columns that stand
     // taller than wide, the patch under the sun no brighter than the others, cream where the picture's is gold.
+    // Dec 12, 2026, 3:27 AM MT: the box 4.5 degrees under the line to 1.8 over (src/scenes/hot/settings.ts): on the water, not
+    // across the line. Read on the way, frame 240: bright 0.55, grey-mauve lumps; skyGain 0 with sunFloor 0.4, and bright 1.6
+    // with sunFloor 0.05, the same cream (the sun's own light here is cream, 138,115,90 on a dense dim body): the row stands.
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
