@@ -165,6 +165,81 @@ export function deviceReplies(factory: IDBFactory | undefined = (globalThis as {
   };
 }
 
+/** The site's own worker, a file at the site's root (public/sw.js). */
+export const SHELL_WORKER = 'sw.js';
+/** The most files of one page the browser is asked to remember the names of (its own default is 250). */
+export const SHELL_FILES_MOST = 2000;
+
+/** What `keepShell` needs of a page: the browser's workers, the names of the files the page has read, and its `load`. */
+export interface ShellHost {
+  workers: {
+    readonly controller: { postMessage(message: unknown): void } | null;
+    register(address: string, options: { scope: string }): Promise<unknown>;
+    addEventListener(type: 'controllerchange', listener: () => void, options: { once: true }): void;
+  };
+  /** The address of every file the page has read so far. */
+  read(): string[];
+  /** Runs `then` once the page itself has loaded: the worker never competes with the first picture. */
+  loaded(then: () => void): void;
+  /** Hands on the address of each file the page reads from now on, as its read ends. */
+  watch(then: (files: string[]) => void): void;
+}
+
+/** The page's own host, or null where the browser has no workers (an old browser, a page not served over https, a test). */
+export function pageShellHost(): ShellHost | null {
+  const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; PerformanceObserver?: typeof PerformanceObserver };
+  const workers = page.navigator?.serviceWorker;
+  if (!workers || !page.document) return null;
+  try {
+    page.performance?.setResourceTimingBufferSize?.(SHELL_FILES_MOST);
+  } catch {
+    // The browser's own count is used.
+  }
+  return {
+    workers,
+    read: () => (page.performance?.getEntriesByType?.('resource') ?? []).map((entry) => entry.name),
+    loaded: (then) => {
+      if (page.document!.readyState === 'complete') then();
+      else page.addEventListener?.('load', () => then(), { once: true });
+    },
+    watch: (then) => {
+      try {
+        if (page.PerformanceObserver) new page.PerformanceObserver((list) => then(list.getEntries().map((entry) => entry.name))).observe({ type: 'resource' });
+      } catch {
+        // A browser that cannot watch keeps what the page had read when the worker took it over.
+      }
+    },
+  };
+}
+
+/**
+ * The shell is kept on the device (kit/spec/SCREENS.md, section 11: the shell "opens with no connection"). The site's worker
+ * is registered once the page has loaded. On the first visit the page was read before the worker stood, so the page names
+ * the files it read, and each whose read ends later, and the worker keeps each; on every later visit every file of the
+ * site passes the worker, which keeps it.
+ * Never in capture and never on the development server (`browserOptions`).
+ */
+export function keepShell(root: string, host: ShellHost | null = pageShellHost()): void {
+  if (!host) return;
+  const site = new URL('./', root).href;
+  const { workers } = host;
+  if (!workers.controller) {
+    const own = (names: string[]): string[] => names.filter((name) => name.startsWith(site));
+    workers.addEventListener('controllerchange', () => {
+      workers.controller?.postMessage({ type: 'keep', files: [site, ...own(host.read())] });
+      // A file whose read began before the worker took the page over and ended after it is on neither list: each read
+      // that ends from now on is named too (the worker reads again only what it does not hold).
+      host.watch((names) => {
+        const files = own(names);
+        if (files.length > 0) workers.controller?.postMessage({ type: 'keep', files });
+      });
+    }, { once: true });
+  }
+  host.loaded(() => {
+    void workers.register(new URL(SHELL_WORKER, site).href, { scope: site }).catch(() => undefined);
+  });
+}
+
 export interface BrowserParts {
   fetch: Fetch;
   /** The address of the site's root: `document.baseURI`. */
@@ -182,6 +257,8 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
   // The sets' own list is asked for here, as the page begins and beside whatever the page reads first: a path no set has reads the
   // list and no file, so the first file of the first set waits on no round trip of the list's.
   void shippedReader('').catch(() => null);
+  // The shell is kept where the weather is: on a visitor's own page, never in capture and never on the development server.
+  if (live && parts.kept && import.meta.env.PROD) keepShell(parts.root);
   return {
     shipped: shippedReader,
     sameOrigin: sameOriginReader(parts.fetch, parts.root),

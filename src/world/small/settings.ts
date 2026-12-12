@@ -95,6 +95,47 @@ export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats
  */
 export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
 /**
+ * THE POINTS OF LIGHT ALONG THE SUN'S ARCH (./archlights.ts; kit/spec/MOTION.md 6.4, Ambient: "Points of light run along the arch's tick marks, outward from the sun both ways, once
+ * per loop"; Reduced motion: "Tick lights at 1 per loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): lights of
+ * the arch's own inside the stage's one body, each starting at the tick mark nearest the sun on the arch and running from mark to mark to a foot of the arch, once a loop. `each`:
+ * the points on their way to each foot at once, evenly apart (`reduced`: with reduced motion; my reading of "1 per loop": one point each way); `radius`: a point's soft radius, in
+ * lengths of the shortest mark; `ends`: the share of its way over which a point comes and goes; `amount`: the light whole; `night`: the share of it kept by night; `rgb`: its own
+ * colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the points.
+ * BY NIGHT no sun stands on the arch (kit/spec/SCREENS.md, Sun: "at night it rests under the water line at the foot it will rise from"): the points then start at that foot, the left
+ * one, and go one way over the whole arch to the other foot, at the share `night` of their light. NOT MADE: the sun's glow under the water at that foot.
+ */
+export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9] } as const;
+/**
+ * THE MOON'S STARS ALIVE (./moonstars.ts; kit/spec/MOTION.md 6.5: "`hover` and `turn` at full"; "`twinkle`: 4 per schedule, 1 beat, one star at a time"; Reduced motion: "No
+ * `twinkle`"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle). THE HOVER: the stars inside the ball ride the ball's own
+ * hover (the family's `hoverLift` at the ball's width), so they no longer stand still while the ball rises and sinks round them. THE TWINKLE: on fixed beats (the first at `atBeat`,
+ * then `perSchedule` evenly through a schedule of `scheduleBars` bars, each `beats` long), the stars in turn, one at a time: the star's heart is `core` times brighter at the peak and
+ * a soft light of the star's own stands round it (`radius`: in widths of the star; `amount`: at the peak). NOT the page's seeded schedule of events (the Moon screen has no line of
+ * its own there yet), so the film cannot cue one. Starting numbers, by eye.
+ */
+export const MOON_TWINKLE = { ball: 'moon-ball', perSchedule: 4, scheduleBars: 8, beats: 1, atBeat: 3, core: 2, radius: 0.22, amount: 2.5 } as const;
+/**
+ * THE POINT OF LIGHT THAT CLIMBS THE STORM'S ROD (./rodlight.ts; kit/spec/MOTION.md 8.3, Ambient: "A point of light climbs the rod's marks once per loop; the mark level with the
+ * storm's top stays lit"; Loop and events: "Vapour, curtain and rod light close every loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the
+ * stage's builder idle): lights of the rod's own inside the stage's rod. One climbs evenly from the lowest mark to the highest once a loop (`amount`: its light whole; `radius`: its
+ * soft radius in widths of the rod; `ends`: the share of its way over which it comes and goes, so the loop closes on none); one stands at the highest mark, the storm's top
+ * (`top`, `topRadius`). `night`: the share kept by night; `rgb`: the light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts).
+ * Starting numbers, by eye: approved 13 shows the rod at rest with no point. With reduced motion both stay (MOTION line 137: the ambient rank stays).
+ */
+export const ROD_LIGHT = { amount: 0.6, radius: 0.7, ends: 0.1, top: 0.3, topRadius: 0.6, night: 0.6, rgb: [1.9, 1.7, 1.35] } as const;
+/**
+ * THE RINGS OF LIGHT ON PRESSURE'S HUB (./hublights.ts; kit/spec/MOTION.md 6.3, Supporting: "Rings of light travel across the ribs of the centre disc: outward when pressure is rising,
+ * inward when it is falling, standing and gently swelling when it is steady. The glass disc itself does not move"; Numbers and data: "Rings on the disc: 4 per loop when rising or
+ * falling"; Reduced motion: "Rings swell in place"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): ONE ring of light
+ * of the hub's own inside the stage's ribbed disc, made of the glass's eight lights laid end to end round the disc (eight sides, each a soft band), since the glass holds eight lights
+ * and no ring. `rings`: the rings a loop when the pressure rises or falls (one after another: one is seen at a time); `from`, `to`: the shares of the disc's radius a ring travels
+ * between; `stand`: where it stands when steady; `swell`: the share of its light and `breathe`: the share of its radius it swells by, once a loop; `ends`: the share of its way over
+ * which it comes and goes; `radius`: a side's soft radius, a share of the disc's; `amount`: the light whole; `night`: the share of it kept by night; `rgb`: its own colour (linear),
+ * held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the rings.
+ * NOT MADE: several rings at once across the ribs; the ribs themselves catching the ring one by one.
+ */
+export const HUB_RINGS = { part: 'pressure-hub', rings: 4, from: 0.2, to: 0.9, stand: 0.55, swell: 0.5, breathe: 0.06, ends: 0.2, radius: 0.075, amount: 0.24, night: 0.5, rgb: [1.5, 1.45, 1.35] } as const;
+/**
  * THE POINTS OF LIGHT ROUND THE RING'S MARKS (./ticklights.ts; kit/spec/MOTION.md 6.1 and 6.3, Ambient: "Points of light slide round the tick marks, once per loop"). A FIRST FORM,
  * Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row pressure-ticks said the points "are not made"): lights of the marks' own
  * inside the stage's one body of hair marks (Wind's and Pressure's ring), each going once round the ring a loop, the way a clock's hand goes, from mark to mark, so the marks near a point

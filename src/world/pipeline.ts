@@ -80,6 +80,8 @@ import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { REFLOW_TURN } from './sky/constants'; // the share at which the layout of the instant changes its name, the sky's measure
 import { fireShare, registerFamilyParts, rowBare, sunLights } from './family';
 import { kindSunDay } from './family/settings';
+import { KIND_SUNS, SUN } from './family/settings'; // the shoulder suns' shape, read for `vapourFrame.sunBall` alone
+import { sunBallOf } from './light/sun-ball';
 import { towerPieces } from './stage/tower';
 import { rideM } from './land';
 import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
@@ -243,6 +245,8 @@ export const LAYER_VIEWS: ReadonlyMap<string, readonly BuiltPart[]> = new Map<st
 const BEFORE_STAND_INS: readonly string[] = ['sky', 'light'];
 /** The Storm tower's part: the stage's drawer stands under this name (./stage/index.ts). */
 const TOWER_PART = 'storm-sculpture';
+// The suns that stand beside a cloud (the family's KIND_SUNS entries), as ./light/sun-ball.ts reads them.
+const SHOULDER_SUNS = [KIND_SUNS.partly_cloudy, KIND_SUNS.showers].map((K) => ({ rows: K.rows, widthShare: K.widthShare, at: K.at, ballShare: K.shape.ballShare ?? SUN.ballShare }));
 /**
  * The lights of the Storm tower's strike as light() takes them (./light/bolt.ts, strikeLights), from the tower's own
  * boxes as the frame stages them (the stage's reading of them, by import): the anvil is the cloud the heart stands in,
@@ -466,6 +470,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     ...vapOwn,
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
+  // How the cloud stands off its staged place at a share of the loop: the rise and the turn `state` writes into its model (the same two lines), for a reader that needs them before `state` runs (`vapourFrame.sunBall`).
+  const cloudStood = (loop: number) => ({ liftM: hover.x * Math.sin(2 * Math.PI * (loop + hover.y)), turnRad: rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (loop + hover.y - 0.25)) });
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
   // The stamps are made about the sculpture's axis; the water reads them where the rain stands (ringRect's x and z,
   // set each frame from the rain object's place), so the rings land under the rain with no stamp made again.
@@ -634,7 +640,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
-  const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
+  const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; bgMat.uniforms.uStrayRings = { value: rainFieldOwn.far }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
   const shoreOwn = seaShore(); bgMat.uniforms.uShore = { value: shoreOwn.parts }; bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends }; bgMat.uniforms.uShoreAt = { value: shoreOwn.at }; bgMat.uniforms.uShoreBy = { value: shoreOwn.by }; // the water's line (Dec 12, 2026): the surf at the coast the storm's slab ends at (./water/shore.ts)
   ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
@@ -1247,7 +1253,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
-    const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
+    const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity }, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
     updateVapourUniforms(vapOwn, vapourFrame);
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);
     const offset = sculptureOffset(glass, LOW); // from this frame's sculpture alone (Q39)

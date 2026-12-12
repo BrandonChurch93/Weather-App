@@ -53,6 +53,22 @@ describe('Tornado\'s funnel and spiral', () => {
       expect(Math.abs(y)).toBeLessThanOrEqual(h / 2 + 1e-12);
     }
     expect(lobes[0][3]).toBeLessThan(lobes[lobes.length - 1][3]);
+    // The picture's funnel flares wide into the cloud (Dec 12, 2026): its top is more than three waists wide, and the
+    // waist is its narrowest place; before, the top was 0.29 beside a waist of 0.23, a strip of one width.
+    expect(f.top).toBeGreaterThan(3 * f.waist);
+    // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 1.5, bright: 0.16 });
+    expect(spiralDress(0.263).milk!.billow).toBeUndefined();
+    expect(TORNADO.spiral).toMatchObject({ radius: 0.6, soft: 0.0225, softer: 0.0026 });
+    // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
+    // width and their turn by its height; the spiral names none.
+    const streak = funnelDress(w, h).milk!.streak!;
+    expect(streak[0]).toBe(1.4);
+    expect(streak[1]).toBeCloseTo(w * 0.8, 12);
+    expect(streak[2]).toBe(0.04);
+    expect(streak[3]).toBeCloseTo((2 * Math.PI * 0.35) / h, 9);
+    expect(spiralDress(0.263).milk!.streak).toBeUndefined();
+    expect(Math.min(...lobes.map((lobe) => lobe[3]))).toBeCloseTo(w * f.waist * f.soft, 3);
     expect(card(1, 2).positions).toHaveLength(12);
   });
 
@@ -103,5 +119,14 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(cloud).toBeGreaterThan(0);
     expect(copy).toBeGreaterThan(cloud);
     expect(after).toBeGreaterThan(copy);
+  });
+
+  it('a card does not bend the sight: both dresses name an index of 1 and the dress hands it to its own program alone', () => {
+    // By the glass's own index the flat card bent the picture behind it more toward its sides: in the close view the
+    // funnel's card stood as a box on the sea, and the spiral's pushed the cloud's wall lines out to its outline.
+    expect(TORNADO.cardIor).toBe(1);
+    expect(funnelDress(1, 1).ior).toBe(1);
+    expect(spiralDress(1).ior).toBe(1);
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.ior !== undefined) own.uIor = { value: opts.ior };');
   });
 });
