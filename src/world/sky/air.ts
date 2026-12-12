@@ -270,14 +270,15 @@ export function swallowOf(kind: string | null | undefined, sunAltitudeDeg: numbe
  * The far wall's own share of that light (FAR_AIR.swallow, uWallOwn), before the wall's gains and the frame's
  * exposure: hazeOwnLight by the row's shares at the sun's strength above the air, times the row's wall. Under the
  * row's hold the light keeps that height's colour and goes out by the row's dusk (all of it at dusk[1] and higher,
- * none at dusk[0] and lower, to the power dusk[2]), against the exposure that rises as the sun sets, so the wall
- * dims evenly into the night. 0, 0, 0 by the pictures' hour and in a kind with no row.
+ * the row's night share at dusk[0] and lower, to the power dusk[2]), against the exposure that rises as the sun sets,
+ * so the wall dims evenly into the night and stands at that share, as the frame shows it, until the morning. 0, 0, 0 by the pictures' hour and in a kind with no row.
  */
 export function wallOwnLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm): Rgb {
   const row = kind ? FAR_AIR.swallow[kind] : undefined, own = swallowOf(kind, sunAltitudeDeg).own;
   if (!row || typeof own === 'number') return [0, 0, 0];
   const at = Math.max(sunAltitudeDeg, row.hold), t = Math.min(1, Math.max(0, (sunAltitudeDeg - row.dusk[0]) / (row.dusk[1] - row.dusk[0])));
-  const dim = Math.pow(t * t * (3 - 2 * t), row.dusk[2]) * (exposureOf(at) / exposureOf(sunAltitudeDeg));
+  // The fall ends on the row's night share of the held light, not on nothing: the dust is still there by night.
+  const dim = (row.night + (1 - row.night) * Math.pow(t * t * (3 - 2 * t), row.dusk[2])) * (exposureOf(at) / exposureOf(sunAltitudeDeg));
   return hazeOwnLight(Math.sin(at * RAD), heightM, visibilityKm, own).map((v) => v * AIR.sunAboveAir * row.wall * dim) as Rgb;
 }
 
