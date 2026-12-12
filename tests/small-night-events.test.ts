@@ -4,6 +4,8 @@
 // stands (on the rim, inside its stretch, running the way of its table). The film's cues desk:stars and
 // closeups:glint fire these names on these kinds.
 import { describe, expect, it } from 'vitest';
+import { programName } from '../src/world/small/door';
+import { glintWear } from '../src/world/small/index';
 import { eventLevel, glintsOn, nightDress, nightEvent, twinkleLevels, twinkleLight, twinkles, turnLevel } from '../src/world/small/night';
 import { NIGHT_BODIES, NIGHT_EVENTS } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -89,6 +91,12 @@ describe('the night bodies events', () => {
     expect(nightEvent(event('glint', 0.3, 'cue', { on: 'tonight, hour sculptures' }), 'glint')).toBe(false);
     expect(glintsOn([event('glint', 0.3, 'cue', { on: 'tonight, hour sculptures' })], 'full-moon-sphere', 0.5)).toEqual([]);
     expect(twinkleLevels([event('twinkle', 0.3, 'cue', { on: 'tonight, hour sculptures' })], 4)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('the glint star is one program at every width, the one the door warms', () => {
+    const warmed = programName({ opts: glintWear(1), pieced: false });
+    for (const starM of [0.02, 0.137, 3.3]) expect(programName({ opts: glintWear(starM), pieced: false })).toBe(warmed);
+    expect(glintWear(1).inner).toBeDefined();
   });
 
   it('the film fires these names on these kinds', () => {
