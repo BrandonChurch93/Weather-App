@@ -23,7 +23,21 @@ export const COLD_HALO = {
   reducedDust: 0.25,
   /** The light ends at the sea: the height over which it comes up, in radii. */
   seaFade: 0.16,
+  /**
+   * The sun's height the ring's light was fitted at, degrees: Cold's own hour (config/showcase.json, kinds.cold.testTime,
+   * 1:00 PM in Denver on Jan 15: the sun 28 degrees up, tests/world-halo.test.ts). The light is added before the
+   * exposure, and the exposure of the night is 14 times the day's (the sky's EXPOSURE_CURVE: 6.0 against 0.43), so
+   * at any other hour the ring takes the share `haloShare` gives: it reads on the screen as it does at its own hour
+   * and is not a white band at night (MEASURED Dec 11, 2026 at 8:25 PM on Desktop: the tab word "Now" stood at 2.79
+   * to 1 on the ring seen through the pill). `most`: never more than this share of the fitted light.
+   */
+  fitSunDeg: 28, most: 1.25,
 } as const;
+
+/** The share of its fitted light the ring shows at an hour: the exposure at the fit's sun height over the exposure now (`exposureOf`, the sky's), never more than `most`. */
+export function haloShare(exposureAtFit: number, exposureNow: number): number {
+  return Math.min(COLD_HALO.most, exposureAtFit / Math.max(exposureNow, 1e-9));
+}
 
 export const HALO_VERT = /* glsl */ `
 uniform vec4 uHalo; // centre x, centre y, radius, plane z

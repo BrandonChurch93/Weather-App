@@ -767,7 +767,7 @@ vec3 skyAurora(vec3 up){
 float skyShore(vec3 up){
   vec2 h = up.xz / sqrt(max(1.0 - up.y * up.y, 1e-4));
   float ridge = uAurora.y * mix(${f(SHORE.leastShare)}, 1.0, texture(uNoise, vec3(h * ${f(SHORE.turns)}, 0.5)).r);
-  return mix(${f(SHORE.keep)}, 1.0, smoothstep(ridge - ${f(Math.sin((SHORE.edgeDeg * Math.PI) / 180))}, ridge, up.y));
+  return mix(${f(SHORE.keep)}, 1.0, smoothstep(ridge * ${f(1 - SHORE.edgeShare)}, ridge, up.y));
 }
 uint skyStarHash(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
 float skyStarUnit(uint h){ return (float(h >> 8) + 0.5) / 16777216.0; }
