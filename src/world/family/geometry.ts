@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, CURTAIN, SPIRAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, THERMO, TORNADO, WIND, type PlateTurn, type RibbonSet } from './settings';
+import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, CURTAIN, SPIRAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMALL_WEIGHT, SMOKE, STARS, SUN, THERMO, TORNADO, WIND, type PlateTurn, type RibbonSet } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -18,6 +18,8 @@ export interface FamilyMesh {
 }
 
 const TURN = 2 * Math.PI;
+/** A guest's thin bodies at the small scale: `SMALL_WEIGHT.thick` times as thick (the lead's term D543); at the medium scale as their settings say. */
+export const heft = (scale: Scale): number => (scale === 'small' ? SMALL_WEIGHT.thick : 1);
 
 export const triangleCount = (mesh: FamilyMesh): number => mesh.indices.length / 3;
 
@@ -535,7 +537,7 @@ export function fogBarsMesh(spanM: number, scale: Scale): FamilyMesh {
 export function ribbonsMesh(spanM: number, scale: Scale, W: RibbonSet): FamilyMesh {
   const lineSteps = W.lineSteps[scale], curlSteps = W.curlSteps[scale];
   return merge(W.ribbons.map(({ from, to, curl, sag }) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * W.thickShare) / 2;
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * W.thickShare * heft(scale)) / 2;
     for (let k = 0; k < lineSteps; k++) { const u = k / lineSteps; path.push([(from[0] + (to[0] - from[0]) * u) * spanM, (from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)) * spanM]); radius.push(thick * (W.tailShare + (1 - W.tailShare) * Math.min(1, u / W.swellBy))); }
     // The curl: about a middle a radius over (or under) the line's end, from the line's end round `W.turns` turns, drawing in.
     const up = Math.sign(curl), R = Math.abs(curl);
@@ -566,23 +568,32 @@ export function hungIciclesMesh(spanM: number, scale: Scale): FamilyMesh {
   const F = FREEZE, steps = F.steps[scale];
   return merge(F.icicles.map(([x, long, root]) => {
     const path: [number, number][] = [], radius: number[] = [];
-    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([x * spanM, (F.top - long * u) * spanM]); radius.push(spanM * root * Math.max(F.tipShare, Math.pow(1 - u, F.taper))); }
+    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([x * spanM, (F.top - long * u) * spanM]); radius.push(spanM * root * heft(scale) * Math.max(F.tipShare, Math.pow(1 - u, F.taper))); }
     return tubeMesh(path, radius, F.around[scale]);
   }));
 }
 
-/** I33's funnel (`TORNADO`): a cone turned about the vertical, its mouth up at `top` and its point down, stepped in rings; about the icon's middle. */
+/**
+ * I33's funnel (`TORNADO`): a cone turned about the vertical, its mouth up at `top` and its point down, with one ridge winding round it from the point to the mouth (a coil), its point leaning left;
+ * about the icon's middle. The cone is turned (`lathe`), then each corner is moved out by the ridge where the coil passes it and across by the lean; its normals are the mean of its faces.
+ */
 export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
-  const T = TORNADO, rings = T.rings[scale], per = T.per[scale], n = rings * per, tall = T.tall * spanM, R = T.mouth * spanM, profile: [number, number, number][] = [[0, (T.top - T.tall) * spanM, R * T.tip]];
-  // From the point up: each ring swells by `step` over the cone's own line, so the wall reads as stacked rings.
-  for (let k = 1; k <= n; k++) { const u = k / n, bump = Math.sin(Math.PI * ((k % per) / per || 1)), r = R * (T.tip + (1 - T.tip) * Math.pow(u, T.taper)) * (1 + T.step * Math.abs(bump)); profile.push([r, (T.top - T.tall) * spanM + tall * u, r]); }
+  const T = TORNADO, n = T.rings[scale] * T.per[scale], tall = T.tall * spanM, R = T.mouth * spanM, foot = (T.top - T.tall) * spanM, profile: [number, number, number][] = [[0, foot, R * T.tip]];
+  for (let k = 1; k <= n; k++) { const u = k / n, r = R * (T.tip + (1 - T.tip) * Math.pow(u, T.taper)); profile.push([r, foot + tall * u, r]); }
   profile.push([0, T.top * spanM + R * T.cap, R]);
-  return lathe(profile, T.steps[scale]);
+  const mesh = lathe(profile, T.steps[scale]), P = mesh.positions;
+  for (let v = 0; v < P.length; v += 3) {
+    const u = Math.min(1, Math.max(0, (P[v + 1] - foot) / tall)), r = Math.hypot(P[v], P[v + 2]);
+    // The ridge: highest where the coil's own line passes (the way up times the turns, less the way round), nothing a half pitch off it.
+    const ridge = r > 0 ? Math.pow(0.5 + 0.5 * Math.cos(TURN * (u * T.turns[scale] - Math.atan2(P[v + 2], P[v]) / TURN)), T.sharp) : 0, out = 1 + T.step * ridge;
+    P[v] = P[v] * out - T.bend * spanM * (1 - u) * (1 - u); P[v + 2] *= out;
+  }
+  return { ...mesh, normals: meanNormals(Array.from(P), Array.from(mesh.indices)) };
 }
 
 /** A small thermometer of an icon (`THERMO`): `bulbTubeMesh` in the icon's own shares, its foot at `footY`; `inner` the liquid, drawn in by the wall and standing to `level` of the tube. About the piece's own place. */
 export function iconThermoMesh(spanM: number, scale: Scale, inner: boolean, level = 1): FamilyMesh {
-  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM, tube = T.tube * spanM, wall = T.wall * spanM;
+  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM * heft(scale), tube = T.tube * spanM * heft(scale), wall = T.wall * spanM;
   if (!inner) return bulbTubeMesh(foot, top, bulb, tube, T.steps[scale], T.rings[scale]);
   const low = foot + wall + 2 * (bulb - wall), high = top - wall;
   return bulbTubeMesh(foot + wall, low + (high - low) * level, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
@@ -596,11 +607,11 @@ export function spiralMesh(spanM: number, scale: Scale, code: 'I34' | 'I35'): Fa
     for (let k = 0; k <= steps; k++) {
       const u = k / steps, a = ((K.startDeg + turnDeg + K.sweepDeg * u) * Math.PI) / 180, r = (K.from + (K.to - K.from) * u) * spanM;
       path.push([Math.cos(a) * r, Math.sin(a) * r]);
-      radius.push(spanM * K.thick * (u < K.peak ? S.root + (1 - S.root) * Math.sin((Math.PI / 2) * (u / K.peak)) : Math.max(S.tip, Math.cos((Math.PI / 2) * ((u - K.peak) / (1 - K.peak))))));
+      radius.push(spanM * K.thick * heft(scale) * (u < K.peak ? S.root + (1 - S.root) * Math.sin((Math.PI / 2) * (u / K.peak)) : Math.max(S.tip, Math.cos((Math.PI / 2) * ((u - K.peak) / (1 - K.peak))))));
     }
     return tubeMesh(path, radius, S.around[scale], S.depth);
   };
-  return merge([ringMesh(K.eye * spanM, K.tube * spanM, S.eyeSteps[scale], S.eyeAround[scale]), arm(0), arm(180)]);
+  return merge([ringMesh(K.eye * spanM, K.tube * spanM * heft(scale), S.eyeSteps[scale], S.eyeAround[scale]), arm(0), arm(180)]);
 }
 
 /** I36's folds of one tint (`CURTAIN.folds`, `tint` their third number): each an upright tube that sways once along its height; one mesh about the icon's middle. */
@@ -618,7 +629,7 @@ export function curtainMesh(spanM: number, scale: Scale, tint: number): FamilyMe
 export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
   const S = SMOKE, steps = S.steps[scale], hook = S.hookSteps[scale];
   return merge(S.strands.map(([x, y, tall, wave, lean, curl]) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare) / 2;
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare * heft(scale)) / 2;
     for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]); radius.push(thick * (S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy))); }
     // The hook: a half turn about a middle beside the strand's top, toward the side the strand is going as it ends.
     const side = Math.sign(lean * Math.cos(TURN * S.waves)) || 1, tx = x + lean * wave * Math.sin(TURN * S.waves), ty = y + tall;
@@ -635,14 +646,15 @@ export function bowBandMesh(spanM: number, scale: Scale, band: number): FamilyMe
 }
 
 /** I20's flake (`FLAKE`): six arms from its middle, each with its pairs of twigs, all round tubes made shallow toward the eye, one mesh about its own middle. */
-export function flakeMesh(heightM: number, scale: Scale): FamilyMesh {
-  const F = FLAKE, L = heightM / 2, parts: FamilyMesh[] = [], around = F.around[scale];
+export function flakeMesh(heightM: number, scale: Scale, large = false): FamilyMesh {
+  // `large` (I32's one flake, the icon's main body): its twigs at any scale, and at the small scale its arms `heft` times as thick (the lead's term D543: it read as a thin star).
+  const F = FLAKE, L = heightM / 2, parts: FamilyMesh[] = [], around = F.around[scale], by = large ? heft(scale) : 1, twigs = large ? F.twigs.medium : F.twigs[scale];
   for (let a = 0; a < F.arms; a++) {
     const t = Math.PI / 2 + (TURN * a) / F.arms, c = Math.cos(t), s = Math.sin(t);
-    parts.push(tubeMesh([[0, 0], [c * L * (1 - F.tipShare), s * L * (1 - F.tipShare)]], [L * F.footShare, L * F.tipShare], around, F.depth));
-    for (const [at, long] of F.twigs[scale]) for (const side of [-1, 1]) {
+    parts.push(tubeMesh([[0, 0], [c * L * (1 - F.tipShare), s * L * (1 - F.tipShare)]], [L * F.footShare * by, L * F.tipShare * by], around, F.depth));
+    for (const [at, long] of twigs) for (const side of [-1, 1]) {
       const tb = t + (side * F.twigDeg * Math.PI) / 180, ox = c * L * at, oy = s * L * at;
-      parts.push(tubeMesh([[ox, oy], [ox + Math.cos(tb) * L * long, oy + Math.sin(tb) * L * long]], [L * F.twigShare, L * F.tipShare], around, F.depth));
+      parts.push(tubeMesh([[ox, oy], [ox + Math.cos(tb) * L * long, oy + Math.sin(tb) * L * long]], [L * F.twigShare * by, L * F.tipShare * by], around, F.depth));
     }
   }
   return merge(parts);
