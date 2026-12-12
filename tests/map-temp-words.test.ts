@@ -56,6 +56,9 @@ describe('the Temperature layer with no headline city at 95 degrees', () => {
     const on = (layout: string) => mapFieldWords(read([DENVER, springs, dallas]), context, { layout, ...box } as never).temperature?.['map.line']?.text;
     expect(on('iphone')).toBe('54° in Dallas. 27° in Denver.');
     expect(on('desktop')).toBe('54° in Dallas. 24° in Colorado Springs.');
+    // A live visitor who gave no position: no current place; the place the Map is opened for comes with the view.
+    const shown: MapContext = { ...QUIET, shown: { id: 'denver-co', latitude: DENVER.latitude, longitude: DENVER.longitude } };
+    expect(mapFieldWords(read([DENVER, springs, dallas]), shown, { layout: 'iphone', ...box } as never).temperature?.['map.line']?.text).toBe('54° in Dallas. 27° in Denver.');
   });
 
   it('under a view only the cities in it speak', () => {

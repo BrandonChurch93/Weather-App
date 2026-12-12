@@ -237,6 +237,8 @@ export interface MapContext {
   storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; inView?: boolean } | null;
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
+  /** The place the Map is opened for, whose chip stands first (R24); given with a view. Without it the current place stands for it. */
+  shown?: { id: string; latitude: number; longitude: number } | null;
 }
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
@@ -332,9 +334,10 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // warmest and how cold it gets: "Warmest in {region}." / "{n}° in {warmest city}. {n}° in {coldest city}."
     // A city with a larger headline city within 35 miles does not speak here (Aurora by Denver, Mesa by Phoenix): its
     // chip cannot stand beside the larger one's, and a line would name a city the land does not show.
-    // So is a city this near the place in view, which keeps its own chip (on iPhone within 150 miles: Colorado Springs by
-    // Denver was named with no chip, MEASURED on a Live page at 6:48 AM MT).
-    const here = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null;
+    // So is a city this near the place the Map is opened for, which keeps its own chip (on iPhone within 150 miles:
+    // Colorado Springs by Denver was named with no chip, MEASURED on a Live page at 6:48 AM MT). A live visitor who gave
+    // no position has no current place, so the place comes with the view (`shown`).
+    const here = context.shown ?? (context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null);
     const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
     const alone = read.cities.filter((city) => city.tempF !== null && !byHere(city) && !read.cities.some((other) => other.id !== city.id && other.population > city.population && milesBetween(city.latitude, city.longitude, other.latitude, other.longitude) <= NEIGHBOUR_WITHIN_MILES));
     const high = first(alone, (city) => city.tempF!)[0];
