@@ -536,6 +536,14 @@ export const DECK_SHEET = {
  * 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey, dimmer at the right, with no cream
  * in it and half the picture's height; its edge is soft lumps that do not move; the sea does not give back the
  * slot's right half; the deck's top is darker than the picture's; its masses are large soft puffs, not rolled shelves.
+ * heavyTop (Dec 12, 2026; a FIRST FORM, film shot 19): over a heavy deck's under edge the share kept grows with the
+ * height (gain, by channel; from none at the sine up[0] to whole at up[1]). The deck fell to near black overhead
+ * where the approved Showcase Hurricane is one slate blue to the top (MEASURED, Desktop Now with the page off, the
+ * left and right fifths, rows 2 to 10 %: ours 6, 23, 41 and 7, 26, 45, the picture 27, 54, 76 and 39, 69, 94; rows
+ * 20 to 30 %: 14, 34, 53 and 12, 32, 52 against 27, 51, 73 and 32, 59, 82; at rows 40 to 50 % ours stood over the
+ * picture already, so none of it there). FITTED on those boxes: with 3.0, 3.4, 3.3 they read 28, 57, 82 and 31, 61,
+ * 86; 25, 50, 72 and 22, 47, 69 (a first trial at 3.5, 2.2, 1.8 read a dull purple grey, 34, 42, 58). LACKS: the
+ * lift is one even slate with no mass in it; the picture's deck is rolled shelves, paler at the right.
  * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
  * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
  * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
@@ -575,6 +583,7 @@ export const DECK_RELIEF = {
   heavyEdge: [0.8, 1.12] as readonly [number, number],
   heavyHold: 0.25,
   heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
+  heavyTop: { gain: [3.0, 3.4, 3.3] as readonly [number, number, number], up: [0.14, 0.45] as readonly [number, number] },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
