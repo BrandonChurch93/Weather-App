@@ -41,7 +41,9 @@ describe('the bubbles in the drop', () => {
 
   it('are given to the dress by the pipeline for each draw', () => {
     expect(read('src/world/pipeline.ts')).toContain("if (part === 'drop') dress.bubbles(dropBubbles(one.wide, (object.box[1] * at.scale[1]) / share, typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value));");
-    expect(DROP.dress.bubbles).toEqual({ at: [], gain: 40, fill: 0.1, rim: 0.9, tight: 40 });
+    expect(DROP.dress.bubbles).toEqual({ at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 });
+    // The approved picture's are specks: none is wider than a fortieth of the body.
+    for (const r of DROP.bubbles.radius) { expect(r).toBeGreaterThan(0); expect(2 * r).toBeLessThanOrEqual(WIDE / 40); }
   });
 });
 
