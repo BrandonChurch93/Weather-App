@@ -241,8 +241,12 @@ describe('the soft shade: the chunk and its model', () => {
     // terms of 8:52 AM MT): the march's text imports the chunk, never copies it, and the body's drawer hands it the frame's holders.
     // The snow's flakes give way to type by the frame's blocks through the same reader, imported and never written (the lead's
     // rulings of 8:05 and 11:17 AM MT, Dec 8, 2026): the weather's parts.ts.
+    // The dust's pale air and wall give up their light behind type by the scene's shade and by where the type stands, imported and
+    // never written (DECIDED BY KINDS, Dec 12, 2026, 9:20 and 10:45 AM MT, the lead on hold; OPEN for the lead: every reader before
+    // this one had the lead's ruling): the dust's shaders.ts.
     // One path a line, A to Z (the lead's order of Dec 8, 2026, 12:11 and 1:45 PM MT): two heads' additions merge without a conflict.
     expect(readers.map(({ path }) => path).sort()).toEqual([
+      'src/world/dust/shaders.ts',
       'src/world/glass/vapour.ts',
       'src/world/pipeline.ts',
       'src/world/sky/index.ts',
