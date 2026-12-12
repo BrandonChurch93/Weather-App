@@ -15,8 +15,8 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
-import { PLACE_AT_VALUES } from '../settings';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SHORT_PHONE_LAND, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
+import { PLACE_AT_VALUES, SHORT_ROOM } from '../settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SHORT_FRAME_LAND, SHORT_PHONE_LAND, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -30,6 +30,8 @@ export interface MapFrame {
   layout: MapFrameLayout;
   width: number;
   height: number;
+  /** True where the frame's own layout is Short and `layout` names the staging it is drawn by (the world's format, src/core/frame.ts). */
+  short?: boolean;
 }
 
 /** A view: its middle in degrees (east and north positive) and its width in degrees of longitude. */
@@ -230,21 +232,54 @@ function groundToDeg(config: AppConfig, layout: Layout, x: number, z: number): {
  * height. It followed the frame's width alone: at 3440 by 1440 the land stood at 2.443 of the reference's size where every other
  * screen stood at 1.818 (the lead's order of Dec 8, 2026, 1:11 PM MT).
  */
-function rest(config: AppConfig, format: MapFrame): { layout: Layout; sight: number; focalPx: number; axisX: number; axisY: number; pitchDeg: number; widthDeg: number } {
+function rest(config: AppConfig, format: MapFrame): { layout: Layout; sight: number; focalPx: number; axisX: number; axisY: number; pitchDeg: number; widthDeg: number; middleX: number } {
   const layout = mapStagingOf(format, config);
   const camera = cameraConfig(config);
   const fit = fitFraming(config, { layout, width: format.width, height: format.height });
   const seen = camera.screens.map[layout];
   const denverX = DENVER_SEEN_X[layout] ?? (seen.box ? seen.box.x0 + DENVER_ON_SLAB.east * (seen.box.x1 - seen.box.x0) : config.sizes[layout].width * HALF);
   const short = shortPhone(config, layout, format.height, fit.scale);
+  const side = shortFrame(config, format, layout, fit.scale, denverX);
   return {
     layout,
-    sight: landSight(config, layout) / short.share,
+    sight: landSight(config, layout) / (short.share * side.share),
     focalPx: camera.focalPx[layout] * fit.scale,
-    axisX: denverX * fit.scale + fit.shiftX,
-    axisY: short.axisY ?? format.height * HALF,
+    axisX: side.axisX ?? denverX * fit.scale + fit.shiftX,
+    axisY: side.axisY ?? short.axisY ?? format.height * HALF,
     pitchDeg: camera.map.pitchDeg,
-    widthDeg: REST_VIEW_WIDTH_DEG[layout] / short.share,
+    widthDeg: REST_VIEW_WIDTH_DEG[layout] / (short.share * side.share),
+    // The column a view's middle is seen at: the frame's middle; on a Short frame the middle of the land's room (`shortFrame`).
+    middleX: side.middleX ?? format.width * HALF,
+  };
+}
+
+/**
+ * THE MAP ON A SHORT FRAME (a phone on its side, a wide low window; the keeper's line in the stage's file, Dec 12, 2026). SCREENS line
+ * 57: Short has the screen's text in a left column 300 px wide and "the screen's 3D object fills the rest". The fitted framing stood
+ * the land about the frame's middle, under the column (MEASURED on main 85379150 at 852 x 393 and at 667 x 375: the headline
+ * "Storms over Atlanta." and the line under it lay on the land's west coast, at 667 x 375 the layer row's word "Cloud" too; SCREENS
+ * 8: "Type never touches a bright edge of an object"). So on a Short frame the land's box of the staging's reference picture
+ * (`camera.screens.map.<layout>.box`) stands in the middle of the room right of the column (`SHORT_ROOM`, ../settings.ts, the room
+ * every Short hero has; its rows `SHORT_FRAME_LAND`), no wider than `fill` of that room and no higher than it, never larger than
+ * fitted and never smaller than `leastShare` of it. The camera stands farther along its line of sight by that share, as on a short
+ * phone (`shortPhone`), so the land is that much smaller about Denver's spot and the opening view is wider by as much (`widthDeg`).
+ * On every other frame: share 1 and the fitted axis, to the bit.
+ */
+function shortFrame(config: AppConfig, format: MapFrame, layout: Layout, scale: number, denverX: number): { share: number; axisX: number | null; axisY: number | null; middleX: number | null } {
+  const box = cameraConfig(config).screens.map[layout].box;
+  if (!(format.layout === 'short' || format.short === true) || !box) return { share: 1, axisX: null, axisY: null, middleX: null };
+  const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: SHORT_FRAME_LAND.topPx, y1: format.height - SHORT_FRAME_LAND.footPx };
+  const wide = (box.x1 - box.x0) * scale;
+  const high = (box.y1 - box.y0) * scale;
+  const share = clamp(Math.min(((room.x1 - room.x0) * SHORT_FRAME_LAND.fill) / wide, (room.y1 - room.y0) / high), SHORT_FRAME_LAND.leastShare, 1);
+  return {
+    share,
+    axisX: (room.x0 + room.x1) * HALF - ((box.x0 + box.x1) * HALF - denverX) * scale * share,
+    axisY: (room.y0 + room.y1) * HALF - ((box.y0 + box.y1) * HALF - config.sizes[layout].height * HALF) * scale * share,
+    // A view's middle is seen at the middle of the room, not of the frame: a view named by its degrees (the seat of a place that
+    // is not Denver, a view the hand left) stood the land about the frame's middle column, its west under the text column again
+    // (MEASURED on 537978fe at 852 x 393 under `hurricane`, whose place is Miami).
+    middleX: (room.x0 + room.x1) * HALF,
   };
 }
 
@@ -268,10 +303,10 @@ function shortPhone(config: AppConfig, layout: Layout, height: number, scale: nu
   return { share, axisY: (SHORT_PHONE_LAND.topPx + (config.sizes.iphone.height * HALF - SHORT_PHONE_LAND.topPx) * share) * scale };
 }
 
-/** The opening view of a frame: what the rest camera of MOTION 12.7 shows, its middle the point seen at the frame's middle. */
+/** The opening view of a frame: what the rest camera of MOTION 12.7 shows, its middle the point seen at the frame's middle (Short: the room's, `shortFrame`). */
 export function mapRestView(config: AppConfig, format: MapFrame): MapViewDeg {
   const r = rest(config, format);
-  const middle = groundToDeg(config, r.layout, ((format.width * HALF - r.axisX) * r.sight) / r.focalPx, 0);
+  const middle = groundToDeg(config, r.layout, ((r.middleX - r.axisX) * r.sight) / r.focalPx, 0);
   return { ...middle, widthDeg: r.widthDeg };
 }
 
@@ -285,7 +320,9 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
   return {
     latDeg: clamp(Number(found[1]), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
     lonDeg: clamp(Number(found[2]), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
-    widthDeg: clamp(Number(found[3]), VIEW_WIDTH_DEG.least, VIEW_WIDTH_DEG.most),
+    // Never wider than R23's 62 degrees, but as wide as the frame's own opening view where that is wider (a Short frame, a short
+    // phone: the land stands smaller there, `rest`): held to 62, the seat of a place stood the land larger than its room.
+    widthDeg: clamp(Number(found[3]), VIEW_WIDTH_DEG.least, Math.max(VIEW_WIDTH_DEG.most, rest(config, format).widthDeg)),
   };
 }
 
@@ -340,7 +377,7 @@ export function mapCamera(config: AppConfig, format: MapFrame, view: string | nu
   const named = view !== null && VIEW_FORM.test(view) ? mapViewOf(view, format, config) : null;
   const sight = named ? (r.sight * named.widthDeg) / r.widthDeg : r.sight;
   const middle = named ? mapGround(config, r.layout, named.latDeg, named.lonDeg) : null;
-  const lookX = middle ? middle[0] - ((format.width * HALF - r.axisX) * sight) / r.focalPx : 0;
+  const lookX = middle ? middle[0] - ((r.middleX - r.axisX) * sight) / r.focalPx : 0;
   const lookZ = middle ? middle[2] : 0;
   return { position: [lookX, SLAB_THICK_M + sight * Math.sin(pitch), lookZ + sight * Math.cos(pitch)], pitchDeg: r.pitchDeg, focalPx: r.focalPx, axisX: r.axisX, axisY: r.axisY };
 }

@@ -101,6 +101,17 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // The twilight's linger. The fall above is the light's own, and a frame held at one exposure goes near black a
+  // quarter hour after sunset; the frame's exposure rises 2.5 times by 6 degrees under (EXPOSURE_CURVE, one curve
+  // for every seat), where an eye or a camera at dusk opens far more, so the blue hour (the sun 4 to 8 degrees under,
+  // https://en.wikipedia.org/wiki/Blue_hour) was a dark navy page (MEASURED Dec 12, 2026, Desktop Now Clear, the sky's
+  // top: 18, 54, 137 at sunset, 0, 6, 47 twenty minutes after, 0, 4, 26 thirty minutes after). gain: what the air's
+  // light is shown by at its most, coming in from inDeg[0] to inDeg[1] and going out from outDeg[0] to outDeg[1], by
+  // the sine of the sun's depth. inDeg[0] is the dusk's own first height (DUSK.riseDeg[0], under Snow's and Ice's
+  // hour, the sun 1.78 degrees under) and outDeg[1] stands over the night kinds' hours (the sun 13.46 under and
+  // lower), so every picture's hour stands to the bit. The light never rises as the sun goes down
+  // (tests/sky-twilight-linger.test.ts). AUTHORED for the picture, a first form; no measurement of a real sky.
+  twilightLinger: { gain: 5, inDeg: [-1.8, -7], outDeg: [-7, -12] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
   // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
@@ -417,8 +428,14 @@ export const DECK_SHEET = {
   // the page off, sky rows 8 to 45 %), a dip between the dusk and the night. So a storm's late light goes out more
   // slowly (fall) and ends before the kind's own hour (Thunderstorm's sun stands 13.6 degrees under, so its picture
   // is as it was to the bit); Tornado's hold stands under its own hour's sun (38 degrees up) for the same reason.
-  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
-    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
+  // blizzard (fault 447, a first form, Dec 12, 2026): the storm's late afternoon was an electric blue with no red in
+  // it and its dusk fell under its night: 23, 48, 105 at 4:20 PM, 19, 59, 143 at 4:50 PM, 8, 24, 92 at 5:10 PM,
+  // 14, 22, 42 at 6:00 PM and 31, 39, 61 at 8:00 PM (MEASURED on a37abdb5, Desktop Now with the page off, sky rows
+  // 8 to 45 %, Jan 15). Its hold stands under its own hour's sun (28 degrees up), so its picture is as it was to the
+  // bit; it ends at the row's end, since its night has no picture to keep. With it and the grey's share below:
+  // 47, 66, 86, then 39, 64, 101, 28, 49, 72, 22, 38, 58 and 31, 39, 61 (MEASURED on the page). FITTED by eye.
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1, blizzard: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
+    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 }, blizzard: { holdDeg: 25, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
   // The sheet at sunset loses its blue (air.ts deckGrey, uDeckGrey), a first form FITTED on the page; no measurement
   // is claimed. The closed air's light from overhead and from the horizon's ring turns to blue alone as the sun
   // comes to the horizon (the fill from overhead stood 0.0043, 0.0076, 0.0704 with the sun on the horizon under
@@ -430,7 +447,7 @@ export const DECK_SHEET = {
   // none at the first) the sheet's colour and the light from overhead are drawn toward their own luminance
   // (Rec. 709, https://www.itu.int/rec/R-REC-BT.709 ) by the kind's share. A kind not named has none; outDeg ends
   // over Thunderstorm's own hour and inDeg begins under Tornado's, so every picture's hour is as it was to the bit.
-  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
+  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
 /**

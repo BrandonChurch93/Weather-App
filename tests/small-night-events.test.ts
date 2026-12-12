@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { programName } from '../src/world/small/door';
 import { glintWear } from '../src/world/small/index';
 import { eventLevel, glintsOn, nightDress, nightEvent, twinkleLevels, twinkleLight, twinkles, turnLevel } from '../src/world/small/night';
-import { NIGHT_BODIES, NIGHT_EVENTS } from '../src/world/small/settings';
+import { CRESCENT_SWIRL, NIGHT_BODIES, NIGHT_EVENTS, SILVER_DUST, STAR_WAVE } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const event = (name: string, share: number, by = 'schedule', more: Record<string, unknown> = {}) => ({ name, share, startBars: 2.5, strength: 1, by, ...more });
@@ -26,7 +26,9 @@ describe('the night bodies events', () => {
     const stars = Object.entries(NIGHT_BODIES).filter(([, body]) => twinkles(body)).map(([part]) => part);
     expect(stars.length).toBeGreaterThan(0);
     for (const part of stars) expect(part.endsWith('-small-stars')).toBe(true);
-    for (const [part, body] of Object.entries(NIGHT_BODIES)) expect(nightDress(body).inner !== undefined, part).toBe(twinkles(body));
+    // Restated Dec 12, 2026: the large star of `stars` holds the light of its wave too (settings: STAR_WAVE).
+    // Restated again Dec 12, 2026: the clear night's crescent holds the lights of its dust (settings: SILVER_DUST).
+    for (const [part, body] of Object.entries(NIGHT_BODIES)) expect(nightDress(body).inner !== undefined, part).toBe(twinkles(body) || part === STAR_WAVE.part || part === SILVER_DUST.part || part === CRESCENT_SWIRL.part); // restated a third time Dec 12, 2026: the northern lights' crescent holds its swirl's (settings: CRESCENT_SWIRL)
   });
 
   it('a scheduled twinkle lights one star, the same one every frame of the event', () => {

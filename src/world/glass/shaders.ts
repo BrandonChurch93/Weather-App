@@ -538,8 +538,12 @@ const SLAB_TOP_NORMAL = /* glsl */ `
     N = safeNormalize(mix(N, texture2D(uSlabTopNormal, stUv).xyz * 2.0 - 1.0, stTop));
     vec2 stTexel = stUv * uSlabTopBell.yz;
     float stPerPx = sqrt(abs(dFdx(stTexel).x * dFdy(stTexel).y - dFdx(stTexel).y * dFdy(stTexel).x)); // texels to a pixel of the frame
-    float stFar = uSlabTopBell.x * sqrt(-log(max(texture2D(uSlabTopLines, stUv).r, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
-    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
+    float stBell = texture2D(uSlabTopLines, stUv).r;
+    float stFar = uSlabTopBell.x * sqrt(-log(max(stBell, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
+    // The keeper's line, Dec 12, 2026: where the picture reads its lowest steps no line is near, so none is drawn, however many texels a
+    // pixel holds (a land under 362 pixels wide was lit white as one: the Map on a Short frame, 667 x 375 at ratio 1). Under 5.28 texels to
+    // a pixel the factor is 1 wherever the line had any share: the same picture to the bit.
+    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop * smoothstep(1.0 / 255.0, 2.0 / 255.0, stBell);
   }
 `;
 // LAB (cell clear): the soft greater of two colours (the world's lab function `labSoftMax`, carried by hand) and its softness.
@@ -893,6 +897,7 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 uniform vec4 uFarHeart;
 uniform float uSunFarLift;
 uniform vec4 uWallUnder;
+uniform vec4 uNearFill; uniform vec4 uNearFillAt;
 float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
@@ -1025,7 +1030,11 @@ float behindLobes(vec3 p, vec3 V){
   float ws = 0.0; float own = 0.0;
   for(int i = 0; i < NL; i++){
     vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc;
-    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0))); far = max(far, out_);
+    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0)));
+    // A lobe the ray has only just entered is not yet body behind the point: its way out counts by how far inside its
+    // own round outline the ray passes, whole a named share of the roundness of a join in (GLASS.seamBehindSoft), so the
+    // answer at a seam rises over a few pixels at the outline of the lobe behind and cuts no hard piece there.
+    far = max(far, out_ * smoothstep(0.0, uLobeK * ${glslFloat(GLASS.seamBehindSoft)}, uLobe[i].w - sqrt(max(dot(c, c) - tc * tc, 0.0))));
     float wt = exp(-(abs(length(c) - uLobe[i].w) - near) / max(uRadiusBlend, 1e-5)) * smoothstep(0.0, uRadiusBlend, sqrt(max(h, 0.0))); ws += wt; own += wt * out_;
   }
   return far - own / max(ws, 1e-6);
@@ -1500,6 +1509,18 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
   { // the lines near the sun on the picture take the sun's hue (GLASS.lineWarm)
     float sn = dot(sunNow, LUMA); float through = uLineWarm.x * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, L.sunDir)) * smoothstep(0.0, uLineHueDark, sn);
     lines = mix(lines, dot(lines, LUMA) * sunNow / max(sn, 1e-6), through) * (1.0 + uLineWarm.w * through);
+  }
+  // The wall on the side of the outline turned to the sun is no clear glass between its lines: it holds a pale fill
+  // of the light of the sky line (uNearFill: the share of the outer band, the share of the inner band, the facing across
+  // the sight it comes in from and is whole by; uNearFillAt: where the outer band ends, by the place in the wall, a thin dark
+  // line there, and where the inner band ends). None at a seam, none under the body, none when light() is dark; all 0
+  // on every other body, nothing changed there. After the lines near the sun take the hue of the sun: the fill keeps its own.
+  if(uNearFill.x > 0.0){
+    float nearSide = smoothstep(uNearFill.z, uNearFill.w, dot(Ns, safeNormalize(L.sunDir - V * dot(L.sunDir, V))));
+    float nearOuter = uNearFill.x * smoothstep(0.0, 0.06, place) * (1.0 - smoothstep(uNearFillAt.x, uNearFillAt.y, place));
+    float nearInner = uNearFill.y * smoothstep(uNearFillAt.y, uNearFillAt.y + 0.1, place) * (1.0 - smoothstep(uNearFillAt.z, uNearFillAt.w, place));
+    // Each band in its own named hue at the brightness of the sky line (as the far rim does): black when that is black.
+    lines += (uSkyLine.x * dot(skyCol, LUMA) * nearSide * (1.0 - seamAt) * (1.0 - dn)) * (nearOuter * vec3(${GLASS.nearFill.outerHue.map(glslFloat).join(', ')}) + nearInner * vec3(${GLASS.nearFill.innerHue.map(glslFloat).join(', ')}));
   }
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
