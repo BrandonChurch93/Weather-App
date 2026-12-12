@@ -101,6 +101,36 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: n };
 }
 
+/** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
+const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** How many drops stand on the glass of a jar of this kind (JARS.drops): more on the jar of a kind that rains. */
+export function dropsOfKind(kind: unknown, kinds: AppConfig['kinds']): number {
+  return kinds[String(kind)]?.rateMmH ? JARS.drops.wet : JARS.drops.count;
+}
+
+/**
+ * The drops on a jar's glass (JARS.drops), about the jar's foot in the jar's own measure, turned to the eye by the
+ * drawer like the air: `count` small dots on the near half of the wall, each a middle and four corners, whole at the
+ * middle and nothing at the corners, drawn by the valleys' program as one body. Above the straight wall a drop
+ * stands on the round of the top.
+ */
+export function dropsMesh(widthM: number, heightM: number, count: number): ValleyRibbons {
+  const D = JARS.drops, R = widthM / 2, position: number[] = [], across: number[] = [], index: number[] = [];
+  const middle = Math.sqrt(1 - Math.sqrt(D.cover));
+  for (let i = 0; i < count; i++) {
+    const t = Math.PI * (D.sides + (1 - 2 * D.sides) * told(i, 1)), y = heightM * (D.from + (D.to - D.from) * told(i, 2));
+    const over = Math.max(0, y - (heightM - R)), r = D.ring * Math.sqrt(Math.max(0, R * R - over * over));
+    const half = (D.sizeM[0] + (D.sizeM[1] - D.sizeM[0]) * told(i, 3) ** 2) / 2, high = half * D.tall, first = position.length / 3;
+    const x = r * Math.cos(t), z = r * Math.sin(t), ax = Math.sin(t) * half, az = -Math.cos(t) * half; // toward the eye's right: the four faces turn to the eye
+    position.push(x, y, z, x - ax, y - high, z - az, x + ax, y - high, z + az, x + ax, y + high, z + az, x - ax, y + high, z - az);
+    across.push(middle, 1, 1, 1, 1);
+    index.push(first, first + 1, first + 2, first, first + 2, first + 3, first, first + 3, first + 4, first, first + 4, first + 1);
+  }
+  const at = new Float32Array(position);
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: count };
+}
+
 export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const bolts = new Map<string, ReturnType<typeof createBolt>>(), size = new Vector2();
   const airs = new Map<string, ValleysDrawn>(), model = new Matrix4();
@@ -110,6 +140,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     let air = airs.get(key);
     if (of && !air) airs.set(key, (air = drawValleys(context.renderer, airMesh(jar.box[0], jar.box[1], of), { widthM: 0, liftM: 0, cuts: 1, colour: of.colour, gain: 1, leastPx: 1, over: true })));
     return air;
+  };
+  /** The drops on a jar's glass: one body a count and a jar's size, made where there is none. */
+  const dropsOf = (jar: WorldObject): ValleysDrawn => {
+    const count = dropsOfKind(jar.values.kind, context.config.kinds), key = 'drops ' + count + ' ' + jar.box[0] + ' ' + jar.box[1];
+    let drops = airs.get(key);
+    if (!drops) airs.set(key, (drops = drawValleys(context.renderer, dropsMesh(jar.box[0], jar.box[1], count), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.drops.colour, gain: 1, leastPx: 1, over: true })));
+    return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
   let draws = 0, lights = 0;
@@ -140,6 +177,11 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         const [x, y, z] = jar.at.position, air = airOf(jar);
         if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1; }
       }
+      // Then the drops on each jar's glass, over its air and what stands inside.
+      if (light) for (const jar of jars(pass.frame.objects)) {
+        const [x, y, z] = jar.at.position;
+        dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1;
+      }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) { const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), bolt = boltOf(one, jar ? glassHere(jar) : 0); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
@@ -148,6 +190,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     // programs are made behind the cover and a frame only fills them.
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
+      for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next, 1).scene);

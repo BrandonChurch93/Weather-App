@@ -463,7 +463,7 @@
       "state": "built",
       "file": "src/world/land/domes.ts",
       "sha256": "075b550dca97e8c130a793bc4722e669467bb4d5c8fb7b727a0c496681092233",
-      "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. Not made yet: the drops inside the wall, the mist at the foot."
+      "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. The mist at the foot and the drops on the glass are the row dome-weather's (first forms, Dec 9 and Dec 12, 2026)."
     },
     {
       "name": "dome-plates",
@@ -1150,8 +1150,8 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/dome-inside.ts",
-      "sha256": "22cf0545f28166a866dd578d435b6d899084ae92cd02bbd3443f46425526b98d",
-      "says": "The weather inside each dome of Places (SCREENS section 4; MOTION 7.5 and 12.6; approved 16). First making, Dec 8, 2026, by the land in src/world/land/dome-inside.ts, with no body of its own: the stage's two boxes say where, and each thing is another seat's drawer by import. The fog's and the storm's jars hold a cloud of vapour (the vapour's rows jar-puff and jar-thunder); any other kind holds the icon of its place's code (the family's icons drawer, or the small things' where the family has no body of the code); a wet kind has the rain's fall under its body, one a frame; the storm has the world's bolt to the plate; the storm's and the sun's jars have a small light inside (light()'s near lights, the group jars). The air a jar holds is this file's own body, drawn by the valleys' program: a low mist at the foot of the rain's, the storm's and the moon's jars (Dec 9, 2026), and the fog pooled from the plate to the jar's middle in the fog's (a first form, Dec 12, 2026: a plain soft column, no lumps), and a thin warm haze low in the sun's (a first form, Dec 12, 2026). Not made yet: the drops on the glass."
+      "sha256": "79559fb9d125bdc92c47eb27e9fec12101c0d2adf2a5818e3af52db6fdbfd14d",
+      "says": "The weather inside each dome of Places (SCREENS section 4; MOTION 7.5 and 12.6; approved 16). First making, Dec 8, 2026, by the land in src/world/land/dome-inside.ts, with no body of its own: the stage's two boxes say where, and each thing is another seat's drawer by import. The fog's and the storm's jars hold a cloud of vapour (the vapour's rows jar-puff and jar-thunder); any other kind holds the icon of its place's code (the family's icons drawer, or the small things' where the family has no body of the code); a wet kind has the rain's fall under its body, one a frame; the storm has the world's bolt to the plate; the storm's and the sun's jars have a small light inside (light()'s near lights, the group jars). The air a jar holds is this file's own body, drawn by the valleys' program: a low mist at the foot of the rain's, the storm's and the moon's jars (Dec 9, 2026), and the fog pooled from the plate to the jar's middle in the fog's (a first form, Dec 12, 2026: a plain soft column, no lumps), a thin warm haze low in the sun's (a first form, Dec 12, 2026), and small pale drops on the near glass of every jar, more on a wet kind's (a first form, Dec 12, 2026: soft dots that stand still, no light in them)."
     },
     {
       "name": "map-temperature-field",

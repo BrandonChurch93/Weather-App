@@ -588,6 +588,11 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   an `edge`, so its sides thin toward the glass. Still a plain soft column: no lumps at its top, one grey.
  *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
  *   jar): the fog's form at less cover and a softer edge, in a warm colour kept under the frame's light's limit.
+ *   THE DROPS ON THE GLASS, A FIRST FORM (Dec 12, 2026, the same order; approved 16: fine drops stand on every jar's
+ *   glass, more on the rain's): `drops`: `count` small pale dots on the near half of a jar's wall (`wet`: on the jar
+ *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
+ *   at its middle, at `ring` of the jar's radius, from `from` to `to` of the jar's height and no nearer the jar's two
+ *   sides than `sides` of the half turn. Their places are told by the drop's number alone: the same every frame.
  */
 export const JARS = {
   icons: 'jar-icons',
@@ -610,6 +615,7 @@ export const JARS = {
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
+  drops: { count: 70, wet: 150, sizeM: [0.007, 0.018], tall: 1.5, colour: [8, 8.5, 10], cover: 0.95, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;
 
 /**
