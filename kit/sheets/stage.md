@@ -2121,6 +2121,30 @@ were whole from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
   glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
+## Map to Places, second form: the land's last peaks go under at the half, the jars form at their seats (Dec 11, 2026, 6:05 PM MT; the lead's fault rows of 5:48 PM MT)
+
+The first form (above) is changed so. What stood wrong on its frames, by the lead's eye and mine: the jars rose out of the sea
+(a lift, not the kit's `form`); the sea stood empty about 16 frames before the half; the chips and the Map's clouds hung over
+bare sea after the land had gone; on iPhone the jars were seen whole through the water in the first frame of the half.
+
+- THE SLAB ALONE RIDES NOW. The Places unit rides no more (`groupUnit`, `groupDeepShare`, `slabDeepShare` and the ridden
+  frame of src/world/index.ts are taken out).
+- HOW DEEP: the slab's top, its highest ground over that top (the land's own word on the slab, `landHighM`, the mover's
+  `OVER_BOX_KEY`) and `SEA_RIDE.underM` (2 mm), and no more.
+- BY WHAT WAY: the share to the power `SEA_RIDE.ease` (0.5). By the kit's `settle` only tips stood from frame 60 of 67 (read
+  on the frames); by this the slab's top stays over the water for five sixths of the leaving and the peaks to the last
+  frames, so the chips and the clouds, which the mover thins by the half, leave with the land.
+- THE JARS FORM AT THEIR SEATS, by foreign lines in the land's files (Order 278): src/world/land/domes.ts (the jar's dress
+  names `arrival` and is told each jar's glass and opacity: the glass clears from its core outward, 9.1); src/world/land/
+  dome-inside.ts (the jar's air, its bolt's light and its light on the plate go by the jar's glass, the family's `glassHere`).
+  A VARIANT IS ADDED (fault 301): the jar's shell dress with `arrival` (the glass's own text with `uArrival`; no new text).
+  Its door is the jar's own (`warmBuffers` of the part makes the dress, so the program is made behind the cover).
+- THE KIT'S WINDOWS STAND (9.3; tests/motion-chosen.test.ts lines 313 and 314: at the half what leaves has left and nothing
+  has begun to arrive): the jars do not begin while the land's peaks still stand. DECIDED BY THE STAGE: no overlap is
+  written into the mover; the land's last peaks stand to the half's last frame and the jars' first vapour is the next.
+- NOT done: a jar's glass has no vapour of its own, so through the vapour's beat only its plate, its icon and its weather
+  gather and the glass comes in the last beat; under reduced motion the land is not faded by this head.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).
