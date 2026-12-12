@@ -240,7 +240,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         lowNear += w * dot(textureLod(uPanoSoft, vec2(turnU + o * ${f(WATER.curtainsImage.columns.soft)}, ${f(WATER.curtainsImage.columns.low)}), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722));
         lowWide += w * dot(textureLod(uPanoSoft, vec2(turnU + o * ${f(WATER.curtainsImage.columns.wide)}, ${f(WATER.curtainsImage.columns.low)}), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722));
       }
-      sky *= mix(1.0, mix(${f(WATER.curtainsImage.columns.gap)}, ${f(WATER.curtainsImage.columns.lift)}, smoothstep(${f(WATER.curtainsImage.columns.over[0])}, ${f(WATER.curtainsImage.columns.over[1])}, lowNear / max(lowWide, 1e-5))),
+      sky *= mix(1.0, mix(${f(WATER.curtainsImage.columns.gap)}, ${f(WATER.curtainsImage.columns.lift)}, smoothstep(${f(WATER.curtainsImage.columns.over[0])}, ${f(WATER.curtainsImage.columns.over[1])}, (lowNear - lowWide) / max(lowNear + lowWide, 1e-5))),
         (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));
       // The image in level dashes (see settings, curtainsImage.dash): a long swell, the long set read swell times
       // larger at the level of the pixel's footprint, tilts the mirror; the faces turned from the eye give back the

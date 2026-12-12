@@ -801,12 +801,21 @@ export const WATER = {
   // there our curtains are one even green band, so the image was a wash from side to side. On rippled water a low
   // bright thing's image runs down toward the eye as a column: under this kind the image is scaled by the low
   // curtains at the mirrored ray's bearing. The blurred copy is read at the height `low` (the sine), `taps` reads
-  // under a bell over `soft` turns to each side and `taps` over `wide`; where the near mean over the wide mean rises
+  // under a bell over `soft` turns to each side and `taps` over `wide`; where the near mean against the wide mean (see the columns' sides, below) rises
   // from `over[0]` to `over[1]` the image goes from `gap` of itself to `lift` times itself. Far water keeps the whole
   // image (the picture's bright band under the shore): the columns come in as the eye's ray falls from `from[0]` to
   // `from[1]` (the sine) under the line. The bearing is the wavy mirror's, so the ripples break the columns' sides.
   // A first form.
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, columns: { low: 0.12, soft: 0.002, wide: 0.02, taps: 5, over: [0.8, 1.3] as [number, number], gap: 0.3, lift: 1.6, from: [0.05, 0.11] as [number, number], sway: 0.3 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
+  // The columns' sides (SKY, Dec 11, 2026, 8:27 PM MT: on Desktop "the sea right of the last small sculpture has a
+  // hard upright edge, dark left of it and bright green right, x about 1320 of 1408, rows 610 to 790"). FOUND by
+  // three draws of Desktop frame 120: with the columns off the edge is gone, so it was the water's; the measure was
+  // the near mean OVER the wide mean, and beside a dark gap in the curtains the wide mean is small, so the ratio
+  // crossed its whole span inside a pixel or two. MEND: the measure is the bounded contrast, near less wide over
+  // near and wide together (from -1 to 1, nought on even curtains and where there are none), `over` is in that
+  // measure, and the near read is four times wider (`soft` 0.002 to 0.008 of a turn). MEASURED on the same frame,
+  // rows 1450 to 1510 of 1584 right of the last plate: the side's rise from a tenth to nine tenths of its step was
+  // over 30 px of 2816, and is over 57; the sea's mean over rows 900 to 1584 was 54.6 of 255, and is 54.8.
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, columns: { low: 0.12, soft: 0.008, wide: 0.02, taps: 5, over: [-0.3, 0.4] as [number, number], gap: 0.3, lift: 1.6, from: [0.05, 0.11] as [number, number], sway: 0.3 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
   // The night's level streaks (the lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot"). MEASURED on approved
   // Clear Night Moon Down, 2816x1584: the sea's foot is 4,9,22 with level streaks, the luma's spread across a band
   // of rows 6 to 10 and its brightest twentieth 23 to 30; ours was 8,15,29 with a spread of about 1. The sea's
