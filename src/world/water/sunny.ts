@@ -114,6 +114,18 @@ export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
   return kind === RAINBOW_SEA.kind ? RAINBOW_SEA.deepFarTimes[layout] : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepFarTimes : RAINBOW_SEA.deepFarTimes.ipad;
 }
 
+/**
+ * The kinds' own deep colours after dark (KINDS's still of Dec 11, 2026, 7:31 PM MT: under Dust at 10 PM the sea stood
+ * bright tan under a black sky). The deep colour takes the light there is (./deepLight.ts) and the night's exposure
+ * gives it back, so a kind's own colour (Dust's tan, Smoke's brown) stood at its day's level all night. `times` is
+ * the six numbers of this file's two reads (the deep colour's three, the far lift's three); `share` is the storm
+ * body's (./storm.ts, stormBodyShare): 1 by day, where the numbers pass as they are, to the bit; after dark the
+ * deep colour's fall back toward the sea's own (1, 1, 1) and the far lift's toward nothing.
+ */
+export function seaDeepAfterDark(times: number[], share: number): number[] {
+  return share >= 1 ? times : times.map((t, i) => (i < 3 ? 1 + (t - 1) * share : t * share));
+}
+
 // THE ROAD BY KIND (the lead's order 278, Dec 11, 2026: missing parts first, each as a first form). Hot, Smoke and
 // Haze stand a sun's ball as their sculpture too, and their approved pictures show its light on the sea (Showcase
 // Hot a blazing road, Showcase Smoke a red one, Showcase Haze a dim warm one); the sea showed none. A first form:

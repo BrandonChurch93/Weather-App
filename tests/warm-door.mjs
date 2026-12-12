@@ -77,7 +77,8 @@ const NEXT_SCENES = [{ address: '/storm', checked: true }, { address: '/map', ch
 const NEXT_BARS = 8;
 /** `made-early`: the frames drawn at rest on a screen of the walk before its counts are read. */
 const FRAMES_AT_REST = 3;
-const WALK = ['now', 'map', 'storm', 'places'];
+// This Week and the way back stand in it by the lead's order of Dec 11, 2026, 6:41 PM MT (two programs were linked inside Now to This Week).
+const WALK = ['now', 'week', 'now', 'map', 'storm', 'places'];
 /** `rest`: two recorded days, the first and the last the repository holds (data/recorded). */
 /**
  * `--rest`: the pages read on each size, by what their address adds. Both stay in the build: the day that ships and
@@ -131,6 +132,63 @@ function countMade(stacks = false) {
   window.__madeBySlice = {};
   window.__madeAfter = {};
   window.__madeLoose = blank();
+  // BY FRAME (the lead's order of Dec 11, 2026, 5:38 PM MT: which part makes late): what was asked for outside any slice
+  // after the first list ended, by the count of frames drawn when it was asked (`framesDrawn` rises after a frame's
+  // draw, so a thing counted at n was made while frame n + 1 was drawn or just before it); the names of the shaders
+  // whose text was handed to the card there; and, for each frame, the parts that stood in a drawn frame for the first
+  // time (`info().world.last.builtParts`). A part that is first in frame n + 1 is the likely maker of what is counted at n.
+  window.__madeByFrame = {};
+  window.__shadersByFrame = {};
+  window.__partsFirstIn = {};
+  const framesNow = () => { const info = window.drawn && window.drawn.info ? window.drawn.info() : null; return info ? info.framesDrawn : -1; };
+  const partsSeen = new Set();
+  let frameRead = -1;
+  const watchFrames = () => {
+    const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
+    if (info && info.framesDrawn !== frameRead) {
+      frameRead = info.framesDrawn;
+      const parts = info.world && info.world.last && Array.isArray(info.world.last.builtParts) ? info.world.last.builtParts : [];
+      const first = parts.filter((name) => !partsSeen.has(name));
+      for (const name of first) partsSeen.add(name);
+      if (first.length > 0) window.__partsFirstIn[frameRead] = first;
+    }
+    requestAnimationFrame(watchFrames);
+  };
+  requestAnimationFrame(watchFrames);
+  const ownSource = WebGL2RenderingContext.prototype.shaderSource;
+  WebGL2RenderingContext.prototype.shaderSource = function named(shader, text) {
+    const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
+    if (warm && warm.meeting === null && !(warm.after && warm.after.meeting !== null) && warm.ended && warm.listed.length > 0) {
+      // A raw shader carries no name: its fragment text is told by its length, its first uniform and its own defines.
+      const source = String(text);
+      const name = /#define SHADER_NAME (\S+)/.exec(source);
+      const fragment = this.getShaderParameter(shader, this.SHADER_TYPE) === this.FRAGMENT_SHADER;
+      const uniform = /uniform\s+\S+\s+(\w+)/.exec(source);
+      const defines = [...source.matchAll(/#define ([A-Z][A-Z_0-9]+)(?: (\S+))?/g)].map((one) => (one[2] ? `${one[1]} ${one[2]}` : one[1])).filter((one) => !/^SHADER_NAME|^GAMMA_FACTOR|^HIGH_PRECISION/.test(one)).slice(0, 10);
+      const label = `${name ? name[1] : 'no name'} (${fragment ? 'fragment' : 'vertex'}, ${source.length} chars, first uniform ${uniform ? uniform[1] : 'none'}${defines.length > 0 ? `, defines ${defines.join(' ')}` : ''})`;
+      const names = (window.__shadersByFrame[framesNow()] ??= []);
+      if (fragment && !names.includes(label)) names.push(label);
+    }
+    return ownSource.call(this, shader, text);
+  };
+  // The bytes first handed to each buffer made there: four buffers of 48, 48, 32 and 12 bytes are one flat sheet,
+  // and a seat knows its own shapes by their sizes where no part is first in the frame.
+  window.__bufferBytesByFrame = {};
+  const filled = new WeakSet();
+  const ownData = WebGL2RenderingContext.prototype.bufferData;
+  WebGL2RenderingContext.prototype.bufferData = function sized(target, data, ...rest) {
+    const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
+    if (warm && warm.meeting === null && !(warm.after && warm.after.meeting !== null) && warm.ended && warm.listed.length > 0) {
+      const buffer = this.getParameter(target === this.ELEMENT_ARRAY_BUFFER ? this.ELEMENT_ARRAY_BUFFER_BINDING : this.ARRAY_BUFFER_BINDING);
+      if (buffer && !filled.has(buffer)) {
+        filled.add(buffer);
+        const bytes = typeof data === 'number' ? data : data && typeof data.byteLength === 'number' ? data.byteLength : 0;
+        const sizes = (window.__bufferBytesByFrame[framesNow()] ??= {});
+        sizes[bytes] = (sizes[bytes] ?? 0) + 1;
+      }
+    }
+    return ownData.call(this, target, data, ...rest);
+  };
   const count = (name, key) => {
     const own = WebGL2RenderingContext.prototype[name];
     WebGL2RenderingContext.prototype[name] = function counted(...args) {
@@ -147,6 +205,7 @@ function countMade(stacks = false) {
         // What stood alive when the first thing was asked for outside a slice (`first`: the geometries before the first draw made any).
         if (window.__aliveAtEnd === undefined) window.__aliveAtEnd = window.drawn.level ? window.drawn.level().counts ?? null : null;
         window.__madeLoose[key] += 1;
+        (window.__madeByFrame[framesNow()] ??= blank())[key] += 1;
         if (stacks) {
           const info = window.drawn.info ? window.drawn.info() : null;
           const stack = String(new Error().stack).split('\n').slice(2, 40).join('\n');
@@ -193,6 +252,10 @@ const readPage = () => {
     madeBySlice: JSON.parse(JSON.stringify(window.__madeBySlice)),
     madeAfter: JSON.parse(JSON.stringify(window.__madeAfter)),
     madeLoose: { ...window.__madeLoose },
+    madeByFrame: JSON.parse(JSON.stringify(window.__madeByFrame ?? {})),
+    shadersByFrame: JSON.parse(JSON.stringify(window.__shadersByFrame ?? {})),
+    partsFirstIn: JSON.parse(JSON.stringify(window.__partsFirstIn ?? {})),
+    bufferBytesByFrame: JSON.parse(JSON.stringify(window.__bufferBytesByFrame ?? {})),
     aliveAtEnd: window.__aliveAtEnd ?? null,
   };
 };
@@ -558,8 +621,8 @@ await withApp(async ({ browser, origin }) => {
     const rest = (frames0) => (one) => one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.opening === false && one.move === null && one.frames >= frames0 + FRAMES_AT_REST;
     const walk = [];
     let framesBefore = 0;
-    for (const route of WALK) {
-      if (route !== WALK[0]) {
+    for (const [step, route] of WALK.entries()) {
+      if (step > 0) {
         framesBefore = (await app.read()).frames;
         await app.page.evaluate((to) => { window.location.hash = `#/${to}`; }, route);
         // The move begins with the next frame drawn: one frame first, so `move` is not read as over before it began.
@@ -575,9 +638,22 @@ await withApp(async ({ browser, origin }) => {
     const inSlices = none();
     for (const made of Object.values(end.madeAfter)) for (const key of KINDS) inSlices[key] += made[key];
     const since = Object.fromEntries(KINDS.map((key) => [key, inSlices[key] + end.madeLoose[key]]));
-    console.log(`     after the walk of Now, Map, Storm and Places: MADE ${told(end.made)}; since the first list ended ${told(since)}`);
+    console.log(`     after the walk of ${WALK.join(', ')}: MADE ${told(end.made)}; since the first list ended ${told(since)}`);
     console.log(`     of that, in the slices of the second list, by part: ${Object.entries(end.madeAfter).filter(([, made]) => KINDS.some((key) => made[key] > 0)).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing'}`);
     console.log(`     and at a first draw, outside any slice: ${told(end.madeLoose)}`);
+    // BY FRAME, for the seats whose parts make late: each count of frames drawn at which something was asked for, the
+    // screen the walk was on its way to, what was made, the shaders named there, and the parts first in the next frame.
+    const finish = await app.read();
+    const toScreen = (frame) => walk.find((one) => frame < one.frames)?.route ?? walk[walk.length - 1].route;
+    const firstIn = (frame) => finish.partsFirstIn[frame] ?? [];
+    const byFrame = Object.entries(finish.madeByFrame).map(([frame, made]) => ({ frame: Number(frame), made })).sort((a, b) => a.frame - b.frame);
+    console.log(`     BY FRAME (a thing counted at n was made while frame n + 1 was drawn or just before it; ${byFrame.length} counts hold something):`);
+    for (const { frame, made } of byFrame) {
+      const shaders = finish.shadersByFrame[frame] ?? [];
+      const sizes = Object.entries(finish.bufferBytesByFrame[frame] ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])).map(([bytes, many]) => `${bytes} B x ${many}`);
+      console.log(`       at ${frame} drawn, on the way to /${toScreen(frame)}: ${told(made)}; parts first in frame ${frame + 1}: ${firstIn(frame + 1).join(', ') || 'none'}${firstIn(frame).length > 0 && frame > 0 ? `; first in frame ${frame}: ${firstIn(frame).join(', ')}` : ''}${sizes.length > 0 ? `; buffers first filled: ${sizes.join(', ')}` : ''}${shaders.length > 0 ? `; shaders: ${shaders.join(' | ')}` : ''}`);
+    }
+    record.byFrame = byFrame.map(({ frame, made }) => ({ frame, to: toScreen(frame), made, partsFirstInNext: firstIn(frame + 1), partsFirstInThis: firstIn(frame), shaders: finish.shadersByFrame[frame] ?? [], bufferBytes: finish.bufferBytesByFrame[frame] ?? {} }));
     for (const key of KINDS) check(since[key] === 0, `made-early: ${key} made after the first list ended: ${since[key]} (${inSlices[key]} in the second list's slices, ${end.madeLoose[key]} at a first draw)`);
     check(app.problems.length === 0, `${app.address}: no error and no call outside (${app.problems[0] ?? 'none'})`);
     record.walk = walk;

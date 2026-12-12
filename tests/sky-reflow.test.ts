@@ -104,17 +104,21 @@ describe('the sky in a change of size', () => {
   // The clear day's far banks are bodies with a place (REFLOW_TURN.whole): the right bank's turn along the line is 17
   // degrees between iPad and Desktop, a quarter of Desktop's width, and by the short cross it went by in about 16
   // frames (the lead's fault of 4:41 PM MT, Dec 11, 2026). They go by the share alone, the whole move long.
-  it('carries the far banks by the share alone: no frame moves them more than the share itself moves', () => {
+  it('carries the far banks by the share alone, in their pair\'s part of it: no frame moves them more than 3.2 / 120 of the way, and they are at rest where a reading stands on the line', () => {
     expect(REFLOW_TURN.whole).toContain('uHeaps');
     for (const [from, to] of pairs) {
       const a = read('sunny', from), b = read('sunny', to);
       let before = a;
       for (let frame = 1; frame <= MOVE_FRAMES; frame += 1) {
         const now = read('sunny', from, { from, to, share: swell(frame / MOVE_FRAMES) });
-        now.uHeaps!.forEach((v, i) => { const span = Math.abs(b.uHeaps![i]! - a.uHeaps![i]!); expect(Math.abs(v - before.uHeaps![i]!)).toBeLessThanOrEqual((1.6 / MOVE_FRAMES) * span + 1e-9); });
+        now.uHeaps!.forEach((v, i) => { const span = Math.abs(b.uHeaps![i]! - a.uHeaps![i]!); expect(Math.abs(v - before.uHeaps![i]!)).toBeLessThanOrEqual((3.2 / MOVE_FRAMES) * span + 1e-9); });
         before = now;
       }
+      // Arrived by the half into Desktop, not yet left at the half out of it (REFLOW_TURN.wholeSpan).
+      const half = read('sunny', from, { from, to, share: 0.5 }), span = REFLOW_TURN.wholeSpan[`${from}>${to}`];
+      if (span) expect(half.uHeaps, `${from}>${to}`).toEqual(span[0] === 0 ? b.uHeaps : a.uHeaps);
     }
+    for (const span of Object.values(REFLOW_TURN.wholeSpan)) { expect(span[0]).toBeGreaterThanOrEqual(0); expect(span[1]).toBeLessThanOrEqual(1); expect(span[1]).toBeGreaterThan(span[0]); expect(span[0] === 0 || span[1] === 1).toBe(true); }
   });
 
   it('has a cross to bound: somewhere a set of the sky moves faster than the share alone would carry it, and the bound is near it', () => {

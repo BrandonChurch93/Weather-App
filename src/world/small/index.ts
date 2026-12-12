@@ -651,10 +651,10 @@ function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirror
   const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
   return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
-/** How much of an icon box stands at the share the interface hands it (settings: BOX_FADE): 1 at rest, 0 at none, the share to the power between. */
-export const boxFade = (phase: number): number => (phase >= 1 ? 1 : phase <= 0 ? 0 : Math.pow(phase, BOX_FADE.power));
-/** A dress that can be mixed over what is behind it by one share (the glass's `arrival(1, 1, share)`): the dress at rest, the glass's forming named. */
-export const fadingDress = (worn: GlassDressOptions): GlassDressOptions => ({ ...worn, arrival: worn.arrival ?? {} });
+/** An icon box at the share the interface hands it (settings: BOX_FADE.cloud; kit/spec/MOTION.md 9.1 at the boxes' size): how far its glass is clear, how far its vapour stands in its outline, and its opacity. At rest all 1. Its opacity IS the share (the words beside it go by the same share, so icon and words go together); over the share's first part, 1 down to `split`, its glass clouds over into the vapour, which stands whole in its outline all the way; coming, the same back. */
+export const boxForm = (phase: number): readonly [number, number, number] => { const split = BOX_FADE.cloud.split, p = Math.min(1, Math.max(0, phase)); return [p >= 1 ? 1 : Math.max(0, (p - split) / (1 - split)), 1, p]; };
+/** The dress a box wears, at rest and in a move: the dress at rest with the boxes' own forming named (BOX_FADE.cloud.vapour) in place of any it names itself, so every box clouds over alike and thins with its words (a family's own vapour is lit for the ring's size and stays near white on the screen until the share is almost spent). At rest the forming draws nothing: the pixels are the dress's own. */
+export const fadingDress = (worn: GlassDressOptions): GlassDressOptions => ({ ...worn, arrival: BOX_FADE.cloud.vapour });
 /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
 export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false): Wear[] | null {
   const px = scale === 'small' ? DOOR.smallPx : DOOR.mediumPx, spanM = px * DOOR.metresAPx;
@@ -759,7 +759,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxFades?: number): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number]): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -769,9 +769,9 @@ function workshop(context: PartContext) {
       const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${joined ? '|j' : ''}${rays !== 1 ? `|r${rays}` : ''}`, side = mirrored ? -1 : 1;
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays));
       const pieces = recipes.get(sized);
-      // THE FADE of an icon box in a move (settings: BOX_FADE): `fade` under 1 is how much of the whole thing stands, unstepped; it is drawn in its dresses at rest, each mixed over what is behind it by that share.
+      // AN ICON BOX IN A MOVE (settings: BOX_FADE): `boxForms` is its glass, vapour and opacity, unstepped (boxForm); it is drawn in its one dress, which clouds over and thins by them (the glass's forming).
       // ONE DRESS AT REST AND IN A MOVE (fault 440's programs; the lead's word of Dec 11, 2026, 4:41 PM MT: 105 programs behind the preloader against 94): a thing handed its fade (an icon box) wears the fading dress always, told a share of 1 at rest, so a box has one program a dress and not three (at rest, clouded, fading).
-      const fading = boxFades !== undefined, fade = boxFades ?? 1, shares = fading ? { glass: 1, here: fade } : sharesOf(grade);
+      const fading = boxForms !== undefined, shares = boxForms ? { glass: boxForms[0], here: boxForms[1] } : sharesOf(grade);
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
@@ -814,7 +814,7 @@ function workshop(context: PartContext) {
         const one = dressed[n]!;
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
-        if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1)); else if (fading) one.dress.arrival(1, 1, fade * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+        if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1)); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
         if (piece.lights) { const lights = isWhole(grade) || form || fading /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
@@ -842,7 +842,7 @@ function workshop(context: PartContext) {
         for (const piece of pieces) if (piece.join) {
           const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
           for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
-          if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1)); else if (fading) one.dress.arrival(1, 1, fade * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+          if (form) one.dress.arrival(form[0], !misted ? form[1] : Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1)); else if (boxForms) one.dress.arrival(boxForms[0], boxForms[1], boxForms[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
         }
         if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) || form || fading ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
@@ -927,9 +927,9 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
         at.set(...seen.view).applyMatrix4(pass.camera.matrixWorld);
         base.copy(pass.camera.matrixWorld).setPosition(at);
         // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
-        // THE FADE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how much of the whole icon stands; under `least` nothing of it is drawn.
-        const fade = boxFade(box.phase);
-        if (fade >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, fade));
+        // THE BOX IN A MOVE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how far it has clouded over and thinned (boxForm); under `least` of its opacity nothing of it is drawn.
+        const forms = boxForm(box.phase);
+        if (forms[2] >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, forms));
       }
       last = readout;
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
@@ -940,7 +940,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
-      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, 1); } }), all, GLASS_ALONE);
+      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, STANDS); } }), all, GLASS_ALONE);
     },
     dispose: () => shop.dispose(),
   };

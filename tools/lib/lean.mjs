@@ -681,7 +681,8 @@ export function leanPartsText(text) {
 /** The step for Vite's build: parts/PARTS.json before anything else reads it. */
 export function leanParts(root) {
   const file = `${root.replace(/\\/g, '/')}/parts/PARTS.json`;
-  const totals = { rows: 0, saved: 0 };
+  // `files`: how many times the file passed through (FAMILY's line of Dec 11, 2026, 6:24 PM MT, order 278: with the last stand-in row closed the step ships 0 rows, which tools/build.mjs read as the file never seen).
+  const totals = { rows: 0, saved: 0, files: 0 };
   return {
     name: 'lean-parts',
     enforce: 'pre',
@@ -690,6 +691,7 @@ export function leanParts(root) {
     transform(code, id) {
       if (id.split('?')[0].replace(/\\/g, '/') !== file) return null;
       const lean = leanPartsText(code);
+      totals.files += 1;
       totals.rows = JSON.parse(lean).parts.length;
       totals.saved = code.length - lean.length;
       return { code: lean, map: null };

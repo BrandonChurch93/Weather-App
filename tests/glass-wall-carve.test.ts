@@ -31,6 +31,14 @@ describe('the large cloud\'s wall is carved, dark between its lines', () => {
     expect(large).toContain('uWallCarve.z), uWallCarve.y * (1.0 - dn));');
   });
 
+  it('the large cloud takes its own first and second line where its layout names them; the shared ones where not', () => {
+    expect(pipeline).toContain('uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) },');
+    expect(pipeline).toContain('uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) },');
+    const wall = GLASS.wallBy.desktop;
+    expect(wall.second?.at ?? 0).toBeGreaterThan(GLASS.lineSecond.at); // a wider wall than the small bodies have
+    expect(wall.layers?.span[1] ?? 9).toBeLessThanOrEqual(wall.second?.at ?? 0); // the layers end by the second line
+  });
+
   it('Desktop\'s wall is dark between its lines: the carve whole, a floor of sky light of at most 0.05', () => {
     const wall = GLASS.wallBy.desktop;
     expect(wall.carve?.depth).toBe(1);

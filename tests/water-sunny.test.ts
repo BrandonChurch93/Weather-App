@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { curtainsRead } from '../src/world/water/curtains';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { seaStorm } from '../src/world/water/storm';
-import { DUST_SEA, FOOT_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
+import { DUST_SEA, FOOT_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
+import { STORM, seaStorm, stormBodyShare } from '../src/world/water/storm';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -66,9 +66,20 @@ describe('the sea of sunny: the blue, by kind', () => {
     const line = "{ const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; }";
     expect(pipeline.split(line).length - 1).toBe(1);
   });
+  it('lets a kind\'s own deep colour fall back toward the sea\'s own after dark, and passes the day\'s numbers as they are', () => {
+    const day = [...DUST_SEA.deepTimes, 0, 0, 0];
+    expect(seaDeepAfterDark(day, 1)).toBe(day); // by day: the same numbers, to the bit
+    expect(seaDeepAfterDark(day, 0)).toEqual([1, 1, 1, 0, 0, 0]); // no light at all: the sea's own colour
+    const smoke = [...SMOKE_SEA.deepTimes, ...SMOKE_SEA.deepFarTimes], half = seaDeepAfterDark(smoke, 0.5);
+    for (let i = 0; i < 3; i++) { expect(half[i]).toBeCloseTo((1 + smoke[i]) / 2, 12); expect(half[i + 3]).toBeCloseTo(smoke[i + 3] / 2, 12); expect(half[i] + half[i + 3]).toBeCloseTo(1, 12); } // Smoke's two still sum to the sea's own where it lies flat to the eye
+    expect(seaDeepAfterDark([1, 1, 1, 0, 0, 0], 0.3)).toEqual([1, 1, 1, 0, 0, 0]); // a kind with no colour of its own is not moved
+    const night = seaDeepAfterDark(day, stormBodyShare(-18)); // deep night: Dust's red under a fifth over the sea's own
+    expect(night[0]).toBeLessThan(1.5); expect(night[0]).toBeGreaterThan(1); expect(stormBodyShare(STORM.body.fitSunDeg)).toBe(1);
+    expect(pipeline.split('{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value;').length - 1).toBe(1);
+  });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
-    const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
-    expect(pipeline.split(line).length - 1).toBe(1);
+    const line = '{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
+    expect(pipeline.split(line).length - 1).toBe(1); // Dec 11, 2026: restated, the six numbers now pass through seaDeepAfterDark with the night's share
     expect(pipeline.split('bgMat.uniforms.uDeep.').length - 1).toBe(1);
     expect(pipeline.split('seaDeepTimes').length - 1).toBe(2); // the import and this line
     // The sea's own object, named after the shared ones in the background material's uniforms, so it is not the sky's and the bodies'.

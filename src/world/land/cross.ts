@@ -66,3 +66,45 @@ export const TOP_OUT_FROM = 0.875;
 export function linesBy(stands: number): number {
   return Math.min(1, Math.max(0, (stands - TOP_OUT_FROM) / (1 - TOP_OUT_FROM)));
 }
+
+/**
+ * THE CARRY (kit/spec/MOTION.md 9.4, Map to Storm: "The slab under the cell becomes the Storm page's slab"; the lead's
+ * ruling of Dec 11, 2026, 6:00 PM MT, item 5: the stage carries the ride, the land gives the bodies). The Storm's piece
+ * is the Map's own ground grown about the storm's place (src/scenes/storm/land.ts), so one growth about one point lays
+ * the two bodies on each other. The stage's ride hands it on a slab's values, five numbers, and the land draws the body
+ * so: `carryGrow` times its rest size (its relief too, the sea's level kept), the body's point that stood at
+ * (`carryFromX`, `carryFromZ`) at rest now at (`carryX`, `carryZ`), stage metres. Null where the slab is not carried
+ * (a number missing, or a growth that is no size): the body as it rests.
+ */
+export interface Carried { grow: number; from: readonly [number, number]; to: readonly [number, number] }
+export function carriedBy(object: { values?: Record<string, unknown> }): Carried | null {
+  const v = object.values, read = (name: string): number | null => { const n = v?.[name]; return typeof n === 'number' && Number.isFinite(n) ? n : null; };
+  const grow = read('carryGrow'), x = read('carryX'), z = read('carryZ'), fromX = read('carryFromX'), fromZ = read('carryFromZ');
+  if (grow === null || !(grow > 0) || x === null || z === null || fromX === null || fromZ === null) return null;
+  return { grow, from: [fromX, fromZ], to: [x, z] };
+}
+/**
+ * A body's sixteen numbers (a column-major matrix of the stage, as three's `Matrix4.elements`) laid under a carry: every
+ * point of it grown about `from` and moved to `to`; heights grown about the sea's level (0).
+ */
+export function carryInto(elements: number[], carried: Carried): void {
+  const g = carried.grow, shift = [carried.to[0] - g * carried.from[0], 0, carried.to[1] - g * carried.from[1]];
+  for (let column = 0; column < 4; column++) for (let row = 0; row < 3; row++) {
+    const i = column * 4 + row;
+    elements[i] = g * elements[i]! + (column === 3 ? shift[row]! : 0);
+  }
+}
+
+/**
+ * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
+ * and tells how far the move is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
+ * whole; the Map's land, the country round it, stands whole to `sinksFrom` of the way and is all under the sea at
+ * `goneAt`, as a rigid whole (kit/spec/MOTION.md 2.4), so the piece is what is left under the cell and nothing goes in
+ * one frame. 1 where the stage tells no share.
+ */
+export const CARRY = { sinksFrom: 0.5, goneAt: 0.75 } as const;
+export function countryStands(object: { values?: Record<string, unknown> }): number {
+  const s = object.values?.carryShare;
+  if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
+  return 1 - Math.min(1, Math.max(0, (s - CARRY.sinksFrom) / (CARRY.goneAt - CARRY.sinksFrom)));
+}

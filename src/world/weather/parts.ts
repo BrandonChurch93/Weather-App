@@ -14,9 +14,10 @@ import { lightOf } from '../light/frame';
 import { MOTION } from '../shared/motion';
 import { shadeStandsAt } from '../shared/shade';
 import { ICE_PLATE } from '../water/ice';
+import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceLeft, type IceBody, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -212,6 +213,16 @@ export function icePlateOf(objects: readonly WorldObject[]): IcePlate {
   return { x: plate.at.position[0], z: plate.at.position[2], r, top: ICE_PLATE.thick * r };
 }
 
+/**
+ * How far the plate of ice is here, 0 to 1, as the sea's pass thins it in a move (the water's own reading of the plate's
+ * arrival): what lies on the plate, its beads, the pellets and the drips' stars, goes and comes with the plate and is
+ * not cut in the frame the plate leaves (the lead's ruling D552). No plate, or a plate at rest: 1.
+ */
+export function icePlateHere(objects: readonly WorldObject[]): number {
+  const plate = objects.find((object) => object.part === 'ice-plate');
+  return plate ? Math.min(Math.max(glassHere(plate), 0), 1) : 1;
+}
+
 type IceMake = 'clear' | 'frost';
 const ICE_MAKES: Record<IceMake, number> = { clear: middle(ICE.drip.sizeM), frost: middle(ICE.pellet.sizeM) };
 
@@ -239,13 +250,16 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   };
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
     for (const list of groups.values()) list.length = 0;
-    const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true, plate = icePlateOf(frame.objects);
+    const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true, plate = icePlateOf(frame.objects), here = icePlateHere(frame.objects);
     let asked = 0, shown = 0, lying = 0;
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const { list, stoppedS, startedS, came } = iceShown(slots, object, reduced, loopS);
       asked += list.length;
+      // A fall the stage holds stopped melts out over the hold's last half beat (ICE.stop): what lies on the plate is not cut in one frame.
+      const left = iceLeft(object.values.bornStoppedBeats);
+      if (!(left > 0)) continue;
       for (const slot of list) {
         const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
@@ -255,10 +269,15 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
         // what the rest holds.
         const k = now.ageS > startedS ? (came < 0 || (now.stage === 'fall' && (slot.pellet || slot.rain)) ? 0 : came) : 1;
         if (!(k > 0)) continue;
-        for (const body of now.bodies) put(k < 1 ? { ...body, grown: body.grown * k } : body);
+        // On the plate (a drip's star, a pellet past its fall) it thins with the plate; under a form that says its share, `came` has said it.
+        const on = came < 0 ? here : 1;
+        for (const body of now.bodies) {
+          const by = k * left * (body.star || (slot.pellet && now.stage !== 'fall') ? on : 1);
+          put(by < 1 ? { ...body, grown: body.grown * by } : body);
+        }
         shown += now.bodies.length > 0 ? 1 : 0;
       }
-      if (plate.r > 0) for (const bead of beads) { put(beadAt(bead, plate)); lying += 1; }
+      if (plate.r > 0) for (const bead of beads) { const body = beadAt(bead, plate); put(left * here < 1 ? { ...body, grown: body.grown * left * here } : body); lying += 1; }
     }
     last = { slots: asked, shown, beads: lying, draws: 0, plate: plate.r > 0 };
   };

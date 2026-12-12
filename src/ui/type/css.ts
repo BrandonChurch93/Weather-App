@@ -176,6 +176,12 @@ export function typeCss(): string {
       `  background: radial-gradient(closest-side, ${NEAR_VEIL.stops.map(([out, part]) => `${shadeAt(Math.round(NEAR_VEIL.share * part * 1000) / 1000)} ${Math.round(out * 100)}%`).join(', ')});`,
       '}',
     ].join('\n'),
+    '/* A change of kind (src/ui/screens/shared/move.tsx, partSame): a box some of whose words are the same on both sides. In .dipLabel the type stands at --dip-value of the box and the labels at --dip-same; in .dipDate the type stands at --dip-same and the line under the name at --dip-value. A piece of type inside another takes its share once. */',
+    '.dipLabel .type {\n  opacity: var(--dip-value, 1);\n}',
+    '.dipDate .type {\n  opacity: var(--dip-same, 1);\n}',
+    '.dipLabel .label {\n  opacity: var(--dip-same, 1);\n}',
+    '.dipDate .body {\n  opacity: var(--dip-value, 1);\n}',
+    '.dipLabel .type .type,\n.dipDate .type .type {\n  opacity: 1;\n}',
     `.near .type,\n.near .type * {\n  ${TYPE_WHITE_VARIABLE}: 1 !important;\n}`,
     '',
   ].join('\n\n').replace(/\n\n$/, '\n');

@@ -7,7 +7,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain Node module, the script that writes the lists
 import { LISTS, listText } from '../scripts/values/shipped-pictures.mjs';
+import { loadConfig } from '../src/core/config';
+import { readRainAtStep } from '../src/data/fieldDoor';
+import { MAP_STEPS } from '../src/data/fields';
 import { shippedPictureAddress } from '../src/data/shipped';
+import shippedList from '../src/data/shippedList';
 import pictures from '../src/data/shippedPictures';
 import steps from '../src/data/shippedSteps';
 
@@ -41,7 +45,9 @@ describe('the shipped pictures\' lists', () => {
   it('every line names a file that is there, under the name it is asked by', () => {
     for (const list of lists) expect(faults(textOf(list.file)), list.file).toEqual([]);
     expect(Object.keys(pictures).length).toBe(108);
-    expect(Object.keys(steps).length).toBe(50);
+    // 75 since Dec 11, 2026 (50 before): the forecast's rain of steps 8 to 32 is among them.
+    expect(Object.keys(steps).length).toBe(75);
+    expect(Object.keys(steps).filter((name) => /\/rain-f\d+\.png$/.test(name)).length).toBe(25);
     expect(Object.keys(steps).filter((name) => name in pictures)).toEqual([]);
   });
 
@@ -59,8 +65,30 @@ describe('the shipped pictures\' lists', () => {
     expect(await shippedPictureAddress(first)).toBe(pictures[first]);
     expect(pictures[first]).toMatch(/pres-f08/);
     expect(await shippedPictureAddress(later)).toBe(steps[later]);
+    const rain = 'data/showcase/day/fields/forecast/2026061818/rain-f09.png';
+    expect(await shippedPictureAddress(rain)).toBe(steps[rain]);
+    expect(steps[rain]).toMatch(/rain-f09/);
     expect(await shippedPictureAddress('data/showcase/day/fields/forecast/2026061818/pres-f99.png')).toBeNull();
     expect(await shippedPictureAddress('data/recorded/2026-06-18/fields/now/pres.png')).toBeNull();
     expect(await shippedPictureAddress('data/showcase/day/fields/rain/none.png')).toBeNull();
+  });
+});
+
+// THE APP'S OWN READ (the land's find of Dec 11, 2026, 7:08 PM MT): a reader that answers what the app ships and nothing
+// else. Before the forecast's rain was in the Map's list, a step over 0 read no rain picture on the app, though the
+// folder held one for every hour.
+describe('the rain of a step, read through what the app ships', () => {
+  const FIELDS = 'data/showcase/day/fields/';
+  const shippedBytes = async (path: string): Promise<Uint8Array | null> => ((await shippedPictureAddress(FIELDS + path)) === null ? null : new Uint8Array(readFileSync(join(ROOT, FIELDS + path))));
+  const shippedJson = async (path: string): Promise<unknown> => (FIELDS + path in shippedList && existsSync(join(ROOT, FIELDS + path)) ? JSON.parse(readFileSync(join(ROOT, FIELDS + path), 'utf8')) : null);
+  const DAY_MS = Date.parse(loadConfig().showcase.moment);
+
+  it('every step of the time bar has the forecast\'s rain of its hour; step 0 the radar\'s', async () => {
+    expect((await readRainAtStep(DAY_MS, 0, shippedJson, shippedBytes))?.from).toBe('radar');
+    for (let step = 1; step <= MAP_STEPS; step += 1) {
+      const rain = await readRainAtStep(DAY_MS, step, shippedJson, shippedBytes);
+      expect(rain?.from, `step ${step}`).toBe('forecast');
+      expect(rain!.picture.width, `step ${step}`).toBeGreaterThan(0);
+    }
   });
 });

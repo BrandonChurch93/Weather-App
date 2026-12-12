@@ -142,7 +142,8 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
 
 describe('the family: a plate is never empty', () => {
   it('every code of the 39 draws something: the built make or a named stand-in', () => {
-    expect(STAND_IN_UNBUILT_CODE_BEAD).toBe(true);
+    // RESTATED Dec 11, 2026, 6:10 PM MT (the lead's order of 4:04 PM MT, D516): all 39 codes are the family's own, so the stand-in's flag is down and its row is closed (was: true, 'stand-in').
+    expect(STAND_IN_UNBUILT_CODE_BEAD).toBe(false);
     // Fault 92: the kit's codes are 39, I01 to I39 (kit/00-README.md, kit/06-ASSETS.md), not 29.
     expect(CODE_COUNT).toBe(39);
     expect(ALL_CODES).toHaveLength(CODE_COUNT);
@@ -162,7 +163,7 @@ describe('the family: a plate is never empty', () => {
     expect(named.size).toBeGreaterThan(20);
     expect([...named].filter((code) => makeOf(code) === null)).toEqual([]);
     const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/bead.ts');
-    expect(rows.map((row) => [row.name, row.state])).toEqual([['unbuilt-code-bead', 'stand-in']]);
+    expect(rows.map((row) => [row.name, row.state])).toEqual([['unbuilt-code-bead', 'built']]);
   });
   it('the bead is a closed clear body of the family\'s small glass with no light of its own', () => {
     for (const scale of ['medium', 'small'] as const) {

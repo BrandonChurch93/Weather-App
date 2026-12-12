@@ -796,7 +796,17 @@ export const WATER = {
   // (toward the eye over 0) falls from `toward[1]` to `toward[0]`, only where the waves are drawn (their slope's
   // length from `seen[0]` to `seen[1]`: far water, whose waves are lost, keeps the whole image, as the picture's
   // bright band under the shore). A first form.
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
+  // `columns` (the lead, Dec 11, 2026, 6:41 PM MT: "the head's sea shows level dark and green bands where approved
+  // has upright columns broken by ripples"). The sea reads the sky's blurred copy at the mirrored ray's height, and
+  // there our curtains are one even green band, so the image was a wash from side to side. On rippled water a low
+  // bright thing's image runs down toward the eye as a column: under this kind the image is scaled by the low
+  // curtains at the mirrored ray's bearing. The blurred copy is read at the height `low` (the sine), `taps` reads
+  // under a bell over `soft` turns to each side and `taps` over `wide`; where the near mean over the wide mean rises
+  // from `over[0]` to `over[1]` the image goes from `gap` of itself to `lift` times itself. Far water keeps the whole
+  // image (the picture's bright band under the shore): the columns come in as the eye's ray falls from `from[0]` to
+  // `from[1]` (the sine) under the line. The bearing is the wavy mirror's, so the ripples break the columns' sides.
+  // A first form.
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, columns: { low: 0.12, soft: 0.002, wide: 0.02, taps: 5, over: [0.8, 1.3] as [number, number], gap: 0.3, lift: 1.6, from: [0.05, 0.11] as [number, number], sway: 0.3 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
   // The night's level streaks (the lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot"). MEASURED on approved
   // Clear Night Moon Down, 2816x1584: the sea's foot is 4,9,22 with level streaks, the luma's spread across a band
   // of rows 6 to 10 and its brightest twentieth 23 to 30; ours was 8,15,29 with a spread of about 1. The sea's
@@ -805,7 +815,7 @@ export const WATER = {
   // 1 in 1, at the copy `level`; from 1 - `dark` between the marks to 1 + `lift` on them (the read's red less a
   // half, over `light`), by `share` of the kind (0 for a kind not named: its program takes the old colour). The marks
   // stand round the eye, so they go with the camera in a move. A first form.
-  nightSwell: { share: { stars: 1 } as Record<string, number>, across: 2, down: 16, level: 2, light: [0.004, 0.03] as [number, number], dark: 0.35, lift: 1.2 },
+  nightSwell: { share: { stars: 1 } as Record<string, number>, across: 2, down: 16, level: 2, light: [0.004, 0.03] as [number, number], dark: 0.35, lift: 1.2, calm: 0.2, band: [0.27, 0.07] as [number, number], foot: [0.72, 0.95] as [number, number], mid: 0.3, glint: 8, glintAt: [0.008, 0.025] as [number, number], ahead: [0.05, 0.25] as [number, number], flat: [0.8, 0.95] as [number, number], by: { desktop: 1, ipad: 1, iphone: 0.5 } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'

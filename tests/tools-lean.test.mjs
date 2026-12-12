@@ -140,7 +140,8 @@ test('lean: the stand-in rows of parts/PARTS.json are shipped with the fields th
   const standIns = whole.filter((row) => row.state === PARTS_ROWS_STATE);
   const shipped = JSON.parse(leanPartsText(text));
   assert.deepEqual(Object.keys(shipped), ['parts']);
-  assert.ok(standIns.length > 0 && standIns.length < whole.length, `${standIns.length} of ${whole.length} rows are stand-ins`);
+  // RESTATED Dec 11, 2026, 6:26 PM MT by FAMILY (order 278; the lead's order D516): the last stand-in row, unbuilt-code-bead, is closed, so the stand-ins may be none (was: more than 0).
+  assert.ok(standIns.length < whole.length, `${standIns.length} of ${whole.length} rows are stand-ins`);
   assert.equal(shipped.parts.length, standIns.length);
   shipped.parts.forEach((row, at) => {
     assert.deepEqual(Object.keys(row), PARTS_SHIPPED);

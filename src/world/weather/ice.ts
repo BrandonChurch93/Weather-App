@@ -74,6 +74,16 @@ export interface IceNow { stage: IceStage; ageS: number; bodies: IceBody[] }
 
 const onPlate = (x: number, z: number, plate: IcePlate): boolean => plate.r > 0 && Math.hypot(x - plate.x, z - plate.z) < plate.r * ICE.onPlate;
 
+/**
+ * How much of a stopped fall is left, by the beats since its births stopped as the stage says them (the object's
+ * bornStoppedBeats): whole until ICE.stop.meltBeats before the stage's hold ends, then melting out, none at the hold's
+ * end, where the stage drops the fall. A fall that is not stopped is whole.
+ */
+export function iceLeft(stoppedBeats: unknown): number {
+  if (typeof stoppedBeats !== 'number') return 1;
+  return 1 - smooth((stoppedBeats - (ICE.stop.heldBeats - ICE.stop.meltBeats)) / ICE.stop.meltBeats);
+}
+
 /** A pellet's round, shown seconds: its fall, each bounce, the skitter, the lying and the melt, fitted into `roundS` by the lying. */
 export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS: number, S: number, reduced: boolean): { fallS: number; bounceS: number[]; heightM: number[]; skitterS: number; lieS: number; meltS: number } {
   const g = ICE.gravityMS2 * S * S, fallS = fallM / (ICE.pellet.fallMS * S), bounceS: number[] = [], heightM: number[] = [];

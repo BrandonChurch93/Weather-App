@@ -796,6 +796,14 @@ export const ICE = {
   /** A pellet or a drip that comes down further than this share of the plate's radius from its middle meets the open water and is gone. */
   onPlate: 0.96,
   /**
+   * A stopped fall (the lead's ruling D552 of Dec 11, 2026): the stage keeps the fall of a weather that ended for
+   * `heldBeats` and then drops it (the stage's own FALL_HELD_BEATS; tests/rain-ice.test.ts holds the two equal),
+   * which is short of the "2 to 4 beats" a pellet lies. So what is left of the fall on the plate melts out over the
+   * hold's last `meltBeats`, by the beats since the stop as the stage says them: whole until then, none at the hold's
+   * end ("melt into the wet glaze", MOTION 3.11; "no object appears or vanishes in a single frame").
+   */
+  stop: { heldBeats: 1.875, meltBeats: 0.5 },
+  /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
    * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice

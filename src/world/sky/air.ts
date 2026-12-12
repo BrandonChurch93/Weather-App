@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -376,6 +376,27 @@ export function ownGlow(kind: string | null | undefined, sunDirection: readonly 
   const light = g.light.map((v) => v * share) as Rgb;
   const of = OWN_OF_RING[kind]!;
   return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v, i) => v * of.streak + g.wide[i]! * share * of.wide[i]!) as Rgb, wide: g.wide.map((v) => v * share) as Rgb };
+}
+
+// The low sun's colour (LOW_SUN): its mean over the horizon's ring by channel, the first 15 degrees up all round, as
+// the own glow's is reckoned above, so the horizon's fill takes it and what the fill lights is warm with the sky.
+const LOW_SUN_RING = LOW_SUN.ring.map((ring, c) => {
+  let up = 0, bell = 0;
+  for (let i = 0; i < 1500; i += 1) { const el = (i + 0.5) / 100; up += Math.exp(-el / LOW_SUN.ringUpDeg) / 100; bell += Math.exp(-0.5 * Math.pow(el / LOW_SUN.bellDeg[c + 1]!, 2)) / 100; }
+  return (ring * up) / 15 + (LOW_SUN.bell[c]! * LOW_SUN.bellDeg[0] * Math.sqrt(2 * Math.PI) * bell) / (360 * 15);
+}) as Rgb;
+/**
+ * The low sun's colour for a kind (LOW_SUN): the sun's bearing in degrees as the shader reads it, its share by the
+ * kind and the sun's height as the shader takes it (held level under the exposure) and as it stands before that, and
+ * what it adds to the horizon's fill. Share 0 in a kind not named and at every hour outside sunDeg.
+ */
+export function lowSunColour(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { at: Rgb; ring: Rgb } {
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = (LOW_SUN.byKind[kind ?? ''] ?? 0) * step(LOW_SUN.sunDeg[0], LOW_SUN.sunDeg[1], sunAltitudeDeg) * (1 - step(LOW_SUN.sunDeg[2], LOW_SUN.sunDeg[3], sunAltitudeDeg));
+  // Held level in the picture: the frame's exposure rises as the sun goes down (EXPOSURE_CURVE), so the light is given
+  // as it stands with the sun at levelDeg and lessened by the exposure's own rise under it.
+  const level = share > 0 ? share * Math.min(1, exposureOf(LOW_SUN.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
+  return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, share], ring: LOW_SUN_RING.map((v) => v * level) as Rgb };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */

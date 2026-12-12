@@ -69,3 +69,12 @@ export function inkStyle(ink: { weight?: number; white?: number }): Record<strin
   if (ink.white !== undefined) style['--type-white'] = ink.white;
   return style;
 }
+
+/**
+ * The classes of a box some of whose words keep the cross in a change of kind while its values dip (src/ui/screens/shared/move.tsx,
+ * `partSame`). `label`: every piece of type inside stands at `--dip-value` of the box, the role label at `--dip-same`.
+ * `date`: every piece of type inside stands at `--dip-same`, the role body (the line under a name) at `--dip-value`.
+ */
+export function dipClass(words: 'label' | 'date'): string {
+  return words === 'label' ? styles.dipLabel! : styles.dipDate!;
+}

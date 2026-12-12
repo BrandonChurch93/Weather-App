@@ -79,6 +79,7 @@ uniform vec4 uRunGrain; // the grains along a cell, the grains across a cell, th
 uniform vec4 uRunPlume; // the cells across the plume at its end, the share of it over which the billows grow round, how hard the billows tear, the clump's share of brown
 uniform vec4 uRunCloud; // the cloud (the rows past the plumes'): its billows' cells across, the share of its dust its thinnest billow keeps, its share of the veil's cover, how many times the thin dust's light it returns
 uniform vec3 uRunBend; // the cloud alone: how far its billows lean with the wind from its middle line to its edge (cells along), how far a second billow bends them (cells along), and how hard its billows tear it; so no cell's wall stands upright in it
+uniform vec2 uRunFinger; // the cloud alone: its streaks' cells across it (long with the wind, a billow cell's length), and how far apart in dust its first streak and its last come in; so its upwind end is streaks of unlike reach and never a line across the wind
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
@@ -127,7 +128,10 @@ void main(){
   float size = uRunSpeck.x + (uRunSpeck.y - uRunSpeck.x) * fract(grain * 57.0);
   float disc = 1.0 - smoothstep(size * 0.6, size, 2.0 * length(inCell));
   float speck = step(1.0 - uRunGrain.z * mix(1.0, uRunEnd.y, ends), grain) * disc * torn * (1.0 - cloud);
-  float cover = uRunLook.w * mix(1.0, uRunCloud.z * clamp(dust / uRunFade, 0.0, 1.0), cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
+  // The cloud's dust comes in by streaks: where there is little of it only a few long streaks carry it, and at its fullest all do.
+  float streak = runNoise(vec2(ac * cx, v * uRunFinger.x + vRun.w * 11.0), cx);
+  float share = smoothstep(0.0, 1.0, clamp(dust / uRunFade, 0.0, 1.0) * (1.0 + uRunFinger.y) - uRunFinger.y * streak);
+  float cover = uRunLook.w * mix(1.0, uRunCloud.z * share, cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
   cover = clamp(max(cover, speck * uRunGrain.w) * uRunMove.w, 0.0, 1.0);
   float brown = max(max(thick, speck), clump);
   vec3 n = safeNormalize(vec3(0.0, 0.5, 1.0));

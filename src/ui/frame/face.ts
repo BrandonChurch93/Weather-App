@@ -5,6 +5,7 @@
 // build the screen's props through the one function here, so the two cannot differ.
 
 import { OTHER_ID } from './cross';
+import { controlsShare } from './opening';
 import type { Address } from '../../app/address';
 import { BACK_TREE } from '../../app/store';
 import type { WorldIcon } from '../../core/frame';
@@ -238,6 +239,15 @@ export function lookPanels(panels: InterfacePanel[], look: Address['look']): Int
 export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null, panelsOf: PanelsOf | null = null, other: ScreenProps | null = null): InterfacePanels {
   const { frame, address } = props;
   const out = interfacePanels(address, frame, under ? addressDrawn(under, props.values).route : null, wordWidth, litMove(props.move ?? null));
+  // In the opening the shared controls' glass and the icons on it arrive with the controls' words on the page, the
+  // tab pill last (`controlsShare`; MOTION 9.3: "beats 5 to 8 the interface arrives"). Before this line they were
+  // handed whole from the first frame, so from the middle of beat 2 the blue opened onto a tab pill and a search
+  // field of bare glass, three beats before their words (MEASURED Dec 11, 2026, CAPTURE, Desktop 1408).
+  const arrived = controlsShare(props.opening);
+  if (arrived < 1) {
+    out.panels = out.panels.map((panel) => ({ ...panel, phase: panel.phase * arrived }));
+    out.icons = out.icons.map((icon) => ({ ...icon, phase: icon.phase * arrived }));
+  }
   // The Back pill's panel arrives and leaves with the pill on the page.
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));

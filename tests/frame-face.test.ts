@@ -326,3 +326,29 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     expect(state(faceOf(props(at('?look=back,hover#/wind')), null, wide, null).panels, 'back-pill')).toBe('rest');
   });
 });
+
+// The opening on the canvas's glass (MOTION 9.3: "beats 5 to 8 the interface arrives, a quarter beat apart", the tab
+// pill last). MEASURED Dec 11, 2026 (CAPTURE, Desktop 1408): the tab pill's and the search field's glass stood whole
+// from the first frame, so the blue opened onto bare glass three beats before the words on it.
+describe('the shared controls\' glass in the opening', () => {
+  const opening = (pill: number) => ({ state: 'opening' as const, parts: { condition: 1, readings: 1, hours: 1, week: 1, 'tab-pill': pill }, numbers: true, words: false });
+  const during = (pill: number | null, frame = desktop): ScreenProps => ({ ...props(at('#/'), frame), opening: pill === null ? null : opening(pill) });
+  const phases = (given: ScreenProps) => faceOf(given, null, wide, null).panels.map((panel) => panel.phase);
+  it('is whole with no opening', () => {
+    const face = faceOf(during(null), null, wide, null);
+    expect(face.panels.length).toBeGreaterThan(0);
+    expect(face.panels.every((panel) => panel.phase === 1)).toBe(true);
+    expect(face.icons.every((icon) => icon.phase === 1)).toBe(true);
+  });
+  it('is not there until the controls arrive, and arrives with them: every panel and every icon on it by the tab pill\'s share', () => {
+    expect(phases(during(0)).every((phase) => phase === 0)).toBe(true);
+    expect(phases(during(0.25)).every((phase) => phase === 0.25)).toBe(true);
+    expect(phases(during(1)).every((phase) => phase === 1)).toBe(true);
+    expect(faceOf(during(0.25), null, wide, null).icons.every((icon) => icon.phase === 0.25)).toBe(true);
+    expect(faceOf(during(0.5), null, wide, null).panels.map((panel) => panel.id)).toEqual(faceOf(during(null), null, wide, null).panels.map((panel) => panel.id));
+  });
+  it('holds on iPhone as on Desktop', () => {
+    expect(phases(during(0, iphone)).every((phase) => phase === 0)).toBe(true);
+    expect(phases(during(null, iphone)).every((phase) => phase === 1)).toBe(true);
+  });
+});
