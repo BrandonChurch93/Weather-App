@@ -32,7 +32,7 @@ import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/ma
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
-import { needleChangeDeg, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned, type NeedleHeld } from '../scenes/pressure/alive';
+import { needleChangeDeg, needleFaded, needleFadeShare, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned, type NeedleHeld } from '../scenes/pressure/alive';
 import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
@@ -1056,10 +1056,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // brought the page has ended (the opening is one), for 2 beats, the needle passes its mark and settles back. Nothing while a move runs, with reduced motion, or in a still.
     const arrivedBars = address.route === 'pressure' && mover.legs.every((leg) => legState(leg, motionBars).done) && !mover.reducedMotion ? [...openingMoves, ...eventMoves].reduce((last, one) => (!one.reduced && one.endBars <= motionBars ? Math.max(last, one.endBars) : last), Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
     // And when the reading changes on the page (new data, a new time shown; the same builder, the same day): from where it stands to 3 degrees past its new mark and back.
-    // A change told while the arrival's tap runs takes its place. Nothing in a still (capture), while a move runs, or with reduced motion: the new mark at once.
-    needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));
-    const changeDeg = needleChangeDeg(needleTold, motionBars);
-    const objects = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
+    // A change told while the arrival's tap runs takes its place. Nothing in a still (capture) or while a move runs: the new mark at once.
+    // With reduced motion (the same builder, Dec 12, 2026; MOTION 6.3: "a 1-beat fade to the new angle"): no turn; the needle on the new mark comes as the one on the old mark goes.
+    needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || !mover.legs.every((leg) => legState(leg, motionBars).done), mover.reducedMotion);
+    const changeDeg = mover.reducedMotion ? 0 : needleChangeDeg(needleTold, motionBars), fadeShare = mover.reducedMotion ? needleFadeShare(needleTold, motionBars) : null;
+    const objects = fadeShare !== null && needleTold ? needleFaded(frame.objects, needleTold, fadeShare) : changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.

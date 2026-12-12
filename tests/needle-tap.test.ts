@@ -188,7 +188,9 @@ describe("the needle's tap when the reading changes", () => {
     expect(footOf(is)[1]).toBeCloseTo(footOf(was)[1], 9);
     expect(needleTurned(list, 0)).toBe(list);
     const text = readFileSync('src/capture/drawn.ts', 'utf8');
-    expect(text).toContain("needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));");
-    expect(text).toContain('const objects = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(');
+    // With reduced motion the change is held too, for the 1-beat fade (tests/needle-fade.test.ts), and the needle is not turned.
+    expect(text).toContain("needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || !mover.legs.every((leg) => legState(leg, motionBars).done), mover.reducedMotion);");
+    expect(text).toContain('const changeDeg = mover.reducedMotion ? 0 : needleChangeDeg(needleTold, motionBars), fadeShare = mover.reducedMotion ? needleFadeShare(needleTold, motionBars) : null;');
+    expect(text).toContain('const objects = fadeShare !== null && needleTold ? needleFaded(frame.objects, needleTold, fadeShare) : changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(');
   });
 });

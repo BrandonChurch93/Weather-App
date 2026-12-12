@@ -4,8 +4,8 @@
 
 import { BEATS_PER_BAR } from '../../core/settings';
 import { TREND_STEP_INHG } from '../../data/units';
-import type { WorldObject } from '../../core/frame';
-import { NEEDLE_QUIVER, NEEDLE_TAP } from '../instruments.settings';
+import type { WorldArrival, WorldObject } from '../../core/frame';
+import { NEEDLE_FADE, NEEDLE_QUIVER, NEEDLE_TAP } from '../instruments.settings';
 
 const HUNDRED = 100;
 const RAD = Math.PI / 180;
@@ -79,11 +79,12 @@ export interface NeedleHeld { deg: number; fromDeg: number; atBars: number | nul
  * arrival's tap is its own). A mark `least` degrees or more from the one held tells a change at `motionBars`, from where the needle is drawn now (in
  * the middle of an earlier change: from there, so it never jumps). `quiet` (a move runs, reduced motion, a still): the new mark is taken and no change told.
  */
-export function needleHeld(held: NeedleHeld | null, markDeg: number | null, motionBars: number, quiet: boolean): NeedleHeld | null {
+export function needleHeld(held: NeedleHeld | null, markDeg: number | null, motionBars: number, quiet: boolean, reduced = false): NeedleHeld | null {
   if (markDeg === null) return null;
   if (held === null || quiet) return { deg: markDeg, fromDeg: markDeg, atBars: null };
   if (Math.abs(markDeg - held.deg) < NEEDLE_TAP.least) return held.deg === markDeg ? held : { ...held, deg: markDeg };
-  return { deg: markDeg, fromDeg: held.deg + needleChangeDeg(held, motionBars), atBars: motionBars };
+  // With reduced motion the needle never stands off a mark (it fades from mark to mark, `needleFaded`): the change is from the mark held.
+  return { deg: markDeg, fromDeg: held.deg + (reduced ? 0 : needleChangeDeg(held, motionBars)), atBars: motionBars };
 }
 
 /**
@@ -98,4 +99,36 @@ export function needleChangeDeg(held: NeedleHeld | null, motionBars: number): nu
   const share = since / NEEDLE_TAP.beats, start = held.fromDeg - held.deg, past = (start < 0 ? 1 : -1) * NEEDLE_TAP.deg;
   if (share <= NEEDLE_TAP.out) return start + (past - start) * Math.sin((Math.PI / 2) * (share / NEEDLE_TAP.out));
   return past * 0.5 * (1 + Math.cos(Math.PI * ((share - NEEDLE_TAP.out) / (1 - NEEDLE_TAP.out))));
+}
+
+/**
+ * THE CHANGE WITH REDUCED MOTION (kit/spec/MOTION.md 6.3, Reduced motion: "`needle.tap` becomes a 1-beat fade to the new angle"; settings: NEEDLE_FADE).
+ * A first form of the small things' builder, Dec 12, 2026, DECIDED BY THAT BUILDER. How far the fade of a change held has come at `motionBars`: 0 on
+ * the frame of the change, 1 at its end, eased with no step at either end; null with no change held, before it, and once it is over.
+ */
+export function needleFadeShare(held: NeedleHeld | null, motionBars: number): number | null {
+  if (held === null || held.atBars === null) return null;
+  const since = (motionBars - held.atBars) * BEATS_PER_BAR;
+  if (!(since >= 0) || since >= NEEDLE_FADE.beats) return null;
+  const share = since / NEEDLE_FADE.beats;
+  return share * share * (3 - 2 * share);
+}
+
+/** The id of the needle that goes in a fade: the needle as it stood on the mark before (./index.ts makes none; only `needleFaded` does). */
+export const NEEDLE_WAS_ID = 'pressure.needle.was';
+
+/**
+ * The frame's objects in a fade at `share`: the needle on its new mark, seen by `share`, and AFTER it in the list a second needle where it stood before
+ * (`held.fromDeg`), seen by the rest, so the two together are one needle's worth and nothing moves. Both carry the arrival the stage's rods are drawn
+ * by (`way: 'fade'`, whole glass, the opacity). No needle in the frame, or the two marks equal: the objects themselves.
+ */
+export function needleFaded(objects: readonly WorldObject[], held: NeedleHeld, share: number): readonly WorldObject[] {
+  const now = objects.find((one) => one.id === NEEDLE_ID), back = held.fromDeg - held.deg;
+  if (!now || back === 0) return objects;
+  const seen = Math.min(1, Math.max(0, share));
+  const fade = (opacity: number): WorldArrival => ({ way: 'fade', share: seen, vapour: 1, glass: 1, opacity, weatherBorn: false });
+  const was = needleTurned(objects, back).find((one) => one.id === NEEDLE_ID)!;
+  const out: WorldObject[] = objects.map((one) => (one.id === NEEDLE_ID ? { ...one, arrival: fade(seen) } : one));
+  out.push({ ...was, id: NEEDLE_WAS_ID, arrival: fade(1 - seen), values: { ...was.values, deg: held.fromDeg, tapDeg: 0 } });
+  return out;
 }
