@@ -80,7 +80,7 @@ const FACE = { value: 0 };
 export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
-    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVKind: { value: new THREE.Vector4() },
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
     uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },

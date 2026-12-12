@@ -27,6 +27,7 @@ import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '.
 import { partShown } from '../screens/shared/move';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
 import { shadeShown, wordFades } from '../type/wordFade';
+import { GROUND_PANEL, coverShare } from './face';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
 import { rectIn, type Slide } from './slide';
@@ -178,7 +179,8 @@ export interface ShadeSide {
 export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null): ShadeBlock[] {
   const { address, frame } = own.props;
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
-  const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => panel.rect);
+  // Search's ground (the whole frame, lent to the side left in a move to a Search that covers the canvas) is no glass a part stands on.
+  const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0 && panel.id !== GROUND_PANEL).map((panel) => panel.rect);
   const entries: Entry[] = [];
   const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
@@ -186,7 +188,8 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;
-    const shown = partShown(side.props.move ?? null, side.props.address);
+    // To and from a Search that covers the canvas the type goes and comes with its side's half of the move (face.ts, `coverShare`), and its shade with it.
+    const shown = partShown(side.props.move ?? null, side.props.address) * coverShare(side.props.move ?? null, side.props.address, side.props.frame);
     for (const part of side.parts) {
       const box = partBlockRect(part, side.props.frame);
       if (box === null) continue;

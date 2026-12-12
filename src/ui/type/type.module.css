@@ -342,6 +342,19 @@
   box-shadow: none;
 }
 
+/* The light patch behind an hour (settings.ts, NEAR_PATCH_LIGHT): the same patch at a lighter share. */
+
+.nearPatchLight .type {
+  background-color: rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));
+  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));
+  border-radius: 0.5em;
+}
+
+.nearPatchLight .type .type {
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* A change of kind (src/ui/screens/shared/move.tsx, partSame): a box some of whose words are the same on both sides. In .dipLabel the type stands at --dip-value of the box and the labels at --dip-same; in .dipDate the type stands at --dip-same and the line under the name at --dip-value. A piece of type inside another takes its share once. */
 
 .dipLabel .type {
