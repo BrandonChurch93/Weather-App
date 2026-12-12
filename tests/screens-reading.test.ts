@@ -218,7 +218,8 @@ describe('the layout the five share', () => {
       for (const layout of Object.keys(FRAMES) as Layout[]) {
         const parts = partsOf(screen, layout, EMPTY);
         // The marks of the Wind ring and the Pressure dial are words on the instrument, not values: they stay, with no side lit.
-        const marks = !REFERENCE.includes(layout) ? [] : screen === wind ? ['north', 'east', 'south', 'west'] : screen === pressure ? ['low', 'high'] : [];
+        // Restated: the Short frame 740 x 360 carries them too (tests/short-marks.test.ts); Glance has none.
+        const marks = layout === 'glance' ? [] : screen === wind ? ['north', 'east', 'south', 'west'] : screen === pressure ? ['low', 'high'] : [];
         expect(names(parts)).toEqual(['title', ...marks.map((id) => `own:mark-${id}`)]);
         expect(textOf(parts[0])).toMatch(/^[A-Z]+$/);
         expect(parts.map((p) => renderToStaticMarkup(p.content as ReactElement)).join('')).not.toContain('data-lit');
@@ -330,15 +331,21 @@ describe('the layout the five share', () => {
     expect(partsOf(wind, 'desktop', calm).filter((p) => renderToStaticMarkup(p.content as ReactElement).includes('data-lit'))).toEqual([]);
   });
 
-  it('Short and Glance have no staged box and so no marks', () => {
-    for (const screen of [wind, pressure, sun]) for (const layout of ['short', 'glance'] as const) expect(names(partsOf(screen, layout, day)).filter((n) => n.startsWith('own:mark'))).toEqual([]);
+  // Restated: Short now carries the marks where they have room (tests/short-marks.test.ts), as the frame 740 x 360 has.
+  it('Glance has no marks; the Short frame 740 x 360 has the ring\'s, the dial\'s and the arch\'s', () => {
+    const marks = (screen: ScreenDefinition, layout: Layout) => names(partsOf(screen, layout, day)).filter((n) => n.startsWith('own:mark'));
+    for (const screen of [wind, pressure, sun]) expect(marks(screen, 'glance')).toEqual([]);
+    expect(marks(wind, 'short')).toEqual(['own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west']);
+    expect(marks(pressure, 'short')).toEqual(['own:mark-low', 'own:mark-high']);
+    expect(marks(sun, 'short')).toEqual(['own:mark-rise', 'own:mark-set']);
   });
 
   it('Short keeps the block in a 300 px column, the hour chart with it; Glance keeps the label and the reading', () => {
     expect(names(partsOf(wind, 'glance', day))).toEqual(['title', 'own:reading']);
     const short = partsOf(wind, 'short', day);
     // Restated: a Short frame 740 x 360 has room for the chart over the row of pages (tests/short-charts.test.ts).
-    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
+    // Restated again: and for the ring's four marks (tests/short-marks.test.ts).
+    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west']);
     expect(short.every((p) => p.at.space === 'frame')).toBe(true);
   });
 
