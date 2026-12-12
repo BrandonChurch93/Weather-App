@@ -20,7 +20,7 @@ import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { byNight } from './ownlight';
 import { loopOf, startOf } from './motion';
-import { ARRIVAL, CROSSING, SILVER_DUST, FINEST_PX, MOON_GLOW, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE, STARS, type NightBody } from './settings';
+import { ARRIVAL, CRESCENT_SWIRL, CROSSING, SILVER_DUST, FINEST_PX, MOON_GLOW, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE, STARS, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -122,6 +122,34 @@ export function dustLights(body: NightBody, spanM: number, travel: number): Glas
   return lights;
 }
 /**
+ * THE SWIRL IN THE NORTHERN LIGHTS' CRESCENT (settings: CRESCENT_SWIRL): how many times their own the arms' lights stand under the `aurora.surge` events running: risen and eased by a
+ * smooth step, beginning `lagBeats` after the event; none under reduced motion. Pure.
+ */
+export function swirlSurge(events: readonly NightEvent[] | undefined, reduced = false): number {
+  const S = CRESCENT_SWIRL.surge; let most = 0;
+  if (!reduced) for (const event of (events ?? []).filter((one) => nightEvent(one, S.name))) most = Math.max(most, event.strength * unit(eventLevel((event.share * S.lengthBeats - S.lagBeats) / (S.lengthBeats - S.lagBeats), S.peak)));
+  return 1 + (S.times - 1) * most;
+}
+/**
+ * The swirl's arms as lights inside a crescent at a width, for `travel` arm spaces gone by (one a loop; any number: the cycle has no seam), their light times `lift` (swirlSurge).
+ * Arm k stands (k + travel) / arms of the way round the crescent's middle line, wrapped; all it is follows from that share alone. A body that is no crescent of two discs: none. Pure.
+ */
+export function swirlLights(body: NightBody, spanM: number, travel: number, lift = 1): GlassInnerLight[] {
+  const W = CRESCENT_SWIRL, lune = body.form === 'crescent' ? body.shape.lune : undefined;
+  if (!lune || body.form !== 'crescent') return [];
+  // The body's thickness along a ray from the outer disc's middle, `deg` round from the middle of the lit limb (opposite the inner disc): from the inner disc's far edge to the outer disc's.
+  const inner = (deg: number): number => { const along = -lune.offset * Math.cos(deg * RAD); return Math.max(0, along + Math.sqrt(Math.max(0, along * along - lune.offset * lune.offset + lune.inner * lune.inner))); };
+  const thickest = lune.outer - inner(0), base = body.shape.tiltDeg + 180, lights: GlassInnerLight[] = [];
+  for (let k = 0; k < W.arms; k += 1) {
+    const share = (((k + travel) / W.arms) % 1 + 1) % 1, deg = W.fromDeg + (W.toDeg - W.fromDeg) * share, thick = Math.max(0, lune.outer - inner(deg)) / thickest;
+    const level = unit(share / W.ends) * unit((1 - share) / W.ends) * Math.min(1, thick);
+    if (!(level > 0)) continue;
+    const middle = (lune.outer + inner(deg)) / 2, turn = (base + deg) * RAD, lean = turn + W.slantDeg * RAD, half = W.half * Math.min(1, thick) * spanM;
+    lights.push({ at: [middle * Math.cos(turn) * spanM, middle * Math.sin(turn) * spanM, 0], radiusM: W.radius * spanM, amount: W.amount * level * lift, along: [half * Math.cos(lean), half * Math.sin(lean), 0] });
+  }
+  return lights;
+}
+/**
  * THE MOON'S GLOW (settings: MOON_GLOW): how many times its own a part's bright line and frost's light stand at a share of the loop, 1 and up: the breath's cycle (whole at the loop's seam)
  * and the stronger of the `pulse` events running, risen and eased by a smooth step. A part that has no glow: 1. Pure.
  */
@@ -152,7 +180,7 @@ export function glintsOn(events: readonly NightEvent[] | undefined, part: string
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. It names the glass's plain arrival ALWAYS, so a body has one text whole or leaving in a crossing (settings: CROSSING); whole, the glass hands out what it did before. */
 export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   const look = body.dress, frost = look.frost;
-  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(twinkles(body) ? { inner: { own: NIGHT_EVENTS.twinkle.own } } : body === NIGHT_BODIES[STAR_WAVE.part] ? { inner: { own: STAR_WAVE.own } } : body === NIGHT_BODIES[SILVER_DUST.part] ? { inner: { own: SILVER_DUST.own } } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
+  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(twinkles(body) ? { inner: { own: NIGHT_EVENTS.twinkle.own } } : body === NIGHT_BODIES[STAR_WAVE.part] ? { inner: { own: STAR_WAVE.own } } : body === NIGHT_BODIES[SILVER_DUST.part] ? { inner: { own: SILVER_DUST.own } } : body === NIGHT_BODIES[CRESCENT_SWIRL.part] ? { inner: { own: CRESCENT_SWIRL.own } } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
 }
 
 /** The leaving body's dress in a crossing (settings: CROSSING) at its grade: whole in form, since it is mixed over the frame by its share, and what is seen through it melted by its level. */
@@ -211,6 +239,8 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     // THE SILVER DUST'S DRIFT (settings: SILVER_DUST): the crescent's own start in the stream; `dust`: the grains the last frame drew, for info().
     const dusty = part === SILVER_DUST.part, dustStart = startOf(context.seed, `${part}:dust`);
     let dust = 0, dustNow = 0;
+    // THE SWIRL (settings: CRESCENT_SWIRL): the crescent's own start in the cycle.
+    const swirls = part === CRESCENT_SWIRL.part, swirlStart = startOf(context.seed, `${part}:swirl`);
     const waveOf = (pass: PartPass, index: number): { reach: number; level: number } => {
       const frame = pass.frame, loop = loopOf(frame.motionBars, waveStart), pulse = starPulse(frame.events, frame.reducedMotion);
       return stronger(starWave(loop, waves ? 0 : (index + 1) * STAR_WAVE.answerBeats, frame.reducedMotion), pulse);
@@ -320,6 +350,11 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
           const grains = isWhole(grade) ? dustLights(body, spanM, (pass.frame.motionBars / MOTION.loopBars) * (pass.frame.reducedMotion ? SILVER_DUST.reducedSpeed : 1) + dustStart * SILVER_DUST.grains) : [];
           one.dress.inner(grains); if (pass.name === 'glass') dustNow = grains.length;
         }
+        // The swirl (settings: CRESCENT_SWIRL): the arms' lights inside the whole body; none on its way in or out.
+        if (swirls) {
+          const arms = isWhole(grade) ? swirlLights(body, spanM, (pass.frame.motionBars / MOTION.loopBars) * (pass.frame.reducedMotion ? CRESCENT_SWIRL.reducedSpeed : 1) + swirlStart * CRESCENT_SWIRL.arms, swirlSurge(pass.frame.events, pass.frame.reducedMotion)) : [];
+          one.dress.inner(arms); if (pass.name === 'glass') dustNow = arms.length;
+        }
         // The moon's glow (settings: MOON_GLOW): the whole body's bright line and frost's light, times the breath and the `pulse` (a dress is shared by the draws of one width, so it is told each draw).
         if (glows && isWhole(grade)) {
           const times = moonGlow(part, pass.frame.events, loopOf(pass.frame.motionBars, glowStart), pass.frame.reducedMotion);
@@ -342,7 +377,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         for (const held of [kept, group]) for (const [name, old] of held) if (!old.pin && old.frame !== undefined && old.frame < frames - 1) { old.dress.dispose(); held.delete(name); }
         last = rows; handed = pass; frames += 1; lit = litNow; glinted = glintedNow; litNow = 0; glintedNow = 0; glow = glowNow; glowNow = 1; dust = dustNow; dustNow = 0;
       },
-      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size, events: { twinkle: lit, glint: glinted, ...(glows ? { glow: Math.round(glow * 1000) / 1000 } : {}), ...(dusty ? { dust } : {}) } }),
+      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size, events: { twinkle: lit, glint: glinted, ...(glows ? { glow: Math.round(glow * 1000) / 1000 } : {}), ...(dusty ? { dust } : {}), ...(swirls ? { swirl: dust } : {}) } }),
       // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
       warmBuffers(_renderer, layout, frame, step) {
         if (step === FILL) return false;

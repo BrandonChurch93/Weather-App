@@ -1430,6 +1430,22 @@ export const SILVER_DUST = {
 } as const;
 
 /**
+ * THE SWIRL IN THE NORTHERN LIGHTS' CRESCENT (kit/spec/MOTION.md 3.25, Supporting: "the swirl inside the crescent turns one arm spacing per loop and takes the curtain's colour one beat
+ * late"; Loop: "the swirl is a cycle"; 2.4's reduced motion: "vapour and swirls at half speed"; a first form since Dec 12, 2026, where no swirl was made and the body's colour was only what
+ * is seen through it). `arms` like arms of soft light in the curtain's green (`own`, the glass's inner lights) stand along the crescent's middle line, from `fromDeg` to `toDeg` round
+ * its outer disc's middle about the middle of its lit limb, each a band `half` long (shortened where the body is thinner) and `radius` wide, laid `slantDeg` off the way across the body,
+ * so they read as the turns of one twisted band. They travel one arm's space a loop; each arm's place and light is a formula of how far round it is, so the cycle is whole at the loop's
+ * seam; an arm comes in and goes over `ends` of the way at each end and is strongest where the body is thickest. `surge`: under the `aurora.surge` event (8 beats) the arms' light rises
+ * to `times` its own, beginning `lagBeats` after the curtain's (the colour taken one beat late); none under reduced motion (3.25 strikes the surge there).
+ * NOT the picture's: its swirl is fine white, green and violet smoke curling through the whole body; this is one colour, six soft bands. DECIDED BY ME (the lead on hold, Dec 12, 2026):
+ * the arms' count, size, slant and light, by eye on Now Desktop.
+ */
+export const CRESCENT_SWIRL = {
+  part: 'northern-lights-crescent', own: [0.2, 1.2, 0.5] as const, arms: 6, fromDeg: -105, toDeg: 105, ends: 0.15, radius: 0.045, half: 0.07, slantDeg: 55, amount: 0.2,
+  surge: { name: 'aurora.surge', lagBeats: 1, lengthBeats: 8, peak: 0.5, times: 1.6 }, reducedSpeed: 0.5,
+} as const;
+
+/**
  * THE MOON'S GLOW (kit/spec/MOTION.md 2.1's table, "Glow round the disc breathes ±3% (cycle, 1 per loop)"; 3.24, `full_moon`: "a thin glow round the sphere breathes ±3%" and `pulse`, "the glow
  * swells 8% over 2 beats and eases over 2 beats"; 3.23, `partly_cloudy_night`: `pulse`, "the crescent's glow swells 10% over 2 beats and eases over 2 beats as if thinner cloud passed"; a first
  * form since Dec 12, 2026, where neither was made). The glow is the body's own: the bright line at its outline (whose bloom is the glow round it) and the light of its frost, each times one
