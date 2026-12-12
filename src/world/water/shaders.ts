@@ -3,7 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN, RINGS, WATER } from './settings';
+import { CROWN, HOLLOW, RINGS, WATER } from './settings';
 import { f } from './num';
 import { DECK } from '../sky/constants';
 import { shadeSceneLine } from '../shared/shade';
@@ -475,7 +475,7 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth; uniform vec3 uClose;
 uniform float uBold; uniform vec4 uPlates[${WATER.platesMost}]; uniform vec3 uRingAt, uCamPos; // LAB r25: 1 on the rain's own stamps (the feet's copy holds none); the plates of the frame; where the rain stands (the stamps are made about its axis); the eye
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
@@ -495,7 +495,10 @@ void main(){
   float tall = min(uHeight.x * safePow(mm / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
-  vHollow = vec2(mm >= uClassMm.y ? uHollow.z : uHollow.y, mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  // With the camera close it is wider and stands longer (HOLLOW.close); on a screen both gains are 1 exactly.
+  float hClose = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+  float hLife = uHollow.w * mix(1.0, ${f(HOLLOW.close.lifeTimes)}, hClose);
+  vHollow = vec2((mm >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, ${f(HOLLOW.close.times)}, hClose), mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(hLife, 1e-4), 0.0, 1.0) : 0.0);
   // LAB r25: a large drop whose landing the eye sees clear of the plates before it rings boldly (see settings, RINGS.bold).
   vBold = 0.0;
   if(uBold > 0.0 && aRing.w >= ${f(RINGS.bold.fromMm)}){

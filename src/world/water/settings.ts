@@ -86,7 +86,12 @@ export const FEET = {
 // none over `CROWN.lifeS`, for drops of `CROWN.fromMm` and over; `towardEye`: how far its middle sits toward the
 // eye, as a share of its radius (the rain's builder's eye on Desktop 01 Now: the dark sits a little toward the
 // viewer of the splash). STATED shape, not yet measured against the picture.
-export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5 };
+// `close`: with the camera come close (`WATER.closeNear`, the nearness the sea and the crowns read) the burst stands
+// `CROWN.close.wide` times as wide, and the approved Rain picture has a dark oval under every crown, wider than the
+// crown itself (by the eye about 100 px under a crown of 70, at 2816 wide), where ours had none to see: the hollow
+// is `times` as wide there and stands `lifeTimes` the crown's life, going out evenly. It never outruns the ring's
+// own front (the stamp ends there). On a screen the nearness is 0 and the hollow is the old one to the bit.
+export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5, close: { times: 8, lifeTimes: 3 } };
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
   // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken
