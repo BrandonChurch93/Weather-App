@@ -1360,6 +1360,34 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
 };
 
 /**
+ * THE NIGHT BODIES' EVENTS (./night.ts), A FIRST FORM, Dec 12, 2026 (the lead's order of Dec 11, 2026, 1:13 PM MT: missing parts first). Until now the night drawer read no event: the
+ * runtime fired `twinkle` and `glint` on the night kinds and the film cued them (`desk:stars`, `closeups:glint`) and nothing was drawn.
+ *
+ * `twinkle` (MOTION 3.21: "light runs out to the four points of one small star over half a beat and fades over 1 beat"; 3.22, 3.23, 3.24: "`twinkle` on the small stars"): a light of the
+ * star's own inside one small star of the part, the star chosen by the event's own start. `peak`: the share of the event at which the light is whole; `amount` the light whole; `radius`: the
+ * light's radius as a share of the star's width, from the first at the event's start to the second at its peak (the light runs out); `own`: its colour (the ice crystals' twinkle has one too,
+ * ICE.dress.own); `most`: events drawn at once. FIRED BY A CUE of the film (`desk:stars`: "Stars brighten in turn on all three screens") every star of the part lights in turn through the one
+ * event, each for `turnShare` × 2 ÷ (n + 1) of it. DECIDED BY THE SMALL THINGS' BUILDER (the cue sheet does not say how many stars).
+ *
+ * `glint` (MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the frame"; 3.21: "`glint` on the crescent's rim"; 3.24:
+ * "`glint` on the sphere's rim"; the film's `closeups:glint`: "A glint runs the moon's rim"): one small star of the ring's make (Tonight's glint, TONIGHT_GLINT) on the body's rim, its size
+ * and light by the event's rise and fall. `span`: the star across, a share of the body's width; `amount`, `radius`: the light at its heart; `nearer`: how far it is drawn toward the eye along
+ * the eye's line, in body widths, at the same place and size in the picture, so the body does not cut it. `on`: the parts that catch it and where: `rim` the rim's radius as a share of the
+ * width (a crescent's is its outer disc's, read from its shape), `fromDeg` to `toDeg` the stretch of rim a glint may start on (by the event's own start; a ball's from the picture's right,
+ * anticlockwise; a crescent's about the middle of its lit limb), `runDeg` how far it runs along the rim through the event. NOT FITTED to a picture: no approved picture shows either event.
+ */
+export const NIGHT_EVENTS = {
+  twinkle: { name: 'twinkle', peak: 1 / 3, amount: 10, radius: [0.05, 0.3] as const, own: [1.3, 1.3, 1.4] as const, most: 2, turnShare: 1 },
+  glint: {
+    name: 'glint', peak: 1 / 3, span: 0.14, amount: 8, radius: 0.08, nearer: 1, most: 2,
+    on: {
+      'full-moon-sphere': { rim: 0.5, fromDeg: 30, toDeg: 150, runDeg: 50 },
+      'clear-night-crescent': { rim: 0.497, fromDeg: -50, toDeg: 30, runDeg: 25 },
+    } as Readonly<Record<string, { readonly rim: number; readonly fromDeg: number; readonly toDeg: number; readonly runDeg: number }>>,
+  },
+} as const;
+
+/**
  * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
  * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
  * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with

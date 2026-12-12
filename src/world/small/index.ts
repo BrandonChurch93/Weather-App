@@ -1287,12 +1287,15 @@ export function createDomeWeatherDrawer(context: PartContext, part: string, arri
 }
 
 /** Gives the registry this folder's drawers. */
+/** The glint's small star of light (Tonight's, settings: TONIGHT_GLINT; the night bodies', NIGHT_EVENTS.glint): a star of the ring's make with a light of its own at its heart. */
+export const glintWear = (starM: number): GlassDressOptions => ({ ...pearlDress('medium', starM * STARS.ring.waist * 2, RING.sparkle, [[0, 0]]), edgeCoverPx: STARS.edgePx, inner: { own: GLEAM.ringStar.own } });
+
 export function registerSmallParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   // The icons' boxes are no object of a frame: the third word says whether this frame has one to draw, so the door by name (the world's `partsOf`) meets the part before the frame is drawn. A frame that carries no list of icons has none.
   register(ICON_BOX_PART, createIconBoxDrawer, (frame) => frame.format.diagnostic !== OFF_VIEW && Array.isArray(frame.icons) && boxesOf(frame, true).length > 0);
   register(RING_PART_NAME, createHourRingDrawer);
   // The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300): a drawer a part, in place of the stage's box.
-  for (const part of NIGHT_PARTS) register(part, createNightDrawer(part));
+  for (const part of NIGHT_PARTS) register(part, createNightDrawer(part, glintWear));
   // The ice crystals on the northern lights' crescent (./ice.ts), in place of the stage's box: after the crescent, so they are drawn over it.
   register(ICE.part, createIceDrawer);
   // Tonight's hour sculptures (settings: TONIGHT_HOURS_PART), in place of the stage's box: the icon of each hour's code, as an hour of the ring is drawn.
