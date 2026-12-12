@@ -63,7 +63,7 @@ describe('the desk room: the wash of light low on the wall', () => {
 });
 
 describe('lightning lights the room about the devices, not the whole picture', () => {
-  it('the light is round, strongest behind the devices, and gone before the picture's upper corners at rest', async () => {
+  it('the light is round, strongest behind the devices, and gone before the upper corners of the picture at rest', async () => {
     const { roomFlash } = await import('../src/film/wash');
     const { DESK_ROOM } = await import('../src/film/settings');
     const { colour, strength, centre, radius } = DESK_ROOM.flash;
