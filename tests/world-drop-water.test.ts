@@ -68,8 +68,10 @@ describe('the water in the drop', () => {
     expect(plain).not.toContain('uLevel');
     expect(water).toContain('uniform vec4 uLevel; uniform vec4 uLevelLook;');
     expect(water).toContain('if(uLevel.w > 0.0){');
-    const own = water.slice(water.indexOf('if(uLevel.w > 0.0){'), water.indexOf('trans *= 1.0 - uLevelLook.w'));
+    const own = water.slice(water.indexOf('if(uLevel.w > 0.0){'), water.indexOf('lvLine = uLevelLook.w'));
     expect(own).not.toMatch(/vec3\(\s*[0-9.]+\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*\)/); // no colour written into it: the sky and the picture behind alone
+    expect(water).toContain('col *= 1.0 - lvLine;'); // the line is taken off the whole colour: it runs to the outline
+    expect(plain).not.toContain('lvLine');
     expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75 });
   });
 

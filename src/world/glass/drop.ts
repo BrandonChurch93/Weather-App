@@ -9,8 +9,10 @@
 // Second make (Dec 12, 2026): THE WATER, kit/spec/MOTION.md 6.2's leading part. The glass reads the body as a vessel
 // (./dress.ts, `level`; shaders.ts, SMALL_LEVEL): water under a flat top at the height the staged drop carries (its
 // value `level`, src/scenes/humidity/index.ts: the humidity in percent of the marked height), air over it; the top
-// rocks by the loop's place alone and stands steady under reduced motion. Still lacking: the gauge marks, the mist,
-// the bubbles and the bead that grows and falls.
+// rocks by the loop's place alone and stands steady under reduced motion.
+// Third make (Dec 12, 2026): THE GAUGE MARKS on the glass (./dress.ts, `marks`; shaders.ts, SMALL_MARKS), etched on the
+// wall at the left as the picture has them: one stroke each 2.5% of the marked height from 10% to 100%, a long one each
+// 10%. Still lacking: the mist, the bubbles and the bead that grows and falls.
 import type { GlassDressOptions, GlassMesh } from './dress';
 import { lathe } from '../family/geometry';
 
@@ -35,7 +37,13 @@ export const DROP = {
   // quarter of the solid's lens, the top mirrors the sky by its own Fresnel share, the line where the top meets the
   // wall is 1.6% of the top's radius either way and takes three quarters of the picture).
   water: { rockDeg: 1.5, rockPerLoop: 2, swayDeg: 0.5, noLevel: 0.5 },
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 } } as GlassDressOptions,
+  // The gauge marks (the dress's `marks` below). `from` and `to`: 10% and 100% of the marked height the stage reads the
+  // humidity on (src/scenes/instruments.settings.ts, LAB_DROP_WATER: 0% at 0.044 of the box's height, 100% at 0.713),
+  // 36 gaps of 2.5% between them, every fourth stroke (each 10%) long. Read on picture Desktop 05 at 2816 wide: a stroke
+  // begins about 8 px inside the left outline where the body is near 230 px in radius (75 degrees round from the
+  // front), a short one runs 25 px (16 degrees), a long one 55 px (28 degrees). Its look: starting numbers by eye.
+  marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 },
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */
