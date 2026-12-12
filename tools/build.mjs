@@ -109,7 +109,7 @@ console.log(lean
   ? `lean: ${lean.totals.literals} pieces of shader text in ${lean.totals.files} files, ${(lean.totals.saved / 1024).toFixed(1)} kB of notes, spaces and empty lines taken out as written; ${lean.searched.words.length} searched words kept whole, ${lean.searched.patterns.length} searched patterns`
   : 'lean: OFF (BUILD_LEAN=0), the shader text is shipped as written');
 if (leanRows) {
-  if (leanRows.totals.rows === 0) {
+  if (leanRows.totals.files === 0) {
     console.error('lean: parts/PARTS.json did not pass through the build: the step that ships its rows lean found no file');
     process.exit(1);
   }
