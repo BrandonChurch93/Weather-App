@@ -239,6 +239,16 @@ export function codeOf(object: WorldObject): string {
   return typeof object.values.code === 'string' ? object.values.code : NO_CODE;
 }
 
+/**
+ * THE ROW WITH NO FORECAST (the data's line of Dec 11, 2026, 7:00 PM MT: with the forecast source down and nothing stored a live page stood "seven empty platforms under 'Forecast unavailable'"): a frame
+ * whose row holds icons and not one of them a code has no week to show, and its plates do not stand (a plate is a day's seat; seven seats with nobody on them say nothing). One code in the row and every
+ * plate stands, as before; a frame with no icon objects at all (a row of plates alone) stands as before. The showcase, a kind's set and a recorded day always hold the codes: nothing changes there.
+ */
+export const rowBare = (frame: Pick<WorldFrame, 'objects'>): boolean => {
+  let icons = 0;
+  for (const object of frame.objects) if (object.part === 'small-icons') { if (codeOf(object) !== NO_CODE) return false; icons += 1; }
+  return icons > 0;
+};
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */
 export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
@@ -523,6 +533,8 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
       if (part === 'platforms') writeNear(pass);
       const cost = costOf(pass.frame.format), turned = cost?.plate ?? whole;
       if (cost && !cost.platePasses.includes(pass.name)) return;
+      // The row with no forecast does not stand (`rowBare`): the Week's row alone, whose icons are this family's.
+      if (part === 'platforms' && rowBare(pass.frame)) { last = { plates: 0, trianglesEach: 0, drawsEach: 0 }; return; }
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
         const { at, one } = dressed(plate, pass.frame, pass.objects.length, turned);
