@@ -393,7 +393,14 @@ export interface HeroRows {
   inset?: number;
   /** The numeral's size over the role's, on a short phone. */
   fit?: number;
+  /** The widest the numeral may stand, reference px from its box's left edge: a wider one is set smaller, on the same baseline. */
+  most?: number;
 }
+
+/** Where the numeral's baseline stands under the top of its line box, as a share of its size (line height 1): my reading of the face's rise and fall, not measured on a still. */
+export const NUMERAL_BASELINE = 0.86;
+/** The room kept between the numeral and the readings' column on iPhone, reference px. */
+export const NUMERAL_ROOM = 10;
 
 /**
  * The hero's rows on Now in each layout, reference px from the block's corner. iPhone's follow the room its bands
@@ -444,7 +451,14 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const noteDrawn = old ? (note ?? noteOn(old)) : note;
   const linesDrawn = noteDrawn === note ? lines : noteDrawn ? sentences(noteDrawn.text).slice(0, 2) : [];
   const noteSeat = (on: HeroRows | null, x: number, under: number): Seat | null => (on && on.note !== undefined ? { x, y: on.note + under } : null);
-  const fitDrawn = old && flow ? (old.fit ?? 1) + ((rows.fit ?? 1) - (old.fit ?? 1)) * flow.size : rows.fit;
+  // A numeral too wide for its room is set smaller and lowered, so its baseline stays where it was. Found by the kinds'
+  // sweep of Dec 11, 2026: on iPhone 101 degrees (hot) ran into the readings' column and its degree sign covered WIND.
+  const roleNumeral = roleSize('heroNumeral', frame.layout) * (rows.fit ?? 1);
+  const numeralWide = temp ? lineWide(temp.text, roleNumeral) - 0.05 * roleNumeral * temp.text.length : 0;
+  const squeeze = rows.most !== undefined && numeralWide > rows.most ? rows.most / numeralWide : 1;
+  const fitHere = (rows.fit ?? 1) * squeeze;
+  const numeralTop = rows.numeral + (1 - squeeze) * roleNumeral * NUMERAL_BASELINE;
+  const fitDrawn = old && flow ? (old.fit ?? 1) + (fitHere - (old.fit ?? 1)) * flow.size : squeeze === 1 ? rows.fit : fitHere;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   // The box of the block's type, for the scene's shade (`block`, contract.ts), in reference px from the part's
@@ -452,10 +466,10 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // there is, as wide as the widest line. Sizes only: nothing is placed by it.
   const unit = at.space === 'frame' ? frame.s : 1;
   const sizeOf = (role: 'heroNumeral' | 'condition' | 'body' | 'line' | 'sentence'): number => roleSize(role, frame.layout);
-  const numeral = sizeOf('heroNumeral') * (rows.fit ?? 1);
+  const numeral = sizeOf('heroNumeral') * fitHere;
   const inset = rows.inset ?? 0;
-  const heroTop = temp ? rows.numeral - 0.11 * numeral : rows.condition - 4;
-  let heroFoot = temp ? rows.numeral + 1.1 * numeral : rows.condition;
+  const heroTop = temp ? numeralTop - 0.11 * numeral : rows.condition - 4;
+  let heroFoot = temp ? numeralTop + 1.1 * numeral : rows.condition;
   // The numeral's letters are pulled together by 0.05 of its size each (the role's tracking).
   let heroWide = temp ? lineWide(temp.text, numeral) - 0.05 * numeral * temp.text.length - inset : 0;
   const lineOf = (text: string | undefined, role: 'condition' | 'body' | 'line' | 'sentence', y: number, high: number, x = 0, most = Infinity): void => {
@@ -499,7 +513,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
         <Sized flow={flow}>
         <Box>
           {temp ? (
-            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: rows.numeral }}><T role="heroNumeral" heading={title} style={fitDrawn && fitDrawn !== 1 ? ({ '--hero-fit': fitDrawn } as CSSProperties) : undefined}>{temp.text}</T></Seated>
+            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={fitDrawn && fitDrawn !== 1 ? ({ '--hero-fit': fitDrawn } as CSSProperties) : undefined}>{temp.text}</T></Seated>
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
