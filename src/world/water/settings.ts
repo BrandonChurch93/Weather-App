@@ -730,6 +730,19 @@ export const WATER = {
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
   mirrorPastM: [0.15, 0.5],
+  // A detail page's tight image under the interface's rows. On iPhone the five page names and the dock stand over the
+  // frame's foot (names about y 690 to 725, dock 745 to 815 of 852 CSS px: TYPE's figures, Dec 12, 2026), and the
+  // Moon's bright image ran through the names: Sun at 2.02 to 1 and Pressure at 2.21 to 1 (MEASURED by TYPE's judge
+  // on 2d943abf), under the 3 to 1 a word needs. So the tight image keeps only least of its light below band[0] of
+  // the frame's height (0 at the foot) and the whole of it above band[1], by the layout's share. Desktop and iPad
+  // hold no row there: 0, as they were to the bit.
+  // Week (week): the week's words stand under every pillar on every size, in the pillars' own images. Approved 03
+  // holds each image as a darker column with a little light in it, quiet behind the words. So on Week the image is
+  // whole at the pillars' feet and at least by the top of the words' rows, by the layout. READ off the approved
+  // pictures (shares of the frame's height from the foot; feet / top of the words): Desktop 0.21 / 0.154, iPad
+  // 0.25 / 0.134, iPhone 0.273 / 0.18.
+  tightFoot: { share: { desktop: 0, ipad: 0, iphone: 1 }, band: [0.215, 0.32], least: 0.08,
+    week: { desktop: [0.16, 0.215], ipad: [0.14, 0.25], iphone: [0.185, 0.275] } },
   // METHOD 3: the sea is darker close under a platform, because the platform hides the sky from it. The sky's share
   // of the mirror falls by `underDark` at a plate's rim and recovers over `underReachM` away from it. FITTED by eye
   // to approved Desktop 01 Now (each plate meets the water in a dark line); not yet measured by the ruler.

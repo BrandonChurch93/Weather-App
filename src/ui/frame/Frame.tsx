@@ -225,6 +225,17 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const near = nearClassName === undefined ? '' : ` ${nearClassName}`;
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
+  // THE KEYS TYPED WHILE SEARCH OPENS FROM THE ROUND BUTTON. A layout with the button has no field until Search is in
+  // view, and Search comes by a move: the keys a visitor types in between went to the button and were lost. MEASURED on
+  // a live page, Dec 12, 2026, 5:33 AM MT, iPhone 393x852: a click on the button, then "Reno" typed at once: the field
+  // came empty. So a field that is not seen stands in the page on those layouts and takes the focus with the press;
+  // what is typed into it is the address's text, and the field proper takes the focus from it when Search is in view.
+  // A phone's own keyboard comes only with a focus given inside a press: this is that focus (on a real card UNKNOWN).
+  const early = useRef<HTMLInputElement | null>(null);
+  const openByButton = () => {
+    store.nav.openSearch();
+    early.current?.focus({ preventScroll: true });
+  };
   const root = useRef<HTMLDivElement | null>(null);
   // The looks the controls wear, for the parts that wear a control's look (`ScreenPart.wears`).
   const looks = useMemo(createLookBook, []);
@@ -282,7 +293,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       } else if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         if (field.current) field.current.focus();
-        else store.nav.openSearch();
+        else openByButton();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -476,6 +487,24 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
     <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+      {!wide && frame.layout !== 'glance' ? (
+        <input
+          key="early-keys"
+          ref={early}
+          type="search"
+          tabIndex={-1}
+          aria-label={copy.searchField}
+          autoComplete="off"
+          spellCheck={false}
+          value={held.route === 'search' ? held.q : ''}
+          onChange={(event) => {
+            if (store.address().route === 'search') store.nav.set({ q: event.target.value }, 'replace');
+          }}
+          // Not seen and not pressed: 1 px at the corner, 16 px type so that a phone does not draw the page larger for it.
+          style={{ position: 'fixed', left: 0, top: 0, width: 1, height: 1, opacity: 0, pointerEvents: 'none', border: 0, padding: 0, margin: 0, fontSize: 16, outline: 'none' }}
+          data-early-keys=""
+        />
+      ) : null}
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${1 - (1 - SEARCH_DIM_BRIGHTNESS) * dimShare(moving, address)})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -561,7 +590,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           {slide?.('search-field')?.open !== undefined ? (
             <SearchField s={frame.s} open={slide('search-field')!.open} words={copy.searchField} value="" inUse={false} onOpen={() => undefined} onType={() => undefined} clearWord={controlName('clear')} onClear={() => undefined} field={field} />
           ) : (
-            <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
+            <SearchButton s={frame.s} words={copy.searchField} onOpen={openByButton} />
           )}
         </div>
       ) : null}

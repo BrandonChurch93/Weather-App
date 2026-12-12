@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -143,6 +143,21 @@ export function cuedDrop(beats: number): { fall: number; size: number } | null {
 export function cuedDropX(lanes: readonly { x: number }[], drop: number): number {
   const first = lanes[0].x, right = drop % 2 === 0, beside = lanes.slice(1).map((lane) => lane.x).filter((x) => (right ? x > first : x < first)).sort((a, b) => Math.abs(a - first) - Math.abs(b - first))[0];
   return beside === undefined ? first + (right ? DRIP_CUE.aloneShare : -DRIP_CUE.aloneShare) : first + (beside - first) * DRIP_CUE.gapShare;
+}
+
+/**
+ * `ice`'s big bead under the event `drip` (settings: ICICLES.drip): null where the frame holds no such event that has begun (one a cue holds off has not; the film's drip on This Week is the week's
+ * icons' alone). It swells at the icicle's point from nothing to whole by the event's let-go, falls ever faster to the plate over `fallShare` of what is left and sinks into it over the rest: nothing
+ * at the event's first frame and at its last, so it neither comes nor goes in one frame. Pure: the events in, the state out.
+ */
+export function icicleDrip(events: readonly { name: string; share: number; waiting?: boolean }[] | undefined): { fall: number; size: number } | null {
+  const D = ICICLES.drip, run = events?.find((one) => one.name === D.name && !one.waiting && (one as { on?: unknown }).on !== DRIP_CUE.on);
+  if (!run || !(run.share >= 0)) return null;
+  const ease = (x: number) => x * x * (3 - 2 * x), s = Math.min(1, run.share);
+  if (s < D.letGo) return { fall: 0, size: ease(s / D.letGo) };
+  const f = (s - D.letGo) / ((1 - D.letGo) * D.fallShare);
+  if (f < 1) return { fall: f * f, size: 1 };
+  return { fall: 1, size: 1 - ease(Math.min(1, (s - D.letGo - (1 - D.letGo) * D.fallShare) / ((1 - D.letGo) * (1 - D.fallShare)))) };
 }
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */

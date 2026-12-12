@@ -392,6 +392,14 @@ export const LOW_SUN = {
  * MT, Dec 6, 2026: approved Cloudy 151, 167, 186 against 92, 93, 96; approved Rain 102, 127, 149 against 90, 91,
  * 95), and approved Heavy Rain is the darkest sky of the set (21, 40, 59 at its top where ours stood at 65, 73, 85).
  * FITTED to each picture's sky at six spots clear of its showcase (see the report of the head).
+ * haze (a first form, Dec 12, 2026): approved Showcase Haze is a warm tan air where this haze's own many-times light
+ * is a cold flat grey (a water haze scatters every colour alike; a summer haze over land carries dust and smoke that
+ * swallow the blue, STATED: https://en.wikipedia.org/wiki/Haze ). FITTED to the picture's hue, not its level: the
+ * picture's sky at the outer fifths, rows 18 to 42 % of its height, reads 154, 152, 130, so red 1.01 and blue 0.86
+ * of its green; ours stood 108, 111, 110 there and 110, 112, 111 over rows 8 to 45 % (0.98 and 0.99, MEASURED on
+ * d4e6a24d, Desktop Now with the page off); with the row 116, 111, 95 at a red of 1.12 (1.05 and 0.86), the red then
+ * set to 1.09. The level is left: the picture is 40 levels lighter, and the type stands on this sky. The sea's own
+ * light does not take the row, so the sea stays a colder grey than the picture's.
  * blizzard (the lead's ruling of 7:57 AM MT, Dec 10, 2026): approved Showcase Blizzard is a deep blue storm by day
  * where the sheet's own light at its depth is a flat slate. FITTED to the picture's two upper corners (boxes of 176
  * by 40 px at rows 55 to 95 of 792, Desktop, interface off): the picture 11, 38, 62 and 13, 42, 68; before the row
@@ -407,7 +415,7 @@ export const DECK_SHEET = {
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45] } as Readonly<Record<string, readonly [number, number, number]>>,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
   // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
   // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
   // lose all but their blue toward sunset, and the frame's exposure is one curve for every kind, fitted on clear
