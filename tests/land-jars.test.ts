@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -241,6 +241,39 @@ describe('what stands inside the jars of Places', () => {
         else for (let i = 0; i <= n; i++) expect((1 - row1[i]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(told * side(i), 5);
         // Over the height: with no lumps the outer wall a row up covers what the form's fall and rise say of its cover at the plate.
         if (!of.lump) expect(told, kind).toBeCloseTo(of.cover[0]! * (1 - 1 / rows) ** of.fall * (1 + of.rise / rows), 5);
+      }
+    }
+  });
+
+  it('the drops on the glass (a first form, Dec 12, 2026): on the near half of every jar\'s wall, more on a wet kind\'s, inside the jar, the same every time, each turned to the eye', () => {
+    const D = JARS.drops, W = 0.84, H = 1.2, R = W / 2;
+    expect(D.wet).toBeGreaterThan(D.count);
+    for (const kind of ['sunny', 'fog', 'thunderstorm', 'clear_night', 'cloudy', null]) expect(dropsOfKind(kind, config.kinds), String(kind)).toBe(config.kinds[String(kind)]?.rateMmH ? D.wet : D.count);
+    for (const kind of ['rain', 'showers', 'heavy_rain']) expect(dropsOfKind(kind, config.kinds), kind).toBe(D.wet);
+    const mesh = dropsMesh(W, H, D.count);
+    expect(mesh.pieces).toBe(D.count);
+    expect(mesh.position.length).toBe(D.count * 5 * 3);
+    expect(mesh.index.length).toBe(D.count * 4 * 3);
+    expect(Array.from(dropsMesh(W, H, D.count).position)).toEqual(Array.from(mesh.position));
+    for (let i = 0; i < D.count; i++) {
+      const at = (k: number): [number, number, number] => [mesh.position[(i * 5 + k) * 3]!, mesh.position[(i * 5 + k) * 3 + 1]!, mesh.position[(i * 5 + k) * 3 + 2]!];
+      const [x, y, z] = at(0);
+      // The middle: on the near half, inside the wall (the round of the top above the straight wall), between the two heights.
+      expect(z, String(i)).toBeGreaterThan(0);
+      expect(y, String(i)).toBeGreaterThanOrEqual(D.from * H - 1e-6);
+      expect(y, String(i)).toBeLessThanOrEqual(D.to * H + 1e-6);
+      const over = Math.max(0, y - (H - R));
+      expect(Math.hypot(x, z), String(i)).toBeCloseTo(D.ring * Math.sqrt(R * R - over * over), 5);
+      // Whole (the form's cover) at the middle, nothing at the four corners.
+      expect((1 - mesh.across[i * 5]! ** 2) ** 2, String(i)).toBeCloseTo(D.cover, 5);
+      for (let k = 1; k < 5; k++) expect(mesh.across[i * 5 + k], String(i)).toBe(1);
+      // No wider than the most, and each face turned to an eye before the jar (toward +z): its turn is counter to the clock.
+      expect(Math.hypot(at(1)[0] - at(2)[0], at(1)[2] - at(2)[2]), String(i)).toBeLessThanOrEqual(D.sizeM[1] + 1e-6);
+      for (let f = 0; f < 4; f++) {
+        const [a, b, c] = [0, 1, 2].map((k) => at(mesh.index[(i * 4 + f) * 3 + k]! - i * 5)) as [[number, number, number], [number, number, number], [number, number, number]];
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const normal = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+        expect(normal[0]! * x + normal[2]! * z, `${i} ${f}`).toBeGreaterThan(0);
       }
     }
   });
