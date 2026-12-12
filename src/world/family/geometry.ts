@@ -608,14 +608,14 @@ export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
 
 /** A small thermometer of an icon (`THERMO`): `bulbTubeMesh` in the icon's own shares, its foot at `footY`; `inner` the liquid, drawn in by the wall and standing to `level` of the tube. About the piece's own place. */
 export function iconThermoMesh(spanM: number, scale: Scale, inner: boolean, level = 1): FamilyMesh {
-  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM * heft(scale), tube = T.tube * spanM * heft(scale), wall = T.wall * spanM;
+  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM, tube = T.tube * spanM, wall = T.wall[scale] * spanM;
   if (!inner) return bulbTubeMesh(foot, top, bulb, tube, T.steps[scale], T.rings[scale]);
   const L = iconThermoLiquid(spanM, scale, level);
   return bulbTubeMesh(L.foot, L.top, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
 }
 /** Where an icon's liquid stands, about the piece's own place, m: its foot, its top at `level`, and the length of the tube the level is counted on. */
 export function iconThermoLiquid(spanM: number, scale: Scale, level: number): { foot: number; top: number; tube: number } {
-  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM * heft(scale), wall = T.wall * spanM;
+  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM, wall = T.wall[scale] * spanM;
   const low = foot + wall + 2 * (bulb - wall), high = top - wall;
   return { foot: foot + wall, top: low + (high - low) * level, tube: high - low };
 }
