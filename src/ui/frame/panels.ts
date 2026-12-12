@@ -176,9 +176,10 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
   const s = frame.s;
   const covered = searchCoversCanvas(address.route, frame.layout);
   const glass = (id: string, rect: PanelRect, state = 'rest'): void => {
-    // Under Search's plain dark screen the canvas is not seen: it is handed no glass, and the page fills (`glassByCanvas`).
-    if (covered) return;
-    out.panels.push({ id, rect, radius: rect.height / 2, kind: 'glass', brightness: 1, state, phase: 1 });
+    // Search off Desktop and iPad: the canvas draws the scene soft and dimmed there (the screens' panel `search-ground`),
+    // and the field's pill stands on it as glass of its own look (`PHONE_SEARCH_STATE`). Where the canvas draws no
+    // panels nothing reads this and the page lays the fitted fill (`PHONE_SEARCH_PILL`).
+    out.panels.push({ id, rect, radius: rect.height / 2, kind: 'glass', brightness: 1, state: covered && state === 'rest' ? PHONE_SEARCH_STATE : state, phase: 1 });
   };
 
   const controlsOf = (route: Route, prefix: string, lit: Tab | null, travel: LitMove | null = null): void => {
@@ -264,15 +265,25 @@ export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'p
  * white at 0.47 all round and the lit line over it along the top is white at 0.72 (0.47 and 0.72 one over the
  * other are 0.85).
  */
+/**
+ * The state the field's panel is handed with on iPhone Search (the world's look of that name, src/world/panels/settings.ts):
+ * dark glass over the dimmed scene with a lit rim, as approved iPhone 15 has it.
+ */
+export const PHONE_SEARCH_STATE = 'dark';
+
 export const PHONE_SEARCH_PILL = {
   glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)',
   edge: 'rgb(255 255 255 / 0.47)',
   rim: 'rgb(255 255 255 / 0.72)',
 } as const;
 
-/** The same for one screen as drawn: never under Search's plain dark screen, where the canvas is covered and the page fills. */
-export function glassByCanvasAt(canvasGlass: boolean, route: Route, layout: FrameLayout['layout']): boolean {
-  return canvasGlass && !searchCoversCanvas(route, layout);
+/**
+ * The same for one screen as drawn. To Dec 11, 2026 it was never so on iPhone Search (a plain dark screen covered the
+ * canvas there); the canvas now draws that screen's ground and its field's glass, so the answer is the canvas's on
+ * every screen. The route and the layout are kept in the call for the callers and the tests that name them.
+ */
+export function glassByCanvasAt(canvasGlass: boolean, _route: Route, _layout: FrameLayout['layout']): boolean {
+  return canvasGlass;
 }
 
 /**
