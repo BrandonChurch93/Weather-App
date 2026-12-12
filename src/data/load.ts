@@ -627,6 +627,8 @@ export const CEILING_TIMES = 2;
 export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
 /** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
+/** What one row of Search asks (3.10): POINT, STATIONS, and one reading of each station down the ladder at most. */
+export const ROW_CALLS = 2 + LADDER_STATIONS;
 /** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
 export const ALERTS_A_MINUTE = 2;
 /** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
