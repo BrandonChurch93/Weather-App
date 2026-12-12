@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
-import { BANKS_FRAG, bankOf, coverBytes, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
-import { parseFieldsMeta } from '../src/data/fields';
+import { BANKS_FRAG, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
+import { decodePng, parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
 import { crossOf } from '../src/world/land/cross';
 import { MOTION } from '../src/world/shared/motion';
@@ -107,5 +107,35 @@ describe('map-cloud-banks', () => {
     expect(shellsOf({ capture: false, tier: 'medium' })).toBeLessThan(BANKS.shells);
     expect(shellsOf({ capture: false, tier: 'low' })).toBeLessThan(shellsOf({ capture: false, tier: 'medium' }));
     expect(shellsOf({ capture: false, tier: 'low' })).toBeGreaterThanOrEqual(2);
+  });
+
+  // The lead's word of Dec 11, 2026, 5:09 PM MT: the banks' edge soft, and the banks kept inside the land's outline.
+  it('the soft edge: a hard step of the cover is spread over many cells, and a level field is left as it is', () => {
+    const width = 60, height = 8, step = new Uint8Array(width * height).map((_, i) => (i % width < 30 ? 0 : 255));
+    const soft = spread(step, width, height, 12), row = [...soft.slice(0, width)];
+    expect(row[0]).toBe(0);
+    expect(row[59]).toBe(255);
+    for (let i = 1; i < width; i += 1) expect(row[i]!).toBeGreaterThanOrEqual(row[i - 1]!);
+    expect(row.filter((v) => v > 0 && v < 255).length).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...row.slice(1).map((v, i) => v - row[i]!))).toBeLessThan(60);
+    const level = new Uint8Array(width * height).fill(180);
+    expect([...spread(level, width, height, 12)]).toEqual([...level]);
+  });
+  it('inside the land\'s outline: whole well inland, none out at sea, and a higher sheet stands further inland than a lower one', async () => {
+    const sheet = JSON.parse(readFileSync('public/land/land.json', 'utf8')), land = banksLandOf(sheet, await decodePng(new Uint8Array(readFileSync(`public/land/${sheet.first.file}`))))!;
+    const at = (u: number, v: number): number => land.data[Math.min(land.height - 1, Math.floor((v * land.height) / land.down)) * land.width + Math.min(land.width - 1, Math.floor((u * land.width) / land.across))]! / 255;
+    const kansas = at(0.5, 0.5), pacific = at(0.02, 0.5), northEdge = at(0.5, 0.01);
+    expect(inlandOf(kansas, 0)).toBe(1);
+    expect(inlandOf(kansas, 1)).toBe(1);
+    expect(inlandOf(pacific, 0)).toBe(0);
+    expect(inlandOf(northEdge, 0)).toBe(0);
+    for (let m = 0; m <= 1; m += 0.05) expect(inlandOf(m, 1)).toBeLessThanOrEqual(inlandOf(m, 0));
+    // At a straight coast (one half) the lowest sheet has begun and the highest has not.
+    expect(inlandOf(0.5, 0)).toBeGreaterThan(0);
+    expect(inlandOf(0.5, 1)).toBe(0);
+    expect(land.across).toBeCloseTo(1, 2);
+    expect(land.down).toBeCloseTo(1, 2);
+    expect(BANKS_FRAG).toContain('texture2D(uLand, vUv * uLandUv)');
+    expect(banksLandOf({}, { data: new Uint8Array(4), channels: 4, width: 1, height: 1 })).toBeNull();
   });
 });
