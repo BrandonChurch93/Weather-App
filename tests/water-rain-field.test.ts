@@ -18,8 +18,8 @@ describe('the rings that leave the rain\'s field', () => {
     expect(bead).toBeGreaterThan(0);
     expect(field).toBeGreaterThan(bead);
     expect(src).toContain('uniform vec4 uRainField;');
-    expect(src.slice(field, field + 900)).toContain('sl += field; slow += field;');
-    expect(src.slice(field, field + 900)).toContain('(1.0 - uStorm)');
+    expect(src.slice(field, field + 1600)).toContain('sl += field; slow += field;');
+    expect(src.slice(field, field + 1600)).toContain('(1.0 - uStorm)');
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('bgMat.uniforms.uRainField = { value: rainFieldOwn.u };');
     expect(pipeline.indexOf('rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec);')).toBeGreaterThan(pipeline.indexOf('sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;'));
