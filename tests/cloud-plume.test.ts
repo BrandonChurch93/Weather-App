@@ -154,7 +154,9 @@ describe("the blizzard's plume", () => {
   // New: the travel stays whole; the half speed is the loop's share handed (the vapour's own, ../src/world/vapour/sheet.ts, lit).
   it('closes the loop by construction and travels at half the speed under the reduced-motion word (MOTION 3.10)', () => {
     // Whole lengths, whole tiles and whole turns a loop (the text's law: ./cloud-wisp.test.ts).
-    for (const n of [P.travel, P.card[1], P.card[2]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    // Restated Dec 12, 2026, 12:48 AM MT (order 278; old: the turns whole and 1 or more): the plume's centre line is straight, no turn (as the bands' card), so its turns are whole and none: the loop closes by that too. The travel and the tiles stay whole and 1 or more.
+    for (const n of [P.travel, P.card[1]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    expect(Number.isInteger(P.card[2])).toBe(true); expect(P.card[2]).toBeGreaterThanOrEqual(0);
     const full = stand(), less = stand();
     full.draw(blizzard); less.draw({ ...blizzard, reducedMotion: true });
     expect(less.asks.length).toBe(3);
