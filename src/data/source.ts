@@ -274,10 +274,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     (host) => options.ceiling?.(host) ?? ceilingOf(host, livePlaces().length),
     () => lastMs,
   );
+  // The browser's own word that there is no connection (12.1): a call then never leaves the device (the browser answers
+  // from its own cache or fails it), so it is made and is not counted against the ceiling. Counted, the rounds of a visit
+  // with no connection could meet the ceiling, and the host was left alone for 60 seconds just as the connection came back.
+  const noLine = (): boolean => options.online?.() === false;
   const givenOutside = options.outside ?? null;
-  const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (allowed(address) ? givenOutside(address) : null);
+  const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || allowed(address) ? givenOutside(address) : null);
   const givenBytes = options.outsideBytes ?? null;
-  const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (allowed(address) ? givenBytes(address) : null);
+  const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (noLine() || allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
@@ -550,6 +554,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     if (!isHeld(held.get(key))) await seedFromDevice(key, places, worldMs);
     const first = !isHeld(held.get(key));
+    /** The replies the device keeps (POINT and STATIONS, `takeKept`): no call is made for them, so they say nothing of the connection. */
+    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
     const refusedBefore = refusals;
     // When the hold of the readings ends the page is told, whether or not a reply lands then.
     if (first) void options.wait(STATION_HOLD_MS).then(() => (arriving !== null ? tell() : undefined));
@@ -564,7 +570,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
             arriving = { raw: set, worldMs, values: null };
             tell();
           }
-        : undefined,
+        : (set) => {
+            // The connection is back and a call of this round answered: "No connection" falls now, not when the round is
+            // whole. SEEN live, Dec 12, 2026, 12:53 PM MT: six calls of that round failed at the weather service, their
+            // tries took 40 seconds, and for those 40 seconds the page said "No connection" with the connection there.
+            if (!offline || cutOff) return;
+            if (!Object.entries(set.files).some(([file, reply]) => !keptFiles.has(file) && reply !== null && reply !== undefined)) return;
+            offline = false;
+            // The warnings' own call may have failed while the connection was gone: until this round has asked them, the
+            // page does not say "Warnings unavailable" (the word a set read off the device waits with, in the same way).
+            const before = held.get(key);
+            if (isHeld(before) && before.way === 'live' && (before.raw.files[path.alerts] ?? null) === null) readAgain(key, worldMs, { seeded: true });
+            cache = null;
+            tell();
+          },
     });
     arriving = null;
     refuseAuthored(raw);
@@ -580,7 +599,6 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading. A reply the device
     // kept (POINT and STATIONS, `takeKept`) is no call: counted, a round with no connection read as one that answered, and
     // the weather on screen gave way to a set of two kept replies (SEEN live, Dec 12, 2026, 8:09 AM MT).
-    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
     offline = Object.entries(raw.files).every(([file, reply]) => keptFiles.has(file) || reply === null || reply === undefined);
     if (offline) return;
     // The Map's read of the fields at step 0 stays until the Map reads it anew (`askMap`), so no chip goes bare between rounds.
