@@ -101,6 +101,22 @@ describe('the sky in a change of size', () => {
     }
   });
 
+  // The clear day's far banks are bodies with a place (REFLOW_TURN.whole): the right bank's turn along the line is 17
+  // degrees between iPad and Desktop, a quarter of Desktop's width, and by the short cross it went by in about 16
+  // frames (the lead's fault of 4:41 PM MT, Dec 11, 2026). They go by the share alone, the whole move long.
+  it('carries the far banks by the share alone: no frame moves them more than the share itself moves', () => {
+    expect(REFLOW_TURN.whole).toContain('uHeaps');
+    for (const [from, to] of pairs) {
+      const a = read('sunny', from), b = read('sunny', to);
+      let before = a;
+      for (let frame = 1; frame <= MOVE_FRAMES; frame += 1) {
+        const now = read('sunny', from, { from, to, share: swell(frame / MOVE_FRAMES) });
+        now.uHeaps!.forEach((v, i) => { const span = Math.abs(b.uHeaps![i]! - a.uHeaps![i]!); expect(Math.abs(v - before.uHeaps![i]!)).toBeLessThanOrEqual((1.6 / MOVE_FRAMES) * span + 1e-9); });
+        before = now;
+      }
+    }
+  });
+
   it('has a cross to bound: somewhere a set of the sky moves faster than the share alone would carry it, and the bound is near it', () => {
     let steepest = 0;
     for (const [from, to] of pairs) {
