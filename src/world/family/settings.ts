@@ -1266,8 +1266,12 @@ export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8
  * move at 1.05 (the ball told at the mesh's size, the mesh drawn `grow` times it), and TODAY's cloud stepped at each new size (MEASURED, Desktop, live frames 168 to 170, grow 1.094 to 0.914: the cloud's
  * box +1.98 of 255 without, -0.14 with). WHAT DOES NOT: the tube's thickness (a mesh made smaller has a thicker tube for its size). At 4 (one size all the way) the cloud's outline stood thin to the
  * last frame of the move and doubled at rest (SEEN, Desktop, live 238 to 240): so the ladder stays fine enough that a step of the tube is not seen.
+ * `rowWhole` (Dec 11, 2026; the week sun's dress, which cut in one frame at live 179 to 180 of Now to This Week): a sun that rides off its plate is the row's and the week's at once, the week's over the
+ * row's as far here as the carry; the row's stays whole until this share of the carry and is gone at 1, so where both stand the sea behind shows through by no more than an eighth (at 0.75 of the way).
+ * `overNearer`: the week's sun is drawn this share of the icon's span nearer the eye than the row's, so every point of it is before the row's (its rays are the thinner; a sun behind a cloud stands 0.12
+ * of the span behind its cloud's middle, so the cloud stays before both).
  */
-export const CARRY = { ladder: 1.2, restM: 1e-9 } as const;
+export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
