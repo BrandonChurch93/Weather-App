@@ -191,8 +191,10 @@ export const DUSK = {
  * byKind: how much of it a kind has: the kinds of open sky whole, the broken ones less, a shut deck a little; a kind
  * with a fitted low hour of its own (rainbow, hot, snow, ice) and the kinds whose weather is the air have none, so
  * every approved frame stands to the bit (their test times stand outside sunDeg or their kind is not named).
- * sunDeg: the sun's heights between which it comes in and between which it goes again: whole from 3 degrees under
- * to 3 over, gone 7 under (the blue hour is DUSK's) and 12 over. ring, ringUpDeg: the light all round the horizon by
+ * sunDeg: the sun's heights between which it comes in and between which it goes again: whole from 1 degree to 3
+ * over the line, gone 6 under (where DUSK's blue hour begins) and 12 over. It is already less with the sun on the
+ * line and under it: whole there, 3 words of Desktop's readings stood under 3 to 1 at 5:20 AM (MEASURED by the
+ * type's judge, lowest 2.88; the frame's ground is brighter in the dawn than the light's own level allows for). ring, ringUpDeg: the light all round the horizon by
  * channel in the sky's own measure and the height over which it falls to 1/e. bell, bellDeg: the light on the line at
  * the sun's own bearing, and its measures along the horizon and up by channel, degrees: the red stands highest, so
  * the glow is gold on the line and rose over it. hid: the share of it the sky's cloud on the line of sight hides.
@@ -200,13 +202,17 @@ export const DUSK = {
  * (EXPOSURE_CURVE) and the light is lessened by as much, so the band is no brighter after sunset than before it
  * (MEASURED on the first try: twice as bright at 8:45 PM as at 8:08 PM, the words on it at risk).
  * All FITTED by eye on Desktop Now; no measurement of a real sky is behind the numbers. The red's measure up is
- * kept under 10 degrees: at 11 the sky over the band was a dark red at 8:45 PM and 9:00 PM (SEEN, Dec 11, 2026).
+ * kept near the green's: at 11 and at 8 the sky over the band was a dark red at 8:45 PM and 9:00 PM, where main's
+ * is a plain navy (SEEN, Dec 11, 2026), the red alone standing on a dark ground.
+ * The green is held low, so the band is a deep orange and not a pale peach: MEASURED by the type's judge on Desktop
+ * with the green at 0.42 of the bell, 6 words of the readings stood under 3 to 1 at 5:50 AM (the sun's bearing is
+ * behind them in the morning; lowest 2.68, main's 4.93) and "in" at 3.00 at 8:25 PM.
  */
 export const LOW_SUN = {
   byKind: { sunny: 1, windy: 1, cold: 1, partly_cloudy: 1, showers: 0.8, cloudy: 0.4, clear_night: 1, stars: 1, full_moon: 1, partly_cloudy_night: 1, northern_lights: 1 } as Readonly<Record<string, number>>,
-  sunDeg: [-7, -3, 3, 12] as readonly [number, number, number, number],
-  ring: [0.2, 0.11, 0.055] as readonly [number, number, number], ringUpDeg: 4,
-  bell: [0.86, 0.42, 0.09] as readonly [number, number, number], bellDeg: [45, 8, 6, 4.5] as readonly [number, number, number, number],
+  sunDeg: [-6, 1, 3, 12] as readonly [number, number, number, number],
+  ring: [0.156, 0.057, 0.028] as readonly [number, number, number], ringUpDeg: 4,
+  bell: [0.66, 0.21, 0.046] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
   hid: 0.6, levelDeg: 3.5,
 } as const;
 

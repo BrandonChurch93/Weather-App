@@ -35,14 +35,14 @@ describe('the low sun\'s colour in the open sky', () => {
     const [gone0, whole0, whole1, gone1] = LOW_SUN.sunDeg;
     const share = (deg: number): number => lowSunColour('sunny', at(deg), deg).at[2]!;
     expect(share(gone0)).toBe(0); expect(share(gone0 - 5)).toBe(0); expect(share(gone1)).toBe(0); expect(share(40)).toBe(0);
-    expect(share(whole0)).toBe(1); expect(share(0)).toBe(1); expect(share(whole1)).toBe(1);
+    expect(share(whole0)).toBe(1); expect(share((whole0 + whole1) / 2)).toBe(1); expect(share(whole1)).toBe(1);
     for (let deg = gone0; deg < whole0; deg += 0.25) expect(share(deg + 0.25)).toBeGreaterThanOrEqual(share(deg));
     for (let deg = whole1; deg < gone1; deg += 0.25) expect(share(deg + 0.25)).toBeLessThanOrEqual(share(deg));
   });
 
   it('is held level in the picture: under levelDeg it is lessened by the exposure\'s own rise, over it it is as given', () => {
     const shown = (deg: number): number => lowSunColour('sunny', at(deg), deg).at[1]! * exposureOf(deg);
-    for (const deg of [-3, -2, -1, 0, 1, 2, 3]) expect(shown(deg), `${deg}`).toBeCloseTo(exposureOf(LOW_SUN.levelDeg), 9);
+    for (const deg of [LOW_SUN.sunDeg[1], (LOW_SUN.sunDeg[1] + LOW_SUN.sunDeg[2]) / 2, LOW_SUN.sunDeg[2]]) expect(shown(deg), `${deg}`).toBeCloseTo(exposureOf(LOW_SUN.levelDeg), 9);
     expect(lowSunColour('sunny', at(3), 3).at[1]!).toBeLessThanOrEqual(1);
     for (let deg = LOW_SUN.sunDeg[0]; deg <= LOW_SUN.sunDeg[3]; deg += 0.25) expect(lowSunColour('sunny', at(deg), deg).at[1]!).toBeLessThanOrEqual(lowSunColour('sunny', at(deg), deg).at[2]!);
   });
