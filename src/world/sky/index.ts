@@ -191,7 +191,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uLowSun, warm.at);
   if (warm.at[1] > 0) put(u.uHorizonLight, (u.uHorizonLight.value as number[]).map((v, i) => v + warm.ring[i]!));
   // The warm light in the middle of a kind's sky (SUN_GLOW): its light, 0, 0, 0 in every other kind (whose sky is as it was to the bit), and its place.
-  const mid = sunGlow(kind, state.sunAltitudeDeg, state.layout);
+  const mid = sunGlow(kind, state.sunAltitudeDeg, state.layout, state.sunDirection);
   put(u.uSunGlow, mid.light); put(u.uSunGlowAt, mid.at);
   // How much of the sky's cloud this kind shows by night (the first number).
   const nightCloud = clear ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;

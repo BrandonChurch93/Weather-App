@@ -5,9 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { DECK_WALL, SUN_GLOW } from '../src/world/sky/constants';
 import { sunGlow } from '../src/world/sky/air';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
+import { sunInStage } from '../src/world/light/bodies';
+import { SHOWCASE_PLACE } from '../src/world/light/settings';
+import showcase from '../config/showcase.json';
+
+const config = showcase as unknown as { kinds: Record<string, { testTime: string; headingDeg: number }> };
 
 const RAD = Math.PI / 180;
-const at0 = (deg: number): [number, number, number] => [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)];
+const row0 = SUN_GLOW.byKind.hot!.sunDeg[0];
+// The sun straight behind the camera at rest (the evening of the picture), and straight before it.
+const at0 = (deg: number): [number, number, number] => [0, Math.sin(deg * RAD), Math.cos(deg * RAD)];
+const before = (deg: number): [number, number, number] => [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)];
 const glow = (kind: string, deg: number, layout?: string) => { const u = skyUniforms(); setSky(u, { sunDirection: at0(deg), sunAltitudeDeg: deg, loop01: 0, kind, layout }); return u.uSunGlow.value as number[]; };
 
 describe('the warm light in the middle of a kind\'s sky', () => {
@@ -22,12 +30,33 @@ describe('the warm light in the middle of a kind\'s sky', () => {
     const row = SUN_GLOW.byKind.hot!, whole = row.light[0];
     for (const deg of [-30, -13, row.sunDeg[0], row.sunDeg[3], 45, 73.7]) expect(sunGlow('hot', deg).light, `${deg}`).toEqual([0, 0, 0]);
     let last = 0;
-    for (const deg of [-5, -3, -1, row.sunDeg[1]]) { const v = sunGlow('hot', deg).light[0]!; expect(v, `${deg}`).toBeGreaterThan(last); expect(v).toBeLessThanOrEqual(whole); last = v; }
+    for (const deg of [2, 3, 4.5, row.sunDeg[1]]) { const v = sunGlow('hot', deg).light[0]!; expect(v, `${deg}`).toBeGreaterThan(last); expect(v).toBeLessThanOrEqual(whole); last = v; }
     expect(sunGlow('hot', SUN_GLOW.levelDeg).light[0]!).toBeCloseTo(whole, 12);
     expect(sunGlow('hot', 16).light[0]!).toBeLessThan(whole);
     expect(sunGlow('hot', 16).light[0]!).toBeGreaterThan(0);
-    // Its heights are its amber's own (DECK_WALL), so the two come and go as one.
-    expect([...row.sunDeg]).toEqual([...(DECK_WALL.byKind.hot.sun ?? [])]);
+    // Its upper heights are its amber's own (DECK_WALL), so the two come together; its lower ones stand over the line,
+    // so no gold stands in the violet of the dusk or of the dawn.
+    expect(row.sunDeg.slice(2)).toEqual((DECK_WALL.byKind.hot.sun ?? []).slice(2));
+    expect(row.sunDeg[0]).toBeGreaterThan(0);
+    for (const deg of [-0.8, 0, 1]) expect(sunGlow('hot', deg).light, `${deg}`).toEqual([0, 0, 0]);
+  });
+
+  it('is the evening\'s: whole with the sun behind the camera, none with the sun itself before it', () => {
+    const whole = SUN_GLOW.byKind.hot!.light;
+    expect(sunGlow('hot', SUN_GLOW.levelDeg, null, at0(SUN_GLOW.levelDeg)).light).toEqual([...whole]);
+    expect(sunGlow('hot', SUN_GLOW.levelDeg, null, before(SUN_GLOW.levelDeg)).light).toEqual([0, 0, 0]);
+    expect(sunGlow('hot', SUN_GLOW.levelDeg, null, [1, Math.sin(SUN_GLOW.levelDeg * RAD), 0]).light[0]!).toBeGreaterThan(0); // abeam: between the two
+    expect(sunGlow('hot', SUN_GLOW.levelDeg, null, [1, Math.sin(SUN_GLOW.levelDeg * RAD), 0]).light[0]!).toBeLessThan(whole[0]);
+    expect(SUN_GLOW.behind[0]).toBeLessThan(SUN_GLOW.behind[1]);
+    // The kind's own hour and place: the sun behind the camera, the light whole to the exposure's share. The same day's 7:00 AM: none.
+    const kind = config.kinds.hot!;
+    const own = sunInStage(Date.parse(kind.testTime), SHOWCASE_PLACE, kind.headingDeg);
+    expect(own.direction[2]).toBeGreaterThan(0);
+    expect(sunGlow('hot', own.altitudeDeg, null, own.direction).light[0]!).toBeGreaterThan(0.95 * whole[0]);
+    const morning = sunInStage(Date.parse(kind.testTime) - 12.25 * 3600e3, SHOWCASE_PLACE, kind.headingDeg);
+    expect(morning.altitudeDeg).toBeGreaterThan(row0);
+    expect(morning.altitudeDeg).toBeLessThan(SUN_GLOW.byKind.hot!.sunDeg[3]);
+    expect(sunGlow('hot', morning.altitudeDeg, null, morning.direction).light).toEqual([0, 0, 0]);
   });
 
   it('stands at an authored place in the frame\'s rest heading, over the line, as a direction of length 1', () => {

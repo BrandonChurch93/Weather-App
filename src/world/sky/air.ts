@@ -574,13 +574,15 @@ export function lowSunColour(kind: string | null | undefined, sunDirection: read
 /**
  * The warm light in the middle of a kind's sky (SUN_GLOW): its wide bell's light by channel at this sun height and on
  * this layout, held level under the exposure as the low sun's colour is, and its place as a direction in the frame's
- * rest heading. Light 0, 0, 0 in a kind not named and at every sun height outside the kind's own.
+ * rest heading. Light 0, 0, 0 in a kind not named, at every sun height outside the kind's own, and where the sun
+ * itself stands before the camera (SUN_GLOW.behind; a call with no direction asks by the height alone).
  */
-export function sunGlow(kind: string | null | undefined, sunAltitudeDeg: number, layout?: string | null): { light: Rgb; at: Rgb } {
+export function sunGlow(kind: string | null | undefined, sunAltitudeDeg: number, layout?: string | null, sunDirection?: readonly number[]): { light: Rgb; at: Rgb } {
   const row = SUN_GLOW.byKind[kind ?? ''];
   if (!row) return { light: [0, 0, 0], at: [0, 1, 0] };
   const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const share = step(row.sunDeg[0], row.sunDeg[1], sunAltitudeDeg) * (1 - step(row.sunDeg[2], row.sunDeg[3], sunAltitudeDeg)) * ((layout ? SUN_GLOW.byLayout[layout] : undefined) ?? 1);
+  const share = step(row.sunDeg[0], row.sunDeg[1], sunAltitudeDeg) * (1 - step(row.sunDeg[2], row.sunDeg[3], sunAltitudeDeg)) * ((layout ? SUN_GLOW.byLayout[layout] : undefined) ?? 1)
+    * (sunDirection ? step(SUN_GLOW.behind[0], SUN_GLOW.behind[1], (sunDirection[2] ?? 0) / Math.max(Math.hypot(sunDirection[0] ?? 0, sunDirection[2] ?? 0), 1e-9)) : 1);
   const level = share > 0 ? share * Math.min(1, exposureOf(SUN_GLOW.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
   const az = row.atDeg * RAD, el = row.upDeg * RAD;
   return { light: row.light.map((v) => v * level) as Rgb, at: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)] };

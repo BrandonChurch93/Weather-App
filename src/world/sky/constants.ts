@@ -297,8 +297,14 @@ export const LOW_SUN = {
  * byKind: light, the wide bell's light by channel in the sky's own measure; atDeg and upDeg, its place in degrees
  * right of the frame's rest heading and over the line (it stays in the world when the camera turns); sunDeg, the
  * sun's four heights it stands between: none at or under the first, whole from the second to the third, none at or
- * over the fourth (Hot's are its amber's own, DECK_WALL's row, so the two come and go as one). A kind not named has
- * 0, 0, 0 and its sky is as it was to the bit.
+ * over the fourth. Hot's upper two are its amber's own (DECK_WALL's row), so the two come together as the sun falls;
+ * its lower two stand over the line: with the amber's own (-6, 0) the gold stood whole in the violet dusk of 8:30 PM
+ * and of the dawn of 5:30 AM, a cream lamp in a cold sky (MEASURED on 2e11e72b, Desktop Now with the page off).
+ * behind: the sun's bearing from the camera's rest heading, as the cosine's negative (1 straight behind, -1 straight
+ * before), between which it comes: none at or under the first, whole at or over the second. The picture's hour is the
+ * evening, when the model's sun stands behind the camera; in the morning the sun itself stands before the camera and
+ * lights the frame (DECK_WALL: "a red morning where the sun stands before the camera"), and a painted light beside
+ * it was a second sun (the same reading, 7:00 AM). A kind not named has 0, 0, 0 and its sky is as it was to the bit.
  * core: the core's light as a multiple of the wide bell's, by channel. coreDeg, wideDeg: each bell's two measures in
  * degrees, along the line and up from it, at which it has fallen to 1/e (exp(-((az / across)^2 + (el / up)^2)), az
  * and el the degrees from its place along the line and in height).
@@ -309,10 +315,11 @@ export const LOW_SUN = {
  * sea's road of light is the water's own). The tight glare round the ball stays the world's.
  */
 export const SUN_GLOW = {
-  byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [-6, 0, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
+  byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [1, 6, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
   core: [1.2, 1.25, 1.2] as readonly [number, number, number],
   coreDeg: [6, 7.5] as readonly [number, number], wideDeg: [10.5, 13] as readonly [number, number],
   levelDeg: 11.9, hid: 0.5,
+  behind: [-0.2, 0.2] as readonly [number, number],
   byLayout: { ipad: 0.3, iphone: 0.3 } as Readonly<Record<string, number>>,
 } as const;
 
