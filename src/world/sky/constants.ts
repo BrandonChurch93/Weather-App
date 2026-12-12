@@ -962,7 +962,16 @@ export const REFLOW_STEEPEST = 0.1;
 // 4, 49, 90 against 24, 53, 82; at the horizon 63, 126, 168 against 86, 95, 102. deepen: what the clear air's light is
 // multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so the mirrors); the light that falls
 // on the bodies and the sea is the air's own and does not take it. Only a clear kind (NIGHT.clearKinds) takes it, and
-// only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// only by day: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// sunDeg stood at 20 and 45, read off Sunny's noon alone (fault D608, the lead's of 3:08 PM MT, Dec 12, 2026: the
+// live card on Denver at 2:57 PM, 98 minutes before sunset, read as dusk, slate navy with a rose band on the line).
+// MEASURED on main d881decf: Denver's sun on Dec 12 stands 27.2 degrees up at noon and 14.1 at 2:57 PM, so a winter
+// day had a fifth of the blue at noon and none after about 2:05 PM; in June the same slate stood at 6:00 PM, the sun
+// 26 degrees up and two and a half hours from setting (sky top 40, 68, 101 and at the line 114, 113, 133, against
+// noon's 41, 87, 132 and 168, 183, 194). A real sky is a day's blue until the sun is a few degrees over the line:
+// the warm hour is taken as the sun under about 6 degrees (STATED: https://en.wikipedia.org/wiki/Golden_hour_(photography)).
+// So the blue enters from 6 degrees and is whole at 16, and the low sun's warm band (LOW_SUN, whole under 3 degrees
+// and gone by 12) takes the line over as it leaves. AUTHORED; the two heights are FITTED by eye on the lab pair.
 // deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
 // band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
 // FITTED to that picture's clear sky at seven heights over its line (the lead's order of 12:46 AM MT, Dec 7, 2026:
@@ -984,7 +993,14 @@ export const CLEAR_DAY = {
   deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
   lowUp: 0.08,
   lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
-  sunDeg: [20, 45] as readonly [number, number],
+  sunDeg: [6, 16] as readonly [number, number],
+  // topSunDeg: the same two heights for the high sky's share alone (deepen); sunDeg above is then the line's
+  // (deepenLow), the far banks' and the high cloud's. With one pair of heights the last hour of a day was a dusk with
+  // the sun up (MEASURED on the lab pair of 4:19 PM MT, Dec 12, 2026: Denver's 4:00 PM of Dec 12, the sun 5 degrees
+  // up and 35 minutes from setting, navy 21, 51, 103 over an orange line). In the warm hour the sky overhead is still
+  // blue and only the low sky turns warm (STATED: https://en.wikipedia.org/wiki/Golden_hour_(photography)), so the
+  // high sky's blue enters from the line itself and the line's own only once the warm band thins. FITTED by eye.
+  topSunDeg: [0, 10] as readonly [number, number],
   // A kind's own row: its own gains and the sun heights between which they come in, in place of the row above.
   // cold: the approved Showcase Cold's air is a pale icy blue well up the frame (the air of a hard frost is full of
   // fine ice crystals, diamond dust, which scatter every colour alike and so whiten the blue:
@@ -994,8 +1010,14 @@ export const CLEAR_DAY = {
   // 0.72): ours 14, 51, 89; 22, 59, 98; 33, 71, 110; 52, 88, 125; 87, 116, 145 against the picture's 20, 63, 108;
   // 41, 86, 132; 70, 114, 157; 99, 138, 173; 139, 163, 182. Its sun heights are low so the winter noon has the
   // whole of it and the twilight none. A first form: the picture's pale reaches higher than one fall can follow.
+  // Its heights are the common row's since D608 (they stood at 8 and 24: the pale was half gone at 3:00 PM of its
+  // January day and gone by 4:00 PM, an hour before sunset); its own hour, 28.15 degrees, has the whole as before.
+  // hot: the common gains between its own heights. Its approved hour stands 11.91 degrees up with no day blue in
+  // it, so the blue enters only over that (none at 16, whole at 24: with 12 and 20 its 6:40 PM, the sun 18 degrees up,
+  // drew a candy pink band on the line where main has a mauve dusk) and the picture's frame stands to the bit.
   byKind: {
-    cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [8, 24] },
+    cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [6, 16] },
+    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24] },
   } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number] }>>,
 };
 
