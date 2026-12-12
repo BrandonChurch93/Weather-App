@@ -133,6 +133,24 @@ describe('the night\'s level streaks on the sea', () => {
     expect(block.split('col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(').length - 1).toBe(1);
     expect(block).toContain('textureLod(uSea, vec2(safeAtan(d.x, -d.z) * '); // a named copy of the sea's own waves: it moves as they do
   });
+  it('keeps the glints to one band and the foot under the middle, calm elsewhere, weaker on the phone, and lets go under a steep camera', () => {
+    // D574's terms, Dec 11, 2026: "iPhone's strength down; one glint band and a bright foot; the edge's bowing".
+    const spot = (depth: number, x: number) => Math.exp(-(((x - 0.5) / night.mid) ** 2)) * Math.max(Math.exp(-(((depth - night.band[0]) / night.band[1]) ** 2)), Math.min(1, Math.max(0, (depth - night.foot[0]) / (night.foot[1] - night.foot[0]))));
+    expect(spot(night.band[0], 0.5)).toBe(1); expect(spot(1, 0.5)).toBe(1); // the band and the foot, whole under the middle
+    expect(spot((night.band[0] + night.foot[0]) / 2, 0.5)).toBeLessThan(0.05); expect(spot(0, 0.5)).toBeLessThan(0.05); // calm between them and at the line
+    expect(spot(night.band[0], 0.02)).toBeLessThan(0.1); expect(spot(1, 0.98)).toBeLessThan(0.1); // calm at the frame's sides
+    expect(night.band[0] + night.band[1]).toBeLessThan(night.foot[0]); expect(night.foot[1]).toBeGreaterThan(night.foot[0]); expect(night.foot[1]).toBeLessThanOrEqual(1);
+    expect(night.calm).toBeGreaterThan(0); expect(night.calm).toBeLessThan(0.5); // the level streaks stay, well under the glints
+    expect(night.glint).toBeGreaterThan(night.lift); expect(night.glintAt[1]).toBeGreaterThan(night.glintAt[0]); expect(night.glintAt[0]).toBeGreaterThan(night.light[0]); // fewer marks glint than are lifted
+    for (const share of Object.values(night.share)) expect(share * night.dark * (night.calm + 1)).toBeLessThan(1); // never to black, with both darkenings at once
+    expect(night.by.iphone).toBeLessThan(night.by.desktop); expect(night.by.ipad).toBe(night.by.desktop); for (const by of Object.values(night.by)) { expect(by).toBeGreaterThan(0); expect(by).toBeLessThanOrEqual(1); }
+    expect(night.ahead[0]).toBeGreaterThan(0); expect(night.ahead[1]).toBeGreaterThan(night.ahead[0]); // a ray that runs down or behind takes no marks: no division near nothing
+    const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
+    expect(block).toContain('vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN);'); // the camera's own frame: level and straight from edge to edge
+    expect(block).toContain('smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (');
+    expect(block.split('max(aheadN, 1e-4)').length - 1).toBe(2); expect(block).not.toContain('safeAtan(');
+    expect(block).toContain('float depthN = downN / max(downN + vUv.y, 1e-4);'); // the sea's own height on the screen, whatever the layout
+  });
   it('crosses with the air\'s own share in a change of kind, so it steps on no frame', () => {
     const half = acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'stars', kindShare: 0.5 }, (kind) => [swellLow(kind)])[0];
     expect(half).toBeCloseTo(night.share.stars / 2, 12);

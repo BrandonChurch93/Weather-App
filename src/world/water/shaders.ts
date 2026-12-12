@@ -387,9 +387,14 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
-    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read round the eye by the ray's bearing and its fall, so its marks lie level
-      float markN = smoothstep(${f(WATER.nightSwell.light[0])}, ${f(WATER.nightSwell.light[1])}, textureLod(uSea, vec2(safeAtan(d.x, -d.z) * ${f(WATER.nightSwell.across / (2 * Math.PI), 5)}, -d.y / max(length(d.xz), 1e-4) * ${f(WATER.nightSwell.down, 2)}), ${f(WATER.nightSwell.level, 1)}).r - 0.5);
-      col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.lift)}, markN);
+    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
+      vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN); // how far ahead of the camera the ray runs: the marks are let go where it runs down or behind (a steep camera)
+      float seaN = textureLod(uSea, vec2(dot(d.xz, vec2(-fwdN.y, fwdN.x)) * ${f(WATER.nightSwell.across / (2 * Math.PI), 5)}, -d.y * ${f(WATER.nightSwell.down, 2)}) / max(aheadN, 1e-4), ${f(WATER.nightSwell.level, 1)}).r - 0.5;
+      float markN = smoothstep(${f(WATER.nightSwell.light[0])}, ${f(WATER.nightSwell.light[1])}, seaN);
+      float downN = -d.y / max(aheadN, 1e-4) * uCam.x / uRes.y; float depthN = downN / max(downN + vUv.y, 1e-4); // how far down the sea's own height on the screen this place lies, 0 at the line, 1 at the foot
+      float bandN = (depthN - ${f(WATER.nightSwell.band[0])}) / ${f(WATER.nightSwell.band[1])}, midN = (vUv.x - 0.5) / ${f(WATER.nightSwell.mid)};
+      float spotN = exp(-midN * midN) * max(exp(-bandN * bandN), smoothstep(${f(WATER.nightSwell.foot[0])}, ${f(WATER.nightSwell.foot[1])}, depthN)); // one band and the foot, under the middle; the rest calm
+      col *= 1.0 + uSwellLow * smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (${f(WATER.nightSwell.calm)} * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.lift)}, markN) + spotN * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.glint)}, smoothstep(${f(WATER.nightSwell.glintAt[0])}, ${f(WATER.nightSwell.glintAt[1])}, seaN)));
     }
     // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
