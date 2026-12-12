@@ -137,15 +137,28 @@ describe('a change of layer on the showcase day', () => {
     expect(came + went).toBeGreaterThan(0);
   });
 
-  it('Rain to Temperature: the storm chip goes whole and the city chip comes whole, so no label jumps by the leader', () => {
-    const half = drawn(props(all.temperature, FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 2));
-    const comes = half.chips.get('atlanta-ga') ?? '';
-    const goes = half.leaving.get('atlanta-ga') ?? '';
-    expect(/data-chip-kind="plain"/.test(comes)).toBe(true);
-    expect(crossOf(comes)).toBeNull();
-    expect(fadeOf(comes)).toBeCloseTo(0.5, 6);
-    expect(/data-chip-kind="storm"/.test(goes)).toBe(true);
-    expect(fadeOf(goes)).toBeCloseTo(0.5, 6);
+  it('Rain to Temperature: the storm chip turns into the city chip in its own glass; the leader eases and fades, the dots cross', () => {
+    const turnOf = (markup: string): number | null => { const m = /data-chip-turn="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
+    const leadOf = (markup: string): number => Number(/<span style="[^"]*?width:([0-9.]+)px[^"]*"[^>]*data-chip-leader=""/.exec(markup)?.[1] ?? NaN);
+    const at = (beat: number) => drawn(props(all.temperature, FRAMES.desktop, 'temperature', 'rain', beat));
+    const first = at(TURN), half = at(TURN + CHIP_CROSS_BEATS / 2), late = at(TURN + CHIP_CROSS_BEATS);
+    const storm = drawn(props(all.rain, FRAMES.desktop, 'rain')).chips.get('atlanta-ga') ?? '';
+    // One chip all the way: nothing of Atlanta leaves or comes whole.
+    for (const one of [first, half, late]) expect(one.leaving.has('atlanta-ga')).toBe(false);
+    const a0 = first.chips.get('atlanta-ga') ?? '', a1 = half.chips.get('atlanta-ga') ?? '', a2 = late.chips.get('atlanta-ga') ?? '';
+    expect(/data-chip-kind="storm"/.test(storm)).toBe(true);
+    expect(/data-chip-kind="plain"/.test(a0)).toBe(true);
+    expect(turnOf(a0)).toBe(0);
+    expect(turnOf(a1)).toBeCloseTo(0.5, 6);
+    expect(turnOf(a2)).toBeNull();
+    // On the frame of the turn the leader is as long as the storm chip's was, so the label has not moved.
+    expect(leadOf(a0)).toBeCloseTo(leadOf(storm), 6);
+    expect(leadOf(a1)).toBeLessThan(leadOf(a0));
+    expect(leadOf(a1)).toBeGreaterThan(Number(/<span style="[^"]*?width:([0-9.]+)px;height:0/.exec(a2)?.[1] ?? NaN));
+    // The dot of the look left stands over the new one and goes.
+    expect(/data-chip-dot-left=""/.test(a0)).toBe(true);
+    expect(/data-chip-dot-left=""/.test(a2)).toBe(false);
+    expect(fadeOf(a1)).toBeNull();
   });
 
   it('half way through the quarter beat the cross stands at a half', () => {

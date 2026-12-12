@@ -537,14 +537,9 @@ export function tailDiffers(was: PlacedChip, now: PlacedChip): boolean {
   return was.words.value !== now.words.value || was.words.unit !== now.words.unit || was.note !== now.note;
 }
 
-/**
- * True where two chips are one chip whose words may cross inside it: the same city, the same side, and both or neither the
- * storm's. The storm's chip carries a leader the others do not, so its label starts further from the dot: crossed inside one
- * glass the name jumped by the leader's length in one frame (MEASURED Dec 12, 2026, Atlanta from Rain to Temperature: 326 px
- * to 309 px on the frame of the turn). Such a pair fades whole, the one out as the other comes.
- */
+/** True where two chips are one chip whose words may cross inside it: the same city on the same side. */
 export function sameSeat(a: PlacedChip, b: PlacedChip): boolean {
-  return a.id === b.id && a.side === b.side && (a.kind === 'storm') === (b.kind === 'storm');
+  return a.id === b.id && a.side === b.side;
 }
 
 /** The chip that stood in the same seat, or undefined: its words cross inside the chip that stands now. */
@@ -601,6 +596,15 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
   const cutWas = crossing ? cut(wider * crossing.share) : undefined;
   const cutNow = crossing ? cut(-wide) : undefined;
   const bare = words.value === undefined && words.unit === undefined && note === undefined;
+  // The storm's chip and a city's chip in one seat (Atlanta from Rain to another layer, and at the first step of the time bar):
+  // the storm's chip carries a leader, so its label starts further from the dot. Crossed with no word of it the label jumped
+  // by the leader's length in one frame (MEASURED Dec 12, 2026: 326 px to 309 px on the frame of the turn). The leader
+  // eases to its new length and fades, and the dot of the look left goes as the new one's comes, over the same quarter beat.
+  const turning = cross !== undefined && cross.share < 1 && (cross.was.kind === 'storm') !== storm ? cross : undefined;
+  const fromDot = (of: ChipKind): number => CHIP_FROM_DOT[of] * k - chip.slide - chip.dot.size / 2;
+  const lead = turning ? fromDot(turning.was.kind) + (fromDot(kind) - fromDot(turning.was.kind)) * turning.share : fromDot(kind);
+  const led = storm || turning !== undefined;
+  const dotLeft = turning ? `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? DOT_GLOW : STORM_GLOW}` : undefined;
   return (
     <span
       className={styles.chip}
@@ -612,11 +616,17 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
     >
       <span
         className={styles.chipDot}
-        style={{ width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
+        style={{ position: turning ? 'relative' : undefined, width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
         data-chip-dot=""
         data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
+      >
+        {turning ? <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: storm ? '#fff' : STORM_DOT, boxShadow: dotLeft, opacity: 1 - turning.share }} data-chip-dot-left="" /> : null}
+      </span>
+      <span
+        style={{ flex: 'none', width: lead, height: led ? Math.max(1, k) : 0, background: led ? LEADER : undefined, opacity: turning ? (storm ? turning.share : 1 - turning.share) : undefined }}
+        data-chip-leader={led ? '' : undefined}
+        data-chip-turn={turning ? Math.floor(turning.share * 1000 + 0.5) / 1000 : undefined}
       />
-      <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.slide - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
         style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE }}
