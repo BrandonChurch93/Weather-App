@@ -80,7 +80,7 @@ describe('dust and smoke keep a sky as the sun falls', () => {
     }
   });
 
-  it('the wall dims evenly into the night: after the exposure its light never rises as the sun goes from its hold (and its whole share) to the end of its dusk, and is out there', () => {
+  it('the wall dims evenly into the night: after the exposure its light never rises as the sun goes from its hold (and its whole share) to the end of its dusk, and stands at the row\'s night share there (out where the row has none)', () => {
     for (const kind of Object.keys(FAR_AIR.swallow)) {
       const row = FAR_AIR.swallow[kind]!, vis = farVisibilityKm(kind, 3);
       let last = Infinity;
@@ -91,8 +91,11 @@ describe('dust and smoke keep a sky as the sun falls', () => {
         expect(seen).toBeLessThanOrEqual(last + 1e-12);
         last = seen;
       }
-      expect(wallOwnLight(kind, row.dusk[0], H, vis)).toEqual([0, 0, 0]);
-      expect(wallOwnLight(kind, -30, H, vis)).toEqual([0, 0, 0]);
+      // At the dusk's end and all night: the row's night share of the hold's light (tests/sky-dust-night.test.ts), nothing where the row names 0.
+      for (const deg of [row.dusk[0], -30]) {
+        const end = wallOwnLight(kind, deg, H, vis);
+        if (row.night > 0) end.forEach((v) => expect(v).toBeGreaterThan(0)); else expect(end).toEqual([0, 0, 0]);
+      }
       // Under the hold the colour is the hold's own: one ratio of red to blue down to the dusk's end.
       const at = wallOwnLight(kind, row.hold, H, vis), lower = wallOwnLight(kind, 2, H, vis);
       expect(lower[0]! / lower[2]!).toBeCloseTo(at[0]! / at[2]!, 9);
