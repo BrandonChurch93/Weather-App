@@ -12,6 +12,7 @@ import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
 import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
+import { BLAZE_GLSL } from './blaze';
 import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
 import { STRAY_RINGS_GLSL, STRAY_RINGS_UNIFORMS_GLSL } from './strays';
@@ -58,6 +59,7 @@ uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, f
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uStreak;      // how much of its light a crown's image keeps: 0 where the frame has no rain (see settings, streak)
+uniform float uBlaze;       // the share of its own light the bright image under the Moon screen's ball keeps: 0 on every other frame (./blaze.ts)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
@@ -444,7 +446,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float Fs = F * steep;
     Fs = mix(Fs, max(Fs, ${f(WATER.slabFoot.least)}), slabW); F = max(F, Fs); // under the slab the sea gives back at least this share of that sky
     col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
-    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
+    // The blaze under the Moon screen's ball (./blaze.ts); nothing read on a frame without it.${BLAZE_GLSL}    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
       vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN); // how far ahead of the camera the ray runs: the marks are let go where it runs down or behind (a steep camera)
       float seaN = textureLod(uSea, vec2(dot(d.xz, vec2(-fwdN.y, fwdN.x)) * ${f(WATER.nightSwell.across / (2 * Math.PI), 5)}, -d.y * ${f(WATER.nightSwell.down, 2)}) / max(aheadN, 1e-4), ${f(WATER.nightSwell.level, 1)}).r - 0.5;
       float markN = smoothstep(${f(WATER.nightSwell.light[0])}, ${f(WATER.nightSwell.light[1])}, seaN);
