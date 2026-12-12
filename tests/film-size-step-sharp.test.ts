@@ -28,8 +28,9 @@ describe('the pixel ratio of the app in the film', () => {
     // MEASURED on main 330aee1a, frame 2090: the move gave 771.58 x 843.49 and the app was drawn 984 x 1074 for a pane 1080 high.
     for (const height of [851.9886036650744, 843.492481973498, 834.0028630841429, 900.37, 1023.999]) {
       const ratio = settings.appPixelRatio(1, 1080, { width: 500, height }, true);
-      expect(Math.floor(height * ratio)).toBe(1080);
-      expect(Math.round(height * ratio)).toBe(1080);
+      // The app lays the canvas on whole CSS px and cuts or rounds the drawn rows: 1080 either way.
+      expect(Math.floor(Math.round(height) * ratio)).toBe(1080);
+      expect(Math.round(Math.round(height) * ratio)).toBe(1080);
     }
   });
 });
@@ -60,5 +61,45 @@ describe('a pane put on whole pixels', () => {
 
   it('leaves a pane with no size alone', () => {
     expect(settings.snappedPane(1, { x: 0, y: 0, width: 10, height: 10 }, 1, { width: 0, height: 0 }, { width: 0, height: 0 })).toBeNull();
+  });
+});
+
+describe('a size step the app makes longer than its cues give it', () => {
+  let moves: typeof import('../src/film/moves');
+  beforeAll(async () => {
+    moves = await import('../src/film/moves');
+  });
+
+  it('reads the app\'s own beats from the share it says one beat in', () => {
+    expect(moves.beatsFromShare(1 / 6)).toBe(6);
+    expect(moves.beatsFromShare(0.5)).toBe(2);
+    expect(moves.beatsFromShare(null)).toBeNull();
+    expect(moves.beatsFromShare(0)).toBeNull();
+  });
+
+  it('starts with the film\'s move, ends with it, and runs evenly between (6 beats in the 2 from iPad to desktop)', () => {
+    const start = 15.5, length = 2, app = 6;
+    const share = (bars: number) => ((bars - moves.pacedStart(start, length, bars, app)) * 4) / app;
+    expect(share(start)).toBe(0);
+    expect(share(start + 0.25)).toBeCloseTo(0.5, 12);
+    expect(share(start + 0.5)).toBeCloseTo(1, 12);
+  });
+
+  it('leaves a move the app makes no longer than the film alone', () => {
+    expect(moves.pacedStart(15.5, 2, 15.7, 2)).toBe(15.5);
+    expect(moves.pacedStart(15.5, 2, 15.7, 1)).toBe(15.5);
+  });
+
+  it('every size step of the film has a length of its own, so its end is the film\'s', () => {
+    const block = (globalThis as Record<string, unknown>).__FILM_BLOCK__ as { frames?: number };
+    let seen = 0;
+    for (let n = 2057; n < 2194; n += 1) {
+      const move = moves.moveAt(n);
+      if (move === null || move.what !== 'size') continue;
+      seen += 1;
+      expect(move.lengthBeats).not.toBeNull();
+    }
+    expect(seen).toBeGreaterThan(100);
+    expect(block).toBeTruthy();
   });
 });

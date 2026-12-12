@@ -5,7 +5,7 @@
 // `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
 
 import { loadStreet } from './street/draw';
-import { moveAt, moveEndBars, motionBars, type FilmMove } from './moves';
+import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -164,6 +164,8 @@ async function start(): Promise<void> {
      */
     const endSeen = new Map<string, number>();
     const moveKey = (move: FilmMove) => `${move.cue}|${move.from}|${move.to}`;
+    /** The beats the app itself makes each size step, asked once (see `pacedStart`). */
+    const paceSeen = new Map<string, number>();
     const moveOver = (move: FilmMove, bars: number) => moveEndBars(move) !== null ? bars >= moveEndBars(move)! : bars >= (endSeen.get(moveKey(move)) ?? Infinity);
     /** Draws the app for film frame n at an address: the film's own, or the same at a pane's own size. */
     /**
@@ -192,7 +194,19 @@ async function start(): Promise<void> {
       // A pane of its own size is in the film's move at its own size (the desk's three screens change kind together).
       const own = sizeOf(address);
       const at = (one: string) => (sizeMove || own === null ? one : atSize(one, own));
-      const asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      let asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      if (sizeMove && move.lengthBeats !== null && !SET_MOVE_CARRIES_THE_FRAME) {
+        // The app may make a size step longer than the beats the cues give it (the ring's leaving: 6 beats for 2).
+        // The film then runs it at the pace that ends it on the film's own end, so the pane arrives on the cue. The
+        // app's length is asked once a move, one beat in.
+        let appBeats = paceSeen.get(moveKey(move));
+        if (appBeats === undefined) {
+          await setMove({ ...asked, startedAtBars: bars - 0.25 }, null, bars);
+          appBeats = beatsFromShare((app.info().move as { share?: number } | null)?.share) ?? move.lengthBeats;
+          paceSeen.set(moveKey(move), appBeats);
+        }
+        asked = { ...asked, startedAtBars: pacedStart(move.startedAtBars, move.lengthBeats, bars, appBeats) };
+      }
       // The app's own frame and its interface follow `setAddress` alone (src/app/main.tsx, measured Dec 5, 2026:
       // through a size move the frame kept the size of the last address and cut the canvas off). So that a frame
       // stays a function of its number, the film first gives the app the address of this instant (in a size move,

@@ -112,10 +112,15 @@ export const APP_PIXELS_CAP = 1;
  * while the pane was scaled by the move's, so through a size step the picture was resampled and went soft).
  */
 export function appPixelRatio(devicePixelRatio: number, paneHeight: number, frame: { width: number; height: number }, whole = false): number {
-  const ratio = devicePixelRatio * Math.min(paneHeight / frame.height, (APP_PIXELS_CAP * FILM_PAGE.width) / frame.width);
-  // `whole`: unrounded and a quarter of a pixel over, so the drawn height is the pane's own count of pixels whether the
-  // app rounds or cuts (a size step, where the frame is no whole number of px; 843.49 x 1.28039 gave 1079 of 1080).
-  return whole ? ratio + 0.25 / frame.height : Math.round(ratio * 1000) / 1000;
+  if (whole) {
+    // A size step, where the frame is no whole number of px. The app lays its canvas on whole CSS px and cuts the
+    // drawn pixels to a whole number (MEASURED Dec 11, 2026: 771.58 x 843.49 was laid 772 x 843 and drawn 1079 rows
+    // at 1.2804 for a pane of 1080). The ratio is taken on the whole height, a quarter of a pixel over, so the drawn
+    // rows are the pane's own count.
+    const height = Math.max(1, Math.round(frame.height));
+    return Math.min((devicePixelRatio * paneHeight + 0.25) / height, (devicePixelRatio * APP_PIXELS_CAP * FILM_PAGE.width) / frame.width);
+  }
+  return Math.round(devicePixelRatio * Math.min(paneHeight / frame.height, (APP_PIXELS_CAP * FILM_PAGE.width) / frame.width) * 1000) / 1000;
 }
 
 /**

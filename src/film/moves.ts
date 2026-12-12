@@ -126,3 +126,21 @@ export function moveAt(frame: number): FilmMove | null {
 export function moveEndBars(move: Pick<FilmMove, 'startedAtBars' | 'lengthBeats'>): number | null {
   return move.lengthBeats === null ? null : move.startedAtBars + move.lengthBeats / 4;
 }
+
+/**
+ * The start to hand the app so that a move the app makes `appBeats` long is over where the film's is, `lengthBeats`
+ * after `startedAtBars`: at the film's start the app's move is at its start, at the film's end at its end, and between
+ * the two it runs at the pace of the two lengths. Where the app's move is no longer than the film's, the start itself.
+ * (Dec 11, 2026, MEASURED in Preview 08: the app's move from iPad to desktop is 6 beats since the ring leaves in it,
+ * the cues give it 2, so the pane stood at iPad size for the 2 beats and jumped to desktop on the drop, frame 2194.)
+ */
+export function pacedStart(startedAtBars: number, lengthBeats: number, bars: number, appBeats: number): number {
+  if (!(appBeats > lengthBeats) || lengthBeats <= 0) return startedAtBars;
+  return bars - (bars - startedAtBars) * (appBeats / lengthBeats);
+}
+
+/** The beats of the app's own move, read from the share it says one beat in (`info().move.share`), to a thousandth. Null when it says none. */
+export function beatsFromShare(shareOneBeatIn: number | null | undefined): number | null {
+  if (shareOneBeatIn == null || !(shareOneBeatIn > 0)) return null;
+  return Math.round(1000 / shareOneBeatIn) / 1000;
+}
