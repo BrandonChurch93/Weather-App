@@ -1411,6 +1411,60 @@ export const STAR_WAVE = {
 } as const;
 
 /**
+ * THE SILVER DUST'S DRIFT (kit/spec/MOTION.md 3.21, `clear_night`, the leading motion: "the silver dust inside the crescent drifts along its curve, sinking and turning, single grains
+ * winking"; Numbers: "dust 5 to 10 mm/s"; Loop: a stream; Reduced motion: "dust at half speed"; a first form since Dec 12, 2026, where the dust stood still). `grains` small lights
+ * inside the crescent's glass (the glass's inner lights, the dress names `inner`) travel down the line of its frost's masses (the body's own `frost.at`, from the upper limb to the
+ * foot), a pattern of even spaces carried one space a loop: at the crescent's 0.6 m (MOTION line 91) the line is 0.456 m, a space 57 mm, so 7.1 mm/s live. Each grain's place, size and
+ * light is a formula of how far along the line it is, so the stream is whole at the loop's seam: it comes in and goes over `ends` of the line at each end, it swings `across` of the
+ * width to either side `turns` times on its way (the turning), and it winks (`wink.times` its light, over `wink.wide` of the line) as it passes each place of `wink.at`.
+ * `slip`: a grain runs ahead of and behind its even place by `share` of the line, `waves` times down it, and `shine`: its light falls to `least` of itself and rises again by two
+ * slow waves down the line (`waves`, from `at` radians), so at any moment the eight stand unevenly and no two are alike (LOOKED AT Dec 12, 2026, Now Desktop, frame 600: even, alike
+ * and at `radius` 0.012 with `amount` 4 they stood as a string of eight white beads).
+ * `radius`: a grain's light, a share of the width; `amount`: its light. The frost itself stands as it was (the glass's vapour has no flow): the grains are lights over it, NOT the
+ * frost's own grains moving. DECIDED BY ME (the lead on hold, Dec 12, 2026): the count, the size and the light, by eye on Now Desktop; no approved picture shows the dust moving.
+ */
+export const SILVER_DUST = {
+  part: 'clear-night-crescent', grains: 8, radius: 0.005, amount: 1.2, own: [1.3, 1.3, 1.4] as const, across: 0.03, turns: 3, ends: 0.12,
+  slip: { share: 0.025, waves: 5 }, shine: { least: 0.3, waves: [5, 7] as const, at: [1.3, 4.1] as const },
+  wink: { at: [0.23, 0.47, 0.71] as const, wide: 0.04, times: 4 }, reducedSpeed: 0.5,
+} as const;
+
+/**
+ * THE SWIRL IN THE NORTHERN LIGHTS' CRESCENT (kit/spec/MOTION.md 3.25, Supporting: "the swirl inside the crescent turns one arm spacing per loop and takes the curtain's colour one beat
+ * late"; Loop: "the swirl is a cycle"; 2.4's reduced motion: "vapour and swirls at half speed"; a first form since Dec 12, 2026, where no swirl was made and the body's colour was only what
+ * is seen through it). `arms` like arms of soft light in the curtain's green (`own`, the glass's inner lights) stand along the crescent's middle line, from `fromDeg` to `toDeg` round
+ * its outer disc's middle about the middle of its lit limb, each a band `half` long (shortened where the body is thinner) and `radius` wide, laid `slantDeg` off the way across the body,
+ * so they read as the turns of one twisted band. They travel one arm's space a loop; each arm's place and light is a formula of how far round it is, so the cycle is whole at the loop's
+ * seam; an arm comes in and goes over `ends` of the way at each end and is strongest where the body is thickest. `surge`: under the `aurora.surge` event (8 beats) the arms' light rises
+ * to `times` its own, beginning `lagBeats` after the curtain's (the colour taken one beat late); none under reduced motion (3.25 strikes the surge there).
+ * NOT the picture's: its swirl is fine white, green and violet smoke curling through the whole body; this is one colour, six soft bands. DECIDED BY ME (the lead on hold, Dec 12, 2026):
+ * the arms' count, size, slant and light, by eye on Now Desktop.
+ */
+export const CRESCENT_SWIRL = {
+  part: 'northern-lights-crescent', own: [0.2, 1.2, 0.5] as const, arms: 6, fromDeg: -105, toDeg: 105, ends: 0.15, radius: 0.045, half: 0.07, slantDeg: 55, amount: 0.2,
+  surge: { name: 'aurora.surge', lagBeats: 1, lengthBeats: 8, peak: 0.5, times: 1.6 }, reducedSpeed: 0.5,
+} as const;
+
+/**
+ * THE MOON'S GLOW (kit/spec/MOTION.md 2.1's table, "Glow round the disc breathes ±3% (cycle, 1 per loop)"; 3.24, `full_moon`: "a thin glow round the sphere breathes ±3%" and `pulse`, "the glow
+ * swells 8% over 2 beats and eases over 2 beats"; 3.23, `partly_cloudy_night`: `pulse`, "the crescent's glow swells 10% over 2 beats and eases over 2 beats as if thinner cloud passed"; a first
+ * form since Dec 12, 2026, where neither was made). The glow is the body's own: the bright line at its outline (whose bloom is the glow round it) and the light of its frost, each times one
+ * number a draw (the glass's `rimTimes` and `milkLight`; light() alone, no lamp, no shader text). The glass keeps its form. `swell`: the pulse's share at its peak; `peak`: where in the event
+ * it stands highest (the event's own instant: 2 beats of 4); `breath`: the cycle's share either side of its middle, once a loop from the part's own seeded start; `reduced`: whether the pulse
+ * stays under reduced motion (3.23: no `pulse`; 3.24 does not strike it and it is a slow event, 2.4's M10). The glass's `rimTimes` is never under 1, so the breath runs from the dress's own
+ * line up to 2 x `breath` over it: its middle stands `breath` above the line the body had.
+ * DECIDED BY ME (the lead on hold, Dec 12, 2026): the frost's light swells with the line (the crescent's "glow ... as if thinner cloud passed" is its whole light); the crescent has no breath
+ * (its block names none).
+ */
+export const MOON_GLOW = {
+  name: 'pulse',
+  on: {
+    'full-moon-sphere': { swell: 0.08, peak: 0.5, breath: 0.03, reduced: true },
+    'partly-cloudy-night-crescent': { swell: 0.1, peak: 0.5, breath: 0, reduced: false },
+  } as Readonly<Record<string, { readonly swell: number; readonly peak: number; readonly breath: number; readonly reduced: boolean }>>,
+} as const;
+
+/**
  * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
  * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
  * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with

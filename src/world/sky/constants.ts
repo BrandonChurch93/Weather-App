@@ -428,8 +428,14 @@ export const DECK_SHEET = {
   // the page off, sky rows 8 to 45 %), a dip between the dusk and the night. So a storm's late light goes out more
   // slowly (fall) and ends before the kind's own hour (Thunderstorm's sun stands 13.6 degrees under, so its picture
   // is as it was to the bit); Tornado's hold stands under its own hour's sun (38 degrees up) for the same reason.
-  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
-    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
+  // blizzard (fault 447, a first form, Dec 12, 2026): the storm's late afternoon was an electric blue with no red in
+  // it and its dusk fell under its night: 23, 48, 105 at 4:20 PM, 19, 59, 143 at 4:50 PM, 8, 24, 92 at 5:10 PM,
+  // 14, 22, 42 at 6:00 PM and 31, 39, 61 at 8:00 PM (MEASURED on a37abdb5, Desktop Now with the page off, sky rows
+  // 8 to 45 %, Jan 15). Its hold stands under its own hour's sun (28 degrees up), so its picture is as it was to the
+  // bit; it ends at the row's end, since its night has no picture to keep. With it and the grey's share below:
+  // 47, 66, 86, then 39, 64, 101, 28, 49, 72, 22, 38, 58 and 31, 39, 61 (MEASURED on the page). FITTED by eye.
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1, blizzard: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
+    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 }, blizzard: { holdDeg: 25, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
   // The sheet at sunset loses its blue (air.ts deckGrey, uDeckGrey), a first form FITTED on the page; no measurement
   // is claimed. The closed air's light from overhead and from the horizon's ring turns to blue alone as the sun
   // comes to the horizon (the fill from overhead stood 0.0043, 0.0076, 0.0704 with the sun on the horizon under
@@ -441,7 +447,7 @@ export const DECK_SHEET = {
   // none at the first) the sheet's colour and the light from overhead are drawn toward their own luminance
   // (Rec. 709, https://www.itu.int/rec/R-REC-BT.709 ) by the kind's share. A kind not named has none; outDeg ends
   // over Thunderstorm's own hour and inDeg begins under Tornado's, so every picture's hour is as it was to the bit.
-  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
+  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
 /**
