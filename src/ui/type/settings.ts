@@ -44,6 +44,15 @@ export const NEAR_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close:
 export const NEAR_KINDS: readonly string[] = ['fog'];
 /** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
 export const NEAR_ROUTES: readonly string[] = ['now'];
+/**
+ * The week row's near ground: in a kind whose sea runs rough, a white crest or the light's path on the water passes
+ * behind a day's words (MEASURED on Desktop: the third day's name at 1.36 to 1 under hurricane, 1.63 under windy, 2.67
+ * under blizzard; on iPhone the first day's low at 1.27 under windy, 2.16 under tornado). The crests move, so every day
+ * of the row wears the same shadows as `NEAR_SHADOW`; the shares of white keep their order (a day not lit stays dimmer).
+ */
+export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
+/** The parts that wear it: the days of the week row on Now. */
+export const NEAR_ROW_PARTS = /^day:\d+$/;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
