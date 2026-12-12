@@ -28,7 +28,7 @@ import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
@@ -368,7 +368,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       const box = extentOfBox(country, landBoxOf, fields.rectangle);
       const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
       const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
-      const land = yield* buildLandMeshSteps(country, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers: read, box: landBoxOf, ...(own ? {} : { stepTexels: FIRST.stepTexels, unlined: true }) });
+      const land = yield* buildLandMeshSteps(country, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, wallRoll: WALL_ROLL, ...given.trial, samplers: read, box: landBoxOf, ...(own ? {} : { stepTexels: FIRST.stepTexels, unlined: true }) });
       const dress = dressOf(wallM);
       // The picture on the top goes to the glass with the side the eye sees (its `slabTop`). The pictures' matrix takes the
       // body's own point; the body stands at its middle, so the stage's point less the middle.
@@ -418,7 +418,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         return one.drawn;
       } : null;
       // THE SLAB BY THE LEVEL: the same land on a wider lattice, laid and dressed as this one and under this one's pictures.
-      const meshOptions = { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers: read, box: landBoxOf };
+      const meshOptions = { cellMetres: fields.grid.cellMetres, wallM, wallRoll: WALL_ROLL, ...given.trial, samplers: read, box: landBoxOf };
       const lighterSteps = function* (stepTexels: number): Steps<Lighter> {
         const light = yield* buildLandMeshSteps(country, fields.rectangle, about, { ...meshOptions, stepTexels });
         return { land: light, front: dressGlass(context.renderer, given.whole ? light.mesh : light.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? light.mesh : light.under, dress) };

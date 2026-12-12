@@ -56,7 +56,10 @@ describe('the eleven states of section 5', () => {
     expect(at('map', 'offline').slot).toBe('headline');
     expect(at('week', 'offline').slot).toBe('hero');
     expect(at('now', 'offline').slot).toBe('hero');
-    expect(wordsOn('offline', updated, true)).toEqual({});
+    // RESTATED Dec 12, 2026 (was: `toEqual({})`, no page says a state's words while the weather is held). Places now says
+    // the first line where its headline goes when no headline of the values stands there (it shows no note, R49, and was
+    // SEEN live with no word on it).
+    expect(wordsOn('offline', updated, true)).toEqual({ places: ['No connection.'] });
     expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
     expect(at('wind', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
     // The Map: the note alone (its time is in the stamp, R49); Places, Search and Sources show no note.
@@ -122,7 +125,9 @@ describe('the eleven states of section 5', () => {
       for (const state of ['stale', 'source-down', 'loading', 'first-open']) expect(addressDrawn(asked, { ...values(state), count: () => 1 }).route, `${route} ${state}`).toBe(route);
     }
     expect(at('map', 'offline', updated, true).words).toEqual([]);
-    expect(at('places', 'offline', updated, true).words).toEqual([]);
+    // RESTATED Dec 12, 2026 (was: `toEqual([])`).
+    expect(at('places', 'offline', updated, true).words).toEqual(['No connection.']);
+    expect(at('places', 'offline', updated, true).slot).toBe('headline');
   });
   it('no-storm: "Quiet everywhere." on Places, and a Storm or Warning address draws the Map', () => {
     expect(wordsOn('no-storm')).toEqual({ places: ['Quiet everywhere.'] });

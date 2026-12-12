@@ -284,7 +284,10 @@ export function skyFromShare(state: MoveState): Share {
 }
 
 /** The part whose objects cloud over where their word changes in a move, and the word's key (the family's row icons and their code). */
-const WORD_CLOUDS = { part: 'small-icons', key: 'code' } as const;
+// `least`: how thin the icon is where its code changes (its opacity; the family's number, Dec 12, 2026). SEEN on Desktop, cold to clear night, at the hero's own least (0.2): the vapour still stood at
+// 0.45 of its whole contrast against the sea (35.7 of 79.7 levels) and the change of form was as plain a cut as before (17.6 a frame against 7 to 9 beside it); the picture is not linear in the opacity.
+// So the row's icon goes far thinner than the hero, and by the square of its way so that the picture, not the number, thins evenly.
+const WORD_CLOUDS = { part: 'small-icons', key: 'code', least: 0.03 } as const;
 
 /**
  * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
@@ -544,7 +547,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
         // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its
         // code under whole vapour where the move's words change hands, and clears, as two parts under one name do above. Before, the new icon stood whole on clear glass in that one frame.
-        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - (late ? 1 - arriving : leaving), opacity: 1, weatherBorn: true }));
+        // THE CODE CHANGES ON A THIN BODY (the family's line, Dec 12, 2026; the lead's queue of Dec 11, 3:03 PM MT, 1: "every move in your rows that still cuts in one frame"). MEASURED on Desktop, cold to
+        // clear night: the old icon stood as whole vapour through the vapour's own beat and was changed for the new one, whole vapour too, in the one frame of the beat's end. As the hero's bodies do
+        // above (`KIND_BODIES.turn`): through the vapour's own beat the old icon thins to its own least (`WORD_CLOUDS.least`) over the beat's first part, the code changes there, and the new one gathers from that least
+        // over the rest; where the move names no such beat the icon thins as its glass clouds over and gathers as it clears, and the code changes where the words do.
+        const turned = moves ? moves.share >= KIND_BODIES.turn : late, low = WORD_CLOUDS.least;
+        // How far the icon is from the change, 1 to 0 to 1: whole at the beat's two ends.
+        const off = moves ? (turned ? (moves.share - KIND_BODIES.turn) / (1 - KIND_BODIES.turn) : 1 - moves.share / KIND_BODIES.turn) : late ? arriving : 1 - leaving;
+        const opacity = low + (1 - low) * off * off;
+        objects.push(withArrival(objectBetween(old, next, place, turned), { way: 'cloud', share: state.share, vapour: 1, glass: turned === late ? 1 - (late ? 1 - arriving : leaving) : 0, opacity, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
