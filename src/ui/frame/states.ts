@@ -23,6 +23,8 @@ export const STATE_NAMES: readonly StateName[] = [
 /** The routes that carry a data note (R49): not Search, Places or Sources; the Map only for `source-down`. */
 const NOTED: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'storm', 'warning'];
 const STORM_ROUTES: readonly Route[] = ['storm', 'warning'];
+/** The pages of one place's weather that have no slot for a state's words. */
+const PLACE_ROUTES: readonly Route[] = ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
 
 const DOWN_NOTE = {
   forecast: copy.dataNote.forecastUnavailable,
@@ -39,8 +41,22 @@ export function stateName(state: string | null): StateName | null {
  * Under `no-storm` a Storm or Warning address draws the Map (section 5). `none`: the values have come and hold no
  * storm, whatever name the state has (`stormless`).
  */
-export function routeDrawn(route: Route, state: StateName | null, none = false): Route {
-  return (state === 'no-storm' || none) && STORM_ROUTES.includes(route) ? 'map' : route;
+export function routeDrawn(route: Route, state: StateName | null, none = false, nothing = false): Route {
+  if (nothing && PLACE_ROUTES.includes(route)) return 'now';
+  return (state === 'no-storm' || none || nothing) && STORM_ROUTES.includes(route) ? 'map' : route;
+}
+
+/**
+ * No connection and nothing stored (section 5, `offline`, "with none"): the table gives two lines and one screen for
+ * them, Now. SEEN on a live page with every outside call cut, Dec 12, 2026, 7:13 to 7:32 AM MT: the Map drew the land,
+ * its layer row and a time bar with no word of why; Places its title alone; This week its title alone; Wind the four
+ * letters of a compass round nothing. So a page of one place's weather that has no slot for a state's words draws Now,
+ * whole, as a Storm address draws the Map under `no-storm`; a Storm or Warning address draws the Map; and the Map and
+ * Places, which a tab leads to, say the two lines where their headline goes (`stateView`). Not known without the
+ * values' `get`: then the address stands as asked.
+ */
+export function nothingHeld(state: StateName | null, values: Partial<Pick<Values, 'get'>>): boolean {
+  return state === 'offline' && values.get !== undefined && values.get('now.temp') === undefined;
 }
 
 /**
@@ -84,7 +100,7 @@ export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'
   values: Pick<Values, 'state' | 'instantMs'> & Partial<Pick<Values, 'get' | 'count'>>,
 ): A {
   const name = stateNameOf(address, values);
-  const route = routeDrawn(address.route, name, stormless(name, values));
+  const route = routeDrawn(address.route, name, stormless(name, values), nothingHeld(name, values));
   const stands = values.get?.('place.id')?.raw;
   const place = typeof stands === 'string' && stands !== '' && address.place !== undefined && stands !== address.place ? stands : null;
   if (route === address.route && place === null) return address;
@@ -93,7 +109,7 @@ export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'
 
 export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
   const name = stateNameOf(address, values);
-  const route = routeDrawn(address.route, name, stormless(name, values));
+  const route = routeDrawn(address.route, name, stormless(name, values), nothingHeld(name, values));
   const say = (words: readonly string[], slot: StateSlot): Pick<StateView, 'words' | 'slot'> => ({ words, slot });
   const stored = values.get('now.temp') !== undefined;
   const noted = NOTED.includes(route);
@@ -116,7 +132,12 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
     case 'outside-us':
       return route === 'search' ? view(say([copy.state.outsideUs], 'list')) : view({});
     case 'offline':
-      if (!stored) return route === 'now' ? view({ ...say(copy.state.offline, 'hero'), bare: true }) : view({ bare: true });
+      if (!stored) {
+        if (route === 'now') return view({ ...say(copy.state.offline, 'hero'), bare: true });
+        // The Map and Places: the same two lines where their headline goes, so no page a tab leads to is wordless (`nothingHeld`).
+        if (route === 'map' || route === 'places') return view({ ...say(copy.state.offline, 'headline'), bare: true });
+        return view({ bare: true });
+      }
       if (!noted) return view({});
       return view({ note: updatedWords === null ? copy.dataNote.noConnection : `${copy.dataNote.noConnection} · ${updatedWords}` });
     case 'stale':
@@ -124,7 +145,11 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
       return noted ? view({ note: updatedWords }) : view({});
     case 'source-down': {
       const down = values.down ?? null;
-      return (noted || route === 'map') && down !== null ? view({ note: DOWN_NOTE[down] }) : view({});
+      const note = (noted || route === 'map') && down !== null ? DOWN_NOTE[down] : null;
+      // The forecast source is the one that fails and nothing is stored: Now has no value left, and says so where the hero
+      // goes (the table's words for it, under `stale`), with the data note. Its other slots stand as they are (the sun's).
+      if (route === 'now' && down === 'forecast' && !stored) return view({ ...say(copy.state.noWeather, 'hero'), note });
+      return note !== null ? view({ note }) : view({});
     }
     case 'no-storm':
       return route === 'places' ? view(say([copy.state.quietEverywhere], 'headline')) : view({});

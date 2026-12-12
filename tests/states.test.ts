@@ -44,8 +44,13 @@ describe('the eleven states of section 5', () => {
     expect(wordsOn('outside-us')).toEqual({ search: ['No forecast for where you are. Search a city instead.'] });
     expect(at('search', 'outside-us').slot).toBe('list');
   });
-  it('offline: the note with stored data, two lines on Now with none', () => {
-    expect(wordsOn('offline')).toEqual({ now: ['No connection.', 'The weather returns when you are back online.'] });
+  it('offline: the note with stored data, the two lines with none', () => {
+    // Restated Dec 12, 2026: the line held that Now alone says the two lines. The Map and Places now say them where their
+    // headline goes, and every other page of weather is drawn as one of those three, so each is asked for the same two.
+    const lines = ['No connection.', 'The weather returns when you are back online.'];
+    expect(wordsOn('offline')).toEqual(Object.fromEntries(ROUTES.filter((route) => route !== 'search' && route !== 'sources').map((route) => [route, lines])));
+    expect(at('map', 'offline').slot).toBe('headline');
+    expect(at('week', 'offline').slot).toBe('hero');
     expect(at('now', 'offline').slot).toBe('hero');
     expect(wordsOn('offline', updated, true)).toEqual({});
     expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
@@ -64,8 +69,53 @@ describe('the eleven states of section 5', () => {
     }
     expect(wordsOn('source-down', { down: 'forecast' }, true)).toEqual({});
   });
+  // SEEN on a live page, Dec 12, 2026, 6:49 AM MT, the weather service not answering on a first visit: Now was a place line,
+  // "Forecast unavailable" and the sunrise over an empty page (iPhone 393x852: nothing else at all).
+  it('source-down with the forecast failing and nothing stored: Now says its two lines where the hero goes, and keeps the note', () => {
+    const view = at('now', 'source-down', { down: 'forecast' });
+    expect(view.words).toEqual(['No weather for this place right now.', 'Trying again.']);
+    expect(view.slot).toBe('hero');
+    expect(view.note).toBe('Forecast unavailable');
+    expect(view.bare).toBe(false);
+    expect(wordsOn('source-down', { down: 'forecast' })).toEqual({ now: ['No weather for this place right now.', 'Trying again.'] });
+    // Another source failing, or a temperature held: no words, as before.
+    for (const down of ['rain-map', 'radar', 'warnings'] as const) expect(at('now', 'source-down', { down }).words).toEqual([]);
+    expect(at('now', 'source-down', { down: 'forecast' }, true).words).toEqual([]);
+    expect(at('now', 'source-down').words).toEqual([]);
+  });
   it('R49: Search, Places and the Sources page show no note, in any state', () => {
     for (const state of STATE_NAMES) for (const route of ['search', 'places', 'sources'] as Route[]) expect(at(route, state, { ...updated, down: 'radar' }, true).note).toBeNull();
+  });
+  it('offline with nothing stored: no page is wordless', () => {
+    // SEEN live with every outside call cut, Dec 12, 2026: the Map with no word of why, Places and This week their titles alone.
+    const lines = ['No connection.', 'The weather returns when you are back online.'];
+    for (const route of ['map', 'places'] as Route[]) {
+      expect(at(route, 'offline').words, route).toEqual(lines);
+      expect(at(route, 'offline').slot, route).toBe('headline');
+      expect(at(route, 'offline').bare, route).toBe(true);
+      expect(addressDrawn({ route, state: null, storm: null, place: 'denver-co' }, values('offline')).route, route).toBe(route);
+    }
+    // A page of one place's weather draws Now, whole; a Storm or Warning address the Map.
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'] as Route[]) {
+      const asked = { route, state: null, storm: null, place: 'denver-co' };
+      expect(addressDrawn(asked, values('offline')), route).toEqual({ ...asked, route: 'now' });
+      expect(stateView(asked, values('offline')).words, route).toEqual(lines);
+      expect(stateView(asked, values('offline')).slot, route).toBe('hero');
+    }
+    for (const route of ['storm', 'warning'] as Route[]) {
+      expect(addressDrawn({ route, state: null, storm: 'tx-1', place: 'denver-co' }, { ...values('offline'), count: () => 1 }).route, route).toBe('map');
+      expect(stateView({ route, state: null }, { ...values('offline'), count: () => 1 }).words, route).toEqual(lines);
+    }
+    // Search and Sources stand as asked.
+    for (const route of ['search', 'sources', 'now'] as Route[]) expect(addressDrawn({ route, state: null, storm: null, place: 'denver-co' }, values('offline')).route, route).toBe(route);
+    // With stored data every address stands as asked, under the note; and under any other state.
+    for (const route of ROUTES) {
+      const asked = { route, state: null, storm: null, place: 'denver-co' };
+      expect(addressDrawn(asked, { ...values('offline', {}, true), count: () => 1 }), route).toBe(asked);
+      for (const state of ['stale', 'source-down', 'loading', 'first-open']) expect(addressDrawn(asked, { ...values(state), count: () => 1 }).route, `${route} ${state}`).toBe(route);
+    }
+    expect(at('map', 'offline', updated, true).words).toEqual([]);
+    expect(at('places', 'offline', updated, true).words).toEqual([]);
   });
   it('no-storm: "Quiet everywhere." on Places, and a Storm or Warning address draws the Map', () => {
     expect(wordsOn('no-storm')).toEqual({ places: ['Quiet everywhere.'] });
