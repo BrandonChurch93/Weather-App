@@ -9,7 +9,7 @@ import type { AppConfig } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { NEEDLE_TAP } from '../src/scenes/instruments.settings';
-import { NEEDLE_ID, needleTapDeg, needleTapped } from '../src/scenes/pressure/alive';
+import { NEEDLE_ID, needleChangeDeg, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned } from '../src/scenes/pressure/alive';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { ownShareOf } from '../src/world/small/ownlight';
 import { needleTipLights } from '../src/world/small/rodlight';
@@ -86,7 +86,7 @@ describe("the needle's tap on arrival", () => {
   it('is handed by the runtime on the Pressure page alone, once no move runs, by the end of the move that brought the page', () => {
     const text = readFileSync('src/capture/drawn.ts', 'utf8');
     expect(text).toContain("address.route === 'pressure' && mover.legs.every((leg) => legState(leg, motionBars).done) && !mover.reducedMotion");
-    expect(text).toContain('needleTapped(frame.objects, needleTapDeg(');
+    expect(text).toContain(': needleTapped(frame.objects, needleTapDeg(');
     expect(text).toContain('objectsDrawn = objects;');
   });
 });
@@ -123,5 +123,72 @@ describe("the needle's tip with reduced motion", () => {
     expect(stage).toContain('part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } }');
     expect(stage).toContain('else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion');
     expect(NEEDLE_TIP.part).toBe('pressure-needle');
+  });
+});
+
+// WHEN THE READING CHANGES ON THE PAGE (MOTION 6.3: "each time the reading changes (new data, or a new time shown) ...; the needle passes its new mark
+// by 3 degrees and settles back once"; src/scenes/pressure/alive.ts, `needleHeld`, `needleChangeDeg`).
+describe("the needle's tap when the reading changes", () => {
+  const BEAT = 1 / 4; // bars (4 beats a bar)
+
+  it('reads the mark off the frame, and none where there is no needle', () => {
+    const list = objects(30.42);
+    expect(needleMarkDeg(list)).toBeCloseTo(30, 9);
+    expect(needleMarkDeg(list.filter((one) => one.id !== NEEDLE_ID))).toBeNull();
+  });
+
+  it('tells no change at first sight, on the same mark, under the least change, while quiet, or with no needle', () => {
+    const first = needleHeld(null, 12, 5, false)!;
+    expect(first).toEqual({ deg: 12, fromDeg: 12, atBars: null });
+    expect(needleHeld(first, 12, 6, false)).toBe(first);
+    expect(needleHeld(first, 12 + NEEDLE_TAP.least / 2, 6, false)!.atBars).toBeNull();
+    expect(needleHeld(first, 30, 6, true)).toEqual({ deg: 30, fromDeg: 30, atBars: null });
+    expect(needleHeld(first, null, 6, false)).toBeNull();
+    expect(needleChangeDeg(first, 6)).toBe(0);
+    expect(needleChangeDeg(null, 6)).toBe(0);
+  });
+
+  it('goes from where it stood to 3 degrees past the new mark the way it came, once, and is home in 2 beats with no step', () => {
+    for (const [from, to] of [[12, 30], [30, 12], [-20, -19.4]] as const) {
+      const held = needleHeld(needleHeld(null, from, 0, false), to, 10, false)!;
+      expect(held).toEqual({ deg: to, fromDeg: from, atBars: 10 });
+      const way = to > from ? 1 : -1;
+      expect(to + needleChangeDeg(held, 10)).toBeCloseTo(from, 9); // the frame of the change: where it stood
+      expect(needleChangeDeg(held, 10 + NEEDLE_TAP.beats * NEEDLE_TAP.out * BEAT)).toBeCloseTo(way * NEEDLE_TAP.deg, 9);
+      expect(needleChangeDeg(held, 10 + NEEDLE_TAP.beats * BEAT)).toBe(0);
+      expect(needleChangeDeg(held, 9.9)).toBe(0);
+      let last: number = from, farthest = 0, turns = 0, onward = true;
+      for (let frame = 0; frame <= 120; frame += 1) {
+        const at = to + needleChangeDeg(held, 10 + (frame / 60) * BEAT);
+        expect(Math.abs(at - last)).toBeLessThan(Math.abs(to - from) / 6 + 0.6); // no step between two frames
+        if (onward && (at - last) * way < 0) { onward = false; turns += 1; } else if (!onward && (at - last) * way > 0) { onward = true; turns += 1; }
+        farthest = Math.max(farthest, (at - to) * way); last = at;
+      }
+      expect(farthest).toBeGreaterThan(NEEDLE_TAP.deg - 0.01);
+      expect(farthest).toBeLessThanOrEqual(NEEDLE_TAP.deg + 1e-9);
+      expect(turns).toBe(1);
+      expect(last).toBe(to);
+    }
+  });
+
+  it('a second change in the middle of the first starts from where the needle is drawn, so it never jumps', () => {
+    const one = needleHeld(needleHeld(null, 0, 0, false), 20, 10, false)!;
+    const mid = 10 + 0.5 * BEAT, drawn = 20 + needleChangeDeg(one, mid);
+    const two = needleHeld(one, 5, mid, false)!;
+    expect(two.atBars).toBe(mid);
+    expect(two.fromDeg).toBeCloseTo(drawn, 9);
+    expect(5 + needleChangeDeg(two, mid)).toBeCloseTo(drawn, 9);
+  });
+
+  it('turns the needle about its foot by a signed turn, and the runtime tells it live alone, never in a still, in a move or with reduced motion', () => {
+    const list = objects(30.42), turned = needleTurned(list, -7);
+    const was = list.find((one) => one.id === NEEDLE_ID)!, is = turned.find((one) => one.id === NEEDLE_ID)!;
+    expect(-is.at.rotation[2] - -was.at.rotation[2]).toBeCloseTo(-7, 9);
+    expect(footOf(is)[0]).toBeCloseTo(footOf(was)[0], 9);
+    expect(footOf(is)[1]).toBeCloseTo(footOf(was)[1], 9);
+    expect(needleTurned(list, 0)).toBe(list);
+    const text = readFileSync('src/capture/drawn.ts', 'utf8');
+    expect(text).toContain("needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));");
+    expect(text).toContain('const objects = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(');
   });
 });

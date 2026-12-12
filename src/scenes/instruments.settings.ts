@@ -173,9 +173,13 @@ export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
  * nothing). A line of the small things' builder, Dec 12, 2026 (./pressure/alive.ts, `needleTapDeg`, `needleTapped`), DECIDED BY THE SMALL THINGS' BUILDER with
  * the lead on hold: a first form. It begins on the frame the move that brought the page ends (the opening is one) and is over `beats` later.
  * `deg`: how far past the mark; `beats`: its length; `out`: the share of its length at which it stands farthest (a tap is quick out and slow home).
- * NOT MADE: the tap when the reading changes on the page (new data, a new time shown); a cue of the film for it (`needle.tap` is no event name of the clock).
+ * WHEN THE READING CHANGES ON THE PAGE (new data, a new time shown; `needleHeld`, `needleChangeDeg` there): the needle goes from where it stands to `deg`
+ * past its new mark the way it came, and settles back, in the same `beats`. `least`: the least change of the mark, in degrees, that is a change of the
+ * reading (half of a hundredth of an inch of mercury at 60 degrees an inch).
+ * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock); the 1-beat fade to the new angle with reduced motion (the needle
+ * stands on its new mark at once).
  */
-export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25 } as const;
+export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;

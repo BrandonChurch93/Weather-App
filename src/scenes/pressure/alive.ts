@@ -44,12 +44,58 @@ export function needleTapDeg(sinceBeats: number | null, reduced = false): number
  * stays the mark; `tapDeg` says the tap. For the runtime (src/capture/drawn.ts), which alone knows when the page arrived.
  */
 export function needleTapped(objects: readonly WorldObject[], tapDeg: number): readonly WorldObject[] {
-  if (tapDeg === 0 || !objects.some((one) => one.id === NEEDLE_ID)) return objects;
+  const mark = needleMarkDeg(objects);
+  return mark === null ? objects : needleTurned(objects, (mark > 0 ? 1 : -1) * tapDeg);
+}
+
+/** The mark the frame's needle is said by (its value `deg`, the formula's angle: no quiver, no tap in it), or null where the frame has no needle. */
+export function needleMarkDeg(objects: readonly WorldObject[]): number | null {
+  const needle = objects.find((one) => one.id === NEEDLE_ID);
+  return needle && typeof needle.values.deg === 'number' ? needle.values.deg : null;
+}
+
+/** The frame's objects with the needle turned `more` degrees about its foot (to the right positive), as `needleTapped` says; 0: the objects themselves. */
+export function needleTurned(objects: readonly WorldObject[], more: number): readonly WorldObject[] {
+  if (more === 0 || !objects.some((one) => one.id === NEEDLE_ID)) return objects;
   return objects.map((one) => {
     if (one.id !== NEEDLE_ID) return one;
     const [x, y, z] = one.at.position, [rx, ry, rz] = one.at.rotation;
-    const drawn = -rz, mark = typeof one.values.deg === 'number' ? one.values.deg : drawn, more = (mark > 0 ? 1 : -1) * tapDeg, half = one.box[1] / 2;
+    const drawn = -rz, half = one.box[1] / 2;
     const footX = x - Math.sin(drawn * RAD) * half, footY = y - Math.cos(drawn * RAD) * half, next = drawn + more;
     return { ...one, at: { ...one.at, position: [footX + Math.sin(next * RAD) * half, footY + Math.cos(next * RAD) * half, z], rotation: [rx, ry, -next] }, values: { ...one.values, tapDeg: more } };
   });
+}
+
+/**
+ * THE TAP WHEN THE READING CHANGES ON THE PAGE (kit/spec/MOTION.md 6.3: "each time the reading changes (new data, or a new time shown) ...; 2 beats; the
+ * needle passes its new mark by 3 degrees and settles back once"). A first form of the small things' builder, Dec 12, 2026, DECIDED BY THAT BUILDER.
+ * What the runtime holds from frame to frame: `deg`, the mark last seen; `fromDeg`, where the needle stood when the mark last changed; `atBars`, when
+ * that was, or null while no change is told.
+ */
+export interface NeedleHeld { deg: number; fromDeg: number; atBars: number | null }
+
+/**
+ * What is held after a frame whose needle's mark is `markDeg` (null: no needle, so nothing is held). The first sight of a needle tells no change (the
+ * arrival's tap is its own). A mark `least` degrees or more from the one held tells a change at `motionBars`, from where the needle is drawn now (in
+ * the middle of an earlier change: from there, so it never jumps). `quiet` (a move runs, reduced motion, a still): the new mark is taken and no change told.
+ */
+export function needleHeld(held: NeedleHeld | null, markDeg: number | null, motionBars: number, quiet: boolean): NeedleHeld | null {
+  if (markDeg === null) return null;
+  if (held === null || quiet) return { deg: markDeg, fromDeg: markDeg, atBars: null };
+  if (Math.abs(markDeg - held.deg) < NEEDLE_TAP.least) return held.deg === markDeg ? held : { ...held, deg: markDeg };
+  return { deg: markDeg, fromDeg: held.deg + needleChangeDeg(held, motionBars), atBars: motionBars };
+}
+
+/**
+ * The needle's turn off its NEW mark at `motionBars` in a change held (degrees, to the right positive): on the frame of the change it stands where it
+ * stood (`fromDeg - deg`), at the share `out` of the tap's length it is `deg` degrees PAST the new mark the way it came, and at the tap's end and after
+ * it is on the mark; no step at either end, one pass and one settling. No change held, or one over: 0.
+ */
+export function needleChangeDeg(held: NeedleHeld | null, motionBars: number): number {
+  if (held === null || held.atBars === null) return 0;
+  const since = (motionBars - held.atBars) * BEATS_PER_BAR;
+  if (!(since >= 0) || since >= NEEDLE_TAP.beats) return 0;
+  const share = since / NEEDLE_TAP.beats, start = held.fromDeg - held.deg, past = (start < 0 ? 1 : -1) * NEEDLE_TAP.deg;
+  if (share <= NEEDLE_TAP.out) return start + (past - start) * Math.sin((Math.PI / 2) * (share / NEEDLE_TAP.out));
+  return past * 0.5 * (1 + Math.cos(Math.PI * ((share - NEEDLE_TAP.out) / (1 - NEEDLE_TAP.out))));
 }
