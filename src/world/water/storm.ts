@@ -43,6 +43,11 @@ export const STORM = {
   // `peakM`: the swell is read not where the pixel lies but this far down its own slope (metres for a slope of one),
   // as a wave's water is carried toward its crest: the crests stand narrow and peaked, the troughs broad.
   swell: { timesLonger: 2.5, gain: 22, turnDeg: 41, offsetM: [0.9, 2.3] as [number, number], peakM: 0.35 },
+  // The storm sea from high up (see ./settings, WATER.high): the swell's tile is 8 m a side and from Places' camera on
+  // iPhone (2.047 m up) its repeat stood as dark columns to the horizon. With the camera above WATER.high.fromM the
+  // swell is read once more, turned by its own angle, longer by its own share and moved, peak and foam with it, and
+  // the two take turns by the same noise as the long set's two reads, the other way round. Nothing read with the camera low.
+  high: { turnDeg: -23, timesLonger: 1.37, offsetM: [2.9, 5.3] as [number, number] },
   // `closeLonger` (the film's shots 13, 16, 18 and 19, the close view; the lead, Dec 11, 2026, 3:03 PM MT, "the
   // film's shots of the sea"). The close camera stands by the glass with a long lens, and the sea it shows lies far
   // behind the sculpture: the storm's swell, fitted to Now's foot, stood there as a level sea under a fine net of
@@ -130,6 +135,7 @@ export function stormBodyShare(sunAltitudeDeg: number): number {
 }
 
 const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
+const TURN_HIGH = (STORM.high.turnDeg * Math.PI) / 180;
 
 // The slope: read after the two sets and the close swell are summed into `sl`, before the normal is made. It
 // leaves `stormFoam`, the foam's share at this pixel, and `stormFace`, the face the body's light reads, for the colour.
@@ -150,7 +156,22 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       // The peak: one read where the pixel lies gives the slope it is carried down by.
       qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * closeT * gainT / TILE_GAIN_T);
       for(int j = 0; j < FOOTA; j++) slT += textureLod(uSea, (qT + alongT * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileT, lodT).rg - 0.5;
-      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
+      vec2 swT = slT * turnT;
+      // From high up (settings above, high): the swell's second read, its own peak, and the share each takes here.
+      float ownT = 1.0, otherT = 0.0; vec2 qU = vec2(0.0); float tileU = 0.0;
+      if(high > 0.0){
+        mat2 turnU = mat2(${f(Math.cos(TURN_HIGH), 5)}, ${f(Math.sin(TURN_HIGH), 5)}, ${f(-Math.sin(TURN_HIGH), 5)}, ${f(Math.cos(TURN_HIGH), 5)});
+        float longerU = longerT * ${f(STORM.high.timesLonger, 3)};
+        float lodU = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerU), 1.0)), 0.0, top);
+        qU = turnU * p.xz + vec2(${f(STORM.high.offsetM[0], 3)}, ${f(STORM.high.offsetM[1], 3)});
+        vec2 alongU = turnU * along; tileU = uTile.x / longerU;
+        qU -= (textureLod(uSea, qU * tileU, lodU).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * closeT * gainT / TILE_GAIN_T);
+        vec2 slU = vec2(0.0);
+        for(int j = 0; j < FOOTA; j++) slU += textureLod(uSea, (qU + alongU * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileU, lodU).rg - 0.5;
+        ownT = mix(1.0, sin(turnsH), high); otherT = high * cos(turnsH);
+        swT = swT * ownT + (slU * turnU) * otherT;
+      }
+      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + swT * (gainT / float(FOOTA) / TILE_GAIN_T);
       // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
@@ -161,6 +182,11 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       float lodF = max(clamp(log2(max(reach * pageT / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top), 1.0);
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
+      if(otherT > 0.0){
+        float lodG = max(clamp(log2(max(reach * pageT / float(FOOTA) / (uTile.z * longerT * ${f(STORM.high.timesLonger, 3)}), 1.0)), 0.0, top), 1.0);
+        fallT = fallT * ownT + (textureLod(uSea, (qU - vec2(eT, 0.0)) * tileU, lodG).r - textureLod(uSea, (qU + vec2(eT, 0.0)) * tileU, lodG).r
+                   + textureLod(uSea, (qU - vec2(0.0, eT)) * tileU, lodG).g - textureLod(uSea, (qU + vec2(0.0, eT)) * tileU, lodG).g) * (otherT * gainT / TILE_GAIN_T);
+      }
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(clamp(log2(max(foot * footK * pageT / uTile.w, 1.0)), 0.0, top), 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
       stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
       // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
