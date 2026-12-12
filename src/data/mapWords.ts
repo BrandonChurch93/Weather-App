@@ -22,6 +22,10 @@ export const ANCHOR_CITIES = ['denver-co', 'atlanta-ga', 'phoenix-az', 'new-york
 export const HEADLINE_POPULATION = 250000;
 /** 3.11: "Heat in {region}." from this temperature on, in degrees Fahrenheit. */
 export const HEAT_FROM_F = 95;
+/** With no heat in view the Temperature layer names the warmest and the coldest city; one with a larger headline city this near is passed by. */
+export const NEIGHBOUR_WITHIN_MILES = 35;
+/** On iPhone a city this near the place in view is passed by too: its chip has no room beside the place's own. */
+export const PHONE_NEIGHBOUR_WITHIN_MILES = 150;
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
 /** 3.11: overcast from this cloud cover on, in percent. */
@@ -233,6 +237,8 @@ export interface MapContext {
   storm: { city: string | null; gustMph: number | null; cityId?: string | null; latitude?: number; longitude?: number; inView?: boolean } | null;
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
+  /** The place the Map is opened for, whose chip stands first (R24); given with a view. Without it the current place stands for it. */
+  shown?: { id: string; latitude: number; longitude: number } | null;
 }
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
@@ -314,12 +320,31 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     );
   }
 
-  // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."
+  // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."; with no heat in view,
+  // "Warmest in {region}." / "{n}° in {city}. {n}° in {city}."
   const warmest = first(read.cities.filter((city) => city.tempF !== null), (city) => city.tempF!)[0];
   const heat = warmest && warmest.tempF! >= HEAT_FROM_F ? regionOfCity(warmest) : null;
   if (warmest && heat) {
     const cooler = context.current?.coolerBehindRain ? `Cooler behind the rain in ${context.current.name}.` : null;
     put('temperature', `Heat in ${regionWords(heat)}.`, heat, sentences([`${u.writeTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]), sentences([`${u.speakTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]), [warmest.id, cooler ? context.current?.id : null]);
+  } else if (warmest) {
+    // NO HEAT IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026; 3.11 rules the headline from 95 degrees only). SEEN on
+    // a Live page at 6:19 AM MT: the Temperature layer stood with no headline and no line, where Rain, Wind and Cloud each
+    // said theirs; so it stood on every day with no headline city at 95, most of the year. The layer now says where it is
+    // warmest and how cold it gets: "Warmest in {region}." / "{n}° in {warmest city}. {n}° in {coldest city}."
+    // A city with a larger headline city within 35 miles does not speak here (Aurora by Denver, Mesa by Phoenix): its
+    // chip cannot stand beside the larger one's, and a line would name a city the land does not show.
+    // So is a city this near the place the Map is opened for, which keeps its own chip (on iPhone within 150 miles:
+    // Colorado Springs by Denver was named with no chip, MEASURED on a Live page at 6:48 AM MT). A live visitor who gave
+    // no position has no current place, so the place comes with the view (`shown`).
+    const here = context.shown ?? (context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null);
+    const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
+    const alone = read.cities.filter((city) => city.tempF !== null && !byHere(city) && !read.cities.some((other) => other.id !== city.id && other.population > city.population && milesBetween(city.latitude, city.longitude, other.latitude, other.longitude) <= NEIGHBOUR_WITHIN_MILES));
+    const high = first(alone, (city) => city.tempF!)[0];
+    const coldest = first(alone, (city) => -city.tempF!)[0];
+    const low = high && coldest && coldest.id !== high.id && coldest.tempF !== high.tempF ? coldest : null;
+    const region = high ? regionOfCity(high) : null;
+    if (high && region) put('temperature', `Warmest in ${regionWords(region)}.`, region, sentences([`${u.writeTemp(high.tempF!)} in ${high.name}.`, low ? `${u.writeTemp(low.tempF!)} in ${low.name}.` : null]), sentences([`${u.speakTemp(high.tempF!)} in ${high.name}.`, low ? `${u.speakTemp(low.tempF!)} in ${low.name}.` : null]), [high.id, low?.id]);
   }
 
   // Wind: "Wind across {region}." / "{Direction word} at {n} mph in {city}. Gusts to {n} mph near {city}."
