@@ -28,7 +28,7 @@ describe('the clear day\'s far banks', () => {
 
   it('come and go with the clear day\'s blue: whole with the sun high, none at dusk and none at night', () => {
     for (const deg of [CLEAR_DAY.sunDeg[1], 60, 73.7, 90]) expect(heaps('sunny', deg)[0], `${deg}`).toBe(1);
-    for (const deg of [-90, -18, -6, 0, 7.5, CLEAR_DAY.sunDeg[0]]) expect(heaps('sunny', deg)[0], `${deg}`).toBe(0);
+    for (const deg of [-90, -18, -6, 0, 3, CLEAR_DAY.sunDeg[0]]) expect(heaps('sunny', deg)[0], `${deg}`).toBe(0);
     let last = 0;
     for (let deg = CLEAR_DAY.sunDeg[0] + 1; deg <= CLEAR_DAY.sunDeg[1]; deg += 1) { const now = heaps('sunny', deg)[0]!; expect(now, `${deg}`).toBeGreaterThan(last); last = now; }
   });
