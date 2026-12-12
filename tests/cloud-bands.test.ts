@@ -67,14 +67,15 @@ describe("the hurricane's cloud bands", () => {
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('hurricane', 'desktop', tier));
-      expect(asks.length).toBe(2 * per + 2 * B.between.per[tier]);
+      // Restated Dec 12, 2026, 6:20 AM MT (order 278). Old: 2 * per + 2 * B.between.per[tier] cards a frame. New: the rags off the rims follow, B.rags.per cards an arm more.
+      expect(asks.length).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
       for (const ask of asks) {
         expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
         expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
         expect(ask.streak).toEqual([B.across, B.strand, B.travel, B.skyShare]);
       }
       // No two cards of a frame share a seed.
-      expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(2 * per + 2 * B.between.per[tier]);
+      expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
     }
     const { asks, draw } = stand();
     draw(frameOf('clear')); draw(frameOf('windy'));
@@ -100,7 +101,7 @@ describe("the hurricane's cloud bands", () => {
       draw(frame);
       // Restated Dec 12, 2026 (order 278). Old: every card of the frame was an arm's. New: the first 2 * B.between.per
       // are the body between the arms (the arms' line turned about the eye), each dimmer by B.between.cover; the arms' follow.
-      const per = B.per.final, mid = B.between.per.final, arms = asks.slice(2 * mid);
+      const per = B.per.final, mid = B.between.per.final, arms = asks.slice(2 * mid, 2 * mid + 2 * per); // restated Dec 12, 2026, 6:20 AM MT: old, every card after the body's; new, the rags follow the arms'
       expect(arms.length).toBe(2 * per);
       asks.slice(0, 2 * mid).forEach((ask, i) => {
         const n = i % mid, run = B.between.run, um = run[0] + (run[1] - run[0]) * (n + 0.5) / mid;
@@ -134,7 +135,7 @@ describe("the hurricane's cloud bands", () => {
     draw({ ...frameOf('hurricane'), reducedMotion: true });
     for (const ask of asks) { expect(ask.streak[2]).toBe(B.travel); expect(ask.loop).toBe(own); }
     expect(Number.isInteger(B.travel)).toBe(true); expect(B.travel).toBeGreaterThanOrEqual(1);
-    expect(asks.length).toBe(2 * (B.per.final + B.between.per.final)); // restated Dec 12, 2026: the body between the arms' cards too
+    expect(asks.length).toBe(2 * (B.per.final + B.between.per.final + B.rags.per.final)); // restated Dec 12, 2026: the body between the arms' cards too; again at 6:20 AM MT: old 18, new 24 with the rags
     // A frame that carries no share of the vapour's own: the frame's loop stands.
     const bare = stand(); bare.draw(frameOf('hurricane'));
     expect((bare.asks[0]!.loop as { value: number }).value).toBe(0.25);
