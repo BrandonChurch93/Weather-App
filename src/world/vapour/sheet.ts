@@ -293,11 +293,11 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
       matrix.multiplyMatrices(bodyModel(o, model), card.makeTranslation(0, (tallM - h) / 2, 0).scale(size.set(S.wide * w, tallM, 1)));
       draw();
     }
-  });
+  }, 'uNightWisp'); // WORLD, Dec 11, 2026: the pillar's wisp reads the night share of its own power (GLASS.night.wisp)
 }
 
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
-function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row): PartDrawer {
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, night: 'uNight' | 'uNightWisp' = 'uNight'): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
@@ -308,7 +308,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame.uNight!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame[night]!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
     return !!frame;
   };
   return {
