@@ -545,8 +545,6 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   }
 
-  /** The replies of a place (its point, stations, readings and forecast): what a later round may put in before it is whole. */
-  const FILLS = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
   async function readLive(key: string, worldMs: number): Promise<void> {
     const places = livePlaces();
     if (outside === null || options.wait === undefined || places.length === 0) {
@@ -1022,6 +1020,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    * its readings wait for their stations (D55). `hold` is that wait.
    */
   const filling = new Map<string, { hold: boolean }>();
+  /** The replies of a place (its point, stations, readings and forecast): what a later round may put in before it is whole. */
+  const FILLS = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
   function beginFill(id: string): () => void {
     if (filling.has(id) || options.wait === undefined) return () => undefined;
     const fill = { hold: true };
