@@ -2140,6 +2140,17 @@ were whole from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
   glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
+## The tower's slow glow under reduced motion (Dec 11, 2026, 5:37 PM MT; the lead's order of 5:35 PM MT)
+
+kit/spec/MOTION.md 8.3, Reduced motion: "No `lightning.strike`. `lightning.glow` rises and falls over 2 bars and changes no
+part of the frame by more than 10% of full brightness." Before this head a visitor under reduced motion saw the core at its
+rest and nothing else.
+
+- src/world/stage/tower.ts `slowGlow(motionBars)`: `TOWER.core.slow.amount` (0.12) over the core's rest, one rise and fall
+  every `TOWER.core.slow.bars` (2); the draw hands it to `towerCore` only where the frame says reduced motion. No band climbs,
+  nothing strikes, no event is added to the page's lines (they stay none under reduced motion).
+- No shader text, no variant, no foreign line.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).

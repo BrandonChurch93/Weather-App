@@ -64,7 +64,7 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
  * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18', 'I20', 'I27', 'I25', 'I16', 'I21', 'I24', 'I28', 'I29'] as const;
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18', 'I20', 'I27', 'I25', 'I16', 'I21', 'I24', 'I28', 'I29', 'I30', 'I31', 'I32', 'I33'] as const;
 /**
  * GROUP 1 OF THE 28 (the lead's ruling of Dec 7, 2026, 10:13 AM MT: "a row of shares each as I03 and I09"): a cloud with one body behind it, all of bodies that stand. A row: the share of the span of the body behind,
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
@@ -150,13 +150,19 @@ export const BLIZZARD = {
  * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body. NOT YET: the bead that runs down the icicles in turn.
  */
 export const FREEZE = {
-  cloudShare: 0.86, bright: 0.6, top: 0.04,
+  cloudShare: 0.86, bright: 0.6, top: -0.07,
   // By eye on Desktop's row, Dec 11, 2026, 5:18 PM MT: at roots of 0.03 to 0.042 and a cover of 0.35 the icicles were thin dark lines beside the guest's; roots half as wide again, the body paler.
-  icicles: [[-0.25, 0.2, 0.045], [-0.125, 0.28, 0.05], [0.0, 0.44, 0.06], [0.125, 0.24, 0.048], [0.25, 0.3, 0.052]],
-  taper: 0.85, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.75,
+  // MEASURED on the approved cut at 0.6 of its px, Dec 11, 2026, 5:40 PM MT (the lead's word of 5:35 PM: far thinner and shorter than the cut's five stout ones): the cloud 490 px wide; the five at -0.28, -0.15,
+  // -0.02, 0.12 and 0.25 of that from its middle, 0.245, 0.26, 0.42, 0.25 and 0.265 of it long from the cloud's FOOT, 0.073, 0.061, 0.094, 0.061 and 0.073 of it wide at the root, each a plain cone. Ours had
+  // their roots 0.11 of the span up inside the cloud (`top` 0.04), so only their thin lower parts showed. Now from the foot, the cut's places and lengths, the radii the cut's and 0.15 more for the row's size.
+  icicles: [[-0.24, 0.22, 0.036], [-0.13, 0.23, 0.03], [-0.02, 0.37, 0.046], [0.1, 0.225, 0.03], [0.215, 0.24, 0.036]],
+  taper: 0.9, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.75,
 } as const;
 /** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. NOT YET: the bars' slide, the core at half strength. */
-export const HAZE = { sunShare: 0.92, bars: [[0.03, -0.085, 0.9], [0.22, -0.21, 0.34]], thickShare: 0.062, around: { medium: 10, small: 6 } } as const;
+// MEASURED on the approved cut (5:40 PM MT, the lead's word of 5:35 PM: thick white capsules wider than the sun): the long bar 1.88 of the sun's width and 0.054 of its own length thick, 0.19 of the sun's width
+// under the ball's middle; the short one 0.355 of the long, 0.26 right and 0.38 under. So the span is the long bar's; the sun is kept larger than the cut's 0.53 for the row (0.66), the bars a little thicker,
+// and their body covers more (`cover`, times the bolt's), so they read white and not grey.
+export const HAZE = { sunShare: 0.66, bars: [[0, -0.045, 1], [0.17, -0.17, 0.36]], thickShare: 0.07, cover: 2.6, around: { medium: 10, small: 6 } } as const;
 /**
  * I29 Smoke: the sun with three strands of smoke rising across it, each [foot across, foot up, height, the wave's reach, which way it first leans, its hook's radius] in shares of the span; `waves` the
  * waves along a strand; its thickness, its foot's share of that (swelling to whole by `swellBy`), its hooked end's; the hook's share of a half turn. A grey pale body (`bright`, a share of the bolt's).
@@ -167,6 +173,46 @@ export const SMOKE = {
   strands: [[-0.19, -0.38, 0.6, 0.055, 1, 0.045], [0.0, -0.42, 0.76, 0.065, -1, 0.05], [0.19, -0.38, 0.64, 0.055, 1, 0.045]],
   waves: 1, thickShare: 0.07, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 12, small: 6 }, hookSteps: { medium: 6, small: 3 }, around: { medium: 8, small: 4 },
+} as const;
+/**
+ * THE GUEST CODES' OWN BODIES, GROUP 3 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
+ * I30 Dust: three thick ribbons (`WIND`'s shape of row) of tawny glass: `takes`, what a ribbon takes of the light across its own thickness, so its colour is light()'s through coloured glass (as the bow's bands).
+ * NOT YET: the grains, the light that runs along the ribbons.
+ */
+export const DUST = {
+  ribbons: {
+    ribbons: [
+      { from: [-0.14, 0.13], to: [0.14, 0.14], curl: 0.085, sag: 0.02 },
+      { from: [-0.5, -0.04], to: [0.27, 0.0], curl: 0.105, sag: 0.03 },
+      { from: [-0.3, -0.14], to: [0.2, -0.2], curl: 0.08, sag: 0.03 },
+    ],
+    thickShare: 0.095, tailShare: 0.18, swellBy: 0.6, endShare: 0.6, turns: 0.95, curlIn: 0.42, depth: 0.7,
+    lineSteps: { medium: 10, small: 5 }, curlSteps: { medium: 22, small: 10 }, around: { medium: 8, small: 5 },
+  } as RibbonSet,
+  takes: [0.25, 0.7, 1.5], cover: 0.8,
+} as const;
+/**
+ * The small thermometer of I31 and I32 (`iconThermoMesh`), in shares of the span about its own place: its foot, its height, the bulb's and the tube's radius, the glass wall the liquid is drawn in by.
+ * `hot` and `cold`: the liquid's level in the tube and what it takes of the light across the bulb (red standing high, blue standing low: MOTION 4.x, I31 and I32). The liquid is drawn first, the clear glass over it.
+ * NOT YET: `mercury.set`, the level's move.
+ */
+export const THERMO = {
+  foot: -0.36, tall: 0.72, bulb: 0.07, tube: 0.04, wall: 0.014,
+  steps: { medium: 14, small: 6 }, rings: { medium: 8, small: 4 },
+  hot: { level: 0.85, takes: [0.15, 2.2, 2.4] }, cold: { level: 0.25, takes: [2.2, 0.9, 0.12] }, cover: 1,
+} as const;
+/** I31 Hot: the sun (its width as a share of the span) left of the thermometer. NOT YET: the core's rise and fall, the rays' turn. */
+export const HOT = { sunShare: 0.74 } as const;
+/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. NOT YET: the point of light along an arm, the crystal's turn. */
+export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
+/**
+ * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
+ * as a share of the mouth's), its wall stepped in `rings` rings (each `per` cuts; `step` a ring's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
+ * NOT YET: the funnel's turn, the vapour turning with it.
+ */
+export const TORNADO = {
+  cloudShare: 0.84, top: 0.02, tall: 0.47, mouth: 0.17, tip: 0.04, taper: 0.8, step: 0.16, cap: 0.3,
+  rings: { medium: 6, small: 3 }, per: { medium: 3, small: 2 }, steps: { medium: 16, small: 8 }, cover: 0.6, bright: 0.7,
 } as const;
 /**
  * I16's bow: bands of glass side by side on arcs about one middle (`at`, shares of the span about the icon's middle), the outermost at `radiusShare`, each `bandShare` thick and `stepShare` of that inside the
@@ -1273,7 +1319,9 @@ export const PLACES = {
   // The guest codes' own bodies, group 1: I20's cloud where I12's stands; I16's a little left, its bow behind (the bow's own middle is `BOW.at`); I27's cloud over its bars; I25's ribbons about the icon's middle.
   I20: { cloud: [0, 0.18, 0] }, I16: { cloud: [-0.14, 0.17, 0], bow: [0, 0, -0.12] }, I27: { cloud: [0, 0.15, 0], bars: [0, 0, 0] }, I25: { wind: [0, 0, 0] },
   // Group 2 of the guests: I21's cloud up and left, its ribbons and flakes about the icon's middle before it; I24's cloud where I12's stands, its icicles under it; I28's and I29's sun behind, the bars and the strands before it.
-  I21: { cloud: [-0.08, 0.2, 0], wind: [0, 0, 0.05], flakes: [0, 0, 0.1] }, I24: { cloud: [0, 0.18, 0], icicles: [0, 0, -0.02] }, I28: { sun: [0, 0.03, -0.12], bars: [0, 0, 0.1] }, I29: { sun: [0, 0.0, -0.12], strands: [0, 0, 0.1] },
+  I21: { cloud: [-0.08, 0.2, 0], wind: [0, 0, 0.05], flakes: [0, 0, 0.1] }, I24: { cloud: [0, 0.18, 0], icicles: [0, 0, -0.02] }, I28: { sun: [0, 0.08, -0.12], bars: [0, 0, 0.1] }, I29: { sun: [0, 0.0, -0.12], strands: [0, 0, 0.1] },
+  // Group 3 of the guests: I30's ribbons about the icon's middle; I31's sun and I32's flake left of the thermometer; I33's dark cloud over its funnel.
+  I30: { wind: [0, 0, 0] }, I31: { sun: [-0.13, 0.03, 0], thermo: [0.36, 0, 0] }, I32: { flakes: [-0.13, 0.0, 0], thermo: [0.36, 0, 0] }, I33: { cloud: [0, 0.2, 0], funnel: [0, 0, -0.02] },
   // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
