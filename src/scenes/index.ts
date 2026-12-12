@@ -92,11 +92,13 @@ export function kindShown(input: Pick<SceneInput, 'address' | 'values' | 'config
 
 /**
  * Whether no weather is known for the page (settings.ts, `NO_WEATHER`; the lead's ruling D591): a Live page whose address
- * names no kind and whose value map gives none. A page of another mode is never so: the showcase moment's kind stands there.
+ * names no kind and whose values give none, or which has no values at all. A page of another mode is never so: the showcase moment's kind stands there.
  */
 export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'values' | 'config'>): boolean {
-  // No value map at all (not wired yet: a test's bare input, the first frames): the scene stages from the config's own figures, as ever.
-  return input.address.mode === NO_WEATHER.mode && input.values !== null && input.values !== undefined && kindShown({ ...input, address: sceneAddress(input) }) === null;
+  // No value map at all is no weather too on such a page (the data keeper's word of Dec 11, 2026, 7:55 PM MT: Live's scene is
+  // null while it loads and when every call fails; MEASURED on main in a Live window with every other host stopped: kind
+  // null, the rain cloud, its rain and the seven plates staged). The other modes stage from the config's own figures, as ever.
+  return input.address.mode === NO_WEATHER.mode && kindShown({ ...input, address: sceneAddress(input) }) === null;
 }
 
 /** What is staged where no weather is known: the world's `keeps` alone on a screen of a kind's own unit; elsewhere those and the screen's own. */

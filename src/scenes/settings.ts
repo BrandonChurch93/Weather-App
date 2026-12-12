@@ -106,7 +106,7 @@ export const NO_SCENE_KEEPS_WORLD: boolean = true;
  * showcase kind's raining glass cloud and seven empty platforms stood under "Forecast unavailable" and "No connection.").
  * The kit: kit/spec/SCREENS.md section 5, `offline` with nothing stored: "Now shows the scene and two lines where the hero
  * goes"; `source-down`: "only the slots fed by that source hide"; `first-open`: "no numbers and no empty boxes". So, on a
- * page of the mode `mode` whose address names no kind and whose value map is there and gives none (`KIND_VALUE`): the world keeps the
+ * page of the mode `mode` whose address names no kind and whose values give none (`KIND_VALUE`), or which has no values at all (Live's scene is null while it loads and when every call fails): the world keeps the
  * objects of `keeps` (the sky, the sea) and nothing else of the world's; on a screen that shows a kind's own unit (Now)
  * nothing of the screen's is staged either: no hero, no fall, no bow, no empty stands. The other screens keep their own.
  * A page of any other mode stands the showcase moment's kind, as ever.
