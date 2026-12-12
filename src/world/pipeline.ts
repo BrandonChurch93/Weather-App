@@ -21,7 +21,7 @@ import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
-import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropWater } from './glass/drop';
+import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropMist, dropWater } from './glass/drop';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -1131,6 +1131,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         // Humidity's water (./glass/drop.ts, `dropWater`): the top at the height the staged drop carries, in the frame of the mesh as it was made.
         if (part === 'drop') { const held = object.values.level; dress.level(...dropWater(one.wide, (object.box[1] * at.scale[1]) / share, typeof held === 'number' ? held : DROP.water.noLevel, envU.uLoop.value, pass.frame.reducedMotion === true)); }
         if (part === 'drop') dress.bubbles(dropBubbles(one.wide, (object.box[1] * at.scale[1]) / share, typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value)); // Humidity's bubbles, by the loop's place
+        if (part === 'drop') dress.mist(...dropMist(typeof object.values.mist === 'number' ? object.values.mist : undefined, envU.uLoop.value, pass.frame.reducedMotion === true)); // Humidity's mist over the water
         formed(dress, object);
         dress.draw({ name: pass.name, camera: c }, capModel);
         // Humidity's drip (./glass/drop.ts, `dropDrip`): a bead of the same glass that swells in the hanging bead, lets go and falls to the sea (the stage's level 0), where it ends.
@@ -1140,7 +1141,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
           if (drip && drip[1] > 0 && dripAt.y - drip[0] > 0) {
             let bead = dropBeads.get(level);
             if (!bead) dropBeads.set(level, bead = dressGlass(r, dropBeadMesh(tall), DROP_BEAD_DRESS));
-            bead.level(0, 0, 0, 0);
+            bead.level(0, 0, 0, 0); bead.mist(0, 0);
             formed(bead, object);
             bead.draw({ name: pass.name, camera: c }, capModel.makeTranslation(dripAt.x, dripAt.y - drip[0], dripAt.z).multiply(capTmp.makeScale(share * drip[1], share * drip[1], share * drip[1])));
           }

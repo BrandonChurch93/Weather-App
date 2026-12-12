@@ -18,9 +18,11 @@
 // loop's place alone.
 // Fifth make (Dec 12, 2026): THE DRIP (kit/spec/MOTION.md 2.4 and 6.2, `drip`): a bead of the same glass swells in the
 // hanging bead for a beat, lets go and falls to the sea under gravity (`dropBeadMesh`, `dropDrip`). By the loop's place
-// alone: none under 40% humidity, one a loop from 40%, two a loop from 80%; none under reduced motion. Still lacking:
-// the mist; the hanging bead itself stays as it is while the other falls; the ring on the sea where it lands is the
-// water's.
+// alone: none under 40% humidity, one a loop from 40%, two a loop from 80%; none under reduced motion.
+// Sixth make (Dec 12, 2026): THE MIST in the air over the water (./dress.ts, `mist`; shaders.ts, SMALL_MIST), a veil
+// that travels to the right at 0.05 m/s and closes with the loop, at half that under reduced motion (`dropMist`).
+// Still lacking: the mist that spills out of the glass and away to the right and down (the vapour's kind of body);
+// the hanging bead itself stays as it is while the other falls; the ring on the sea where it lands is the water's.
 import type { GlassDressOptions, GlassMesh } from './dress';
 import { lathe } from '../family/geometry';
 
@@ -60,13 +62,18 @@ export const DROP = {
   // (the stage's 0% mark). The look is the dress's `bubbles` below (a tenth of the family's seed bubbles' gain: at
   // theirs, 400, each stood as a lamp in the water on the first trial).
   bubbles: { loopBeats: 8, perLoop: 2, beats: 3, born: [0, 0.31, 0.57, 0.83], across: [-0.22, 0.12, 0.3, -0.05], deep: [0.1, -0.15, 0.05, 0.2], radius: [0.008, 0.006, 0.009, 0.005], grow: 0.1, end: 0.04, floor: 0.044 },
+  // The mist (kit/spec/MOTION.md 6.2). `amount`: where the staged drop carries none (its value `mist`), the picture's own:
+  // 1 minus (64 minus 54 degrees) / `spanF`, 0.67. It travels `perLoop` times round its noise a loop, once under reduced
+  // motion (half speed): the noise repeats over `period` cells of `cellM`, 0.2 m, so a loop of 8 s carries it 0.4 m,
+  // 0.05 m/s. The look is the dress's `mist` below (starting numbers by eye on Desktop 05 beside the picture).
+  mist: { amount: 0.67, spanF: 30, perLoop: 2, stillPerLoop: 1 },
   // The drip (the event `drip`). `at`: where in its turn a bead is born (a share of the loop, or of half of it where two
   // fall a loop); `swellBeats` of the loop's `loopBeats`: how long it swells before it lets go; `one` and `two`: the
   // humidity (a share of the marked height) from which one falls a loop and two do. MOTION 6.2 names 2 per schedule from
   // 40%, 4 from 60% (one every 2 bars: one a loop) and 8 from 80%; a count under one a loop cannot be told by the
   // loop's place alone, so from 40% to 59% one falls a loop here too. `rings`, `steps`: the ball's cut.
   drip: { at: 0.3, swellBeats: 1, loopBeats: 8, one: 0.4, two: 0.8, rings: 12, steps: 24 },
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.1, rim: 0.9, tight: 40 } } as GlassDressOptions,
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.1, rim: 0.9, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */
@@ -178,4 +185,14 @@ export function dropDrip(level: number, loop: number, loopSec: number, g: number
   if (since < swell) { const x = since / swell; return [0, x * x * (3 - 2 * x)]; }
   const t = (since - swell) * S;
   return [0.5 * g * t * t, 1];
+}
+
+/** The mist's amount by the air: 1 minus (temperature minus dew point) over `spanF` degrees Fahrenheit, held in 0 to 1 (MOTION 6.2). */
+export function dropMistAmount(temperatureF: number, dewPointF: number): number {
+  return Math.min(1, Math.max(0, 1 - (temperatureF - dewPointF) / DROP.mist.spanF));
+}
+
+/** The mist for `GlassDress.mist` at the loop's place `loop` (0 to 1): its amount (the staged one, or the picture's where none is staged) and its turn, whole at the loop's end; half the travel where `still` (law M10: mist at half speed). */
+export function dropMist(amount: number | undefined, loop: number, still: boolean): [number, number] {
+  return [amount === undefined ? DROP.mist.amount : Math.min(1, Math.max(0, amount)), loop * (still ? DROP.mist.stillPerLoop : DROP.mist.perLoop)];
 }
