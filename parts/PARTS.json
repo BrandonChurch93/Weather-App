@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "077ada2893fbefb14e7a6421ef004030a3ff2857729b8e8c8f5a9b158780ebca",
+      "sha256": "86a77a32ace18dd18eecffb1261433db6e81b0381acafa1cf363bcf0cb34fb6a",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "53666a3721de76d719caafd9bcd55c7622619c8aa663c7f7b348a407adbf1a48",
+      "sha256": "55a6e4ec963275f16b2db9fe4fa8db8a76793f7fd1e24a4b2cbab0c31c52d701",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {

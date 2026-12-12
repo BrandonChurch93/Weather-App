@@ -11,7 +11,7 @@ import { loadConfig } from '../../../core/config';
 import { instrumentFraming, SHARED_CAMERA_SCREEN } from '../../../scenes/instruments';
 import { controlPlaces } from '../../controls/places';
 import { typeClass } from '../../type';
-import type { Across, FrameLayout, ScreenPart, ScreenProps } from '../contract';
+import type { Across, FrameLayout, ScreenPart, ScreenProps, ValueName } from '../contract';
 import { stagedOn, stagingNear, type Staged } from '../shared/staged';
 import { SHORT_COLUMN } from './places';
 import styles from './reading.module.css';
@@ -173,6 +173,29 @@ function framedMarkParts(marks: readonly Mark[], boxOf: (mark: Mark) => { x: num
     );
     return { name: `own:mark-${mark.id}`, at: { x: at.x + (edge === 'centre' ? at.width / 2 : edge === 'right' ? at.width : 0), y: at.y + at.height / 2, space: 'frame', from: ['left', 'top'], hang: [edge, 'middle'] }, block: { width: at.width, height: at.height, limit: limitUnder(mark.lit === true ? 'label.lit' : 'label') }, content };
   });
+}
+
+/**
+ * Whether one of the values a picture is the figure of has come. The marks of a screen stand on the world's body (the
+ * letters on Wind's ring, LOW and HIGH on Pressure's domes); where no weather is known and not one of those values came
+ * the stage leaves the body out (src/scenes/settings.ts, `NO_WEATHER`), and the marks go with it. SEEN by the stage's
+ * builder, Dec 12, 2026, 2:40 PM MT, on a Live Desktop page with the forecast's host cut: N, E, S and W in the air, no ring.
+ */
+export function figureCame(values: Pick<ScreenProps['values'], 'get'>, names: readonly ValueName[]): boolean {
+  return names.some((name) => {
+    const raw = values.get(name)?.raw;
+    return raw !== undefined && raw !== null;
+  });
+}
+
+/**
+ * Whether the stage leaves a screen's body out: a page on Live data where not one of the values the body is the figure
+ * of came. A page on Showcase data, and a bare page with no word of its data, stage from the config's own figures as
+ * ever, and the marks stay on them. The stage asks the kind too (`noWeatherKnown`: no kind in the address or the
+ * values); the screen has no config to ask it with, and the kind comes with the forecast the body's values come with.
+ */
+export function bodyLeftOut(props: { address: { data?: string }; values: Pick<ScreenProps['values'], 'get'> }, reads: readonly ValueName[]): boolean {
+  return props.address.data === 'live' && !figureCame(props.values, reads);
 }
 
 export function markParts(props: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
