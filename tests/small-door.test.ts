@@ -11,6 +11,8 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { openingObjects } from '../src/motion/opening';
 import { stageFrame } from '../src/scenes';
+// The kind a fixture's values hold: a page on Live data whose values give none has no weather known and stages no ring (D591; tests/stage-no-weather.test.ts).
+import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { dressGlass, GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
@@ -42,7 +44,7 @@ const DAY = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'I25', 'I02
 /** The frame of a layout at rest, its hours' icons `codes` in turn. */
 function staged(layout: Layout, codes: readonly string[] = DAY, kind = ''): WorldFrame {
   const size = config.sizes[layout];
-  const values = { get: (name: string) => { const hour = /^hour\[(\d+)\]\.icon$/.exec(name); return hour ? { raw: codes[Number(hour[1]) % codes.length]! } : undefined; }, count: () => 0, ids: () => [] };
+  const values = { get: (name: string) => { const hour = /^hour\[(\d+)\]\.icon$/.exec(name); return hour ? { raw: codes[Number(hour[1]) % codes.length]! } : name === KIND_VALUE ? { raw: SHOWCASE_KIND } : undefined; }, count: () => 0, ids: () => [] };
   return stageFrame({ address: parseAddress(kind ? `/?kind=${kind}` : '/', config), format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: values as never, config });
 }
 const DUSK = { sunDirection: [0.6, 0.2, -0.77], sunAltitudeDeg: 7.5 } as const;
