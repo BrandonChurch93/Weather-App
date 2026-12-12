@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "7b7540271b2d338b1cf2cbfad40d339eea9e7773fa2a3999e87329032a90dcd6",
+      "sha256": "af31cc842de9242eda30a77652599b555294abd6cf6e114b70ebe507834c09e9",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "d9ce12f1caac0858dc6b08110cc4ef52cbca6c8cb8c021381069aed9cfb8bbae",
+      "sha256": "a0ada441a7b33313757cf2bc46428adf59376741bc5e7104d2f36b2fc6d43656",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {

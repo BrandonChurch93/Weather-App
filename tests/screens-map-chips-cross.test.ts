@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
+import { valuesBefore } from '../src/ui/frame/late';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
 import { CHIP_CROSS_BEATS, crossFade, crossedFrom, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
@@ -143,6 +144,19 @@ describe('a step of the time bar on the showcase day', () => {
         expect([...after.chips.entries()], `${size} ${layer} beat ${beat}`).toEqual([...rest.chips.entries()]);
         expect(after.leaving.size, `${size} ${layer} beat ${beat}`).toBe(0);
       }
+    }
+  });
+
+  it('the values of one address say what another step reads, and say nothing before the numbers have landed', () => {
+    for (const layer of LAYERS) {
+      const [zero, one] = [values.get(`${layer} 0`)!, values.get(`${layer} 1`)!];
+      const back = one.step?.(0);
+      expect(back, layer).toBeDefined();
+      for (const id of zero.ids('city')) for (const field of ['name', 'temp', 'wind', 'gust', 'cloud', 'sky', 'condition'] as const) {
+        expect(back!.get(`city[${id}].${field}` as never), `${layer} ${id} ${field}`).toEqual(zero.get(`city[${id}].${field}` as never));
+      }
+      expect(back!.ids('city'), layer).toEqual(zero.ids('city'));
+      expect(valuesBefore(one).step?.(0), layer).toBeUndefined();
     }
   });
 
