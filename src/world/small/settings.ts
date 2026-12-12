@@ -94,6 +94,23 @@ export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats
  * DECIDED BY THE SMALL THINGS' BUILDER: the star STARTS on the half beat (the cue names no instant, which is the event's start), so its peak stands a quarter beat after it.
  */
 export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
+/**
+ * THE TUBE'S FINE BUBBLES on Tonight (part `tube-bubbles`, unit `tonight`; MOTION 7.3, Seen: "bubbles inside it"; Ambient: "Fine bubbles inside the tube: each is born at a seeded point, drifts
+ * half an hour-step to the right in 1 bar, and fades"; Loop: "The bead, the bubbles and the glow close every loop"; Reduced motion: "Bubbles at half count"; approved Desktop 02: a fine bright
+ * grain along the tube with a few larger rounds). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold; order 278: a part a visitor sees as nothing at all is built
+ * first): small soft rounds in ONE draw after the glass, the pillars' bubbles' own speck program (src/world/weather/shaders.ts, BUBBLE_VERT and BUBBLE_FRAG, by import: no shader text here), lit
+ * by light() alone. They have no object of their own: the drawer (./tube.ts) reads the frame's tube pieces (`tube`: the stage's part, read and never written) and its hours (`hours`).
+ * `perWidth`: specks to one tube's width of the tube's length; `most`: the pool; `reducedK`: the share kept with reduced motion. `lifeBars`: a speck's life; `driftSteps`: how far east it drifts in
+ * it, in hour-steps (the mean way between two hours of the row). `ends`: the share of its life over which it comes and goes. `inner`: how far from the tube's line it may stand, a share of the
+ * tube's radius. `sizes`: a speck's width, least to most, in shares of the tube's width, `light`: its light, faintest to brightest, by the same seed, and `skew`: how far that seed leans to the
+ * small and faint. `stride`: the golden step between a speck's one life and its next (a new place each life). `fill`, `key`, `soft`: the speck program's own names (the zenith's share, the sun's
+ * share, the soft fall's width in speck's widths). `lift`: how far toward the eye it is drawn, in tube's widths, so it clears the tube's own glass. `pass`: after the glass; no image in the sea.
+ * Starting numbers, by eye on approved Desktop 02. NOT MADE: the larger rounds' rings (a speck is a soft round); by night light() gives them next to nothing.
+ */
+export const TUBE_BUBBLES = {
+  part: 'tube-bubbles', tube: 'ribbon', hours: 'hour-sculptures', perWidth: 9, most: 1024, reducedK: 0.5, lifeBars: 1, driftSteps: 0.5, ends: 0.25, inner: 0.7,
+  sizes: [0.015, 0.085], light: [0.15, 1], skew: 5, stride: 0.618, fill: 80, key: 4, soft: 1.6, lift: 0.6, pass: 'front',
+} as const;
 
 /** How far in front of the camera an icon box stands, metres: nearer than every staged thing, so the interface's icons lie over the scene. */
 export const BOX_DISTANCE_M = 1;
