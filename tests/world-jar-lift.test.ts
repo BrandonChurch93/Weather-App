@@ -13,6 +13,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues, Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { DOMES } from '../src/world/land/settings';
 
 const config = loadConfig();
 const FRAMES_PER_BAR = 60 * config.motion.liveBeatSeconds * 4;
@@ -40,7 +41,7 @@ const real = (state: motion.Shown): Staged => {
 };
 const arrivalOf = (object: WorldObject | undefined) => (object as motion.MovedObject | undefined)?.arrival;
 /** The share the jars' drawer gives a jar's glass (src/world/land/domes.ts, draw). */
-const shareOf = (object: WorldObject): number => { const a = arrivalOf(object); return a ? Math.max(a.vapour, a.glass) * a.opacity : 1; };
+const shareOf = (object: WorldObject): number => { const a = arrivalOf(object); return a ? Math.max(a.vapour, a.glass) ** DOMES.ease * a.opacity : 1; };
 
 function frames(from: motion.Shown, to: motion.Shown): { share: number; staged: motion.StagedMove }[] {
   const mover = motion.moverOfMove(from, to, START_BARS);
@@ -54,7 +55,7 @@ describe('the jar of the place chosen through its lift', () => {
 
   it('the drawer gives a jar the further of its two beats times its opacity', () => {
     const text = readFileSync(new URL('../src/world/land/domes.ts', import.meta.url), 'utf8');
-    expect(text).toContain('body.arrival(1, 1, a ? Math.max(a.vapour, a.glass) * a.opacity : 1);');
+    expect(text).toContain('body.arrival(1, 1, a ? Math.max(a.vapour, a.glass) ** DOMES.ease * a.opacity : 1);');
   });
 
   for (const [name, walk] of [['Places to Now', frames(places, now)], ['Now to Places', frames(now, places)]] as const) {
