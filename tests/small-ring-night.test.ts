@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { listNightGlows, piecesOf, ringMoonGlowShare, ringStarHeart, type Moment } from '../src/world/small';
 import { starSwell } from '../src/world/small/motion';
 import { byNight, ownShareOf } from '../src/world/small/ownlight';
-import { GLEAM, NIGHT_LINE, RING_NIGHT, RING_STAR_SMALL_LOOK, STARS } from '../src/world/small/settings';
+import { GLEAM, MOON, NIGHT_HOUR, NIGHT_LINE, RING_NIGHT, RING_STAR_SMALL_LOOK, STARS } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const at = (sunDeg: number | undefined, loop = 0.3, px = 96): Moment => ({ loop, px, windMph: 9, ...(sunDeg === undefined ? {} : { sunDeg, ownShare: ownShareOf(sunDeg) }) }) as Moment;
@@ -56,6 +56,19 @@ describe('the hour ring by night', () => {
       deep.forEach((light, n) => expect(light.amount / ownShareOf(-60)).toBeCloseTo(dark[n]!.amount / share));
       // The iPad's still glint stands at its amount, held to the hour.
       if (medium) for (const sunDeg of [10, -30]) expect(moon.lights!(at(sunDeg, 0.3, px))[0]!.amount).toBeCloseTo(GLEAM.ringMoon.amount * ownShareOf(sunDeg));
+    }
+  });
+
+  it('the ring\'s moon behind its cloud holds the same glows by night, all along the crescent, and none by day or at dusk', () => {
+    for (const [scale, px] of SIZES) {
+      const behind = piecesOf(NIGHT_HOUR.code, SPAN, scale, px, 'ring')!.find((piece) => piece.key === `moon${MOON.behindShare}`)!;
+      expect(behind).toBeDefined(); expect(behind.dress.inner).toEqual({ own: GLEAM.listMoon.own });
+      for (const sunDeg of [undefined, 40, 7.5, 0]) behind.lights!(at(sunDeg, 0.3, px)).forEach((light) => expect(light.amount).toBe(0));
+      const dark = behind.lights!(at(-30, 0.3, px)), alone = piecesOf('I06', SPAN, scale, px, 'ring')![0]!.lights!(at(-30, 0.3, px)), from = scale === 'medium' ? 1 : 0;
+      expect(dark.length).toBe(GLEAM.listMoonGlow.length);
+      // Each glow as strong as the ring moon's own (the crescent is smaller, its lights are placed on it).
+      dark.forEach((light, n) => { expect(light.amount).toBeGreaterThan(0); expect(light.amount).toBeCloseTo(alone[from + n]!.amount); });
+      expect(behind.lights!(at(-30, 0.1, px))).toEqual(behind.lights!(at(-30, 0.6, px)));
     }
   });
 

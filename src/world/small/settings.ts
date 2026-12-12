@@ -219,8 +219,11 @@ export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, 
  * the iPad still read dark; amount 10 on the iPhone a flat white blob, so its own lower numbers; moon glows 1 a patchy matte cream. AT DUSK against the head before (pixels that differ
  * by more than 12 of 765; most): iPad Now 1,563; 70, all on the two ring moons; iPhone Now 179; 47; iPad Tonight 3,575; 74; iPhone Tonight none. The picture's ring moons at dusk
  * (iPad 01) are cream with a pale rim: mean 182, 167, 165 over a moon, ours before 189, 167, 163, now 188, 167, 166. No approved picture shows the ring by night. Not the picture's
- * glass: the stars' points stay dark slate round a lit heart, and the moon is a soft cream body with no fine bright rim. The ring's moon behind its cloud (Partly cloudy night) is
- * not touched here and stands dark.
+ * glass: the stars' points stay dark slate round a lit heart, and the moon is a soft cream body with no fine bright rim.
+ * THE RING'S MOON BEHIND ITS CLOUD (NIGHT_HOUR.code; Dec 12, 2026, 8:27 AM MT): beside the ring's lit moon it stood dark navy by night; it holds the same glows by the same share, all
+ * along the crescent (on the ring its lower horn stands out past the cloud; with the list's NIGHT_HOUR.glowUpTo that horn stayed dark slate), none by day and at dusk: the dusk pages
+ * are equal to before by hash (Now on iPad and iPhone, Tonight on iPad and Desktop). MEASURED on Now under Partly cloudy night (a moon's box, brighter than 40 of 255; count; mean):
+ * iPad before 2,729; 55, 62, 82, now 2,894; 119, 116, 125; iPhone before 1,752; 63, 69, 86, now 2,632; 126, 122, 128. Its cloud is not touched and stays dark navy with a pale line.
  */
 export const RING_NIGHT = { star: { medium: { amount: 10, radius: 4 }, small: { amount: 4, radius: 2 } }, moon: { glows: 2.5 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
