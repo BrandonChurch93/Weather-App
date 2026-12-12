@@ -612,6 +612,13 @@ export const DECK_RELIEF = {
  * each has its own mid and light there (0.6 and 0.8 of the row's), on the row's dark. Smoke keeps its whole fit,
  * with the soft shade behind its type (`look.shade.kinds` names it). Its pale band low over the line is a row of
  * DECK_RELIEF.
+ * Dust's grain (Dec 12, 2026; a FIRST FORM, film shot 16): 1.1 across and 1.7 up, where it stood 0.5 and 2.2. At
+ * 4.4 to 1 the field was level strata from edge to edge behind the glass, like wood grain (KINDS' find of 8:26 AM MT,
+ * Dec 12, in the film's close-up), where the approved Showcase Dust has billowed masses and no level line. Still
+ * longer across than up (blown dust is drawn out along the wind), and the field moves the share by 1.15, not 1.5:
+ * at 1.5 the rounder field stood as hard dark veins (SEEN on a trial at 1.3, 1.9, 1.5). AUTHORED by the eye beside
+ * the picture, no measure of it. LACKS: thin veins still cross the pale air at right; the picture's billows are
+ * larger and softer and its left is one dark mass.
  * hot: the low sun's amber in the air of a hot evening (MOTION 3.17; the lead's ruling of 4:51 AM MT, Dec 9, 2026),
  * on the clear air: the same three gains, with next to no grain. FITTED by the three boxes of the tools (whole, sky,
  * sea) beside the approved Showcase Hot on Desktop at the kind's test hour, the sun 11.7 degrees up; `sun` keeps a
@@ -645,7 +652,7 @@ export const DECK_RELIEF = {
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [1.1, 1.7, 1.15], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {
