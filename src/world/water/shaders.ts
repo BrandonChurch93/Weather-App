@@ -407,8 +407,10 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     mTight.rgb *= mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y))); // quiet under the interface's rows (see settings, tightFoot)
     m = mix(m, mTight, uTight);
     if(uTightMost > 0.0){ // Week: no fleck of light in the pillars' image, by either of its two ways; the ceiling follows the quiet under the words (see settings, tightFoot.weekMost)
-      float mMost = uTightMost * mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)));
-      m.rgb *= min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4));
+      float mMost = uTightMost * mix(${f(WATER.tightFoot.weekFree)}, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)));
+      // Only inside a pillar's image: where the mirror is covered on both sides of this place. The lit lines at the image's edges keep their light.
+      float mIn = min(texture2D(uMirror, muv + mo + vec2(${f(WATER.tightFoot.weekEdge)}, 0.0)).a, texture2D(uMirror, muv + mo - vec2(${f(WATER.tightFoot.weekEdge)}, 0.0)).a);
+      m.rgb *= mix(1.0, min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4)), mIn);
     }
     // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
     // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell

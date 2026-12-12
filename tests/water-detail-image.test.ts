@@ -164,7 +164,14 @@ describe('the detail pages hold an image in the water', () => {
     expect(ceiling).toBeGreaterThan(laid);
     const block = WATER_FRAG.slice(ceiling, WATER_FRAG.indexOf('}', ceiling));
     expect(block).toContain('uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y))');
-    expect(block).toContain('m.rgb *= min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4));');
+    // The ceiling is low only where the quiet acts (weekFree above it keeps the foot line's light), and it is laid
+    // only inside a pillar's image, where the mirror is covered to both sides: the image's lit edges keep their light.
+    expect(WATER.tightFoot.weekFree).toBeGreaterThan(1);
+    expect(WATER.tightFoot.weekFree * WATER.tightFoot.weekMost, 'the fleck in the band is held').toBeLessThan(WATER.plateImageGlint[1]);
+    expect(WATER.tightFoot.weekEdge).toBeGreaterThan(0);
+    expect(WATER.tightFoot.weekEdge).toBeLessThan(0.02);
+    expect(block).toContain('float mIn = min(texture2D(uMirror, muv + mo + vec2(');
+    expect(block).toContain('m.rgb *= mix(1.0, min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4)), mIn);');
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     expect(pipeline).toContain('bgMat.uniforms.uTightMost = { value: 0 };');
     expect(pipeline).toContain('bgMat.uniforms.uTightMost.value = standWeek(frame.objects) ? WATER.tightFoot.weekMost : 0;');
