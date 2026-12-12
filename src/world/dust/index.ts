@@ -134,6 +134,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
     geometry.setAttribute('aRun', new BufferAttribute(mesh.run, 4));
     geometry.setAttribute('aPlume', new BufferAttribute(mesh.plume, 2));
     geometry.setAttribute('aOff', new BufferAttribute(mesh.off, 1));
+    geometry.setAttribute('aWide', new BufferAttribute(mesh.wide, 1));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; windM = windMph; triangles = mesh.indices.length / 3;
   };

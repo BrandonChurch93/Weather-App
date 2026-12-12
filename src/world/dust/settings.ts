@@ -68,8 +68,10 @@ export const RUN = {
   /** The veil's half width: so many radii of the tube, and never less than this share of the box's width. */
   wideTubes: 4.4,
   wideLeast: 0.09,
-  /** Round a curl the half width is never more than this share of the curl's own radius, so the veil does not fold over itself. */
+  /** Round a curl the half width is never more than this share of the curl's tightest bend (its radius times its narrowness twice: a curl is narrower across than tall, and bends tightest at its top and foot), so the veil does not fold over itself. SEEN Dec 11, 2026, 11:15 PM MT: by the radius times the narrowness once the two narrower curls' veils folded, a dark Z inside each curl. */
   curlMost: 0.8,
+  /** The veil's half width changes by no more than this share of the way gone along the stream, so it narrows into a curl with no step (the step was the Z's first stroke). */
+  narrowBy: 0.5,
   /** How far behind the stream's own middle the veil lies, as a share of the box's width (the tube's radius is 0.025 at most). */
   behind: 0.04,
   /** The share of the run over which the dust gathers from nothing at the tail. */

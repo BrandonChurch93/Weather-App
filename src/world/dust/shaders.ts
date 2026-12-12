@@ -55,7 +55,9 @@ uniform vec4 uRunMove; // the place in the cycle, the whole patterns a cycle, th
 uniform float uRunGust; // how much longer the plume stands in a gust, as a share of its length
 attribute float aOff; // a plume's point: how far along the plume it lies (0 to 1); nothing on a veil
 uniform vec2 uRunWave; // the plume's wave: its height as a share of the way from the curl, and the whole waves in a pattern's length
-varying vec4 vRun;
+attribute float aWide; // the veil's half width here, in widths of the box
+varying vec4 vRunAt;
+varying vec3 vWide; // the way gone and the place across, each times the half width, and the half width: divided in the picture, a streak runs straight through a veil that widens
 varying float vOff;
 varying vec3 vP;
 void main(){
@@ -63,7 +65,8 @@ void main(){
   float wave = uRunWave.x * length(aPlume) * sin(6.28318530718 * uRunWave.y * (aRun.x / uRunMove.z - uRunMove.x * uRunMove.y));
   vec4 world = modelMatrix * vec4(position + vec3(aPlume * uRunGust, 0.0) + vec3(0.0, wave, 0.0), 1.0);
   vP = world.xyz;
-  vRun = aRun;
+  vRunAt = aRun;
+  vWide = vec3(aRun.xy, 1.0) * aWide;
   vOff = aOff;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
@@ -89,7 +92,8 @@ uniform float uRunFade; // the cloud alone: the dust at which it is at its fulle
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
-varying vec4 vRun;
+varying vec4 vRunAt;
+varying vec3 vWide;
 varying float vOff;
 varying vec3 vP;
 float runHash(vec2 p){ p = fract(p * vec2(0.3183099, 0.3678794) + 0.1); p *= 17.0; return fract(p.x * p.y * (p.x + p.y)); }
@@ -100,6 +104,8 @@ float runNoise(vec2 x, float period){
   return mix(mix(runHash(vec2(x0, i.y)), runHash(vec2(x1, i.y)), f.x), mix(runHash(vec2(x0, i.y + 1.0)), runHash(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
 void main(){
+  // The way gone and the place across, read through the veil's width (see RunMesh.wide): no saw's edge where a veil widens.
+  vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);
   // Three sizes of billow: the first travels with the stream, the second drifts through it slower, the third is bent by both.
   // Each comes round in one pattern's length, so whole patterns gone is the picture it began with.
   float way = vRun.x / uRunMove.z, a = way - uRunMove.x * uRunMove.y, b = way - uRunDrift;

@@ -1,7 +1,7 @@
 // The dust's run along the glass (MOTION 3.15, Leading; src/world/dust/run.ts): what is pure of it.
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
-import { plumeLong, runDrift, runMesh, runPatterns, streamWay } from '../src/world/dust/run';
+import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
 import { RUN } from '../src/world/dust/settings';
 import { RUN_FRAG } from '../src/world/dust/shaders';
 
@@ -184,5 +184,35 @@ describe("the dust's run along the glass", () => {
     expect(most).toBeLessThanOrEqual(1);
     expect(RUN.grain.plumeSpecks).toBeLessThan(1);
     expect(RUN.grain.specks).toBeLessThan(0.5);
+  });
+
+  it('has a veil that never folds over itself round a curl and never steps in width', () => {
+    const [nRun, nCurl] = RUN.cut, widthM = 1;
+    STREAMS.three.forEach((stream, index) => {
+      const way = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(way, widthM);
+      for (let i = nRun + 1; i < way.length - 1; i++) {
+        // The bend's radius here, by the circle through three points of the way.
+        const a = way[i - 1]!, b = way[i]!, c = way[i + 1]!;
+        const ab = Math.hypot(b.x - a.x, b.y - a.y), bc = Math.hypot(c.x - b.x, c.y - b.y), ca = Math.hypot(a.x - c.x, a.y - c.y);
+        const twice = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+        expect(halves[i]!, `stream ${index} (narrow ${stream.narrow}) at ${i}`).toBeLessThan((ab * bc * ca) / (2 * twice));
+      }
+      for (let i = 1; i < way.length; i++) expect(Math.abs(halves[i]! - halves[i - 1]!)).toBeLessThanOrEqual(RUN.narrowBy * (way[i]!.s - way[i - 1]!.s) * widthM + 1e-9);
+      // Along the run, far from the curl, it is as wide as it was.
+      expect(halves[Math.round(nRun / 2)]).toBeCloseTo(Math.max(RUN.wideTubes * way[Math.round(nRun / 2)]!.r, RUN.wideLeast * widthM), 9);
+    });
+  });
+
+  it('hands each point its half width, so a streak runs straight where a veil widens', () => {
+    const mesh = runMesh(1.6, 30), points = mesh.positions.length / 3;
+    expect(mesh.wide).toHaveLength(points);
+    for (let i = 0; i < points; i += 2) {
+      expect(mesh.wide[i]).toBeGreaterThan(0);
+      expect(mesh.wide[i + 1]).toBe(mesh.wide[i]);
+      // The two points of a cut stand that half width from its middle, each way.
+      const dx = mesh.positions[3 * i]! - mesh.positions[3 * i + 3]!, dy = mesh.positions[3 * i + 1]! - mesh.positions[3 * i + 4]!;
+      expect(Math.hypot(dx, dy) / (2 * 1.6)).toBeCloseTo(mesh.wide[i]!, 5);
+    }
+    expect(RUN_FRAG).toContain('vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);');
   });
 });
