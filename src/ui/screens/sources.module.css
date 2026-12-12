@@ -1,0 +1,6 @@
+/* The Sources page. The credits scroll by the keys, so they are a stop of the keyboard's walk (kit/spec/SCREENS.md 9):
+   the white ring, 2 px thick and 2 px clear, stands on the box round them and not on the lines themselves, whose foot
+   fades out under a mask that would fade the ring with it. */
+.credits { width: 100%; height: 100%; border-radius: calc(6px * var(--s, 1)); }
+.credits:has(> .lines:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.lines { outline: none; }

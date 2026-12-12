@@ -433,7 +433,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
       placeWords = { id: here.id, words };
       for (const [layer, own] of Object.entries(words)) {
-        if (mapWords[layer] !== undefined) continue;
+        // A layer that only says it has nothing to tell (its headline holds no region) gives way to the place's words.
+        if (mapWords[layer] !== undefined && mapWords[layer]['map.headline']?.raw !== null) continue;
         mapWords[layer] = own;
         named[layer] = [here.id];
       }
@@ -1013,7 +1014,7 @@ function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null
   const ownAt = set.placeWords ? set.cityPoints?.[set.placeWords.id] : undefined;
   if (set.placeWords && (box === null || !ownAt || inBox(box, ownAt.latitude, ownAt.longitude))) {
     for (const [layer, own] of Object.entries(set.placeWords.words)) {
-      if (words[layer] !== undefined) continue;
+      if (words[layer] !== undefined && words[layer]['map.headline']?.raw !== null) continue;
       words[layer] = own;
       named[layer] = [set.placeWords.id];
     }
