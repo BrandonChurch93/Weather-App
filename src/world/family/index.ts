@@ -170,7 +170,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const P = COLD.point, now = armPoint(loop, reduced), t = Math.PI / 2 + (2 * Math.PI * now.arm) / FLAKE.arms, far = (spanM * COLD.flakeShare * now.at) / 2;
     return now.size > 0 ? [{ at: [Math.cos(t) * far, Math.sin(t) * far, 0], radiusM: P.radius * spanM, amount: P.amount * now.size }] : [];
   } };
-  if (code === 'I32') return [piece('flakes', 'flakes', 'solid', null, flakeMesh(spanM * COLD.flakeShare, scale, true), { ...small, ...(scale === 'medium' ? { climb: point } : {}), milk: { ...paleBody(spanM * COLD.flakeShare), cover: pale * COLD.cover } }), ...thermo(THERMO.cold)];
+  if (code === 'I32') return [piece('flakes', 'flakes', 'solid', null, flakeMesh(spanM * COLD.flakeShare, scale, true), { ...small, ...(scale === 'medium' ? { ...glossOf(GLOSS.ribbon), climb: point } : {}), milk: { ...paleBody(spanM * COLD.flakeShare), cover: pale * COLD.cover } }), ...thermo(THERMO.cold)];
   if (code === 'I33') return [piece('funnel', 'funnel', 'solid', null, funnelMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * TORNADO.tall, [0, (TORNADO.top - TORNADO.tall / 2) * spanM, 0]), bright: BOLT.body.bright * TORNADO.bright, cover: pale * TORNADO.cover } }), cloud(TORNADO.cloudShare, true)];
   // The last six of the guests, first forms. I26 Windy and cloudy (`WINDY_CLOUD`): the white cloud and two ribbons from under it, two draws. I34 Hurricane and I35 Tropical storm (`SPIRAL`): the eye's ring
   // and two arms, one mesh with a pale body, one draw. I36 Northern lights (`CURTAIN`): five folds of glass, violet at the sides and green between, two draws. (I22 and I23 are rows of `RAINS`, above.)

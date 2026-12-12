@@ -104,7 +104,11 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
 };
 /** I20's flake (geometry.ts, `flakeMesh`), in shares of its half height: an arm's radius at the middle and at its point, a twig's at its root, the twigs' lean off the arm, and for each size the pairs of twigs, [where on the arm, how long]; how many points round a tube; its depth toward the eye as a share of its width.
  * One pair of twigs an arm: with two pairs and six points round, three flakes and the cloud were 7,700 triangles for the table's 6,000 (MEASURED, tests/family-guests.test.ts); small, bare arms of three points round (with a pair of twigs and four points, 2,228 for the table's 1,200). */
-export const FLAKE = { arms: 6, footShare: 0.12, tipShare: 0.06, twigShare: 0.09, twigDeg: 58, twigs: { medium: [[0.5, 0.34]], small: [] as readonly (readonly [number, number])[] }, around: { medium: 5, small: 3 }, depth: 0.6 } as const;
+export const FLAKE = { arms: 6, footShare: 0.12, tipShare: 0.06, twigShare: 0.09, twigDeg: 58, twigs: { medium: [[0.5, 0.34]], small: [] as readonly (readonly [number, number])[] }, around: { medium: 5, small: 3 }, depth: 0.6,
+  // I32's one large flake, the approved cut's form (Free cold 512x512, MEASURED by eye at twice its size, Dec 12, 2026, 1:20 PM MT; shares of half the flake's height): arms as wide at the tip as at
+  // the hub, about 0.10 (ours fell from 0.12 to 0.06 and stood as a thin star); two pairs of twigs an arm, a short pair near the hub (at 0.22, 0.18 long) and a long pair half way out (at 0.5,
+  // 0.33 long), each about 0.065 thick in the cut; at 0.065 ours stood at under half the arm's width beside the cut's two thirds (one still, 1:21 PM MT), so 0.08. The medium scale's alone (geometry.ts, `flakeMesh`).
+  large: { footShare: 0.105, tipShare: 0.095, twigShare: 0.08, twigTip: 0.07, twigs: [[0.22, 0.18], [0.5, 0.33]], around: { medium: 8, small: 8 } } } as const;
 /** I27 Fog: the cloud's width as a share of the span and its vapour's share of the light; the three bars under it, each [its middle across, its height, its length] in shares of the span about the icon's middle; a bar's thickness; the points round one; its pale body (as the bolt's: one even mass). */
 export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52], [0.09, -0.285, 0.46], [-0.04, -0.37, 0.56]], thickShare: 0.052, around: { medium: 10, small: 6 } } as const;
 /**
