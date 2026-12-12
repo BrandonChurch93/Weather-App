@@ -244,6 +244,8 @@ describe('the soft shade: the chunk and its model', () => {
     // The dust's pale air and wall give up their light behind type by the scene's shade and by where the type stands, imported and
     // never written (DECIDED BY KINDS, Dec 12, 2026, 9:20 and 10:45 AM MT, the lead on hold; OPEN for the lead: every reader before
     // this one had the lead's ruling): the dust's shaders.ts.
+    // The smoke's bright right gives up its light behind type by the scene's shade and stands only clear of type, imported and
+    // never written (DECIDED BY KINDS, Dec 12, 2026, 10:17 AM MT, the lead on hold; OPEN for the lead): the smoke's index.ts.
     // One path a line, A to Z (the lead's order of Dec 8, 2026, 12:11 and 1:45 PM MT): two heads' additions merge without a conflict.
     expect(readers.map(({ path }) => path).sort()).toEqual([
       'src/world/dust/shaders.ts',
@@ -253,6 +255,7 @@ describe('the soft shade: the chunk and its model', () => {
       'src/world/sky/panorama.ts',
       'src/world/sky/shade.ts',
       'src/world/sky/shaders.ts',
+      'src/world/smoke/index.ts',
       'src/world/vapour/body.ts',
       'src/world/water/shaders.ts',
       'src/world/water/slush.ts',
