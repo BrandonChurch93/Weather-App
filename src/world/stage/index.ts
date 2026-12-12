@@ -9,10 +9,15 @@ import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
+import { hoverLift } from '../family/motion';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
-import { TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { archLights } from '../small/archlights';
+import { hubLights } from '../small/hublights';
+import { starTwinkle, twinkleFlare } from '../small/moonstars';
+import { rodLights } from '../small/rodlight';
+import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -100,7 +105,9 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     if (!one) {
       const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
       // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}) }), triangles: triangles(mesh) };
+      // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
+      // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -140,13 +147,22 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
-        model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // THE MOON'S STARS RIDE THE BALL'S HOVER (a line of the small things' builder, Dec 12, 2026; ../small/moonstars.ts, settings MOON_TWINKLE; MOTION 6.5): the family's own
+        // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
+        const ball = star ? pass.frame.objects.find((object) => object.part === MOON_TWINKLE.ball) : undefined;
+        const lift = ball ? hoverLift(0, pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], false, pass.frame.reducedMotion) : 0;
+        model.makeTranslation(x, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
         // A star's heart: its own light, brighter at the star's own turn of the loop (the stage hands each its `phase`).
-        if (star) one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) }]);
+        // AND TWINKLE, one at a time (the same line): the heart brighter and a soft light of the star's own round it, on the twinkle's beat.
+        if (star) {
+          const level = starTwinkle(pass.frame.motionBars, Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.reducedMotion);
+          one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) * (1 + (MOON_TWINKLE.core - 1) * level) }, ...twinkleFlare(rod.box[0], level)]);
+        }
+        if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
@@ -283,12 +299,15 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
-  register('pressure-hub', (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed })));
+  // THE RINGS OF LIGHT ON ITS RIBS (a line of the small things' builder, Dec 12, 2026; ../small/hublights.ts, settings HUB_RINGS; MOTION 6.3, Supporting): a ring of
+  // light of the hub's own travels outward when the pressure rises, inward when it falls, and stands and swells when it is steady (the stage's value `trend`).
+  register(HUB_RINGS.part, (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed, inner: { own: HUB_RINGS.rgb } }),
+    (pass) => { const hub = pass.objects[pass.objects.length >> 1]; return hubLights(hub.box, hub.values.trend, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg); }));
   // Wind's figure, the page's one body, turned by its staged rotation: ./streams.ts, `streamsBody` (the box's second number is the ring's height)
   // THE STREAMS' LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/windstream.ts, settings WIND_STREAM; MOTION 6.1, Leading): lights of the figure's
   // own run each stream from tail to curl, a whole number of passes a loop by the wind's speed (the stage's value `mph`).
   register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed, inner: { own: WIND_STREAM.rgb } }),
-    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg); }, true));
+    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, figure.values.gustPush); }, true));
   // THE POINTS OF LIGHT ROUND THE MARKS (a line of the small things' builder, Dec 12, 2026; ../small/ticklights.ts, settings TICK_LIGHTS; MOTION 6.1 and 6.3, Ambient):
   // lights of the marks' own slide from mark to mark, once round the ring a loop.
   for (const part of ROD.parts) register(part, part === TICK_LIGHTS.part ? (context) => createMarksDrawer(context, marksMesh, (marks) => ({ ...rodDress(marks[0].box[0] / 2), inner: { own: TICK_LIGHTS.rgb } }), (pass) => tickLights(pass.objects, pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg)) : (context) => createRodDrawer(context, part));
@@ -298,7 +317,10 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
-  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
+  // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
+  // the arch's own run from the mark nearest the sun to each foot, once a loop.
+  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true, inner: { own: ARCH_LIGHTS.rgb } }),
+    (pass) => archLights(pass.objects, pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun)?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
