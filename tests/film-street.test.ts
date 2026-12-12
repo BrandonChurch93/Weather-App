@@ -620,6 +620,24 @@ describe('film-street', () => {
     expect(drawn).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/); // no colour of ours
   });
 
+  it('the bow is as wide as a real one, strongest in its red, with a lighter sky inside it and a weaker top', async () => {
+    const { BOW } = settings;
+    const { FILM_PAGE } = await import('../src/film/settings');
+    // Red at 42.5 degrees and blue at 40.6 (kit/03-METHOD.md, 8): the colours are 4% to 5.5% of the radius.
+    const share = (BOW.colours.length * BOW.bandPx) / (BOW.radius * FILM_PAGE.width);
+    expect(share).toBeGreaterThan(0.04);
+    expect(share).toBeLessThan(0.055);
+    expect(BOW.shares.length).toBe(BOW.colours.length);
+    for (let i = 1; i < BOW.shares.length; i += 1) expect(BOW.shares[i]!).toBeLessThan(BOW.shares[i - 1]!);
+    expect(BOW.shares[0]).toBe(1);
+    // The sky shows through it, and the light inside it is faint.
+    expect(BOW.strength).toBeLessThan(0.7);
+    expect(BOW.inside.strength).toBeLessThanOrEqual(0.12);
+    expect(BOW.top.least).toBeGreaterThanOrEqual(0.7);
+    expect(BOW.top.least).toBeLessThan(1);
+    expect(BOW.soft).toBeGreaterThanOrEqual(10);
+  });
+
   it('the bow\'s own two numbers: 0.80 of its most on return:bow, whole on return:hold, whatever the rain\'s course', () => {
     expect(settings.BOW).toMatchObject({ inFullRain: 0.6, wholeFromCue: 'return:hand', wholeOnCue: 'return:hold' });
     expect(street.bowAt(6240).light).toBeCloseTo(0.8, 12);

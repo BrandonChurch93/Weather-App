@@ -8,7 +8,7 @@ import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
 import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
-import { LAYOUT_RULES } from '../layout/layout';
+import { LAYOUT_RULES, type FrameLayout } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
@@ -18,7 +18,7 @@ import { CHIP_CROSS_BEATS, SLAB_TRAVELLER, chipOver, chipParts, chipWords, chips
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
-import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
+import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, VIEW_WIDE, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
 import { placePointers, pointerParts } from './group3/pointers';
 import { moved } from './shared/move';
@@ -117,7 +117,7 @@ const map: ScreenDefinition = {
     ];
     if (frame.layout === 'glance') return parts;
 
-    const title = mapTitle(address.view, phone, values.get('place.state'));
+    const title = mapTitle(titleView(address.view, phone, frame), phone, values.get('place.state'));
     parts.push({
       name: 'place',
       at: place.title,
@@ -171,7 +171,7 @@ const map: ScreenDefinition = {
     // The chips (section 4, R24): a dot on each city the view holds, at the stage's own point, and its label
     // where it stands clear. A state that bares the screen shows none.
     if (!state.bare) {
-      const title = mapTitle(address.view, phone, values.get('place.state'));
+      const title = mapTitle(titleView(address.view, phone, frame), phone, values.get('place.state'));
       const format = { layout: frame.layout, width: frame.W, height: frame.H };
       const points = mapCityPoints({ config: loadConfig(), format, address, values });
       // The warned cities are the ones the stage anchors on their storm's point; a stage that names none leaves it to the storm's gust among the cities' values.
@@ -269,5 +269,17 @@ const map: ScreenDefinition = {
     return parts;
   },
 };
+
+/**
+ * The view the title reads (R22: "the title follows the view"): the address's own. With none written, a phone opens on the region
+ * round the place in view; on a phone lower than the reference frame the land stands smaller and the opening view is wider
+ * (`shortPhone`, src/scenes/map/chips.ts), and where it is as wide as `VIEW_WIDE` the title reads that view, so it says the
+ * lower 48 that are seen and not a region of them.
+ */
+export function titleView(view: string | null, phone: boolean, frame: FrameLayout): string | null {
+  if (view !== null || !phone) return view;
+  const open = mapViewOf(null, { layout: frame.layout, width: frame.W, height: frame.H }, loadConfig());
+  return open.widthDeg >= VIEW_WIDE ? [open.latDeg, open.lonDeg, open.widthDeg].map((one) => Math.floor(one * 100 + 0.5) / 100).join(',') : null;
+}
 
 export default moved(map);

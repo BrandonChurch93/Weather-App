@@ -80,10 +80,16 @@ export default defineScene({
     // day that has passed (0 at sunrise on the left foot, 1 at sunset on the right); with no value, at the top with `share` null.
     const rise = input.values?.get('sun.rise')?.raw;
     const set = input.values?.get('sun.set')?.raw;
+    // DATA's lines (Dec 12, 2026; told to the stage, not asked): from sunset to sunrise the values give the NEXT sunrise and the LAST
+    // sunset (SCREENS.md check 21), so the set is before the rise and no share of a day has passed. SCREENS.md, Sun: "at night it
+    // rests under the water line at the foot it will rise from". The water hides nothing (MEASURED: a box under the line drew a
+    // whole bright sun over the water and over the foot's time), so a first form: at night the sun is not staged, and the arch
+    // stands empty. Until now a night stood the sun at the top of its path, as with no value at all.
+    const night = typeof rise === 'number' && typeof set === 'number' && set <= rise;
     const share = typeof rise === 'number' && typeof set === 'number' && set > rise ? Math.min(1, Math.max(0, (input.worldMs - rise) / (set - rise))) : null;
     const turn = (share ?? ARCH_SUN_NO_VALUE_SHARE) * Math.PI;
     const sun = arch.widthM * ARCH_SUN_SHARE;
-    objects.push(box(UNIT, 'sun.arch.sun', 'arch-sun', [place.x - (Math.cos(turn) * arch.widthM * ARCH_SUN_ACROSS_SHARE) / 2, sun / 2 + Math.sin(turn) * arch.heightM * ARCH_SUN_UP_SHARE, place.z], [sun, sun, sun], { share, make, phase: 0 }));
+    if (!night) objects.push(box(UNIT, 'sun.arch.sun', 'arch-sun', [place.x - (Math.cos(turn) * arch.widthM * ARCH_SUN_ACROSS_SHARE) / 2, sun / 2 + Math.sin(turn) * arch.heightM * ARCH_SUN_UP_SHARE, place.z], [sun, sun, sun], { share, make, phase: 0 }));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
