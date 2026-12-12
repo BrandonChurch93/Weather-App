@@ -117,11 +117,13 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     const wayPoints = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(wayPoints, widthM), half = (p: WayPoint) => halves[wayPoints.indexOf(p)]!;
     strip(wayPoints.map((p, i) => ({ ...p, half: halves[i]! })), index);
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
-    const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * widthM, lean = RUN.plume.leanDeg * (Math.PI / 180);
+    // One plume is the dark one: longer, with all its dust, on its own lean; the other two are lesser.
+    const dark = index === RUN.dark.stream, by = dark ? RUN.dark : RUN.dark.lesser, full = RUN.plume.full * by.dust;
+    const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [];
     for (let k = 0; k <= nPlume; k++) {
-      const q = k / nPlume, d = q * long, sag = RUN.plume.sag * long * q * q;
-      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: half(from) + (RUN.plume.wide * widthM - half(from)) * q ** RUN.plume.open, s: from.s + d / widthM, here: RUN.plume.full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
+      const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : RUN.plume.sag) * long * q * q;
+      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: half(from) + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - half(from)) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
     }
     strip(points, index + STREAMS.three.length);
   });
