@@ -687,7 +687,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
     // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
     const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
-    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(15); // Restated Dec 11, 2026 (order 278; old: 2, a length of the read a place of the row): the bank's tile is 2 for 0.275, so two whole tiles handed here are 15 places; the row's own travel (0.14, held to a fifth) is 1 place a loop at 3 mph
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(29); // Restated Dec 11, 2026 (order 278; old: 2, a length of the read a place of the row): the bank's tile is 4 for 0.275 (coarser, so a low level draws wisps and not speckle), so two whole tiles handed here are 29 places; the row's own travel (0.14, held to a fifth of a tile) is 3 places a loop
     for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
       const f = places * loop % 1;
       now.staged.forEach((at, i) => {
@@ -765,9 +765,9 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // Restated Dec 11 (the lead's order of 1:13 PM MT: a line that pins an old number is restated): the dips were held
     // under 0.3; with the thinner haze of the body's head they are 0.37 0.36 0.43 0.17, so the line holds them under 0.45.
     // Restated Dec 11, 2026 (order 278; old: every dip under 0.45): the bank's row is `even`, so the march draws none of this
-    // form on it (its outline is its masses'); the model's dips at the row's new tile and travel are 0.21 0.41 0.49 0.6 and are held under 0.65.
+    // form on it (its outline is its masses'); the model's dips at the row's new tile (4) and travel are 0.59 0.73 0.35 0.45 and are held under 0.75.
     expect(FOG.even).toBeGreaterThan(0);
-    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.65).toFixed(2)).join(' '));
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.75).toFixed(2)).join(' '));
     // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
     expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
   });
@@ -833,7 +833,8 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
       // Restated Dec 11, 2026 (order 278; old: row.travel a whole number): the rows' reads stand square, so the drawer holds the travel to whole shares of a tile, one for each time the reads are finer along the row.
       const wide = Math.max(1, Math.round(scene.long / scene.flat)); expect(row.square, name).toBe(1); expect(wide, name).toBeGreaterThan(1);
       expect(Number.isInteger(Math.max(1, Math.round(row.travel! * wide))), name).toBe(true); expect(travelOf(row.travel, undefined), name).toBe(row.travel); expect(row.travel, name).toBeGreaterThan(0);
-      expect(row.small, name).toBeLessThan(1); expect(row.free, name).toBe(1);
+      // Restated Dec 11, 2026 (order 278; old: row.small under 1): at 0.6 of the half size the rows' threads were finer than a pixel of the small target at a low level and drew as speckle; they march at the cloud's own half size on a live page.
+      expect(row.small, name).toBe(1); expect(bodyHalfShare('ipad', false, true, row.small), name).toBeLessThan(1); expect(row.free, name).toBe(1);
       expect(kindSet(name).near, name).toBe(0); expect(kindSet(name).darkBase, name).toBe(0);
     }
   });
