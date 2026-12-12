@@ -229,6 +229,12 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         sumT += w * skySpan(vec3(rSky.x * ca - rSky.z * sa, rSky.y, rSky.x * sa + rSky.z * ca), uSkySpan); allT += w;
       }
       sky = sumT / max(allT, 1e-4) * (1.0 - ${f(WATER.underDark)} * under);
+      // The image in level dashes (see settings, curtainsImage.dash): a long swell, the long set read swell times
+      // larger at the level of the pixel's footprint, tilts the mirror; the faces turned from the eye give back the
+      // dark under the curtains' feet. Far water, where the swell is lost in the footprint, keeps the whole image.
+      vec2 slD = (textureLod(uSea, p.xz * (uTile.x / ${f(WATER.curtainsImage.dash.swell, 2)}), clamp(log2(max(reach / (uTile.z * ${f(WATER.curtainsImage.dash.swell, 2)}), 1.0)), 0.0, top)).rg - 0.5) * (chop.x / ${f(WATER.tileGain, 2)});
+      sky *= 1.0 - ${f(WATER.curtainsImage.dash.share)} * (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * (1.0 - smoothstep(${f(WATER.curtainsImage.dash.toward[0])}, ${f(WATER.curtainsImage.dash.toward[1])}, dot(slD, along)))
+        * smoothstep(${f(WATER.curtainsImage.dash.seen[0])}, ${f(WATER.curtainsImage.dash.seen[1])}, length(slD));
     }
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     // The far sea's broad patches (see settings, farPatch): the sky given back is scaled by the world's noise read

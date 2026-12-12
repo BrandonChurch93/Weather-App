@@ -790,7 +790,13 @@ export const WATER = {
   // of the panorama to each side. Under every other kind the width is 0 and the read is the old one, to the bit.
   // A first form. Tried and left out: the bearing swayed by the long waves' slope (0.03 and 0.12 turns for a slope
   // of one showed no change my eye could find on a Desktop still, frame 120).
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 } },
+  // `dash` (the lead, Dec 11, 2026, 5:09 PM MT: in the picture "the lights' image is broken into level dashes"; ours
+  // was one soft wash). A wave's face turned from the eye gives back the low dark under the curtains' feet, not the
+  // curtains: under this kind the sky given back is dimmed by `share` where the waves' slope along the eye's line
+  // (toward the eye over 0) falls from `toward[1]` to `toward[0]`, only where the waves are drawn (their slope's
+  // length from `seen[0]` to `seen[1]`: far water, whose waves are lost, keeps the whole image, as the picture's
+  // bright band under the shore). A first form.
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'

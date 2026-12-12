@@ -76,7 +76,8 @@ describe("Dust's gust and lull", () => {
     let veil = 0, plume = 0, far = 0;
     for (let i = 0; i < points; i++) {
       const row = mesh.run[4 * i + 3], x = mesh.plume[2 * i];
-      if (row < 3) { veil++; expect(x).toBe(0); expect(mesh.plume[2 * i + 1]).toBe(0); }
+      // The rows: 0 to 2 the veils, 3 to 5 the plumes, 6 to 8 the clouds (which, as the veils, a gust does not carry).
+      if (row < 3 || row >= 6) { veil++; expect(x).toBe(0); expect(mesh.plume[2 * i + 1]).toBe(0); }
       else { plume++; expect(x).toBeGreaterThanOrEqual(0); far = Math.max(far, x); }
     }
     expect(veil).toBeGreaterThan(0);

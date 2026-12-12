@@ -1,5 +1,5 @@
 [
-  { "id": "denver-co", "name": "Denver", "state": "CO", "latitude": 39.7392, "longitude": -104.9903, "zone": "America/Denver", "offset": "-06:00", "saved": true },
+  { "id": "denver-co", "name": "Denver", "state": "CO", "latitude": 39.7392, "longitude": -104.9903, "elevationM": 1609, "zone": "America/Denver", "offset": "-06:00", "saved": true },
   { "id": "nampa-id", "name": "Nampa", "state": "ID", "latitude": 43.5407, "longitude": -116.5635, "zone": "America/Boise", "offset": "-06:00", "saved": true },
   { "id": "seattle-wa", "name": "Seattle", "state": "WA", "latitude": 47.6062, "longitude": -122.3321, "zone": "America/Los_Angeles", "offset": "-07:00", "saved": true },
   { "id": "atlanta-ga", "name": "Atlanta", "state": "GA", "latitude": 33.749, "longitude": -84.388, "zone": "America/New_York", "offset": "-04:00", "saved": true },
