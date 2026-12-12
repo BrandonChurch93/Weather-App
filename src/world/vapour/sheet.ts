@@ -177,6 +177,14 @@ export const BANDS = {
   seed: [0.13, 0.17, 0.41],
   /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
   ride: 0.13,
+  /**
+   * THE BODY BETWEEN THE ARMS (Dec 12, 2026, 5:00 AM MT, order 278; the row's WRONG STILL: no body between the arms, no
+   * shade in the cloud). A second pair of bands on the arms' own line turned about the eye by `turnDeg`, so they wind
+   * where the glass leaves a gap: the share of the run they stand on, their cards an arm at each level, their cover
+   * for the arms' and their tone (under 1: greyer than the bands on the arms, so the disc reads as a body with the
+   * arms' bands lit on it). Drawn before the arms' own cards. A first form: flat cards still, no march.
+   */
+  between: { turnDeg: 90, run: [0.06, 0.62], per: { final: 4, high: 4, medium: 2, low: 0 }, cover: 0.9, tone: 0.76 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -342,13 +350,22 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
     ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = B.before * w;
-    for (const way of [1, -1] as const) for (let n = 0; n < per; n += 1) {
-      const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
-      const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), [, , half] = armAt(um, way), long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
-      u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * (1 - B.thin * um);
-      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
-      draw();
+    // The body between the arms first (B.between: the arms' line turned about the eye), then the arms' own bands on it.
+    const mid = B.between.per[pass.frame.format.tier], ca = Math.cos(B.between.turnDeg * RAD), sa = Math.sin(B.between.turnDeg * RAD), [ex, ey] = HURRICANE.eye;
+    for (const set of [1, 0] as const) {
+      const count = set ? mid : per, run = set ? B.between.run : B.run;
+      u.uTone!.value = set ? B.between.tone : 1;
+      for (const way of [1, -1] as const) for (let n = 0; n < count; n += 1) {
+        const u0 = run[0] + (run[1] - run[0]) * n / count, u1 = run[0] + (run[1] - run[0]) * (n + 1) / count, um = (u0 + u1) / 2;
+        let [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way); const [, , half] = armAt(um, way);
+        if (set) { [x0, y0] = [ex + (x0 - ex) * ca - (y0 - ey) * sa, ey + (x0 - ex) * sa + (y0 - ey) * ca]; [x1, y1] = [ex + (x1 - ex) * ca - (y1 - ey) * sa, ey + (x1 - ex) * sa + (y1 - ey) * ca]; }
+        const long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
+        u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0) + (set ? 0.29 : 0); u.uBright!.value = k * (set ? B.between.cover : 1) * (1 - B.thin * um);
+        matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
+        draw();
+      }
     }
+    u.uTone!.value = 1;
   }
 }, true);
 

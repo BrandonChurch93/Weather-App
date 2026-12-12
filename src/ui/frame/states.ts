@@ -35,9 +35,27 @@ export function stateName(state: string | null): StateName | null {
   return state !== null && (STATE_NAMES as readonly string[]).includes(state) ? (state as StateName) : null;
 }
 
-/** Under `no-storm` a Storm or Warning address draws the Map (section 5). */
-export function routeDrawn(route: Route, state: StateName | null): Route {
-  return state === 'no-storm' && STORM_ROUTES.includes(route) ? 'map' : route;
+/**
+ * Under `no-storm` a Storm or Warning address draws the Map (section 5). `none`: the values have come and hold no
+ * storm, whatever name the state has (`stormless`).
+ */
+export function routeDrawn(route: Route, state: StateName | null, none = false): Route {
+  return (state === 'no-storm' || none) && STORM_ROUTES.includes(route) ? 'map' : route;
+}
+
+/**
+ * No storm to show, by the values themselves and not by the state's name. A state has one name, and the value source
+ * names the place's own trouble first: a reading grown old is `stale`, a source that fails is `source-down`, and then
+ * `no-storm` is never said though there is no warned storm anywhere. SEEN on a Live Desktop page, Dec 12, 2026,
+ * 5:08 AM MT, the address `#/storm`: the Storm screen with its title and nothing else, a Back pill, and a storm tower in
+ * the world, while the warnings source had answered with no warning. So the frame asks the values: a set that has come
+ * (`instantMs`) and counts no storm draws the Map for a Storm or Warning address. Not while the values are still on
+ * their way (`first-open`, `loading`: the count is of nothing yet), and not under `storm-ended`, whose page stays with
+ * the facts as last known.
+ */
+export function stormless(state: StateName | null, values: Pick<Values, 'instantMs'> & Partial<Pick<Values, 'count'>>): boolean {
+  if (state === 'first-open' || state === 'loading' || state === 'storm-ended') return false;
+  return values.instantMs !== null && values.instantMs !== undefined && values.count?.('storm') === 0;
 }
 
 const NONE: Pick<StateView, 'words' | 'slot' | 'note' | 'bare'> = { words: [], slot: null, note: null, bare: false };
@@ -63,9 +81,10 @@ export function stateNameOf(address: Pick<Address, 'state'>, values: Pick<Values
  */
 export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'> & Partial<Pick<Address, 'place'>>>(
   address: A,
-  values: Pick<Values, 'state' | 'instantMs'> & Partial<Pick<Values, 'get'>>,
+  values: Pick<Values, 'state' | 'instantMs'> & Partial<Pick<Values, 'get' | 'count'>>,
 ): A {
-  const route = routeDrawn(address.route, stateNameOf(address, values));
+  const name = stateNameOf(address, values);
+  const route = routeDrawn(address.route, name, stormless(name, values));
   const stands = values.get?.('place.id')?.raw;
   const place = typeof stands === 'string' && stands !== '' && address.place !== undefined && stands !== address.place ? stands : null;
   if (route === address.route && place === null) return address;
@@ -74,7 +93,7 @@ export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'
 
 export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
   const name = stateNameOf(address, values);
-  const route = routeDrawn(address.route, name);
+  const route = routeDrawn(address.route, name, stormless(name, values));
   const say = (words: readonly string[], slot: StateSlot): Pick<StateView, 'words' | 'slot'> => ({ words, slot });
   const stored = values.get('now.temp') !== undefined;
   const noted = NOTED.includes(route);
