@@ -2081,8 +2081,15 @@ were whole from the half's first frame.
 - NOT ridden: a body at rest; the slab of Now to Map (the mover poses it itself, with no arrival); a body faded or lifted
   (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that holds the Storm's slab.
 - It also holds wherever else the mover forms or unforms those bodies whole: Places to Now and back (the jars not chosen).
+- HOW DEEP (read on the frames, second and third sitting): a box's top is not the body's. At the box's own depth the Rockies'
+  tops stood out of the sea at the half, and the jars, seen through the water, stood in the frame's lower third on their first
+  frame. So the slab starts `slabDeepShare` (2) times its depth down and the Places group `groupDeepShare` (1.6) times: 3 was
+  tried for both and brought the jars up too late (nothing of them before frame 84 of 120).
+- THE FRAME GOES WITH THE PASS: a drawer that reads the frame's objects itself (the jars' air, src/world/land/dome-inside.ts
+  line 138) is handed the frame with its riding bodies lowered the same way; before that the storm jar's and the night jar's
+  air stood whole in the sky over the sea from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
-  glass (it rises); Map to Storm is not read yet.
+  glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 

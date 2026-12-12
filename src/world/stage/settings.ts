@@ -74,7 +74,7 @@ export const ROD = {
  * src/motion/settings.ts `UNDER_SEA_M`, written again here so the stage's rule reads no file of the mover's).
  * `slabDeepShare`, `groupDeepShare`: how many times that depth the body starts down (./ride.ts, `seaDepthM`).
  */
-export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', groupUnit: 'places', underM: 0.02, slabDeepShare: 3, groupDeepShare: 3 };
+export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', groupUnit: 'places', underM: 0.02, slabDeepShare: 2, groupDeepShare: 1.6 };
 /**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
