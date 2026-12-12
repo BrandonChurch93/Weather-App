@@ -19,6 +19,7 @@ T-light-12|typed|28|tests/world-behind.test.ts tests/world-drop.test.ts tests/wo
 P-text-1|plain|31|tests/astro-lean.test.mjs tests/astro-notice.test.mjs tests/by-motion.test.mjs tests/data-field-hourly.test.mjs tests/layout-step-ticks.test.mjs tests/recorded-days.test.mjs tests/tools-built.test.mjs tests/tools-contrast.test.mjs tests/tools-draws.test.mjs tests/tools-framing-bar.test.mjs tests/tools-framing-finder.test.mjs tests/tools-held-layouts.test.mjs tests/tools-lean-joins.test.mjs tests/tools-lean-notes.test.mjs tests/tools-lean-zeros.test.mjs tests/tools-lean.test.mjs tests/tools-live-move.test.mjs tests/tools-move-parts.test.mjs tests/tools-strict.test.mjs
 P-text-2|plain|10|tests/tools-three-parts.test.mjs tests/tools-three-unreached.test.mjs tests/world-three-chunks.test.mjs
 P-animatic|plain|8|tests/animatic.test.mjs
+P-showcase-feels|plain|first|tests/showcase-feels.test.mjs
 P-cloud-order|plain|91|tests/cloud-order.test.mjs
 P-cloud-wisp-loop|plain|23|tests/cloud-wisp-loop.test.mjs
 P-cut|plain|9|tests/cut.test.mjs

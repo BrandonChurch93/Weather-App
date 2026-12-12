@@ -4,6 +4,7 @@
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, footFraming, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
+import { pillarShares } from '../../data/weekHeights';
 import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from './settings';
 
 const UNIT = 'week';
@@ -17,9 +18,12 @@ export default defineScene({
     const pillars = cameraConfig(config).heroes.pillars;
     const rest = screenRest(config, UNIT, layout);
     const count = HEIGHT_SHARES.length;
+    // DATA's lines (Dec 12, 2026; told to the stage, not asked): the heights follow the highs (SCREENS.md, This week), read from
+    // the values' own `day[k].high`; with no high at all the picture's measured shares stand, as before.
+    const shares = pillarShares(HEIGHT_SHARES.map((_, day) => { const high = input.values?.get(`day[${day}].high`)?.raw; return typeof high === 'number' ? high : null; })) ?? HEIGHT_SHARES;
     const side = pillars.widthM * ICON_SIDE_SHARE;
     const objects: WorldObject[] = worldOf(input);
-    HEIGHT_SHARES.forEach((share, day) => {
+    shares.forEach((share, day) => {
       const x = (day - (count - 1) / 2) * PITCH_M[layout];
       const height = pillars.tallestM * share;
       objects.push(box(UNIT, `week.pillar.${day}`, 'pillars', [x, height / 2, 0], [pillars.widthM, height, pillars.widthM], { day, of: count, round: PILLAR_TOP_ROUND_SHARE }));

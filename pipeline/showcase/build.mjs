@@ -10,6 +10,7 @@ import {
   offsetMinutes, utcIso, zIso, localIso, HOUR_MS, MINUTE_MS, hourBefore, lengthOf, compass16, compass8, mphToKmh, roundHalfUp,
 } from './lib.mjs';
 import { DAY, KINDS } from './sets.mjs';
+import { feelsOf } from './feels.mjs';
 
 const CONFIG = readJson(join(ROOT, 'config', 'showcase.json'));
 const PLACES = readJson(join(ROOT, 'pipeline', 'showcase', 'places.json'));
@@ -455,6 +456,8 @@ function buildSet(dir, set) {
     const obs = { ...entry.obs };
     if (entry.forecast && entry.forecast.windNowKmh === undefined) entry.forecast.windNowKmh = obs.windKmh ?? storedKmh(obs.windMph);
     if (obs.humidity === undefined && obs.dewC === undefined) obs.humidity = model.list.find((h) => h.k === 0).humidity;
+    // A kind's report gives the feels like the service would (feels.mjs); the day's own report keeps what section 10 gives it.
+    if (entry.feels) Object.assign(obs, feelsOf(obs.tempC ?? storedC(obs.tempF), obs.windKmh ?? storedKmh(obs.windMph), obs.humidity ?? humidityOf(obs.tempC ?? storedC(obs.tempF), obs.dewC)));
     files.push(write(dir, `obs/${station.id}.json`, authored({ '@context': T.obs['@context'], ...obsRecord(station, when, obs, entry.obsIsDay) })));
     if (entry.obslist) {
       const features = entry.obslist.map((o, i) => obsRecord(station, new Date(when.getTime() - i * HOUR_MS), { ...obs, ...o }, entry.obsIsDay));
