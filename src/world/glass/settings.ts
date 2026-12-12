@@ -112,11 +112,17 @@ export const GLASS = {
   // the picture's pale band is several thin bright curves with sky between them, never a filled band). span: the part of the wall
   // they lie in (from, to; the dark gap between the first line's band and the second line); count: how many; share: their part of the sky's line;
   // sharp: how thin (the power of the wave); sun: their part of the sun's line. A layout that names none draws none.
+  // carve (the lead's eye of Dec 11, 2026, 5:09 PM MT: "the wall is still one grey band"): the first line's own band
+  // (lineWall) is cut into `count` thin curves by `depth` of itself, `sharp` the power of the wave; 0 deep: a filled band.
+  // floor: the wall's own floor of sky light for this layout (GLASS.lineFirst.floor where none): the sky between the
+  // curves is not a dark band (the lead's order of 4:41 PM MT, the dark band).
+  // Dec 11, 2026, 5:35 PM MT (the lead's order of 4:41 PM MT, then iPad and iPhone): iPad and iPhone take Desktop's
+  // wall whole (sky, lineWall, layers, carve, floor) and keep their own facing. Starting numbers, one still each.
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 } },
-    ipad: { facing: [0.6, 0.25] },
-    iphone: { facing: [0.6, 0.25] },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -239,7 +245,10 @@ export const GLASS = {
   // none under span[0]; gain: how much brighter the line is there. Off where light() is dark. On Desktop Now (rain
   // with a rainbow, heading 332, the sun 35 degrees left of the view and 7.5 up, RECKONED from config/showcase.json)
   // that part is about 0.92 at the cloud's left end and 0.68 at its right.
-  lineWarm: { share: 0.6, span: [0.66, 0.9], gain: 0.6 },
+  // BY NUMBER (the lead's order of 5:28 PM MT), the brightest 2 % of lineHue's two boxes on Desktop Now, blue over
+  // red: the picture 1.12 and 0.94; span 0.66 to 0.9 with the fold's own gain 2.0 gave 0.99 and 0.84; span 0.75 to
+  // 0.9 with gain 0.7 gives 1.11 and 0.91 (MEASURED Dec 11, 5:32 PM MT; the notch's glint lies in the second box).
+  lineWarm: { share: 0.6, span: [0.75, 0.9], gain: 0.6 },
   // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
   // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
   // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
@@ -280,7 +289,9 @@ export const GLASS = {
   // Dec 11, 2026 (the lead's eye of 4:04 PM MT on Desktop Now beside Desktop 01: the outline is one smooth line where
   // the picture has creased lobes): 0.02. Drawn at three sizes; the notches at the dome's feet are sharper and the
   // underside is scalloped. A starting number, by eye.
-  smoothK: 0.02,
+  // Dec 11, 2026, 5:25 PM MT (the lead's eye of 4:41 PM MT: still one smooth outline with shallow saddles): 0.014. The
+  // notch where the dome meets the shoulder is a V. By eye on Desktop Now, one still, against 0.02.
+  smoothK: 0.014,
   // crease: metres. The large cloud is at a seam from and to this much further in from the whole body's outline than
   // from its own lobe's (see insideLobes). 0.004 to 0.03 until Dec 6, 2026: with the joins at 0.03 a lobe's wall
   // (line, navy gap, line) then ran on under its neighbour's foot before the seam took it, and stood as a dark stroke
@@ -322,10 +333,13 @@ export const GLASS = {
   // outline, brightest at the first and gone by the second (0.035 m is about 47 px of Desktop 01); up: it stands on
   // the upper side and the flanks, from and to this much of the outline's upward lean (under the body the front
   // lobes' creases drew warm ticks along the lower outline). Starting numbers, by eye against the picture's notch.
-  // own.gain is 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
+  // Dec 11, 2026 (the lead's order of 4:41 PM MT, warm light in the notch): the fold's own light is back, gain 0.7,
+  // as the ruling below asked, on the wall's own lines only, 0.03 m wide and no deeper than 0.018 m: a glint in a
+  // notch, not a stick. Before that:
+  // own.gain was 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
   // stick with a flare at its head in the notch (a lit match), not the picture's warm curl along the outline. The
   // code stays; the fold comes back as a curl along the outline, never a straight stick. At 0 no pixel moves.
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 2.0, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 0.7, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
   // ring: the grown ring of a dress that asks one (way B of fault 97; ./shaders.ts above GLASS_VERT). shifts: the
   // copies' moves, shares of the asked width (six, turned 60 degrees apart, long and short by turns, so the copies
   // that reach a pixel outside the outline fall 3, 2, 1, 0 with the distance); share: what one copy lays over what is
