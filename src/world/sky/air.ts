@@ -394,7 +394,7 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
   // By day the clear zenith over the sheet is less blue than at dawn: the shares turn to the kind's day set (dayByKind)
   // while the sun climbs to dayByDeg, so the sheet keeps its dawn's colour. None of it with the sun on or under the horizon.
   const day = DECK_SHEET.dayByKind[kind!] ?? shares, turn = dayTurn(sunAltitudeDeg);
-  // With the sun under the horizon the shares turn to the kind's set for that (underByKind) by underDeg; none of it on the horizon and over.
+  // With the sun under the horizon the shares turn to the kind's set for that (underByKind) by underDeg; none of it from underDeg[0] up.
   const under = DECK_SHEET.underByKind[kind!] ?? shares, d = Math.min(1, Math.max(0, (sunAltitudeDeg - DECK_SHEET.underDeg[0]) / (DECK_SHEET.underDeg[1] - DECK_SHEET.underDeg[0]))), low = d * d * (3 - 2 * d);
   return [0, 1, 2].map((i) => (1 - low) * shares[i]! + low * under[i]! + (day[i]! - shares[i]!) * turn) as Rgb;
 }
