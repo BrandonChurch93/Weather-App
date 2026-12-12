@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldLayer, Picture } from '../src/data/fields';
 import { fallPlace } from '../src/world/land/clouds';
+import { crossOf, fallThere } from '../src/world/land/cross';
 import { rainLight, rainNear, rainRates } from '../src/world/land/field';
 import { FIELD } from '../src/world/land/settings';
 import type { WorldObject } from '../src/core/frame';
@@ -91,5 +92,26 @@ describe('the fall under a cloud by the hour', () => {
     expect(at.u).toBeLessThanOrEqual(320);
     expect(at.v).toBeGreaterThanOrEqual(0);
     expect(at.v).toBeLessThanOrEqual(188);
+  });
+});
+
+describe('the fall under a cloud as the hour is read', () => {
+  it('is none with no picture held, and comes with the rain by its cross with no step', () => {
+    expect(fallThere(null, 0)).toBe(0);
+    expect(fallThere(null, 1)).toBe(0);
+    expect(fallThere(1, 0)).toBe(0);
+    expect(fallThere(1, 1)).toBe(1);
+    expect(fallThere(0, 1)).toBe(0);
+    expect(fallThere(0.4, 0.5)).toBeCloseTo(0.2, 12);
+    // A visitor's frames: no picture for ten frames, then one telling whole rain there; the cross is the rain's own.
+    const cross = crossOf(FIELD.cross.bars);
+    let last = 0, most = 0;
+    for (let frame = 0; frame < 400; frame += 1) {
+      const held = frame >= 10, far = cross(held, frame / 240, false), fall = fallThere(held ? 1 : null, far);
+      most = Math.max(most, Math.abs(fall - last));
+      last = fall;
+    }
+    expect(last).toBe(1);
+    expect(most).toBeLessThan(0.02);
   });
 });

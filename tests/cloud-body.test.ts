@@ -421,7 +421,7 @@ describe("the vapour's bodies: the rows", () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
     // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands']);
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil']);
     expect(names).toContain('clear-night-mist');
   });
 });
@@ -671,7 +671,8 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
   it('the travel is whole lengths of the still read\'s tile a loop, by the wind: 1 at 3 mph and under, never none, at most 3; a row with no travel has none', () => {
     // Restated Dec 11, 2026 (order 278; old: FOG.travel a whole number, 1): the bank's reads stand square, 5 times finer along it, so a fifth of a tile closes the loop and the drawer holds the travel to whole fifths.
     // Restated again Dec 11, 2026, 10:02 PM MT (order 278; old: 5 times finer, a fifth of a tile, 0.2): the bank is drawn at 0.6 of its height (was 0.428), so its reads stand 4 to a tile and the travel is held to a quarter; its tile is 3.2 (was 4), so the speed is the same (0.25 of 3.2 is 0.2 of 4).
-    expect(FOG.square).toBe(1); expect(Math.round(scene.long / scene.flat)).toBe(4); expect(Math.max(1, Math.round(FOG.travel! * 4)) / 4).toBe(0.25); expect(0.25 * FOG.tile!).toBeCloseTo(0.2 * 4, 12); expect(FOG.travel).toBeGreaterThan(0);
+    // Restated Dec 12, 2026, 12:28 AM MT (order 278; old: 0.25 of the tile is 0.8, the tile 3.2 at grain 6): the bank's grain is 4.5 and its tile 2.4, so a tile is as long in metres as it was and the speed is the same: the line now holds the tile over the grain (0.25 * 2.4 / 4.5 is 0.2 * 4 / 6).
+    expect(FOG.square).toBe(1); expect(Math.round(scene.long / scene.flat)).toBe(4); expect(Math.max(1, Math.round(FOG.travel! * 4)) / 4).toBe(0.25); expect(0.25 * FOG.tile! / FOG.grain!).toBeCloseTo(0.2 * 4 / 6, 12); expect(FOG.travel).toBeGreaterThan(0);
     expect([0, 1, 3, 4.4, 4.6, 6, 9, 30].map((mph) => travelOf(FOG.travel, mph))).toEqual([1, 1, 1, 1, 2, 2, 3, 3].map((n) => n * FOG.travel!));
     for (const none of [null, undefined, 'calm', Number.NaN]) expect(travelOf(FOG.travel, none)).toBe(FOG.travel);
     expect(travelOf(MIST.travel, 30)).toBe(0);

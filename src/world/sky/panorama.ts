@@ -177,7 +177,7 @@ void main(){
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
 const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
-const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckLean', 'uDeckHeavy', 'uDeckTint', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uWallDark', 'uWallMid', 'uWallLight', 'uWallLean', 'uWallGrain', 'uWallOwn', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uSkySlow', 'uNoise'] as const;
+const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckLean', 'uDeckHeavy', 'uDeckTint', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uWallDark', 'uWallMid', 'uWallLight', 'uWallLean', 'uWallGrain', 'uWallOwn', 'uDeckDusk', 'uDeckLate', 'uDeckGrey', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uSkySlow', 'uNoise'] as const;
 
 /**
  * The sky's slow loop, for what the kit slows under reduced motion (law M10): the stars' twinkle (MOTION line 137

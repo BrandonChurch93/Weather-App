@@ -60,7 +60,10 @@ describe('the far sea\'s broad patches (WATER.farPatch)', () => {
     expect(src).toContain('if(patchWin > 0.0){');
     expect(src).toContain(`dot(p.xz, uFarPatch.xy) - ${WATER.farPatch.turns.toFixed(1)} * uLoop`);
     expect(src).toContain(`sky *= 1.0 + ${WATER.farPatch.gain.toFixed(4)} * `);
-    expect(src.split('uFarPatch.xy').length - 1).toBe(1);
+    // Restated Dec 12 (was 1): the patches' own read, and the sea seen from high up reads the same axes once for its
+    // turns (WATER.high, tests/water-high.test.ts). The patches' own read is still one: its line stands once.
+    expect(src.split('uFarPatch.xy').length - 1).toBe(2);
+    expect(src.split(`dot(p.xz, uFarPatch.xy) - ${WATER.farPatch.turns.toFixed(1)} * uLoop`).length - 1).toBe(1);
     // After the sky is read and before the mirror's blend.
     expect(src.indexOf('vec3 sky = skySpan(rSky, uSkySpan)')).toBeLessThan(src.indexOf('if(patchWin > 0.0){'));
     expect(src.indexOf('if(patchWin > 0.0){')).toBeLessThan(src.indexOf('float share = standShare(tz);'));
