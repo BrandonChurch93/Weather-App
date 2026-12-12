@@ -116,7 +116,7 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
   });
 
-  it('the desk room: the glow\'s heart stands on the desk\'s far edge and is the room\'s strongest light', async () => {
+  it('the desk room: the glow\'s heart stands on the desk\'s far edge and is stronger than the round glow about it', async () => {
     const { DESK_ROOM } = await import('../src/film/settings');
     const { glow, surface, top } = DESK_ROOM;
     // On the edge (the key: `references/approved/film/Weather App - Desk Scene - 2816x1584.png`), not above it.
