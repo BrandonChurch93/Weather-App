@@ -174,6 +174,13 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * that holds it (a row: the code and that draw's key; tests/small-shapes.test.ts holds each row to the make). At 6 on every draw the cloud's outline went white and the moon did not move: refused.
  * Not the picture's: a pale cold hairline on both limbs of a navy shape, where the cut's moon is clear glass with a fat warm rim; the night clouds stay dark on dark.
  */
+/**
+ * THE MOON AND CLOUD HOUR BY NIGHT (I09; FAMILY's finding of Dec 11, 2026, 7:26 PM MT and KINDS' of 3:41 PM MT: on the ring its cloud and its moon stood dark on dark, near unseen, and in the list its
+ * moon was not seen behind the cloud: a part a visitor does not see). A FIRST FORM, by the same means as MOON_LINE (the glass's own line times a number by night, exactly 1 from the horizon up; no lamp,
+ * no light added, no shader text): its moon takes the night moon's own number at either place, and its cloud `cloud` at that place (the list's cloud reads as it stands: 1). At 6 a cloud's outline
+ * went white (refused Dec 8, 2026, 10:08 AM MT), so the ring's cloud stands under that. Not the picture's: a pale cold line round a navy body, where the cut's are clear glass with a warm rim.
+ */
+export const NIGHT_HOUR = { code: 'I09', cloud: { ring: 3, box: 1 }, /** The list's moon behind the cloud holds the list moon's own still glows (GLEAM.listMoonGlow), times this. */ listGlow: 1 } as const;
 export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**

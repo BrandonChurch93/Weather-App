@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, fogBarMesh, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, tube, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, nightLine, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, nightHourLine, nightLine, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentBody, crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { FOG, FROST, HAZE, RIM_LIGHT, BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FINEST_PX, STILL_PIN_PX, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { FOG, FROST, HAZE, RIM_LIGHT, BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FINEST_PX, STILL_PIN_PX, FLAKE, UNDER, NIGHT_LINE, NIGHT_HOUR, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -379,6 +379,15 @@ describe('the small things: shapes', () => {
       expect(piecesOf(code, SPAN, 'small', 30, where)!.find((piece) => piece.key === 'moon')!.join ? 'joined' : 'moon', `${code} ${where}`).toBe(draw);
     }
     expect(['I09', 'I08', 'I10'].map((code) => code in MOON_LINE.behind)).toEqual([false, false, false]);
+    // The moon and cloud hour by night (settings: NIGHT_HOUR; KINDS' and FAMILY's fault of Dec 11, 2026: dark on dark, near unseen on the ring and the list): no row here, its own line by the draw's key,
+    // the moon's draws by the night moon's number of the place, the cloud's by its own (under the 6 that turned an outline white), any other draw and the day exactly 1.
+    expect(NIGHT_HOUR.code in MOON_LINE.behind).toBe(false);
+    expect([nightHourLine('moon0.72', 'ring', -20), nightHourLine('moonCut3x24', 'box', -20), nightHourLine('cloud', 'ring', -20), nightHourLine('cloud', 'box', -20), nightHourLine('rain', 'ring', -20)]).toEqual([MOON_LINE.ring, MOON_LINE.list, NIGHT_HOUR.cloud.ring, NIGHT_HOUR.cloud.box, 1]);
+    expect([nightHourLine('moon0.72', 'ring', NIGHT_LINE.fullDeg / 2), nightHourLine('moon0.72', 'ring', 0), nightHourLine('cloud', 'ring', 30), nightHourLine('cloud', 'title', -20)]).toEqual([1 + (MOON_LINE.ring - 1) / 2, 1, 1, 1]);
+    expect(NIGHT_HOUR.cloud.ring).toBeLessThan(NIGHT_LINE.times);
+    // The list's moon behind its cloud holds lights of its own (the list moon's still glows): at night it is seen; the ring's keeps none of them.
+    const behind = (where: 'box' | 'ring') => piecesOf(NIGHT_HOUR.code, SPAN, 'small', 30, where)!.find((piece) => piece.key.startsWith('moon'))!;
+    expect([behind('box').lights?.({ loop: 0.3, px: 30, windMph: 9 } as Moment).length, behind('ring').lights]).toEqual([GLEAM.listMoonGlow.length, undefined]);
     expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {
