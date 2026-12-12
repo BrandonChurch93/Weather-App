@@ -54,7 +54,7 @@ import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FR
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
 import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
-import { COLD_HALO, HALO_VERT, HALO_FRAG } from './light/halo';
+import { COLD_HALO, HALO_VERT, HALO_FRAG, haloNight } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
@@ -1044,12 +1044,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'cold-halo') {
       // Each object of the part at its own place: the ring's radius is a share of its box's width, its light the share its arrival gives.
-      const still = pass.frame.reducedMotion === true;
+      const still = pass.frame.reducedMotion === true, night = haloNight((pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg); // after dark the ring's light falls as the exposure rises (./light/halo.ts)
       for (const object of pass.objects) {
         const at = object.at.position, arrival = object.arrival;
         haloU.uHalo.value.set(at[0], at[1], COLD_HALO.radiusShare * object.box[0] * object.at.scale[0], at[2]);
         haloU.uHaloLight.value.w = still ? 0 : COLD_HALO.shimmer;
-        haloU.uHaloState.value.set(arrival ? arrival.opacity : 1, still ? COLD_HALO.reducedDust : 1);
+        haloU.uHaloState.value.set((arrival ? arrival.opacity : 1) * night, still ? COLD_HALO.reducedDust : 1);
         r.render(sHalo, c);
       }
     }

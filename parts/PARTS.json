@@ -846,7 +846,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/light/halo.ts",
-      "sha256": "c1d3b041328c5ceb08cd85101a9bd621e99aab0a741de10c69691a9414d1ce3c",
+      "sha256": "27f2fa95225c23b2d511f49b40e2e090c76a8a4de6edfe2a82086b5c1df8a50b",
       "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Built, a first form, Dec 11, 2026 (the order of 1:13 PM MT: a part that is missing is built first), by `src/world/light/halo.ts` and the part's lines in `src/world/pipeline.ts`: light only on an upright plane behind the crystal, drawn in the pass `behind` as the bow is: a soft band warm on its inner edge, a round light with a level streak at its left and right, and ice dust over both, thickest where the light is, each crystal flashing a whole number of times a loop; the ring and its spots shimmer by 6 % and are steady under reduced motion. Still to come: its image in the sea, the event `pulse`, flashes of 1 to 3 frames."
     },
     {

@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COLD_HALO, HALO_FRAG, HALO_VERT } from '../src/world/light/halo';
+import { COLD_HALO, HALO_FRAG, HALO_VERT, haloNight } from '../src/world/light/halo';
+import { exposureOf } from '../src/world/sky/air';
 import { BUILT_PARTS } from '../src/world/pipeline';
 import { ROOT } from './helpers';
 
@@ -34,5 +35,23 @@ describe('the ring of light of Cold', () => {
     const source = readFileSync(join(ROOT, 'src/world/light/halo.ts'), 'utf8');
     for (const word of ['Math.random', 'Date.now', 'performance.now']) expect(source.includes(word), word).toBe(false);
     expect(HALO_VERT).toMatch(/uHaloReach/);
+  });
+
+  it('keeps its written light by day, to the bit, and after dark is dimmer on the screen than at its fit', () => {
+    for (const deg of [0, 7.5, 20, 45, 70, 90]) expect(haloNight(deg)).toBe(1);
+    expect(haloNight(undefined)).toBe(1);
+    expect(haloNight(Number.NaN)).toBe(1);
+    let last = 1;
+    for (const deg of [-1, -3, -6, -12, -18, -40]) {
+      const share = haloNight(deg);
+      expect(share).toBeLessThan(1);
+      expect(share).toBeLessThanOrEqual(last);
+      // On the screen: the light times the exposure now, against the same at the fit's height.
+      expect(share * exposureOf(deg)).toBeLessThan(exposureOf(COLD_HALO.fitSunDeg));
+      last = share;
+    }
+    expect(COLD_HALO.nightFall).toBeGreaterThan(1);
+    const pipeline = readFileSync(join(ROOT, 'src/world/pipeline.ts'), 'utf8');
+    expect(pipeline).toContain('(arrival ? arrival.opacity : 1) * night');
   });
 });

@@ -5,6 +5,7 @@
 // nearest the middle; ice dust glitters over both, thickest where the light is, each crystal flashing a whole number
 // of times a loop. Nothing here reads a clock or a random number: the dust is placed by a hash of its cell.
 import { GUARD } from '../shared/glsl';
+import { exposureOf } from '../sky/air';
 
 export const COLD_HALO = {
   /** The ring's radius as a share of its box's width (read on approved Cold: the box is 1.68 crystals wide and the ring's middle line stands just inside it). */
@@ -17,6 +18,14 @@ export const COLD_HALO = {
   spot: 0.085, streak: 0.42,
   /** The light of the ring, of a spot, of the dust; the shimmer's share (MOTION 3.18: plus and minus 6 %). */
   ring: 0.2, spots: 0.85, dust: 0.9, shimmer: 0.06,
+  /**
+   * After dark (SEEN Dec 11, 2026, 8:37 PM MT, on Now with kind cold at 10 PM: the ring a blown-out white band with white
+   * bars through its spots). The lights above are fixed, and the night's exposure is 12 times the day's (`exposureOf`,
+   * the sky's), so the same ring came out 12 times as bright. Under the sun height `fitSunDeg` the whole light falls as
+   * the exposure rises, by the power `nightFall` (over 1, so the ring at night is dimmer on the screen than by day: the
+   * Moon's ring, not the Sun's); at and over that height it is the light as written, to the bit. By eye.
+   */
+  fitSunDeg: 0, nightFall: 1.6,
   /** Dust: cells across one radius, a crystal's size in cells, the share of cells that hold one off the light and on it. */
   cells: 78, grain: 0.17, off: 0.05, on: 0.6,
   /** Under reduced motion a quarter of the dust flashes and the ring is steady (MOTION 3.18). */
@@ -24,6 +33,12 @@ export const COLD_HALO = {
   /** The light ends at the sea: the height over which it comes up, in radii. */
   seaFade: 0.16,
 } as const;
+
+/** The share of its written light the ring keeps at a sun height: 1 at and over `fitSunDeg` (and where the height is not known); under it, the exposure at that height over the exposure now, to the power `nightFall`. */
+export function haloNight(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(1, exposureOf(COLD_HALO.fitSunDeg) / exposureOf(sunDeg)) ** COLD_HALO.nightFall;
+}
 
 export const HALO_VERT = /* glsl */ `
 uniform vec4 uHalo; // centre x, centre y, radius, plane z
