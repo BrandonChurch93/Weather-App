@@ -96,6 +96,28 @@ export function carryInto(elements: number[], carried: Carried): void {
 }
 
 /**
+ * THE TOP'S PICTURES UNDER A CARRY. The glass reads a slab's top (its relief, its lines, its light) by the stage's metres
+ * (`uSlabTopUv`: a stage point's x and z to u and v), so a body grown and moved by `carryInto` alone kept its pictures
+ * where they lay at rest: the body grew and the country's lines stood still under it (READ on the move's frames, Dec 11,
+ * 2026). The matrix's nine numbers (column-major, as three's `Matrix3.elements`) are therefore the rest's with the carry
+ * undone first: a stage point is taken back to where it stood at rest, then read. With no carry they are the rest's own.
+ * The rest's numbers are kept the first time a matrix is seen (it is built once, with its body).
+ */
+const restOfTop = new WeakMap<object, readonly number[]>();
+export function carryTop(uv: { elements: number[] } | null | undefined, carried: Carried | null): void {
+  if (!uv) return;
+  let rest = restOfTop.get(uv);
+  if (!rest) { if (!carried) return; rest = [...uv.elements]; restOfTop.set(uv, rest); }
+  for (let i = 0; i < 9; i++) uv.elements[i] = rest[i]!;
+  if (!carried) return;
+  const g = carried.grow, shiftX = carried.to[0] - g * carried.from[0], shiftZ = carried.to[1] - g * carried.from[1];
+  for (let row = 0; row < 2; row++) {
+    const byX = rest[row]! / g, byZ = rest[3 + row]! / g;
+    uv.elements[row] = byX; uv.elements[3 + row] = byZ; uv.elements[6 + row] = rest[6 + row]! - byX * shiftX - byZ * shiftZ;
+  }
+}
+
+/**
  * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
  * and tells how far the move is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
  * whole; the Map's land, the country round it, stands whole to `sinksFrom` of the way and is all under the sea at

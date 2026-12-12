@@ -9,6 +9,7 @@ import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Peri
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
 import * as u from './units';
+import { zoneOfPlace } from './zones';
 
 // ---- named settings of this module (numbers the kit gives with no config key) ----
 
@@ -176,7 +177,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the frame values (3.3) --
   const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
-  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
+  // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
+  // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
+  // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
+  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? zoneOfPlace(place.id) ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);
@@ -185,6 +189,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   put('place.date', u.writeDate(clockMs, zone), u.localDateKey(clockMs, zone));
   put('place.time', u.writeClock(clockMs, zone), u.cutToMinute(clockMs), null, { short: u.writeClockBare(clockMs, zone) });
   put('place.is_current', place.isCurrent ? 'true' : 'false', place.isCurrent);
+  // The place whose numbers these are, by its id: a set that does not hold the address's place answers with its own
+  // (./source.ts), and the page can tell by this that the place asked for is not the one that stands.
+  put('place.id', place.id, place.id);
 
   // -- the forecast replies: none is given when over 24 hours old (12.1) --
   const young = <T extends { updateTime: number | null }>(reply: T | null): T | null => (reply && (reply.updateTime === null || instantMs - reply.updateTime <= FORECAST_OLD_MS) ? reply : null);

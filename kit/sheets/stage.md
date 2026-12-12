@@ -2103,6 +2103,20 @@ What follows from it: while a Live page loads, the stage is the sky and the sea;
 
 Wrong, stated: the air and the unit stay the showcase kind's (the sky's light and the camera are that kind's, a rain day's); loading and failed are not told apart by the stage (the source's `values(address, ms).state` tells them; the page's words do); a map that holds the days' icons and no `now.kind` loses its plates too; no approved picture shows this state.
 
+## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
+
+The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
+
+What stands now, in three places:
+
+- The mover (`src/motion/stageMove.ts`, `GROUND_CARRIED` in `src/motion/travellers.ts`): in a move between the Map's slab and the Storm's, both slabs go with no arrival; the Map's stands to `bothTo` (0.75) of the slab traveller's way, the Storm's from `bothFrom` (0.25). Both carry `carryShare` (0 at the Map's rest, 1 at the Storm's, either way round) and the storm's place (`carryLatDeg`, `carryLonDeg`, from the Storm slab's own `latDeg`, `lonDeg`). Under reduced motion the mover's fade returns before this and nothing is written.
+- The stage's ride (`src/world/stage/ride.ts`, `GROUND_CARRY` in `src/world/stage/settings.ts`), laid in the world's pass (`src/world/index.ts`): the Storm's laying is the Map's own grown `times` about the storm's place and that place put on the origin (`groundCarry`, `src/scenes/storm/land.ts`; one sum with the Storm's laying, `grownTimes`). At a way `s` the Map's slab is handed `carryGrow = times^s`, the Storm's `times^(s - 1)`, so the two bodies are the same ground at the same size in every frame; both are handed the cell's point at `mix(map, origin, s)` (`carryX`, `carryZ`) and where that point lies on the body at rest (`carryFromX`, `carryFromZ`). Every object of a carried slab's unit is handed its slab's five numbers (`groundRiders`): the tower and the rod are laid by them (`laidOnGround`), so they stay on the cell's point and grow with the ground.
+- The land (`src/world/land/cross.ts`, the land's builder's `carriedBy`, `carryInto`, `countryStands`): the body is drawn so. Three lines of the stage's in the land's files, told to the land: `carryTop` (cross.ts) and its call in `index.ts` and `storm.ts`. The glass reads a slab's top by the stage's metres, so the body alone grew and the country's lines stood still under it (READ on the first frames); the pictures' matrix now has the carry undone first.
+
+No new body, no new shader text, no variant.
+
+READ on 26 frames of the head, Desktop, both ways (never motion): the country grows toward Atlanta with its lines and relief; the Storm's slab takes over at three quarters; the tower and the rod come in small on the cell's point and grow to their place. Wrong, said first in the LAND mail: the frame steps darker where the Map's body goes under and the Storm's dark piece stands alone; the country's middle is a wide blue face with few lines; the tower comes in from the lower right; the rain's curtain and the hurricane's spiral are not carried; iPad and iPhone are not drawn.
+
 ## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
 
 Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.
