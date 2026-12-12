@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -54,7 +54,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -93,7 +93,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const sunRest: readonly number[] = turn ? [sx * tc - sz * ts, sy, sx * ts + sz * tc] : state.sunDirection;
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
-  const ownLight = ownLightOf(state.kind);
+  // Dust and smoke as the sun falls (FAR_AIR.swallow): their share of the many-times light stands where a kind of
+  // ownLightKinds has 1, and the far wall's gains keep less of the blue. 0 and 1, 1, 1 by their pictures' hour.
+  const swallow = swallowOf(state.kind, state.sunAltitudeDeg);
+  const ownLight = ownLightOf(state.kind) || swallow.own;
   // A clear kind (NIGHT.clearKinds) has no deck by day either: no cover over the fills and none before the sun.
   const kind = state.kind ?? BREAK_KIND_DEFAULT;
   const clear = NIGHT.clearKinds.includes(kind);
@@ -120,8 +123,11 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const wall = DECK_WALL.byKind[kind], rows = (state.layout && wall?.byLayout?.[state.layout]) || wall;
   const at = wall?.sun, deg = state.sunAltitudeDeg;
   const low = at ? Math.max(Math.min((deg - at[0]!) / (at[1]! - at[0]!), (at[3]! - deg) / (at[3]! - at[2]!), 1), 0) : 1;
-  const gain = (v: readonly number[]) => (low < 1 ? v.map((x) => 1 + (x - 1) * low) : v);
+  const gain = (v: readonly number[]) => (low < 1 ? v.map((x) => 1 + (x - 1) * low) : v).map((x, i) => x * swallow.keep[i]!);
   put(u.uWallDark, rows ? gain(rows.dark) : [1, 1, 1]); put(u.uWallMid, rows ? gain(rows.mid) : [1, 1, 1]); put(u.uWallLight, rows && low ? gain(rows.light) : [0, 0, 0]); put(u.uWallLean, wall ? wall.lean : [0, 0, 0]); put(u.uWallGrain, wall ? wall.grain : [0, 0, 0]);
+  // The wall's own light as the sun falls (air.ts wallOwnLight): 0, 0, 0 by the pictures' hour and in a kind with no row.
+  // It is put before the wall's gains, which keep less with the sun low (swallow.keep, for the twilight's blue): that share is given back to it here.
+  put(u.uWallOwn, wall ? wallOwnLight(kind, deg, heightM, visibilityKm).map((v, i) => v / swallow.keep[i]!) : [0, 0, 0]);
   const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk);
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
@@ -144,7 +150,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A kind of broken cloud has its share of the cover before the sun too.
   const share = sunShare(sunRest, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);
-  put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
+  // With the sun low, dust and smoke leave less of the blue of the light from above too (swallow.keep; 1, 1, 1 in every other kind and by day).
+  const kept = (v: readonly number[]) => v.map((x, i) => x * swallow.keep[i]!);
+  put(u.uZenithLight, kept(fill.zenith)); put(u.uHorizonLight, kept(fill.horizon)); put(u.uSeaUp, kept(fill.seaUp));
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
@@ -156,7 +164,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
   const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
   put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
-  if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
+  if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, kept(fill.horizon).map((v, i) => v + own.ring[i]!)); }
   // The low sun's colour in the open sky (LOW_SUN): the sun's bearing and the kind's share at this sun height; its
   // mean over the ring joins the horizon's fill. 0 in a kind not named and at every other hour, to the bit.
   const warm = lowSunColour(kind, sunRest, state.sunAltitudeDeg);

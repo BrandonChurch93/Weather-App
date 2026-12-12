@@ -1241,6 +1241,24 @@ export const FAR_AIR = {
   // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
   // without this light, so it is not entered there until they are fitted again with it.
   ownLightKinds: ['fog', 'haze'] as readonly string[],
+  // A first form of that law for dust and smoke, entered only as the sun falls (air.ts swallowOf), so that their
+  // pictures' hour (the sun 73.7 degrees up) and every hour with the sun at sunDeg[1] or higher stand to the bit.
+  // share: of the many-times light of a layer that swallows nothing (hazeOwnLight), what this air passes on, by
+  // channel (the blue least: STATED, mineral dust and smoke swallow the blue most, https://en.wikipedia.org/wiki/Mineral_dust
+  // and https://en.wikipedia.org/wiki/Brown_carbon); all of it with the sun at sunDeg[0] and lower, none at sunDeg[1].
+  // wall: the far wall is that air seen from the side and hides the sky's air, so it takes the same light itself
+  // (uWallOwn, before its gains), times this number. FITTED. hold, dusk: under hold degrees the law's light reddens and
+  // goes out faster than a dusty evening does (MEASURED with the law alone: 132, 79, 35 at 7:40 PM, 101, 32, 15 at
+  // 8:10 PM, 3, 2, 6 at 8:40 PM, the sun 2 degrees under), so the wall keeps that height's colour and dims by dusk
+  // (air.ts wallOwnLight). AUTHORED.
+  // keep: what the air leaves of the far wall's gains and of the fills with the sun at keepDeg[0] and lower, by channel, 1, 1, 1 at
+  // keepDeg[1] and higher: the twilight's blue from above the layer does not come down through it. FITTED on the
+  // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
+  // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
+  swallow: {
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-6, 30, 1.2], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-6, 30, 1.2], keep: [1, 0.6, 0.3], keepDeg: [2, 20] },
+  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
