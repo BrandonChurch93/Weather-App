@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -211,6 +211,15 @@ export function dropMiddleY(state: { fall: number; size: number }, cloudFootY: n
   const h = heightM * state.size;
   const hung = cloudFootY - h / 2, landed = plateTopY + h / 2;
   return hung + (landed - hung) * state.fall;
+}
+
+/**
+ * The light that climbs strand `n` of I29 at a share of the loop (settings: SMOKE.climb): where it stands on the strand, 0 its foot to 1 its top, and how much of it is there (it swells in at the
+ * foot and out at the top, so a climb's end is no cut). `perLoop` climbs a loop, `reducedPerLoop` under reduced motion; each strand `lag` of a climb behind the one before it. The loop closes.
+ */
+export function strandClimb(loop: number, n: number, reduced: boolean): { at: number; size: number } {
+  const C = SMOKE.climb, at = fract((reduced ? C.reducedPerLoop : C.perLoop) * loop - n * C.lag);
+  return { at, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * at))) };
 }
 
 /**
