@@ -634,7 +634,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
-  const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
+  const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; bgMat.uniforms.uStrayRings = { value: rainFieldOwn.far }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
   const shoreOwn = seaShore(); bgMat.uniforms.uShore = { value: shoreOwn.parts }; bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends }; bgMat.uniforms.uShoreAt = { value: shoreOwn.at }; bgMat.uniforms.uShoreBy = { value: shoreOwn.by }; // the water's line (Dec 12, 2026): the surf at the coast the storm's slab ends at (./water/shore.ts)
   ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;

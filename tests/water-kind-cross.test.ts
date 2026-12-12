@@ -12,6 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { FALL_NONE, FALL_WHOLE, fallByCloud, type FallHeard } from '../src/scenes/map/fall';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
+import { kindSunDay } from '../src/world/family/settings';
 import { acrossKinds, curtainsRead } from '../src/world/water/curtains';
 import * as stand from '../src/world/water/stand';
 import { SUNNY_GLITTER, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes } from '../src/world/water/sunny';
@@ -75,7 +76,10 @@ describe('the sea across a change of kind', () => {
   }
 
   it("the pipeline's three lines read the shares as this test does, each once", () => {
-    expect(pipeline.split('ball ? glassHere(ball) : 0').length - 1).toBe(1);
+    // Restated Dec 12, 2026 (the family's line of haze-night, commit 0aa0cafe; the pin was 'ball ? glassHere(ball) : 0'): the road's share carries the sun's day share of the hazy, smoky and
+    // showery kinds (`kindSunDay`), mixed across a move by the sun's two heights. For the kind read here it is 1 at every height, so the glitter's share is still the glass's alone.
+    expect(pipeline.split('ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0').length - 1).toBe(1);
+    for (const deg of [-90, -6, -3, 0, 40]) expect(kindSunDay(SUNNY_SEA.kind, deg)).toBe(1);
     expect(pipeline.split('crystal ? afloat * glassHere(crystal) : 0').length - 1).toBe(1);
     expect(pipeline.split('fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0').length - 1).toBe(1);
   });
