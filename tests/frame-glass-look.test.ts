@@ -39,16 +39,21 @@ describe('the lift of a glass control under the pointer', () => {
     expect(head).toContain(`--glass-pressed:${GLASS_PRESSED_WHITE}`);
     expect(head).not.toContain('--page-glass:transparent');
   });
-  it('iPhone Search is the fallback whoever was asked', () => {
-    const head = root(drawn('#/search', true, 393, 852));
+  it('iPhone Search is the canvas\'s glass where the canvas was asked, and the fallback where it was not', () => {
+    // Restated Dec 11, 2026 (was: the fallback whoever was asked): the canvas draws that screen's ground and its field's glass now.
+    expect(root(drawn('#/search', true, 393, 852))).toContain('data-panels="canvas"');
+    const head = root(drawn('#/search', false, 393, 852));
     expect(head).toContain('data-panels="page"');
     expect(head).toContain(`--glass-hover:${GLASS_HOVER_WHITE}`);
     expect(head).toContain(`--glass-pressed:${GLASS_PRESSED_WHITE}`);
   });
-  it('iPhone Search lays its pill by the fill fitted to the approved picture, on that screen alone and whoever was asked', () => {
+  it('iPhone Search lays its pill by the fill fitted to the approved picture where the canvas draws no panels, on that screen alone', () => {
     // The fill, the edge and the lit line along the top, as measured on approved iPhone 15 (src/ui/frame/panels.ts).
     expect(PHONE_SEARCH_PILL).toEqual({ glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)', edge: 'rgb(255 255 255 / 0.47)', rim: 'rgb(255 255 255 / 0.72)' });
-    for (const asked of [true, false]) {
+    // Restated Dec 11, 2026 (was: whoever was asked): where the canvas draws, the pill is its glass and the page names no fill.
+    expect(root(drawn('#/search', true, 393, 852))).not.toContain('--page-rim');
+    expect(root(drawn('#/search', true, 393, 852))).not.toContain(PHONE_SEARCH_PILL.glass);
+    for (const asked of [false]) {
       const page = drawn('#/search', asked, 393, 852);
       const head = root(page);
       expect(head).toContain(`--page-glass:${PHONE_SEARCH_PILL.glass}`);
