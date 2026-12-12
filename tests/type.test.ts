@@ -304,13 +304,15 @@ describe('the CSS the three layouts read', () => {
     expect(css).not.toMatch(/\.nearPatch[^{]*\{[^}]*(text-shadow|--type-white)/);
     // The light patch behind an hour under an overcast sky: the same patch at a tenth of the shadow's colour, on the hours alone.
     expect(NEAR_PATCH_LIGHT).toEqual({ share: 0.1 });
-    expect(NEAR_PATCH_LIGHT_KINDS).toEqual(['cloudy']);
+    expect(NEAR_PATCH_LIGHT_KINDS).toEqual(['cloudy', 'ice']);
     expect(['hour:0', 'hour:11'].every((name) => NEAR_PATCH_LIGHT_PARTS.test(name)) && !['hero', 'place', 'day:2', 'own:ring', 'own:now-mark', 'reading:wind', 'hour'].some((name) => NEAR_PATCH_LIGHT_PARTS.test(name))).toBe(true);
     expect(css).toContain('.nearPatchLight .type {\n  background-color: rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));\n  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));\n  border-radius: 0.5em;\n}');
     expect(css).toContain('.nearPatchLight .type .type {\n  background-color: transparent;\n  box-shadow: none;\n}');
     // The Map in a change of kind (fault 452): the time bar's hours dip and the word marked as the same stands; a town's degrees, unit and note dip and its name is not touched.
     expect(css).toContain('.dipBar .type {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).toContain('.dipBar .type[data-dip="same"] {\n  opacity: var(--dip-same, 1);\n}');
+    expect(css).toContain('.dipBar [data-track] {\n  opacity: var(--dip-value, 1);\n}');
+    expect(css).not.toMatch(/\.dipBar \[data-track-night\]/);
     expect(css).toContain('.dipChip [data-chip-value],\n.dipChip [data-chip-unit],\n.dipChip [data-chip-note] {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).not.toMatch(/\.dipChip[^{]*data-chip-name/);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);

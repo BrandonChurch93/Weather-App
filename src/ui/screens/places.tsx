@@ -12,6 +12,8 @@ import type { InterfacePanel } from '../frame/panels';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { stagingNear, type Staging } from './shared/staged';
+import { frameLayout } from '../layout/layout';
 import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
 import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
@@ -42,6 +44,26 @@ const HEAD: Record<Size, { x: number; y: number; line: number; step: number }> =
 const FOOT: Record<Size, number> = { desktop: 768, ipad: 812, iphone: 765 };
 /** Cells to a page (R33): five on Desktop and iPad, two on iPhone (D79). */
 const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 2 };
+
+/**
+ * A cell on the Short layout. The stage draws a Short frame as the nearest of the three (five domes to a page, or
+ * two), and stands each dome on the middle of the cell that staging's layout would draw on the frame (the cells the
+ * app hands it, src/app/main.tsx `placesFor`). So Short's cells are that staging's: as many to a page, each with its
+ * middle on that cell's middle, under its own dome. Before, Short laid three cells of its own 187 px apart under
+ * five domes, and a name stood under another place's weather. The type keeps Short's size, so a cell is as wide as
+ * the domes stand apart less `room`, at most `width`, and is held inside the frame's margin; the name has its row to
+ * itself and the temperature leads the third. START: no picture gives Short's cells (SCREENS 21).
+ */
+const SHORT_CELL = { width: 166, room: 12, over: 100 };
+function shortCell(frame: ScreenProps['frame'], as: Staging, i: number): { x: number; y: number; width: number; space: 'frame' } {
+  const staged = frameLayout(frame.W, frame.H, frame.insets, null, as);
+  const edges = CELLS[as].edges;
+  const edge = edges[i % edges.length]!;
+  const apart = (edges[1]![0] - edges[0]![0]) * staged.s;
+  const width = Math.max(1, Math.min(SHORT_CELL.width * frame.s, apart - SHORT_CELL.room * frame.s));
+  const left = staged.x((edge[0] + edge[1]) / 2) - width / 2;
+  return { x: Math.min(Math.max(frame.margin, left), Math.max(frame.margin, frame.W - frame.margin - width)), y: frame.H - SHORT_CELL.over, width: width / frame.s, space: 'frame' };
+}
 
 /**
  * How far over the cells' tops a finger's swipe is taken, reference px: the band the near domes stand in.
@@ -306,7 +328,32 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
   const current = own.get('place.is_current')?.raw === true && props.state.name !== 'location-off' && props.state.name !== 'outside-us';
   const rows = ROWS[size];
   const width = at.width;
-  const type = (
+  // Short: a cell is as narrow as the domes stand apart, so the name keeps its row and the temperature leads the third.
+  const narrow = frame.layout === 'short';
+  const type = narrow ? (
+    <Box fill>
+      {time ? (
+        <Put frame={frame} y={rows.time}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
+            <T role="label">{time.text}</T>
+            {current ? <Arrow size={frame.px(9)} /> : null}
+          </span>
+        </Put>
+      ) : null}
+      <Put frame={frame} y={rows.name}>
+        <T role="title" style={{ display: 'block', maxWidth: frame.px(width), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name.text}</T>
+      </Put>
+      {temp || condition ? (
+        <Put frame={frame} y={rows.third}>
+          <T role="secondLine" style={{ display: 'block', maxWidth: frame.px(width), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {temp ? <span data-temp="" className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{temp.text}</span> : null}
+            {temp && condition ? ' ' : null}
+            {condition ? condition.text : null}
+          </T>
+        </Put>
+      ) : null}
+    </Box>
+  ) : (
     <Box fill>
       {time ? (
         <Put frame={frame} y={rows.time}>
@@ -390,7 +437,9 @@ function parts(props: ScreenProps): ScreenPart[] {
 
   // The cells: the saved places in saved order, a page at a time (R33).
   const ids = state.bare ? [] : values.ids('place');
-  const per = layout === 'short' ? Math.max(1, Math.floor((frame.W - 2 * frame.margin + 21) / 187)) : PER_PAGE[size];
+  // Short: the stage's own page (the nearest of the three's), so a cell and its dome are one place's.
+  const staged = layout === 'short' ? stagingNear(frame.W, frame.H) : null;
+  const per = staged ? PER_PAGE[staged] : PER_PAGE[size];
   const pages = Math.max(1, Math.ceil(ids.length / per));
   const page = Math.min(Math.max(1, address.page ?? 1), pages);
   const shown = ids.slice((page - 1) * per, page * per);
@@ -403,7 +452,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:pages',
       at: inFrame
-        ? { x: frame.area.x, y: frame.H - 100 - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
+        ? { x: frame.area.x, y: frame.H - SHORT_CELL.over - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
         : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
       content: <Swipe turn={turn} props={props} />,
     });
@@ -425,10 +474,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     const own = valuesOf(id);
     if (!own) return;
     const edge = grid.edges[i % grid.edges.length]!;
-    const at =
-      layout === 'short'
-        ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
-        : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
+    const at: { x: number; y: number; width: number; space?: 'frame' } = staged ? shortCell(frame, staged, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
     const made = cell(props, id, own, at, size);
     if (!made) return;
     out.push(made);

@@ -108,6 +108,8 @@ uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uLowSun;
 // The far wall's three gains by channel, its lean and its grain (DECK_WALL); a light gain of 0, 0, 0 is no wall.
 uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
+// The wall's own many-times light as the sun falls (FAR_AIR.swallow): 0, 0, 0 by the pictures' hour and in a kind with none.
+uniform vec3 uWallOwn;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -720,6 +722,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
     float wide = texture(uNoise, vec3(q, 0.31)).r;
     float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
+    sky += uWallOwn;
     sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
   }
   // The clear day's far banks (DAY_HEAPS): heaps met at their sides, low over the line. Where a bank stands along the
