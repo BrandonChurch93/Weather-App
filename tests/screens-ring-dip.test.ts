@@ -29,6 +29,15 @@ function shown(move: MoveNow | null, hash: string, name: string): number {
   const said = /data-shown="([\d.]+)"/.exec(markup);
   return said ? Number(said[1]) : 1;
 }
+/** How much of the words of that part that are the same on both sides is there (`partSame`), with the class that names them; null where the part is one thing. */
+function same(move: MoveNow | null, hash: string, name: string): { words: string; shown: number; value: number; same: number; box: number } | null {
+  const part = { name, at: { x: 0, y: 0 }, content: createElement('b', null, name) } as unknown as ScreenPart;
+  const markup = renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on(hash) } as unknown as ScreenProps, [part])[0]!.content));
+  const said = /data-same="([\d.]+)"/.exec(markup);
+  if (!said) return null;
+  const read = (what: RegExp) => Number(what.exec(markup)?.[1] ?? 1);
+  return { words: /class="[^"]*?(dipLabel|dipDate)/.exec(markup)?.[1] ?? '', shown: Number(said[1]), value: read(/--dip-value:([\d.]+)/), same: read(/--dip-same:([\d.]+)/), box: read(/opacity:([\d.]+)/) };
+}
 const near = (x: number, y: number) => expect(Math.abs(x - y)).toBeLessThan(1e-3);
 
 const [OLD, NEW] = ['#/?kind=clear_night', '#/?kind=partly_cloudy_night'];
@@ -112,6 +121,64 @@ describe('the ring\'s own type in a kind move', () => {
       near(shown(swipe(1.5), '#/?place=denver-co', name), 0.5);
       near(shown(swipe(1.5), '#/?place=nampa-id', name), 0.5);
     }
+  });
+  // The lead's fault rows of Dec 11, 2026, 6:10 PM MT: "only a value that changes should dip".
+  // Promised in the mail of 6:17 PM MT: place to place, every part that dips in a change of kind crosses.
+  it('place to place keeps its cross for every part that dips in a change of kind, and marks no words as the same', () => {
+    const [a, b] = ['#/?place=denver-co', '#/?place=nampa-id'];
+    for (const name of ['hero', 'place', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning', 'hour:3']) for (const beats of [1.25, 1.5, 1.75]) {
+      near(shown(moveAt(a, b, beats), a, name) + shown(moveAt(a, b, beats), b, name), 1);
+      expect(same(moveAt(a, b, beats), a, name), name).toBeNull();
+    }
+  });
+  it('a reading\'s and a fact\'s label keep the cross while the value dips; the box stands at the greater share and the type\'s sheet brings each down to its own', () => {
+    for (const name of ['reading:wind', 'reading:humidity', 'fact:0']) for (const [a, b] of [[OLD, NEW], ['#/?kind=smoke', '#/?kind=snow']] as const) {
+      for (const beats of INSTANTS) {
+        const move = moveAt(a, b, beats);
+        const [old, come] = [same(move, a, name), same(move, b, name)];
+        const [oldValue, comeValue] = [shown(move, a, name), shown(move, b, name)];
+        // The labels cross: where either side says them, the two sum to one.
+        if (old || come) near((old?.shown ?? oldValue) + (come?.shown ?? comeValue), 1);
+        for (const [side, value] of [[old, oldValue], [come, comeValue]] as const) {
+          if (!side) continue;
+          expect(side.words).toBe('dipLabel');
+          near(side.box, Math.max(side.shown, value));
+          near(side.box * side.value, value);
+          near(side.box * side.same, side.shown);
+        }
+      }
+      // At the move's half no value stands and the new side's label stands whole.
+      const half = moveAt(a, b, 2);
+      expect(shown(half, a, name)).toBe(0);
+      expect(shown(half, b, name)).toBe(0);
+      near(same(half, b, name)!.shown, 1);
+      near(same(moveAt(a, b, 1.5), a, name)!.shown, 0.5);
+      near(same(moveAt(a, b, 1.5), b, name)!.shown, 0.5);
+    }
+  });
+  it('where the two kinds stand at one moment the place\'s line crosses whole and a day\'s name keeps the cross; at two moments the name of the place keeps it, its date dips, and a day dips whole', () => {
+    // config/showcase.json: clear_night and partly_cloudy_night stand on June 19 at 04:00 UTC; smoke and sunny on June 18 at 19:00 UTC; snow on January 15.
+    for (const [a, b] of [[OLD, NEW], ['#/?kind=smoke', '#/?kind=sunny']] as const) {
+      for (const beats of [1.25, 1.5, 1.75]) {
+        near(shown(moveAt(a, b, beats), a, 'place') + shown(moveAt(a, b, beats), b, 'place'), 1);
+        expect(same(moveAt(a, b, beats), a, 'place')).toBeNull();
+        expect(same(moveAt(a, b, beats), a, 'day:2')!.words).toBe('dipLabel');
+        near(same(moveAt(a, b, beats), a, 'day:2')!.shown + same(moveAt(a, b, beats), b, 'day:2')!.shown, 1);
+      }
+      expect(shown(moveAt(a, b, 2), b, 'place')).toBe(1);
+    }
+    const [a, b] = ['#/?kind=smoke', '#/?kind=snow'];
+    for (const beats of [1.25, 1.5, 1.75]) {
+      expect(same(moveAt(a, b, beats), a, 'place')!.words).toBe('dipDate');
+      near(same(moveAt(a, b, beats), a, 'place')!.shown + same(moveAt(a, b, beats), b, 'place')!.shown, 1);
+      expect(same(moveAt(a, b, beats), a, 'day:2')).toBeNull();
+    }
+    for (const beats of INSTANTS) expect(Math.min(shown(moveAt(a, b, beats), a, 'place'), shown(moveAt(a, b, beats), b, 'place')), `the date at ${beats} beats`).toBe(0);
+    for (const beats of INSTANTS) expect(Math.min(shown(moveAt(a, b, beats), a, 'day:2'), shown(moveAt(a, b, beats), b, 'day:2')), `the day at ${beats} beats`).toBe(0);
+    near(same(moveAt(a, b, 2), b, 'place')!.shown, 1);
+  });
+  it('the hours, the hero, the headline and a reading page\'s value dip whole: no word of theirs is marked as the same', () => {
+    for (const name of ['hero', 'headline', 'hour:0', 'hour:5', 'own:now-mark', 'own:reading', 'own:sentence', 'own:warning']) for (const beats of INSTANTS) expect(same(turn(beats), beats < 2 ? OLD : NEW, name), `${name} at ${beats} beats`).toBeNull();
   });
   it('under reduced motion the ring\'s type goes and comes with the page\'s one fade', () => {
     for (const beats of [0.25, 0.5, 0.75]) for (const side of [OLD, NEW]) expect(shown(moveAt(OLD, NEW, beats, true), side, 'hour:0')).toBe(shown(moveAt(OLD, NEW, beats, true), side, 'hero'));
