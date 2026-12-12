@@ -59,17 +59,19 @@ describe('the snow\'s draws a frame', () => {
     expect(GLASS_PASSES).toContain('glass');
   });
 
-  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; at high and medium the count alone asks more', () => {
+  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; no count asks more than its line', () => {
     for (const level of ['high', 'medium', 'low'] as const) {
       const drawer = createSnowDrawer({ renderer: null, config, seed: 7 } as never);
       let most = 0, least = Infinity;
       for (const bars of BARS) { const draws = drawsOf(drawer, blizzard('desktop', level, bars)); most = Math.max(most, draws); least = Math.min(least, draws); }
       console.log(`the blizzard's snow on Desktop at ${level}: ${least} to ${most} draws a frame over ${BARS.length} frames, the line ${SNOW.driving.drawsMost[level]}, the count ${drivingCount('desktop', level)}`);
       expect(most, level).toBeLessThanOrEqual(SNOW.driving.drawsMost[level]);
-      // The line is met, not idle: the count's own draws, a draw for each SNOW.perDraw, are more than it. Not at low: see the next case.
-      if (level !== 'low') expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeGreaterThan(SNOW.driving.drawsMost[level]);
-      // And the snow is still a snowfall there: the frame keeps nine in ten of the line's draws at the least.
-      expect(least, level).toBeGreaterThanOrEqual(SNOW.driving.drawsMost[level] * 0.9);
+      // Dec 12, 2026 (24 flecks to a draw from 8): the line is a hard line no count meets. A frame that held a fleck back would
+      // stand AT the line (the draw refused is the one past it), so a fullest frame under the line holds none back, at every level.
+      expect(most, level).toBeLessThan(SNOW.driving.drawsMost[level]);
+      expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeLessThan(SNOW.driving.drawsMost[level]);
+      // And the snow is one snowfall over the loop: the thinnest frame keeps nine in ten of the fullest frame's draws.
+      expect(least, level).toBeGreaterThanOrEqual(most * 0.9);
       drawer.dispose();
     }
   }, 120_000);
