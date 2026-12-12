@@ -578,7 +578,7 @@ vec4 skyLow(vec3 d){
   return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
 }
 // The low sun's colour in the open sky (LOW_SUN): a warm light all round the horizon and a bell of gold at the sun's
-// own bearing, the red standing highest. uLowSun: the sun's bearing in degrees and the share. It only adds.
+// own bearing, the red standing highest. uLowSun: the sun's bearing in degrees and the share. Itself it only adds; the air under it gives way at the sky's last line.
 vec3 skyLowSun(vec3 d){
   float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - uLowSun.x;
   az -= 360.0 * floor((az + 180.0) / 360.0);
@@ -750,6 +750,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
   if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
+  // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
+  if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSun(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSun(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
 }
 // The curtains together, read from their own map (AURORA_MAP; panorama.ts draws it once a frame at its own size, so a

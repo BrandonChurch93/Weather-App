@@ -207,13 +207,22 @@ export const DUSK = {
  * The green is held low, so the band is a deep orange and not a pale peach: MEASURED by the type's judge on Desktop
  * with the green at 0.42 of the bell, 6 words of the readings stood under 3 to 1 at 5:50 AM (the sun's bearing is
  * behind them in the morning; lowest 2.68, main's 4.93) and "in" at 3.00 at 8:25 PM.
+ * takes: the low sun's light has lost its blue on the long way through the low air, so where it lies the air's own
+ * light is the less and not only overlaid: the air's light under it falls by this share of the warm light's own
+ * brightness (luma: Rec. 709's weights, https://www.itu.int/rec/R-REC-BT.709), never under nothing. The band is
+ * then a colour and hardly a brightening. FITTED by eye and by the type's judge: with nothing taken, 6 words of
+ * Desktop's readings stood under 3 to 1 at 5:35 AM (MEASURED, lowest 2.62; main's 4.2), the sun's bearing being
+ * behind them in the morning; with 0.8 taken the lowest was 3.06, with the whole 3.19 (bell then 0.66, 0.21, 0.046;
+ * it stands a fourteenth lower since, for the margin). SEEN at 8:08 PM: with nothing taken the band was a dusty
+ * rose, with the whole it is orange on the line and rose over it.
  */
 export const LOW_SUN = {
   byKind: { sunny: 1, windy: 1, cold: 1, partly_cloudy: 1, showers: 0.8, cloudy: 0.4, clear_night: 1, stars: 1, full_moon: 1, partly_cloudy_night: 1, northern_lights: 1 } as Readonly<Record<string, number>>,
   sunDeg: [-6, 1, 3, 12] as readonly [number, number, number, number],
   ring: [0.156, 0.057, 0.028] as readonly [number, number, number], ringUpDeg: 4,
-  bell: [0.66, 0.21, 0.046] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
+  bell: [0.61, 0.195, 0.043] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
   hid: 0.6, levelDeg: 3.5,
+  takes: 1, luma: [0.2126, 0.7152, 0.0722] as readonly [number, number, number],
 } as const;
 
 /**

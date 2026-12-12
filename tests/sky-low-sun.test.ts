@@ -1,6 +1,6 @@
 // The low sun's colour in the open sky (src/world/sky/constants.ts LOW_SUN; the lead's fault of 4:41 PM MT, Dec 11,
 // 2026: "no dusk colour 22 minutes before sunset on live Denver"). A first form, authored: a warm light all round
-// the horizon and a bell at the sun's own bearing, in the kinds named, between the sun heights named. It only adds,
+// the horizon and a bell at the sun's own bearing, in the kinds named, between the sun heights named. Itself it only adds (the air under it gives way by LOW_SUN.takes),
 // and at every kind's test time it is 0, so the approved frames stand to the bit.
 import { describe, expect, it } from 'vitest';
 import { LOW_SUN } from '../src/world/sky/constants';
@@ -57,7 +57,9 @@ describe('the low sun\'s colour in the open sky', () => {
     for (const kind of [null, undefined, 'fog', 'smoke', 'rain', 'rainbow', 'hot', 'snow', 'ice']) { const none = lowSunColour(kind, sun, 2); expect(none.at[1], `${kind}`).toBe(0); expect(none.at[2], `${kind}`).toBe(0); expect(none.ring, `${kind}`).toEqual([0, 0, 0]); }
   });
 
-  it('only adds, is warm (red over green over blue), and its ring\'s mean joins the horizon\'s fill', () => {
+  it('is itself only added, is warm (red over green over blue), takes a share of the air under it, and its ring\'s mean joins the horizon\'s fill', () => {
+    expect(LOW_SUN.takes).toBeGreaterThanOrEqual(0); expect(LOW_SUN.takes).toBeLessThanOrEqual(1);
+    expect(LOW_SUN.luma.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
     for (const c of [0, 1]) { expect(LOW_SUN.ring[c]!).toBeGreaterThan(LOW_SUN.ring[c + 1]!); expect(LOW_SUN.bell[c]!).toBeGreaterThan(LOW_SUN.bell[c + 1]!); expect(LOW_SUN.bellDeg[c + 1]!).toBeGreaterThan(LOW_SUN.bellDeg[c + 2]!); }
     for (const v of [...LOW_SUN.ring, ...LOW_SUN.bell, ...LOW_SUN.bellDeg]) expect(v).toBeGreaterThan(0);
     expect(LOW_SUN.hid).toBeGreaterThanOrEqual(0); expect(LOW_SUN.hid).toBeLessThanOrEqual(1);
