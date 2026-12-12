@@ -42,16 +42,18 @@ const drawsOf = (drawer: ReturnType<typeof createSnowDrawer>, frame: WorldFrame)
 const BARS = [...Array.from({ length: 180 }, (_, frame) => frame / 60 / (MOTION.beatsPerBar * config.motion.liveBeatSeconds)), ...Array.from({ length: 64 }, (_, step) => (step / 64) * MOTION.loopBars)];
 
 describe('the snow\'s draws a frame', () => {
-  it('the line at medium is Desktop\'s table less the frame without the snow as it stands today and 3 to spare; at high and low it is still the line of Dec 8', () => {
+  it('the line at medium and at low is Desktop\'s table less the frame without the snow as it stands today and 3 to spare; at high it is still the line of Dec 8', () => {
     // MEASURED by the tools' counter on a live Desktop page 1408 by 792, blizzard, level low, take 168, Dec 8, 2026, 6:55 PM MT: 95 draws that are not the snow's on every frame.
-    // MEASURED again Dec 12, 2026, frames 300 and 420 of the page, blizzard, 1408 by 792: without the snow the frame draws 107 at high (214 less the snow's 107),
+    // MEASURED again Dec 12, 2026, blizzard, 1408 by 792. Frames 300 and 420 of the capture page: without the snow 107 at high (214 less the snow's 107),
     // 104 at medium (181 less 77; 106 to 107 by the vapour's count on a live page, so medium stands on 107) and 104 at low (139 less 35).
-    const dec8 = 95, today = { high: 107, medium: 107, low: 104 }, spare = 3, table = config.tiers.budgets.desktop;
-    expect(SNOW.driving.drawsMost.medium).toBe(table.medium.maxDrawCalls - today.medium - spare);
-    // AN OPEN ROW, said here and not hidden: the lines of high and low are still sized on Dec 8's 95, so with today's frame they no longer keep the table by themselves
-    // (107 + 122 = 229 over 220, 104 + 42 = 146 over 140), though the two frames measured draw 214 and 139. Turn these three lines when high and low are sized again.
-    for (const level of ['high', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - dec8 - spare);
-    for (const level of ['high', 'low'] as const) expect(today[level] + SNOW.driving.drawsMost[level]).toBeGreaterThan(table[level].maxDrawCalls);
+    // The tools' live page, 12 frames at high and 27 at low: 109 without the snow at high (213 to 219 a frame, the snow 104 to 110) and 106 at low
+    // (139 to 142 a frame, over the table's 140 on 14 of the frames; the snow 33 to 36). Low and medium stand on the live page's numbers.
+    const dec8 = 95, today = { high: 109, medium: 107, low: 106 }, spare = 3, table = config.tiers.budgets.desktop;
+    for (const level of ['medium', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - today[level] - spare);
+    // AN OPEN ROW, said here and not hidden: the line of high is still sized on Dec 8's 95, so with today's frame it no longer keeps the table by itself
+    // (109 + 122 = 231 over 220), though the live page read 219 at the most. Turn these two lines when high is sized again (a pair first: the lead's ruling).
+    expect(SNOW.driving.drawsMost.high).toBe(table.high.maxDrawCalls - dec8 - spare);
+    expect(today.high + SNOW.driving.drawsMost.high).toBeGreaterThan(table.high.maxDrawCalls);
     expect(SNOW.driving.drawsMost.final).toBe(Infinity);
     expect(SNOW.driving.passes).toEqual(['glass']);
     expect(GLASS_PASSES).toContain('glass');
