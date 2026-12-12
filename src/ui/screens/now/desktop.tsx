@@ -725,12 +725,12 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           {flow && furniture > 0 ? <span data-comes="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: frame.px(2 * HOURS.step), pointerEvents: 'none', opacity: furniture < 1 ? furniture : undefined, ...(under < 1 ? { maskImage: cut, WebkitMaskImage: cut } : null) }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
           {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * rowDot.ends), height: frame.px(2 * rowDot.ends), marginTop: frame.px(-rowDot.ends), borderRadius: '50%', background: dotLight(rowDot, frame.px), opacity: furniture < 1 ? furniture : undefined }} />
+              <span data-dot="" data-dip="value" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * rowDot.ends), height: frame.px(2 * rowDot.ends), marginTop: frame.px(-rowDot.ends), borderRadius: '50%', background: dotLight(rowDot, frame.px), opacity: furniture < 1 ? furniture : undefined }} />
             </Put>
           ) : null}
           {flow ? null : <Put frame={frame} x={HOUR_ROW.value.x} y={HOUR_ROW.value.y} align="right"><T role="value">{row.temp.text}</T></Put>}
           {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
-          {i < rows.length - 1 && furniture > 0 ? <span data-hairline="" data-comes={flow ? '' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)', opacity: furniture < 1 ? furniture : undefined }} /> : null}
+          {i < rows.length - 1 && furniture > 0 ? <span data-hairline="" data-dip="same" data-comes={flow ? '' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)', opacity: furniture < 1 ? furniture : undefined }} /> : null}
         </Box>
         </Sized>
       ),

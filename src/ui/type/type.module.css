@@ -331,6 +331,16 @@
   opacity: var(--dip-value, 1);
 }
 
+/* A mark in such a box that is not type says which it is: data-dip="value" goes with the values, data-dip="same" with the labels. */
+
+.dipLabel [data-dip="value"] {
+  opacity: var(--dip-value, 1);
+}
+
+.dipLabel [data-dip="same"] {
+  opacity: var(--dip-same, 1);
+}
+
 .dipLabel .type .type,
 .dipDate .type .type {
   opacity: 1;

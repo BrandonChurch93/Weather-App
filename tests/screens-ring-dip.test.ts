@@ -181,6 +181,27 @@ describe('the ring\'s own type in a kind move', () => {
     for (const beats of INSTANTS) expect(Math.min(shown(moveAt(a, b, beats), a, 'day:2'), shown(moveAt(a, b, beats), b, 'day:2')), `the day at ${beats} beats`).toBe(0);
     near(same(moveAt(a, b, 2), b, 'place')!.shown, 1);
   });
+  // The lead's ruling of Dec 11, 2026, 7:01 PM MT: "a word whose text is the same before and after stands; only changed words dip".
+  it('at one moment an hour\'s word keeps the cross while its degrees dip and the word NOW crosses whole; at two moments the hour and the word dip whole', () => {
+    // config/showcase.json: clear_night and partly_cloudy_night stand at one moment; stars stands three hours later.
+    const [a, b, later] = ['#/?kind=clear_night', '#/?kind=partly_cloudy_night', '#/?kind=stars'];
+    for (const beats of [1.25, 1.5, 1.75]) {
+      for (const name of ['hour:0', 'hour:5']) {
+        expect(same(moveAt(a, b, beats), a, name)!.words).toBe('dipLabel');
+        near(same(moveAt(a, b, beats), a, name)!.shown + same(moveAt(a, b, beats), b, name)!.shown, 1);
+        expect(same(moveAt(a, later, beats), a, name)).toBeNull();
+      }
+      near(shown(moveAt(a, b, beats), a, 'own:now-mark') + shown(moveAt(a, b, beats), b, 'own:now-mark'), 1);
+      expect(same(moveAt(a, b, beats), a, 'own:now-mark')).toBeNull();
+    }
+    for (const beats of INSTANTS) {
+      // The degrees never stand twice, at one moment or at two; at two moments neither does the word NOW.
+      for (const to of [b, later]) for (const name of ['hour:0', 'hour:5']) expect(Math.min(shown(moveAt(a, to, beats), a, name), shown(moveAt(a, to, beats), to, name)), `${name} at ${beats} beats`).toBe(0);
+      expect(Math.min(shown(moveAt(a, later, beats), a, 'own:now-mark'), shown(moveAt(a, later, beats), later, 'own:now-mark')), `NOW at ${beats} beats`).toBe(0);
+    }
+    near(same(moveAt(a, b, 2), b, 'hour:0')!.shown, 1);
+    expect(shown(moveAt(a, b, 2), b, 'own:now-mark')).toBe(1);
+  });
   it('the hours, the hero, the headline and a reading page\'s value dip whole: no word of theirs is marked as the same', () => {
     for (const name of ['hero', 'headline', 'hour:0', 'hour:5', 'own:now-mark', 'own:reading', 'own:sentence', 'own:warning']) for (const beats of INSTANTS) expect(same(turn(beats), beats < 2 ? OLD : NEW, name), `${name} at ${beats} beats`).toBeNull();
   });
