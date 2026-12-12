@@ -9,7 +9,8 @@ import { moveEndBars, moveState, screenMove } from '../src/motion/moves';
 import { stageMove } from '../src/motion/stageMove';
 import { GROUND_CARRIED } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
-import { groundCarried, ridesTheSea, type GroundOf } from '../src/world/stage/ride';
+import { groundCarried, groundRiders, laidOnGround, ridesTheSea, type GroundOf } from '../src/world/stage/ride';
+import { carriedBy, carryInto, carryTop } from '../src/world/land/cross';
 import { GROUND_CARRY } from '../src/world/stage/settings';
 import { readJson } from './helpers';
 
@@ -107,5 +108,73 @@ describe('the carry of Map to Storm: the ride\'s five numbers', () => {
     expect(groundCarried(plain, GROUND)).toBe(plain);
     const waiting = body('map-slab', 0.5);
     expect(groundCarried(waiting, () => null)).toBe(waiting);
+  });
+});
+
+describe('the carry of Map to Storm: the top\'s pictures go with the body', () => {
+  // The glass reads a slab's top by the stage's metres (`uSlabTopUv`). READ on the first frames of this door (Dec 11, 2026,
+  // 7:20 PM MT): the body grew and the country's lines stood still under it. A carried point reads the texel it read at rest.
+  const REST = [0.31, -0.02, 0, 0.04, 0.72, 0, 0.5, 0.45, 1]; // column-major, as three's Matrix3.elements
+  const uvAt = (m: readonly number[], x: number, z: number): [number, number] => [m[0]! * x + m[3]! * z + m[6]!, m[1]! * x + m[4]! * z + m[7]!];
+
+  it('a point carried by the body reads where it read at rest, and the rest comes back when the carry ends', () => {
+    const uv = { elements: [...REST] };
+    for (const way of [0.1, 0.5, 0.9]) {
+      const slab = groundCarried({ id: 'map.slab', part: 'map-slab', values: { [GROUND_CARRIED.shareKey]: way, [GROUND_CARRIED.latKey]: 33.7, [GROUND_CARRIED.lonKey]: -84.4 } } as unknown as WorldObject, GROUND);
+      const carried = carriedBy(slab)!;
+      carryTop(uv, carried);
+      for (const [x, z] of [[0.5, -0.25], [1.2, 0.3], [-0.7, 0.9]] as const) {
+        const model = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, z, 1];
+        carryInto(model, carried);
+        const now = uvAt(uv.elements, model[12]!, model[14]!), rest = uvAt(REST, x, z);
+        expect(now[0]).toBeCloseTo(rest[0], 9);
+        expect(now[1]).toBeCloseTo(rest[1], 9);
+      }
+    }
+    carryTop(uv, null);
+    expect(uv.elements).toEqual(REST);
+  });
+
+  it('a top never carried is never written', () => {
+    const uv = { elements: [...REST] };
+    carryTop(uv, null);
+    expect(uv.elements).toEqual(REST);
+    carryTop(null, null);
+  });
+});
+
+describe('the carry of Map to Storm: what stands on a carried slab rides it', () => {
+  const KEYS = [GROUND_CARRY.growKey, GROUND_CARRY.xKey, GROUND_CARRY.zKey, GROUND_CARRY.fromXKey, GROUND_CARRY.fromZKey];
+
+  it('the Storm\'s bodies take their slab\'s five numbers, the Map\'s take the Map\'s, and at rest nothing is written', () => {
+    const f = at('map', 'storm', 0.6);
+    const ride = groundRiders(f, GROUND);
+    const stormSlab = ride(slab(f.objects, GROUND_CARRIED.storm)!), mapSlab = ride(slab(f.objects, GROUND_CARRIED.map)!);
+    const tower = f.objects.find((one) => one.unit === stormSlab.unit && one.part === 'storm-sculpture');
+    expect(tower).toBeDefined();
+    const ridden = ride(tower!);
+    for (const key of KEYS) expect(ridden.values[key]).toBe(stormSlab.values[key]);
+    const other = f.objects.find((one) => one.unit === mapSlab.unit && one.id !== GROUND_CARRIED.map);
+    if (other) for (const key of KEYS) expect(ride(other).values[key]).toBe(mapSlab.values[key]);
+    const rest = staged('storm');
+    const still = groundRiders(rest, GROUND);
+    for (const one of rest.objects) expect(still(one)).toBe(one);
+  });
+
+  it('a body laid on the ground stands on the cell\'s point at its slab\'s size', () => {
+    const f = at('map', 'storm', 0.6);
+    const ride = groundRiders(f, GROUND);
+    const stormSlab = ride(slab(f.objects, GROUND_CARRIED.storm)!);
+    const tower = ride(f.objects.find((one) => one.part === 'storm-sculpture')!);
+    const model = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.2, 0, 1];
+    const laid = laidOnGround(model, tower)!;
+    expect(laid.grow).toBe(stormSlab.values[GROUND_CARRY.growKey]);
+    expect(model[0]).toBe(laid.grow);
+    expect(model[12]).toBeCloseTo(stormSlab.values[GROUND_CARRY.xKey] as number, 12);
+    expect(model[14]).toBeCloseTo(stormSlab.values[GROUND_CARRY.zKey] as number, 12);
+    expect(model[13]).toBeCloseTo(0.2 * laid.grow, 12);
+    const plain = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    expect(laidOnGround(plain, staged('storm').objects[0])).toBeNull();
+    expect(plain[0]).toBe(1);
   });
 });

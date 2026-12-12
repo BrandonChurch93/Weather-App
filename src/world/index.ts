@@ -33,7 +33,7 @@ import { registerSmokeParts } from './smoke';
 import { registerHazeParts } from './haze';
 import { registerBankParts } from './cloud-banks';
 import { registerStageParts } from './stage';
-import { groundCarried, seaRidden, type GroundOf } from './stage/ride';
+import { groundRiders, seaRidden, type GroundOf } from './stage/ride';
 import { domesPart } from './land/domes';
 import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
 import { DOME_WEATHER, domeInsidePart, jarIconsPart, jarIconsSmallPart } from './land/dome-inside';
@@ -324,14 +324,14 @@ export function createWorld(options: WorldOptions): World {
   };
   const carried = (pass: PartPass): PartPass => {
     const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
-    const ground = groundOf(pass.frame);
-    const objects = pass.objects.map((object) => seaRidden(groundCarried(carriers.reduce((one, drawer) => drawer.riding!(one), object), ground), pass.frame));
+    const ground = groundRiders(pass.frame, groundOf(pass.frame));
+    const objects = pass.objects.map((object) => seaRidden(ground(carriers.reduce((one, drawer) => drawer.riding!(one), object)), pass.frame));
     return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
   // A carrier's own pass (the Map's slab): its objects by the sea's ride alone, the pass itself where none rides.
   const ridesAlone = (pass: PartPass): PartPass => {
-    const ground = groundOf(pass.frame);
-    const objects = pass.objects.map((object) => seaRidden(groundCarried(object, ground), pass.frame));
+    const ground = groundRiders(pass.frame, groundOf(pass.frame));
+    const objects = pass.objects.map((object) => seaRidden(ground(object), pass.frame));
     return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
   // The stand-ins are handed them so, and a built drawer that carries nothing itself (a built rider) the same.
