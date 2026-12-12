@@ -108,6 +108,13 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.reach).toBeGreaterThan(0);
     expect(RUN.cloud.lean).toBeGreaterThan(0);
     expect(RUN.cloud.turn).toBeGreaterThan(0);
+    // Its dust is threads finer than its streaks, with some dust left between them, and warmer than the veil's tan (sunlit gold: less green and less blue for its red).
+    expect(RUN.cloud.threads).toBeGreaterThan(RUN.cloud.streaks);
+    expect(RUN.cloud.fine).toBeGreaterThanOrEqual(1);
+    expect(RUN.cloud.between).toBeGreaterThan(0);
+    expect(RUN.cloud.between).toBeLessThan(1);
+    expect(RUN.cloud.gold[1] / RUN.cloud.gold[0]).toBeLessThan(RUN.albedo[1] / RUN.albedo[0]);
+    expect(RUN.cloud.gold[2] / RUN.cloud.gold[0]).toBeLessThan(RUN.albedo[2] / RUN.albedo[0]);
     expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
