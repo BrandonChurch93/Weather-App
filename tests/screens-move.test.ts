@@ -68,7 +68,8 @@ describe('props.move: how much of a part is there', () => {
     expect(partShown(moveAt('#/map?place=denver-co', '#/map?place=nampa-id', 1.5), on('#/map?place=denver-co'))).toBe(1);
   });
 
-  it('kind to kind: the words cross through the beat the vapour moves, so none steps', () => {
+  // Restated Dec 11, 2026: asked with a part's name the hero and its like dip (tests/screens-ring-dip.test.ts); this is the ask without one.
+  it('kind to kind, asked without a part\'s name (the frame\'s cross, the shade, the icons): the cross through the beat the vapour moves, so none steps', () => {
     const [a, b] = ['#/?kind=rain', '#/?kind=snow'];
     const turn = (beats: number) => moveAt(a, b, beats);
     expect(partShown(turn(0.5), on(a))).toBe(1);

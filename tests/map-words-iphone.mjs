@@ -48,7 +48,7 @@ const layers = Object.keys(want);
 /** The lines the rule gives on our iPhone view where the picture's cannot be (D301 f; DATA.md 10.8, line 1090). */
 const RULED = {
   temperature: '103° in Phoenix. Cooler behind the rain in Denver.',
-  wind: 'Strongest east of Denver. 21 mph in Omaha.',
+  wind: 'Strongest east of Denver. 21 mph in Lincoln.', // until Dec 11, 2026: Omaha, in the east 12% of the frame where a chip has no room
   cloud: 'Overcast north of Nampa. Clear southwest of Albuquerque.',
 };
 

@@ -3,8 +3,9 @@
 // centred on the move's half, where the ring's icons change. The side left goes out over the half beat before the
 // half and the side arrived at comes in over the half beat after it. So two numbers of the ring never stand one
 // over the other, and the word never stands at the new end's place while the icons stand at the old end's.
-// Every other word of the page keeps its cross through the beat the vapour moves, and place to place keeps its
-// cross for every part (line 1130, "the numbers cross-fade").
+// Since Dec 11, 2026 the hero, the place, the days, the readings and the like dip the same way (the lead saw the hero's
+// 84 over 82 midway); a title and a drawing keep their cross through the beat the vapour moves, and place to place
+// keeps its cross for every part (line 1130, "the numbers cross-fade").
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
@@ -87,8 +88,19 @@ describe('the ring\'s own type in a kind move', () => {
       expect(Math.abs(shown(turn(INSTANTS[i]!), side, name) - shown(turn(INSTANTS[i - 1]!), side, name)), `${name} at ${INSTANTS[i]} beats`).toBeLessThanOrEqual(0.126);
     }
   });
-  it('every other word of the page keeps its cross through the beat the vapour moves', () => {
-    for (const name of ['hero', 'title', 'day:2', 'own:ring']) {
+  // Restated Dec 11, 2026 (the lead's ruling of 4:41 PM MT: the hero's two numbers stood one over the other midway, 84 over 82): the hero, the
+  // place, the days, the readings and the like dip as the ring's type does; a title and a drawing keep the cross.
+  it('the hero, the place, the days and the readings dip with the ring: two numbers never stand at once', () => {
+    for (const name of ['hero', 'place', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning']) {
+      for (const beats of INSTANTS) expect(Math.min(shown(turn(beats), OLD, name), shown(turn(beats), NEW, name)), `${name} at ${beats} beats`).toBe(0);
+      expect(shown(turn(1.5), OLD, name)).toBe(1);
+      near(shown(turn(1.75), OLD, name), 0.5);
+      near(shown(turn(2.25), NEW, name), 0.5);
+      expect(shown(turn(2.5), NEW, name)).toBe(1);
+    }
+  });
+  it('a title and a drawing keep their cross through the beat the vapour moves', () => {
+    for (const name of ['title', 'own:ring', 'own:chart', 'own:hours']) {
       near(shown(turn(1.5), OLD, name), 0.5);
       near(shown(turn(1.5), NEW, name), 0.5);
       near(shown(turn(1.75), OLD, name) + shown(turn(1.75), NEW, name), 1);
