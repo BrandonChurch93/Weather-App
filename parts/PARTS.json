@@ -1078,7 +1078,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "3244a3434e92931fafe41f90af58a6bf8b65eb450eb6002b043ed4f518865fa1",
+      "sha256": "e13f260f01ca7db74b85e74995407f9f878c4fc55600c92644e30156375ca430",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1184,6 +1184,14 @@
       "file": "src/world/stage/hub.ts",
       "sha256": "7d6537f8b5b7d4c2a78e1cdc2e924bd6ba5361ba108f6fe2a2cb6d6429cea9b7",
       "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. A FIRST FORM, built Dec 11, 2026 (it was entered not-made on Dec 10 on the lead's ruling of 5:04 PM MT): one closed body turned from a profile, a round disc whose two faces carry eight rings of ribs about a small boss, laid in the ring's plane and turned as the ring is, in the ring's own dress; drawn as the page's one body by the marks' drawer (src/world/stage/index.ts) and staged by src/scenes/pressure/index.ts as `pressure.hub`, 0.31 of the ring's height across. Its numbers are read by eye on approved 06 at half size and are not yet held beside the picture."
+    },
+    {
+      "name": "opening-blue",
+      "unit": "opening",
+      "state": "built",
+      "file": "src/world/stage/opening.ts",
+      "sha256": "b9bb4787ff7f204f222a8988a33ee96f109dcecc094c5e35396217ac5b23471d",
+      "says": "The icon's deep blue of the opening, laid by the world behind the glass (SCREENS R47; MOTION 9.3, beat 1: \"the icon's deep blue fills the frame, the glass cloud holds where the icon was\"). Built, a first form, Dec 11, 2026, by the stage's builder (the lead's ruling D578, OP01 (1): no glass cloud stood in beat 1, because the runtime laid the blue over the whole picture): one flat card over the whole frame, the last draw of the pass `behind`, so the sky and the sea are under it and the glass pass draws the opening's cloud over it; three.js's own plain material, no shader text of the app; its door makes its program behind the preloader. Its light is set by measure so the last pass shows the icon's blue. Not yet: the blue is not byte for byte the icon's (it goes through the tone curve, the grade and the grain); the mist of the pass `front` lies over it."
     }
   ]
 }

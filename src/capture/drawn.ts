@@ -763,6 +763,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
+      // The stage's word (src/scenes/contract.ts, `fromSource`; D591): these values are a source's, so none on a Live address is no weather known.
+      fromSource: options.values !== undefined,
       config,
       // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
       reducedMotion: mover.reducedMotion,
