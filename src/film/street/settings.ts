@@ -244,10 +244,30 @@ export const BOW = {
    */
   centre: { x: 0.62, y: 0.65 },
   radius: 0.34,
-  bandPx: 7,
-  colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
-  /** The bow's light at its most, as the alpha of its colours screened on the sky. */
-  strength: 0.8,
+  /**
+   * The width of one of the six colours, film px. Six of them are 30 px on a radius of 653: 4.6% of it, the true
+   * bow's share (red at 42.5 degrees, blue at 40.6: kit/03-METHOD.md, 8). Until Dec 12, 2026 it was 7 (6.4%).
+   */
+  bandPx: 5,
+  /** Red outside to violet inside, the colours of light, not of paint: they are screened on a dark sky. */
+  colours: ['#ff4136', '#ff8a2a', '#ffd83a', '#4fd06a', '#3f8cff', '#7d5cf0'],
+  /** How much of the bow's light each colour has: the blue and the violet of a real bow are its weakest. */
+  shares: [1, 0.96, 0.9, 0.8, 0.68, 0.5],
+  /**
+   * The bow's light at its most, as the alpha of its colours screened on the sky. Until Dec 12, 2026 it was 0.8 on
+   * paler colours and the bow read as a painted band (SEEN on frame 6330): the sky shows through a real bow.
+   */
+  strength: 0.62,
+  /**
+   * The sky inside a bow is lighter than the sky outside it. A faint light of this colour, at this alpha at its most
+   * against the band, gone this share of the radius inward.
+   */
+  inside: { colour: '#c4d4ff', strength: 0.1, reach: 0.3 },
+  /**
+   * A real bow is not one brightness all the way round: it is strongest low, where the eye looks through the most
+   * rain. The top of the arc has this share of the light; the whole of it stands from this share of the radius down.
+   */
+  top: { least: 0.8, reach: 0.3 },
   /**
    * The share of its most that the bow has while the sun is first out; the rest comes by degrees from `wholeFromCue`
    * to `wholeOnCue`, the bow's own two cues (the lead's ruling of Dec 6, 2026: the bow's rise does not move with the
@@ -256,8 +276,8 @@ export const BOW = {
   inFullRain: 0.6,
   wholeFromCue: 'return:hand',
   wholeOnCue: 'return:hold',
-  /** The bow's own softness: each of its two edges fades over this many film px. A start number. */
-  soft: 6,
+  /** The bow's own softness: each of its two edges fades over this many film px, with no corner in the fade. A start number (6 until Dec 12, 2026). */
+  soft: 11,
 } as const;
 
 /**
