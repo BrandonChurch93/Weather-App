@@ -111,6 +111,8 @@ uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 // The wall's own many-times light as the sun falls (FAR_AIR.swallow): 0, 0, 0 by the pictures' hour and in a kind with none.
 uniform vec3 uWallOwn;
 uniform vec3 uDeckDusk;
+// The sheet's late light (DECK_SHEET.late): 0, 0, 0 by the pictures' hour and in a kind with none.
+uniform vec3 uDeckLate;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
 uniform float uDusk;
@@ -541,6 +543,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade) / max(seen, 1e-4);
   // The sheet at twilight (DECK_SHEET.duskByKind): on every under side alike, the masses' too, and in the air under it.
   vec3 dusk = zen * uDeckDusk;
+  dusk += uDeckLate;
   col += dusk;
   // The cloud thins out over the last horizonFade toward the horizon, so no kind's deck ends in a hard line there.
   // In the kind with the break the far streaks run on to the sea's edge and stand to it (horizonHold): without them

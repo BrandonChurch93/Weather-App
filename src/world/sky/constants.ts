@@ -382,6 +382,21 @@ export const DECK_SHEET = {
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45] } as Readonly<Record<string, readonly [number, number, number]>>,
+  // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
+  // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
+  // lose all but their blue toward sunset, and the frame's exposure is one curve for every kind, fitted on clear
+  // skies that stay bright to sunset. Under it an overcast went dark hours early, an electric navy at sunset and
+  // black after it: Cloudy stood 122, 140, 165 at 1:00 PM, 36, 51, 79 at 6:40 PM with the sun 19 degrees up,
+  // 13, 27, 67 at 7:40 PM, 7, 13, 70 at 8:40 PM and 1, 2, 6 at 9:10 PM; Rain 108, 130, 154, then 27, 44, 69,
+  // 9, 23, 61, 1, 13, 72 and 1, 2, 7 (MEASURED on 1c35179a, Desktop Now with the page off, sky rows 8 to 45 %).
+  // An overcast evening is a grey that the eye and a camera open to (STATED:
+  // https://en.wikipedia.org/wiki/Overcast ). So under holdDeg the sheet's light from overhead never stands, in any
+  // channel, under gain times what it was at holdDeg as the frame shows it (so over the exposure's rise), whole down
+  // to fullDeg and going out evenly from there to outDeg (to the power fall), where the night's own cloud has come
+  // in. Each channel takes only what it lacks of that, so the dusk's blue is not raised and the sheet keeps the hue
+  // it had by day. byKind: the kinds that take it and how much; every other kind's is 0, 0, 0 and its sky is as it
+  // was. A first form (order 278): Thunderstorm's and Heavy rain's own step at sunset is not mended by it.
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1 },
 } as const;
 
 /**
