@@ -93,6 +93,40 @@ export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route'
 }
 
 /**
+ * Search where it is a screen of its own (off Desktop and iPad it covers the whole canvas; SCREENS, screen 15): how much
+ * of the side drawn stands in a move to or from it. The page draws one side at a time and turns at the move's half (D120),
+ * and the screens' own rule fades the list's type alone (`partShown`: "a list or a sheet over a screen"), which is right
+ * where the screen underneath stays (Desktop, iPad). On a phone nothing stays, so before this the whole type of the screen
+ * left, its controls and the ground stood whole to the half and were gone in the next frame (MEASURED Dec 11, 2026,
+ * CAPTURE, iPhone 393, Now to Search at quarter beats: 6, 7, 6, then 32% of the frame changed in one step). A first form:
+ * the side left goes over the first half of the move, the side arrived at comes over the second. 1 on Desktop and iPad, in
+ * every other move, at rest, and in the reduced fade, which lays its own share on each side.
+ */
+export function coverShare(move: MoveNow | null | undefined, drawn: Pick<Address, 'route'>, frame: Pick<FrameLayout, 'layout'>): number {
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'glance') return 1;
+  return searchSide(move, drawn);
+}
+
+/**
+ * Search's dim over the screen underneath (Desktop and iPad; MOTION 7.6: opening and closing take 2 beats, "the dim
+ * lifts"): how much of it stands. The dim is Search's side's alone, and the page turns to that side at the move's half,
+ * so before this the whole dim stood in one frame (MEASURED Dec 11, 2026, CAPTURE, Desktop 1408, Now to Search at
+ * quarter beats: 1, 1, 1, then 8% of the frame changed in one step, the same closing). It comes over the second half
+ * opening and goes over the first half closing. 1 at rest, on the other side, and in the reduced fade.
+ */
+export function dimShare(move: MoveNow | null | undefined, drawn: Pick<Address, 'route'>): number {
+  return drawn.route === 'search' ? searchSide(move, drawn) : 1;
+}
+
+/** In a move to or from Search: the side drawn by its half of the move, the side left 1 to 0 over the first, the side arrived at 0 to 1 over the second. Else 1. */
+function searchSide(move: MoveNow | null | undefined, drawn: Pick<Address, 'route'>): number {
+  if (!move || move.state.done || !move.state.running || move.move.name === 'reduced-fade') return 1;
+  if ((move.from.route === 'search') === (move.to.route === 'search')) return 1;
+  const share = Math.min(1, Math.max(0, move.state.share));
+  return drawn.route === move.from.route ? Math.max(0, 1 - 2 * share) : Math.max(0, 2 * share - 1);
+}
+
+/**
  * The lit inner pill's travel in a move, from the move alone (D197): between screens of two tabs it goes from the
  * old word to the new over `LIT_PILL_BEATS` from the move's start (the whole move, where the move is shorter), fast
  * at first and slow to stop (`settle`). Under reduced motion every move is the 1-beat fade and nothing travels: the
@@ -243,7 +277,12 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // tab pill last (`controlsShare`; MOTION 9.3: "beats 5 to 8 the interface arrives"). Before this line they were
   // handed whole from the first frame, so from the middle of beat 2 the blue opened onto a tab pill and a search
   // field of bare glass, three beats before their words (MEASURED Dec 11, 2026, CAPTURE, Desktop 1408).
-  const arrived = controlsShare(props.opening);
+  // To and from a Search that covers the canvas they go and come with their side of the move (`coverShare`).
+  const cover = coverShare(props.move ?? null, address, frame);
+  // Search's dim on Desktop and iPad comes and goes with Search's half of the move (`dimShare`).
+  const dim = dimShare(props.move ?? null, address);
+  if (dim < 1) out.panels = out.panels.map((panel) => (panel.id === 'search-dim' ? { ...panel, phase: panel.phase * dim } : panel));
+  const arrived = controlsShare(props.opening) * cover;
   if (arrived < 1) {
     out.panels = out.panels.map((panel) => ({ ...panel, phase: panel.phase * arrived }));
     out.icons = out.icons.map((icon) => ({ ...icon, phase: icon.phase * arrived }));
@@ -253,7 +292,7 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
   if (panelsOf && address.ui && frame.layout !== 'glance') {
     // A screen's ground (iPhone Search's soft, dimmed scene) lies under every control: it is handed first.
-    const own = panelsOf(props);
+    const own = cover < 1 ? panelsOf(props).map((panel) => ({ ...panel, phase: panel.phase * cover })) : panelsOf(props);
     out.panels = [...own.filter((panel) => panel.id === GROUND_PANEL), ...out.panels, ...own.filter((panel) => panel.id !== GROUND_PANEL)];
   }
   out.panels = pressedPanels(out.panels, props.touch ?? null);
@@ -268,7 +307,7 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, out.panels);
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
   // Every icon of the screen in view is handed: one that stands on a glass panel is drawn over it (`icons-on-panels`).
-  const own = iconsOf(props).map(named);
+  const own = (cover < 1 ? iconsOf(props).map((icon) => ({ ...icon, phase: icon.phase * cover })) : iconsOf(props)).map(named);
   // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share
   // (`phase`, the screens' `partShown` for that side), so an icon goes as its number goes and none changes at a cut.
   const crossed = other ? iconsOf(other).map((icon) => named({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];

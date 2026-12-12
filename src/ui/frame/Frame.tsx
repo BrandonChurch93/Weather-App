@@ -23,7 +23,7 @@ import { layoutClass } from '../type';
 import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
-import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
+import { OVER_ROUTES, controlShares, coverShare, dimShare, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { slideOf, slidStyle, type RingRun, type Slide, type SlideNow } from './slide';
@@ -365,7 +365,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   };
 
   // The frame's own controls arrive last in the opening, with the tab pill (MOTION 9.3; src/ui/frame/opening.ts).
-  const controlsArrived = controlsShare(opening);
+  // To and from a Search that covers the canvas (iPhone) the screen and the controls go and come with their side of the move (face.ts, `coverShare`).
+  const cover = coverShare(moving, address, frame);
+  const controlsArrived = controlsShare(opening) * cover;
   const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
   // A reduced fade (fade.ts, Q41): both sides are drawn, each as it rests (the screens are handed no move), and the
@@ -441,7 +443,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <LooksWorn.Provider value={looks}>
     <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
-        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${1 - (1 - SEARCH_DIM_BRIGHTNESS) * dimShare(moving, address)})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
@@ -515,7 +517,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.cancel ? (
-        <div key="cancel" className={styles.part} style={posed('own:cancel', boxStyle(places.cancel))} data-part="own:cancel">
+        <div key="cancel" className={styles.part} style={arriving(posed('own:cancel', boxStyle(places.cancel)))} data-part="own:cancel">
           <CancelWord word={copy.action.cancel} onCancel={store.nav.closeSearch} />
         </div>
       ) : null}
@@ -549,7 +551,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} slide={slide} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
