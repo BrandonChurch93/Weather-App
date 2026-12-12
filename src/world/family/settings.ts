@@ -1494,6 +1494,15 @@ export const ICICLES = {
   rings: 14, steps: 10,
   /** The glass: `cold`'s crystal's to begin with (clear, bright on its rim, the sky seen through it, the sun mirrored down each ridge). */
   glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
+  /**
+   * THE DRIP (kit/spec/MOTION.md 3.11: "Events: `drip`, the largest icicle sheds a big bead"; 2.4: "one large bead swells over 1 beat, lets go, falls"; the film's cue `closeups:run2`, "A drop lets go
+   * from the ice", which no drawer read: Dec 12, 2026). A FIRST FORM: one round bead of the icicles' own clear glass under the event `drip`, at the point of the icicle `icicle` of the list (the longest).
+   * `acrossShare`: the bead's width, a share of the box's width (the picture's beads at the points are about 0.025; the event's is "a big bead", yet the longest point hangs 0.06 of the width over the plate, as in the picture: at 0.045 the bead fell 0.64 of its own width, at 0.032 it falls 1.2). `letGo`: the share of the event at which it lets go (the
+   * event's own instant, 1 beat of its 2; tests/family-ice-drip.test.ts holds it to the motion's line). After that it falls ever faster to the plate of ice (`onto`, the part it lands on, its top as the sleet reads it; the water where
+   * there is none) over `fallShare` of what is left and sinks into it over the rest. `intoTip`: how far the hanging bead's top stands up into the icicle's point, a share of the bead's width.
+   * NOT YET: the film of water down each icicle and the small beads at every point (the kit's leading motion).
+   */
+  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate' },
 } as const;
 
 /**
