@@ -157,9 +157,11 @@ export const NEEDLE_TIP = { part: 'pressure-needle', amount: 0.9, radius: 0.16, 
  * held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the rings.
  * MENDED Dec 12, 2026 (the lead's look of 2:08 PM MT: "the pale grey ring round the hub"): it read as a broad grey band, so it is finer (`radius` 0.075 to 0.04), fainter
  * (`amount` 0.24 to 0.14) and warmer (`rgb` from 1.5, 1.45, 1.35), by eye on two stills.
- * NOT MADE: several rings at once across the ribs; the ribs themselves catching the ring one by one.
+ * NOT SHOWN since Dec 12, 2026 (`shown` false; the lead's ruling of 2:37 PM MT that day: "The ring NO in either form: the finer ring reads as an octagon, the old one as a
+ * lumpy soft ring ... Take the ring out until a round line exists"): the hub draws no light of its own until the glass can hold a round line (a row asked of the stage).
+ * NOT MADE: a round ring; several rings at once across the ribs; the ribs themselves catching the ring one by one.
  */
-export const HUB_RINGS = { part: 'pressure-hub', rings: 4, from: 0.2, to: 0.9, stand: 0.55, swell: 0.5, breathe: 0.06, ends: 0.2, radius: 0.04, amount: 0.14, night: 0.5, rgb: [1.6, 1.3, 1.0] } as const;
+export const HUB_RINGS = { part: 'pressure-hub', shown: false, rings: 4, from: 0.2, to: 0.9, stand: 0.55, swell: 0.5, breathe: 0.06, ends: 0.2, radius: 0.04, amount: 0.14, night: 0.5, rgb: [1.6, 1.3, 1.0] } as const;
 /**
  * THE POINTS OF LIGHT ROUND THE RING'S MARKS (./ticklights.ts; kit/spec/MOTION.md 6.1 and 6.3, Ambient: "Points of light slide round the tick marks, once per loop"). A FIRST FORM,
  * Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row pressure-ticks said the points "are not made"): lights of the marks' own
