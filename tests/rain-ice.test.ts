@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, iceGoing, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
-import { iceCountMost, icePlateHere, icePlateOf, iceShown } from '../src/world/weather/parts';
+import { iceBox, iceCountMost, icePlateHere, icePlateOf, iceShown } from '../src/world/weather/parts';
 import { FALL_AFTER_BEATS } from '../src/motion/settings';
 import { FALL_HELD_BEATS } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
@@ -177,6 +177,33 @@ describe('the ice fall', () => {
     expect(text).toContain("away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1");
     expect(text).toContain('const on = came < 0 ? here * going : 1;');
     expect(text).toContain('body.grown * left * here * going');
+  });
+
+  it('under a cloud that stands on a box (the Map) falls in the gap: from the box\'s top to its foot, gone at the land, the pellets again and again', () => {
+    // The stage's object on the Map (read off the drawn frame): the box 0.444 by 0.1147 by 0.075 m about 0.38265, the gap its own height.
+    const boxed = iceBox({ ...sleet({ rateMmH: 2.5, gapM: 0.1147 }), at: { position: [0, 0.38265, 0.21], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [0.444, 0.1147, 0.075] } as unknown as WorldObject);
+    expect(boxed.top).toBeCloseTo(0.44, 12); expect(boxed.floor).toBeCloseTo(0.3253, 12);
+    // No gap said (the open fall over the plate): no foot, and every body where it stood before.
+    expect(iceBox(sleet({ rateMmH: 2.5 })).floor).toBeUndefined(); expect(iceBox(sleet({ rateMmH: 2.5, gapM: null })).floor).toBeUndefined();
+    const STEPS = 240; let inGap = 0, pelletsUp = 0;
+    for (const slot of slots.slice(0, ICE.fall.count)) for (let i = 0; i < STEPS; i++) {
+      const now = iceAt(slot, i / STEPS, LOOP_S, boxed, none, S);
+      expect(['swell', 'fall', 'gone']).toContain(now.stage);
+      for (const body of now.bodies) {
+        // The body's own foot never reaches under the box's foot, and never stands over the box's top.
+        const foot = body.y - (body.wideM * body.high) / 2;
+        expect(foot).toBeGreaterThan(boxed.floor! - 1e-9); expect(foot).toBeLessThanOrEqual(boxed.top + 1e-9);
+        inGap += 1; if (slot.pellet) pelletsUp += 1;
+      }
+    }
+    // Before the mend a body stood in the gap for a quarter of its fall and a pellet for a tenth of a second in eight:
+    // now most slots have a body in the gap at any step, and of the pellets more than half.
+    expect(inGap / STEPS).toBeGreaterThan(ICE.fall.count * 0.7);
+    expect(pelletsUp / STEPS).toBeGreaterThan(Math.round(ICE.fall.count * ICE.pelletShare) * 0.5);
+    // The loop still closes.
+    for (const slot of slots.slice(0, ICE.fall.count)) expect(iceAt(slot, 0, LOOP_S, boxed, none, S)).toEqual(iceAt(slot, 1, LOOP_S, boxed, none, S));
+    expect(readFileSync('src/world/weather/parts.ts', 'utf8')).toContain('const box = iceBox(object);');
+    expect(ICE.boxed.size).toBe(2);
   });
 
   it('takes no chance and no clock: the seeded stream alone', () => {

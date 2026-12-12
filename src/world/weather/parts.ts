@@ -17,7 +17,7 @@ import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceGoing, iceLeft, type IceBody, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -223,6 +223,15 @@ export function icePlateHere(objects: readonly WorldObject[]): number {
   return plate ? Math.min(Math.max(glassHere(plate), 0), 1) : 1;
 }
 
+/**
+ * The box the ice falls in. Under a cloud that stands on a box (the stage's gap, RAIN.box.states: the Map) the fall
+ * runs from the box's top to its foot, the land, and is gone there; else to the water, or the plate on it.
+ */
+export function iceBox(object: WorldObject): IceBox {
+  const box = snowBox(object), gap = num(object.values[RAIN.box.states]) ?? 0;
+  return gap > 0 && gap < box.top ? { ...box, floor: box.top - gap } : box;
+}
+
 type IceMake = 'clear' | 'frost';
 const ICE_MAKES: Record<IceMake, number> = { clear: middle(ICE.drip.sizeM), frost: middle(ICE.pellet.sizeM) };
 
@@ -243,9 +252,9 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   const groups = new Map<IceMake, Matrix4[]>([['clear', []], ['frost', []]]);
   const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
   let placedFor: WorldFrame | null = null, last = { slots: 0, shown: 0, beads: 0, draws: 0, plate: false };
-  const put = (body: IceBody): void => {
+  const put = (body: IceBody, size = 1): void => {
     if (!(body.grown > 0)) return;
-    const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown;
+    const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown * size;
     groups.get(make)!.push(new Matrix4().makeTranslation(body.x, body.y, body.z).multiply(turn.makeScale(k, k * body.high, k)));
   };
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
@@ -253,13 +262,15 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true, plate = icePlateOf(frame.objects), here = icePlateHere(frame.objects);
     let asked = 0, shown = 0, lying = 0;
     for (const object of objects) {
-      const box = snowBox(object);
+      const box = iceBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const { list, stoppedS, startedS, came } = iceShown(slots, object, reduced, loopS);
       asked += list.length;
       // A fall the stage holds stopped melts out over the hold's last half beat (ICE.stop): what lies on the plate is not cut in one frame.
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
+      // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size.
+      const size = box.floor == null ? 1 : ICE.boxed.size;
       // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
       const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
@@ -275,7 +286,7 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
         const on = came < 0 ? here * going : 1;
         for (const body of now.bodies) {
           const by = k * left * (body.star || (slot.pellet && now.stage !== 'fall') ? on : 1);
-          put(by < 1 ? { ...body, grown: body.grown * by } : body);
+          put(by < 1 ? { ...body, grown: body.grown * by } : body, size);
         }
         shown += now.bodies.length > 0 ? 1 : 0;
       }

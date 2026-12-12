@@ -813,6 +813,13 @@ export const ICE = {
    */
   leave: { fromShare: 0.5 },
   /**
+   * The fall in a box under the Map's cloud (the stage's gap): it runs from the box's top to its foot and is gone at
+   * the land, the pellets again and again as the drops do. `size`: the eye stands about twice as far from the Map's
+   * cloud as from the cloud over the plate, so each body is drawn this many times its own size (a starting number by
+   * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408).
+   */
+  boxed: { size: 2 },
+  /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
    * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice
