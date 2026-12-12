@@ -393,7 +393,12 @@ export const CURTAIN = {
  */
 export const BOW = { at: [0, -0.16], radiusShare: 0.518, bandShare: 0.036, stepShare: 0.92, fromDeg: 68, toDeg: -4, depth: 0.6, steps: { medium: 18, small: 9 }, around: { medium: 6, small: 4 },
   // As clear tinted glass alone the bands were near black over the dusk sea (MEASURED by eye, Dec 11, 2026, 4:33 PM MT): each has a pale body lit by light() (the bolt's, `cover` its share of the bolt's cover), seen through its tint.
-  takes: [[0.1, 1.6, 2.0], [1.5, 0.12, 1.4], [1.7, 0.8, 0.1]], cover: 1 } as const;
+  takes: [[0.1, 1.6, 2.0], [1.5, 0.12, 1.4], [1.7, 0.8, 0.1]], cover: 1,
+  // THE GLEAM (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `bow`: "A gleam runs along the rainbow arc from the water up and over, once per loop", small "Not shown. The bow is steady",
+  // reduced motion "Kept"). Until now the bow of the week row's and Today's I16 stood dead. One band of light inside each band of the bow, lying along the arc, from the bow's foot at the water
+  // (`toDeg`) up and over to its other end (`fromDeg`), `perLoop` times a loop; it swells in at the foot and out at the end, so a pass's end is no cut. Its colour is the body's sun of light(), no
+  // number of its own (as the ribbons' running light). `radius` and `half` (half the band's length): shares of the span. The medium scale's alone. No mesh, no draw and no dress is made by it.
+  gleam: { perLoop: 1, amount: 0.3, radius: 0.04, half: 0.07 } } as const;
 
 /**
  * GROUP 2 OF THE 28, THE THREE OF THREE BODIES (the same ruling): I14 (Showers: the sun behind I12's cloud and its three drops), I15 (Showers at night: I06's crescent behind them) and I18 (Thunderstorm

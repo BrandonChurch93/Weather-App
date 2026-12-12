@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, COLD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
+import { BLIZZARD, BOW, CLOUD, COLD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -257,6 +257,15 @@ export function strandClimb(loop: number, n: number, reduced: boolean): { at: nu
 export function armPoint(loop: number, reduced: boolean): { arm: number; at: number; size: number } {
   const P = COLD.point, runs = reduced ? P.reducedPerLoop : P.perLoop, turn = fract(loop) * runs, run = Math.min(runs - 1, Math.floor(turn)), t = turn - run;
   return { arm: (run * (FLAKE.arms / runs)) % FLAKE.arms, at: P.from + (P.to - P.from) * t, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * t))) };
+}
+
+/**
+ * The gleam that runs along I16's bow at a share of the loop (settings: BOW.gleam): where it stands along the arc, 0 the bow's foot at the water to 1 its other end, up and over, and how much of it is
+ * there (in at the foot, out at the end). `perLoop` whole passes a loop, so the loop closes; kept under reduced motion (the kit's word).
+ */
+export function bowGleam(loop: number): { at: number; size: number } {
+  const at = fract(BOW.gleam.perLoop * loop);
+  return { at, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * at))) };
 }
 
 /**
