@@ -12,8 +12,9 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
+import { archLights } from '../small/archlights';
 import { hubLights } from '../small/hublights';
-import { HUB_RINGS, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { ARCH_LIGHTS, HUB_RINGS, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -302,7 +303,10 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
-  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
+  // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
+  // the arch's own run from the mark nearest the sun to each foot, once a loop.
+  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true, inner: { own: ARCH_LIGHTS.rgb } }),
+    (pass) => archLights(pass.objects, pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun)?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
