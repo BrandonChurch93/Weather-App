@@ -56,6 +56,10 @@ describe('Tornado\'s funnel and spiral', () => {
     // The picture's funnel flares wide into the cloud (Dec 12, 2026): its top is more than three waists wide, and the
     // waist is its narrowest place; before, the top was 0.29 beside a waist of 0.23, a strip of one width.
     expect(f.top).toBeGreaterThan(3 * f.waist);
+    // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 1.5, bright: 0.16 });
+    expect(spiralDress(0.263).milk!.billow).toBeUndefined();
+    expect(TORNADO.spiral).toMatchObject({ radius: 0.6, soft: 0.0225, softer: 0.0026 });
     expect(Math.min(...lobes.map((lobe) => lobe[3]))).toBeCloseTo(w * f.waist * f.soft, 3);
     expect(card(1, 2).positions).toHaveLength(12);
   });

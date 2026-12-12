@@ -30,19 +30,23 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.45, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.03, softer: 0.0035, body: [6, 0.8, 0.7], heart: [5, 0.02, 0.09], lit: [112, 51, 68, 0.046] },
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.015, 0.07], lit: [112, 51, 68, 0.06] },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
   // what its masses keep of the light by colour, the dark body's all of it; `litPerM`: what a metre of the arms' and
   // the heart's masses takes of the heart's share (`spiral.lit`).
+  // The funnel is a round body in the light (Dec 12, 2026): its masses take the sun on their own near face (`billow`)
+  // and the side away from the sun, across the sight, loses the sun and the horizon's fill (`shade`), so one side is
+  // pale and the other dark, as the picture's is. Flat before: one slate mass. The spiral is wider for its cloud (radius
+  // 0.6 of the cloud's height, was 0.45) with its masses' soft radii cut by a quarter, so its arms stay fine.
   // How the two bodies come and go in a change of kind (the dress's `arrival`): evenly over the whole card (`plain`:
   // a card has one turn to the eye all over), by the stage's own shares, with no gathered vapour of their own before
   // them (`cover` 0: the cloud's own vapour is the vapour's builder's). With none named they stood whole and dark from
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.07, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.16, sun: 1.5, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3 },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
