@@ -630,6 +630,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
+  bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
   ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
@@ -1215,7 +1216,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // sculpture over it is (a kind whose cloud is not this glass, and a move between two kinds: MOTION 9.3, the
     // last of the old weather lands during beats 1 and 2; the weather never stops in the air).
     rainHere = frame.objects.some((object) => object.part === 'rain');
-    feetHere = feetRings.stand(frame.objects); // the water's: read once a frame
+    feetHere = feetRings.stand(frame.objects, frame.reducedMotion === true); // the water's: read once a frame
     // The touch on the sculpture (MOTION 9.6), as the runtime hands it on the object: its rise is in the pose already;
     // the rim's brightness and the ring of light are drawn here. The ring's middle is the point touched, or the
     // sculpture's own middle where no point is given; its reach is a named share of the sculpture's seen width.
