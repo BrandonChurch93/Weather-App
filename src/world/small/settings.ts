@@ -95,6 +95,15 @@ export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats
  */
 export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
 /**
+ * THE POINTS OF LIGHT ROUND THE RING'S MARKS (./ticklights.ts; kit/spec/MOTION.md 6.1 and 6.3, Ambient: "Points of light slide round the tick marks, once per loop"). A FIRST FORM,
+ * Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row pressure-ticks said the points "are not made"): lights of the marks' own
+ * inside the stage's one body of hair marks (Wind's and Pressure's ring), each going once round the ring a loop, the way a clock's hand goes, from mark to mark, so the marks near a point
+ * are bright and the rest stay clear glass. `points`: how many, evenly apart round the ring; `radius`: a point's soft radius, in lengths of a short mark; `amount`: the light whole;
+ * `night`: the share of it kept by night; `rgb`: the light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). With reduced motion they
+ * slide as before (MOTION 4: "the ambient rank stays"). Starting numbers, by eye: no approved picture shows the points.
+ */
+export const TICK_LIGHTS = { part: 'pressure-ticks', points: 4, radius: 2, amount: 0.5, night: 0.5, rgb: [1.5, 1.45, 1.35] } as const;
+/**
  * THE WIND'S STREAMS OF LIGHT (./windstream.ts; kit/spec/MOTION.md 6.1, Leading: "Light and fine bubbles stream through the rigid glass swirls the way the wind blows"; Numbers and data:
  * "Streams: 1 pass per loop at 0 to 1 mph, 2 at 2 to 7 mph, 4 at 8 to 18 mph, 8 at 19 to 38 mph, 16 from 39 mph"; Reduced motion: "Streams at 1 pass per loop"; the Planner's ruling of Dec 4,
  * 2026: a reading, a whole number of passes a loop). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row wind-figure
