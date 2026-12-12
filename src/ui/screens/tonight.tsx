@@ -4,11 +4,11 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
-import { roleHigh } from '../frame/typeBox';
+import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
-import { hourOfDay } from './shared/words';
+import { hourOfDay, twoLines } from './shared/words';
 import { moved } from './shared/move';
 import { stagedOn } from './shared/staged';
 
@@ -117,7 +117,7 @@ function Fixed({ props, point, label, value }: { props: ScreenProps; point: Ribb
  * The travelling label itself. It listens on the page and takes no pointer of its own, so the ribbon under it
  * stays the scene's. An hour that already has a label gains only its chance of rain.
  */
-function Travel({ props, points, width }: { props: ScreenProps; points: readonly RibbonPoint[]; width: number }) {
+function Travel({ props, points, width, labelled }: { props: ScreenProps; points: readonly RibbonPoint[]; width: number; labelled?: readonly number[] }) {
   const { frame, values, time } = props;
   const origin = useRef<HTMLSpanElement>(null);
   const at = useSyncExternalStore(listen, readTravelling, noTravelling);
@@ -168,7 +168,8 @@ function Travel({ props, points, width }: { props: ScreenProps; points: readonly
   const label = shown ? values.get(`hour[${shown.k}].label`) : undefined;
   const temp = shown ? (shown.k === 0 ? values.get('now.temp') : values.get(`hour[${shown.k}].temp`)) : undefined;
   const pop = shown && shown.k > 0 ? values.get(`hour[${shown.k}].pop`) : undefined;
-  const fixed = shown ? points.some((point) => point.k === shown.k) : false;
+  // Short leaves out a label that would cross the title block (`labelled`): there the travelling label gives the hour whole.
+  const fixed = shown ? (labelled ? labelled.includes(shown.k) : points.some((point) => point.k === shown.k)) : false;
   return (
     <span ref={origin} data-travel={shown ? shown.k : undefined} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none' }}>
       {shown && label && temp && !(fixed && !pop) ? (
@@ -187,12 +188,42 @@ function titleWord(props: ScreenProps): string {
   return hour !== null && hour >= 4 && hour <= 15 ? copy.title.today : copy.title.tonight;
 }
 
+/**
+ * Short: the room between the title and the sentence beside it, and the room a point's type keeps from the title
+ * block's type. START: no page of the kit gives them; chosen on live stills at 852 x 393 and 667 x 375.
+ */
+export const SHORT_ASIDE_GAP = 24;
+export const SHORT_TEXT_CLEAR = 4;
+
+interface Ink {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+/** The box of a part's type on the frame, px, for a part placed from the frame's top left. */
+const inkOf = (part: ScreenPart): Ink | null =>
+  part.block ? { x0: part.at.x + (part.block.x ?? 0), x1: part.at.x + (part.block.x ?? 0) + (part.block.width ?? 0), y0: part.at.y + (part.block.y ?? 0), y1: part.at.y + (part.block.y ?? 0) + (part.block.height ?? 0) } : null;
+
 function parts(props: ScreenProps): ScreenPart[] {
   const { frame, values } = props;
   const layout = frame.layout;
   if (layout === 'short' || layout === 'glance') {
-    const out = titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, titleWord(props), layout === 'short' ? 'tonight.summary' : null);
-    if (layout === 'glance' || props.state.bare) return out;
+    const origin = { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' } as const;
+    const block = titleBlock(props, origin, TITLE_ROWS.iphone, titleWord(props), layout === 'short' ? 'tonight.summary' : null);
+    if (layout === 'glance' || props.state.bare) return block;
+    // Short: the ribbon's first points stand where the sentence would under the title, so the sentence stands beside
+    // the title, its last line on the place line's row, where the frame is wide enough for it; else under, as before.
+    const titled = block.find((part) => part.name === 'title');
+    const summary = values.get('tonight.summary');
+    const out = block.map((part): ScreenPart => {
+      if (part.name !== 'headline' || !titled?.block || !part.block || !summary) return part;
+      const x = origin.x + (titled.block.width ?? 0) + SHORT_ASIDE_GAP * frame.s;
+      if (x + (part.block.width ?? 0) > frame.W - frame.margin) return part;
+      return { ...part, at: { ...part.at, x, y: origin.y + (TITLE_ROWS.iphone.place - (twoLines(summary.text).length - 1) * TITLE_ROWS.iphone.step) * frame.s } };
+    });
+    const text = out.map(inkOf).filter((ink): ink is Ink => ink !== null);
+    const labelled: number[] = [];
     // Short: the labelled points of the staging the stage draws the ribbon in, at the iPhone sizes. A point's type keeps
     // its foot where the picture's stands over the ribbon, so the larger type grows upward and not onto the hour's icon.
     const staged = stagedOn(frame, 'tonight');
@@ -209,6 +240,11 @@ function parts(props: ScreenProps): ScreenPart[] {
       if (!label || !temp || !at) return;
       const point = { k, x: staged.x(at[0]), y: staged.y(at[1] + high(as)) - high('short') * frame.s };
       ribbon.push(point);
+      // A point whose type would cross the title block's is not written: the words stay whole, and the travelling label gives the hour.
+      const half = (Math.max(labelWide(label.text, 'short'), roleWide(temp.text, 'value', 'short')) * frame.s) / 2 + SHORT_TEXT_CLEAR;
+      const ink = { x0: point.x - half, x1: point.x + half, y0: point.y - 2 - SHORT_TEXT_CLEAR, y1: point.y + high('short') * frame.s + SHORT_TEXT_CLEAR };
+      if (text.some((box) => box.x0 < ink.x1 && ink.x0 < box.x1 && box.y0 < ink.y1 && ink.y0 < box.y1)) return;
+      labelled.push(k);
       out.push({
         name: `hour:${k}`,
         group: 'hours',
@@ -217,7 +253,7 @@ function parts(props: ScreenProps): ScreenPart[] {
         content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,
       });
     });
-    if (ribbon.length >= 2) out.push({ name: 'own:travel', at: { x: 0, y: 0, space: 'frame' }, content: <Travel props={props} points={ribbon} width={width} /> });
+    if (ribbon.length >= 2) out.push({ name: 'own:travel', at: { x: 0, y: 0, space: 'frame' }, content: <Travel props={props} points={ribbon} width={width} labelled={labelled} /> });
     return out;
   }
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], titleWord(props), 'tonight.summary');
