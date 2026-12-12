@@ -181,8 +181,8 @@ describe("the blizzard's plume", () => {
       expect(glassHalf.asks[i]!.bright).toBeCloseTo(ask.bright * 0.75 ** P.ramp, 12);
       expect(whole.asks[i]!.bright).toBeCloseTo(ask.bright, 12);
       expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
-      // No step of the way's 30 frames (a change of kind: 15 of vapour, 15 of glass) lifts the cover by more than a tenth of its whole.
-      for (let n = 1; n <= 30; n++) expect((n / 30) ** P.ramp - ((n - 1) / 30) ** P.ramp).toBeLessThanOrEqual(0.1);
+      // No frame of the way's 60 (a change of kind on a live page: half a beat of vapour, half a beat of glass, a beat a second) lifts the cover by more than a twentieth of its whole.
+      for (let n = 1; n <= 60; n++) expect((n / 60) ** P.ramp - ((n - 1) / 60) ** P.ramp).toBeLessThanOrEqual(0.05);
     });
   });
 
