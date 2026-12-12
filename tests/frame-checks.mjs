@@ -130,7 +130,6 @@ const read = () => {
     under: face.querySelector('[data-under]')?.dataset.under ?? null,
     underInert: face.querySelector('[data-under]')?.hasAttribute('inert') ?? null,
     dim: face.querySelector('[data-standin="search-dim"]') ? getComputedStyle(face.querySelector('[data-standin="search-dim"]')).backgroundColor : null,
-    dimBy: face.querySelector('[data-standin="search-dim"]')?.getAttribute('data-dim-by') ?? null,
     dimBy: face.querySelector('[data-standin="search-dim"]')?.dataset.dimBy ?? null,
     panelsBy: face.dataset.panels ?? null,
     underFilter: face.querySelector('[data-under]') ? getComputedStyle(face.querySelector('[data-under]')).filter : null,
