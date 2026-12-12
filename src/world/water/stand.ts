@@ -86,6 +86,26 @@ export function standTight(objects: readonly StoodObject[]): number {
 }
 
 /**
+ * Week's quiet band where the week's words stand higher than the layout's own (see settings, tightFoot.week): the band
+ * lifted, with its own depth, until its lower end (from where down the quiet is whole) is the top of the highest word
+ * that stands on the lower half of the frame. Found on main d881decf by the type's builder (Dec 12, 2026, MEASURED with the type judge): on a phone on its
+ * side (667x375 and 560x320, the interface's short form on the world's Desktop frame) the day names and temperatures
+ * stand right under the pillars, over the layout's band, and the pillars' and icons' images lay under them as bright
+ * blots ("MON" 1.92 to 1 at 667x375, "SUN" 2.37 at 560x320). `blocks` are the frame's text blocks (WorldShade of
+ * src/core/frame.ts: CSS px from the frame's top left, and the share each stands at in a move, so the band rises with
+ * the words and not at one frame); `heightCss` the frame's height in the same px. Where no word stands over the
+ * lower end of the layout's band (Desktop, iPad and iPhone at their own sizes), and with no blocks, it is the layout's band to the bit.
+ */
+export function weekQuietBand(band: readonly number[], blocks: readonly { rect: { y: number; height: number }; share?: number }[] | null | undefined, heightCss: number): [number, number] {
+  let lift = 0;
+  if (blocks && heightCss > 0) for (const b of blocks) {
+    if (b.rect.y + b.rect.height * 0.5 <= heightCss * 0.5) continue; // a word on the sky's half: the page's name and note
+    lift = Math.max(lift, (1 - b.rect.y / heightCss - band[0]) * Math.min(Math.max(b.share ?? 1, 0), 1));
+  }
+  return lift > 0 ? [band[0] + lift, band[1] + lift] : [band[0], band[1]];
+}
+
+/**
  * How far each plate is here as a body, 0 to 1, in the order of `plateDiscs`: whole at rest; in a move its fade times the more of its vapour
  * and its glass (the family's foreign line, Dec 12, 2026, the lead's order of Dec 11, 2026, 1:13 PM MT: the dark the sea holds close under a
  * plate was whole under a plate nearly gone, a dark disc on the sea that cut in one frame, MEASURED Places to Now by the value map's builder).
