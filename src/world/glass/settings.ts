@@ -116,10 +116,12 @@ export const GLASS = {
   // (lineWall) is cut into `count` thin curves by `depth` of itself, `sharp` the power of the wave; 0 deep: a filled band.
   // floor: the wall's own floor of sky light for this layout (GLASS.lineFirst.floor where none): the sky between the
   // curves is not a dark band (the lead's order of 4:41 PM MT, the dark band).
+  // Dec 11, 2026, 5:35 PM MT (the lead's order of 4:41 PM MT, then iPad and iPhone): iPad and iPhone take Desktop's
+  // wall whole (sky, lineWall, layers, carve, floor) and keep their own facing. Starting numbers, one still each.
   wallBy: {
     desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
-    ipad: { facing: [0.6, 0.25] },
-    iphone: { facing: [0.6, 0.25] },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
   } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
