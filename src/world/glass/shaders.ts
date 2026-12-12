@@ -938,14 +938,16 @@ vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   float inner = smoothstep(${glslFloat(GLASS.innerRim.in[0])} * uWallM, ${glslFloat(GLASS.innerRim.in[1])} * uWallM, -whole);
   if(inner <= 0.0) return vec3(0.0);
   vec3 light = vec3(0.0);
-  float g = 1e3; vec3 n = vec3(0.0);
-${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, uLobeK); n -= off / max(len, 1e-6) * exp(-clamp(d / uLobeK, -4.0, 20.0)); }`).join('\n')}
+  float g = 1e3; vec3 n = vec3(0.0); float fk = uLobeK * ${glslFloat(GLASS.innerRim.frontJoin)};
+${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, fk); n -= off / max(len, 1e-6) * exp(-clamp(d / fk, -4.0, 20.0)); }`).join('\n')}
   light += innerRimLine(g, n, V, sunNow, S);
   float back = ${glslFloat(GLASS.innerRim.backShare)} * (1.0 - massCover * ${glslFloat(GLASS.innerRim.overMass)}) * mix(1.0, ${glslFloat(GLASS.innerRim.behindFront)}, smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, -g));
   // The back row is one body too: inside a neighbour of its own row a back lobe's rim is no rim (the dome's right
   // foot lies inside the shoulder; it stood as a pale upright bar, fault 76).
-${GLASS.innerRim.backBeside.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; back *= smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, length(c - vl * dot(c, vl)) - uLobe[${i}].w); }`).join('\n')}
-${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * back; }`).join('\n')}
+  // Each back lobe alone: its rim runs creaseM into a neighbour of its own row and is gone by then (a crease).
+${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float keep = back;
+${GLASS.innerRim.back.filter((j) => j !== i).map((j) => `    { vec3 cj = uLobe[${j}].xyz - ql; keep *= smoothstep(-${glslFloat(GLASS.innerRim.creaseM)}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[${j}].w); }`).join('\n')}
+    light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * keep; }`).join('\n')}
   return light * inner;
 }
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius

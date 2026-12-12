@@ -389,7 +389,15 @@ export const GLASS = {
   // graze, widthM wide, share of the first; between the two the body stays clear (no filled band). gain: both lines'
   // light against the numbers before. Starting numbers, by eye against Desktop 01 (the front lobe's wall there is
   // about 16 px, 0.012 m).
-  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, second: { atM: 0.012, widthM: 0.006, share: 0.8 } },
+  // frontJoin (Dec 11, 2026, 6:50 PM MT; the lead's order of 6:41 PM MT: "the hero's wall reads as one outline round
+  // one body, where approved Desktop 01 is a nest of separate thick clear lobes"): the share of smoothK the front
+  // row's lobes are joined by for their rim (1: one long round arc; less: each lobe's own arc, meeting its
+  // neighbour's in a crease). The walls broader with it: before, widthM 0.0045, second { atM 0.012, widthM 0.006,
+  // share 0.8 }, and the front joined by smoothK whole. A first form, by eye.
+  // back, creaseM (same order): every lobe of the back row shows its own rim, each alone; where it enters a neighbour
+  // of its row it runs creaseM further and is gone (the picture's short creases at the joins). Before: back [0] only,
+  // cut at once inside backBeside [1] (fault 76, the dome's foot as a pale upright bar: now a crease creaseM long).
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, second: { atM: 0.016, widthM: 0.01, share: 1.0 } },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
