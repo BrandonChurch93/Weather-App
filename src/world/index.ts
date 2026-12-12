@@ -252,7 +252,7 @@ export function builtParts(): string[] {
 export function cameraOf(frame: WorldFrame): Camera {
   const { width, height } = frame.format;
   const { focalPx, axisX, near, far, position, yawDeg, pitchDeg } = frame.camera;
-  const horizonY = frame.camera.horizonY ?? height / 2;
+  const horizonY = frame.camera.horizonY ?? frame.camera.midRowY ?? height / 2;
   const camera = new Camera();
   const ox = (2 * axisX) / width - 1;
   const oy = 1 - (2 * horizonY) / height;
