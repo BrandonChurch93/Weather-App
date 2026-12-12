@@ -148,7 +148,10 @@ export const GLASS = {
   // Dec 11, 2026, 6:17 PM MT (the lead's eye, 5:09 and 6:10 PM MT: "no flare at the sun side", "no red flare at the
   // left"): a shorter, brighter heart, gain 18 to 60 and halfDeg 13 to 8, so it clips to a small pale core and the
   // glow stands round it in the sun's own colour. Not the lamps of fault 75 (gain 25000, halfDeg 3.5). A first form.
-  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
+  // Dec 11, 2026, 6:40 PM MT (the lead, 6:10 PM MT: "no red flare at the left"): hue is what the heart takes of the
+  // sun's light, channel by channel (1, 1, 1: the sun's own gold). Less green and blue: the core still clips pale,
+  // the glow round it stands red-orange as the picture's. lift 0 to 0.3: the picture's flare stands higher on the dome.
+  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.35, 0.18] },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -386,7 +389,15 @@ export const GLASS = {
   // graze, widthM wide, share of the first; between the two the body stays clear (no filled band). gain: both lines'
   // light against the numbers before. Starting numbers, by eye against Desktop 01 (the front lobe's wall there is
   // about 16 px, 0.012 m).
-  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, second: { atM: 0.012, widthM: 0.006, share: 0.8 } },
+  // frontJoin (Dec 11, 2026, 6:50 PM MT; the lead's order of 6:41 PM MT: "the hero's wall reads as one outline round
+  // one body, where approved Desktop 01 is a nest of separate thick clear lobes"): the share of smoothK the front
+  // row's lobes are joined by for their rim (1: one long round arc; less: each lobe's own arc, meeting its
+  // neighbour's in a crease). The walls broader with it: before, widthM 0.0045, second { atM 0.012, widthM 0.006,
+  // share 0.8 }, and the front joined by smoothK whole. A first form, by eye.
+  // back, creaseM (same order): every lobe of the back row shows its own rim, each alone; where it enters a neighbour
+  // of its row it runs creaseM further and is gone (the picture's short creases at the joins). Before: back [0] only,
+  // cut at once inside backBeside [1] (fault 76, the dome's foot as a pale upright bar: now a crease creaseM long).
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, second: { atM: 0.016, widthM: 0.01, share: 1.0 } },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
@@ -400,7 +411,15 @@ export const GLASS = {
   // side, reach shares of the lobe's radius from its middle; bigR: the first few are bubbles, largest first; sun: the
   // sun's own light on a seed where the sight runs toward the sun (GLASS.lineWarm's span), against the sky's.
   // Before: count 48, in [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR [0.004, 0.01], bigR 0.02, no lean, no sun.
-  seeds: { count: 96, in: [[0, 30], [7, 14], [2, 10], [4, 12], [6, 10], [1, 8], [5, 6]], sizeR: [0.003, 0.01], bigR: [0.02, 0.014, 0.011], depth: [0.86, 0.96], lean: { share: 0.6, turnDeg: 185, spreadDeg: 50, reach: [0.55, 0.98] }, gain: 3.0, sun: 2.0, fill: 0.12, overMass: 0.5 },
+  seeds: { count: 96, in: [[0, 30], [7, 14], [2, 10], [4, 12], [6, 10], [1, 8], [5, 6]], sizeR: [0.003, 0.01], bigR: [0.02, 0.014, 0.011], depth: [0.86, 0.96], lean: { share: 0.6, turnDeg: 185, spreadDeg: 50, reach: [0.55, 0.98] }, gain: 3.0, sun: 2.0, fill: 0.12, overMass: 0.5,
+    // dust (Dec 11, 2026, 6:45 PM MT; the lead, 6:10 PM MT: "few seeds"): the fine seeds, too many for a list. Flat
+    // layers in the dome (lobe 0), fixed in the body's frame: one speck to a cell where a hash keeps it, kept thickest
+    // about a middle `at` radii from the dome's middle toward seeds.lean.turnDeg and thinning over `spread` radii.
+    // layers: how many; depth: the first layer's place before the dome's middle and the step to the next (radii);
+    // cell: a cell's side; sizeR: the least radius and the span above it (all in radii of the dome); keep: the share
+    // of cells kept at the middle; inside: the share of the dome's radius the dust stays within; gain: its light
+    // against a listed seed's. A first form, by eye.
+    dust: { layers: 4, depth: [0.15, 0.2], cell: 0.05, sizeR: [0.0015, 0.004], at: 0.55, spread: 0.5, keep: 0.7, inside: 0.93, gain: 0.6 } },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
