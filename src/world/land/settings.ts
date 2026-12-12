@@ -379,9 +379,11 @@ export const STORM_SLAB = {
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
    * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along
    * the near side of the box from `fromShare` of the way across, `insetTexels` in from the outline, a part every
-   * `everyTexels` of the piece's texels.
+   * `everyTexels` of the piece's texels. On the land alone: a part stands where the piece's own distance to its outline
+   * (the box's side or the coast) is over `landShare` of `insetTexels`, so the line stops at the shore where the sea
+   * cuts the near side (a hurricane at the coast) and never runs out over the open sea.
    */
-  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52, landShare: 0.5 },
   /**
    * THE SHORE'S LINE, A FIRST FORM (Dec 12, 2026; under a hurricane the piece is cut about Miami, and its right end is
    * Florida's own east coast: with no line on it that end read as a plate's cut with the open sea beyond): where the

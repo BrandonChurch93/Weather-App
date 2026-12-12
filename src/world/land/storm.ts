@@ -195,11 +195,22 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       yield;
       // A number of cuts' run: where it starts in the index and how long it is (./valleys.ts, valleyRibbons, `all`).
       const runs = new Map(everyCuts.map((cuts, at) => [cuts, [everyCuts.slice(0, at).reduce((sum, n) => sum + n, 0) * piece.valleys * 6, cuts * piece.valleys * 6] as const]));
-      // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
+      // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline. It lies on
+      // the land alone: where the sea cuts the near side (a storm at the coast: the piece ends at the shore, not at the
+      // box's far end) the line stops at the shore. SEEN Dec 12, 2026, Warning under hurricane, Desktop: it ran on past
+      // the slab's corner over the open sea to the frame's edge.
       const along: number[] = [], rim = set.rimTexels + set.edgeLine.insetTexels;
+      const onLand = (u: number): boolean => piece.samplers.coast(u, piece.height - (rim + piece.nearIn(u))) > set.edgeLine.insetTexels * set.edgeLine.landShare;
       for (let u = Math.max(rim, set.edgeLine.fromShare * piece.width); u < piece.width - rim; u += set.edgeLine.everyTexels) {
-        const to = Math.min(piece.width - rim, u + set.edgeLine.everyTexels);
-        const a = piece.lay(u, rim + piece.nearIn(u)), b = piece.lay(to, rim + piece.nearIn(to));
+        let from = u, to = Math.min(piece.width - rim, u + set.edgeLine.everyTexels);
+        if (!onLand(from) && !onLand(to)) continue;
+        // One end over the sea: the piece is cut where the land ends, found by halving.
+        if (!onLand(from) || !onLand(to)) {
+          let land = onLand(from) ? from : to, sea = onLand(from) ? to : from;
+          for (let k = 0; k < 6; k++) { const mid = (land + sea) / 2; if (onLand(mid)) land = mid; else sea = mid; }
+          if (onLand(from)) to = land; else from = land;
+        }
+        const a = piece.lay(from, rim + piece.nearIn(from)), b = piece.lay(to, rim + piece.nearIn(to));
         along.push(a[0], a[1], b[0], b[1]);
       }
       const edgeLine = drawValleys(context.renderer, valleyRibbons(along, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.edgeLine), set.edgeLine);
