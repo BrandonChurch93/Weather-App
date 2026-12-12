@@ -87,9 +87,13 @@ describe('the warm light in the middle of a kind\'s sky', () => {
 
   it('a layout\'s own share lessens the whole and no more', () => {
     for (const [layout, share] of Object.entries(SUN_GLOW.byLayout)) {
-      expect(share).toBeGreaterThan(0);
+      expect(share).toBeGreaterThanOrEqual(0);
       expect(share).toBeLessThanOrEqual(1);
       expect(glow('hot', SUN_GLOW.levelDeg, layout)[0]!).toBeCloseTo(SUN_GLOW.byKind.hot!.light[0] * share, 12);
     }
+    // iPhone has none of it (the hour ring's labels stand round the showcase): light 0, 0, 0, so its sky is as it was to the bit.
+    expect(SUN_GLOW.byLayout.iphone).toBe(0);
+    expect(glow('hot', SUN_GLOW.levelDeg, 'iphone')).toEqual([0, 0, 0]);
+    expect(SUN_GLOW.byLayout.ipad).toBeGreaterThan(0);
   });
 });

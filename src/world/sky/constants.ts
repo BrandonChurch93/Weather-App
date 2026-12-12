@@ -310,7 +310,10 @@ export const LOW_SUN = {
  * and el the degrees from its place along the line and in height).
  * levelDeg: the sun's height at which the light is what the frame shows; under it the frame's exposure rises
  * (EXPOSURE_CURVE) and the light is lessened by as much, as LOW_SUN's is. hid: the share of it the sky's cloud on
- * the line of sight hides. byLayout: a layout's own share of the whole, where the type's judge asks for it.
+ * the line of sight hides. byLayout: a layout's own share of the whole, where the type's judge asks for it. iPhone
+ * has none of it: the hour ring's labels stand round the showcase there, and at 8:00 PM with a share of 0.3 the
+ * judge read two of them under 3 to 1 ("9 PM" 2.44, "11 PM" 2.65) where main read one ("9 PM" 2.75; "11 PM" 3.12;
+ * MEASURED on fd759a1c and on main 144dc33d, tests/standin-type-at.mjs), so its sky is as it was to the bit.
  * It is in the seen sky alone: the panorama is not handed the uniforms, so no mirror and no light takes it (the
  * sea's road of light is the water's own). The tight glare round the ball stays the world's.
  */
@@ -320,7 +323,7 @@ export const SUN_GLOW = {
   coreDeg: [6, 7.5] as readonly [number, number], wideDeg: [10.5, 13] as readonly [number, number],
   levelDeg: 11.9, hid: 0.5,
   behind: [-0.2, 0.2] as readonly [number, number],
-  byLayout: { ipad: 0.3, iphone: 0.3 } as Readonly<Record<string, number>>,
+  byLayout: { ipad: 0.3, iphone: 0 } as Readonly<Record<string, number>>,
 } as const;
 
 /**
