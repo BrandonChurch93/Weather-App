@@ -43,4 +43,7 @@ describe('a drop told to the land, slow through the low ground', () => {
   it('the land tells each of its drops through it', () => {
     expect(readFileSync('src/world/land/index.ts', 'utf8')).toMatch(/slowThroughLowM\(dropM, toM, builtToM\)/);
   });
+  it('the Storm page\'s piece tells its rise through it, to the top it was built to', () => {
+    expect(readFileSync('src/world/land/storm.ts', 'utf8')).toMatch(/slowThroughLowM\(comeDropM\(by, one\.land\.highest\.y\), one\.land\.highest\.y \+ COME\.underM, one\.wallM\)/);
+  });
 });
