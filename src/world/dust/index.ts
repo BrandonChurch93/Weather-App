@@ -20,7 +20,7 @@ import { dustEvents } from './events';
 import { grainIndices, grainLaps, grainRuns, grainSlots, grainsInto, type GrainRun } from './grains';
 import { heapMesh } from './heap';
 import { runDrift, runMesh, runPatterns } from './run';
-import { GRAINS, HEAP, RUN } from './settings';
+import { DUST_EVENTS, GRAINS, HEAP, RUN } from './settings';
 import { GRAIN_FRAG, GRAIN_VERT, HEAP_FRAG, HEAP_VERT, RUN_FRAG, RUN_VERT } from './shaders';
 
 const RAD = Math.PI / 180;
@@ -118,7 +118,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.soft) },
       uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
       uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
-      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunSpeck: { value: new Vector2(R.grain.round[0], R.grain.round[1]) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.soft, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
+      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunSpeck: { value: new Vector2(R.grain.round[0], R.grain.round[1]) }, uRunFade: { value: R.cloud.full * (1 + DUST_EVENTS.gust.more) }, uRunBend: { value: new Vector3(R.cloud.lean, R.cloud.bend, R.cloud.tear) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.least, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
     },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
@@ -212,7 +212,7 @@ export function createGrainsDrawer(context: PartContext): PartDrawer {
       const wide = glass.box[0] * glass.at.scale[0], wind = windOf(grains);
       fit(wide);
       // Each stream's grains go a whole number of ways a cycle (MOTION 3.15, Loop); the cycle is the heap's (half as fast under reduced motion).
-      const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.feeds ? 1 : G.onGlass), loopSeconds));
+      const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.crest ? G.shed.onGlass : G.onGlass), loopSeconds));
       const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), cycle = heapCycle(pass.frame);
       grainsInto(runs, slots, laps.map((ways) => cycle + events.ahead(ways) / ways), laps, wide, positions.array as Float32Array, look.array as Float32Array);
       positions.needsUpdate = true; look.needsUpdate = true; matter.w = Math.min(here, 1) * (1 - events.clear);
