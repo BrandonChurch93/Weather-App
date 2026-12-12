@@ -231,6 +231,15 @@ export const GLASS = {
   // gain 3 to 2 (the clear dome: Desktop the picture 42,72,111, before 56,81,134, this 46,71,122) and wallBehind 1.6
   // to 1.3 (the wall's darkest: Desktop the picture 6,23,49, before 16,33,68, this 11,29,61).
   rimFar: { rgb: [0.7, 1.04, 1.45], share: 1 },
+  // lineWarm: the large cloud's lines near the sun on the picture go to the hue of light()'s sun (the lead's eye, Dec
+  // 11, 2026, 4:41 PM MT: "the lines are white-blue, not warm"; approved Desktop 01's lines by the sun are warm white).
+  // MEASURED Dec 11 (a red rimFar): the outline's pale bands are the sky's line in rimFar's azure, and the facing in
+  // lineHue does not reach them: the sun stands behind the cloud, so a face turned to the eye is turned from it. This
+  // goes by the view ray instead: share of the hue where the ray's part along the sun's direction reaches span[1],
+  // none under span[0]; gain: how much brighter the line is there. Off where light() is dark. On Desktop Now (rain
+  // with a rainbow, heading 332, the sun 35 degrees left of the view and 7.5 up, RECKONED from config/showcase.json)
+  // that part is about 0.92 at the cloud's left end and 0.68 at its right.
+  lineWarm: { share: 0.6, span: [0.66, 0.9], gain: 0.6 },
   // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
   // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
   // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
@@ -316,7 +325,7 @@ export const GLASS = {
   // own.gain is 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
   // stick with a flare at its head in the notch (a lit match), not the picture's warm curl along the outline. The
   // code stays; the fold comes back as a curl along the outline, never a straight stick. At 0 no pixel moves.
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 0, lineM: 0.006, toM: [0.0, 0.035], up: [-0.1, 0.3] } },
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 2.0, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
   // ring: the grown ring of a dress that asks one (way B of fault 97; ./shaders.ts above GLASS_VERT). shifts: the
   // copies' moves, shares of the asked width (six, turned 60 degrees apart, long and short by turns, so the copies
   // that reach a pixel outside the outline fall 3, 2, 1, 0 with the distance); share: what one copy lays over what is

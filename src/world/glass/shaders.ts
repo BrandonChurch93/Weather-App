@@ -951,7 +951,7 @@ ${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = 
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
 // (.w; 0: none), each a small disc about the view ray, brighter at its rim, in the light of the sky above. A speck
 // smaller than a pixel is drawn a pixel wide and as much dimmer. Light added to the wall's lines; nothing is taken away.
-uniform vec4 uSeed[${GLASS.seeds.count}]; uniform vec3 uSeedLook;
+uniform vec4 uSeed[${GLASS.seeds.count}]; uniform vec3 uSeedLook; uniform vec4 uLineWarm;
 vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   if(uSeedLook.x <= 0.0) return vec3(0.0);
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
@@ -1421,7 +1421,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);
-  lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);
+  lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
   lines *= 1.0 + uRimLitGain * litSide;
@@ -1436,6 +1436,12 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
 #if OWN_SHAPE == 1 && ROUTE == 0
   lines += seedLight(Wp, V, sunNow, L.sunDir, massCover); // seed bubbles cast in the glass
+#endif
+#if OWN_SHAPE == 1 && ROUTE == 0
+  { // the lines near the sun on the picture take the sun's hue (GLASS.lineWarm)
+    float sn = dot(sunNow, LUMA); float through = uLineWarm.x * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, L.sunDir)) * smoothstep(0.0, uLineHueDark, sn);
+    lines = mix(lines, dot(lines, LUMA) * sunNow / max(sn, 1e-6), through) * (1.0 + uLineWarm.w * through);
+  }
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
