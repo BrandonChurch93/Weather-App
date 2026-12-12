@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
-import { acrossKinds, closeOf, curtainsAcross, curtainsRead } from '../src/world/water/curtains';
+import { acrossKinds, closeOf, curtainsAcross, curtainsRead, swellLow } from '../src/world/water/curtains';
 import { FOOT_SEA } from '../src/world/water/sunny';
 import { AURORA } from '../src/world/sky/constants';
 
@@ -108,5 +108,33 @@ describe('the curtains\' image on the sea', () => {
     expect(block.split('vec2 slD = (textureLod(uSea, p.xz * (uTile.x / ').length - 1).toBe(1);
     expect(block.split('* (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)})').length - 1).toBe(1);
     expect(frag.split('slD').length - 1).toBe(block.split('slD').length - 1); // nowhere outside the curtains' read
+  });
+});
+
+// The lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot". MEASURED on approved Clear Night Moon Down: the sea's
+// foot is 4,9,22 with level streaks (the luma's spread across a band of rows 6 to 10); ours was 8,15,29, spread 1.
+describe('the night\'s level streaks on the sea', () => {
+  const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+  const frag = readFileSync('src/world/water/shaders.ts', 'utf8');
+  const night = WATER.nightSwell;
+  it('scales the sea\'s colour under the kinds named and takes the old colour under every other kind', () => {
+    expect(swellLow('stars')).toBe(night.share.stars); expect(night.share.stars).toBeGreaterThan(0);
+    for (const kind of ['sunny', 'cloudy', 'fog', 'rainbow', 'hurricane', WATER.curtainsImage.kind]) expect(swellLow(kind)).toBe(0);
+    expect(frag.split('if(uSwellLow > 0.0){').length - 1).toBe(1);
+    expect(frag.indexOf('    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;')).toBeLessThan(frag.indexOf('if(uSwellLow > 0.0){')); // the old colour stands first, as it was
+    expect(pipeline.split('bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0];').length - 1).toBe(1);
+  });
+  it('reads the marks round the eye with no seam, never to black, and leaves a mirrored thing\'s image as it is', () => {
+    expect(Number.isInteger(night.across)).toBe(true); expect(night.across).toBeGreaterThan(0); // whole tiles round the bearing
+    expect(night.down).toBeGreaterThan(night.across); // the marks lie level: longer across than down
+    for (const share of Object.values(night.share)) { expect(share).toBeGreaterThan(0); expect(share * night.dark).toBeLessThan(1); }
+    expect(night.lift).toBeGreaterThan(0); expect(night.light[1]).toBeGreaterThan(night.light[0]);
+    const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
+    expect(block.split('col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(').length - 1).toBe(1);
+    expect(block).toContain('textureLod(uSea, vec2(safeAtan(d.x, -d.z) * '); // a named copy of the sea's own waves: it moves as they do
+  });
+  it('crosses with the air\'s own share in a change of kind, so it steps on no frame', () => {
+    const half = acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'stars', kindShare: 0.5 }, (kind) => [swellLow(kind)])[0];
+    expect(half).toBeCloseTo(night.share.stars / 2, 12);
   });
 });
