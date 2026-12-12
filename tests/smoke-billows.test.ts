@@ -182,7 +182,9 @@ describe("smoke's billows", () => {
     expect(BILLOWS.glowRightStands).toBeGreaterThanOrEqual(0);
     expect(BILLOWS.glowRightPale).toBeGreaterThan(0);
     expect(BILLOWS.glowRightGain).toBeGreaterThan(1);
-    expect(BILLOWS_FRAG).toContain('float peach = right * (1.0 - high) * uBright;');
+    // It stands only clear of type: by the blocks' own nearness at the pixel, with no depth in it.
+    expect(BILLOWS_FRAG).toContain('float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));');
+    expect(BILLOWS.pxLeast).toBeGreaterThan(0);
     expect(BILLOWS.glowRightSunDeg[0]).toBeGreaterThan(BILLOWS.glowSunDeg[0]);
     expect(BILLOWS.glowRightSunDeg[0]).toBeLessThan(BILLOWS.glowRightSunDeg[1]);
     expect(billowBright(BILLOWS.glowRightSunDeg[1])).toBe(1);

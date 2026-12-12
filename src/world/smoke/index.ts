@@ -123,10 +123,10 @@ export const BILLOWS = {
    * and is lit `glowRightGain` times: by day only, whole with the sun at and over `glowRightSunDeg[1]` (and where the
    * height is not known), none at and under `glowRightSunDeg[0]` (MEASURED 9:58 AM MT with the day's share of the glow
    * in its place: at 7:40 PM the scene's shade is shallow, as the sky behind is dim, and Desktop's type on the bright
-   * smoke fell to 1.75 to 1; so toward dusk the right is as it was). Behind type the
+   * smoke fell to 1.75 to 1; so toward dusk the right is as it was). And it stands only clear of type (MEASURED 10:17 AM MT: at 5:30 PM, the sun at 38 degrees, Desktop's type on it fell to 1.7 to 1, for the scene's shade is as deep as the SKY behind the type asks and that sky is dim): it goes by the blocks' own nearness (`softShadeStands`), so near type the smoke is as it was. `pxLeast`: the least device px a CSS px the pixel's place is worked by. Behind type the
    * smoke gives up what the scene's one soft shade asks (../shared/shade.ts), so the pale smoke is no ground for type. By eye.
    */
-  glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7, glowRightSunDeg: [12, 30],
+  glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7, glowRightSunDeg: [12, 30], pxLeast: 0.0001,
   /** And it is dimmer to the left (the same picture: the dark mass comes down to the sea there; and the hero's small line stands on that ground, MEASURED 3.02 to 1 on main 17a7c00e, the least of the page): left of `glowLeftU[0]` across the card the foot keeps `glowLeft` of its glow over one, whole from `glowLeftU[1]` on. */
   glowLeftU: [0.28, 0.5], glowLeft: 0.35,
   /**
@@ -204,7 +204,9 @@ void main(){
   stands += ${f(B.mass)} * inMass;
   float right = smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u);
   float high = smoothstep(mix(${f(B.glowV[0])}, ${f(B.glowRightFrom)}, right), mix(${f(B.glowV[1])}, ${f(B.glowRight)}, right), v);
-  float peach = right * (1.0 - high) * uBright;
+  // The bright right stands only clear of type: the blocks' own nearness at this pixel (CSS px of the frame from its top left), with no depth in it.
+  vec2 px = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${f(B.pxLeast)});
+  float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));
   stands += ${f(B.glowRightStands)} * peach;
   float d = smoke(q), x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
