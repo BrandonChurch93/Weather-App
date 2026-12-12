@@ -154,7 +154,9 @@ export function placesSummary(places: readonly PlaceValues[], alertsAnswered: bo
   const name = (p: PlaceValues): string | null => p.values['place.name']?.text ?? null;
   const stormy = places.find((p) => p.warnings.length > 0 && name(p) !== null) ?? null;
   if (stormy) {
-    const text = `Storms over ${name(stormy)}.`;
+    // A hurricane is named for what it is, as on the Map: "Hurricane over Miami." A storm's id carries its kind (8.1: office, kind, number).
+    const hurricane = stormy.warnings.some((id) => /^[a-z]+-hu-/.test(id));
+    const text = `${hurricane ? HURRICANE_WARNING.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${name(stormy)}.`;
     values['places.headline'] = { text, spoken: text, raw: stormy.id };
   }
   const rainy = places.find((p) => isRainKind(p.kind) && p.values['tonight.rain_ends'] && name(p) !== null) ?? null;

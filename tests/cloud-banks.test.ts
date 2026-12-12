@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
-import { BANKS_FRAG, bankOf, coverBytes, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf } from '../src/world/cloud-banks';
+import { BANKS_FRAG, bankOf, coverBytes, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
 import { parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
+import { crossOf } from '../src/world/land/cross';
 import { MOTION } from '../src/world/shared/motion';
 
 const meta = parseFieldsMeta(JSON.parse(readFileSync('data/showcase/day/fields/now/2026061902/meta.json', 'utf8')));
@@ -84,5 +85,27 @@ describe('map-cloud-banks', () => {
     const row = (JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as { parts: { name: string; state: string; file: string | null }[] }).parts.find((part) => part.name === BANKS.part);
     expect(row?.state).toBe('built');
     expect(row?.file).toBe('src/world/cloud-banks/index.ts');
+  });
+  it('one hour\'s field gives way to the next\'s by a cross, never in one frame: the cover is read between the field before and this one', () => {
+    expect(BANKS_FRAG).toContain('mix(texture2D(uBefore, vUv).r, texture2D(uCover, vUv).r, uCross)');
+    expect(BANKS.cross.bars).toBeGreaterThan(0);
+    // The land's cross, which the drawer steps: whole at once on a capture page, a share at a time on a visitor's.
+    const cross = crossOf(BANKS.cross.bars);
+    expect(cross(false, 0, true)).toBe(0);
+    expect(cross(true, 0.1, true)).toBe(1);
+    const live = crossOf(BANKS.cross.bars);
+    live(false, 0, false);
+    const half = live(true, BANKS.cross.bars / 2, false);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(1);
+    expect(live(true, BANKS.cross.bars, false)).toBe(1);
+  });
+  it('at a lower level a visitor\'s page draws fewer sheets and never none; a capture page draws them all', () => {
+    expect(shellsOf({ capture: true, tier: 'low' })).toBe(BANKS.shells);
+    expect(shellsOf({ capture: false, tier: 'final' })).toBe(BANKS.shells);
+    expect(shellsOf({ capture: false, tier: 'high' })).toBe(BANKS.shells);
+    expect(shellsOf({ capture: false, tier: 'medium' })).toBeLessThan(BANKS.shells);
+    expect(shellsOf({ capture: false, tier: 'low' })).toBeLessThan(shellsOf({ capture: false, tier: 'medium' }));
+    expect(shellsOf({ capture: false, tier: 'low' })).toBeGreaterThanOrEqual(2);
   });
 });
