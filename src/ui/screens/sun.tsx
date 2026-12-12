@@ -3,7 +3,7 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
-import { markParts, type Mark, type MarkLayout } from './reading/marks';
+import { markLayoutOf, markParts, type Mark } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { SUN_MARKS } from './reading/places';
 import { moved } from './shared/move';
@@ -21,7 +21,8 @@ const sun: ScreenDefinition = {
     // No such event in the next 24 hours: the reading is hidden and the line says so.
     const line = time !== undefined ? until?.text : values.get('sun.next') !== undefined ? (toSunrise ? copy.noSunrise : copy.noSunset) : undefined;
     // The two times at the feet of the arch: the sunrise at the left, the sunset at the right. An absent time leaves its foot bare.
-    const places = SUN_MARKS[props.frame.layout as MarkLayout];
+    const layout = markLayoutOf(props.frame);
+    const places = layout === undefined ? undefined : SUN_MARKS[layout];
     const rise = values.get('sun.rise');
     const set = values.get('sun.set');
     const marks: Mark[] = [];
