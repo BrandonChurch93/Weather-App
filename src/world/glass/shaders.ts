@@ -918,13 +918,14 @@ float insideLobes(vec3 q, vec3 V){
 // nearRim: lightning on the rims (GLASS.nearLine.hoop). Set by the shell before innerRimLight while a flash gives light: .xyz the point
 // of the shell the rim is seen through, .w the rim's share of light()'s nearby lights; .w 0: none, and nothing is read.
 vec4 nearRim = vec4(0.0);
-vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
+vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
-  // The wall's inner face: a second line further in, the body clear between the two (GLASS.innerRim.second).
-  float s2 = (-g - ${glslFloat(GLASS.innerRim.second.atM)}) / ${glslFloat(GLASS.innerRim.second.widthM)};
-  line += ${glslFloat(GLASS.innerRim.second.share)} * smoothstep(0.0, 0.5, s2) * (1.0 - smoothstep(0.5, 1.0, s2));
   line *= ${glslFloat(GLASS.innerRim.gain)};
+  // two: 1 the front row, 0 a back lobe. The front row's wall is one broad soft band (GLASS.innerRim.band); a back
+  // lobe's rim stays the one thin line (a second line of its own stood as a third ring in the dome).
+  float sb = -g / ${glslFloat(GLASS.innerRim.band.widthM)};
+  line = mix(line, ${glslFloat(GLASS.innerRim.band.gain)} * smoothstep(0.0, ${glslFloat(GLASS.innerRim.band.rise)}, sb) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.band.fall)}, 1.0, sb)), two);
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
   vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
@@ -939,14 +940,16 @@ vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   float inner = smoothstep(${glslFloat(GLASS.innerRim.in[0])} * uWallM, ${glslFloat(GLASS.innerRim.in[1])} * uWallM, -whole);
   if(inner <= 0.0) return vec3(0.0);
   vec3 light = vec3(0.0);
-  float g = 1e3; vec3 n = vec3(0.0);
-${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, uLobeK); n -= off / max(len, 1e-6) * exp(-clamp(d / uLobeK, -4.0, 20.0)); }`).join('\n')}
-  light += innerRimLine(g, n, V, sunNow, S);
+  float g = 1e3; vec3 n = vec3(0.0); float fk = uLobeK * ${glslFloat(GLASS.innerRim.frontJoin)};
+${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, fk); n -= off / max(len, 1e-6) * exp(-clamp(d / fk, -4.0, 20.0)); }`).join('\n')}
+  light += innerRimLine(g, n, V, sunNow, S, 1.0);
   float back = ${glslFloat(GLASS.innerRim.backShare)} * (1.0 - massCover * ${glslFloat(GLASS.innerRim.overMass)}) * mix(1.0, ${glslFloat(GLASS.innerRim.behindFront)}, smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, -g));
   // The back row is one body too: inside a neighbour of its own row a back lobe's rim is no rim (the dome's right
   // foot lies inside the shoulder; it stood as a pale upright bar, fault 76).
-${GLASS.innerRim.backBeside.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; back *= smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, length(c - vl * dot(c, vl)) - uLobe[${i}].w); }`).join('\n')}
-${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * back; }`).join('\n')}
+  // Each back lobe alone: its rim runs creaseM into a neighbour of its own row and is gone by then (a crease).
+${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float keep = back;
+${GLASS.innerRim.back.filter((j) => j !== i).map((j) => `    { vec3 cj = uLobe[${j}].xyz - ql; keep *= smoothstep(-${glslFloat(GLASS.innerRim.creaseM)}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[${j}].w); }`).join('\n')}
+    light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0) * keep; }`).join('\n')}
   return light * inner;
 }
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
@@ -962,6 +965,20 @@ vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
     vec3 c = uSeed[i].xyz - ql; float d = length(c - vl * dot(c, vl)); float r = max(uSeed[i].w, 0.75 * px);
     sum += clamp((r - d) / px + 0.5, 0.0, 1.0) * (uSeed[i].w * uSeed[i].w / (r * r)) * mix(uSeedLook.y, 1.0, min(1.0, smoothstep(0.6, 1.0, d / r) + step(r, 1.5 * px)));
   }
+  // The dust (GLASS.seeds.dust): fine seeds in flat layers of the dome, one to a cell of the body's own frame.
+  vec3 c0 = uLobe[0].xyz; float r0 = uLobe[0].w; float cell = r0 * ${glslFloat(GLASS.seeds.dust.cell)}; float dust = 0.0;
+  vec2 dc = c0.xy + r0 * vec2(${glslFloat(GLASS.seeds.dust.at * Math.cos((GLASS.seeds.lean.turnDeg * Math.PI) / 180))}, ${glslFloat(GLASS.seeds.dust.at * Math.sin((GLASS.seeds.lean.turnDeg * Math.PI) / 180))});
+  float vz = abs(vl.z) > 1e-3 ? vl.z : 1e-3;
+  for(int k = 0; k < ${GLASS.seeds.dust.layers}; k++){
+    vec3 p = ql + vl * ((c0.z + r0 * (${glslFloat(GLASS.seeds.dust.depth[0])} + ${glslFloat(GLASS.seeds.dust.depth[1])} * float(k)) - ql.z) / vz);
+    vec2 g = p.xy / cell + 37.0 * float(k + 1); vec2 id = floor(g);
+    vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(113.5, 271.9)))) * 43758.5453);
+    vec2 off = p.xy - dc; float dens = exp(-dot(off, off) / (r0 * r0 * ${glslFloat(GLASS.seeds.dust.spread * GLASS.seeds.dust.spread)})) * step(length(p - c0), r0 * ${glslFloat(GLASS.seeds.dust.inside)});
+    float rt = r0 * (${glslFloat(GLASS.seeds.dust.sizeR[0])} + ${glslFloat(GLASS.seeds.dust.sizeR[1])} * h.z * h.z); float r = max(rt, 0.75 * px);
+    float d = length(g - id - (0.2 + 0.6 * h.xy)) * cell;
+    dust += step(fract(h.z * 7.31 + h.x), ${glslFloat(GLASS.seeds.dust.keep)} * dens) * clamp((r - d) / px + 0.5, 0.0, 1.0) * (rt * rt / (r * r));
+  }
+  sum += ${glslFloat(GLASS.seeds.dust.gain)} * dust;
   vec3 up = safeNormalize(vec3(0.0, 1.0, 0.0) - V);
   // Where the sight runs toward the sun (the span of the warm lines) a seed takes the sun's own light too.
   // The sun's hue at the sky line's own brightness, never the sun's own strength.
@@ -1427,7 +1444,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   // A dress may swell its lit rim on the side turned to light()'s sun (uRimLit: its share, the facing it grows over, the part of the lines' power it gives up; GLASS.rimLit where it names none: share 0, nothing changed).
   float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
-  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);
+  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})) + skyCol * (uSkyLine.x * skyShare);
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
