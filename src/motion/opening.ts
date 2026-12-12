@@ -7,7 +7,7 @@ import { barsOfBeats, type Beats, type Share } from './clock';
 import { ease, form, unform } from './ease';
 import { ARRIVAL_ORDER, MOVES, bowLaunchBeat, moveState, type MoveSpec } from './moves';
 import {
-  ARRIVAL_GAP_BEATS, FIRST_OPEN_SILENT_BEATS, FIRST_OPEN_TURN_BEATS, FORM_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, REDUCED_FADE_BEATS,
+  ARRIVAL_GAP_BEATS, FIRST_OPEN_SILENT_BEATS, FIRST_OPEN_TURN_BEATS, FORM_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, OPENING_LEAVING_GLASS, REDUCED_FADE_BEATS,
 } from './settings';
 import { BORN, WORLDS, objectBetween, type MovedObject, type ObjectArrival } from './stageMove';
 
@@ -165,7 +165,9 @@ export function openingObjects<T extends MovedObject>(objects: readonly T[], rea
     const gone = unform(turn * FORM_BEATS);
     const leaving: ObjectArrival = read.reducedMotion
       ? { way: 'unform', share: turn, vapour: 1, glass: 1, opacity: 1 - turn, weatherBorn: false }
-      : { way: 'unform', share: turn, vapour: gone.vapour, glass: gone.glass, opacity: 1, weatherBorn: false };
+      // STAGE's line (D578, OP01 (3); told to MOTION, not asked): with no glass the cloud's vapour stood alone as a torn rag. The glass
+      // clouds over as far as `OPENING_LEAVING_GLASS` in the first beat, and in the second the whole body thins by its opacity.
+      : { way: 'unform', share: turn, vapour: 1, glass: OPENING_LEAVING_GLASS + (1 - OPENING_LEAVING_GLASS) * gone.glass, opacity: gone.vapour, weatherBorn: false };
     out.push({ ...opening.cloud, arrival: leaving });
   }
   return out;

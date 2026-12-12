@@ -2099,6 +2099,12 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 4. FAULT 301: one program more (three.js's own plain material, no shader text of the app), with its door (`warmBuffers`: one ask with no triangle drawn).
 5. NOT YET, AND WRONG: the blue is not byte for byte the icon's on every pixel (the grain lies on it); parts of the pass `front` and the glass parts are no longer under the blue, so whatever of them stands in beats 1 to 4 shows at full strength; a world without the pipeline's light lays nothing and the runtime's blue over the picture stands as before; no approved picture shows the opening.
 
+### The leaving cloud is no torn rag (Dec 11, 2026, 9:15 PM MT; D578, OP01 (3))
+
+1. WHAT WAS WRONG (READ on main's stills, Desktop, `kind=clear_night`, `opening=3` and `3.5`): where the kind's sculpture is another thing the cloud leaves by `unform`; at the half its glass was 0 and the cloud's own vapour stood alone, a ragged piece with cut edges.
+2. WHAT STANDS NOW (`OPENING_LEAVING_GLASS`, `src/motion/settings.ts`; `openingObjects`, `src/motion/opening.ts`; MOTION's files, the lines are the stage's, told not asked): the glass clouds over to a share of 0.5 in the first beat and no further, so the outline holds; in the second beat the whole body thins by its opacity. Chosen on six lab frames with a knob (704x396): at a glass of 0.5 a soft cloud, at 0.25 and under the rag.
+3. NOT YET, AND WRONG: the kit's "the vapour thins away" is here a plain fade of the whole body; the kind's own sculpture (the Moon) still forms beside it as pieces (a wedge, a curved bar), the glass's, not mended here.
+
 ## No weather known: the sky and the sea alone (Dec 11, 2026, 8:20 PM MT; the lead's ruling D591)
 
 Found (the data keeper's stills of 7:00 PM MT, then MEASURED on main in a Live window with every other host stopped): with the forecast source down and nothing stored, Now has no kind, and the stage stood the showcase kind: a raining glass cloud, its rain and seven empty plates under "Forecast unavailable" (Desktop) and "No connection." (iPhone). A visitor read rain where no weather is known.
