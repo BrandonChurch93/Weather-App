@@ -2,7 +2,8 @@
 // top and every 10,000 ft under it (kit/spec/SCREENS.md 4, screen 13; R28). Before this file the rod stood bare
 // there. Held here: with room at the right of the rod as the stage's framing of the frame draws it, Storm carries
 // all its marks, the type at its own size; where the top mark as written has no room and its number alone has, it
-// is the number alone; with no room for one of them it carries none. Warning's sheet covers the rod on Short.
+// is the number alone; with no room for one of them it carries none. Warning on Short, whose panel stands at the left
+// (src/ui/frame/sheet.ts, `shortPanel`), carries the same marks at the same places where they stand clear of the panel.
 import { readFileSync } from 'node:fs';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,6 +14,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { controlPlaces } from '../src/ui/controls/places';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { labelWide, roleHigh } from '../src/ui/frame/typeBox';
+import { shortPanel } from '../src/ui/frame/sheet';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { SHORT_ROD, SHORT_ROD_CLEAR } from '../src/ui/screens/group3/places';
@@ -114,11 +116,34 @@ describe('Short: the rod of Storm carries its marks', () => {
     }
   });
 
-  it('nothing else changes: the reference layouts keep their marks, Glance and a bare page have none, Warning on Short has none', () => {
+  it('Warning on Short carries Storm\'s marks at Storm\'s places, clear of its panel', () => {
+    let written = 0;
+    for (let W = 560; W <= 1290; W += 10) {
+      for (let H = 320; H <= 630; H += 10) {
+        const frame = frameLayout(W, H);
+        if (frame.layout !== 'short') continue;
+        const storm = rodOf('storm', propsOf([W, H], 'storm', showcase));
+        const warning = rodOf('warning', propsOf([W, H], 'warning', showcase));
+        const panel = shortPanel(frame);
+        if (warning.length === 0) {
+          // None only where Storm has none or one would stand over the panel.
+          expect(storm.length === 0 || storm.some((mark) => mark.at.x < panel.x + panel.width + SHORT_ROD_CLEAR), `${W}x${H}`).toBe(true);
+          continue;
+        }
+        written += 1;
+        expect(warning.map((part) => [part.name, part.at.x, part.at.y]), `${W}x${H}`).toEqual(storm.map((part) => [part.name, part.at.x, part.at.y]));
+        for (const mark of warning) expect(mark.at.x, `${W}x${H}`).toBeGreaterThanOrEqual(panel.x + panel.width + SHORT_ROD_CLEAR);
+      }
+    }
+    expect(written).toBeGreaterThan(0);
+    expect(rodOf('warning', propsOf([852, 393], 'warning', showcase)).map((part) => part.name)).toEqual(NAMES);
+    expect(rodOf('warning', propsOf([932, 430], 'warning', showcase, true))).toEqual([]);
+  });
+
+  it('nothing else changes: the reference layouts keep their marks, Glance and a bare page have none', () => {
     for (const size of [[1408, 792], [1194, 834], [393, 852]] as const) expect(rodOf('storm', propsOf(size, 'storm', showcase)).map((part) => part.name), size.join('x')).toEqual(NAMES);
     expect(rodOf('storm', propsOf([320, 240], 'storm', showcase))).toEqual([]);
     expect(rodOf('storm', propsOf([932, 430], 'storm', showcase, true))).toEqual([]);
-    expect(rodOf('warning', propsOf([932, 430], 'warning', showcase))).toEqual([]);
     expect(rodOf('warning', propsOf([1408, 792], 'warning', showcase)).map((part) => part.name)).toEqual(NAMES);
   });
 });

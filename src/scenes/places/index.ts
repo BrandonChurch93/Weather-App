@@ -46,6 +46,11 @@ export default defineScene({
           // slot past its last place stands no jar (SEEN Dec 11, 2026, 10:05 PM MT under a kind, whose set holds one place: one
           // jar filled and four empty, with no name under them). A list of more pages keeps every page's row whole, so the glass
           // does not move from page to page (D79), and with no list given yet the row stands whole, as it did.
+          // DATA's lines (Dec 12, 2026; told to the stage, not asked): SCREENS 5, `no-places` with location off is "one empty glass
+          // dome". SEEN on a Live page with nothing saved, 1:58 AM MT: "No places yet." over five empty jars. The values are there
+          // and their list is empty (the saved list is known at once, before any weather), so the first slot alone stands a jar, the
+          // slot the current place takes when location answers. With no values at all the row stands whole, as it did.
+          if (input.values && saved.length === 0 && slot !== 0) continue;
           if (saved.length > 0 && saved.length <= columns * ROWS[layout] && !saved[slot]) continue;
           // The kind of the slot's own place, by its id, whichever place is in view; null with no place there or no values.
           const held = saved[slot] ? input.values?.get(`place[${saved[slot]}].${KIND_VALUE}`)?.raw : null;

@@ -172,6 +172,32 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
 
 /** LAB (row 444): the names that stand whole from the first frame of a cut (tree 36's). */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
+/**
+ * THE NAMES THAT CROSS. DECIDED by the frame's builder, Dec 12, 2026, 3:08 AM MT (LAND's find of 2:59 AM MT, MEASURED the same night on a
+ * visitor's own window, the Map, 393 by 852 set to 1408 by 792: the headline went down the page while the layer row came up it, and from
+ * about a sixth to a half of the move the headline lay on the legend and then on the layer row, all three across the land).
+ * Two parts both layouts have, whose order down the page is one way in the layout left and the other way in this one, and of which one is
+ * over the other across at the instant their tops are level, would be drawn on each other on the straight way. Neither travels: each
+ * stands at its place in this layout from the move's first frame, as the four readings do from iPhone (the head of this file).
+ * `was` and `here`: each part's top left in the layout left and in this one, in px of the frame drawn. `wideOf`: a part's own width, where
+ * it wears one; a part with none is taken as a quarter of the frame wide.
+ */
+export function crossers(was: ReadonlyMap<string, readonly [number, number]>, here: ReadonlyMap<string, readonly [number, number]>, wideOf: (name: string) => number | undefined, frameW: number, names: readonly string[]): Set<string> {
+  const cross = new Set<string>();
+  const both = names.filter((name) => was.has(name) && here.has(name));
+  for (let i = 0; i < both.length; i++) for (let j = i + 1; j < both.length; j++) {
+    const a0 = was.get(both[i])!, a1 = here.get(both[i])!, b0 = was.get(both[j])!, b1 = here.get(both[j])!;
+    const under0 = a0[1] - b0[1], under1 = a1[1] - b1[1];
+    if (under0 * under1 >= 0) continue;
+    // The instant their tops are level on the straight way, and how far the first's left stands right of the second's then.
+    const level = under0 / (under0 - under1), right0 = a0[0] - b0[0], right = right0 + (a1[0] - b1[0] - right0) * level;
+    if (Math.abs(right) < (wideOf(right >= 0 ? both[j] : both[i]) ?? frameW / 4)) { cross.add(both[i]); cross.add(both[j]); }
+  }
+  return cross;
+}
+/** The parts `crossers` is asked about: a screen's own type. Not Now's (each of its ways is ruled, the LAB lines below), not a control of the frame, not a chip (it rides the land). */
+const crossable = (route: string, parts: readonly ScreenPart[]): string[] => (route === 'now' ? [] : parts.map((part) => part.name as string).filter((name) => !name.startsWith('chip:') && !CONTROLS.some(([, control]) => control === name)));
+
 /** The slide of a step of layout, or null where none runs or the layout left is the one in view. */
 function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null): Slide | null {
   const { frame } = props;
@@ -183,6 +209,8 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const wideWas = new Map<string, number>();
   const roundWas = new Set<string>(), roundHere = new Set<string>();
   const was = anchors(from, left0, wideWas, roundWas), here = anchors(props, parts, wideHere, roundHere);
+  // The names that cross on the straight way stand in this layout from the first frame (`crossers`).
+  const cross = crossers(was, here, (name) => (wideHere.has(name) || wideWas.has(name) ? Math.max(wideHere.get(name) ?? 0, wideWas.get(name) ?? 0) : undefined), frame.W, crossable(props.address.route, parts));
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
@@ -216,7 +244,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
       const at = here.get(name), before = was.get(name);
       if (!at) return null;
       if (pills && name === 'tab-pill') return { x: 0, y: 0, k: 1, shown: 0, at };
-      return before && fits && !/^(tab-p|reading)/.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
+      return before && fits && !/^(tab-p|reading)/.test(name) && !cross.has(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
     };
     return Object.assign(pose, { cut: true, pills, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
   }
@@ -333,6 +361,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
+    if (cross.has(name)) return { x: 0, y: 0, k: 1, shown: 1, at };
     const a = restWas?.get(name), b = restHere?.get(name);
     if (a && b && before && (name === 'place' || (column && name === 'hero'))) {
       // The hero waits until the ring's hours are gone (clocks.ts, `HOURS_AWAY`) and is home with the search.
