@@ -461,8 +461,8 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   const toEye = (Math.asin(-hollow) * 180) / Math.PI, turn = MOON_BALL.turnDeg[code] ?? (lit < 0 ? 180 - toEye : toEye), left = -core * Math.sin((turn * Math.PI) / 180);
   // At the small size on a plate, the ring or the list the pearl's own bell and colour (`MOON_BALL.small`); the bell's place is the one it has, and the gleam's band keeps the amount it had
   // (by the brighter bell's it whitened the list's face past the cut's: (238, 233, 233) where the gleam stood).
-  const small = !screen && scale === 'small' ? MOON_BALL.small : null, bell = small ?? MOON_BALL.light;
-  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
+  const small = !screen && scale === 'small' ? MOON_BALL.small : null, seat = screen ? screen.light : MOON_BALL.light, bell = small ?? seat;
+  const whole: GlassInnerLight = { at: [(left + core) / 2 + seat.at[0] * core, seat.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
   const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : 1), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
@@ -926,6 +926,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
           if (nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
+          // THE MOON SCREEN'S BALL AND ITS IMAGE IN THE WATER (`MOON_BALL.screen.imageNear`): in the mirror's pass alone the ball is drawn lower by that share of its foot's height over the resting water, so its
+          // image begins that much nearer under its foot. The ball itself stands where the stage seats it.
+          if (pass.mirrored && icon.part === MOON_BALL.screen.row) model.premultiply(turn.makeTranslation(0, -MOON_BALL.screen.imageNear * Math.max(0, y - span / 2), 0));
           if (piece.name === 'beads') {
             // I24's beads (settings: FREEZE.bead): a place for each icicle's bead in the icicles' own space, on the icicle's near face; an icicle with no bead out is hidden by a scale of 0. One draw.
             const F = FREEZE, B = F.bead, small = scale !== 'medium';

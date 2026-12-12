@@ -1539,6 +1539,14 @@ export const MOON_BALL = {
    * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   * `light`: THE HALF BALL'S OWN BELL ON THE SCREEN (Dec 12, 2026, 3:05 to 3:12 PM MT; the stage's open row "Moon's full disc flat"). SEEN on Desktop at lit 1: under the plates' bell (0.85, 0.8 of the pearl,
+   * low and to the right) the full face stood a flat grey, (165, 166, 167) at its middle, with the ball's glint as its one light. At 2.4 and a radius of 1 the middle read 212; at 3.4 and 1.1, a little
+   * up and to the left, 224 at the middle falling to 195 near the limb (the approved Free full-moon's face (232, 225, 225)): a pearl ball. A 78 percent gibbous under it: a bright pearl, the clear half dark.
+   * The crescent (under `half`) is I06's and reads none of it.
+   * `imageNear`: THE BALL'S IMAGE IN THE WATER (the same row: "Moon's ball too high for its image (Desktop, iPad)"). MEASURED on approved 08 beside ours (3:15 PM MT): the picture's image begins 32 CSS px
+   * under the ball's foot on Desktop, 33 on iPad, 26 on iPhone; ours began twice the hover under it (125 px on iPad, outside the frame on Desktop). The seat is the stage's and the kit's (0.084 m over the
+   * water) and stays: in the mirror's pass alone the ball is drawn lower by this share of its foot's height over the resting water (1: as if it stood on the water), so the image begins one hover under
+   * the foot: at 0.92 of Desktop's height (the picture's 0.92), 0.90 of iPad's (0.89), 0.70 of iPhone's (0.72). STILL WRONG: the image is a dark ball with a pale outline, the picture's a blaze of light.
    * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
    * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline (the tools' outline box). The plate icons keep theirs.
    * The box's own size and place beside approved 08 are the stage's, open (the lead's ruling of Dec 8, 2026, 10:27 AM MT: the picture decides, not the outline).
@@ -1547,7 +1555,7 @@ export const MOON_BALL = {
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 1.1, amount: 3.4 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */

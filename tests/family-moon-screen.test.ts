@@ -4,17 +4,18 @@
 import type { WebGLRenderer } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dressed: { draws: number; asked: Set<string>; y?: number }[] = [];
+const dressed: { draws: number; asked: Set<string>; y?: number; byPass: Record<string, number> }[] = [];
 vi.mock('../src/world/glass/dress', async (original) => {
   const real = await original<typeof import('../src/world/glass/dress')>();
   return {
     ...real,
     // A dress that writes down that it was made, how often it was drawn and by which pass's name the door asked it: no GL is needed to count.
     dressGlass: () => {
-      const one: (typeof dressed)[number] = { draws: 0, asked: new Set<string>() };
+      const one: (typeof dressed)[number] = { draws: 0, asked: new Set<string>(), byPass: {} };
       dressed.push(one);
       // `y`: how high the draw's model stands (the ball's middle).
-      return { draw: (_pass: unknown, model: { elements: ArrayLike<number> }) => { one.draws += 1; one.y = model.elements[13]; return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers: (pass?: string) => { if (pass) one.asked.add(pass); return false; }, dispose() {} };
+      // `byPass`: the same height by the name of the pass that drew it.
+      return { draw: (pass: unknown, model: { elements: ArrayLike<number> }) => { one.draws += 1; one.y = model.elements[13]; one.byPass[String((pass as { name?: string })?.name ?? pass)] = model.elements[13]; return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers: (pass?: string) => { if (pass) one.asked.add(pass); return false; }, dispose() {} };
     },
   };
 });
@@ -203,6 +204,41 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     }
     expect(MOON_BALL.screen.places).toEqual({ moon: [0, 0, 0] });
     for (const code of MOON_BALL.codes) expect(PLACES[code as 'I37'].moon, code).toEqual([0, -0.02, 0]);
+  });
+
+  // THE BALL'S IMAGE IN THE WATER (the stage's open row of Dec 12, 2026, 1:25 PM MT: "Moon's ball too high for its image (Desktop, iPad)"). MEASURED on approved 08 beside ours (3:15 PM MT): the picture's
+  // image begins 32 px under the ball's foot on Desktop, 33 on iPad, 26 on iPhone; ours began twice the hover under it (125 px on iPad; outside the frame on Desktop). The seat stays the stage's and the
+  // kit's; in the mirror's pass alone the ball is drawn lower by `imageNear` of its foot's height over the resting water.
+  it('its image in the water: in the mirror\'s pass the ball is drawn lower by its foot\'s height over the resting water; in the glass\'s own pass it stands where the stage seats it', () => {
+    expect(MOON_BALL.screen.imageNear).toBeGreaterThan(0); expect(MOON_BALL.screen.imageNear).toBeLessThanOrEqual(1);
+    for (const layout of LAYOUTS) {
+      dressed.length = 0;
+      const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], MOON_BALL.screen.row), frame = staged(layout, valuesOf({ 'moon.lit': 16, 'moon.phase': true })), ball = ballOf(frame);
+      for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects: [ball], camera: {} as never } as PartPass);
+      const seat = ball.at.position[1], foot = seat - (ball.box[1] * ball.at.scale[1]) / 2, heights = dressed[0].byPass;
+      expect(foot, layout).toBeGreaterThan(0);
+      expect(heights.mirror, layout).toBeCloseTo(seat - MOON_BALL.screen.imageNear * foot, 9);
+      const others = Object.keys(heights).filter((name) => name !== 'mirror');
+      expect(others.length, layout).toBeGreaterThan(0);
+      for (const name of others) expect(heights[name], `${layout} ${name}`).toBeCloseTo(seat, 9);
+    }
+  });
+
+  // THE FULL DISC (the same mail: "Moon's full disc flat"). SEEN on Desktop at lit 1 (3:05 PM MT): the plates' bell (0.85, 0.8 of the pearl) left the screen's half ball a flat grey face. The screen's
+  // half ball has a bell of its own (`MOON_BALL.screen.light`); a plate's pearl keeps the plates'; a crescent (under `half`) is I06's, its lights untouched (the crescent's form is Brandon's).
+  it('the screen\'s half ball is lit by the screen\'s own bell, wider and brighter than a plate\'s; a plate\'s pearl and the screen\'s crescent keep theirs', () => {
+    const S = MOON_BALL.screen, core = R * S.share;
+    for (const code of ['0.5', '0.78', '1', '-0.78']) {
+      const bell = litPart(code)!.inner!.lights(1)[0];
+      expect(bell.amount, code).toBe(S.light.amount); expect(bell.radiusM, code).toBeCloseTo(core * S.light.radius, 12); expect(bell.at[1], code).toBeCloseTo(core * S.light.at[1], 12);
+    }
+    expect(S.light.amount).toBeGreaterThan(MOON_BALL.light.amount); expect(S.light.radius).toBeGreaterThan(MOON_BALL.light.radius);
+    // At full the bell stands `at` of the pearl's radius from its middle, as the eye has it.
+    expect(litPart('1')!.inner!.lights(1)[0].at[0]).toBeCloseTo(core * S.light.at[0], 9);
+    for (const code of MOON_BALL.codes) expect(moonBallPieces(code, SPAN, 'medium')[1].inner!.lights(1)[0].amount, code).toBe(MOON_BALL.light.amount);
+    const horn = litPart('0.16')!.inner!.lights(1);
+    expect(horn.length).toBeGreaterThan(1);
+    for (const light of horn) expect(light.radiusM).not.toBeCloseTo(core * S.light.radius, 6);
   });
 
   // The fault the ball's first gate found (Dec 7, 2026, 3:50 PM MT): the pipeline hands a row of no group of the small lights the real places of every group, and the ball's drawer
