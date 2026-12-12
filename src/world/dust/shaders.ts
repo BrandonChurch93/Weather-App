@@ -83,6 +83,7 @@ uniform vec2 uRunFinger; // the cloud alone: its streaks' cells across it (long 
 uniform vec3 uRunGold; // the cloud alone: its dust's colour (linear, before the light), warmer than the veil's tan: sunlit dust in the air
 uniform vec4 uRunWisp; // the cloud alone: its threads' cells across it, how far the billows bend them (cells across), how thin a thread is (more is thinner), and the share of its dust that is gone between threads
 uniform vec4 uRunBank; // the bank alone (the rows past the cloud's): the row it begins at, the share of the thinner dust between its threads that is filled in, the share of its light its under edge keeps, and how many times the cloud's cover it has
+uniform float uRunPale; // the plume alone: the share of its thick brown dust it keeps past its clump
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
@@ -127,6 +128,8 @@ void main(){
   float torn = mix(smoothstep(at - soft, at + soft, billow), mix(uRunCloud.y, 1.0, billow) * wisp, cloud);
   // The cloud is thin dust alone: no thick brown in it and no dark specks.
   float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust) * (1.0 - cloud);
+  // Past its clump the plume is pale: little of the thick brown is left in it.
+  thick *= mix(1.0, uRunPale, smoothstep(uRunClump.x, uRunClump.y, vOff));
   // The clump: thick brown dust where the plume leaves the curl, torn by the same billows.
   float clump = uRunPlume.w * smoothstep(0.0, uRunClump.x, vOff) * (1.0 - smoothstep(uRunClump.x, uRunClump.y, vOff)) * smoothstep(0.3, 0.6, billow);
   // The grain: one value a small cell, travelling with the first billow; a few of the cells are dark specks.
