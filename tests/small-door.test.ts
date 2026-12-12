@@ -235,6 +235,25 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     expect(count().programs).toBe(total.programs);
     boxes.dispose();
   });
+  it('on a live page a box in a move keeps the metres it stood at: the eye\'s lens changes while the boxes go, and nothing is made; back at rest nothing; a capture draws each frame from the frame alone (STAGE\'s read of Dec 11, 2026, 10:12 PM MT: 2 bodies a frame in Now to Storm)', () => {
+    const row = ['I17', 'I17', 'I12', 'wind', 'drop'];
+    for (const capture of [false, true]) {
+      const { renderer, count } = card(), boxes = createIconBoxDrawer({ renderer, config, seed: 1 });
+      const still = framed(30, 1, null, row), rest: WorldFrame = { ...still, format: { ...still.format, capture, tier: capture ? 'final' : 'high' } };
+      drawFrame(boxes, rest, []); door(boxes, renderer, 'desktop', count); drawFrame(boxes, rest, []);
+      // The move: forty frames, the lens a tenth longer by its end, every box thinning to nothing.
+      const step = (n: number): void => drawFrame(boxes, { ...rest, camera: { ...rest.camera, focalPx: rest.camera.focalPx * (1 + (0.1 * n) / 40) }, icons: icons(30, 1 - n / 40, null, row) as never }, []);
+      const moved = made(count, () => { for (let n = 1; n < 40; n += 1) step(n); });
+      expect(moved.programs, `capture ${capture}`).toBe(0);
+      if (capture) expect(moved.buffers).toBeGreaterThan(0); else expect(moved.buffers).toBe(0);
+      // The lens alone moving, every box whole (a move that keeps its boxes): nothing either, live.
+      const whole = made(count, () => { for (let n = 1; n < 8; n += 1) drawFrame(boxes, { ...rest, camera: { ...rest.camera, focalPx: rest.camera.focalPx * (1 + (0.1 * n) / 40) } }, []); });
+      if (!capture) expect(whole).toEqual({ programs: 0, buffers: 0 });
+      // At rest where it stood: nothing (the second frame at rest is the frame's own width again).
+      expect(made(count, () => { drawFrame(boxes, rest, []); drawFrame(boxes, rest, []); }), `capture ${capture}`).toEqual({ programs: 0, buffers: 0 });
+      boxes.dispose();
+    }
+  });
   it('the boxes\' door asks the glass for `glass` alone: a box is drawn in `glass` or in the pass after the panels, which the glass draws by the same program, and in no other (the lead\'s ruling of Dec 7, 2026, 12:47 PM MT, 8)', () => {
     for (const boxes of [[], [{ over: false }], [{ over: true }], [{ over: false }, { over: true }]]) expect(boxPasses(boxes).filter((name) => name !== 'glass' && name !== GLASS_OVER_PASS)).toEqual([]);
   });

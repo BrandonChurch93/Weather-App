@@ -1709,6 +1709,8 @@ describe('the source: Search, Places and the words of the Map (item 5)', () => {
     const quiet = at('/map?mode=capture&kind=sunny&layer=rain');
     const calm = createSource(config, quiet);
     await calm.load(quiet);
-    expect(calm.values(quiet, INSTANT).get('map.headline')).toBeUndefined();
+    // Restated Dec 11, 2026: a kind's Map is no longer bare. With no warning and no rain its rain layer says what its place reads.
+    expect(calm.values(quiet, INSTANT).get('map.headline')?.text).toBe('Sunny in Denver.');
+    expect(calm.values(quiet, INSTANT).get('map.line')).toBeUndefined();
   });
 });

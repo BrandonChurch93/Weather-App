@@ -235,7 +235,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     // At a step off NOW (SCREENS section 4: "each chip shows its forecast value for that step or no value"): no
     // "Feels like", no storm word; the gust and the sky word are the step's own.
     expect(note('/map?mode=capture&layer=temperature&step=3', 'denver-co')).toBeUndefined();
-    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')).toBeUndefined();
+    // Restated Dec 11, 2026 (the note at a step, src/data/load.ts): was `toBeUndefined()`. On the rain layer a place of
+    // the set now keeps the words of its own forecast for the step's hour; the warning's words ("until 11 PM EDT") are NOW's alone.
+    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')?.text).toBe(whole.values(parseAddress('/map?mode=capture&layer=rain&step=3', config), SHOWN_AT).of('atlanta-ga')?.get('hour[4].icon' as never)?.short);
+    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')?.text).not.toMatch(/until/);
     const windy = whole.values(parseAddress('/map?mode=capture&layer=wind&step=3', config), SHOWN_AT);
     const gust = windy.get('city[atlanta-ga].gust' as never);
     expect(windy.get('city[atlanta-ga].condition' as never)?.text).toBe(gust === undefined ? undefined : `Gusts ${gust.short}`);
