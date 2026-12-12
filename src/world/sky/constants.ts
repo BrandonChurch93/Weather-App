@@ -422,6 +422,17 @@ export const LOW_SUN = {
  * nothing. LACKS: the picture's paler middle (DECK_WALL's row is a part of it), its white low haze and its slanting
  * streaks of light; from the late afternoon to the end of twilight the storm was already a blue with no red in it
  * before this row, and the row deepens that blue.
+ * tornado (a FIRST FORM, Dec 12, 2026, film shot 18): approved Showcase Tornado is a green black deck where the
+ * sheet's own light is navy. AUTHORED to the picture; that a very deep storm's under side reads green late in the
+ * day is STATED ( https://www.accuweather.com/en/severe-weather/does-a-green-sky-mean-a-tornado-is-coming/1777661 ).
+ * The picture's sky at its outer fifths reads 8, 20, 20 and 9, 21, 21 of 255 at 8 to 12 % of its height and 8, 19, 20
+ * and 14, 29, 30 at 28 to 32 %; ours stood 1, 7, 20 and 1, 6, 19, then 9, 18, 32 and 2, 10, 25 (MEASURED on
+ * b85928e4, Desktop Now with the page off, the kind's own hour); with the row 12, 20, 23 and 11, 19, 22 at 2.6, 2.2,
+ * 1.15 (a trial), the red and the blue then set lower. The band over the line (DECK_RELIEF's row) is divided by the
+ * row, so its level stands, and is less red: the picture's gap is a green cream (201, 198, 173 at its right), ours
+ * stood a tan (194, 170, 136 at its left). By night the sheet has no light and the row moves a level of 1 of 255 in
+ * a few points at most (MEASURED at 11:00 PM). LACKS: the picture's deck is paler toward the gap at the right and
+ * rolled in shelves; ours is one green black with small puffs, and at 8:30 PM the row greys the navy it had.
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
@@ -432,7 +443,7 @@ export const DECK_SHEET = {
   underDeg: [-0.9, -1.75] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
   // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
   // lose all but their blue toward sunset, and the frame's exposure is one curve for every kind, fitted on clear
@@ -551,8 +562,9 @@ export const DECK_SHEET = {
  * FITTED on the type, not on the picture: at band 150, 56, 13.5 and up 0.08 the judge of the type read "Until 5:45
  * PM MDT" 2.13 to 1 on Desktop and "8 PM" 2.6 on iPad; at 75, 36, 9 and up 0.045 it read 3.45 and 3.08 with none
  * under 3 (MEASURED, tests/standin-type.mjs); the row is 0.7 of that. LACKS: the picture's gap is twice as tall and
- * paler, brightest in the middle and at the right (ours is at the left: lean); its deck is green and grey, ours
- * navy; its masses are heavy rolled shelves, ours small puffs.
+ * paler, brightest in the middle and at the right (ours is at the left: lean); its masses are heavy rolled shelves,
+ * ours small puffs. Since Dec 12, 2026 the deck is green and grey by DECK_SHEET.seenByKind's row, and the band's
+ * gains are that row's share less (52, 25, 6.3 before it; 19.6, 10.9, 6.9 with it, the red less and the blue more).
  * ice (a FIRST FORM, Dec 11, 2026, film shot 15; it had no relief of this kind and its sheet was one even blue at
  * its test hour, ten minutes before sunrise, when the storm's own relief by night is all but gone): the day sheets'
  * hollows and masses, toward the approved Showcase Freezing Rain and Sleet, whose sheet is broken dark masses on a
@@ -589,7 +601,7 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
-    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045 },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
