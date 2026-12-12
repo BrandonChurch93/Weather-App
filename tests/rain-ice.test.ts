@@ -6,9 +6,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
-import { iceCountMost, icePlateOf, iceShown } from '../src/world/weather/parts';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
+import { iceCountMost, icePlateHere, icePlateOf, iceShown } from '../src/world/weather/parts';
 import { FALL_AFTER_BEATS } from '../src/motion/settings';
+import { FALL_HELD_BEATS } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { ICE, RAIN } from '../src/world/weather/settings';
 import { ICE_PLATE } from '../src/world/water/ice';
@@ -147,6 +148,21 @@ describe('the ice fall', () => {
     // The stage's beats, where it writes them, are the start and no share is read; a form that is not the weather's own says none.
     expect(iceShown(slots, forming(0.75, true, { bornStartedBeats: 0.3 }), false, LOOP_S)).toMatchObject({ came: -1, startedS: 0.3 * beatS });
     expect(iceShown(slots, forming(0.75, false), false, LOOP_S).came).toBe(-1);
+  });
+
+  it('melts out over the last half beat of the stage\'s hold of a stopped fall: whole at 1.375 beats, gone at 1.875, never cut in one frame', () => {
+    expect(ICE.stop.heldBeats).toBe(FALL_HELD_BEATS); expect(ICE.stop.meltBeats).toBe(0.5);
+    for (const whole of [undefined, null, 0, 1, 1.375]) expect(iceLeft(whole)).toBe(1);
+    for (const gone of [1.875, 2, 8]) expect(iceLeft(gone)).toBe(0);
+    expect(iceLeft(1.625)).toBeCloseTo(0.5, 12);
+    // What lies on the plate thins with the plate (the sea's own reading of the plate's arrival): whole at rest and with no plate.
+    const plateAt = (arrival?: Record<string, unknown>): WorldObject => ({ part: 'ice-plate', at: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [1, 0.01, 1], values: {}, ...(arrival ? { arrival } : {}) }) as unknown as WorldObject;
+    expect(icePlateHere([])).toBe(1); expect(icePlateHere([plateAt()])).toBe(1);
+    expect(icePlateHere([plateAt({ way: 'unform', share: 0.5, opacity: 1, glass: 0.25, vapour: 0 })])).toBe(0.25);
+    expect(icePlateHere([plateAt({ way: 'unform', share: 1, opacity: 1, glass: 0, vapour: 0 })])).toBe(0);
+    // Frame by frame of the hold (60 frames a beat) it only falls, and by no more than a small step a frame.
+    let last = 1;
+    for (let frame = 0; frame <= 120; frame += 1) { const left = iceLeft(frame / 60); expect(left).toBeLessThanOrEqual(last); expect(last - left).toBeLessThan(0.06); last = left; }
   });
 
   it('takes no chance and no clock: the seeded stream alone', () => {
