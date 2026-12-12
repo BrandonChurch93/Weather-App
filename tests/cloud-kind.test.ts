@@ -162,7 +162,7 @@ describe('settings by kind: uniforms, one program', () => {
     for (const name of Object.keys(VAPOUR.kinds)) expect(kindSet(name).lamp > 0, name).toBe(name === 'partly_cloudy' || name === 'showers');
     expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_LAMP.*$/gm)).toEqual(['#ifdef VAPOUR_LAMP']);
     const a = VAPOUR_FRAG.indexOf('#ifdef VAPOUR_LAMP\n'), b = VAPOUR_FRAG.indexOf('#endif', a), block = VAPOUR_FRAG.slice(a, b), rest = VAPOUR_FRAG.slice(0, a) + VAPOUR_FRAG.slice(b);
-    expect(block).toContain('L = mix(L, uVLampCol.rgb, min(uVLampCol.a * exp(-dl * dl'); expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
+    expect(block).toContain('L = mix(L, uVLampCol.rgb * (1.0 + '); expect(block).toContain('min(uVLampCol.a * exp(-dl * dl'); expect(block).not.toMatch(/texture\(|vapourDensityL\(/); // the fibres by the density read above: no read of its own but the shade's coarse steps expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
     expect(rest.split('uVLampCol').length - 1).toBe(1); expect(rest.split('uVLamp.').length - 1).toBe(0); // outside the block: the one declaring line, and no read
     expect(LAMP_RGB[0]).toBeGreaterThan(LAMP_RGB[1]); expect(LAMP_RGB[1]).toBeGreaterThan(LAMP_RGB[2]); // warm: the family's sun through its amber
     const mats = [new THREE.ShaderMaterial(), new THREE.ShaderMaterial({ defines: { OTHER: 2 } })];
