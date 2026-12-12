@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { crossOf } from './cross';
+import { atHour, crossOf, hourSpan } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -282,6 +282,19 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     // The layers' crosses (./cross.ts): the Temperature's colour, the Wind's marks, and one hour's marks to the next's.
     const tempCross = crossOf(FIELD.cross.bars), windCross = crossOf(FIELD.cross.bars), hourCross = crossOf(FIELD.cross.bars);
     let tempHeld: NonNullable<ReturnType<NonNullable<LandGiven['temp']>>> | null = null;
+    // BETWEEN TWO HOURS (the time bar's step, src/scenes/map/index.ts: the slab's `hours` glide through the move): the Temperature
+    // picture and the Wind's marks are the hour left's and the hour asked's, each by its share of the way, the same on a capture
+    // page as live. `hourSpan` says the two whole hours and the share; `atHour` is the slab as it stands at a whole hour (./cross.ts).
+    type Temp = NonNullable<ReturnType<NonNullable<LandGiven['temp']>>>;
+    const tintsOf = new WeakMap<object, { light: object; land: object | null; data: Float32Array }>();
+    let tintMix: { lo: Temp; hi: Temp; share: number; of: object; data: Float32Array } | null = null;
+    const tintBetween = (lo: Temp, hi: Temp, share: number, make: (temp: Temp) => Float32Array): { of: object; data: Float32Array } => {
+      if (tintMix && tintMix.lo === lo && tintMix.hi === hi && tintMix.share === share) return tintMix;
+      const a = make(lo), b = make(hi), data = tintMix && tintMix.data.length === a.length ? tintMix.data : new Float32Array(a.length);
+      for (let i = 0; i < data.length; i += 1) data[i] = a[i]! + (b[i]! - a[i]!) * share;
+      tintMix = { lo, hi, share, of: {}, data };
+      return tintMix;
+    };
     // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
     // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
     let stepNow: number = MESH_STEP_TEXELS;
@@ -488,7 +501,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.temp) { const now = baked ? given.temp(pass.frame, object) : null, part = partOf(object, 'temperature'); if (now) tempHeld = now; const far = tempCross(tempHeld && part > 0 ? part : 0, pass.frame.motionBars, pass.frame.format.capture); if (!now && !(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
+          if (one.night && given.temp) { const span = hourSpan(object), now = baked ? given.temp(pass.frame, atHour(object, span.hi)) : null, left = now && span.share > 0 ? given.temp(pass.frame, atHour(object, span.lo)) : null, part = partOf(object, 'temperature'); if (now) tempHeld = now; const far = tempCross(tempHeld && part > 0 ? part : 0, pass.frame.motionBars, pass.frame.format.capture); if (!now && !(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; const tintOf = (of: Temp): Float32Array => { const kept = tintsOf.get(of); if (kept && kept.light === light && kept.land === land) return kept.data; const made = fieldLight(of.picture, of.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null); tintsOf.set(of, { light, land, data: made }); return made; }; const mixed = now && left && left !== now ? tintBetween(left, now, span.share, tintOf) : null; light.field(mixed ? mixed.of : temp, () => (mixed ? mixed.data : tintOf(temp!)), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
           // the day of that hour at the frame's place, by the same sun the pipeline's light is worked out from, so the land is
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
@@ -514,13 +527,26 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
           if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
           // The wind's flow marks ride over the top: in the eye's pass, through the picture of the hour the stage hands.
-          const wind = pass.name === FRONT_PASS ? given.wind?.(pass.frame, object) : null;
+          const windSpan = hourSpan(object), wind = pass.name === FRONT_PASS ? given.wind?.(pass.frame, atHour(object, windSpan.hi)) : null;
+          const windLeft = wind && windSpan.share > 0 ? given.wind?.(pass.frame, atHour(object, windSpan.lo)) ?? null : null, two = Boolean(wind && windLeft && windLeft !== wind);
           // Never in one frame (./cross.ts): the marks come and go by the layer's cross, and an hour's marks give way to the next
           // hour's by a cross of their own (the hour before is held, `flowWas`, until the new one is whole).
           if (pass.name === FRONT_PASS && given.wind) {
             const bars = pass.frame.motionBars, atOnce = pass.frame.format.capture, part = partOf(object, 'wind'), far = windCross((wind || one.flow) && part > 0 ? part : 0, bars, atOnce);
-            if (wind && one.flow?.of !== wind) { one.flowWas?.drawn.dispose(); one.flowWas = one.flow; one.flow = { of: wind, drawn: one.flowOf(wind) }; hourCross(false, bars, true); }
-            const hour = one.flow ? hourCross(true, bars, atOnce || !one.flowWas) : 1, shown = grow * grow * (3 - 2 * grow) * far;
+            if (two && wind && windLeft) {
+              // Between two hours (a step of the time bar): the hour left's marks and the hour asked's, each by its share of
+              // the way. The share is the stage's own number, so no cross of time is run on top of it.
+              const kept = [one.flow, one.flowWas].filter((flow): flow is NonNullable<typeof one.flow> => flow !== undefined);
+              const flowFor = (of: typeof wind): NonNullable<typeof one.flow> => kept.find((flow) => flow.of === of) ?? { of, drawn: one.flowOf(of) };
+              const next = flowFor(wind), was = flowFor(windLeft);
+              for (const flow of kept) if (flow !== next && flow !== was) flow.drawn.dispose();
+              one.flow = next; one.flowWas = was; hourCross(true, bars, true);
+            } else if (wind && one.flow?.of !== wind) {
+              // A step back that has come to rest on the hour that was held: it is the hour shown, with no second cross.
+              if (one.flowWas?.of === wind) { one.flow?.drawn.dispose(); one.flow = one.flowWas; delete one.flowWas; hourCross(true, bars, true); }
+              else { one.flowWas?.drawn.dispose(); one.flowWas = one.flow; one.flow = { of: wind, drawn: one.flowOf(wind) }; hourCross(false, bars, true); }
+            }
+            const hour = two ? windSpan.share : one.flow ? hourCross(true, bars, atOnce || !one.flowWas) : 1, shown = grow * grow * (3 - 2 * grow) * far;
             if (one.flowWas && !(hour < 1)) { one.flowWas.drawn.dispose(); delete one.flowWas; }
             if (!(far > 0) && !wind && one.flow) { one.flow.drawn.dispose(); one.flowWas?.drawn.dispose(); delete one.flow; delete one.flowWas; }
             const as = { beats: bars * BEATS_PER_BAR, reducedMotion: pass.frame.reducedMotion, perPixel: format.pixelRatio };
