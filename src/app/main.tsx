@@ -29,13 +29,14 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import { beatsOfBars, type MoveNow } from '../motion';
+import { beatsOfBars, mapStepAlone, type MoveNow } from '../motion';
+import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
@@ -300,7 +301,7 @@ function start(): void {
   let shown: Address | null = null;
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
-    shown = moving !== null && moving.state.share < MOVE_HALF ? moving.from : store.address();
+    shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
@@ -840,7 +841,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
-        if (moving !== null && moving.state.share < MOVE_HALF) store.load(move.from);
+        if (moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF) store.load(move.from);
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
@@ -904,10 +905,10 @@ function start(): void {
       // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
       // the walk and the interface is laid on that frame. No sky stands
       // then. Where no such frame is drawn (a move in hand, reduced motion, a sky that stands) the sky stands as before.
-      const from = performance.now();
+      const from = liveClock!.seconds();
       const drew = stops !== null && live.drawStand();
       if (drew) {
-        standMs = performance.now() - from;
+        standMs = (liveClock!.seconds() - from) * 1000;
         // The frame drawn stood in the move for its one frame; the mover is back at rest, and the slide is to begin with the move itself.
         slideBegun = false;
         flushSync(render);
@@ -949,7 +950,9 @@ function start(): void {
     /** Empty until `writeWarm`: what the first frame draws is asked for when the page is about to meet it. */
     let warm = { cover: listOf([]), after: listOf([]) };
     const warmFrames = { drawn: 0, room: 0, starved: 0 };
-    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames } }) });
+    /** The plan the lists were written by last (`writeWarm`); null before. In the readout as `plan`. */
+    let warmPlan: 'whole' | 'first' | 'live' | null = null;
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan }) });
     /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
     let firstDrawSeconds: number | null = null;
     /**
@@ -957,9 +960,15 @@ function start(): void {
      * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
      * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
      * part whole before the first frame.
+     * A visitor's page whose probe was cut (`LevelProbe.cut`: the card draws under the lowest floor) is listed as a
+     * capture is: what its first frame draws, the rest at first use. No door splits its work yet (src/world/index.ts,
+     * `warmPart`), so the other parts were met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws
+     * in software, plain address at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
      */
     const writeWarm = (): void => {
-      const plans = warmPlans(registered, live.partsOf(), warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first'));
+      const slowCard = preloaderRuns && levelRule.read().probe?.cut === true;
+      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns && !slowCard ? 'live' : 'first');
+      const plans = warmPlans(registered, live.partsOf(), warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed]);
     };
@@ -1207,7 +1216,20 @@ function start(): void {
     // The opening holds for the scene in view (src/app/hold.ts; fault 128 B). Never under `gate=off`, where every tick
     // draws, and never in autopilot, whose time is the film's.
     const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
-    const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
+    /**
+     * The page is not seen while it is held. A visitor's page keeps ITS TYPE in sight over the cover's ground the
+     * while (kit/03-METHOD.md line 381: "the page, its type and the preloader"; SCREENS R47: the place and the
+     * temperature stand in type from the first frame when data is on hand): the root stands over the cover and its
+     * parts alone are seen (Frame.module.css, `[data-held]`); nothing in it takes a finger or the focus.
+     */
+    const unseen = (hidden: boolean) => {
+      rootElement.style.visibility = hidden ? 'hidden' : '';
+      const typed = hidden && preloaderRuns;
+      rootElement.toggleAttribute('data-held', typed);
+      rootElement.inert = typed;
+      rootElement.style.position = typed ? 'relative' : '';
+      rootElement.style.zIndex = typed ? '100000' : '';
+    };
     const letGo = () => { pictureClock!.release(); unseen(false); levelRule.starts(liveClock!.seconds()); };
     // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
     const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
@@ -1220,6 +1242,9 @@ function start(): void {
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
+    /** A card that cannot play the opening ends it (src/app/hold.ts, `createSlowOpening`). `window.drawn.openingCut()` says whether this page did. */
+    const slowOpening = createSlowOpening(LIVE_FRAME_CAP_SECONDS);
+    Object.assign(window.drawn as object, { openingCut: () => slowOpening.cut() });
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
@@ -1273,6 +1298,7 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
+      if (opening !== null && openingRuns() && slowOpening.shown(liveClock!.seconds())) (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);
@@ -1329,7 +1355,10 @@ function start(): void {
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
       // The warm-up's first list follows the probe, behind the same hold: the first frame finds what it draws met.
-      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return warmFirst(); }).then(() => {
+      void probeLevel().catch(() => undefined).then(() => {
+        preloader.meet(PRELOADER_PROBE);
+        return warmFirst();
+      }).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);

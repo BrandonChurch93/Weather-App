@@ -15,7 +15,7 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
@@ -56,6 +56,15 @@ export function moverTarget(mover: Mover): Shown {
 }
 
 /**
+ * A step of the Map's time bar and nothing else: the same screen (the Map), kind, place, time and layer, another hour of the
+ * bar. In its move the world glides and the interface does NOT wait for the half: the knob, the lit hour, the stamp and the
+ * chips stand on the step asked from its own frame (the knob follows the finger, and lands on the beat while the bar plays).
+ */
+export function mapStepAlone(a: Address, b: Address): boolean {
+  return a.route === 'map' && b.route === 'map' && a.step !== b.step && a.kind === b.kind && a.place === b.place && a.time === b.time && a.layer === b.layer;
+}
+
+/**
  * The move of the table between two states, by what differs: the screen
  * (with what travels, 9.4), else the kind, else the place, else the hour,
  * else the Map's layer (tab to tab), else the layout. Null: nothing that
@@ -72,6 +81,8 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
   else if (a.time !== b.time && a.time !== null && b.time !== null) move = hourMove((b.time - a.time) / MINUTES_PER_HOUR);
   else if (a.time !== b.time) move = hourMove(0);
   else if (a.layer !== b.layer) move = { ...MOVES['tab-to-tab'], from: a.layer, to: b.layer };
+  // The Map's time bar (kit/spec/MOTION.md 8.2: the map eases between its frames over the beats between them): a step of the hour alone is a move of one beat, the bar's own pace, with no traveller. A first form (Dec 11, 2026): the slab's numbers glide over it (src/scenes/map/index.ts).
+  else if (mapStepAlone(a, b)) move = { ...MOVES['hour-to-hour'], lengthBeats: MAP_STEP_BEATS, travels: [], from: String(a.step), to: String(b.step) };
   else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives'), from: from.layout, to: to.layout };
   if (!move || lengthBeats === undefined || move.name === 'size-to-size' || lengthBeats <= 0) return move;
   // A length handed in (the film's cues) stretches the move and every window in it.

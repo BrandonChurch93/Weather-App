@@ -20,6 +20,7 @@ import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
+import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
@@ -207,6 +208,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const held = useSyncExternalStore(store.subscribe, store.address, store.address);
   // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
   const address: Readonly<Address> = addressDrawn(shown ?? held, values);
+  // The type's near ground on the tab pill's words (the type's line; src/ui/type/settings.ts, NEAR_KINDS): under fog on a screen of the place they stood under 3 to 1 on the glass.
+  const nearClassName = nearOf({ address, values });
+  const near = nearClassName === undefined ? '' : ` ${nearClassName}`;
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -435,7 +439,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <FocusShown.Provider value={store.address().focus}>
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -451,7 +455,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={wide ? canvasGlass : canvasGlassAsked} onLeave={store.nav.closeSearch} /> : null}
+      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={canvasGlass} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={fading(posed('back-pill', boxStyle(places.backPill)), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
@@ -468,7 +472,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         ([['was:tab-pill', slide.pills.was], ['tab-pill', slide.pills.here]] as const).map(([name, pill]) => (pill ? (
           <div
             key={name}
-            className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}`}
+            className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}${near}`}
             style={arriving({ left: pill.x, top: pill.y, height: CONTROL.pillHeight * pill.s, transform: 'translateX(-50%)', ...(name === 'tab-pill' ? {} : { pointerEvents: 'none' as const }), ['--s' as string]: pill.s })}
             data-part={name}
             aria-hidden={name === 'tab-pill' ? undefined : 'true'}
@@ -478,7 +482,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={styles.part} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
+        <div key="tab-pill" className={`${styles.part}${near}`} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
