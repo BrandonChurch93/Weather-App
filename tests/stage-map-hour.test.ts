@@ -15,7 +15,7 @@ const WORLD_MS = Date.parse(config.showcase.moment);
 const valuesOf = (held: Readonly<Record<string, string | number>>): SceneValues => ({ get: (name: string) => (name in held ? { raw: held[name]! } : undefined), count: () => 0, ids: () => [] }) as unknown as SceneValues;
 const frameOf = (address: string, values: SceneValues | null): WorldFrame => {
   const parsed = parseAddress(address, config);
-  return stageFrame({ address: parsed, format: { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: WORLD_MS, config, values } as unknown as Parameters<typeof stageFrame>[0]);
+  return stageFrame({ address: parsed, format: { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: WORLD_MS, place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, config, values } as unknown as Parameters<typeof stageFrame>[0]);
 };
 const cloudOf = (frame: WorldFrame) => frame.objects.find((object) => object.id === 'map.cloud.denver');
 const rainOf = (frame: WorldFrame) => frame.objects.find((object) => object.id === 'world.rain');
