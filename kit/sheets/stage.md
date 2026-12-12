@@ -2125,6 +2125,20 @@ MEASURED on Desktop, means of 255: the anvil approved 46, 63, 87; before 28, 41,
 
 Wrong, said first in the LAND mail: the balls read as frosted blue grey, not clear glass with glints; the column is bluer than the picture's; the strike lights neither the flat top nor the slab; the hurricane on Storm still takes no bolt and no glow (it goes with its laying near level, the lead's order); the dish's lip, drips and image are not made.
 
+## No weather known on the other screens: with no values at all, the sky and the sea; the Map keeps its country, Storm its piece of it (Dec 11, 2026, 10:35 PM MT; DECIDED BY THE STAGE, the lead on hold)
+
+Found (the family's word of 10:03 PM MT, SEEN by it in a Live window with every outside host cut, main 5183292a): This Week stood seven pillars with no icons and no words under "This week". The section above left every other screen its own objects.
+
+READ: with no values a screen's own bodies are staged from the config's own figures (the showcase's): the wind's arrow at a bearing, the needle at a pressure, the drop at a share, the tower at a height, the Sun's arc, the Moon's ball. A reading nobody took.
+
+Now (`NO_WEATHER.stays`, `src/scenes/settings.ts`; `withoutWeather`, `src/scenes/index.ts`): where no weather is known AND the page holds no values at all (a source's page: loading, or every call failed), every screen stands the sky and the sea alone, but the parts of `stays`: the Map's country (`map-slab`) and Storm's piece of it (`storm-slab`), which are true with no forecast. The Map's cloud, the tower and the rod go. Where the page holds values and no kind, a screen keeps its own, as before.
+
+Red on main by the section above, found here and restated (MEASURED on main 40d14587: 9 rows red): `tests/small-share.test.ts` line 37 and `tests/small-door.test.ts` line 47 hand Now a Live map of hour codes with no kind; since D591 that page has no weather known and stages no ring, so 5 rows of the first and 4 of the second read an empty ring. Old: the fixture's values hold no kind; new: they hold the showcase's kind (one import line and one word in each fixture, the small icons' files, named in the LAND mail). The ring's own numbers are untouched.
+
+Tried and left (10:20 to 10:35 PM MT): a row by route of the one value a screen's bodies read, so that a screen whose figure did not come stood none of its own even with other values on hand. It broke 6 rows of two other seats' tests that hand a Live map with no kind as a fixture (4 of tests/small-tonight.test.ts, 2 of tests/wind-arrow.test.ts), for a case no visitor was SEEN in. Not landed.
+
+Wrong, stated: a screen with some values and no kind still stages each missing figure from the config (the slots are not hidden one by one, kit/spec/SCREENS.md section 5, `source-down`); a blank screen under words is the truth here but it is a blank; the Sun and the Moon could stand from the place and the hour alone and do not; while a Live page loads, every screen but the Map and Storm is now the sky and the sea until its values land (the bodies then arrive as a move's arrivals, src/motion/late.ts; not run on these screens); no approved picture shows this state.
+
 ## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
 
 The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
