@@ -105,6 +105,11 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
   };
   // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
   // (the wind is from screen left, MOTION 3.0) and gone by the run's end. Before them the bank: the cloud's own cards under the lowest stream.
+  // The wall first of all, behind every other card: one upright card far wider than the frame, a strip of two cuts as every card is.
+  {
+    const Wl = RUN.wall, half = ((Wl.y[1] - Wl.y[0]) / 2) * widthM, y = ((Wl.y[1] + Wl.y[0]) / 2) * widthM, z = widthM * (STREAMS.three[0]!.z - RUN.behind);
+    strip(Wl.x.map((x) => ({ x: x * widthM, y, z, nx: 0, ny: 1, half, s: x, here: 1 })), Wl.row);
+  }
   const n = STREAMS.three.length, lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
   for (let j = RUN.bank.cards; j >= 1; j--) card(lowest, 3 * n + j - 1, j * RUN.bank.apart * RUN.cloud.wide, RUN.bank.before, RUN.bank.dust ** j);
   STREAMS.three.forEach((_stream, index) => card(index, index + 2 * n, 0, 1, 1));
