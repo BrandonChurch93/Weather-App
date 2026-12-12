@@ -669,7 +669,7 @@ export const VAPOUR = {
     // spent in a few pixels (steepest step 8.5 levels a row). One sitting, 2.5, 1.2, 0.6: 1.2 has no line (4.8) and
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
-    'fog-bank': { dense: 1.2, darkBase: 0.5, fill: 0.9, bright: 0.09 },
+    'fog-bank': { dense: 3, darkBase: 0.5, fill: 0.9, bright: 0.12 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -677,8 +677,8 @@ export const VAPOUR = {
     // this line is the sky's, in the vapour's file by order 278): at 1 the body, lit by the frame's own cool light
     // in an amber sky, stood as a pale level bar over the line (199, 155, 147 of 255 on a sky of 201, 129, 85,
     // MEASURED on Desktop); 0.35 was drawn and still read as a bar; at 0.2 it is a faint warm strip.
-    'hot-haze': { dense: 0.1, darkBase: 0, fill: 0.9, bright: 0.2 },
-    'cold-sea-smoke': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1 },
+    'hot-haze': { dense: 0.6, darkBase: 0, fill: 0.9, bright: 0.2 },
+    'cold-sea-smoke': { dense: 0.9, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
@@ -724,6 +724,21 @@ export const VAPOUR = {
     mirrorSteps: 0.5, leastSteps: 8, doorWaits: 240,
     mirror: { desktop: { high: 1, medium: 1, low: 0 }, ipad: { high: 1, medium: 1, low: 0 }, iphone: { high: 1, medium: 0, low: 0 } },
   },
+  // THREE WORDS OF A ROW, Dec 11, 2026 (the visitor's sweep, the kinds' builder, 3:41 PM MT: Cold's smoke one flat white
+  // lens on the line, Hot's haze one level strip, Fog's bank one flat dark smear; MEASURED the same at every level).
+  // `square`: the row's reads stand square on the picture (../glass/vapour.ts, uVWide): a body drawn out along its
+  // length had its reads drawn out with it, 2 to 8 times, and so a ruled top and level streaks. Its `travel` is then
+  // held to whole shares of a tile (./body.ts), so the loop still closes; the rows say the travel that keeps the speed
+  // they had. `even`: over 0, the body stands at that one thin fullness all through its masses and takes its outline
+  // from them, not from the one cloud form laid across its box (one lens in the box's middle); thin, so the reads
+  // open it into wisps and curls (a free body's gaps were evened out whole). `under`: the share of its lift a body
+  // keeps under type (0 where left out: the lead's ruling of 8:46 AM MT, Dec 8, the lift falls to nought): with none
+  // kept, Cold's smoke stood only in the frame's middle third, a lozenge with round ends; at 0.45 it runs the whole
+  // line, dimmer at the sides (DECIDED BY the vapour's builder under order 278; the lead's to overrule).
+  // STARTING NUMBERS, each read by stills on Desktop Now, frame 240: Cold tile 1, even 0.4, dense 0.9 (at tile 0.5 the
+  // wisps were fur, at even 1 a milky slab); Hot the same row, dense 0.6 at its bright 0.2 (a faint veil of threads);
+  // Fog tile 2, even 0.3, dense 3, bright 0.12 (at even 0.45 and tile 0.6 a solid dark slab; at 0.38 and 1.2 a furred
+  // band). WRONG STILL: the wisps are thread-like, not billows; Cold's bank is thinner and lower than the picture's.
   // `masses`: a free body's soft masses in shares of the box its object is handed with (x, y, z of the half width, half
   // height and half depth from the box's middle; the radius of the box's height). A row with none is a body another
   // seat hands its masses to (the Storm tower's).
@@ -766,7 +781,7 @@ export const VAPOUR = {
     // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
     // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
     // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 2, travel: 0.14, even: 0.3, square: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (HEAPS), drawn long so that they join, crossed
@@ -782,9 +797,9 @@ export const VAPOUR = {
     // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
     // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
     // no taller than their boxes (the stage's numbers, not moved here).
-    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 1, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 1, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
