@@ -1257,6 +1257,12 @@ export const DROPS = {
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
 /**
+ * A KIND SUN'S BREATH (kit/spec/MOTION.md 3.1, Ambient of Sunny: "the core's glow breathes ±4%, 1 cycle per loop"; 3.17, Supporting of Hot: "the glare breathes ±6%"): the share either way of the level
+ * told to the kind's fire (the glass's `fireLight`), one cycle a loop, so the loop's end meets its start; no dress made by it, none under reduced motion. Until Dec 12, 2026 Sunny's alone was drawn and
+ * Hot's glare stood still. Hot's glare is read as the light of its fire, the core's and what runs out along the rays (the kit names no cycle for it: one a loop, as Sunny's). A kind not named: none.
+ */
+export const KIND_BREATH: Readonly<Record<string, number>> = { sunny: SUN.breath, hot: 0.06 };
+/**
  * A KIND SUN'S FLARE (kit/spec/MOTION.md, Events of Sunny: "`flare`, the rays brighten in turn round the orb over 2 beats and fade over 2 beats"; of Haze: "the peach disc clears and brightens 15% over 1
  * beat, holds 1 beat and dulls again over 2 beats"; of Hot: "`flare`, the glare swells 15% over 2 beats and eases over 2 beats"; the film's cue `closeups:sunny`, bar 34.1: "The sun flares through the
  * glass; all its rays are lit by 34.3"). Until Dec 12, 2026 the event reached the sun's drawer and drew nothing. It is the level told to the body's fire (the glass's `fireLight`), which lights the core and

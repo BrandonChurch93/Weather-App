@@ -23,7 +23,7 @@ import { MOTION } from '../shared/motion';
 import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { DRIP_CUE, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -906,6 +906,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     // `own`: the kind's sun on a row of another page (the Sun page's sun on its arch, `ARCH_SUN`): the kind's body and look, the row's own name, width and place.
     const K: KindSun = own ? { ...KIND_SUNS[kind], rows: [own.row], widthShare: own.widthShare, at: own.at } : KIND_SUNS[kind];
     const K_FLARE = KIND_FLARE.kinds[kind];
+    const K_BREATH = KIND_BREATH[kind];
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
@@ -914,11 +915,11 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
           const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, 1, led));
-          // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion.
+          // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
           const flare = kindFlare(kind, pass.frame.events, pass.frame.reducedMotion);
-          one.dress.fireLight((kind === 'sunny' && !pass.frame.reducedMotion ? fire * coreBreath(loop) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare));
+          one.dress.fireLight((K_BREATH && !pass.frame.reducedMotion ? fire * coreBreath(loop, K_BREATH) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare));
           // The rays' bright lines with it (the glass's `rimTimes`: the lit lines' amount): all the rays are lit at the flare's height.
           one.dress.rimTimes(1 + (K_FLARE?.rays ?? 0) * flare);
           if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (!way.open && glassHere(object) <= 0) continue;

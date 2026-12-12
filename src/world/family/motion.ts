@@ -47,8 +47,8 @@ export function hoverLift(index: number, loop: number, heightM: number, small: b
   return ICON.hoverShare * heightM * Math.sin(TURN * (ICON.hoverCycles * loop - index * ICON.hoverLagShare));
 }
 
-/** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). */
-export const coreBreath = (loop: number): number => 1 + SUN.breath * Math.sin(TURN * loop);
+/** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). `share`: another kind's own (settings: KIND_BREATH; Hot's 6%). */
+export const coreBreath = (loop: number, share: number = SUN.breath): number => 1 + share * Math.sin(TURN * loop);
 
 /**
  * A kind sun's `flare` (settings: KIND_FLARE) as a share, 0 to 1: 0 with no flare, 1 at its height. Up over the event's first `upShare`, held to `heldShare`, down over the rest,
