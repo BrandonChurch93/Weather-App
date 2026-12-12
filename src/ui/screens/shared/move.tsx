@@ -19,6 +19,8 @@ const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humid
  * place with its date, the hero, a screen's headline, the hours with their degrees and the word NOW, the days, the
  * readings and the facts, a reading page's value, line and sentence, the warning's line. In a change of kind these dip
  * (`partShown`). A title, a drawing (the ring, a chart, a trace) and a touch area are the same on both sides and cross.
+ * The place's line dips too: the date and the hour differ between kinds (config/showcase.json: 11 of the 25 kinds
+ * stand on June 18 at 1:00 PM, the other 14 on other days or hours), and two dates crossed lie one over the other.
  */
 const KIND_DIP = /^(hero|place|headline|hour:|day:|reading:|fact:|own:(now-mark|reading|line|sentence|warning))/;
 
