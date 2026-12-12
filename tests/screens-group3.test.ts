@@ -262,7 +262,7 @@ describe('the smallest phones of section 9 (360 x 640, 375 x 667) hold every par
     expect(frame.x(chart!.at.x) + widthOf(chart!)).toBeLessThanOrEqual(W + 0.001);
   });
 
-  it.each([[360, 640, 0], [375, 667, 0], [393, 852, 4]] as const)('%i x %i: the marks of the ring stand clear of the row of pages and the tab pill, or are left out', (W, H, count) => {
+  it.each([[360, 640, 4], [375, 667, 4], [393, 852, 4]] as const)('%i x %i: the marks of the ring stand clear of the row of pages and the tab pill', (W, H, count) => {
     const frame = frameLayout(W, H);
     const marks = small(W, H, day).filter((p) => p.name.startsWith('own:mark-'));
     expect(marks).toHaveLength(count);

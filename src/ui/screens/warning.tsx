@@ -7,9 +7,9 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
-import { SHEET, type Group3Layout } from './group3/places';
+import { SHEET, SHORT_ROD_CLEAR, type Group3Layout } from './group3/places';
 import { Sheet, sheetLimit } from './group3/sheet';
-import { rodParts } from './group3/storm';
+import { rodParts, shortRodParts } from './group3/storm';
 import { moved } from './shared/move';
 import { shortPanel } from '../frame/sheet';
 
@@ -29,8 +29,13 @@ const warning: ScreenDefinition = {
     const box = SHEET[layout].box;
     const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
     const tornado = /tornado/i.test(values.get('storm.event')?.text ?? '');
+    // Short: the panel stands at the left and the storm stays in sight, so the rod carries its marks as on Storm
+    // (group3/storm.tsx), all of them or none: they are written where every one stands clear of the panel.
+    const marks = panel ? shortRodParts(props) : [];
+    const beside = panel !== null && marks.every((mark) => mark.at.x >= panel.x + panel.width + SHORT_ROD_CLEAR);
     return [
       ...rodParts(props),
+      ...(beside ? marks : []),
       {
         name: 'own:sheet',
         title: true,
