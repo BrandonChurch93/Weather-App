@@ -533,6 +533,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const wallBy = GLASS.wallBy[layout]; const wallPeak = wallBy.linePeak ?? GLASS.linePeak; const wallSky = wallBy.sky ?? GLASS.skyLine;
   const cloudWallU = {
     uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
+    // the large cloud's own sun line where its layout names one (GLASS.wallBy.sun): in place of the shared two
+    uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain ?? GLASS.sunLine.gain, wallBy.sun?.tight ?? GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(wallBy.sun?.first ?? GLASS.sunLine.first, wallBy.sun?.wall ?? GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) },
     uClearBlue: { value: 0 }, // the clear body's blue (GLASS.clearBlue), by the height of the sun: written each frame
     uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) }, // the large cloud's own second line where its layout names one
     uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, // and its own first line
