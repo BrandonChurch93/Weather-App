@@ -125,12 +125,16 @@ export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
  * distance". The kit's 0.03 m is told as a share of the span as the cloud's slide is (`CLOUD.slideShare`: the kit's icon is 0.6 m). `crystal` (I32 Cold's one large flake): "turns as one rigid piece
  * by 60 degrees per loop. It has six arms alike, so 60 degrees closes the loop"; reduced motion: off. `spiral` (I34 Hurricane, I35 Tropical storm): "turns as one rigid piece, counter-clockwise seen
  * from above, half a turn per loop. It has two arms, so half a turn closes the loop"; reduced motion: "Stops turning". Each is a place told to the draw: no mesh, no dress and no program is made by a
- * move. NOT YET: the mist that creeps along each bar, the vapour that flows inward along the spiral's arms, the funnel's turn (its point's lean is in its mesh: turned as it is, the point would swing).
+ * move. `funnel` (I33 Tornado): "The ribbed glass funnel turns about its own axis as one rigid piece, one full turn per bar (start), and tilts ±3 degrees about its top, once per loop"; "2 turns per
+ * loop"; reduced motion: "1 turn per loop, no tilt". Counter-clockwise seen from above, as the spiral, so the coil's ridge is seen to climb. Its lean is no longer in its mesh (turned so, the point
+ * swung round): the mesh stands upright and the drawer leans it about its mouth (TORNADO.bend), then turns it about its own line. NOT YET: the mist that creeps along each bar, the vapour that flows
+ * inward along the spiral's arms, the dark vapour turning with the funnel.
  */
 export const GUEST_MOVES = {
   bars: { slideShare: 0.03 / 0.6, cycles: 1, reducedShare: 0.5 },
   crystal: { turnsPerLoop: 1 },
   spiral: { turnPerLoop: 0.5 },
+  funnel: { turnsPerLoop: 2, reducedTurns: 1, tiltDeg: 3, tiltsPerLoop: 1 },
 } as const;
 
 /**
@@ -280,12 +284,12 @@ export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
  * as a share of the mouth's), its wall cut in `rings` times `per` rows with a ridge winding round it (`step` the ridge's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
- * NOT YET: the funnel's turn, the vapour turning with it.
+ * The point is drawn `bend` of the span to the left by a lean of the whole funnel about its mouth, and it turns about its own line (GUEST_MOVES.funnel, Dec 12, 2026). NOT YET: the vapour turning with it.
  */
 export const TORNADO = {
   // The lead's term of 6:10 PM MT (D543), the funnel coiled. The first form was a stout cone of stacked level rings. READ on the approved cut: a slim cone flaring to its mouth, one ridge of glass winding
   // round it (three to four turns seen), its point leaning to the left. Now: the cone's own line (`taper` over 1: the flare), a ridge `step` of the radius high winding `turns` times round from point to
-  // mouth (`sharp`: how narrow the ridge is across its pitch), the point drawn `bend` of the span to the left by the square of the way down.
+  // mouth (`sharp`: how narrow the ridge is across its pitch), the point drawn `bend` of the span to the left (first by the square of the way down, in the mesh; since Dec 12, 2026 by a lean of the upright mesh about its mouth, so it can turn).
   cloudShare: 0.84, top: 0.02, tall: 0.5, mouth: 0.19, tip: 0.05, taper: 1.35, step: 0.3, cap: 0.3,
   turns: { medium: 3.5, small: 2 }, sharp: 3, bend: 0.07,
   rings: { medium: 10, small: 4 }, per: { medium: 3, small: 2 }, steps: { medium: 16, small: 8 }, cover: 0.6, bright: 0.7,
@@ -309,7 +313,7 @@ export const WINDY_CLOUD = {
 /**
  * I34 Hurricane and I35 Tropical storm (MOTION: `spiral`): an eye, a ring of glass facing the eye (`eye` its radius to the tube's middle, `tube` the tube's), with two arms a half turn apart. An arm: a tube
  * along a spiral from `from` to `to` of the span out, beginning at `startDeg` and winding `sweepDeg` (under 0: clockwise), its half thickness `thick` at `peak` of its length, `root` of that where it leaves
- * the eye, drawn to a point (`tip`) at its end; `depth` its share toward the eye. One mesh, one draw, with the pale body of vapour the cut shows inside. NOT YET: the slow turn.
+ * the eye, drawn to a point (`tip`) at its end; `depth` its share toward the eye. One mesh, one draw, with the pale body of vapour the cut shows inside. It turns (GUEST_MOVES.spiral, Dec 12, 2026).
  */
 export const SPIRAL = {
   I34: { eye: 0.1, tube: 0.045, from: 0.09, to: 0.4, startDeg: 300, sweepDeg: -185, thick: 0.095, peak: 0.42 },

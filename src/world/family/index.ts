@@ -21,7 +21,7 @@ import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { barSlide, flakeRide, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
+import { barSlide, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -859,6 +859,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // THE GUESTS' RIGID MOVES (settings: GUEST_MOVES): I32's large flake and the spiral of I34 and I35 turn about their own middles, facing the eye.
           if (piece.place === 'flakes' && code === 'I32') model.multiply(turn.makeRotationZ(flakeTurn(loop, frame.reducedMotion)));
           if (piece.place === 'spiral') model.multiply(turn.makeRotationZ(spiralTurn(loop, frame.reducedMotion)));
+          // I33's funnel (settings: GUEST_MOVES.funnel): leaned about its mouth, its point to the left, and turned about its own line; the mesh stands upright.
+          if (piece.place === 'funnel') { const top = TORNADO.top * span; model.multiply(turn.makeTranslation(0, top, 0)).multiply(turn.makeRotationZ(funnelLean(loop, frame.reducedMotion))).multiply(turn.makeRotationY(funnelTurn(loop, frame.reducedMotion))).multiply(turn.makeTranslation(0, -top, 0)); }
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.

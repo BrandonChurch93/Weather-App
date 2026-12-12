@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -164,6 +164,10 @@ export function icicleDrip(events: readonly { name: string; share: number; waiti
 export const barSlide = (bar: number, loop: number, reduced: boolean): number => (bar % 2 === 0 ? 1 : -1) * GUEST_MOVES.bars.slideShare * (reduced ? GUEST_MOVES.bars.reducedShare : 1) * Math.sin(TURN * GUEST_MOVES.bars.cycles * loop);
 /** I32's large flake's turn, radians (settings: GUEST_MOVES.crystal): one arm's spacing a loop, so the loop's end is its start; none under reduced motion. */
 export const flakeTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : (TURN / FLAKE.arms) * GUEST_MOVES.crystal.turnsPerLoop * loop);
+/** I33's funnel's turn about its own line, radians, counter-clockwise seen from above (settings: GUEST_MOVES.funnel): two turns a loop, one under reduced motion; whole turns, so the loop's end is its start. */
+export const funnelTurn = (loop: number, reduced: boolean): number => TURN * (reduced ? GUEST_MOVES.funnel.reducedTurns : GUEST_MOVES.funnel.turnsPerLoop) * loop;
+/** I33's funnel's lean about its mouth, radians about the line toward the eye (negative: the point to the left): the lean that draws the point `TORNADO.bend` of the span left, and the tilt to and fro about it once a loop (none under reduced motion). */
+export const funnelLean = (loop: number, reduced: boolean): number => -(Math.asin(TORNADO.bend / TORNADO.tall) + (reduced ? 0 : ((GUEST_MOVES.funnel.tiltDeg * Math.PI) / 180) * Math.sin(TURN * GUEST_MOVES.funnel.tiltsPerLoop * loop)));
 /**
  * Where a flake of I21 rides at this share of the loop (settings: BLIZZARD.ride): its middle across and up in shares of the span about the icon's middle, its roll in radians (clockwise, the way
  * it goes) and its size as a share of its own. Along its ribbon's line from the tail, then (a flake the picture has beyond the curl) thrown from the line's end through the picture's place and on;
