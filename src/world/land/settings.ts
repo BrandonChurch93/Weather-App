@@ -287,15 +287,15 @@ export const TOWNS = {
  * streak `share` of the brightest; `head` and `taper`, the streak's shape along its length; `bytes`, what is added to the
  * picture's east, north and gust bytes for mph (the data's meta); `gust.overMph`, the gust over `ratio` times the wind at
  * which every seeded point bears a gust's streak; `band`, under reduced motion the band's gain and its width in lengths.
- * THE STREAMS, A SECOND FORM (Dec 12, 2026; approved 11: fewer, bolder streams, each bright at its head and thin down a
- * long tail, where ours were many thin even lines): `streaks` 220 to 140, `halfPx` 1.3 to 2, `thin` (new): the share of
+ * THE STREAMS, A SECOND FORM (Dec 12, 2026; approved 11: bold streams, each bright at its head and thin down a
+ * long tail, where ours were thin even lines): `streaks` 220 to 240, `halfPx` 1.3 to 2, `thin` (new): the share of
  * its width a stream keeps at its tail's end and between two bands (./flow.ts narrows it from the head back), `tail` 0.45
- * to 0.75, `taper` 1.5 to 3.2, `head` 0.08 to 0.04, `headTimes` 3 to 1.8, `rest` 0.22 to 0.08, `core` 9, 1.2 to 14, 3 (a
- * finer, brighter thread), `gain` 1 to 1.8. Numbers by four looks beside the picture.
+ * to 0.75, `taper` 1.5 to 3.2, `head` 0.08 to 0.04, `headTimes` 3 to 1.8, `rest` 0.22 to 0.14, `core` 9, 1.2 to 14, 3 (a
+ * finer, brighter thread), `gain` 1 to 1.8. Numbers by five looks beside the picture.
  */
 export const FLOW = {
-  milesWide: 2800, gapMiles: 0, pathBeats: 40, ends: 0.18, headTimes: 1.8, rest: 0.08, tail: 0.75, thin: 0.3, passes: [2, 4, 8], passMph: [7, 18], core: [14, 3], lengthBeats: 3, lifeBeats: [4, 8], fadeBeats: 1, loopBeats: 8,
-  streaks: 140, tries: 8, leastMph: 3, steps: 48,
+  milesWide: 2800, gapMiles: 0, pathBeats: 40, ends: 0.18, headTimes: 1.8, rest: 0.14, tail: 0.75, thin: 0.3, passes: [2, 4, 8], passMph: [7, 18], core: [14, 3], lengthBeats: 3, lifeBeats: [4, 8], fadeBeats: 1, loopBeats: 8,
+  streaks: 240, tries: 8, leastMph: 3, steps: 48,
   heights: [0.001, 0.003, 0.005],
   halfPx: 2, light: [0.75, 0.9, 1], gain: 1.8, share: 0.6, head: 0.04, taper: 3.2,
   bytes: [-127, -127, 0],
