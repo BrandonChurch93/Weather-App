@@ -33,6 +33,7 @@ import { builtParts, type PartContext, type PartDrawer, type PartPass } from '..
 import { GLASS_PASSES, type GlassMesh } from '../src/world/glass/dress';
 import { registerStageParts, rodDress } from '../src/world/stage';
 import { ringBody, taperMesh, triangles } from '../src/world/stage/geometry';
+import { TICK_LIGHTS } from '../src/world/small/settings';
 import { RING, ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -200,14 +201,16 @@ describe('the instrument ring: its drawer', () => {
     }
   });
 
-  it('the marks\' own drawer stands as it stood: registered for the marks with no word, the rod\'s dress by a mark\'s width', () => {
+  it('the marks\' own drawer stands as it stood but for its lights: registered for the marks, the rod\'s dress by a mark\'s width and the lights\' own colour', () => {
     dressed.length = 0;
     const drawer = makers.get('pressure-ticks')!({ renderer, config, seed: 1 } as unknown as PartContext);
     const frame = staged('/pressure', 'desktop'), marks = frame.objects.filter((object) => object.part === 'pressure-ticks');
     for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects: marks, camera: {} as never } as PartPass);
     expect(dressed.length).toBe(1);
     const { arrival, ...words } = dressed[0].options as { arrival: { radiusM: number } };
-    expect(words).toEqual({ ...rodDress(marks[0].box[0] / 2), arrival: undefined });
+    // RESTATED Dec 12, 2026 by the small things' builder: the marks now carry points of light of their own (src/world/small/ticklights.ts), so their dress is the rod's
+    // with one more word, `inner`, the lights' own colour (TICK_LIGHTS.rgb). Before: `{ ...rodDress(marks[0].box[0] / 2), arrival: undefined }`.
+    expect(words).toEqual({ ...rodDress(marks[0].box[0] / 2), inner: { own: TICK_LIGHTS.rgb }, arrival: undefined });
     expect(arrival.radiusM).toBeGreaterThan(0);
   });
 });

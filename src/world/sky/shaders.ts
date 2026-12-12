@@ -716,11 +716,12 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, uDeckLean, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A heavy deck (DECK_RELIEF heavy): over its under edge the sheet keeps the deck's own share by channel, so the
   // band under it is a slot with an upper edge; the edge is where the height over the line and the frame's noise, read by bearing and height (heavyRag), sum to one, so it is ragged in lumps.
+  // The deck's top (DECK_RELIEF.heavyTop): the share kept grows with the height by channel, so the deck does not fall to near black overhead.
   if(uDeckHeavy.x > 0.0){
     float round = safeAtan(up.x, -up.z);
     float rag = texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[0] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[0] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.61)).r + ${f(DECK_RELIEF.heavyRag.fine)} * texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[1] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[1] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.23)).g - ${f(0.5 * (1 + DECK_RELIEF.heavyRag.fine))};
     skyDeckOver = smoothstep(${f(DECK_RELIEF.heavyEdge[0])}, ${f(DECK_RELIEF.heavyEdge[1])}, up.y / uDeckHeavy.x + ${f(DECK_RELIEF.heavyRag.hang)} * rag);
-    sky *= mix(vec3(1.0), uDeckTint, skyDeckOver);
+    sky *= mix(vec3(1.0), uDeckTint * mix(vec3(1.0), vec3(${f(DECK_RELIEF.heavyTop.gain[0])}, ${f(DECK_RELIEF.heavyTop.gain[1])}, ${f(DECK_RELIEF.heavyTop.gain[2])}), smoothstep(${f(DECK_RELIEF.heavyTop.up[0])}, ${f(DECK_RELIEF.heavyTop.up[1])}, up.y)), skyDeckOver);
   }
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.

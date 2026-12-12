@@ -111,8 +111,8 @@ export const PLUME = {
    * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
    */
   inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
-  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's two at the glass (one alone stood as a bar). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -137,8 +137,8 @@ export const WINDY = {
   over: 1.25, wide: 0.17, before: 0.06,
   /** The three cards' seeds and shares of the cover, in the streams' order. */
   seeds: [0.13, 0.52, 0.81], shares: [1, 0.85, 0.7],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's two streams. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The glass's own move is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the rise and the turn are `MOTION.hoverShare` and `MOTION.turnDeg`). */
   ride: 0.13,
   /** Off the curls, a card a curl: where it begins (of the curl's half width past where the curl begins), its turn from the wind's line in degrees (up where the curl winds up, down where it winds down), its length and width (of the box's width), its seed past the stream's, its share of the stream's cover; the first a level draws (none at medium and low). */
@@ -187,8 +187,8 @@ export const BANDS = {
   card: [0.18, 1, 0, 0.7],
   /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
   cover: 0.65, thin: 0.45,
-  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. */
-  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 0 },
+  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's three cards an arm (two stood as straight slabs across the arm's bend), no body between and no rags. */
+  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 3 },
   /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
   over: 1.8, wide: 2.2, before: 0.05,
   /** A card's seed: the first, the step a card and the step an arm. */
@@ -239,8 +239,8 @@ export const VEIL = {
   cover: 1, thin: 0.5, before: 0.35,
   /** The cards, each: its middle from the sculpture's (shares of its half width and half height), its length (of the sculpture's width) and width (of its height), its seed, its share of the cover, its grey (the share of the horizon's light it gives back: about the bank's). */
   cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /**
    * THE NEAR WISPS (Dec 12, 2026, 9:50 AM MT, order 278; MOTION 3.12, Leading: "the near ones as thin wisps in front of
    * the glass"; "near wisps 12% of the frame's width per beat", "cover no more than 15% of the sculpture"). On main the
@@ -283,8 +283,8 @@ export const WISPS = {
   two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
   /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
   turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -409,6 +409,19 @@ export const GUST = {
   dense: 1.5, clear: 0.6,
 } as const;
 
+/**
+ * THE TURN OF A MOVE ON THE SHEETS (Dec 12, 2026, 10:10 AM MT, order 278; WORLD's find, 9:54 AM: "what still cuts at
+ * 0.371 to 0.379 is your bands and rags on the spiral and the white on the streams"). Between two kinds the mover thins
+ * a body to its least opacity (0.2 to 0.23 MEASURED at the turn, vapour 1) and swaps it for the next in one frame. A
+ * sheet whose cover was the vapour's share times that opacity stood at a fifth of itself in the last frame and at
+ * nothing in the next. Now the bands, Windy's vapour and the tornado's wisps take the opacity to the power `power`:
+ * under a hundredth of their cover at the turn (0.2 cubed is 0.008), whole at rest (1 cubed is 1).
+ * WRONG STILL: they come in later and leave sooner than the glass they lie on.
+ */
+export const TURN = { power: 3 } as const;
+/** A sheet's share of its cover by its object's arrival: the vapour's share times the opacity to `TURN.power`; whole with no arrival. */
+export const sheetShare = (o: { arrival?: { vapour: number; opacity: number } | undefined }): number => (o.arrival ? o.arrival.vapour * o.arrival.opacity ** TURN.power : 1);
+
 /** What the frame's gusts ask of a sheet: how far a gust stands, 0 to 1 (the strongest), and the lengths the read is ahead by (each gust's own, summed). None under reduced motion, none of one that waits. */
 export function gustOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): { stands: number; ahead: number } {
   let stands = 0, ahead = 0;
@@ -450,8 +463,8 @@ export const SPILL = {
   driftMs: 0.05, loopSeconds: 8,
   /** The cards, each: where it begins across and up from the box's middle (of the box's width and height), the way it runs in degrees (0 to the right, -90 down), its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the horizon's light it gives back). */
   cards: [[0.36, -0.2, -66, 1.3333, 0.5, 0.31, 1, 1], [0.3, -0.33, -40, 1.3333, 0.55, 0.74, 0.55, 1]],
-  /** The first card of the row a level draws: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -546,7 +559,7 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== W.of) continue;
-    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    const w = o.box[0] * o.at.scale[0], k = W.cover * sheetShare(o), [rx, ry, rz] = o.at.rotation;
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `windy-streams`): its rise and its turn, one cycle a loop, so the vapour lies on the glass through the loop.
     ride.makeTranslation(o.at.position[0], o.at.position[1] + o.box[1] * o.at.scale[1] * MOTION.hoverShare * Math.sin(by), o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = W.before * w;
@@ -584,7 +597,7 @@ export const createWispsSheetDrawer = (context: PartContext): PartDrawer => shee
   const loop = u.uLoop!.value as number, from = T.levelFrom[pass.frame.format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== T.of) continue;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * sheetShare(o);
     T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
       const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
       if (n < from || !(k * shown > 0)) return;
@@ -667,7 +680,7 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== B.of || per < 1) continue;
-    const w = o.box[0] * o.at.scale[0], k = B.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    const w = o.box[0] * o.at.scale[0], k = B.cover * sheetShare(o), [rx, ry, rz] = o.at.rotation;
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
     ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = B.before * w;
