@@ -114,6 +114,12 @@ export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
 export const ARCH_SUN_UP_SHARE = 0.39;
+/**
+ * The sun at night (./sun/index.ts, THE SUN UNDER THE WATER): how far under the water line its middle rests, a share of its width.
+ * The family draws the sun 1.06 of the box across with its rays, so 0.6 puts the highest ray tip 0.07 of the width under the line
+ * and its small hover never lifts a tip over it. A starting number.
+ */
+export const ARCH_SUN_UNDER_SHARE = 0.6;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it

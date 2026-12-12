@@ -971,7 +971,7 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
  * A kind's sun at the sculpture's size (the lead's D300): the family's one built sun, drawn where the stage puts the kind's sculpture and as wide as its box (`KIND_SUNS`).
  * `draws`: the kind's first row draws the one body; its other rows are in that draw and draw nothing of their own (a ball with fire in it and a ring of rays is one body of glass, one draw).
  */
-export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean, own?: { readonly row: string; readonly widthShare: number; readonly at: readonly [number, number, number] }): PartFactory {
+export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean, own?: { readonly row: string; readonly widthShare: number; readonly at: readonly [number, number, number]; readonly waterCut?: { readonly levelM: number; readonly softPx: number } }): PartFactory {
   return (context) => {
     if (!draws) return { passes: [], draw() {}, info: () => ({ family: 'kind-sun', kind, inTheDrawOf: KIND_SUNS[kind].rows[0] }), dispose() {} };
     const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4();
@@ -990,7 +990,8 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
         for (const object of pass.objects) {
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
-          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, 1, led));
+          // The stage's line (Dec 12, 2026): a row that names `waterCut` (the Sun page's sun, `ARCH_SUN`) wears the kind's dress cut at the water; every other row's dress is as before.
+          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => { const made = kindSunDress(kind, widthM, 1, led); return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
