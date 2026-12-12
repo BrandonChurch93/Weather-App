@@ -7,7 +7,7 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
+import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
@@ -16,7 +16,7 @@ import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
-import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
+import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
 import { GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
@@ -1021,6 +1021,16 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
       const one = STORM_NAME.exec(name);
+      if (one && step !== 0 && (one[2] === 'lat' || one[2] === 'lon')) {
+        // Away from NOW a storm stands where it is at the hour shown (MOTION 8.2; `stormPlaceAt`): carried along its own way, and
+        // nowhere once its warning has ended, so the Map stages no cell for it there.
+        const found = set.storms.find((each) => each.id === one[1]), lat = found?.values['storm.lat']?.raw, lon = found?.values['storm.lon']?.raw;
+        if (typeof lat !== 'number' || typeof lon !== 'number') return undefined;
+        const going = found?.values['storm.dir']?.raw, mph = found?.values['storm.speed']?.raw, ends = typeof found?.endsIso === 'string' ? Date.parse(found.endsIso) : NaN;
+        const at = stormPlaceAt({ latitude: lat, longitude: lon }, typeof going === 'number' ? going : null, typeof mph === 'number' ? mph : null, Number.isNaN(ends) ? null : ends, set.instantMs, stepHourMs(set.instantMs, step));
+        const value = at === null ? null : one[2] === 'lat' ? at.latitude : at.longitude;
+        return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
+      }
       if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
       // A seat of the rain by its id: `rain[southeast].lat`, `.lon`, `.cells` and `.region`, of the view asked for.
       const rain = RAIN_NAME.exec(name);

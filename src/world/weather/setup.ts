@@ -114,6 +114,7 @@ export function rainUniforms(o: RainSetup) {
     uVeilLean: { value: new THREE.Vector2(0, o.bornM && o.bornM > 0 ? o.bornM : RAIN.veil.topM) }, // the tangent the veil's column leans by (written each frame) and the height it is counted down from
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
+    uLeanTop: { value: 0 }, // in a gust, how much more than the holder's (the foot's) the wind at the cloud's belly is, as a share of it (RAIN.gust.lagBeats); 0: one wind at every height
     // The births (./births.ts): seconds since they stopped, the loop less the seconds since they began, the share of
     // the slots the rate drops, the rate's multiple. All 0 is the whole rain.
     uBirths: { value: new THREE.Vector4(0, 0, 0, 1) },
@@ -230,6 +231,7 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   const held = HELD.get(u) ?? null;
   const say = (more: RainMore | undefined): void => { u.uSwing.value.set(...(more ?? MORE_NONE).swing); u.uBurst.value.set(...(more ?? MORE_NONE).burst); };
   if (held) {
+    u.uLeanTop.value = 0; // and no gust: a jar holds no wind
     say(undefined); // a boxed rain keeps its own rate: no swing and no burst in a box
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
@@ -244,8 +246,11 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   sayBoxedAir(0);
   // The gust (RAIN.gust): the wind the law reads stands higher while it runs, for the drops, the rings and the crowns
   // (they read this holder) and for the veil, which streams along the fall.
-  const gust = gustNow(at.events, at);
-  if (gust !== 1) { u.uLeanK.value.y *= gust; u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, [u.uLeanK.value.x, u.uLeanK.value.y], MOTION.g); }
+  // By height (RAIN.gust.lagBeats): the holder carries the foot's wind, which comes late, and `uLeanTop` says how many
+  // more than it the wind at the belly stands, as a share of it; the veil's one column leans by the middle of the two.
+  const top = gustNow(at.events, at), gust = gustNow(at.events, at, RAIN.gust.lagBeats);
+  u.uLeanTop.value = top / gust - 1;
+  if (top !== 1) { const still = u.uLeanK.value.y; u.uLeanK.value.y = still * gust; u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, [u.uLeanK.value.x, (still * (top + gust)) / 2], MOTION.g); }
   u.uVeil.value.x *= veilShare(births) * (births.reduced ? 1 + (RAIN.reduced.countK - 1) * veilOut(u.uVeilLean.value.x) : 1);
   return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
