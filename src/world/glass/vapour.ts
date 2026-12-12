@@ -37,6 +37,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
+uniform vec4 uVLamp; uniform vec3 uVLampCol; // the vapour's own lamp (settings.ts, lamp): its place in the mass's box and its radius; its colour times the kind's share. Read only under VAPOUR_LAMP.
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
@@ -495,6 +496,15 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
           float fo = far * length(gl) / uVMassR.x, fh = fo / ${f(V.nearHeart[1])}, fw = fo / ${f(V.nearHalo[1])};
           L += Ln * (lit.y * exp(-tn * sigma * ${f(V.nearShade)}) * (1.0 + ${f(V.nearHeart[0])} * exp(-fh * fh) + ${f(V.nearHalo[0])} * exp(-fw * fw)));
         }
+      }
+#endif
+#ifdef VAPOUR_LAMP
+      // THE VAPOUR'S OWN LAMP (the lead's ruling of 2:08 PM MT, Dec 12, 2026): the glass sun behind the cloud, as a ball
+      // of the mass's own box. Its light falls as a ball's does and the body shades it on the way from it, so the side
+      // turned to it stands warm, the vapour before it glows, and the far side keeps the sky's cool.
+      { vec3 tl = uVMassC + uVMassR * uVLamp.xyz - pl; float dl = length(tl), rl = uVLamp.w * uVMassR.x, sl2 = dl / ${f(V.lamp.shade[0])}, tk = 0.0;
+        for(int j = 0; j < ${V.lamp.shade[0]}; j++){ tk += vapourCoarseL(pl + tl * ((float(j) + 0.5) / ${f(V.lamp.shade[0])})) * sl2; }
+        L += uVLampCol * (rl * rl / max(dl * dl, rl * rl) * exp(-tk * sigma * ${f(V.lamp.shade[1])}));
       }
 #endif
       // A kind's air: the place's light in its shade does not stand under its share of the sky's behind it.

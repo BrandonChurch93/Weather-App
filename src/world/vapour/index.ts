@@ -2,6 +2,7 @@
 // uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uVLoop, uVSteps).
 import * as THREE from 'three';
 import { VAPOUR, kindOf, kindSet, vapourFace } from './settings';
+import { SUN } from '../family/settings';
 import type { VapourKind } from './settings';
 import { buildVapourNoiseData, buildBlueTile } from './noise';
 
@@ -48,11 +49,13 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
  * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near, slope), uVHaze (haze), uVMilk (milk), uVAir (air), uVGrain (grain).
  * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
  */
+/** The lamp's colour at its surface: the family's own sun's (../family/settings.ts SUN: the inner light through the amber half way out of the ball, before its denser skin; sunLights' formula less the skin, whose red left the lit side pink), read and not changed. */
+export const LAMP_RGB = SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)) as [number, number, number];
 /** A kind's row as the numbers its uniforms carry, in the uniforms' order (setKind). */
 const rowOf = (name: string | undefined): number[] => {
   const k: VapourKind = kindOf(name);
   return [k.dense, k.darkBase, k.fill, k.bright, k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain, k.skyShade ?? VAPOUR.skyShade,
-    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade, k.haze ?? 1, k.milk ?? 0, k.air ?? 0, k.grain ?? 0, k.clear ?? 0];
+    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade, k.haze ?? 1, k.milk ?? 0, k.air ?? 0, k.grain ?? 0, k.clear ?? 0, k.lamp ?? 0];
 };
 /**
  * BETWEEN TWO KINDS (Dec 11, 2026; the lead's order of 6:41 PM MT, MOTION 11.1 M11): `to` and `share` are the air's own
@@ -73,6 +76,7 @@ const setKind = (name: string | undefined, u: VapourUniforms, to?: string, share
   u.uVAir.value = n[17]!;
   u.uVGrain.value = n[18]!;
   u.uVClear.value = n[19]!;
+  (u.uVLampCol.value as THREE.Vector3).set(LAMP_RGB[0] * n[20]!, LAMP_RGB[1] * n[20]!, LAMP_RGB[2] * n[20]!);
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -86,7 +90,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 }, uVLamp: { value: new THREE.Vector4(...VAPOUR.lamp.at) }, uVLampCol: { value: new THREE.Vector3() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
@@ -126,14 +130,17 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
 export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
   const steps = materials[0]?.uniforms.uVSteps?.value; if (typeof steps === 'number') FACE.value = vapourFace(steps); // the frame's own count (the first material holds it whole)
   const want = kindSet(frame.kind).near > 0 || (frame.kinds ?? []).some((k) => kindSet(k).near > 0);
+  const lamp = kindSet(frame.kind).lamp > 0 || (frame.kinds ?? []).some((k) => kindSet(k).lamp > 0); // VAPOUR_LAMP, the same way: the vapour's own lamp, compiled only for a frame whose kind takes a share of it
   const back = typeof steps === 'number' && steps >= VAPOUR.steps.capture;
   for (const m of materials) {
     if (!m) continue;
     const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined, hasBack = m.defines !== undefined && m.defines.VAPOUR_BACK !== undefined;
-    if (has === want && hasBack === back) continue;
+    const hasLamp = m.defines !== undefined && m.defines.VAPOUR_LAMP !== undefined;
+    if (has === want && hasBack === back && hasLamp === lamp) continue;
     const d = { ...(m.defines ?? {}) };
     if (want) d.VAPOUR_NEAR = 1; else delete d.VAPOUR_NEAR;
     if (back) d.VAPOUR_BACK = 1; else delete d.VAPOUR_BACK;
+    if (lamp) d.VAPOUR_LAMP = 1; else delete d.VAPOUR_LAMP;
     m.defines = d; m.needsUpdate = true;
   }
 }

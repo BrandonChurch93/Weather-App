@@ -31,6 +31,8 @@ export type VapourKind = {
   grain?: number;
   /** The share by which this kind's body thins away toward the lobe the sun stands behind (VAPOUR.clearWay), so the sun's disc and glow read through clear glass there. Left out: none. */
   clear?: number;
+  /** The share this kind's body takes of the vapour's own lamp (VAPOUR.lamp: the glass sun standing behind the cloud). 0 or left out: none, and nothing of it is compiled. */
+  lamp?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
 };
@@ -500,6 +502,17 @@ export const VAPOUR = {
   // the lobe the sun stands behind, or thins there): a kind's own share `clear` of its bodies falls away as the place
   // goes right and up in the mass's box, graded from `from` to `to` of x + up * y + rough * (the body's own bumps), so its edge is billows and no ruled line. The lobe's haze is not touched.
   clearWay: [-0.1, 0.3, 0.7, 0.35],
+  // THE VAPOUR'S OWN LAMP (Dec 12, 2026, 2:20 PM MT; the lead's ruling of 2:08 PM: the warm cream on the lit side is
+  // built as the vapour's own lamp inside this folder, writing nothing outside it). The glass sun that stands behind
+  // Partly Cloudy's and Showers' cloud is no light in light() on the large cloud's desk, so the body by it stood white
+  // where the pictures hold warm cream and a glow where the sun passes behind the vapour. at: the lamp's place in the
+  // mass's own box (x and z in half widths, y in half heights from the middle; SEEN on the close view: the sun's disc
+  // stands up and right of the middle, behind the body) and its radius (of the half width). The colour is the family's
+  // own sun's at its surface (../family/settings.ts SUN, the formula of sunLights, read); a kind's `lamp` is the share
+  // of it the body takes. shade [steps, times]: the body shades the lamp on the way from it, as it does the flash.
+  // A FIRST FORM: the place is a named number, not the sun's glass as the frame stands it (the vapour's frame holds
+  // no objects), so it does not follow the sun's own hover.
+  lamp: { at: [0.48, 0.62, -0.5, 0.3] as readonly [number, number, number, number], shade: [3, 0.035] as readonly [number, number] },
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
@@ -662,8 +675,8 @@ export const VAPOUR = {
     // 600: the lit top 222,225,230, the far foot 101,121,141; before, both stood near 190,200,212). sunGain as it was.
     // WRONG STILL: the lit side is white, not the picture's warm cream by the amber sun: the glass sun is no light in
     // light() on the large cloud's desk, and the vapour has no lamp of its own.
-    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
-    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 2 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 2 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
@@ -988,6 +1001,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0, lamp: k.lamp ?? 0,
   };
 }
