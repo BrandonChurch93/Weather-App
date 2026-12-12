@@ -93,14 +93,17 @@ describe('Short: the date line of Now ends before the tab pill', () => {
 
   // RESTATED Dec 12, 2026 (was: no note keeps the whole line on Short, read at 667 x 375): MEASURED on a live still, the whole
   // line ended 1.5 px from the pill there and ran 52 px under it at 560 x 320. No note keeps the whole line where it fits (852 x 393).
-  it('nothing else changes: no note keeps the whole line on Short where it fits; Desktop, iPad and iPhone keep the whole line with a note', () => {
+  // Restated the same day: Desktop, iPad and iPhone were held here to the whole line with a note. SEEN live with the
+  // connection cut: at 393x852 that line ran under the search button and past the page's edge, at 1194x834 under the
+  // tab pill. With a note their lines give way as Short's does and the note stands whole (tests/frame-phone-note-fits.test.ts).
+  it('nothing else changes: no note keeps the whole line on Short where it fits, and on Desktop, iPad and iPhone; with a note those three keep the note whole', () => {
     expect(wordsOf(placeOf(propsOf([852, 393], showcase, null)))).toContain('Thursday, June 18 · Showcase');
     expect(wordsOf(placeOf(propsOf([667, 375], showcase, null)))).toContain('|June 18 · Showcase');
     for (const size of [[1408, 792], [1194, 834], [393, 852]] as const) {
-      const words = wordsOf(placeOf(propsOf(size, showcase, OFFLINE)));
-      expect(words, size.join('x')).toContain('Thursday, June 18');
-      expect(words, size.join('x')).toContain('Showcase');
-      expect(words, size.join('x')).toContain(OFFLINE);
+      const bare = wordsOf(placeOf(propsOf(size, showcase, null)));
+      expect(bare, size.join('x')).toContain('Thursday, June 18');
+      expect(bare, size.join('x')).toContain('Showcase');
+      expect(wordsOf(placeOf(propsOf(size, showcase, OFFLINE))), size.join('x')).toContain(OFFLINE);
     }
   });
 });

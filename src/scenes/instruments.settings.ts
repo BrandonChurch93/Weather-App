@@ -135,6 +135,16 @@ export const ARROW_HEAD_TIP_SHARE = 0;
  * 635 to 972 (its middle 29 px west of 832.5), iPhone the ring face on (87 to 303) and the arrow about its middle.
  */
 export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop: -0.057, ipad: -0.058, iphone: 0 };
+/**
+ * Wind: the arrow's swing about its heading (kit/spec/MOTION.md 6.1, Supporting: "The arrow swings gently about its heading"; Numbers and data:
+ * "Arrow swing: ±(2 degrees + 0.5 degree for each mph the gusts exceed the wind) (start); at 9 mph gusting 17 that is ±6 degrees, once per
+ * 4 beats"; Reduced motion: "Arrow steady on its heading"). A line of the small things' builder, Dec 12, 2026 (./wind/swing.ts), DECIDED BY
+ * THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle; the stage's row wind-arrow said "no swing of its own".
+ * `baseDeg` and `perMphDeg`: the kit's two numbers; `beats`: the beats of one swing there and back; `mostDeg`: the widest swing either way,
+ * NOT the kit's (the kit names no end: a gale gusting 40 mph over its wind would swing ±22 degrees and the direction would no longer be
+ * clear before the letter is read), a starting number. NOT MADE: a `gust`'s doubled swing; the 2 beats to a new hour's values.
+ */
+export const ARROW_SWING = { baseDeg: 2, perMphDeg: 0.5, beats: 4, mostDeg: 12 } as const;
 
 /** Pressure (SCREENS R20): the needle stands straight up at this pressure, turns this many degrees an inch, and stops this far either way. */
 export const NEEDLE_UP_INHG = 29.92;
