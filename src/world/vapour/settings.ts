@@ -41,6 +41,8 @@ const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.fro
  */
 const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
 const HEAPS = heaps([0.5, 0.5, 0.36, 0.48, 0.4, 0.5, 0.38, 0.5]);
+/** Hot's row of heaps: every second one low, so the row's top stands in mounds and, travelling, they go by (Dec 11, 2026). */
+const HEAPS_HOT = heaps([0.5, 0.3, 0.5, 0.26, 0.42, 0.28, 0.5, 0.5]);
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -677,7 +679,12 @@ export const VAPOUR = {
     // this line is the sky's, in the vapour's file by order 278): at 1 the body, lit by the frame's own cool light
     // in an amber sky, stood as a pale level bar over the line (199, 155, 147 of 255 on a sky of 201, 129, 85,
     // MEASURED on Desktop); 0.35 was drawn and still read as a bar; at 0.2 it is a faint warm strip.
-    'hot-haze': { dense: 0.6, darkBase: 0, fill: 0.9, bright: 0.2 },
+    // HOT'S HAZE AS STEAM OFF THE SEA, a first form, Dec 11, 2026 (the lead's fault row D545: no rising columns; the
+    // film's shot 11 showed a strip of dark cool threads on the line where the picture has pale steam). The cool cast
+    // was the sky's fill (zenithShare times skyGain): the row takes a small share of it (skyGain 0.05; sunGain as it
+    // stands), so the sun's own warm light, low and behind the body, is what it is seen by, and bright goes with it.
+    // Read by stills on Desktop Now, frame 240: skyGain 0.4 with the horizon's share alone was still pale lilac.
+    'hot-haze': { dense: 0.45, darkBase: 0, fill: 0.9, bright: 1.5, skyGain: 0.05 },
     'cold-sea-smoke': { dense: 0.9, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
@@ -797,9 +804,15 @@ export const VAPOUR = {
     // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
     // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
     // no taller than their boxes (the stage's numbers, not moved here).
-    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.27, section: 1.25, tile: 2, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
+    // THREE MORE WORDS OF A ROW, Dec 11, 2026 (Hot's steam). `upright`: a square row's reads are taken this many
+    // times finer again along the length, so they stand taller than wide. `lean`: the read is sheared this far along
+    // the length a tile of height (../glass/vapour.ts, uVUp). `rise`: whole tiles the read climbs a loop, so the loop
+    // closes (MEASURED: frame 240 against 720 at the grain's floor). Hot, by stills on Desktop Now, frame 240: even
+    // 0.4 was hair-fine threads, 0.55 and over a smooth milky slab with no read; 0.47 with dense 0.45 is a soft
+    // mound the reads still mark. WRONG STILL: mounds with marbled curls, not columns.
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.31, section: 1.25, tile: 3, travel: 0.275, even: 0.47, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.35, across: 0.235, section: 1.25, tile: 2, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
