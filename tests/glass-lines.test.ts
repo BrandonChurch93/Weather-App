@@ -369,7 +369,7 @@ describe('the pale frame: the far side\'s colour, the lens held, the large cloud
     expect(pipeline).toContain('uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },');
     // On the cloud's four materials, after the published set; the small bodies' dress never sees it.
     expect(pipeline.split('...glassU, ...cloudWallU').length).toBe(5);
-    expect(pipeline.split('cloudWallU').length).toBe(8); // and the frame's two writes: the lightning's shares and the sky's line by night
+    expect(pipeline.split('cloudWallU').length).toBe(9); // and the frame's three writes: the lightning's shares, the sky's line by night, the clear body's blue
     expect(dress).not.toContain('wallBy'); expect(dress).not.toContain('cloudWallU');
     // The lead's ruling of 5:46 AM MT: no filled band; until the layered lines, iPad and iPhone keep the shared wall's
     // place, peak, gains and bend. MEASURED: with nothing named (and the hoop's numbers as before) Desktop, iPad and

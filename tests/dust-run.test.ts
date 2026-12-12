@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
 import { plumeLong, runDrift, runMesh, runPatterns, streamWay } from '../src/world/dust/run';
 import { RUN } from '../src/world/dust/settings';
+import { RUN_FRAG } from '../src/world/dust/shaders';
 
 describe("the dust's run along the glass", () => {
   it('travels a whole number of pattern lengths a loop, never none, and more in a stronger wind', () => {
@@ -118,8 +119,46 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
-    // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
-    expect(mesh.run[3]).toBe(2 * n);
+    // The mesh's first points are the bank's lowest card, then the clouds: drawn first, under the veils and the plumes.
+    expect(mesh.run[3]).toBe(3 * n + RUN.bank.cards - 1);
+  });
+
+  it('has a bank under the lowest stream: the cloud\'s own cards, each lower and thinner than the one before, begun further upwind, back on the stream\'s line by the run\'s end, drawn first', () => {
+    const mesh = runMesh(2, 30), points = mesh.positions.length / 3, n = STREAMS.three.length, B = RUN.bank, C = RUN.cloud;
+    const lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
+    const of = (row: number): { first: number; last: number; count: number; most: number } => {
+      let first = -1, last = -1, count = 0, most = 0;
+      for (let i = 0; i < points; i++) if (mesh.run[4 * i + 3] === row) { if (first < 0) first = i; last = i; count++; most = Math.max(most, mesh.run[4 * i + 2]!); }
+      return { first, last, count, most };
+    };
+    const mid = (i: number): [number, number] => [(mesh.positions[3 * i]! + mesh.positions[3 * (i + 1)]!) / 2, (mesh.positions[3 * i + 1]! + mesh.positions[3 * (i + 1) + 1]!) / 2];
+    const own = of(lowest + 2 * n);
+    expect(B.cards).toBeGreaterThanOrEqual(1);
+    expect(B.apart).toBeGreaterThan(0);
+    expect(B.before).toBeGreaterThanOrEqual(1);
+    expect(B.dust).toBeGreaterThan(0);
+    expect(B.dust).toBeLessThanOrEqual(1);
+    let before = own.first;
+    for (let j = 1; j <= B.cards; j++) {
+      const card = of(3 * n + j - 1);
+      expect(card.count).toBe(2 * (C.steps + RUN.cut[0]));
+      expect(card.most).toBeCloseTo(C.full * B.dust ** j, 5);
+      expect(mesh.run[4 * card.first + 2]).toBe(0);
+      expect(mesh.run[4 * card.first]).toBeCloseTo(-B.before * C.before, 5);
+      // At the tail it lies so far under the stream's own cloud; at the run's end it is on the stream's own line.
+      const atTail = mid(card.first + 2 * C.steps), ownTail = mid(own.first + 2 * C.steps);
+      expect(atTail[0]).toBeCloseTo(ownTail[0], 5);
+      expect(ownTail[1] - atTail[1]).toBeCloseTo(j * B.apart * C.wide * 2, 5);
+      const atEnd = mid(card.last - 1), ownEnd = mid(own.last - 1);
+      expect(atEnd[0]).toBeCloseTo(ownEnd[0], 5);
+      expect(atEnd[1]).toBeCloseTo(ownEnd[1], 5);
+      // Drawn before the clouds, the lowest card first of all.
+      expect(card.first).toBeLessThan(before);
+      before = card.first;
+    }
+    expect(before).toBe(0);
+    // The shader takes every row past the plumes' as cloud (`step(5.5, vRun.w)` for three streams).
+    expect(RUN_FRAG).toContain('float cloud = step(5.5, vRun.w);');
   });
 
   it('has dark specks that are round and smaller than their cells, fewer toward a plume\'s end', () => {

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 const made = vi.hoisted(() => ({ draws: 0 }));
 vi.mock('../src/world/glass/dress', async (real) => ({
   ...(await real<typeof import('../src/world/glass/dress')>()),
-  dressGlass: () => ({ draw: () => { made.draws += 1; return true; }, arrival: () => undefined, dispose: () => undefined }),
+  dressGlass: () => ({ draw: () => { made.draws += 1; return true; }, arrival: () => undefined, milkLight: () => undefined, dispose: () => undefined }),
 }));
 
 import { parseAddress } from '../src/app/address';

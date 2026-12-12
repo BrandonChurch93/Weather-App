@@ -57,7 +57,7 @@ describe('the storm sea: in the sea\'s own pass', () => {
 
   it('the pipeline hands the share by kind, across a change of kind', () => {
     expect(pipeline).toContain('uStorm: { value: 0 }');
-    expect(pipeline).toContain('const stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind));');
+    expect(pipeline).toContain('const warmDusk = byAlt(warmDuskShare), stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind, warmDusk));'); // Dec 11, 2026: restated, a warm kind's body falls at dusk (src/world/water/dusk.ts)
     expect(pipeline).toContain('bgMat.uniforms.uStorm.value = stormLook[0];');
   });
 });

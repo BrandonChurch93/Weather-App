@@ -15,6 +15,7 @@
 import { f } from './num';
 import { WATER } from './settings';
 import { exposureOf } from '../sky/air';
+import { isWarmKind } from './dusk';
 
 export const STORM = {
   /** The kinds whose sea is a storm, each with its share (1: whole). */
@@ -107,11 +108,12 @@ export function seaStorm(kind: string | null): number {
  * What the sea's pass is handed for a kind: the storm's share, its body's light times that share (red, green,
  * blue) and its foam's share times that share. All 0 for every kind but a storm's, so a change of kind mixes them.
  */
-export function seaStormLook(kind: string | null): [number, number, number, number, number] {
+export function seaStormLook(kind: string | null, warmDusk = 1): [number, number, number, number, number] {
   const share = seaStorm(kind);
   const look = kind == null ? undefined : STORM.looks[kind];
   if (share === 0 || !look) return [0, 0, 0, 0, 0];
-  return [share, look.body[0] * share, look.body[1] * share, look.body[2] * share, look.foam * share];
+  const body = isWarmKind(kind) ? share * warmDusk : share; // a warm kind's body is the sun's light in its air: gone at dusk (./dusk.ts)
+  return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
 }
 
 /** The share of the body's light that stands with the sun at this height: 1 by day, less after dark (see `body`). */
