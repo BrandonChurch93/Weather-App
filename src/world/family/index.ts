@@ -325,6 +325,8 @@ function wardrobe(context: PartContext) {
 }
 
 const size = (metres: number) => Math.round(metres * MICRO);
+/** Where a seat keeps the week's sun of an icon that rides off its plate (the drawer's `over`) and the one made ahead while it rests (THE WEEK'S SUN AHEAD), among its cuts by the Moon's levels (0 and up). */
+const WEEK_CUT = -1, WEEK_AHEAD = -2;
 /** How far an icon's glass is here (0 to 1) before a code the family has not built is drawn by the small things' make (it does not form; see `createIconsDrawer`). */
 export const GUEST_FROM = 0.5;
 /** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
@@ -449,7 +451,9 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
   const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = drawn / whole, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
   const scale = scaleAt(frame, span * grow, x, z);
   const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, rest = onPlate + (y0 - onPlate) * carry;
-  return { floats, carry, grow, span, scale, x, y0, y: rest + hoverLift(index, loop, drawn, scale === 'small', frame.reducedMotion), z };
+  // `step`: the span its meshes are made at in the first frame it leaves its plate (the ladder's step nearest the plate's size), which the drawer makes the week's sun at while the icon still rests (THE WEEK'S SUN AHEAD).
+  const step = (floats ? CARRY.ladder ** Math.round(Math.log(own) / Math.log(CARRY.ladder)) : whole) * (code === 'I01' ? SUN.aloneTimes[frame.format.layout] : 1);
+  return { floats, carry, grow, span, step, scale, x, y0, y: rest + hoverLift(index, loop, drawn, scale === 'small', frame.reducedMotion), z };
 }
 
 /**
@@ -620,7 +624,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const code = codeOf(icon);
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
-        const { floats, carry, grow, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        const { floats, carry, grow, span, step, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
         // A carried icon (`standOf`): what is put is `grow` times as large about the icon's middle.
         const grown = (at: Matrix4): Matrix4 => (grow === 1 ? at : at.premultiply(turn.makeScale(grow, grow, grow).setPosition(x * (1 - grow), y * (1 - grow), z * (1 - grow))));
         if (make === 'unbuilt-code-bead' && part === 'small-icons') {
@@ -649,9 +653,13 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE ROW'S SUN (the lead's D450 (4) and D452, Dec 10, 2026, 11:05 and 11:38 PM MT): a sun over a plate of Now's row wears the row's shape: the lone sun its layout's (`SUN.rowAlone`), a sun behind a
         // cloud the row's spike (`SUN.rowBehind`) over the shape it had (`SUN.rowSmall`'s far end where it is small, else the icon's own). An icon over a pillar of This Week does not ride: the week's suns stay
         // as they were, ball, rays and size (the lab's K1, the same sun on both screens, was ruled OUT: it brought the week's rays nearer their picture and took the week's ball further from it).
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
+        // THE SUN'S CARRY (the lead's queue of Dec 11, 2026, 4:04 PM MT: the week sun's dress cut in one frame, live 179 to 180 of Now to This Week, where the stage lets the sunk plate go): the row's sun was
+        // the row's for as long as a plate of its name was staged, however far off it stood. Now it `rides` only while it is nearer its plate than one plate width (`carry` under 1), and on that way the
+        // week's sun comes over it by the carry (`worn`, below): one plate width away the sun is the week's alone, key, shape and dress, so the frame that lets the plate go changes nothing.
+        const rides = floats !== null && carry < 1, weekKey = `${code}|${scale}|${size(span)}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !rides ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${weekKey}${rides ? '|row' : ''}`;
         let seat = seats.get(icon.id);
-        if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
+        if (seat?.key !== key) { if (seat) { clothes.loose(seat.key); clothes.loose(seat.key.replace(/\|row$/, '')); } seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
         // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
         // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
@@ -660,8 +668,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         if (way.open && part === 'small-icons') {
           const burns = pieces.some((piece) => piece.fire === true);
           for (const s of ['small', 'medium'] as const) for (const row of [true, false]) {
-            const plain = s !== scale && row === !!floats;
-            if ((s === scale && row === !!floats) || (!burns && !plain)) continue;
+            const plain = s !== scale && row === rides;
+            if ((s === scale && row === rides) || (!burns && !plain)) continue;
             const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
             const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
             for (const piece of cut) {
@@ -681,11 +689,27 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
-        for (const piece of pieces) {
+        // What is drawn: each piece whole, in the row's wear where the icon rides. A riding sun off its plate (`carry` over 0) is drawn twice: the row's, whole until `CARRY.rowWhole` of the way and gone at its
+        // end, and over it the week's (cut once a seat, kept at `WEEK_CUT`; its dress is the week's own, by the week's key), as far here as the carry. Both are whole glass bodies; only how far each is here moves.
+        const over = rides && carry > 0 ? (cuts.get(WEEK_CUT) ?? cuts.set(WEEK_CUT, iconPieces(code as PlateCode, span, scale, 'one').filter((piece) => piece.fire === true)).get(WEEK_CUT)!) : [];
+        // THE WEEK'S SUN AHEAD (FRAME's count of buffers made inside a move, D559): the week's sun is first drawn in the first frame the icon leaves its plate, at the ladder's first step (`step`). So a sun that
+        // rests over its plate has it made already: met at the door, behind the preloader, and asked for in every frame of the rest (asked, not drawn), so the wardrobe keeps it. MEASURED, Desktop, Now to
+        // This Week, the move's first 52 frames at every fourth: 163 buffers and 103 vertex arrays made late without this, 127 and 90 before the sun's carry.
+        if (rides && carry === 0 && pieces.some((piece) => piece.fire === true)) {
+          const led = pass.name === 'mirror';
+          for (const piece of cuts.get(WEEK_AHEAD) ?? cuts.set(WEEK_AHEAD, iconPieces(code as PlateCode, step, scale, 'one').filter((piece) => piece.fire === true)).get(WEEK_AHEAD)!) {
+            const ahead = clothes.get(`${code}|${scale}|${size(step)}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, dressOf(piece, scale, 1, led)));
+            if (way.open) { put(ahead.dress, pass, model); if (way.more) return; }
+          }
+        }
+        // The week's is drawn a little nearer the eye (`CARRY.overNearer` of the span, its outline where it was): at the row's own depth its rays stood behind the row's and were not drawn at all
+        // (SEEN, Desktop, live 46 of Now to This Week: the row's spikes at 0.08 and no ray of the week's, which then stood whole at 47).
+        const worn = pieces.flatMap((piece): [IconPiece, boolean, number, number][] => (piece.fire === true && over.length ? [[piece, true, Math.min(1, (1 - carry) / (1 - CARRY.rowWhole)), piece.nearerM ?? 0], ...over.filter((to) => to.name === piece.name).map((to): [IconPiece, boolean, number, number] => [to, false, carry, (to.nearerM ?? 0) + CARRY.overNearer * span])] : [[piece, rides, 1, piece.nearerM ?? 0]]));
+        for (const [piece, row, share, nearerM] of worn) {
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
-          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, floats && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)));
+          const one = clothes.get(`${row ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)));
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
@@ -694,7 +718,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
-          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1)); } else if (!way.open && glassHere(icon) <= 0) continue;
+          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share); } else if (!way.open && glassHere(icon) <= 0) continue;
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
@@ -741,7 +765,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
-          if (piece.nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - piece.nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
+          if (nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
           if (put(one.dress, pass, grown(model))) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
