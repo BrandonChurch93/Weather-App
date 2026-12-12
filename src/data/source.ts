@@ -436,7 +436,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const read = options.shippedBytes ?? null;
     const asked = new Map<string, Promise<Uint8Array | null>>();
     const once: typeof read = read && ((address) => asked.get(address) ?? (asked.set(address, read(address)), asked.get(address)!));
-    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
+    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), carryPressure: folder !== SHOWCASE_DAY, stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
     held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null), hourReader: hourFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
   }
 

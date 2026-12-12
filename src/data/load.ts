@@ -123,6 +123,8 @@ export interface SetOptions {
   currentPlace?: string | null;
   /** FIELDS: S(0) to S(7) of the `pres` layer at each place, in hPa, by place id (3.5). */
   pressureSteps?: Record<string, readonly (number | null)[]> | null;
+  /** A kind's set (10.1), which ships no `pres` picture: the hours' pressure is the set's own tendency carried on (./values.ts, `carryPressure`). Never Live, never the made day or a recorded day. */
+  carryPressure?: boolean;
   /** FIELDS: the wind at each storm's place, by storm id (3.9). Left out or with no entry for a storm: its wind is absent and its rain falls with no lean. */
   stormWinds?: Record<string, WindAt> | null;
   /** FIELDS at step 0 at the headline cities, with the regions judged on the cells: the map's words on the temperature, wind and cloud layers (3.11). */
@@ -353,7 +355,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
-    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
