@@ -35,7 +35,7 @@ import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import { beatsOfBars, mapStepAlone, type MoveNow } from '../motion';
+import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
 import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
@@ -511,7 +511,7 @@ function start(): void {
     if (moving === null || moving.move.name !== 'size-to-size' || !(moving.state.share > 0) || !byWindow(moving.move.from, moving.move.to)) return null;
     // LAB (G4 on this pair): the two sizes at their rests, for the tab pill's two parts.
     const rest = (name: string): FrameLayout => { const size = config.sizes[name as 'desktop' | 'ipad' | 'iphone']; return frameLayout(size.width, size.height, size.insets); };
-    return { up: moving.move.to === 'desktop', share: moving.state.share, ...weekNow(), restLeft: rest(moving.move.from), restTo: rest(moving.move.to) };
+    return { up: moving.move.to === 'desktop', share: ringClock(moving.move, moving.state).share, ...weekNow(), restLeft: rest(moving.move.from), restTo: rest(moving.move.to) };
   };
   /** The word the parts travel by (LAB R): the mover's `parts` traveller where the move has one (the room's step of a move that brings or takes the ring). */
   const partsPlace = (moving: MoveNow): number => moving.state.travels.find((one) => one.name === 'parts')?.place ?? moving.state.place;
@@ -552,7 +552,7 @@ function start(): void {
     const scaleTo = staged ? (restTo ? restTo.s : null) : liveTo && restLeft && liveTo.W > restLeft.W ? liveTo.s : null;
     // The scale of the frame left: capture's is the size's own reference frame; the live road's is its rest left where the window grows, else the frame drawn before the step.
     const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : scaleTo !== null && restLeft ? restLeft.s : slideScale;
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo, live: !staged };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? ringClock(moving.move, moving.state).share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo, live: !staged };
   };
   /**
    * The share of the film's way back on a frame: the lesser of the address the frame is staged at and the one last
