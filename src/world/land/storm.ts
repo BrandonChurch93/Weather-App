@@ -17,7 +17,7 @@ import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from 
 import { sliceBudget } from './budget';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
-import { carriedBy, carryInto, carryTop, linesBy, standsBy } from './cross';
+import { carriedBy, carryInto, carryTop, linesBy, pieceIn, standsBy } from './cross';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
@@ -283,6 +283,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         // By the stage's word of the slab (./cross.ts, `standsBy`): one that leaves sinks, one that arrives rises, never in one frame.
         // Its lines are not cut at the water: they are drawn only while the top is over it (`linesBy`).
         const by = standsBy(object.arrival), lines = linesBy(by), carried = carriedBy(object);
+        // In a carry the piece is drawn only from the share it is more than a speck in the country (./cross.ts, `pieceIn`).
+        if (!pieceIn(object)) return;
         if (gone) carry(gone, by, (1 - share) * lines);
         carry(built.body, share * by, share * lines);
       },
