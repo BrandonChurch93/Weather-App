@@ -9,6 +9,7 @@ import { ipadParts } from './now/ipad';
 import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
 import { placeSwipe } from './now/swipe';
+import { announceParts } from './shared/announce';
 import { hourItem, listParts, shownOf } from './shared/list';
 import { moved } from './shared/move';
 import { pictureParts } from './shared/picture';
@@ -36,15 +37,17 @@ function laidOut(props: ScreenProps): ScreenPart[] {
 function parts(props: ScreenProps): ScreenPart[] {
   const all = laidOut(props);
   if (props.state.bare) return all.filter((part) => part.name === 'place' || part.name === 'hero');
-  // R50: the swipe from place to place, on every layout but Glance, while there is a saved place to go to.
-  // Desktop has it for a finger on a touch screen.
   // The showcase's name read aloud, over the box it is staged to (SCREENS 9). In an opening it comes with the condition.
   const pictured = [...all, ...pictureParts(props.frame, 'now', showcaseName(props.values), false, 'condition')];
+  if (props.frame.layout === 'glance') return pictured;
   // "Next hours" as a list read aloud: the hours this layout shows after now, at the place of the first (SCREENS 9).
   const hours = shownOf(all, 'hour').filter((k) => k >= 1);
   const first = all.find((part) => part.name === `hour:${hours[0]}`);
-  const named = props.frame.layout === 'glance' ? pictured : [...pictured, ...listParts(HOURS_LIST, copy.readAloud.hours, hours.map((k) => hourItem(props.values, k)), first?.at, 'hours')];
-  return props.frame.layout === 'glance' || props.values.count('place') === 0 ? named : [...named, placeSwipe(props)];
+  // And what is said once when the place in view changes or a warning for it is new (SCREENS 9).
+  const named = [...pictured, ...listParts(HOURS_LIST, copy.readAloud.hours, hours.map((k) => hourItem(props.values, k)), first?.at, 'hours'), ...announceParts(props.values)];
+  // R50: the swipe from place to place, on every layout but Glance, while there is a saved place to go to.
+  // Desktop has it for a finger on a touch screen.
+  return props.values.count('place') === 0 ? named : [...named, placeSwipe(props)];
 }
 
 const now: ScreenDefinition = {
