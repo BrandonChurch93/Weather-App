@@ -26,16 +26,16 @@ export function layoutClass(layout: TypeLayout): string {
  * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
  * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
  * `NEAR_PATCH_LIGHT_KINDS`, each word on the light patch. On a screen named in `NEAR_SKY_PARTS` (Places) the first is
- * for those parts and the frame's own words alone, and a part of `NEAR_KEPT_PARTS` wears the row's shadow. None on every
+ * for those parts and the frame's own words alone, and a part of `NEAR_KEPT_PARTS` wears the close shadow (`NEAR_CELL_SHADOW`). None on every
  * other screen, part and kind.
  */
 export function nearClass(route: string, kind: string | null | undefined, part?: string): string | undefined {
   if (kind == null || !NEAR_ROUTES.includes(route)) return undefined;
   if (NEAR_KINDS.includes(kind)) {
-    // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the row's shadow, its whites kept.
+    // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the close shadow, its whites kept.
     const sky = NEAR_SKY_PARTS[route];
     if (sky === undefined || part === undefined || sky.test(part)) return styles.near;
-    return NEAR_KEPT_PARTS[route]?.test(part) ? styles.nearRow : undefined;
+    return NEAR_KEPT_PARTS[route]?.test(part) ? styles.nearCell : undefined;
   }
   if (part === undefined) return undefined;
   if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;

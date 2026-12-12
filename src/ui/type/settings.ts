@@ -79,11 +79,19 @@ export const NEAR_ROUTES: readonly string[] = ['now', 'places'];
  */
 export const NEAR_SKY_PARTS: Readonly<Record<string, RegExp>> = { places: /^(headline|own:edit)$/ };
 /**
- * The other parts of such a screen that wear the row's shadow in those kinds, their shares of white kept
- * (`NEAR_ROW_SHADOW`): a place's words on Places, which stand on the water under the plate, where the plate's own
+ * The other parts of such a screen that wear a close shadow in those kinds, their shares of white kept
+ * (`NEAR_CELL_SHADOW`): a place's words on Places, which stand on the water under the plate, where the plate's own
  * mirror image runs pale (MEASURED on db66a910, Desktop: "1:00 PM" 1.55 on a ground of 0.579).
  */
 export const NEAR_KEPT_PARTS: Readonly<Record<string, RegExp>> = { places: /^cell:/ };
+/**
+ * That close shadow: over the one soft shadow, 6 px of blur at 90% three times, no offset, by the layout's scale and
+ * not by the word's size, so the place's large name wears no wider a rim than its small time. MEASURED on Desktop
+ * Places under fog (the sky's head db66a910), "1:00 PM": none 1.55; this 3.47; the week row's shadow
+ * (`NEAR_ROW_SHADOW`) 6.09 with a dark stain round "Denver"; 5 px at 80% twice 2.67; the fog words' own wide shadow
+ * with the shares kept 2.39.
+ */
+export const NEAR_CELL_SHADOW = { blurPx: 6, share: 0.9, times: 3 } as const;
 /**
  * The week row's near ground: in a kind whose sea runs rough, a white crest or the light's path on the water passes
  * behind a day's words (MEASURED on Desktop: the third day's name at 1.36 to 1 under hurricane, 1.63 under windy, 2.67

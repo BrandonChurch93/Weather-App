@@ -26,6 +26,7 @@ import {
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
+  NEAR_CELL_SHADOW,
   NEAR_PATCH,
   NEAR_PATCH_LIGHT,
   NEAR_ROW_SHADOW,
@@ -168,6 +169,8 @@ export function typeCss(): string {
       ].join(', ')};`,
       '}',
     ].join('\n'),
+    '/* A place\'s words on Places in those kinds (settings.ts, NEAR_CELL_SHADOW): a close shadow by the layout\'s scale, the shares kept. */',
+    `.nearCell .type {\n  text-shadow: ${[ONE_SHADOW, ...Array.from({ length: NEAR_CELL_SHADOW.times }, () => `0 0 calc(${NEAR_CELL_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_CELL_SHADOW.share)}`)].join(', ')};\n}`,
     `.near .heroNumeral {\n  position: relative;\n  isolation: isolate;\n  text-shadow: ${ONE_SHADOW};\n}`,
     [
       '.near .heroNumeral::before {',
