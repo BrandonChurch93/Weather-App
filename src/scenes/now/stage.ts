@@ -9,7 +9,7 @@
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
 import type { WorldCamera, WorldFormat } from '../../core/frame';
-import { metresPerPx, restCamera, ringFraming, shortFraming } from '../camera';
+import { glanceFraming, metresPerPx, restCamera, ringFraming, shortFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
@@ -234,7 +234,8 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The plates stand a little wider apart than their words (settings.ts, `PLATE_SPREAD`): spread about the columns' middle.
   const columnsMiddle = columns ? columns.reduce((sum, column) => sum + column, 0) / count : 0;
   const spread = PLATE_SPREAD[layout];
-  const framing = shortFraming(config, format, rest.box, true) ?? ringFraming(config, format);
+  // A Glance frame has its own framing (the showcase in the room its two lines leave), a Short frame its own; every other the ring's.
+  const framing = glanceFraming(format, rest.box, rest.horizonY) ?? shortFraming(config, format, rest.box, true) ?? ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
   // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
   const whole = restCamera(config, format, rest, kind.headingDeg, framing);
