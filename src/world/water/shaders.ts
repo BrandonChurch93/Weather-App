@@ -87,6 +87,7 @@ uniform float uTapFold;   // row 340: how far this layout's reads along the view
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform float uTight;      // 1 where the standing things' images are tight images cut by the waves (Tonight's hours; ./stand.ts, standTight), 0 where they are columns: the sea as it was
 uniform vec3 uTightFoot;   // x: the share by which, y and z: the band of the frame's height (0 at the foot) over which; before, a float: the share by which a detail page's tight image is quiet under the interface's rows at the frame's foot (see settings, tightFoot; ./stand.ts, standFoot)
+uniform float uTightMost;  // Week: the most light a channel of the pillars' tight image holds (0: no ceiling, the sea as it was; see settings, tightFoot.weekMost)
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uSlabEdge;    // the slab's near edge on the water: its level normal toward the eye (x, z), where the edge lies along it, m, and the height of the slab's top over the water, m
@@ -405,6 +406,10 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     mTight.rgb *= mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y))); // quiet under the interface's rows (see settings, tightFoot)
     m = mix(m, mTight, uTight);
+    if(uTightMost > 0.0){ // Week: no fleck of light in the pillars' image, by either of its two ways; the ceiling follows the quiet under the words (see settings, tightFoot.weekMost)
+      float mMost = uTightMost * mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)));
+      m.rgb *= min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4));
+    }
     // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
     // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell
     // and not a soft column. The mirror is read a few times more above the place, each moved up by the wave's own
