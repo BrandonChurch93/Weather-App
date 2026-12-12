@@ -342,6 +342,13 @@ export const DESK_ROOM = {
     iphone: { bezel: 8, corner: 34, pane: 26, foot: { width: 0.62, height: 15 } },
   },
   /**
+   * The devices' mirror picture in the desk's top (the key: a dark polished top in which each device is seen again,
+   * faint and upside down). `strength`: the picture's share on the line where the thing stands; `reach`: how far
+   * below that line it runs, in the film px of the desk at rest. The monitor's own picture would begin below the
+   * desk seen at rest (its lower edge is 190 px above the line), so only its stand is seen.
+   */
+  mirror: { strength: 0.34, reach: 170 },
+  /**
    * The desk's top lit by the glow behind the devices: a pool from its far edge toward the camera, `reach` film px
    * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
    * far edge itself a line of the same light.

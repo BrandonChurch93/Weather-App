@@ -214,3 +214,19 @@ export const MOON_LIT_WHOLE = 100;
  * where no reading has come.
  */
 export const LAB_DROP_WATER = { floorShare: 0.044, fullShare: 0.713, noValuePct: 50 } as const;
+
+/**
+ * THE INSTRUMENTS ON A SHORT PHONE (`instrumentFraming`, ./instruments.ts; the keeper's line, Dec 12, 2026), rows of the 393 x 852
+ * iPhone reference frame.
+ * THE ROOM, `topPx` to `footPx`: under the facts' foot, over the hour chart's numbers. MEASURED on a capture of main 5ef1a8bc at
+ * 393 x 660 (no top inset: the page's top is 20, the reference's 60): the facts' values end at row 251 and the chart's numbers begin
+ * at row 460; on the reference frame that is 291 and 652. With the type's foot and a fact whose label takes two lines (360 px
+ * wide), and the room a mark keeps from type: 304 and 644.
+ * THE BAND, `bandTopPx` to `bandFootPx`: the rows the five figures and their marks take, from the config's boxes
+ * (`camera.screens.<screen>.iphone`): Humidity's drop from 321; the Sun arch's foot at 606 and its two times 22 px under it with
+ * half their line, 634. One band for the five: the pages share one camera and a change of tab holds it (MOTION 12.6).
+ * `leastShare`: the picture is never smaller than this share of its reference size (at 393 x 640 the share is 0.42).
+ * NOT KNOWN TO THE WORLD: the frame's top inset. A frame with none has its facts 40 px higher than the room's top says, so the
+ * figure stands that much clearer of them than it must; the room is the reference's own and never too large.
+ */
+export const INSTRUMENT_PHONE_ROOM = { topPx: 304, footPx: 644, bandTopPx: 321, bandFootPx: 634, leastShare: 0.35 } as const;
