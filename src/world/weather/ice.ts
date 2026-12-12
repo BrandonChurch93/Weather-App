@@ -62,8 +62,14 @@ export function buildIceBeads(seed: number, count: number = ICE.beads.count): Ic
   return out;
 }
 
-/** The box the ice falls in (its middle across and in depth, its width and depth, its top over the resting water) and the plate under it (its middle, its radius and its top; a radius of 0: no plate). Metres. */
-export interface IceBox { x: number; z: number; w: number; d: number; top: number }
+/**
+ * The box the ice falls in (its middle across and in depth, its width and depth, its top over the resting water) and the plate under it (its middle, its radius and its top; a radius of 0: no plate). Metres.
+ * `floor`: the height of the box's foot where the box stands under a cloud on the land (the Map); what falls with no plate under it is gone there. None said: the resting water, 0.
+ */
+export interface IceBox { x: number; z: number; w: number; d: number; top: number; floor?: number }
+/** The height a body with no plate under it is gone at, and how far the box lets it fall to there. */
+const footOf = (box: IceBox): number => Math.min(Math.max(box.floor ?? 0, 0), box.top);
+const fallOf = (box: IceBox): number => box.top - footOf(box);
 export interface IcePlate { x: number; z: number; r: number; top: number }
 
 /** What a slot is doing. */
@@ -84,6 +90,25 @@ export function iceLeft(stoppedBeats: unknown): number {
   return 1 - smooth((stoppedBeats - (ICE.stop.heldBeats - ICE.stop.meltBeats)) / ICE.stop.meltBeats);
 }
 
+/**
+ * How many times its own size a body of the fall in a box under the Map's cloud is drawn (ICE.boxed), by the share of
+ * the way into its box the stage says: none to `fromShare`, where the stage first says the box's gap, `size` at rest,
+ * so the fall in the gap comes in with the carry and is not there whole in one frame. No share to read: at rest.
+ */
+export function iceBoxedSize(share: unknown): number {
+  if (typeof share !== 'number') return ICE.boxed.size;
+  return ICE.boxed.size * smooth((share - ICE.boxed.fromShare) / (1 - ICE.boxed.fromShare));
+}
+
+/**
+ * How much of what lies is left as its fall leaves with its page, by the unform's own share (ICE.leave): whole to
+ * fromShare, none at the unform's end. No share to read: whole.
+ */
+export function iceGoing(share: unknown): number {
+  if (typeof share !== 'number') return 1;
+  return 1 - smooth((share - ICE.leave.fromShare) / (1 - ICE.leave.fromShare));
+}
+
 /** A pellet's round, shown seconds: its fall, each bounce, the skitter, the lying and the melt, fitted into `roundS` by the lying. */
 export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS: number, S: number, reduced: boolean): { fallS: number; bounceS: number[]; heightM: number[]; skitterS: number; lieS: number; meltS: number } {
   const g = ICE.gravityMS2 * S * S, fallS = fallM / (ICE.pellet.fallMS * S), bounceS: number[] = [], heightM: number[] = [];
@@ -93,8 +118,14 @@ export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS:
   return { fallS, bounceS, heightM, skitterS: ICE.pellet.skitterS, lieS: Math.max(Math.min(slot.lieBeats * beatS, roundS - before - ICE.pellet.meltS), 0), meltS: ICE.pellet.meltS };
 }
 
-/** How many rounds a loop a slot takes: a pellet one, a drip `ICE.drip.falls`, a drop of the rain the whole number nearest its own speed through the box. */
-const roundsOf = (slot: IceSlot, loopS: number, topM: number, S: number): number => (slot.pellet ? 1 : slot.rain ? Math.max(1, Math.round((loopS * ICE.rain.fallMS * S) / topM)) : ICE.drip.falls);
+/**
+ * How many rounds a loop a slot takes: a pellet one, a drip `ICE.drip.falls`, a drop of the rain the whole number nearest its own speed through the box.
+ * In a box that says its foot (the Map) no plate holds a pellet for the rest of its round, so it falls again and again as the drops do, by its own speed.
+ */
+const roundsOf = (slot: IceSlot, loopS: number, box: IceBox, S: number): number => {
+  if (slot.pellet && box.floor == null) return 1;
+  return slot.pellet || slot.rain ? Math.max(1, Math.round((loopS * (slot.pellet ? ICE.pellet.fallMS : ICE.rain.fallMS) * S) / fallOf(box))) : ICE.drip.falls;
+};
 /** Where a slot's round `k` comes down: across and in depth, metres. */
 const placeOf = (slot: IceSlot, k: number, box: IceBox): [number, number] => [box.x + (fallShare(slot.own, 2 * k) - 0.5) * box.w, box.z + (fallShare(slot.own, 2 * k + 1) - 0.5) * box.d];
 
@@ -105,10 +136,10 @@ const placeOf = (slot: IceSlot, k: number, box: IceBox): [number, number] => [bo
  * No draw reads it: it is for whoever asks how long after a stop or a start the fall is still not the fall at rest.
  */
 export function iceRound(slot: IceSlot, loopS: number, box: IceBox, plate: IcePlate, S: number, reduced = false): { rounds: number; roundS: number; lastS: number } {
-  const rounds = roundsOf(slot, loopS, box.top, S), roundS = loopS / rounds;
+  const rounds = roundsOf(slot, loopS, box, S), roundS = loopS / rounds;
   if (!slot.pellet) return { rounds, roundS, lastS: roundS };
-  const [x, z] = placeOf(slot, 0, box), lands = onPlate(x, z, plate);
-  const times = pelletTimes(slot, Math.max(box.top - (lands ? plate.top : 0), 0), roundS, loopS / (MOTION.loopBars * MOTION.beatsPerBar), S, reduced);
+  const [x, z] = placeOf(slot, 0, box), lands = box.floor == null && onPlate(x, z, plate);
+  const times = pelletTimes(slot, Math.max(box.top - (lands ? plate.top : footOf(box)), 0), roundS, loopS / (MOTION.loopBars * MOTION.beatsPerBar), S, reduced);
   return { rounds, roundS, lastS: lands ? times.fallS + times.bounceS.reduce((a, b) => a + b, 0) + times.skitterS + times.lieS + times.meltS : times.fallS };
 }
 
@@ -119,12 +150,12 @@ export function iceRound(slot: IceSlot, loopS: number, box: IceBox, plate: IcePl
 export function iceAt(slot: IceSlot, loop: number, loopS: number, box: IceBox, plate: IcePlate, S: number, reduced = false): IceNow {
   const beatS = loopS / (MOTION.loopBars * MOTION.beatsPerBar), g = ICE.gravityMS2 * S * S;
   // A drop of the rain falls the whole number of times a loop nearest its own speed, each time at a new place.
-  const rounds = roundsOf(slot, loopS, box.top, S), roundS = loopS / rounds;
+  const rounds = roundsOf(slot, loopS, box, S), roundS = loopS / rounds;
   const total = loop * rounds + slot.phase, n = Math.floor(total) % rounds, t = (total - Math.floor(total)) * roundS;
   const place = (k: number): [number, number] => placeOf(slot, k, box);
-  const [x, z] = place(n), lands = onPlate(x, z, plate), floor = lands ? plate.top : 0, fallM = Math.max(box.top - floor, 0), half = slot.sizeM / 2;
+  const [x, z] = place(n), lands = box.floor == null && onPlate(x, z, plate), foot = footOf(box), floor = lands ? plate.top : foot, fallM = Math.max(box.top - floor, 0), half = slot.sizeM / 2;
   if (slot.rain) {
-    const y = box.top * (1 - t / roundS), long = 1 + ((box.top / roundS) * MOTION.shutterS) / slot.sizeM;
+    const y = foot + fallOf(box) * (1 - t / roundS), long = 1 + ((fallOf(box) / roundS) * MOTION.shutterS) / slot.sizeM;
     if (y - (slot.sizeM * long) / 2 < floor) return { stage: 'gone', ageS: t, bodies: [] };
     return { stage: 'fall', ageS: t, bodies: [{ x, y, z, wideM: slot.sizeM, high: long, grown: smooth(t / roundS / ICE.pellet.grow), frost: true, star: false }] };
   }

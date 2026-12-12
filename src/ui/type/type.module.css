@@ -375,6 +375,22 @@
   opacity: 1;
 }
 
+/* The Map in a change of kind: in .dipBar (the time bar) every hour dips and the rest stands, the word marked data-dip="same" (NOW) with it; in .dipChip (a town) the degrees, the unit and the note dip and the name stands. */
+
+.dipBar .type {
+  opacity: var(--dip-value, 1);
+}
+
+.dipBar .type[data-dip="same"] {
+  opacity: var(--dip-same, 1);
+}
+
+.dipChip [data-chip-value],
+.dipChip [data-chip-unit],
+.dipChip [data-chip-note] {
+  opacity: var(--dip-value, 1);
+}
+
 .near .type,
 .near .type * {
   --type-white: 1 !important;

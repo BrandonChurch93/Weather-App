@@ -185,22 +185,24 @@ await withApp(async ({ browser, origin }) => {
       await app.close();
     }
 
-    // 2. Capture is forced as ever: whatever level its address names, its tier is `final` and its still is the same bytes.
+    // 2. Capture is forced as ever where its address names no level: its tier is `final`. A level named in a capture's
+    // address (a builder's word; the film names none) is the tier drawn, at the capture's own pixel ratio, the same bytes each time.
     const format = formatFor(config, 'desktop');
     const stills = {};
-    for (const word of ['', 'level=low']) {
-      const app = await openCapture(browser, origin, format, word, 'storm');
+    for (const word of ['', 'level=low', 'level=low&again=1']) {
+      const app = await openCapture(browser, origin, format, word.replace('&again=1', ''), 'storm');
       await app.page.evaluate(() => window.drawn.frame(600));
       const shot = await app.page.screenshot();
       const info = await app.page.evaluate(() => ({ tier: window.drawn.info().tier, pixelRatio: window.drawn.info().format.pixelRatio, level: window.drawn.level() }));
       stills[word] = { sha: sha(shot), ...info, errors: app.errors.length, outside: app.outside.length };
-      writeFileSync(join(OUT, `capture-storm-${word === '' ? 'plain' : 'level-low'}.png`), shot);
+      writeFileSync(join(OUT, `capture-storm-${word === '' ? 'plain' : word === 'level=low' ? 'level-low' : 'level-low-again'}.png`), shot);
       await app.close();
     }
-    check(stills[''].tier === 'final' && stills['level=low'].tier === 'final' && stills['level=low'].level.drawnAt === 'final', `capture, Storm at frame 600: the tier is final with and without \`level=low\` in the address (${stills[''].tier}, ${stills['level=low'].tier})`);
+    check(stills[''].tier === 'final' && stills['level=low'].tier === 'low' && stills['level=low'].level.drawnAt === 'low', `capture, Storm at frame 600: the tier is final with no word and low with \`level=low\` in the address (${stills[''].tier}, ${stills['level=low'].tier})`);
     check(stills[''].pixelRatio === stills['level=low'].pixelRatio, `capture: the same pixel ratio with and without the word (${stills[''].pixelRatio}, ${stills['level=low'].pixelRatio})`);
-    check(stills[''].sha === stills['level=low'].sha, `capture: the still is the same bytes with and without the word (${stills[''].sha.slice(0, 12)}, ${stills['level=low'].sha.slice(0, 12)})`);
-    check(stills[''].errors + stills[''].outside + stills['level=low'].errors + stills['level=low'].outside === 0, 'capture: no error and no call outside');
+    check(stills['level=low'].sha === stills['level=low&again=1'].sha, `capture: a still at low is the same bytes a second time (${stills['level=low'].sha.slice(0, 12)}, ${stills['level=low&again=1'].sha.slice(0, 12)})`);
+    console.log(`note capture: the still at low ${stills[''].sha === stills['level=low'].sha ? 'is the same bytes as' : 'differs from'} the still with no word (${stills[''].sha.slice(0, 12)}, ${stills['level=low'].sha.slice(0, 12)})`);
+    check(Object.values(stills).reduce((sum, still) => sum + still.errors + still.outside, 0) === 0, 'capture: no error and no call outside');
     record.capture = stills;
 
     // 3. The probe: a page whose address names no level is probed before its first frame, and starts at the level picked.

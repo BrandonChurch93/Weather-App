@@ -80,6 +80,8 @@ uniform vec4 uRunPlume; // the cells across the plume at its end, the share of i
 uniform vec4 uRunCloud; // the cloud (the rows past the plumes'): its billows' cells across, the share of its dust its thinnest billow keeps, its share of the veil's cover, how many times the thin dust's light it returns
 uniform vec3 uRunBend; // the cloud alone: how far its billows lean with the wind from its middle line to its edge (cells along), how far a second billow bends them (cells along), and how hard its billows tear it; so no cell's wall stands upright in it
 uniform vec2 uRunFinger; // the cloud alone: its streaks' cells across it (long with the wind, a billow cell's length), and how far apart in dust its first streak and its last come in; so its upwind end is streaks of unlike reach and never a line across the wind
+uniform vec3 uRunGold; // the cloud alone: its dust's colour (linear, before the light), warmer than the veil's tan: sunlit dust in the air
+uniform vec4 uRunWisp; // the cloud alone: its threads' cells across it, how far the billows bend them (cells across), how thin a thread is (more is thinner), and the share of its dust that is gone between threads
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
@@ -114,7 +116,10 @@ void main(){
   float ends = smoothstep(0.0, uRunPlume.y, vOff);
   float soft = mix(uRunMatter.a, uRunEnd.x, ends);
   // The cloud is not torn: its billows thin it and thicken it, and it is as thick as its dust, so it comes from nothing with no front.
-  float torn = mix(smoothstep(at - soft, at + soft, billow), mix(uRunCloud.y, 1.0, billow), cloud);
+  // The cloud is threads: fine lines of dust long with the wind, bent by the billows, with thinner dust between them.
+  float thread = 1.0 - abs(2.0 * runNoise(vec2(ac * cx + n2, v * uRunWisp.x + uRunWisp.y * (n1 - 0.5) + vRun.w * 5.0), cx) - 1.0);
+  float wisp = mix(1.0 - uRunWisp.w, 1.0, safePow(thread, uRunWisp.z));
+  float torn = mix(smoothstep(at - soft, at + soft, billow), mix(uRunCloud.y, 1.0, billow) * wisp, cloud);
   // The cloud is thin dust alone: no thick brown in it and no dark specks.
   float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust) * (1.0 - cloud);
   // The clump: thick brown dust where the plume leaves the curl, torn by the same billows.
@@ -137,7 +142,7 @@ void main(){
   vec3 n = safeNormalize(vec3(0.0, 0.5, 1.0));
   // The fills and the sun alone: the scene's small lights are not read here (behind the glass they are not this part's to read).
   vec3 fills = lightFill(n), sun = uSunCol * uSunShare * (uRunLight.z * max(dot(n, uSunDir), 0.0));
-  vec3 lit = mix(uRunMatter.rgb * (fills * uRunLight.x * mix(1.0, uRunCloud.w, cloud) + sun), uRunBrown.rgb * (fills * uRunLight.y + sun), brown);
+  vec3 lit = mix(mix(uRunMatter.rgb, uRunGold, cloud) * (fills * uRunLight.x * mix(1.0, uRunCloud.w, cloud) + sun), uRunBrown.rgb * (fills * uRunLight.y + sun), brown);
   gl_FragColor = vec4(lit * mix(uRunLight.w, 1.0, grain) * cover, cover);
 }`;
 
