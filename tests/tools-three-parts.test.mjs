@@ -212,7 +212,12 @@ test('the step fails where the library and its list part', () => {
 test('the product\'s build hands three to the step beside the other lean steps, before the one that drops its unread texts', () => {
   const build = readFileSync(join(ROOT, 'tools/build.mjs'), 'utf8');
   assert.ok(build.includes("const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts("));
-  assert.ok(build.includes('{ plugins: [...(leanRenderer ? [leanRenderer] : []), lean, '));
+  // The step stands first; the build's other steps of its own kind (the error words, the shader names) may stand between it and `lean`.
+  const first = '{ plugins: [...(leanRenderer ? [leanRenderer] : []), ';
+  assert.ok(build.includes(first));
+  const steps = build.slice(build.indexOf(first) + first.length);
+  const at = (text) => { const found = steps.indexOf(text); assert.ok(found >= 0, text); return found; };
+  assert.ok(at('lean, ') < at('...(leanThree ? [leanThree] : [])'));
 });
 
 // What leaves three BEHIND each stub (`behind`, `partsTexts`): the list the proof of the build reads the missing

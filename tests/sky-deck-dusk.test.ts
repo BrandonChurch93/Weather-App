@@ -16,6 +16,7 @@ const sky = (kind: string, deg: number) => {
 describe('the sheet at twilight', () => {
   it('stands in the kinds named and in no other, at any hour', () => {
     expect(Object.keys(DECK_SHEET.duskByKind).sort()).toEqual(['ice', 'snow']);
+    for (const kind of Object.keys(DECK_SHEET.underByKind)) expect(Object.keys(DECK_SHEET.duskByKind)).toContain(kind);
     for (const kind of Object.keys(showcase.kinds)) {
       for (const deg of [-13, -1.8, 3, 40]) {
         const v = sky(kind, deg).uDeckDusk.value as number[];
@@ -26,9 +27,17 @@ describe('the sheet at twilight', () => {
 
   it('is the dawn set with the sun on or under the horizon and the day set from the turn\'s end up (fault 349)', () => {
     for (const [kind, shares] of Object.entries(DECK_SHEET.duskByKind)) {
-      expect(deckDusk(kind, -1.8)).toEqual([...shares]);
+      // A kind with a set for the sun under the horizon (DECK_SHEET.underByKind: ice) has it from underDeg[1] down; the dawn set on the horizon.
+      const under = DECK_SHEET.underByKind[kind] ?? shares;
+      expect(DECK_SHEET.underDeg[0]).toBeLessThanOrEqual(0);
+      expect(DECK_SHEET.underDeg[1]).toBeLessThan(DECK_SHEET.underDeg[0]);
+      expect(DECK_SHEET.underDeg[1]).toBeGreaterThan(-1.8);
+      expect(deckDusk(kind, DECK_SHEET.underDeg[0])).toEqual([...shares]);
+      expect(deckDusk(kind, -1.8)).toEqual([...under]);
       expect(deckDusk(kind, 0)).toEqual([...shares]);
-      expect(deckDusk(kind, -12)).toEqual([...shares]);
+      expect(deckDusk(kind, -12)).toEqual([...under]);
+      const half = deckDusk(kind, (DECK_SHEET.underDeg[0] + DECK_SHEET.underDeg[1]) / 2);
+      for (let i = 0; i < 3; i++) expect(half[i]).toBeCloseTo((shares[i]! + under[i]!) / 2, 9);
       const day = DECK_SHEET.dayByKind[kind]!;
       for (const deg of [DECK_SHEET.dayByDeg, 40]) deckDusk(kind, deg).forEach((v, i) => expect(v).toBeCloseTo(day[i]!, 9));
       const mid = deckDusk(kind, DECK_SHEET.dayByDeg / 2);

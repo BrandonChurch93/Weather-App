@@ -196,11 +196,11 @@ describe('the land\'s door behind the preloader', () => {
     const empty = await through(drawer, 'iphone', () => null);
     expect([empty.waits, reads, (drawer.info!() as { asked: boolean }).asked]).toEqual([0, 0, false]);
     expect(count.taken()).toEqual([[...sheen, false]]);
-    expect([made.dresses - dresses, made.lines - lines, made.programs - programs]).toEqual([2, 4, 6]);
+    expect([made.dresses - dresses, made.lines - lines, made.programs - programs]).toEqual([2, 5, 6]);
     // The files on their way: a call makes nothing and answers the seam's `'wait'`, as often as it is asked.
     for (let asked = 0; asked < 3; asked += 1) expect((drawer as unknown as Door).warmBuffers(null, 'iphone')).toBe('wait');
     expect(made.dresses - dresses).toBe(2);
-    expect(made.lines - lines).toBe(4);
+    expect(made.lines - lines).toBe(5);
     walk.step = 'fill';
     const door = await through(drawer, 'iphone', () => drawer.settled!());
     Object.assign(walk, { renderer: null, step: undefined });
@@ -218,12 +218,12 @@ describe('the land\'s door behind the preloader', () => {
     // The dress's door: the body's two dresses and the two holders met until each says no more, three programs each.
     expect(made.programs - programs).toBe(12);
     console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
-    // The holders (kept for the drawer's life): two dresses, and a body of one ribbon for each of the four kinds of line.
-    // The body's own lines: four bodies, the valleys' and their light side's each ONE for every level's cuts (kit/FAULTS.md 149).
+    // The holders (kept for the drawer's life): two dresses, and a body of one ribbon for each of the five kinds of line.
+    // The body's own lines: five bodies (the shore's line the fifth), the valleys' and their light side's each ONE for every level's cuts (kit/FAULTS.md 149).
     expect(made.dresses - dresses).toBe(4);
-    expect(made.lines - lines).toBe(4 + 4);
+    expect(made.lines - lines).toBe(5 + 5);
     // Every body of lines was met by the door, each once.
-    expect(made.warmed - warmed).toBe(4 + 4);
+    expect(made.warmed - warmed).toBe(5 + 5);
     expect(door.calls).toBeGreaterThan(4 + 40);
     for (const tier of ['high', 'medium', 'low']) {
       const seen: number[] = [];
@@ -231,7 +231,7 @@ describe('the land\'s door behind the preloader', () => {
       expect(seen.length).toBe(3);
     }
     expect(made.dresses - dresses).toBe(4);
-    expect(made.lines - lines).toBe(4 + 4);
+    expect(made.lines - lines).toBe(5 + 5);
     // THE DOOR'S OWN MAKING (as the Map's): at a new layout, a live frame between every two calls whose slab is in a
     // move (another box each frame, which begins no body of its own: tests/land-storm-step.test.ts): the door ends, in no more calls than alone.
     const moved = (call: number): void => {

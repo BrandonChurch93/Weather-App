@@ -7,6 +7,8 @@ import { markLayoutOf, markParts } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { PRESSURE_MARKS } from './reading/places';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { instrumentName } from './shared/pictureNames';
 
 const pressure: ScreenDefinition = {
   route: 'pressure',
@@ -29,7 +31,7 @@ const pressure: ScreenDefinition = {
       ],
       chart: 'pres',
     });
-    return [...parts, ...markParts(props, 'pressure', marks)];
+    return [...parts, ...markParts(props, 'pressure', marks), ...pictureParts(props.frame, 'pressure', props.state.bare ? undefined : instrumentName('pressure', values), true)];
   },
 };
 

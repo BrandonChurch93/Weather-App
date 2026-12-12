@@ -191,8 +191,13 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // (dress-drop-solid-full, on the capture page at all three sizes), and its line is struck: Humidity is walked by the gate's
 // set again. The whole set of 109063f1 (ended 7:06 AM MT) was green with it let out, so the texts came with joins 313 to 327.
 // 11 names are left; their `proven` is not written by this (that run was not green).
+// BACK IN, Dec 12, 2026, by the next hourly whole set: the same command in a clean worktree at 91acc4e9 (main after join 342),
+// ended 9:11 AM MT, exit 2 (the list is stale, no program failed): "16 pages (3 sizes drawn now), 2383 programs linked, 221
+// program texts, 0 failed; shader texts of src/: 125 of 126 reached whole, 1 in part, 0 not reached; 2 fail, 1226 s".
+// `kind fog` failed by name (2 texts no kept step links: dress-glass-solid-full, dress-glass-solid-light, on the capture page
+// at all three sizes; they came with joins 328 to 342) beside `screen humidity`, struck above but not yet on that main. Its
+// line is struck: Fog is walked by the gate's set again. 10 names are left; their `proven` is not written by this.
 export const LET_OUT = [
-  { name: 'kind fog', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
   { name: 'map temperature', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
   { name: 'map cloud', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
   { name: 'warning', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },

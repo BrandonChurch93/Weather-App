@@ -264,6 +264,13 @@ export const INTERFACE_LEAVES = { cue: 'desk:glow3', beats: 1 } as const;
  */
 export const SET_MOVE_CARRIES_THE_FRAME = false;
 
+/**
+ * The pixel ratio of a draw whose pixels are thrown away (src/film/main.ts, `drawApp`): inside a move the film asks
+ * the app for the frame the move gives and gives it the instant's address before the draw that is the frame's
+ * picture. A sixteenth of the pixels of a ratio of 1; the picture's own draw is at the pane's own ratio as before.
+ */
+export const FILM_SCOUT_RATIO = 0.25;
+
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
 export const HAND_HOURS = 3;
 
@@ -343,7 +350,9 @@ export const DESK_ROOM = {
   // at its sides, against a wall of 84,88,145 beside it; its plate is hardly wider than the slab and its upper edge is
   // 14,20,33. Ours was 23,26,34 with darker sides (a tube, not a slab), on a plate 36 px wider with an edge of 33,37,49.
   // The key's plate lies on the desk, 23 px in front of its far edge (29 of ours); ours straddled that edge.
-  stand: { neck: { x: 964, y: 702, width: 208, height: 195 }, foot: { x: 958, y: 891, width: 220, height: 18 }, colour: '#080d13', side: '#090e14', top: '#131a2b' },
+  // The plate is flush with the slab on the left and stands out on the right (the key is seen from a little left);
+  // the slab stands down to the plate's lower edge behind it, so its mirror picture begins there: one dark pool.
+  stand: { neck: { x: 964, y: 702, width: 208, height: 207 }, foot: { x: 964, y: 891, width: 218, height: 18 }, colour: '#080d13', side: '#090e14', top: '#131a2b' },
   /**
    * The devices' bodies round their panes, in the film px of the desk at rest (`references/approved/film/Weather App -
    * Desk Scene - 2816x1584.png`: a monitor with a thin dark bezel, an iPad and an iPhone with rounded bodies, each on
