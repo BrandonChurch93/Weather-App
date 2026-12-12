@@ -74,15 +74,13 @@ export interface IceNow { stage: IceStage; ageS: number; bodies: IceBody[] }
 
 const onPlate = (x: number, z: number, plate: IcePlate): boolean => plate.r > 0 && Math.hypot(x - plate.x, z - plate.z) < plate.r * ICE.onPlate;
 
-/** A pellet's round, shown seconds: its fall, each bounce, the skitter, the lying and the melt, fitted into `roundS` and into ICE.pellet.lastBeats by the lying. */
+/** A pellet's round, shown seconds: its fall, each bounce, the skitter, the lying and the melt, fitted into `roundS` by the lying. */
 export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS: number, S: number, reduced: boolean): { fallS: number; bounceS: number[]; heightM: number[]; skitterS: number; lieS: number; meltS: number } {
   const g = ICE.gravityMS2 * S * S, fallS = fallM / (ICE.pellet.fallMS * S), bounceS: number[] = [], heightM: number[] = [];
   let h = ICE.pellet.bounce * fallM;
   for (let i = 0; i < (reduced ? ICE.pellet.reduced.bounces : slot.bounces); i++) { heightM.push(h); bounceS.push(2 * Math.sqrt((2 * h) / g)); h *= ICE.pellet.lower; }
   const before = fallS + bounceS.reduce((a, b) => a + b, 0) + ICE.pellet.skitterS;
-  // The lying: its own, or its own share of the room there is when its melt must be done by ICE.pellet.lastBeats (and by the round's end).
-  const room = Math.max(Math.min(roundS, ICE.pellet.lastBeats * beatS) - before - ICE.pellet.meltS, 0);
-  return { fallS, bounceS, heightM, skitterS: ICE.pellet.skitterS, lieS: Math.min(slot.lieBeats * beatS, (room * slot.lieBeats) / ICE.pellet.lieBeats[1]), meltS: ICE.pellet.meltS };
+  return { fallS, bounceS, heightM, skitterS: ICE.pellet.skitterS, lieS: Math.max(Math.min(slot.lieBeats * beatS, roundS - before - ICE.pellet.meltS), 0), meltS: ICE.pellet.meltS };
 }
 
 /** How many rounds a loop a slot takes: a pellet one, a drip `ICE.drip.falls`, a drop of the rain the whole number nearest its own speed through the box. */

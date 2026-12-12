@@ -759,7 +759,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], fade = 1): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxFades?: number): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -770,7 +770,8 @@ function workshop(context: PartContext) {
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays));
       const pieces = recipes.get(sized);
       // THE FADE of an icon box in a move (settings: BOX_FADE): `fade` under 1 is how much of the whole thing stands, unstepped; it is drawn in its dresses at rest, each mixed over what is behind it by that share.
-      const fading = fade < 1, shares = fading ? { glass: 1, here: fade } : sharesOf(grade);
+      // ONE DRESS AT REST AND IN A MOVE (fault 440's programs; the lead's word of Dec 11, 2026, 4:41 PM MT: 105 programs behind the preloader against 94): a thing handed its fade (an icon box) wears the fading dress always, told a share of 1 at rest, so a box has one program a dress and not three (at rest, clouded, fading).
+      const fading = boxFades !== undefined, fade = boxFades ?? 1, shares = fading ? { glass: 1, here: fade } : sharesOf(grade);
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       // WAY B (LAB): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`mistDress`), set before each draw.
@@ -891,10 +892,10 @@ const GLASS_ALONE: readonly PassName[] = ['glass'], WITH_PANELS: readonly PassNa
 export const boxPasses = (boxes: readonly { over?: boolean }[]): readonly PassName[] => (boxes.some((box) => box.over === true) ? WITH_PANELS : GLASS_ALONE);
 
 const SIZES: readonly Scale[] = ['small', 'medium'];
-/** Every dress an icon box can ever wear, one code, size, side and grade at a time (./door.ts): each code of this folder, small and medium, as it is and mirrored (the Moon page's title glyph has a shape of its own), whole and clouded over as it arrives. */
-function everyBoxWear(): (() => readonly Wear[] | null)[] {
+/** Every dress an icon box can ever wear, one code, size, side and grade at a time (./door.ts): each code of this folder, small and medium, as it is and mirrored (the Moon page's title glyph has a shape of its own), in the one dress a box wears at rest and in a move (BOX_FADE). */
+export function everyBoxWear(): (() => readonly Wear[] | null)[] {
   const codes = DRAWN_CODES as readonly string[];
-  return SIZES.flatMap((scale) => codes.flatMap((code) => [false, true].flatMap((mirrored) => [...[WHOLE, CLOUDED].map((grade) => () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, grade)), () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, WHOLE)?.map((wear) => ({ ...wear, opts: fadingDress(wear.opts) })) ?? null /* a box in a move: the dress at rest with the forming named (BOX_FADE) */])));
+  return SIZES.flatMap((scale) => codes.flatMap((code) => [false, true].map((mirrored) => () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, WHOLE)?.map((wear) => ({ ...wear, opts: fadingDress(wear.opts) })) ?? null /* a box, at rest and in a move: the dress at rest with the forming named (BOX_FADE); a box wears no other */)));
 }
 /** Every dress a body of the hour ring can ever wear but the ring's own (./door.ts): each icon code and the clear night's bodies, at both sizes, whole and clouded over as it arrives. */
 function everyRingWear(grades: readonly Grade[] = [WHOLE, CLOUDED]): (() => readonly Wear[] | null)[] {
@@ -939,7 +940,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
-      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE); } }), all, GLASS_ALONE);
+      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, 1); } }), all, GLASS_ALONE);
     },
     dispose: () => shop.dispose(),
   };
