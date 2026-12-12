@@ -38,6 +38,14 @@ export const HEAP = {
   /** The light on it: the fills' share and the sun's share (the one light's own names, src/world/light/env.ts). */
   fill: 1,
   key: 1,
+  /** How many times that light its thick dust returns (the run's thick brown has `RUN.brownGain` the same way: the fills alone return about a tenth of the dust sky's own light). SEEN Dec 12, 2026, 12:00 AM MT: at one time the light the heap stood as a near black wedge with a cut edge, where the picture's is a brown clump of grains that thins into a scatter. */
+  gain: 3.2,
+  /** Its edge is grains: under this share of its greatest height a place holds fewer and fewer of its grains, down to none, so it has no outline. */
+  edge: 0.45,
+  /** How the grains are held: a place with no dust holds a grain only where the pattern is over `none`, a full place holds every grain; `soft` is the width of a grain's own edge in the pattern's measure; under the grains lies a haze of `haze` times the dust there; a place is thick brown from `brownFrom` of the dust up to all of it, and pale under that. */
+  held: { none: 0.93, soft: 0.07, haze: 0.5, brownFrom: 0.5 },
+  /** The film (SEEN the same hour: the picture's glass holds dust on its faces, a pale film with fine grains over the tails and into the curls, thickest by the heap; ours had none): a sheet on the eye's side of each stream, from `from` of its run to `to` of its curl, round the tube from and to `roundDeg` (0 is the tube's top in the box's plane, 90 the eye's side), `lift` of the tube's radius off the face, `across` steps round. Its dust: `most` at its fullest on the top stream and `streams` of that on each, fullest at `peak` of its length and gone at both ends by the powers `ends`, in patches (`patches` along and round, a patch keeping at least `patchKeep`). Its matter is the run's thin tan, lit `gain` times, and its grains glint where the pattern, read a little aside, is under `glint`, returning `glintBy` times that. A first form, by eye. */
+  film: { from: 0.3, to: 0.6, roundDeg: [-15, 195], lift: 0.06, across: 8, most: 1, streams: [0.8, 1, 0.75], peak: 0.62, ends: [1.2, 0.7], patches: [8, 2], patchKeep: 0.1, pale: [0.85, 0.6, 0.36], gain: 8, glint: 0.25, glintBy: 2 },
   /** The slide: a swell that runs down the face once a loop, as a share of the height there, and how many swells lie on the heap. */
   slide: 0.12,
   slides: 1,
@@ -68,8 +76,10 @@ export const RUN = {
   /** The veil's half width: so many radii of the tube, and never less than this share of the box's width. */
   wideTubes: 4.4,
   wideLeast: 0.09,
-  /** Round a curl the half width is never more than this share of the curl's own radius, so the veil does not fold over itself. */
+  /** Round a curl the half width is never more than this share of the curl's tightest bend (its radius times its narrowness twice: a curl is narrower across than tall, and bends tightest at its top and foot), so the veil does not fold over itself. SEEN Dec 11, 2026, 11:15 PM MT: by the radius times the narrowness once the two narrower curls' veils folded, a dark Z inside each curl. */
   curlMost: 0.8,
+  /** The veil's half width changes by no more than this share of the way gone along the stream, so it narrows into a curl with no step (the step was the Z's first stroke). */
+  narrowBy: 0.5,
   /** How far behind the stream's own middle the veil lies, as a share of the box's width (the tube's radius is 0.025 at most). */
   behind: 0.04,
   /** The share of the run over which the dust gathers from nothing at the tail. */
@@ -87,10 +97,12 @@ export const RUN = {
   /** How hard the billows tear the dust (1 leaves the edge a band; more carries the tears to the middle line), and the clump of thick brown dust that stands where the plume leaves the curl: where it is fullest and where it ends (shares of the plume's length), and how much of it is brown. */
   tear: 1.9,
   clump: { at: 0.07, to: 0.5, brown: 0.9 },
+  /** The share of its thick brown dust the plume keeps past its clump (SEEN Dec 11, 2026, 10:38 PM MT: three dark brown wedges stood behind the curls like brush strokes, where the picture has pale dust behind them and one dark clump). */
+  plumeBrown: 0.3,
   /** The cloud: the wide soft dust the wind brings round each stream's run (a first form, by eye on the approved picture: gold wisps far wider than the glass, from upwind of the tails). Its half width and how far upwind of the tail it begins (shares of the box's width), the share of its width it has where it begins, the steps of that reach, how much dust it carries where it is fullest, the share of the run over which it is gone at the run's end, its billows' cells across, the share of its dust its thinnest billow keeps, how much of what is behind it its thickest place hides against the veil's, and how many times the thin dust's light it returns (the picture's wisps are paler gold than the air behind them). It is not torn as the veil is: it is as thick as its dust, fullest at its fullest dust in a gust (`full` times one and `DUST_EVENTS.gust.more`), so it comes from nothing evenly over its whole reach and has no front (the lead's term of Dec 11, 2026, 6:00 PM MT: no upright line at its upwind end). Its billows are the veil's pattern at the cloud's size, whose cells are a quarter of the box long: they lean with the wind by `lean` cells from the cloud's middle line to its edge, a second billow bends them by `bend` cells, and they are drawn out by `tear` (less than the veil's), so no cell's wall stands upright. Thicker, Dec 11, 2026 (its WRONG FIRST of 6:41 PM MT: far too faint against the picture): its dust rises evenly, not by an eased step, over a reach nearly twice as long (`before`), and comes in by `streaks` long streaks across it, the first and the last `reach` of its dust apart, so where there is little dust a few streaks carry it and its upwind end is streaks of unlike length, never a line across the wind; so it can hide more (`cover`, against the veil's thin dust) with no wall. Upwind of the tail it turns from the tail's own slant to the wind's level way over `turn` of its reach (its WRONG FIRST of 7:30 PM MT: the streaks came in at the tails' slant, as if falling from the upper left). Gold and in threads (its WRONG FIRST of 7:52 PM MT: pale tan soft smudges where the picture's dust is sunlit gold in fine wisps): its matter is `gold`, not the veil's tan, and its dust lies in `threads` fine lines across it, long with the wind and bent `wind` cells by the billows, each thinner the greater `fine` is, with `between` of the dust gone between them. By eye. */
   cloud: { wide: 0.17, before: 0.6, narrow: 0.6, steps: 12, full: 0.66, endsBy: 0.4, cells: 2.2, least: 0.25, cover: 1.7, light: 1.25, lean: 0.9, bend: 1.1, tear: 1.3, streaks: 7, reach: 0.7, turn: 0.5, threads: 9, wind: 2, fine: 2, between: 0.65, gold: [0.95, 0.42, 0.1] as readonly [number, number, number] },
-  /** The bank (the picture's dust is one mass under the three streams, from far upwind, sweeping up to the curls; ours stood only round the tails, SEEN Dec 11, 2026, 8:56 PM MT): `cards` more of the cloud's own cards under the lowest stream, each `apart` of the cloud's half width under the one before upwind of the tail and back on the stream's own line by the run's end, begun `before` times as far upwind, each with `dust` of the dust of the one before. Each has its own row, so no two wear one pattern. A first form, by eye. */
-  bank: { cards: 2, apart: 1.1, before: 1.6, dust: 0.9 },
+  /** The bank (the picture's dust is one mass under the three streams, from far upwind, sweeping up to the curls; ours stood only round the tails, SEEN Dec 11, 2026, 8:56 PM MT): `cards` more of the cloud's own cards under the lowest stream, each `apart` of the cloud's half width under the one before upwind of the tail and back on the stream's own line by the run's end, begun `before` times as far upwind, each with `dust` of the dust of the one before. Each has its own row, so no two wear one pattern. A first form, by eye. Its body (its WRONG FIRST of Dec 11, 2026, 9:52 PM MT: thin gold threads where the picture has one lit mass with a dark side under it): `body` is the share of the thinner dust between its threads that is filled in, so it reads as a mass and the streams' own clouds keep their threads; `weight` is how many times the cloud's cover it has; `shade` is the share of its light its under edge keeps, falling from `shadeFrom` of the way from its middle line to that edge, the mass's own shadow on its far side from the sun. */
+  bank: { cards: 2, apart: 1.1, before: 1.6, dust: 0.9, body: 0.55, weight: 1.3, shade: 0.55, shadeFrom: 0.2 },
   /** The grid: steps of the run, of the curl and of the plume. */
   cut: [24, 28, 20],
   /** The second size of billow goes this share of the first's whole patterns in a loop (whole, never none), so the billows change as they run. */
@@ -106,7 +118,11 @@ export const RUN = {
   thin: 0.4,
   soft: 0.16,
   /** The grain: grains along and across one cell of the first billow, the share of them that are dark specks, how much a speck hides, how dark the darkest grain is against the palest, and how many times as many grains lie across the plume's end as across the veil (the plume is that much wider, so a grain stays as small as it is on the glass), the share of the dark specks the plume keeps at its end, and a speck's width as a share of its cell's, the least and the most (it is round, not the cell's square). */
-  grain: { along: 70, across: 9, specks: 0.1, hides: 0.8, dark: 0.55, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
+  grain: { along: 70, across: 9, specks: 0.07, hides: 0.8, dark: 0.75, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
+  /** The specks: the share of them that are pale grains of the dust's own gold, not dark grit, and how many times the veil's light a pale grain returns (it glints). SEEN Dec 11, 2026, 11:40 PM MT: every speck was dark and they stood even, like pepper; the picture's grains are fine, pale and few, with dark grit only by the clump. */
+  speck: { pale: 0.7, glint: 1.7 },
+  /** The veil is threads too, as the cloud is: threads across it, how thin a thread is (more is thinner), the share of its dust that is gone between threads, the least share of its cover a grain keeps against the fullest (the grain's own unevenness), and the share of its thick brown dust the veil along a tail keeps (the picture has dark brown at the clump and off the lower curl, none along the tails). SEEN the same hour: in a gust the veil stood between the tails as one flat sand panel with dark smears like brush strokes. */
+  veil: { threads: 5, fine: 1.4, between: 0.5, grain: 0.85, brown: 0.35 },
   /** The light on it: the fills' share and the sun's share. */
   fill: 1,
   key: 0.7,

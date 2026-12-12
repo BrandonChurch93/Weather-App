@@ -24,7 +24,7 @@ import { NoPicture } from './noPicture';
 import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
-import { OVER_ROUTES, controlShares, coverShare, dimShare, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
+import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
@@ -455,6 +455,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const otherBack = otherRoute ? BACK_TREE[otherRoute] ?? null : null;
   const otherPlaces = fade && otherRoute ? controlPlaces(frame, otherRoute, otherBack !== null) : null;
   const otherThrough = fade && otherProps ? controlShares(moving, otherProps.address, frame, fade.otherShare) : null;
+  // The tab pill where only one side of a reduced fade has it: it goes and comes with that side (face.ts, `fadePill`).
+  const pillFade = fadePill(fade && otherPlaces ? fade : null, places.tabPill !== null, otherPlaces !== null && otherPlaces.tabPill !== null);
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
@@ -516,7 +518,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill)} data-part="tab-pill">
+        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
@@ -576,6 +578,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
             </div>
           ) : null}
           <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
+          {otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
+            <div className={`${styles.part}${near}`} style={fading(boxStyle(otherPlaces.tabPill), pillFade.other)} data-other-part="tab-pill">
+              <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} onTab={() => undefined} />
+            </div>
+          ) : null}
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
             <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
