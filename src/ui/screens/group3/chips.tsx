@@ -550,7 +550,14 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
   const crossing = cross !== undefined && cross.share < 1 && tailDiffers(cross.was, chip) ? cross : undefined;
   const was = crossing?.was;
   const gap = look.gap * k;
-  const wide = crossing && was ? (labelWidth(layout, was.words, was.note) - labelWidth(layout, words, chip.note)) * k * (1 - crossing.share) : 0;
+  // How much wider the label that leaves is than the one that comes, CSS px of the frame; under 0 where the chip grows.
+  const wider = crossing && was ? (labelWidth(layout, was.words, was.note) - labelWidth(layout, words, chip.note)) * k : 0;
+  const wide = crossing ? wider * (1 - crossing.share) : 0;
+  // Nothing stands past the glass's end (fault of Dec 11, 2026: at Waurika the note that left, "Tornado", stood past the narrowing
+  // glass for a few frames): what leaves a narrowing chip, and what comes into a growing one, is cut where the glass's room ends.
+  const cut = (px: number): string | undefined => (px > 0 ? `inset(0 ${Math.floor(px * 100 + 0.5) / 100}px 0 0)` : undefined);
+  const cutWas = crossing ? cut(wider * crossing.share) : undefined;
+  const cutNow = crossing ? cut(-wide) : undefined;
   const bare = words.value === undefined && words.unit === undefined && note === undefined;
   return (
     <span
@@ -576,8 +583,8 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
         {crossing && was ? (
           <span style={{ position: 'relative', display: 'flex', flex: 'none', alignItems: 'center', gap, height, marginLeft: bare ? -gap : undefined, marginRight: wide }} data-chip-cross={Math.floor(crossing.share * 1000 + 0.5) / 1000}>
-            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.share }} data-chip-tail="now">{tail}</span>
-            <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, pointerEvents: 'none' }} data-chip-tail="was">
+            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>
+            <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, clipPath: cutWas, pointerEvents: 'none' }} data-chip-tail="was">
               {was.words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }}>{was.words.value}</span> : null}
               {was.words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }}>{was.words.unit}</span> : null}
               {was.note !== undefined ? <span {...whiteAt(NOTE_WHITE)}>{was.note}</span> : null}
