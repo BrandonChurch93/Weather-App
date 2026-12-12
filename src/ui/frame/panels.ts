@@ -222,7 +222,12 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     // The tab pill is dimmed with the screen underneath (SCREENS.md 3): it lies under the dim, once. Search's own
     // stands in for the under screen's where that screen has one, and the field alone is above the dim.
     const own = out.panels;
-    const field = own.filter((panel) => panel.id === 'search-field');
+    // The field in use is the dark glass with the lit rim (`SEARCH_FIELD_STATE`), as on iPhone Search: MEASURED Dec 12,
+    // 2026 on approved Desktop 15 and iPad 15 (device px, two to a CSS px): the body (36, 41, 64) under the upper rim,
+    // the rim (222, 222, 226) along the top, (131, 135, 148) at the sides, (127, 129, 142) along the foot. At rest it
+    // was the lighter glass of a control with a rim on its upper arc alone (the lead's row of Dec 12, 2026, 3:08 PM MT:
+    // "the field's edge dimmer than approved 15").
+    const field = own.filter((panel) => panel.id === 'search-field').map((panel) => (panel.state === 'rest' ? { ...panel, state: SEARCH_FIELD_STATE } : panel));
     const dimmed = own.filter((panel) => panel.id !== 'search-field' && !below.some((one) => one.id === `under:${panel.id}`));
     out.panels = [...below, ...dimmed, { id: 'search-dim', rect: { x: 0, y: 0, width: frame.W, height: frame.H }, radius: 0, kind: 'dim', brightness: SEARCH_DIM_BRIGHTNESS, state: 'rest', phase: 1 }, ...field];
     return out;
@@ -270,6 +275,8 @@ export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'p
  * dark glass over the dimmed scene with a lit rim, as approved iPhone 15 has it.
  */
 export const PHONE_SEARCH_STATE = 'dark';
+/** The same look for the field in use on Desktop and iPad, where it stands above the dim (approved Desktop 15 and iPad 15). */
+export const SEARCH_FIELD_STATE = PHONE_SEARCH_STATE;
 
 export const PHONE_SEARCH_PILL = {
   glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)',
