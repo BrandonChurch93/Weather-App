@@ -57,13 +57,13 @@ describe("the hurricane's cloud bands", () => {
     expect(own[0]!.without!(frameOf('windy'))).toBe(false);
   });
 
-  it('is the sheet\'s very text on cards along both arms, after the glass, WITH the depth test and writing no depth: five an arm at high and in a capture, three at medium, none at low, none where no spiral stands', () => {
+  it('is the sheet\'s very text on cards along both arms, after the glass, WITH the depth test and writing no depth: five an arm at high and in a capture, three at medium and at low, none where no spiral stands', () => {
     expect(B.passes).toEqual(['front']);
-    expect(B.per).toEqual({ final: 5, high: 5, medium: 3, low: 0 });
+    expect(B.per).toEqual({ final: 5, high: 5, medium: 3, low: 3 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 0, no card at low)
     // Restated Dec 12, 2026 (order 278). Old: 2 * per cards a frame (the arms' alone). New: the body between the arms
     // stands under them, B.between.per cards an arm more, drawn first.
     expect(B.between.per).toEqual({ final: 4, high: 4, medium: 2, low: 0 });
-    for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 0]] as const) {
+    for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 3]] as const) {
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('hurricane', 'desktop', tier));

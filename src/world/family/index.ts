@@ -19,12 +19,12 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
-import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonLine, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { barSlide, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
+import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunDay, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunDay, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -46,6 +46,8 @@ export interface IconPiece {
   inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A bolt's own light (settings: BOLT.pulse): the bell at a place on the bolt (0 its top to 1 its tip; null: its middle, wide) at a level and the hour's share, in the piece's own space. In a dress that has a light within already (I19's crescent) it takes that light's colour. */
   pulse?: { own: readonly [number, number, number]; lights: (at: number | null, level: number, share: number) => GlassInnerLight[]; most: number };
+  /** A light that runs inside the body (settings: SMOKE.climb, RIBBON_RUN): its colour where it has one of its own (else the body's sun of light()), its lights in the piece's own space at a share of the loop, at the hour's share of a fitted own amount and by the frame's wind (given anew for each draw), and the most times that amount. */
+  climb?: { own?: readonly [number, number, number]; lights: (loop: number, reduced: boolean, share: number, windMph?: number | null) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A mesh of pieces under one dress (geometry.ts, `pieced`; the glass's `pieceLook`): for each piece of the mesh, in its order, the place it stands at (a name of the icon's `PLACES`) and its look,
@@ -127,28 +129,41 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const glossOf = (G: (typeof GLOSS)['ribbon' | 'bar']) => ({ ...(scale === 'medium' ? { glint: GLOSS.glint } : {}), sheen: GLOSS.sheen, blur: G.blur, tube: G.tube, rim: G.rim, ...('rimThin' in G ? { rimThin: G.rimThin } : {}) });
   // I27 Fog (`FOG`): the cloud, its vapour dimmer, over three pale bars in one mesh and one draw. I25 Windy (`WIND`): three ribbons of clear glass, one mesh, one draw. First forms.
   if (code === 'I27') return [dim(cloud(FOG.cloudShare), FOG.bright), piece('bars', 'bars', 'solid', null, fogBarsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * FOG.bars[1][2], [0, FOG.bars[1][1] * spanM, 0]), cover: BOLT.body.cover * GLOSS.bar.cover } })];
-  if (code === 'I25') return [piece('wind', 'wind', 'solid', null, windMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.ribbon), milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * WIND.cover * GLOSS.ribbon.cover } })];
+  // The light that runs along a set of ribbons (settings: RIBBON_RUN; motion.ts, `ribbonRun`): one band a ribbon on its middle line (the medium's, whichever scale is drawn), tail to curl.
+  const run = (W: RibbonSet, fixed?: number): NonNullable<IconPiece['climb']> => {
+    const lines = W.ribbons.map((_, n) => measuredLine(ribbonLine(W, n, W.lineSteps.medium, W.curlSteps.medium)));
+    return { most: 1, lights: (loop, reduced, _share, windMph) => lines.flatMap((line, n): GlassInnerLight[] => {
+      const R = RIBBON_RUN, now = ribbonRun(line, loop, ribbonPasses(windMph, reduced, fixed), n * R.lag);
+      return now.size > 0 ? [{ at: [now.at[0] * spanM, now.at[1] * spanM, 0], radiusM: R.radius * spanM, amount: R.amount * now.size, along: [now.way[0] * R.half * spanM, now.way[1] * R.half * spanM, 0] }] : [];
+    }) };
+  };
+  if (code === 'I25') return [piece('wind', 'wind', 'solid', null, windMesh(spanM, scale), { climb: run(WIND), reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.ribbon), milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * WIND.cover * GLOSS.ribbon.cover } })];
   // Group 2 of the guests, first forms. I21 Blizzard (`BLIZZARD`): the white cloud, three ribbons from under it and three flakes, three draws. I24 Freezing rain (`FREEZE`): the grey cloud and five icicles
   // of clear glass with a faint pale body, two draws. I28 Haze (`HAZE`): the sun and two pale bars across it. I29 Smoke (`SMOKE`): the sun and three grey strands rising across it.
   // `pale`: at the small scale the guests' pale bodies cover more (`SMALL_WEIGHT`, the lead's term D543), as their bodies are thicker there (geometry.ts, `heft`).
   const small = { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim }, pale = BOLT.body.cover * (scale === 'small' ? SMALL_WEIGHT.cover : 1);
-  if (code === 'I21') return [cloud(BLIZZARD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, BLIZZARD.ribbons), { ...small, milk: { ...paleBody(spanM * 0.5), cover: pale * BLIZZARD.cover } }), piece('flakes', 'flakes', 'solid', null, blizzardFlakesMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across })];
+  if (code === 'I21') return [cloud(BLIZZARD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, BLIZZARD.ribbons), { ...small, climb: run(BLIZZARD.ribbons, RIBBON_RUN.blizzard), milk: { ...paleBody(spanM * 0.5), cover: pale * BLIZZARD.cover } }), piece('flakes', 'flakes', 'solid', null, blizzardFlakesMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across })];
   if (code === 'I24') return [dim(cloud(FREEZE.cloudShare), FREEZE.bright), piece('icicles', 'icicles', 'solid', null, hungIciclesMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.5, [0, -0.15 * spanM, 0]), cover: pale * FREEZE.cover } })];
   if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare * heft(scale), HAZE.around[scale]), { ...small, milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: pale * HAZE.cover } })];
-  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover } })];
+  // I29's strands hold the light that climbs them (settings: SMOKE.climb; motion.ts, `strandClimb`): one band a strand on its middle line, lying the way the strand runs there.
+  const climb: NonNullable<IconPiece['climb']> = { own: SMOKE.climb.rgb, most: SMOKE.climb.most, lights: (loop, reduced, share) => SMOKE.strands.flatMap(([x, y, tall, wave, lean], n): GlassInnerLight[] => {
+    const C = SMOKE.climb, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * SMOKE.waves * now.at, dx = lean * wave * 2 * Math.PI * SMOKE.waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
+    return now.size > 0 ? [{ at: [(x + lean * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
+  }) };
+  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
   // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
   // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
   const thermo = (K: { level: number; takes: readonly [number, number, number] }): IconPiece[] => [
     piece('liquid', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, true, K.level), { ...small, takes: K.takes, acrossM: 2 * spanM * THERMO.bulb, milk: { ...paleBody(spanM * THERMO.tall), cover: pale * THERMO.cover } }),
     piece('thermo', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, false), { opacity: THERMO.glass, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }),
   ];
-  if (code === 'I30') return [piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, DUST.ribbons), { ...small, takes: DUST.takes, acrossM: spanM * DUST.ribbons.thickShare, milk: { ...paleBody(spanM * 0.5), cover: pale * DUST.cover } })];
+  if (code === 'I30') return [piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, DUST.ribbons), { ...small, climb: run(DUST.ribbons), takes: DUST.takes, acrossM: spanM * DUST.ribbons.thickShare, milk: { ...paleBody(spanM * 0.5), cover: pale * DUST.cover } })];
   if (code === 'I31') return [...sun(HOT.sunShare), ...thermo(THERMO.hot)];
   if (code === 'I32') return [piece('flakes', 'flakes', 'solid', null, flakeMesh(spanM * COLD.flakeShare, scale, true), { ...small, milk: { ...paleBody(spanM * COLD.flakeShare), cover: pale * COLD.cover } }), ...thermo(THERMO.cold)];
   if (code === 'I33') return [piece('funnel', 'funnel', 'solid', null, funnelMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * TORNADO.tall, [0, (TORNADO.top - TORNADO.tall / 2) * spanM, 0]), bright: BOLT.body.bright * TORNADO.bright, cover: pale * TORNADO.cover } }), cloud(TORNADO.cloudShare, true)];
   // The last six of the guests, first forms. I26 Windy and cloudy (`WINDY_CLOUD`): the white cloud and two ribbons from under it, two draws. I34 Hurricane and I35 Tropical storm (`SPIRAL`): the eye's ring
   // and two arms, one mesh with a pale body, one draw. I36 Northern lights (`CURTAIN`): five folds of glass, violet at the sides and green between, two draws. (I22 and I23 are rows of `RAINS`, above.)
-  if (code === 'I26') return [cloud(WINDY_CLOUD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, WINDY_CLOUD.ribbons), { ...small, milk: { ...paleBody(spanM * 0.5, [0.05 * spanM, -0.1 * spanM, 0]), cover: pale * WINDY_CLOUD.cover } })];
+  if (code === 'I26') return [cloud(WINDY_CLOUD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, WINDY_CLOUD.ribbons), { ...small, climb: run(WINDY_CLOUD.ribbons), milk: { ...paleBody(spanM * 0.5, [0.05 * spanM, -0.1 * spanM, 0]), cover: pale * WINDY_CLOUD.cover } })];
   if (code === 'I34' || code === 'I35') return [piece('spiral', 'spiral', 'solid', null, spiralMesh(spanM, scale, code), { ...small, milk: { ...paleBody(spanM * 2 * SPIRAL[code].to), cover: pale * SPIRAL.cover } })];
   if (code === 'I36') return CURTAIN.takes.map((takes, n) => piece(`curtain${n}`, 'curtain', 'solid', null, curtainMesh(spanM, scale, n), { ...small, takes, acrossM: 2 * spanM * CURTAIN.folds[1][1], milk: { ...paleBody(spanM * (CURTAIN.top - CURTAIN.foot)), cover: BOLT.body.cover * CURTAIN.cover } }));
   // I19: the crescent and the bolt as one mesh of two pieces under the crescent's dress with the bolt's pale body (`THUNDER_NIGHT`), one draw, first; then the dark cloud. The pale body's mass stands
@@ -183,6 +198,19 @@ export function moonShare(sunDeg: unknown, most: number = NIGHT_MOON.light.most)
   return Math.min(most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
 }
 
+/**
+ * A share that goes by the sun's height, as the picture has it this frame (Dec 12, 2026). At rest: the share at the frame's own sun. In a move between two skies the pipeline's exposure is the two
+ * ends' mixed, but the light a pass is handed is one end's until the suns change hands and the other's after, so a share read from that light alone stepped in one frame there (the vapour's find
+ * of 10:33 AM MT: the week row's suns went from dark to lit between two frames of a move from a night to a day; MEASURED on Desktop, cold to clear night, frames 52 and 53 of the move: the row's
+ * suns stood blown at 52, the day's fire under the night's rising exposure, and dim at 53). The pipeline hands `bySun`, its own mixing of a number by the two ends' heights by the part of the
+ * leaving picture after the exposure (its `byAlt`, by which it already mixes the water's and the glass's numbers), so a light times the exposure is the two ends' exposed lights mixed and no frame
+ * steps. Where no `bySun` is handed (a door, a test's bare pass): the handed light's height, as before.
+ */
+export const bySun = (pass: PartPass, of: (sunDeg: unknown) => number): number => (pass.shared.bySun ? pass.shared.bySun(of) : of(pass.shared.light?.sunAltitudeDeg));
+
+/** `moonShare` to a `most`, as a number by the sun's height (for `bySun`). */
+const moonShareTo = (most: number | undefined) => (sunDeg: unknown): number => moonShare(sunDeg, most);
+
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false): GlassDressOptions {
   const led = mirror ? SUN_MIRROR : { glow: 1, glowReach: 1, rayLight: 1, rayLightReach: 1 };
   const across = piece.takes ?? (piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null);
@@ -207,6 +235,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
   else if (piece.pulse !== undefined) solid.inner = { own: piece.pulse.own };
+  else if (piece.climb !== undefined) solid.inner = piece.climb.own ? { own: piece.climb.own } : {};
   if (piece.parts !== undefined) solid.pieceLook = true;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire * led.glow, SUN.glow * fire * led.glow, SUN.glow * fire * led.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach * led.glowReach, root: SUN.rayLight * led.rayLight, rootReach: SUN.rayLightReach * led.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: SUN.swirl };
   // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
@@ -525,7 +554,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
   return lights;
 }
 /** Writes the frame's suns where light() reads them, where the pipeline hands the place; more suns than the light holds are left out, in the frame's order. */
-const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame, fireShare(pass.shared.light?.sunAltitudeDeg))); };
+const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame, bySun(pass, fireShare))); };
 
 /** The amount of the wall's warm points (`PLATE.sparkle`) for a plate drawn `widthPx` CSS px wide: where the icon it carries is small (its span 48 CSS px or less: iPhone), `smallAmount`. */
 export const plateSparkleAmount = (widthPx: number): number => (widthPx * ICON.spanShare <= BUDGET.smallPx ? PLATE.sparkle.smallAmount : PLATE.sparkle.amount);
@@ -687,7 +716,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
           if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (!way.open && glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
-          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg, body.most)));
+          if (body.lights) one.dress.inner(body.lights(bySun(pass, moonShareTo(body.most))));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, grown(model)) ? 1 : 0 });
           continue;
@@ -738,9 +767,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             }
           }
         }
-        const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
+        const fire = bySun(pass, fireShare);
         // The glass's own line by night (settings: NIGHT_RIM), for a body with no light of its own; exactly 1 from the horizon up.
-        const nightLine = 1 + (NIGHT_RIM[scale] - 1) * nightShare(pass.shared.light?.sunAltitudeDeg);
+        const nightLine = 1 + (NIGHT_RIM[scale] - 1) * bySun(pass, nightShare);
         const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
@@ -839,9 +868,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             // The piece's own light is the first part's: its lights go where that part stands.
             const stood = piece.parts.map((part, n) => { const at = places[part.place]; return partPlaces[n].makeTranslation(at[0] * span + leanAcross(icon, at[2] * span), at[1] * span, at[2] * span); });
             if (piece.inner) {
-              const e = stood[0].elements, list = piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
+              const e = stood[0].elements, list = piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
               // The bolt's own light, where the second part stands, while the dress has room for it (the glass's most).
-              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, moonShare(pass.shared.light?.sunAltitudeDeg, piece.pulse.most))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
+              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
               one.dress.inner(list);
             }
             model.makeTranslation(x, y, z);
@@ -850,9 +879,11 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           }
           const p = places[piece.place];
           // A bolt's own light (BOLT.pulse), given anew for each draw: where it stands on the bolt at this share of the loop, at the share the hour's exposure leaves it.
-          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, moonShare(pass.shared.light?.sunAltitudeDeg, piece.pulse.most))); }
+          // I29's climbing light (SMOKE.climb), given anew for each draw, at the share the hour's exposure leaves it (as the bolt's).
+          if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)), frame.air.windMph));
+          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))); }
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
-          if (piece.inner) one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
+          if (piece.inner) one.dress.inner(piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
           const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
@@ -940,10 +971,10 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
-        const fire = fireShare(pass.shared.light?.sunAltitudeDeg), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
+        const fire = bySun(pass, fireShare), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
         // A kind's sun by night (settings: KIND_SUN_NIGHT): where its sun leaves (showers) the body's opacity goes with the true sun's height, and nothing is drawn with it gone; where the sun is the
         // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`). The door makes the dress at any hour.
-        const sunDeg = pass.shared.light?.sunAltitudeDeg, day = way.open || own ? 1 : kindSunBody(kind, sunDeg), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : kindSunDay(kind, sunDeg);
+        const day = way.open || own ? 1 : bySun(pass, (deg) => kindSunBody(kind, deg)), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : bySun(pass, (deg) => kindSunDay(kind, deg));
         if (day <= 0) { if (pass.name === 'glass') last = { ...last, draws: 0 }; return; }
         for (const object of pass.objects) {
           if (!here(object)) continue;
@@ -976,6 +1007,9 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
 
 /** How high the liquid stands, 0 the bulb's top to 1 the tube's top: the stage's own (`values.levelShare`), a half where it gives none. */
 export const thermometerLevel = (object: WorldObject): number => (typeof object.values.levelShare === 'number' && Number.isFinite(object.values.levelShare) ? Math.min(1, Math.max(0, object.values.levelShare)) : 0.5);
+
+/** A level as a kind's thermometer keeps its liquid: to the thousandth of the tube. */
+export const heldLevel = (level: number): number => Math.round(level * 1000) / 1000;
 
 /** A kind's thermometer's measures in its box, m, about the box's middle: the glass's and the liquid's radii and feet, the liquid's top at `level` (`levelY`), and the length of the tube the level is counted on (`tubeM`). */
 export function thermometerSpan(widthM: number, heightM: number, level: number) {
@@ -1021,7 +1055,9 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
           if (!here(object)) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // The liquid's level, under the event `mercury.set` while it runs (MOTION 3.17 and 3.18; `mercuryLevel`): the liquid alone is made anew for a new level, the glass round it is kept.
-          const level = mercuryLevel(thermometerLevel(object), pass.frame.events);
+          // The level is held to the thousandth its liquid is kept under (`heldLevel`), so the liquid is made from the level that names it: a frame is a function of its number, whatever was drawn
+          // before it (the film's find of Dec 12, 2026, 10:31 AM MT: made from the level itself, two levels of one thousandth shared the liquid of whichever was drawn first).
+          const level = heldLevel(mercuryLevel(thermometerLevel(object), pass.frame.events));
           const body = `${kind}|${size(widthM)}|${size(heightM)}`, key = `${body}|${Math.round(level * 1000)}`;
           const [x, y, z] = object.at.position;
           // The liquid's top trembles (settings: THERMO_TREMBLE; MOTION 3.17): the liquid's one body drawn taller or shorter about its own foot, no mesh made by it; still under reduced motion.

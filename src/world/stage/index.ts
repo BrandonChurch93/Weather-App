@@ -12,6 +12,9 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
+import { TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { tickLights } from '../small/ticklights';
+import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
@@ -282,8 +285,13 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
   register('pressure-hub', (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed })));
   // Wind's figure, the page's one body, turned by its staged rotation: ./streams.ts, `streamsBody` (the box's second number is the ring's height)
-  register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed }), undefined, true));
-  for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
+  // THE STREAMS' LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/windstream.ts, settings WIND_STREAM; MOTION 6.1, Leading): lights of the figure's
+  // own run each stream from tail to curl, a whole number of passes a loop by the wind's speed (the stage's value `mph`).
+  register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed, inner: { own: WIND_STREAM.rgb } }),
+    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg); }, true));
+  // THE POINTS OF LIGHT ROUND THE MARKS (a line of the small things' builder, Dec 12, 2026; ../small/ticklights.ts, settings TICK_LIGHTS; MOTION 6.1 and 6.3, Ambient):
+  // lights of the marks' own slide from mark to mark, once round the ring a loop.
+  for (const part of ROD.parts) register(part, part === TICK_LIGHTS.part ? (context) => createMarksDrawer(context, marksMesh, (marks) => ({ ...rodDress(marks[0].box[0] / 2), inner: { own: TICK_LIGHTS.rgb } }), (pass) => tickLights(pass.objects, pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg)) : (context) => createRodDrawer(context, part));
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
   // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`), both held against the hour (`ribbonLightsAt`). The part `sunrise-glow` is that gold: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
