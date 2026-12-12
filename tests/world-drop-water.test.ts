@@ -72,7 +72,36 @@ describe('the water in the drop', () => {
     expect(own).not.toMatch(/vec3\(\s*[0-9.]+\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*\)/); // no colour written into it: the sky and the picture behind alone
     expect(water).toContain('col *= 1.0 - lvLine;'); // the line is taken off the whole colour: it runs to the outline
     expect(plain).not.toContain('lvLine');
-    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75 });
+    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } });
+  });
+
+  it('is lit by light() alone: a share of the overhead light and the sun, and the sun gathered where the bent sight leaves toward it', () => {
+    const water = glassFrag(0, false, 'solid', true, { small: true, level: true });
+    expect(water).toContain('uniform vec3 uLevelLit; uniform vec2 uLevelSun;');
+    expect(water).toContain('uniform vec3 uLevelEdge;');
+    // It leans: more of the sun on the side whose bent sight leaves toward it, more of the overhead light on the far side.
+    expect(water).toContain('float lvSide = uLevelEdge.x * (2.0 * max(dot(dout, L.sunDir), 0.0) - 1.0);');
+    expect(water).toContain('vec3 lvLit = L.zenith * (uLevelLit.x * (1.0 - lvSide)) + sunNow * (uLevelLit.y * (1.0 + lvSide));');
+    expect(water).toContain('trans = mix(trans, lvLit, uLevelLit.z * lvWet);');
+    // The pale band of the top under its dark line is that light too, added where the dark line is taken off.
+    expect(water).toContain('lvShine = lvLit * (uLevelEdge.y * (1.0 - smoothstep(0.0, uLevelEdge.z * lvW, abs(lvH + (1.0 + uLevelEdge.z) * lvW))));');
+    expect(water).toContain('col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine;');
+    expect(glassFrag(0, false, 'solid', true, { small: true })).not.toContain('lvShine');
+    expect(water).toContain('trans += sunNow * (uLevelSun.x * lvWet * safePow(max(dot(dout, L.sunDir), 0.0), uLevelSun.y));');
+    expect(glassFrag(0, false, 'solid', true, { small: true })).not.toContain('uLevelLit');
+    // The water's own share is bluer than the mist's light (more of the overhead light, less of the sun), under a half
+    // so the picture behind still shows; the lean never turns either light off (under 1).
+    const lit = DROP.dress.level!.lit!, gather = DROP.dress.level!.gather!, edge = DROP.dress.level!.edge!, mist = DROP.dress.mist!;
+    expect(lit.sky).toBeGreaterThan(mist.sky); expect(lit.sun).toBeLessThan(mist.sun); expect(lit.sun).toBeGreaterThan(0);
+    expect(edge.lean).toBeGreaterThan(0); expect(edge.lean).toBeLessThan(1);
+    expect(edge.shine).toBeGreaterThan(0); expect(edge.wide).toBeGreaterThanOrEqual(1);
+    expect(lit.share).toBeGreaterThan(0); expect(lit.share).toBeLessThan(0.5);
+    expect(gather.gain).toBeGreaterThan(0); expect(gather.tight).toBeGreaterThanOrEqual(1);
+    // A dress that names no light for its water has none: both shares fall to 0.
+    const dress = read('src/world/glass/dress.ts');
+    expect(dress).toContain('own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };');
+    expect(dress).toContain('own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };');
+    expect(dress).toContain('own.uLevelEdge = { value: new THREE.Vector3(opts.level.edge?.lean ?? 0, opts.level.edge?.shine ?? 0, opts.level.edge?.wide ?? 1) };');
   });
 
   it('is handed to the dress by the pipeline from the value the staged drop carries', () => {
