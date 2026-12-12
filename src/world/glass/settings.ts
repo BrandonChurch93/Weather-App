@@ -19,7 +19,16 @@ export const GLASS = {
   // seamBehindCloud: the share of that measure the large cloud takes (0: none). MEASURED by trial on the close-up,
   // Dec 5, 2026: with the joins round (smoothK 0.045) the measure cut hard pieces at the dome's foot, at the left
   // join and round the mass's right side; with it off they are gone. The small bodies keep the measure whole.
-  seamBehindCloud: 0,
+  // Dec 12, 2026, 4:07 AM MT: 1 again. With the joins tight (smoothK 0.014) the front left lobe's edge at the notch
+  // under the dome counted as the free outline, and its wall stood as a hard dark piece of bare sky before the
+  // mass (MEASURED on Desktop Now, Rainbow, frame 240: about 45 by 35 px at 1087 to 1132, 493 to 528, the same with
+  // the mesh twice as fine and with the vapour off). With the measure on, the edge is a seam there and shows the
+  // mass behind it.
+  seamBehindCloud: 1,
+  // seamBehindSoft: a lobe behind counts from its own round outline inward, whole this share of the roundness of a
+  // join (smoothK) in, so the measure cuts no hard piece where the ray first meets it (the pieces of Dec 5: MEASURED
+  // on the same still, teeth along the lower left rim with a hard start, none with 0.5). A starting number, by eye.
+  seamBehindSoft: 0.5,
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).

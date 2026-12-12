@@ -1025,7 +1025,11 @@ float behindLobes(vec3 p, vec3 V){
   float ws = 0.0; float own = 0.0;
   for(int i = 0; i < NL; i++){
     vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc;
-    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0))); far = max(far, out_);
+    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0)));
+    // A lobe the ray has only just entered is not yet body behind the point: its way out counts by how far inside its
+    // own round outline the ray passes, whole a named share of the roundness of a join in (GLASS.seamBehindSoft), so the
+    // answer at a seam rises over a few pixels at the outline of the lobe behind and cuts no hard piece there.
+    far = max(far, out_ * smoothstep(0.0, uLobeK * ${glslFloat(GLASS.seamBehindSoft)}, uLobe[i].w - sqrt(max(dot(c, c) - tc * tc, 0.0))));
     float wt = exp(-(abs(length(c) - uLobe[i].w) - near) / max(uRadiusBlend, 1e-5)) * smoothstep(0.0, uRadiusBlend, sqrt(max(h, 0.0))); ws += wt; own += wt * out_;
   }
   return far - own / max(ws, 1e-6);
