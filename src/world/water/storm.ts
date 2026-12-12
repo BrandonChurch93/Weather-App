@@ -96,6 +96,13 @@ export const STORM = {
   // Map, the film's shots with no week) keeps all its foam. A first form: the picture's near foam is thin lace,
   // ours has no lace yet, so the near water goes dark rather than white.
   before: { keep: 0.15, from: 0.8, by: 0.97 },
+  // By the page's pixel (KINDS, Dec 11, 2026, 10:57 PM MT, a still of iPhone Now under Windy at 3 times the pixels:
+  // "the week's words stand on white foam"). The crest was read from the copy of the tile that fits the screen's
+  // pixel, so a screen with 3 times the pixels read a sharper copy, whose slopes fall faster: MEASURED on main
+  // f51c0441, iPhone Now under Windy, frame 0, the lowest 15 % of the frame, white 4.05 % of the pixels at 1 time and
+  // 10.36 % at 3 times. The foam's two reads (the crest's fall and the ragged edge) take the copy that fits the
+  // page's own pixel (the screen's pixel times the screen's pixels to one of the page's), so the sea carries the
+  // same foam on every screen; at 1 time nothing moves.
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
@@ -148,10 +155,13 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
       // The crest: the swell's slope falling across the water, by two differences either way.
-      float eT = ${f(STORM.foam.stepM, 4)} * closeT; float lodF = max(lodT, 1.0);
+      float eT = ${f(STORM.foam.stepM, 4)} * closeT;
+      // The foam is read by the page's own pixel, not the screen's (settings above, foam: by the page's pixel).
+      float pageT = 1.0 / max(uCam.x * uPix, 1e-6);
+      float lodF = max(clamp(log2(max(reach * pageT / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top), 1.0);
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
-      float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
+      float raggedT = (textureLod(uSea, p.xz * uTile.y, max(clamp(log2(max(foot * footK * pageT / uTile.w, 1.0)), 0.0, top), 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
       stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
       // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
       float beforeT = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));

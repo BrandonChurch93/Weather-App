@@ -18,6 +18,6 @@ describe('the storm\'s swell in the close view (the film\'s shots 13, 16, 18, 19
   it('carries the swell\'s length, its peak and its foam\'s step together', () => {
     expect(STORM_SLOPE_GLSL).toContain(' * closeT;\n');
     expect(STORM_SLOPE_GLSL).toContain(' * closeT * gainT / TILE_GAIN_T);');
-    expect(STORM_SLOPE_GLSL).toContain(' * closeT; float lodF = max(lodT, 1.0);');
+    expect(STORM_SLOPE_GLSL).toContain(' * closeT;\n'); // restated Dec 11, 2026: the foam's copy is the page pixel's (tests/water-storm-page-pixel.test.ts); it stood ' * closeT; float lodF = max(lodT, 1.0);'
   });
 });
