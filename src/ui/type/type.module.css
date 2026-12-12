@@ -313,6 +313,29 @@
   background: radial-gradient(closest-side, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 0%, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 42%, rgb(4 6 22 / calc(0.138 * var(--type-shade-gain, 1))) 52%, rgb(4 6 22 / calc(0.108 * var(--type-shade-gain, 1))) 62%, rgb(4 6 22 / calc(0.071 * var(--type-shade-gain, 1))) 72%, rgb(4 6 22 / calc(0.036 * var(--type-shade-gain, 1))) 82%, rgb(4 6 22 / calc(0.012 * var(--type-shade-gain, 1))) 92%, rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))) 100%);
 }
 
+/* A change of kind (src/ui/screens/shared/move.tsx, partSame): a box some of whose words are the same on both sides. In .dipLabel the type stands at --dip-value of the box and the labels at --dip-same; in .dipDate the type stands at --dip-same and the line under the name at --dip-value. A piece of type inside another takes its share once. */
+
+.dipLabel .type {
+  opacity: var(--dip-value, 1);
+}
+
+.dipDate .type {
+  opacity: var(--dip-same, 1);
+}
+
+.dipLabel .label {
+  opacity: var(--dip-same, 1);
+}
+
+.dipDate .body {
+  opacity: var(--dip-value, 1);
+}
+
+.dipLabel .type .type,
+.dipDate .type .type {
+  opacity: 1;
+}
+
 .near .type,
 .near .type * {
   --type-white: 1 !important;
