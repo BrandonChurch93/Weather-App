@@ -45,6 +45,7 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform float uSeaCalm;    // the long set's slope is times this in the tile (see settings, reduced), so what it lost is times its square
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
+uniform float uPlateHere[${WATER.platesMost}]; // how far each plate is here as a body, 0 to 1 (./stand.ts, plateShares): the dark close under it goes by it (the family's foreign line, Dec 12, 2026)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
@@ -214,7 +215,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float eyeRise = uCamPos.y / eyeFar + ${f(WATER.columnOwn.ripple)} * dot(sl, eyeDir); // the mirrored ray's rise from this place, with the waves' slope along the eye's line
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
-      under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${f(WATER.underReachM, 5)}));
+      under = max(under, step(1e-5, uPlates[i].z) * uPlateHere[i] * exp(-gap / ${f(WATER.underReachM, 5)}));
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${f(1 + WATER.tightEdge)}, off)));
       // The column's own width (see settings, columnOwn) is taken along the eye's ray, not along the view: the ray is
