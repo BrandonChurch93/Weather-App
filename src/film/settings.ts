@@ -264,6 +264,13 @@ export const INTERFACE_LEAVES = { cue: 'desk:glow3', beats: 1 } as const;
  */
 export const SET_MOVE_CARRIES_THE_FRAME = false;
 
+/**
+ * The pixel ratio of a draw whose pixels are thrown away (src/film/main.ts, `drawApp`): inside a move the film asks
+ * the app for the frame the move gives and gives it the instant's address before the draw that is the frame's
+ * picture. A sixteenth of the pixels of a ratio of 1; the picture's own draw is at the pane's own ratio as before.
+ */
+export const FILM_SCOUT_RATIO = 0.25;
+
 /** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
 export const HAND_HOURS = 3;
 

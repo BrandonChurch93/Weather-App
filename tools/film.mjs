@@ -208,6 +208,8 @@ const turnSeconds = arg('turn') ? Number(arg('turn')) : null;
 const promptFrom = arg('prompt-from') ? Number(arg('prompt-from')) : null;
 const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
+/** A pane's own still: `pane:<name>:<frame>`. */
+const PANE_STILL = /^pane:([a-z]+):(\d+)$/;
 // The panes of an earlier recording, for stills alone (`--panes-of`).
 const PANES_OF = stillsWanted && arg('panes-of') ? resolve(arg('panes-of')) : null;
 const MUSIC = join(ROOT, cut.music.file);
@@ -231,8 +233,9 @@ if (shotsWanted) {
   if (unknown.length > 0) refuse(`--shots names ${unknown.join(', ')}; the cut list has shots 1 to ${cut.shots.length}.`);
 }
 if (stillsWanted) {
-  // A still is asked by a cue's name or, as a whole number, by a film frame.
-  const unknown = stillsWanted.filter((id) => (/^\d+$/.test(id) ? Number(id) >= cut.frames : !cut.cues.some((cue) => cue.id === id)));
+  // A still is asked by a cue's name or, as a whole number, by a film frame; `pane:<name>:<frame>` asks for a pane's
+  // own picture of that frame (the app's frame at the pane's size, as a recording's pane pass draws it).
+  const unknown = stillsWanted.filter((id) => (PANE_STILL.test(id) ? Number(PANE_STILL.exec(id)[2]) >= cut.frames : /^\d+$/.test(id) ? Number(id) >= cut.frames : !cut.cues.some((cue) => cue.id === id)));
   if (unknown.length > 0) refuse(`--stills names ${unknown.join(', ')}; the cut list has no such cue and no such frame (it has frames 0 to ${cut.frames - 1}).`);
 }
 
@@ -1054,6 +1057,21 @@ async function record() {
       }
       const made = [];
       for (const id of stillsWanted) {
+        const paneAsked = PANE_STILL.exec(id);
+        if (paneAsked) {
+          // The pane alone, as a recording's pane pass draws it (`paneFrame`): so a change of how panes are drawn is
+          // proved on a few frames without a recording.
+          const name = paneAsked[1];
+          const frame = Number(paneAsked[2]);
+          const drawnFrom = Date.now();
+          const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, frame]);
+          if (!drawn) throw new Error(`--stills names ${id}; frame ${frame} has no pane ${name}.`);
+          const file = join(STILLS, `${config.name} - Film Still - pane ${name} - frame ${frame} - ${drawn.width}x${drawn.height}.png`);
+          await wholePage.screenshot({ path: file, type: 'png', clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+          made.push({ cue: id, frame, at: null, file: relative(ROOT, file), sha256: sha256(readFileSync(file)), pane: name });
+          say(`still: pane ${name}, frame ${frame}: ${relative(ROOT, file)} (${((Date.now() - drawnFrom) / 1000).toFixed(1)} s, ${((Date.now() - started) / 1000).toFixed(1)} s since the start)`);
+          continue;
+        }
         const cue = /^\d+$/.test(id) ? { frame: Number(id), at: null } : cut.cues.find((one) => one.id === id);
         if (!cue) throw new Error(`--stills names ${id}; cut/CUTLIST.json has no such cue.`);
         const drawnFrom = Date.now();
