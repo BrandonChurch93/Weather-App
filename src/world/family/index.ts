@@ -19,10 +19,11 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { MOTION } from '../shared/motion';
+import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { DRIP_CUE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -803,20 +804,33 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             if (!cloud) continue;
             let out = 0;
             const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes, bursts = BURSTS.codes.includes(code) && !frame.reducedMotion;
-            lanes.forEach((lane, n) => {
-              const state = dropAt(n, loop, lanes);
-              // A showers icon between its bursts: one lane rains (settings: BURSTS).
-              if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { lanePlaces[n].makeScale(0, 0, 0); return; }
-              const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
+            // One lane's drop put in its place (the lane's number, the lane whose drop it is, where across the span it falls, how far it has come).
+            const lay = (n: number, lane: (typeof lanes)[number], across: number, state: { fall: number; size: number }) => {
+              const dx = across * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
               // A carried icon's drops end ever nearer where a pillar's icon's do as it leaves its plate; the end is told in the icon's own size (the put grows it).
               const off = y0 - span * grow, onPlate = floats ? floats.topY + dx * grow * Math.tan(floats.tipDeg * RAD) : off, top = y + (onPlate + (off - onPlate) * carry - y) / grow;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.flake ?? (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach))), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
+            };
+            lanes.forEach((lane, n) => {
+              const state = dropAt(n, loop, lanes);
+              // A showers icon between its bursts: one lane rains (settings: BURSTS).
+              if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { lanePlaces[n].makeScale(0, 0, 0); return; }
+              lay(n, lane, lane.x, state);
               out += 1;
             });
-            if (out === 0 && !way.open) continue;
-            model.makeTranslation(x, 0, z);
-            if (put(one.dress, pass, grown(model), lanePlaces)) draws += 1;
+            if (out > 0 || way.open) { model.makeTranslation(x, 0, z); if (put(one.dress, pass, grown(model), lanePlaces)) draws += 1; }
+            // THE FILM'S DRIP ON THIS WEEK (settings: DRIP_CUE): under the cue a rainy day's icon lets one drop more go at the cue's start and the second two beats on, beside its own drops, which go on.
+            // Each is the first lane's drop drawn once more, every other lane hidden: no mesh and no program is made for it. Never in a door's walk (the door has met the dress above).
+            const cueBars = way.open || !DRIP_CUE.codes.includes(code) ? null : cuedDripStart(frame.events);
+            if (cueBars !== null) for (let drop = 0; drop < DRIP_CUE.drops; drop += 1) {
+              const state = cuedDrop((frame.motionBars - cueBars) * MOTION.beatsPerBar - drop * DRIP_CUE.everyBeats);
+              if (!state || state.size <= 0) continue;
+              lanes.forEach((_, n) => lanePlaces[n].makeScale(0, 0, 0));
+              lay(0, lanes[0], cuedDropX(lanes, drop), state);
+              model.makeTranslation(x, 0, z);
+              if (put(one.dress, pass, grown(model), lanePlaces)) draws += 1;
+            }
             continue;
           }
           if (piece.parts) {
