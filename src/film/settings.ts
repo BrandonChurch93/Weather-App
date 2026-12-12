@@ -2,6 +2,8 @@
 // numbers (kit/sheets/stage.md, Q7, Q9, Q10, Q19): the lead rules on them after
 // Preview 02. Lengths are in metres as the kit writes them (0.40 m, 0.55 m).
 
+import { OPENING_BLUE } from '../motion/settings';
+
 /** The film page, CSS px. The recorder gives it device scale 2, 1 or 0.5. */
 export const FILM_PAGE = { width: 1920, height: 1080 } as const;
 
@@ -53,8 +55,13 @@ export const HOME_SCREEN = {
   gapY: 38,
   /** The app's icon: column and row from 0. */
   appIcon: { column: 1, row: 2 },
-  /** The colour the swelling icon fills the pane with: the app's deep blue, a stand-in value. */
-  appBlue: '#1f4f8f',
+  /**
+   * The colour the swelling icon fills the pane with: the app's own opening blue (`OPENING_BLUE` of src/motion/settings.ts,
+   * kit/spec/SCREENS.md, R46: "the icon's deep blue fills the frame"), so the last frame of the swell and the app's first
+   * frame are one colour and the join is no cut. It was a lighter blue of the film's own ('#1f4f8f'): READ on Preview 12,
+   * frames 1096 and 1098, the pane fell from 31, 79, 143 to 12, 31, 74 on the join.
+   */
+  appBlue: `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`,
   darkIcon: '#23272e',
   wallpaper: '#0c0e12',
   asleep: '#050506',

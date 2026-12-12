@@ -21,9 +21,11 @@ const written = (root: Made) => JSON.stringify(root, (_key, value) => (typeof va
 
 let home: typeof import('../src/film/home/draw');
 let settings: typeof import('../src/film/settings');
+let OPENING_BLUE: readonly number[];
 beforeAll(async () => {
   home = await import('../src/film/home/draw');
   settings = await import('../src/film/settings');
+  OPENING_BLUE = (await import('../src/motion/settings')).OPENING_BLUE;
 });
 
 const RECT = { x: 10, y: 20, width: 52, height: 52 };
@@ -108,6 +110,10 @@ describe('film-home', () => {
     expect(named(icon({ glint: 0.5 }), 'icon-glint')).toHaveLength(1);
     expect(all(rest).filter((one) => one.tag === 'path' && one.attributes.stroke !== undefined && one.attributes.fill === 'none').length).toBe(home.HOME_LOOK.bow.length + 1);
     expect(written(icon({ frame: 900 }))).not.toBe(written(icon({ frame: 960 })));
+  });
+  it("the blue the swelling icon fills the pane with is the app's own opening blue, so the join to the app's first frame is no cut", () => {
+    expect(settings.HOME_SCREEN.appBlue).toBe(`#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`);
+    expect(settings.HOME_SCREEN.appBlue).toMatch(/^#[0-9a-f]{6}$/);
   });
   it("through the swell the cloud and its sky fade and are gone before the end: the icon is then the one blue of the pane, with the pane's own corner", () => {
     let last = 2;
