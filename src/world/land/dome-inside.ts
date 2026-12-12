@@ -188,7 +188,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1;
       }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
-      for (const one of struck(pass.objects)) { const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), bolt = boltOf(one, jar ? glassHere(jar) : 0); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
+      for (const one of struck(pass.objects)) {
+        const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), here = jar ? glassHere(jar) ** JARS.bolt.ease : 0;
+        // No light, no draw: told a share of 0 the bolt writes nothing, and drawn all the same it showed what it was told last,
+        // so a frame's bolt hung on the frame before it (SEEN Dec 12, 2026: the rest's whole bolt at instant 116 of Places to Now).
+        if (here <= 0) continue;
+        const bolt = boltOf(one, here); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
     // THE DOOR (kit/03-METHOD.md part 16): a jar's air is made by the valleys' own door, one body a call; a storm jar's
     // channel is laid and drawn once where nothing is seen (./door.ts), one jar a call, so its buffers and its two

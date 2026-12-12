@@ -67,7 +67,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; /** The shore's line (./piece.ts, `shoreLines`). */ shore: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -107,7 +107,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.shore.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     /** A body made stands in the last one's place: a making of it is over, whoever held it. */
     const stand = (key: string, body: Built, keep = false): void => {
       if (making?.key === key) making = null;
@@ -136,7 +136,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const hold = (): boolean => {
       if (!holders) {
         const front = dressGlass(context.renderer, HOLDER, { ...dressOf(0), slabTop: topOf(sheen, sheen, [1, 1], new Matrix3()) }), under = dressGlass(context.renderer, HOLDER, dressOf(0));
-        const lines = [set.valley, set.valleyGlint, set.edgeLine, set.faceGlints].map((of) => drawValleys(context.renderer, valleyRibbons([0, 0, 1, 0], () => 0, of), of));
+        const lines = [set.valley, set.valleyGlint, set.edgeLine, set.shore, set.faceGlints].map((of) => drawValleys(context.renderer, valleyRibbons([0, 0, 1, 0], () => 0, of), of));
         holders = [front, under, ...lines];
         held.push(...lines.map((one) => () => one.warm()), () => front.warmBuffers(), () => under.warmBuffers());
       }
@@ -201,6 +201,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         along.push(a[0], a[1], b[0], b[1]);
       }
       const edgeLine = drawValleys(context.renderer, valleyRibbons(along, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.edgeLine), set.edgeLine);
+      // The shore's line: the country's coast where it runs over the face (./piece.ts, `shoreLines`); none about a place inland.
+      const shore = drawValleys(context.renderer, valleyRibbons(piece.shoreLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.shore), set.shore);
       // THE FACE'S GLINTS: short dashes in rows from the near edge, closer together there.
       const dashes: number[] = [], fg = set.faceGlints, t = piece.texelM;
       if (anyGlints) {
@@ -217,7 +219,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { wallM, light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, topSize: slabTop.size, box, top, valleys, glints, runs, edgeLine, sparks };
+      return { wallM, light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, topSize: slabTop.size, box, top, valleys, glints, runs, edgeLine, shore, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -281,6 +283,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
             one.valleys.draw(pass.camera, model, come, run);
             if (shedNow.glints) one.glints.draw(pass.camera, model, come, run);
             one.edgeLine.draw(pass.camera, model, come);
+            one.shore.draw(pass.camera, model, come);
             if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
           }
         };
@@ -324,7 +327,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         // The sheen's numbers laid in.
         if (warmPicture(renderer ?? null, sheen)) return true;
         if (one.valleys.warm() || one.glints.warm()) return true;
-        if (one.edgeLine.warm() || one.sparks.warm()) return true;
+        if (one.edgeLine.warm() || one.shore.warm() || one.sparks.warm()) return true;
         // Last, the glass's own (the dress's door): each dress's buffers and programs, one program a call. With no
         // pipeline on the renderer yet a dress does nothing and says more (the world's `warmReady` tells that case).
         // Before the body's, the holders' where no call met them behind the cover: theirs are the programs that stay.

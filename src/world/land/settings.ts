@@ -383,6 +383,14 @@ export const STORM_SLAB = {
    */
   edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
   /**
+   * THE SHORE'S LINE, A FIRST FORM (Dec 12, 2026; under a hurricane the piece is cut about Miami, and its right end is
+   * Florida's own east coast: with no line on it that end read as a plate's cut with the open sea beyond): where the
+   * piece's outline is the country's coast and not the box's cut, one pale ribbon follows the coast `insetTexels` of
+   * the piece's texels in from it, traced over squares of `everyTexels` (./piece.ts, `shoreLines`). The box's cut
+   * sides carry none; about Atlanta no coast lies in the box and nothing is drawn.
+   */
+  shore: { widthM: 0.014, liftM: 0.002, cuts: 2, colour: [0.9, 0.95, 1], gain: 0.4, leastPx: 1.5, insetTexels: 4, everyTexels: 8 },
+  /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
    * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
    * and a deeper blue at the right, where the sky's own fill gives one even blue (MEASURED by the lead on approved
@@ -558,8 +566,11 @@ export const MAP_CLOUDS = {
  * `wall`: the glass's wall as a share of the jar's radius (thin blown glass: 8 mm on a jar 0.84 m wide); `grade`: the
  * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
  * no picture and the weather inside was gone, SEEN Dec 7, 2026).
+ * `ease`: the power the jar's share is raised to before its glass is mixed over what is behind it (./domes.ts). The rim's
+ * light stands far over white, so mixed in by the bare share it was still plain at a share of 0.067 and the jar left in
+ * one frame (SEEN Dec 12, 2026, Places to Now, instants 116 and 120 of 240); 1: the bare share.
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 } } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 }, ease: 2 } as const;
 
 /**
  * WHAT STANDS INSIDE A JAR (./dome-inside.ts; MOTION 7.5 and 12.6, approved 16). Each number read on Desktop stills of
@@ -612,6 +623,12 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
  *   jar): the fog's form, lower and at less cover, in a warm colour kept under the frame's light's limit; in the
  *   third form warm by its own hue (`most`), not by what the limit left of it.
+ *   THE MIST, A SECOND FORM (Dec 12, 2026): the first (cover 0.7, 0.6, 0.6, `fall` 0.5, `round` 0.2, `edge` 0) is
+ *   whole to the jar's sides and nearly whole to its top. Behind a standing jar's glass, which bends and softens it,
+ *   that read as a mound; in the jar that lifts on the way from Places to Now, whose glass does not bend the frame, it
+ *   stood as a pale box with a hard top and hard sides from instant 40 to 80 (MEASURED by the air drawn red). Now the
+ *   cover falls sooner with height (`fall`), the outer wall thins toward its two ends (`edge`) and the top comes down
+ *   toward them (`round`): a low wide haze, soft at its top and its sides, seen raw or through the glass.
  *   THE DROPS ON THE GLASS, A FIRST FORM (Dec 12, 2026, the same order; approved 16: fine drops stand on every jar's
  *   glass, more on the rain's): `drops`: `count` small pale dots on the near half of a jar's wall (`wet`: on the jar
  *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
@@ -627,10 +644,10 @@ export const JARS = {
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
-  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
+  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2 },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
-    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0, most: 1, bumps: 0 },
+    mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
     kinds: {
       fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },

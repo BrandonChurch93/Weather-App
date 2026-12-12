@@ -385,6 +385,21 @@ export const LOW_SUN = {
  * the type (tests/standin-type.mjs) counts no word under 3 to 1 on the noon sky on the three sizes (at 4.3, 4.7,
  * 4.6 it counted three at 2.95 to 2.98). No depth is named for these two: the white sun through the sheet greyed
  * the noon (MEASURED on a trial at depth 60: blue 1.25 times green).
+ * underByKind, underDeg (Dec 12, 2026; a FIRST FORM, film shot 15): a kind's set with the sun UNDER the horizon,
+ * where its picture's hour stands. At ice's dawn set its sheet stood a dark navy at its own hour, the sun 1.8
+ * degrees under, where the approved Showcase Freezing Rain and Sleet is steel blue (MEASURED, Desktop Now with the
+ * page off, the outer fifths: rows 18 to 42 % ours 14, 46, 78, the picture 30, 68, 104; rows 3 to 15 % ours 8, 40,
+ * 70, the picture 52, 91, 128; the relief's hollows of Dec 11 had taken the sheet down). The shares turn from the
+ * dawn's set to this one by a smooth step of the sun's height from underDeg[0] to underDeg[1], so the set on the
+ * horizon and the whole day are as they were, to the bit. underDeg[0] stands 0.9 degrees under and not on the
+ * horizon: the clear zenith's light climbs fast in those minutes, and with the step begun on the horizon the sheet
+ * at 7:15 AM stood paler than main's and took four words of the page under 3 to 1 (MEASURED by the type's judge,
+ * Desktop "mph" 2.69 against main's 3.33, iPad "8 AM" 2.88 against 3.28). Why not the dawn's set itself: raised whole it made the
+ * sunrise a pale swell (MEASURED on a trial: 93, 134, 159 at 7:30 AM, sky rows 8 to 45 %, and 39, 71, 121 at 8:15)
+ * and the day fell under 0.45 of the horizon's light (tests/sky-day-light.test.ts, fault 349). FITTED on the
+ * picture's rows: at 16.8, 18.8, 3.35 they read 36, 70, 102 and 30, 63, 94. No higher: the type's judge has its
+ * lowest words at 3.22 (Desktop "mph") and 3.20 (iPad "8 AM") to 1 there, none under 3 on the three sizes
+ * (MEASURED). LACKS: the picture is palest at its top, ours darkest there. A STAND-IN as the row is.
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -413,6 +428,8 @@ export const DECK_SHEET = {
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
+  underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
+  underDeg: [-0.9, -1.75] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
@@ -1130,7 +1147,14 @@ export const LOW_GLOW = {
   // Drawn and dropped: 0.35 to 1.45 with ownThin 0.3 and the power 3, a long hard needle. Level still, as the ruling
   // asks: its middle keeps one height over the line. The ring's mean (./air.ts) counts the end's two shares and the
   // bell, not the thinning. A FIRST FORM.
-  ownLiftDeg: 1.15, ownEnd: [0.3, 1.1] as readonly [number, number], ownThin: 0.45, ownFall: 2,
+  // ownEnd and ownThin again, Dec 12, 2026 (KINDS' find of 7:01 AM MT on the film's close-up of Snow: "a flat orange
+  // streak with a pointed right end ... it reads as a cut bar, not a sun or a glow"). At 0.3 to 1.1 with ownThin 0.45
+  // the streak kept its whole light for a third of its reach and then ran to a point: a spearhead. The picture's strip
+  // ends blunt and soft and has no point. Now it dims from 0.1 of its reach to 1.3 and thins only to 0.85 of its
+  // height: a soft band that goes out. The two shares still sum to 1.4, so the ring's mean and every fill are as
+  // they were, to the bit. LACKS: the picture's strip is broken into two or three bright patches and lies on a dark
+  // far band; ours is one even band over open water.
+  ownLiftDeg: 1.15, ownEnd: [0.1, 1.3] as readonly [number, number], ownThin: 0.85, ownFall: 2,
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
   // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
