@@ -959,7 +959,28 @@ export const WATER = {
   // 62.5; the showcase day's dusk 13.8 and 20.8. 16 is the least the level cameras leave (the greatest rise a
   // hand may turn, and 8 more: tests/water-steep-camera.test.ts); the Map at rest, at 60, is past both ends and
   // does not move. At share 0.3 (12.96 deg) the gate is shut: that dark is carried, not chased.
-  steepCam: { fromDeg: 16, byDeg: 30, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55, hue: 0.9, hueBy: { desktop: 2.4, ipad: 2.4, iphone: 4 } as Record<'desktop' | 'ipad' | 'iphone', number> },
+  // THE RELIEF BY DAY AND AWAY FROM THE SUN (the water's own find of Dec 12, 2:24 AM MT, under order 278: a part a
+  // visitor sees as a blank). Under Sunny, Windy and Cloudy the Map's sea stood as a flat card, and on the showcase
+  // dusk its half away from the sun was nearly as flat, where approved Desktop 09 has a chop all over.
+  // MEASURED by /tmp/img/relief.py (luma less its 31 px box mean, standard deviation over the box's mean), Desktop
+  // frame 120, the upper right box (half size x 760 to 1240): the picture 0.113, ours at dusk 0.032, Sunny 0.011,
+  // Windy 0.016, Cloudy 0.011.
+  // skySharpFar: the power the sky's fill is read at away from the sun's side (toward it the power stays sharp,
+  // by the same cosine and power as the fill's own share, sidePow[1]): a face turned a little from the low sky
+  // takes much less of it, so the far half keeps a relief. With 5: dusk 0.081 (the box's mean unmoved, 15,33,65),
+  // Sunny 0.024, Windy 0.032, Cloudy 0.025; the dusk's upper left, the sun's side, 0.071 to 0.082 (the picture
+  // 0.062).
+  // reliefSunMostDeg: under a high sun every face of a low wave takes nearly the same light (a face's cosine to the
+  // sun over the level sea's own is 1 less the slope times the sun's cotangent), so the faces are read under a sun
+  // no higher than this, on the sun's own side; the light's strength and colour stay the true sun's. Under a lower
+  // sun it is the sun itself: the showcase dusk is byte equal with and without it (MEASURED, cmp of two stills).
+  // With 12, the foot's left box (x 100 to 500, y 600 to 780 of 1408 x 792): Sunny 0.006 to 0.025, Windy to 0.028,
+  // Cloudy 0.015 to 0.029. At 8 the crossed trains stood as a woven cloth over the whole foot (0.038), at 20 the
+  // card was nearly whole (0.015). White ink on the brightest thousandth of the ground of those boxes, by
+  // /tmp/img/ground.py: 3.95 to 1 at the least (Sunny's foot; 4.41 before).
+  // A FIRST FORM, not the picture's sea: ours is soft crossed lumps where the picture has long swell lines with a
+  // fine ripple on them, and by day the crossed trains still read as straight strokes at the foot.
+  steepCam: { fromDeg: 16, byDeg: 30, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, skySharpFar: 5, reliefSunMostDeg: 12, knee: 0.55, hue: 0.9, hueBy: { desktop: 2.4, ipad: 2.4, iphone: 4 } as Record<'desktop' | 'ipad' | 'iphone', number> },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its
