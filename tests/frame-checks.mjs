@@ -2167,7 +2167,7 @@ await withApp(async ({ browser, origin }) => {
     console.log(`drawer: capture with drawer=standins ${record.drawer.captureAsked}; capture alone ${record.drawer.capturePlain}; a visitor's address with the word ${record.drawer.liveAsked}`);
   }
 
-  // iPhone Search (D70): the plain dark screen lies over the whole canvas, opaque; the world draws on under it.
+  // iPhone Search (D70): the dark screen lies over the whole canvas: the canvas's own ground, or the page's opaque fill where the page lays it; the world draws on under it.
   {
     const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/search');
     const dark = await page.evaluate(() => {
@@ -2175,12 +2175,15 @@ await withApp(async ({ browser, origin }) => {
       const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
       if (!dim) return null;
       const box = dim.getBoundingClientRect();
-      return { colour: getComputedStyle(dim).backgroundColor, covers: Math.abs(box.left - frame.left) < 0.5 && Math.abs(box.top - frame.top) < 0.5 && Math.abs(box.width - frame.width) < 0.5 && Math.abs(box.height - frame.height) < 0.5, drawn: window.drawn.info().framesDrawn };
+      return { colour: getComputedStyle(dim).backgroundColor, by: dim.getAttribute('data-dim-by'), covers: Math.abs(box.left - frame.left) < 0.5 && Math.abs(box.top - frame.top) < 0.5 && Math.abs(box.width - frame.width) < 0.5 && Math.abs(box.height - frame.height) < 0.5, drawn: window.drawn.info().framesDrawn };
     });
     record.phoneSearch = dark;
     if (!dark) failures.push('iPhone Search: no plain dark screen');
     else {
-      if (!/^rgb\(/.test(dark.colour)) failures.push(`iPhone Search: the dark screen is not opaque (${dark.colour})`);
+      // Restated Dec 11, 2026: since the canvas draws Search's ground on a phone (the screens' panel `search-ground`, the scene soft and
+      // dimmed) the page lays a clear layer there and says so (`data-dim-by="canvas"`, src/ui/frame/dim.tsx); only where the page lays
+      // the ground itself must its fill be opaque. Before: the page's own fill was asked opaque on every road.
+      if (dark.by !== 'canvas' && !/^rgb\(/.test(dark.colour)) failures.push(`iPhone Search: the dark screen is laid by the page and is not opaque (${dark.colour})`);
       if (!dark.covers) failures.push('iPhone Search: the dark screen does not cover the frame');
     }
     await context.close();
