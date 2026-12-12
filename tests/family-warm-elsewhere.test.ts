@@ -94,7 +94,7 @@ describe('family-warm-elsewhere: the row\'s door is handed a frame that stands t
 
   it('the runtime: a part no frame in hand stands is handed its screen elsewhere before the frame in hand; a screen is tried only where it is not the one in hand, and taken only where it stands the part', () => {
     const runtime = readFileSync('src/capture/drawn.ts', 'utf8');
-    expect(runtime).toContain('return world.warmPart(part, warmFrames().find((one) => one.parts.includes(part))?.frame ?? warmElsewhere(part) ?? warmFrames()[0]!.frame, step);');
+    expect(runtime).toContain('const frame = held ? held.frame : home === null ? warmElsewhere(part) ?? frames[0]!.frame : ');
     expect(runtime).toContain('if (route === shown.address.route) continue;');
     expect(runtime).toContain('if (frame.objects.some((object) => object.part === part)) { found = frame; break; }');
     // `partsOf` is the frames' in hand alone: the list of the first frame's parts, and so the preloader's bar and a capture's warm-up, are as they were.
