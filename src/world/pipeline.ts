@@ -45,12 +45,13 @@ import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
 import { acrossKinds, closeOf, curtainsAcross, curtainsRead, swellLow } from './water/curtains';
+import { warmDuskShare } from './water/dusk';
 import { seaStormLook, stormBodyShare } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
 import { TUBE, tubeLine } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
-import { glitterRead, glitterSpots, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
+import { glitterRead, glitterSpots, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 // After the sea's shaders, which bring the slush's file first: the page keeps that file's place in its order (this line
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
@@ -697,6 +698,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
   let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
   let bowMirrored = false; // the same for the 'mirror' pass: the bow's mark follows only a bow drawn there
+  let crownsMirrored = false; // the water's: the 'mirror' pass asked for the crowns; they are drawn after the mirror's smaller copies (see the frame's draw)
 
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
@@ -1062,8 +1064,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (left && part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? left.mirror : left.rain, c); // the list left, through a turn of layout: beside the rain's own draw, by the same coats
-    if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
-    if (left && part === 'water' && rainHere && pass.name !== 'stamp') r.render(left.crown, c); // the list left's crowns (its rings are not stamped: the water's)
+    if (part === 'water' && rainHere && pass.name === 'mirror') crownsMirrored = true; // the water's: the crowns' images wait for the mirror's copies (see the frame's draw)
+    else if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (left && part === 'water' && rainHere && pass.name !== 'stamp' && pass.name !== 'mirror') r.render(left.crown, c); // the list left's crowns (its rings are not stamped: the water's)
     if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c); // the water's: the feet's rings, with a rain or with none
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
@@ -1278,11 +1281,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0]; // the water's: the night's level streaks (see WATER.nightSwell), by this layout's share
     { const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
     seaMat.uniforms.uSeaCalm.value = seaCalm(frame.reducedMotion === true); // the water's: the swell at half height under reduced motion (./water/reduced.ts; MOTION 2.2)
-    const stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind)); // the water's: the storm sea by kind, all 0 for every kind but a storm's (./water/storm.ts)
+    const warmDusk = byAlt(warmDuskShare), stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind, warmDusk)); // the water's: the storm sea by kind, all 0 for every kind but a storm's (./water/storm.ts)
     bgMat.uniforms.uStorm.value = stormLook[0];
     { const body = byAlt(stormBodyShare); (bgMat.uniforms.uStormLook.value as THREE.Vector4).set(stormLook[1] * body, stormLook[2] * body, stormLook[3] * body, stormLook[4]); } // the water's: the body's light falls after dark (./water/storm.ts, body.fitSunDeg)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
-    { const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+    { const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined; // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, standM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
@@ -1357,10 +1360,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
     setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
     ringsNow(); call('stamp', rtRings, true);
-    bowMirrored = false;
+    bowMirrored = false; crownsMirrored = false;
     call('mirror', rtMirror, true);
     if (bowMirrored) { r.setRenderTarget(rtMirror); r.render(sBowMark, camMirror); } // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
+    // The water's: the crowns' images are drawn into the mirror's full size only, after its copies. The sea's column
+    // reads the copies: with the crowns in them a rain's landings stood as one pale level bar with straight edges
+    // on the sea (Desktop, rainbow). The tight image and the close camera's streak read the full size and keep them.
+    if (crownsMirrored) { r.setRenderTarget(rtMirror); r.render(sCrown, camMirror); if (left) r.render(left.crown, camMirror); }
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
     const behind = inPass('behind');
     const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));

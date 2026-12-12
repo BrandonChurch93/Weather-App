@@ -88,7 +88,7 @@ const map: ScreenDefinition = {
       </span>
     );
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { line });
+    const place = mapBlockPlaces(frame, { line, note });
     const parts: ScreenPart[] = [
       {
         name: 'headline',
