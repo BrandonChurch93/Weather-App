@@ -14,6 +14,7 @@
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { HURRICANE } from '../glass/hurricane';
+import { eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
@@ -351,6 +352,31 @@ export const LAYERS = {
   passes: ['behind'],
 } as const;
 
+/**
+ * FOG'S LULL (kit/spec/MOTION.md 3.12, Events: "`lull`, a thinner patch crosses the sculpture over 6 beats and it stands
+ * clearer, 2 per schedule"; Reduced motion: "no `lull`"). A first form (Dec 12, 2026, 9:05 AM MT, order 278; on main the
+ * page's schedule ran the event and nothing of the fog read it): while a lull runs, the veil before the glass and the
+ * middle layers behind it thin by their own shares and come back, rising over `ease` of the event's length and falling
+ * over as much (the dust's own shape, ../dust/events.ts, by import). Nothing is kept from frame to frame: the share is
+ * the frame's own, so a frame drawn alone is the frame the page shows.
+ * WRONG STILL: the cards thin in place and all at once, no patch is seen to travel across; the bank's own body does not
+ * thin; the far water does not come and go.
+ */
+export const LULL = {
+  /** The event's name; the share of its length it rises over, and falls over. */
+  name: 'lull', ease: 0.3,
+  /** The share of its cover the veil loses at the lull's middle, and the share the middle layers lose. */
+  veil: 0.75, layers: 0.4,
+} as const;
+
+/** How far a lull stands in a frame, 0 to 1: the strongest of the lulls running in it; none under reduced motion, none of one that waits. */
+export function lullOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): number {
+  if (frame.reducedMotion) return 0;
+  let most = 0;
+  for (const event of frame.events ?? []) if (event.name === LULL.name && !event.waiting) most = Math.max(most, eventStands(event.share, LULL.ease));
+  return most;
+}
+
 /** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
 export function layerCards(row: number, frameM: number): [number, number][] {
   const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
@@ -554,7 +580,7 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
   const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== L.of) continue;
-    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame));
     L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
       if (n < from || !(k > 0)) return;
       const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];
@@ -574,7 +600,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
   (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
-  const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1);
+  const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - LULL.veil * lullOf(pass.frame));
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {
