@@ -14,7 +14,9 @@ import type { Layout } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { shippedPictureAddress, shippedReader } from '../data/shipped';
 import { mapLandGiven } from '../scenes/map/land';
-import { stormSlabGiven } from '../scenes/storm/land';
+import { groundCarry, stormSlabGiven } from '../scenes/storm/land';
+import { mapStagingOf } from '../scenes/map/chips';
+import type { LandFields } from '../scenes/map/land';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
@@ -33,7 +35,7 @@ import { registerBankParts } from './cloud-banks';
 import { registerStageParts } from './stage';
 import { createOpeningBlueDrawer } from './stage/opening';
 import { OPENING_LAID } from './stage/settings';
-import { seaRidden } from './stage/ride';
+import { groundRiders, seaRidden, type GroundOf } from './stage/ride';
 import { domesPart } from './land/domes';
 import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
 import { DOME_WEATHER, domeInsidePart, jarIconsPart, jarIconsSmallPart } from './land/dome-inside';
@@ -208,6 +210,9 @@ async function appFile(path: string): Promise<Uint8Array> {
 }
 
 const registry = new Map<string, PartFactory>();
+/** The land's grid as each slab's stage holds it, for a world's config (the carry's door, ./stage/ride.ts): read by whichever has it in. */
+const groundFields = new WeakMap<object, ((frame: WorldFrame) => LandFields | null)[]>();
+const groundRead = (config: object, read: (frame: WorldFrame) => LandFields | null): void => { groundFields.set(config, [...(groundFields.get(config) ?? []), read]); };
 // The parts that draw with no object of their own in a frame, each by its own rule of the frame (`registerPart`).
 const drawsWithout = new Map<string, (frame: WorldFrame) => boolean>();
 
@@ -309,14 +314,26 @@ export function createWorld(options: WorldOptions): World {
 
   // A pass's objects, each as the part it stands on says it is in this frame (`PartDrawer.riding`); the pass itself where none goes by another.
   // The sea's ride (./stage/ride.ts) is laid on them here too: the Map's slab goes under the sea by its arrival.
+  // The carry's door (./stage/ride.ts): the two slabs of Map to Storm are handed the similarity they lie on each other by, from
+  // the land's grid as either slab's stage holds it; one working out for a place on a layout.
+  let groundHeld: { key: string; one: ReturnType<GroundOf> } | null = null;
+  const groundOf = (frame: WorldFrame): GroundOf => (lat, lon) => {
+    const fields = groundFields.get(context.config)?.find((read) => read(frame) !== null)?.(frame) ?? null;
+    if (!fields) return null;
+    const layout = mapStagingOf(frame.format, context.config), key = `${layout} ${lat} ${lon}`;
+    if (groundHeld?.key !== key) groundHeld = { key, one: groundCarry(context.config, layout, fields, lat, lon) };
+    return groundHeld.one;
+  };
   const carried = (pass: PartPass): PartPass => {
     const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
-    const objects = pass.objects.map((object) => seaRidden(carriers.reduce((one, drawer) => drawer.riding!(one), object), pass.frame));
+    const ground = groundRiders(pass.frame, groundOf(pass.frame));
+    const objects = pass.objects.map((object) => seaRidden(ground(carriers.reduce((one, drawer) => drawer.riding!(one), object)), pass.frame));
     return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
   // A carrier's own pass (the Map's slab): its objects by the sea's ride alone, the pass itself where none rides.
   const ridesAlone = (pass: PartPass): PartPass => {
-    const objects = pass.objects.map((object) => seaRidden(object, pass.frame));
+    const ground = groundRiders(pass.frame, groundOf(pass.frame));
+    const objects = pass.objects.map((object) => seaRidden(ground(object), pass.frame));
     return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
   // The stand-ins are handed them so, and a built drawer that carries nothing itself (a built rider) the same.
@@ -471,9 +488,14 @@ registerDustParts(registerPart); // src/world/dust/: the dust's heap on the wind
 // With the world's parts and before the panels, so the interface's glass is drawn over it.
 // THE READ AHEAD: the stage's, laid over the land's drawer (`ahead`); the drawer's readout carries what it has done (`ahead`).
 // THE STORM'S PIECE OF THE LAND (src/world/land/storm.ts), hung in place of the stage's box: the part `storm-slab`, given by the Storm stage (src/scenes/storm/land.ts).
-registerPart('storm-slab', (context) => stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
+registerPart('storm-slab', (context) => {
+  const given = stormSlabGiven(context.config, { file: appFile, shipped: shippedReader });
+  groundRead(context.config, (frame) => given.fields(frame));
+  return stormSlabPart(given)(context);
+});
 registerPart('map-slab', (context) => {
   const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader, picture: async (path) => { const at = await shippedPictureAddress(path); return at === null ? null : appFile(at); } });
+  groundRead(context.config, (frame) => given.fields(frame));
   const drawer = landPart(given)(context);
   return {
     ...drawer,

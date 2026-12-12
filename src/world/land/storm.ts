@@ -17,7 +17,7 @@ import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from 
 import { sliceBudget } from './budget';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
-import { carriedBy, carryInto, linesBy, standsBy } from './cross';
+import { carriedBy, carryInto, carryTop, linesBy, standsBy } from './cross';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
@@ -66,7 +66,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -214,7 +214,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), box, top, valleys, glints, runs, edgeLine, sparks };
+      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, box, top, valleys, glints, runs, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -266,6 +266,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], comeDropM(by, one.land.highest.y), at.centre[1]);
           // Carried by the stage's ride (./cross.ts, THE CARRY): the body grown about the point the ride names.
           if (carried) carryInto(model.elements, carried);
+          carryTop(one.topUv, carried);
           if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
           // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
           if (eye) {
