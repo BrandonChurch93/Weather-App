@@ -161,6 +161,22 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float cloud = step(5.5, vRun.w);');
   });
 
+  it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {
+    const B = RUN.bank;
+    expect(B.body).toBeGreaterThan(0);
+    expect(B.body).toBeLessThanOrEqual(1);
+    expect(B.weight).toBeGreaterThanOrEqual(1);
+    expect(B.shade).toBeGreaterThan(0);
+    expect(B.shade).toBeLessThan(1);
+    expect(B.shadeFrom).toBeGreaterThanOrEqual(0);
+    expect(B.shadeFrom).toBeLessThan(1);
+    // The bank's rows are told from the cloud's by the row a uniform names, never by a number in the text.
+    expect(RUN_FRAG).toContain('float bank = step(uRunBank.x, vRun.w);');
+    expect(RUN_FRAG).toContain('wisp = mix(wisp, 1.0, bank * uRunBank.y);');
+    expect(RUN_FRAG).toContain('uRunCloud.z * share * mix(1.0, uRunBank.w, bank)');
+    expect(RUN_FRAG).toContain('lit *= mix(1.0, uRunBank.z, bank * smoothstep(uRunBankShade, 1.0, vRun.y));');
+  });
+
   it('has dark specks that are round and smaller than their cells, fewer toward a plume\'s end', () => {
     const [least, most] = RUN.grain.round;
     expect(least).toBeGreaterThan(0);

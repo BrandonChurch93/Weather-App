@@ -82,6 +82,8 @@ uniform vec3 uRunBend; // the cloud alone: how far its billows lean with the win
 uniform vec2 uRunFinger; // the cloud alone: its streaks' cells across it (long with the wind, a billow cell's length), and how far apart in dust its first streak and its last come in; so its upwind end is streaks of unlike reach and never a line across the wind
 uniform vec3 uRunGold; // the cloud alone: its dust's colour (linear, before the light), warmer than the veil's tan: sunlit dust in the air
 uniform vec4 uRunWisp; // the cloud alone: its threads' cells across it, how far the billows bend them (cells across), how thin a thread is (more is thinner), and the share of its dust that is gone between threads
+uniform vec4 uRunBank; // the bank alone (the rows past the cloud's): the row it begins at, the share of the thinner dust between its threads that is filled in, the share of its light its under edge keeps, and how many times the cloud's cover it has
+uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
@@ -119,6 +121,9 @@ void main(){
   // The cloud is threads: fine lines of dust long with the wind, bent by the billows, with thinner dust between them.
   float thread = 1.0 - abs(2.0 * runNoise(vec2(ac * cx + n2, v * uRunWisp.x + uRunWisp.y * (n1 - 0.5) + vRun.w * 5.0), cx) - 1.0);
   float wisp = mix(1.0 - uRunWisp.w, 1.0, safePow(thread, uRunWisp.z));
+  // The bank is a mass: the thin dust between its threads is filled in, and its under side is in its own shadow.
+  float bank = step(uRunBank.x, vRun.w);
+  wisp = mix(wisp, 1.0, bank * uRunBank.y);
   float torn = mix(smoothstep(at - soft, at + soft, billow), mix(uRunCloud.y, 1.0, billow) * wisp, cloud);
   // The cloud is thin dust alone: no thick brown in it and no dark specks.
   float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust) * (1.0 - cloud);
@@ -136,13 +141,14 @@ void main(){
   // The cloud's dust comes in by streaks: where there is little of it only a few long streaks carry it, and at its fullest all do.
   float streak = runNoise(vec2(ac * cx, v * uRunFinger.x + vRun.w * 11.0), cx);
   float share = smoothstep(0.0, 1.0, clamp(dust / uRunFade, 0.0, 1.0) * (1.0 + uRunFinger.y) - uRunFinger.y * streak);
-  float cover = uRunLook.w * mix(1.0, uRunCloud.z * share, cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
+  float cover = uRunLook.w * mix(1.0, uRunCloud.z * share * mix(1.0, uRunBank.w, bank), cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
   cover = clamp(max(cover, speck * uRunGrain.w) * uRunMove.w, 0.0, 1.0);
   float brown = max(max(thick, speck), clump);
   vec3 n = safeNormalize(vec3(0.0, 0.5, 1.0));
   // The fills and the sun alone: the scene's small lights are not read here (behind the glass they are not this part's to read).
   vec3 fills = lightFill(n), sun = uSunCol * uSunShare * (uRunLight.z * max(dot(n, uSunDir), 0.0));
   vec3 lit = mix(mix(uRunMatter.rgb, uRunGold, cloud) * (fills * uRunLight.x * mix(1.0, uRunCloud.w, cloud) + sun), uRunBrown.rgb * (fills * uRunLight.y + sun), brown);
+  lit *= mix(1.0, uRunBank.z, bank * smoothstep(uRunBankShade, 1.0, vRun.y));
   gl_FragColor = vec4(lit * mix(uRunLight.w, 1.0, grain) * cover, cover);
 }`;
 
