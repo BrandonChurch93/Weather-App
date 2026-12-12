@@ -952,7 +952,7 @@ ${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = 
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
 // (.w; 0: none), each a small disc about the view ray, brighter at its rim, in the light of the sky above. A speck
 // smaller than a pixel is drawn a pixel wide and as much dimmer. Light added to the wall's lines; nothing is taken away.
-uniform vec4 uSeed[${GLASS.seeds.count}]; uniform vec3 uSeedLook; uniform vec4 uLineWarm;
+uniform vec4 uSeed[${GLASS.seeds.count}]; uniform vec4 uSeedLook; uniform vec4 uLineWarm;
 vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   if(uSeedLook.x <= 0.0) return vec3(0.0);
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
@@ -963,7 +963,10 @@ vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
     sum += clamp((r - d) / px + 0.5, 0.0, 1.0) * (uSeed[i].w * uSeed[i].w / (r * r)) * mix(uSeedLook.y, 1.0, min(1.0, smoothstep(0.6, 1.0, d / r) + step(r, 1.5 * px)));
   }
   vec3 up = safeNormalize(vec3(0.0, 1.0, 0.0) - V);
-  return lineSky(up, up, sunNow, S) * (uSeedLook.x * uSkyLine.x * sum * (1.0 - uSeedLook.z * massCover));
+  // Where the sight runs toward the sun (the span of the warm lines) a seed takes the sun's own light too.
+  // The sun's hue at the sky line's own brightness, never the sun's own strength.
+  vec3 sky = lineSky(up, up, sunNow, S); float sn = dot(sunNow, LUMA);
+  return (sky + dot(sky, LUMA) * sunNow / max(sn, 1e-6) * (uSeedLook.w * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, S)) * smoothstep(0.0, uLineHueDark, sn))) * (uSeedLook.x * uSkyLine.x * sum * (1.0 - uSeedLook.z * massCover));
 }
 #endif
 uniform float uRadiusBlend;

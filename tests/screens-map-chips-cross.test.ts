@@ -13,7 +13,7 @@ import { createSource } from '../src/data/source';
 import { valuesBefore } from '../src/ui/frame/late';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { CHIP_CROSS_BEATS, crossFade, crossedFrom, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { CHIP_CROSS_BEATS, chipParts, crossFade, crossedFrom, labelWidth, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
 import map from '../src/ui/screens/map';
 import { fromDisk } from './dataSet';
 
@@ -86,6 +86,43 @@ describe('the parts of a cross', () => {
     expect(fade.share).toBe(0.4);
     expect(fade.fresh).toEqual(['b', 'd']);
     expect(fade.leaving.map((one) => `${one.id} ${one.side}`)).toEqual(['b right', 'c left']);
+  });
+});
+
+describe('nothing stands past the glass in a cross', () => {
+  // The fault of Dec 11, 2026 (film frame 3090): at Waurika the note that left, "Tornado", stood past the end of the narrowing glass.
+  const long = chip('waurika-ok', 'right', '71°', 'Tornado');
+  const short = chip('waurika-ok', 'right', '65°');
+  const wider = labelWidth('desktop', long.words, long.note) - labelWidth('desktop', short.words, short.note);
+  const face = (now: PlacedChip, was: PlacedChip, share: number, scale = 1): string =>
+    renderToStaticMarkup(chipParts([now], 'desktop', scale, () => 0, () => undefined, undefined, undefined, { share, was: [was] })[0]!.content as never);
+  const cutOf = (markup: string, tail: 'now' | 'was'): number | null => {
+    const m = new RegExp(`clip-path:inset\\(0 ([0-9.]+)px 0 0\\)[^>]*data-chip-tail="${tail}"`).exec(markup);
+    return m ? Number(m[1]) : null;
+  };
+
+  it('a narrowing chip: what leaves is cut where the glass ends, more as the glass narrows; what comes is whole', () => {
+    expect(wider).toBeGreaterThan(20);
+    expect(cutOf(face(short, long, 0), 'was')).toBeNull();
+    for (const share of [0.25, 0.5, 0.9]) {
+      expect(cutOf(face(short, long, share), 'was')).toBeCloseTo(wider * share, 1);
+      expect(cutOf(face(short, long, share), 'now')).toBeNull();
+    }
+    // At twice the scale the cut is twice as wide.
+    expect(cutOf(face(short, long, 0.5, 2), 'was')).toBeCloseTo(wider, 1);
+  });
+
+  it('a growing chip: what comes is cut where the glass ends, less as the glass grows; what leaves is whole', () => {
+    for (const share of [0, 0.5, 0.9]) {
+      expect(cutOf(face(long, short, share), 'now')).toBeCloseTo(wider * (1 - share), 1);
+      expect(cutOf(face(long, short, share), 'was')).toBeNull();
+    }
+  });
+
+  it('a chip whose two labels are as wide is cut nowhere', () => {
+    const markup = face(chip('a', 'right', '65°'), chip('a', 'right', '69°'), 0.5);
+    expect(markup).toContain('data-chip-cross="0.5"');
+    expect(markup).not.toContain('clip-path');
   });
 });
 
