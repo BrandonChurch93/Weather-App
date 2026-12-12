@@ -16,8 +16,8 @@ import { ownShareOf } from '../small/ownlight';
 import { archInner } from '../small/archlights';
 import { hubLights } from '../small/hublights';
 import { starShift, starTwinkle, twinkleFlare } from '../small/moonstars';
-import { rodLights } from '../small/rodlight';
-import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { needleTipLights, rodLights } from '../small/rodlight';
+import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, NEEDLE_TIP, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -107,7 +107,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
       // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
       // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : {}) }), triangles: triangles(mesh) };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -165,6 +165,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
           one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) * (1 + (MOON_TWINKLE.core - 1) * level) }, ...twinkleFlare(rod.box[0], level)]);
         }
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
+        // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
+        else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }

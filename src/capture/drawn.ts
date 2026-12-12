@@ -32,6 +32,7 @@ import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/ma
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
+import { needleTapDeg, needleTapped } from '../scenes/pressure/alive';
 import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
@@ -1049,17 +1050,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       openingTold = { startBars: openingStartBars(opening), endBars: openingStartBars(opening) + barsOfBeats(opening.lengthBeats), spec: openingMove(opening.form), fromKind: null, toKind: frame.air.kind, reduced: mover.reducedMotion, heldFromBars: FROM_BEFORE };
     } else if (address.mode === 'capture' || (openingTold && movesRemembered([openingTold], motionBars).length === 0)) openingTold = null;
     const openingMoves: EventMove[] = openingTold ? [openingTold] : [];
+    // Pressure's needle taps on arrival (MOTION 6.3, `needle.tap`; a line of the small things' builder, Dec 12, 2026; src/scenes/pressure/alive.ts): once the move that
+    // brought the page has ended (the opening is one), for 2 beats, the needle passes its mark and settles back. Nothing while a move runs, with reduced motion, or in a still.
+    const arrivedBars = address.route === 'pressure' && mover.legs.every((leg) => legState(leg, motionBars).done) && !mover.reducedMotion ? [...openingMoves, ...eventMoves].reduce((last, one) => (!one.reduced && one.endBars <= motionBars ? Math.max(last, one.endBars) : last), Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
+    const objects = needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
     const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo], address.route);
-    objectsDrawn = frame.objects;
+    objectsDrawn = objects;
     seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs, skyFrom: frame.skyFrom ?? null };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
-    return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
+    return { ...frame, objects, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
   let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[]; elsewhere: Map<string, WorldFrame | null> } | null = null;

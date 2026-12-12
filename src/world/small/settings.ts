@@ -138,6 +138,14 @@ export const MOON_SHIFT = { deg: 2, behind: 0.25, depth: [-0.12, 0.18] } as cons
  */
 export const ROD_LIGHT = { amount: 0.6, radius: 0.7, ends: 0.1, top: 0.3, topRadius: 0.6, night: 0.6, rgb: [1.9, 1.7, 1.35] } as const;
 /**
+ * THE GLOW AT THE TIP OF PRESSURE'S NEEDLE WITH REDUCED MOTION (./rodlight.ts, `needleTipLights`; kit/spec/MOTION.md 6.3, Reduced motion: "Needle steady; its tip glows
+ * once per loop"). A first form, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER with the lead on hold: with the reduced-motion word alone, one light inside the
+ * needle near its far end, none at the loop's seam and whole at its middle. `part`: the needle's part of the stage's rods. `amount`: its strength at the loop's middle.
+ * `radius`: its reach as a share of the needle's length. `back`: how far short of the very end it stands, the same share. `rgb`: its colour over 1, a warm amber
+ * (the kit calls the needle amber). Starting numbers, by eye.
+ */
+export const NEEDLE_TIP = { part: 'pressure-needle', amount: 1.4, radius: 0.16, back: 0.06, rgb: [2.2, 1.45, 0.7] } as const;
+/**
  * THE RINGS OF LIGHT ON PRESSURE'S HUB (./hublights.ts; kit/spec/MOTION.md 6.3, Supporting: "Rings of light travel across the ribs of the centre disc: outward when pressure is rising,
  * inward when it is falling, standing and gently swelling when it is steady. The glass disc itself does not move"; Numbers and data: "Rings on the disc: 4 per loop when rising or
  * falling"; Reduced motion: "Rings swell in place"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): ONE ring of light
