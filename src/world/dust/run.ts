@@ -74,24 +74,29 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     }
     for (let i = 0; i < points.length - 1; i++) { const a = first + 2 * i; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   };
-  // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
-  // (the wind is from screen left, MOTION 3.0) and gone by the run's end.
-  STREAMS.three.forEach((_stream, index) => {
+  // One cloud card: along the stream `index`, on the row `row`, `under` of the box's width under the stream's own line upwind of its tail
+  // (back on the line by the run's end, so it sweeps up to the curl), begun `beforeBy` times as far upwind, with `dustBy` of the cloud's dust.
+  const card = (index: number, row: number, under: number, beforeBy: number, dustBy: number): void => {
     const C = RUN.cloud, wayPoints = streamWay(widthM, index, nRun, nCurl).slice(0, nRun), tail = wayPoints[0]!, next = wayPoints[1]!;
     const l = Math.hypot(next.x - tail.x, next.y - tail.y) || 1, ux = (next.x - tail.x) / l, uy = (next.y - tail.y) / l, long = wayPoints[wayPoints.length - 1]!.s;
     // Upwind of the tail the card turns from the tail's own slant to the wind's level way (from screen left) over `turn` of its reach,
     // so the dust blows in level and bends onto the glass: walked from the tail upwind, step by step.
-    const points = [], slant = Math.atan2(uy, ux), side = Math.sign(tail.nx * -uy + tail.ny * ux) || 1, step = (C.before * widthM) / C.steps;
-    let x = tail.x, y = tail.y;
+    const points = [], slant = Math.atan2(uy, ux), side = Math.sign(tail.nx * -uy + tail.ny * ux) || 1, step = (beforeBy * C.before * widthM) / C.steps, drop = under * widthM;
+    let x = tail.x, y = tail.y - drop;
     for (let k = 1; k <= C.steps; k++) {
       const turned = Math.min(1, (k - 0.5) / C.steps / C.turn), angle = slant * (1 - turned * turned * (3 - 2 * turned));
       x -= Math.cos(angle) * step; y -= Math.sin(angle) * step;
       const q = 1 - k / C.steps, rise = q * q * (3 - 2 * q);
-      points.unshift({ x, y, z: tail.z, nx: -Math.sin(angle) * side, ny: Math.cos(angle) * side, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: (-k * step) / widthM, here: C.full * q });
+      points.unshift({ x, y, z: tail.z, nx: -Math.sin(angle) * side, ny: Math.cos(angle) * side, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: (-k * step) / widthM, here: dustBy * C.full * q });
     }
-    for (const p of wayPoints) points.push({ ...p, half: C.wide * widthM, here: C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
-    strip(points, index + 2 * STREAMS.three.length);
-  });
+    for (const p of wayPoints) points.push({ ...p, y: p.y - drop * (1 - p.s / long), half: C.wide * widthM, here: dustBy * C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
+    strip(points, row);
+  };
+  // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
+  // (the wind is from screen left, MOTION 3.0) and gone by the run's end. Before them the bank: the cloud's own cards under the lowest stream.
+  const n = STREAMS.three.length, lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
+  for (let j = RUN.bank.cards; j >= 1; j--) card(lowest, 3 * n + j - 1, j * RUN.bank.apart * RUN.cloud.wide, RUN.bank.before, RUN.bank.dust ** j);
+  STREAMS.three.forEach((_stream, index) => card(index, index + 2 * n, 0, 1, 1));
   STREAMS.three.forEach((stream, index) => {
     const wayPoints = streamWay(widthM, index, nRun, nCurl), half = (p: WayPoint) => Math.min(p.most, Math.max(RUN.wideTubes * p.r, RUN.wideLeast * widthM));
     strip(wayPoints.map((p) => ({ ...p, half: half(p) })), index);
