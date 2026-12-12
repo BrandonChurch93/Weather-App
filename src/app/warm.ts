@@ -176,9 +176,13 @@ export function warmPlans(registered: readonly string[], first: readonly string[
   const rest = all === 'first' ? [] : registered.filter((part) => !first.includes(part));
   if (all !== 'live') return { cover: [...cover, ...rest.map((part) => ({ part }))], after: [] };
   const slab = (part: string): boolean => part.endsWith('-slab');
+  // ONE TAP AWAY (the land's builder, Dec 11, 2026; MEASURED live at the low level on a machine that draws in software:
+  // the Storm's slab stood last of 96 and a visitor who tapped the Map's storm met a Storm page with no ground): on
+  // the Map the Storm's slab is what the Map's own tap opens, so it is filled first.
+  const next = (part: string): boolean => part === 'storm-slab' && first.includes('map-slab');
   return {
     cover: [...cover, ...rest.map((part): WarmItem => ({ part, step: 'empty' }))],
-    after: [...rest.filter((part) => !slab(part)), ...rest.filter(slab)].map((part): WarmItem => ({ part, step: 'fill' })),
+    after: [...rest.filter(next), ...rest.filter((part) => !slab(part)), ...rest.filter((part) => slab(part) && !next(part))].map((part): WarmItem => ({ part, step: 'fill' })),
   };
 }
 
