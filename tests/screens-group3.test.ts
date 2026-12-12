@@ -273,7 +273,7 @@ describe('the smallest phones of section 9 (360 x 640, 375 x 667) hold every par
 });
 
 describe('Storm on the smallest phones of section 9', () => {
-  it.each([[360, 640, 0], [375, 667, 0], [393, 852, 5]] as const)('%i x %i: the four facts stand inside the frame over its foot, and the rod marks only where they have room', (W, H, marks) => {
+  it.each([[360, 640, 5, '50,000'], [375, 667, 5, '50,000'], [390, 844, 5, '50,000|ft'], [393, 852, 5, '50,000|ft']] as const)('%i x %i: the four facts stand inside the frame over its foot, and the rod marks where each has room (the top one its number alone where "ft" has none)', (W, H, marks, top) => {
     const frame = frameLayout(W, H);
     expect(frame.layout).toBe('iphone');
     const parts = storm.parts({ ...props('iphone', day, 'storm'), frame } as ScreenProps);
@@ -291,7 +291,24 @@ describe('Storm on the smallest phones of section 9', () => {
     const xs = facts.map((fact) => fact.at.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     if (W === 393) expect(xs).toEqual(STORM_PLACES.iphone.facts.map(([x]) => x));
-    expect(parts.filter((p) => p.name.startsWith('own:rod-'))).toHaveLength(marks);
+    const rod = parts.filter((p) => p.name.startsWith('own:rod-'));
+    expect(rod).toHaveLength(marks);
+    expect(textOf(named(parts, 'own:rod-top'))).toBe(top);
+    expect(rod.slice(1).map((p) => textOf(p))).toEqual(['40,000', '30,000', '20,000', '10,000']);
+    // Each mark ends 6 px or more inside the frame's right edge (its type's safe width) and stands under the search button.
+    for (const mark of rod) {
+      const block = mark.block || { x: 0, width: 0 };
+      expect(frame.x(mark.at.x, 'centre') + ((block.x ?? 0) + (block.width ?? 0)) * frame.s).toBeLessThanOrEqual(W - 6 + 0.001);
+      expect(frame.y(mark.at.y, 'middle')).toBeGreaterThan(frame.y(88, 'top'));
+    }
+  });
+
+  it('320 x 640, under the least frame of the full app: the rod has no room for a mark at its right, so none stands', () => {
+    const frame = frameLayout(320, 640);
+    expect(frame.layout).toBe('iphone');
+    const parts = storm.parts({ ...props('iphone', day, 'storm'), frame } as ScreenProps);
+    expect(parts.filter((p) => p.name.startsWith('own:rod-'))).toHaveLength(0);
+    expect(parts.filter((p) => p.name.startsWith('fact:'))).toHaveLength(4);
   });
 });
 
