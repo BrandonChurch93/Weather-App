@@ -123,8 +123,8 @@ export const PLUME = {
    * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
    */
   inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
-  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the two at the glass (one alone stood as a bar). THE SIXTH FORM's five cards: medium keeps the three nearest the wind's line and low the two, a draw each as before. */
-  levelFrom: { final: 0, high: 0, medium: 2, low: 3 },
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the two at the glass (one alone stood as a bar). THE SIXTH FORM's five cards: medium and low keep the two nearest the wind's line, a draw each as before (medium kept three until 12:44 PM MT, Dec 12, 2026: MEASURED, live Desktop Now Blizzard at medium, 184 draws against the line's 180 with three). */
+  levelFrom: { final: 0, high: 0, medium: 3, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
