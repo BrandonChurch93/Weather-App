@@ -155,7 +155,8 @@ describe('Now', () => {
     const parts = give(now, 'desktop');
     // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
     // Restated again: and the hours as a list read aloud (tests/lists-named.test.ts).
-    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:picture', 'own:said-hours', 'own:swipe']);
+    // Restated a third time: and the polite status that says a change of place once (tests/place-announced.test.ts).
+    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:picture', 'own:said-hours', 'own:said-place', 'own:swipe']);
     // The line through the six dots (approved Desktop 01) lies under the rows, starts and ends 15 px past the first and last dot, and passes through each dot.
     const trace = parts.find((p) => p.name === 'own:trace')!;
     expect(trace.press).toBeUndefined();
