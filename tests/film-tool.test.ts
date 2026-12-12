@@ -208,8 +208,13 @@ describe('film-tool', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
     const ceiling = Number(/const MUSIC_PEAK_CEILING_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const rate = /const MUSIC_AAC = '(\d+k)';/.exec(tool)?.[1] as string;
     expect(gain).toBeLessThanOrEqual(0);
     expect(ceiling).toBeLessThanOrEqual(-1);
+    expect(rate).toMatch(/^\d+k$/);
+    // Every encode of the music is at the one rate.
+    expect(tool.match(/'-c:a', 'aac', '-b:a', MUSIC_AAC/g)?.length).toBe(3);
+    expect(tool).not.toMatch(/'-b:a', '\d+k'/);
     expect(tool).toContain("const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;");
     // No limiter, no compressor, no loudness filter anywhere in the tool: the music is not reshaped.
     expect(tool).not.toMatch(/alimiter|acompressor|loudnorm|dynaudnorm/);
@@ -222,7 +227,7 @@ describe('film-tool', () => {
     if (!existsSync(track) || ffmpeg.status !== 0) return;
     mkdirSync('out/work/check', { recursive: true });
     const made = 'out/work/check/film-music-peak.m4a';
-    const encode = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`, '-c:a', 'aac', '-b:a', '192k', made], { encoding: 'utf8', timeout: 60000 });
+    const encode = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`, '-c:a', 'aac', '-b:a', rate, made], { encoding: 'utf8', timeout: 60000 });
     expect(encode.status).toBe(0);
     const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', made, '-af', 'ebur128=peak=true,volumedetect', '-f', 'null', '-'], { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 28 });
     const truePeak = Number(/True peak:\s*Peak:\s*(-?[\d.]+) dBFS/.exec(read.stderr)?.[1]);
@@ -243,13 +248,14 @@ describe('film-tool', () => {
     // only where the track is, and the same with one second of it muted is red and names the second.
     const track = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).music.file as string;
     const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const rate = /const MUSIC_AAC = '(\d+k)';/.exec(tool)?.[1] as string;
     const ffmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
     if (!existsSync(track) || ffmpeg.status !== 0) return;
     mkdirSync('out/work/check', { recursive: true });
     const laid = `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`;
     const made = (name: string, filter: string) => {
       const file = `out/work/check/${name}`;
-      expect(spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', filter, '-c:a', 'aac', '-b:a', '192k', file], { encoding: 'utf8', timeout: 60000 }).status).toBe(0);
+      expect(spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', filter, '-c:a', 'aac', '-b:a', rate, file], { encoding: 'utf8', timeout: 60000 }).status).toBe(0);
       return file;
     };
     const plain = run('--sound', made('film-quiet-plain.m4a', laid));

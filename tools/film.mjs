@@ -50,6 +50,14 @@
 //   --sound FILE       no recording: reads the quiet passages of a made file's sound beside the track's own and exits
 //                      red (1) if the file is quiet where the track is not, a gap of the mix. With --music-at S when
 //                      the music starts S seconds into the file (the With Prompt cut: 15.3)
+//   --mix FILE         no recording (`npm run mix -- FILE`; kit/01-BRIEF.md, Mix): the track is joined to a finished
+//                      picture FILE. The picture is copied as it is, never drawn or encoded again, and proven the
+//                      same stream; a sound FILE already carries is left out. The music alone, whole, at
+//                      audio.sampleRate Hz, brought to audio.loudnessLufs LUFS by one gain, the true peak under
+//                      audio.truePeakDb dB, no other processing. The made file's loudness, peak and quiet passages
+//                      are read back; one off the line is red (1). With --music-at S when the music starts S
+//                      seconds into the picture (the With Prompt cut), and --out FILE for the made file's name
+//                      (else `<FILE's name> - Mixed` beside it). A record is written beside the made file
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -70,7 +78,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'music-at', 'turn', 'prompt-from'];
+const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'out', 'music-at', 'turn', 'prompt-from'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -498,11 +506,18 @@ const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, 
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
 
 // The music's level in the file (the lead, Dec 5, 2026): one fixed gain and nothing else, no limiter, so the music
-// is not reshaped. MEASURED on this track (peak -0.6 dBFS in the WAV): the AAC of it at 192k peaked at +1.2 dBFS
-// true peak with no gain; with -3 dB it peaks at -2.2 dBFS. The peak of every file made is read back and a file
-// over the ceiling stops the run.
-const MUSIC_GAIN_DB = -3;
+// is not reshaped. The gain is the one that brings the track to audio.loudnessLufs (kit/01-BRIEF.md, Mix). MEASURED
+// Dec 11, 2026 on this track, 0 to 110 s (ffmpeg, ebur128): -12.1 LUFS, true peak -0.6 dBFS in the WAV, so -1.9 dB
+// gives -14.0 LUFS. Before that day the gain was -3 dB and every preview read -15.1 LUFS. The loudness and the peak
+// of every file made are read back, and a file off the line or over the ceiling stops the run.
+// The codec's rate, MEASURED the same day: this encoder at 192k throws one spike at 100.013 s of the track, whose
+// height does not follow the gain (true peak -1.3 dBFS at -1.9 dB, -0.5 at -2.0, +1.6 at -2.2; -2.2 at -3). At 256k
+// the body's file peaked at -1.5 dBFS and the With Prompt cut's (the music 15.3 s in) at -1.1, a tenth under the
+// ceiling. At 320k: -2.0 and -1.7, and -2.2 to -1.4 with the music laid 14 to 17.8 s in (six starts read).
+const MUSIC_GAIN_DB = -1.9;
 const MUSIC_PEAK_CEILING_DB = -1;
+const MUSIC_LUFS_WITHIN = 0.5;
+const MUSIC_AAC = '320k';
 const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;
 
 /** The peak of a file's sound, dBFS: the true peak (EBU R 128, oversampled) and the highest sample. */
@@ -512,7 +527,9 @@ function soundPeak(file) {
   const truePeak = /True peak:\s*Peak:\s*(-?[\d.]+|-inf) dBFS/.exec(text)?.[1];
   const sample = /max_volume: (-?[\d.]+) dB/.exec(text)?.[1];
   if (truePeak === undefined || sample === undefined) throw new Error(`The peak of ${relative(ROOT, file)} could not be read (ffmpeg, ebur128 and volumedetect).`);
-  return { truePeakDb: truePeak === '-inf' ? -Infinity : Number(truePeak), samplePeakDb: Number(sample) };
+  // The integrated loudness of the same read (the summary's line, the last `I:` of the text).
+  const loudness = [...text.matchAll(/^\s+I:\s+(-?[\d.]+) LUFS/gm)].pop()?.[1];
+  return { truePeakDb: truePeak === '-inf' ? -Infinity : Number(truePeak), samplePeakDb: Number(sample), loudnessLufs: loudness === undefined ? null : Number(loudness) };
 }
 
 /** Reads the peak of a file with the music on it and stops the run if it is over the ceiling. */
@@ -521,7 +538,11 @@ function checkedPeak(file) {
   const highest = Math.max(peak.truePeakDb, peak.samplePeakDb);
   say(`music: the peak of ${relative(ROOT, file)} is ${peak.truePeakDb} dBFS true peak, ${peak.samplePeakDb} dB by sample (gain ${MUSIC_GAIN_DB} dB, ceiling ${MUSIC_PEAK_CEILING_DB} dB)`);
   if (highest > MUSIC_PEAK_CEILING_DB) throw new Error(`The sound of ${relative(ROOT, file)} peaks at ${highest} dB, over ${MUSIC_PEAK_CEILING_DB} dB. Lower MUSIC_GAIN_DB in tools/film.mjs; no limiter.`);
-  return { ...peak, gainDb: MUSIC_GAIN_DB, ceilingDb: MUSIC_PEAK_CEILING_DB };
+  // The loudness, beside the line of config/showcase.json (audio.loudnessLufs).
+  const target = config.audio.loudnessLufs;
+  say(`music: the loudness of ${relative(ROOT, file)} is ${peak.loudnessLufs} LUFS (audio.loudnessLufs ${target}, within ${MUSIC_LUFS_WITHIN})`);
+  if (peak.loudnessLufs === null || Math.abs(peak.loudnessLufs - target) > MUSIC_LUFS_WITHIN) throw new Error(`The sound of ${relative(ROOT, file)} reads ${peak.loudnessLufs} LUFS; audio.loudnessLufs is ${target}. Set MUSIC_GAIN_DB in tools/film.mjs by the track's own loudness; one gain, nothing else.`);
+  return { ...peak, gainDb: MUSIC_GAIN_DB, ceilingDb: MUSIC_PEAK_CEILING_DB, targetLufs: target, codec: `aac ${MUSIC_AAC}` };
 }
 
 // The quiet passages (the lead, Dec 11, 2026). The mix is the track with one gain and nothing else, so a made file
@@ -1047,7 +1068,7 @@ async function record() {
   else say(`music: ${cut.music.file}`);
   const seconds = total / fps;
   const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
-  if (music) args.push('-i', MUSIC, '-af', musicFilter(seconds), '-c:a', 'aac', '-b:a', '192k');
+  if (music) args.push('-i', MUSIC, '-af', musicFilter(seconds), '-c:a', 'aac', '-b:a', MUSIC_AAC);
   args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
   run('ffmpeg', args, { cwd: ROOT });
@@ -1074,7 +1095,7 @@ async function record() {
     const graph = ['[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]'];
     if (music) graph.push(`[2:a]${musicFilter(seconds)},adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
     join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
-    if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
+    if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', MUSIC_AAC);
     join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
       '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
@@ -1315,8 +1336,62 @@ async function loop() {
   if (red.length > 0) { tell(`RED: ${red.join('; ')}`); process.exitCode = 1; }
 }
 
+/**
+ * `npm run mix -- FILE`: the track joined to a finished picture (kit/01-BRIEF.md, Mix). Nothing is built, opened or
+ * drawn, and the picture is not encoded again: its stream is copied and proven the same by its hash.
+ */
+function mix() {
+  const picture = resolve(ROOT, arg('mix'));
+  const musicAt = Number(arg('music-at', '0'));
+  if (!existsSync(picture)) refuse(`--mix: ${arg('mix')} is not there.`);
+  if (!existsSync(MUSIC)) refuse(`--mix: ${cut.music.file} is not on this machine, so there is no track to join.`);
+  if (!Number.isFinite(musicAt) || musicAt < 0) refuse(`--music-at takes seconds, 0 or more; it was given \`${arg('music-at')}\`.`);
+  const ext = extname(picture);
+  const made = arg('out') ? resolve(ROOT, arg('out')) : `${picture.slice(0, picture.length - ext.length)} - Mixed${ext}`;
+  if (made === picture) refuse('--out names the picture itself; the picture is never written over.');
+  const seconds = cut.frames / cut.fps;
+  const streamOf = (file, kind) => JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', `${kind}:0`, '-count_packets', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,nb_read_packets,sample_rate,channels', '-of', 'json', file])).streams[0] ?? null;
+  const before = streamOf(picture, 'v');
+  if (!before) refuse(`--mix: ${arg('mix')} holds no picture.`);
+  const [rateUp, rateDown] = before.r_frame_rate.split('/').map(Number);
+  const pictureSeconds = Number(before.nb_read_packets) / (rateUp / (rateDown || 1));
+  // The whole track on the whole picture: the picture ends where the music does, to a frame.
+  if (Math.abs(pictureSeconds - (musicAt + seconds)) > rateDown / rateUp + 0.001) refuse(`--mix: the picture is ${pictureSeconds.toFixed(3)} s (${before.nb_read_packets} frames at ${before.r_frame_rate}); the track's ${seconds} s laid from ${musicAt} s end at ${(musicAt + seconds).toFixed(3)} s. Give --music-at for a picture with the prompt before the body.`);
+  const pictureHash = (file) => run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-c', 'copy', '-f', 'md5', '-']).trim().replace(/^MD5=/, '');
+  mkdirSync(resolve(made, '..'), { recursive: true });
+  const laid = `[1:a]${musicFilter(seconds)}${musicAt > 0 ? `,adelay=${Math.round(musicAt * 1000)}:all=1` : ''}[a]`;
+  run('ffmpeg', ['-v', 'error', '-y', '-i', picture, '-i', MUSIC, '-filter_complex', laid, '-map', '0:v:0', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', MUSIC_AAC,
+    '-ar', String(config.audio.sampleRate), '-map_metadata', '-1', '-fflags', '+bitexact', '-movflags', '+faststart', made], { cwd: ROOT });
+  const red = [];
+  const hashes = { picture: pictureHash(picture), made: pictureHash(made) };
+  say(`mix: ${relative(ROOT, made)}, the picture of ${relative(ROOT, picture)} ${hashes.picture === hashes.made ? 'copied, the same stream' : 'NOT the same stream'} (md5 ${hashes.picture}${hashes.picture === hashes.made ? '' : ` against ${hashes.made}`})`);
+  if (hashes.picture !== hashes.made) red.push('the picture of the made file is not the picture given');
+  const sound = streamOf(made, 'a');
+  if (!sound || Number(sound.sample_rate) !== config.audio.sampleRate) red.push(`the sound is at ${sound?.sample_rate ?? 'no'} Hz; audio.sampleRate is ${config.audio.sampleRate}`);
+  let peak = null;
+  let quiet = null;
+  try {
+    peak = checkedPeak(made);
+    quiet = checkedQuiet(made, seconds, musicAt);
+    say(`quiet: no gap of the mix in ${quiet.mix.length} quiet passage${quiet.mix.length === 1 ? '' : 's'}`);
+  } catch (error) {
+    red.push(error.message);
+  }
+  const bytes = statSync(made).size;
+  writeJson(`${made.slice(0, made.length - extname(made).length)}.json`, {
+    what: 'the mix: the track joined to a finished picture, the picture copied', commit: commitNow().commit, made: now(),
+    picture: { file: relative(ROOT, picture), frames: Number(before.nb_read_packets), fps: before.r_frame_rate, seconds: thousandth(pictureSeconds), codec: before.codec_name, size: { width: before.width, height: before.height }, md5: hashes.picture },
+    music: { file: cut.music.file, sha256: sha256(readFileSync(MUSIC)), seconds, startsAtSeconds: musicAt, gainDb: MUSIC_GAIN_DB, sampleRate: sound ? Number(sound.sample_rate) : null, channels: sound?.channels ?? null, peak, quiet },
+    file: { name: relative(ROOT, made), bytes, sha256: sha256(readFileSync(made)), pictureMd5: hashes.made }, red,
+  });
+  say(`mix: ${(bytes / 1e6).toFixed(2)} MB, the music from ${musicAt.toFixed(3)} s, gain ${MUSIC_GAIN_DB} dB${peak ? `, ${peak.loudnessLufs} LUFS, true peak ${peak.truePeakDb} dBFS` : ''}`);
+  if (red.length > 0) { say(`RED: ${red.join('; ')}`); process.exitCode = 1; }
+}
+
 if (flag('loop')) {
   await loop();
+} else if (arg('mix')) {
+  mix();
 } else if (arg('sound')) {
   // The sound alone: nothing is built, opened or recorded.
   const file = resolve(ROOT, arg('sound'));

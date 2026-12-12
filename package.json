@@ -38,6 +38,7 @@
     "live-move": "node tools/live-move.mjs",
     "film": "node tools/film.mjs",
     "loop": "node tools/film.mjs --loop",
+    "mix": "node tools/film.mjs --mix",
     "determinism": "node tools/determinism.mjs",
     "compile": "node tools/compile.mjs",
     "weigh": "node tools/weigh.mjs",
