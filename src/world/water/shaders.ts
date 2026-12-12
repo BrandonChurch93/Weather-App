@@ -12,6 +12,8 @@ import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
 import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
+import { BEAD_RING_GLSL } from './bead';
+import { RAIN_FIELD_GLSL } from './field';
 import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
@@ -40,11 +42,14 @@ ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform vec4 uBeadRing; // the ring where Humidity's bead lands (./bead.ts): x, z, age in real seconds, strength
+uniform vec4 uRainField; // the rings that leave the rain's field (./field.ts): the half width and half depth of the place they leave, m, their strength, their turn
 uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform float uSeaCalm;    // the long set's slope is times this in the tile (see settings, reduced), so what it lost is times its square
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
+uniform float uPlateHere[${WATER.platesMost}]; // how far each plate is here as a body, 0 to 1 (./stand.ts, plateShares): the dark close under it goes by it (the family's foreign line, Dec 12, 2026)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
@@ -188,7 +193,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
       sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
     }
-    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
+    // The ring where Humidity's bead lands (./bead.ts): nothing read where none falls.${BEAD_RING_GLSL}    // The rings that leave the rain's field (./field.ts): nothing read with no rain.${RAIN_FIELD_GLSL}    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
     // The far mirror. Waves too small to draw still tilt the water. Seen at a grazing angle, the faces that show are
     // those tilted toward the eye, so far water returns the sky from above the horizon, not the horizon's own row:
@@ -214,7 +219,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float eyeRise = uCamPos.y / eyeFar + ${f(WATER.columnOwn.ripple)} * dot(sl, eyeDir); // the mirrored ray's rise from this place, with the waves' slope along the eye's line
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
-      under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${f(WATER.underReachM, 5)}));
+      under = max(under, step(1e-5, uPlates[i].z) * uPlateHere[i] * exp(-gap / ${f(WATER.underReachM, 5)}));
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${f(1 + WATER.tightEdge)}, off)));
       // The column's own width (see settings, columnOwn) is taken along the eye's ray, not along the view: the ray is
