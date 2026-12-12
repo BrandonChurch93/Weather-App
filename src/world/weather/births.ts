@@ -172,6 +172,24 @@ export function sheetNow(events: readonly { name: string; startBars: number; wai
 }
 
 /**
+ * The gust on one frame (RAIN.gust; MOTION 3.6, Events): how many times the frame's wind the lean's law reads. 1 where
+ * none runs: for a kind whose gust is not the rain's, while the event waits, and under reduced motion ("no gust").
+ * The highest of the frame's running gusts stands; it rises and eases back smoothly, so no drop steps in the air.
+ */
+export function gustNow(events: readonly { name: string; startBars: number; waiting?: boolean }[] | undefined, at: { bars: number; kind?: string | null; reducedMotion?: boolean }): number {
+  const G = RAIN.gust;
+  if (at.reducedMotion === true || at.kind == null || !G.kinds.includes(at.kind)) return 1;
+  const smooth = (t: number): number => { const c = Math.min(Math.max(t, 0), 1); return c * c * (3 - 2 * c); };
+  let stands = 0;
+  for (const one of events ?? []) {
+    const beats = (at.bars - one.startBars) * MOTION.beatsPerBar;
+    if (one.name !== G.name || one.waiting || beats < 0 || beats > G.beats) continue;
+    stands = Math.max(stands, smooth(beats / G.riseBeats) * smooth((G.beats - beats) / (G.beats - G.riseBeats - G.holdBeats)));
+  }
+  return 1 + (G.toMph / G.fromMph - 1) * stands;
+}
+
+/**
  * Where in depth a drop is born under the frame's sheets, in metres: the same lines as RAIN_VERT's (./shaders.ts).
  * `z`: the slot's own depth; `ageBeats`: the beats since its birth; `sheets`: `sheetNow`'s fours, the earliest begun
  * first: the first one the drop was born under draws it, and no other; `midZ`: the area's middle.

@@ -770,7 +770,14 @@ export const WATER = {
   // at 0.03, the picture 85. iPad stays 0 (at 0.06 four lines of type went over their limit; it waits for the sky's
   // shade), Desktop stays 0. `farLift` under 0: the strip is out by the quarter of a change of kind toward the
   // curtains, not by its end (the share is crossed from 1 and held at nothing from there; see ./curtains.ts).
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 } },
+  // `across` (KINDS, Dec 11, 2026, 3:41 PM MT, live Desktop: "the lights' image on the water is flat green blocks with
+  // straight edges"): the sky's curtains are columns with hard sides, and far water, whose waves are too small to
+  // draw, gave each back as a block with a ruled edge from the line down. The picture's image is soft at its sides.
+  // Under this kind the sky given back is read softly across the bearing: `taps` reads under a bell over `soft` turns
+  // of the panorama to each side. Under every other kind the width is 0 and the read is the old one, to the bit.
+  // A first form. Tried and left out: the bearing swayed by the long waves' slope (0.03 and 0.12 turns for a slope
+  // of one showed no change my eye could find on a Desktop still, frame 120).
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'
