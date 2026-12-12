@@ -36,7 +36,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // VAPOUR_NEAR (setVapourProgram sets it for a kind whose share is over 0): this machine's renderer pays for a branch on
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
-uniform vec4 uVFill; uniform vec3 uVLit;
+uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze;
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
@@ -134,7 +134,7 @@ float vForm(vec3 u, float n0, float pf){
   ${V.formHaze[0] > 0 ? `// formHaze (order of 12:25 PM, Dec 6: the right lobe holds no bodies, only a thin even veil): a level share of
   // density from formHaze[1] to formHaze[2] across the box, of no form of its own; vHzS is the share by which the
   // place is that haze and not a body (the threads and gaps even out by it: no threads, no whorl in the haze).
-  float val = (core + (1.0 - core) * thin) * cleft; float hz = ${f(V.formHaze[0])} * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
+  float val = (core + (1.0 - core) * thin) * cleft; float hz = ${f(V.formHaze[0])} * (uVOwn > 0.5 ? uVHaze : 1.0) * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
   vHzS = clamp(2.0 - val / max(hz, 1e-4), 0.0, 1.0);
   return max(${f(V.formVeil)}, max(val, hz));` : `return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);`}
 }
