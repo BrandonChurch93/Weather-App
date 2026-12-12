@@ -44,8 +44,13 @@ describe('the eleven states of section 5', () => {
     expect(wordsOn('outside-us')).toEqual({ search: ['No forecast for where you are. Search a city instead.'] });
     expect(at('search', 'outside-us').slot).toBe('list');
   });
-  it('offline: the note with stored data, two lines on Now with none', () => {
-    expect(wordsOn('offline')).toEqual({ now: ['No connection.', 'The weather returns when you are back online.'] });
+  it('offline: the note with stored data, the two lines with none', () => {
+    // Restated Dec 12, 2026: the line held that Now alone says the two lines. The Map and Places now say them where their
+    // headline goes, and every other page of weather is drawn as one of those three, so each is asked for the same two.
+    const lines = ['No connection.', 'The weather returns when you are back online.'];
+    expect(wordsOn('offline')).toEqual(Object.fromEntries(ROUTES.filter((route) => route !== 'search' && route !== 'sources').map((route) => [route, lines])));
+    expect(at('map', 'offline').slot).toBe('headline');
+    expect(at('week', 'offline').slot).toBe('hero');
     expect(at('now', 'offline').slot).toBe('hero');
     expect(wordsOn('offline', updated, true)).toEqual({});
     expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
