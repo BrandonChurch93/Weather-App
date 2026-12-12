@@ -50,36 +50,53 @@ describe('no weather known', () => {
     expect(frameOf('/', valuesOf({ [KIND_VALUE]: 'sunny' })).objects).toEqual(frameOf('/?kind=sunny', null).objects);
   });
 
-  const LOST = { ...inputOf('/', null), fromSource: true };
   const lostFrame = (address: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop'): WorldFrame => stageFrame({ ...inputOf(address, null, size), fromSource: true } as Parameters<typeof stageFrame>[0]);
+  const own = (frame: WorldFrame) => frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START));
+  const world = (frame: WorldFrame) => frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort();
+  /** Values that hold what the route's row needs and no kind: the kind's source alone is down. */
+  const withNeed = (route: keyof typeof NO_WEATHER.needs): SceneValues => {
+    const need = NO_WEATHER.needs[route]!, held = valuesOf(need.value ? { [need.value]: 1 } : {});
+    return { ...held, count: (of) => (of === need.count ? 1 : 0) };
+  };
 
-  it("with some values and no kind another screen keeps its own objects and loses the world's weather: no rain over the week or the map", () => {
-    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places']) {
-      const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}`, null);
-      const world = frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort();
-      expect(world, route).toEqual([...NO_WEATHER.keeps].sort());
-      expect(frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)), route).toEqual(before.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)));
+  it("another screen whose figure did not come stands none of its own: no pillar, arrow, needle, drop, arc or ball of a reading nobody took", () => {
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'] as const) {
+      expect(NO_WEATHER.needs[route]?.parts, route).toBeUndefined();
+      for (const size of ['desktop', 'iphone'] as const) {
+        expect(frameOf(`/${route}`, NONE, size).objects.map((object) => object.id).sort(), `${route} ${size}`).toEqual([...NO_WEATHER.keeps].sort());
+        expect(lostFrame(`/${route}`, size).objects.map((object) => object.id).sort(), `${route} ${size} none`).toEqual([...NO_WEATHER.keeps].sort());
+      }
+      // The config's figures (a bare input) stage the screen's own, as ever.
+      expect(own(frameOf(`/${route}`, null)).length, route).toBeGreaterThan(0);
     }
   });
 
-  it("with no values at all another screen stands the sky and the sea alone too: no pillar, arrow, needle, drop, dome or tower of a reading nobody took", () => {
-    expect(noWeatherKnown(LOST)).toBe(true);
-    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'storm', 'places']) {
-      expect(NO_WEATHER.ownStays, route).not.toContain(route);
-      for (const size of ['desktop', 'iphone'] as const) expect(lostFrame(`/${route}`, size).objects.map((object) => object.id).sort(), `${route} ${size}`).toEqual([...NO_WEATHER.keeps].sort());
-      // With the config's figures (a bare input) the screen stages its own, as ever.
-      expect(frameOf(`/${route}`, null).objects.some((object) => !object.id.startsWith(WORLD_ID_START)), route).toBe(true);
+  it("a screen whose figure came keeps its own, read from it, and loses the world's weather alone", () => {
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm'] as const) {
+      const values = withNeed(route), frame = frameOf(`/${route}`, values);
+      expect(noWeatherKnown(inputOf(`/${route}`, values)), route).toBe(true);
+      expect(world(frame), route).toEqual([...NO_WEATHER.keeps].sort());
+      expect(own(frame).length, route).toBeGreaterThan(0);
+      expect(own(frame).map((object) => object.id), route).toEqual(own(frameOf(`/${route}?data=showcase`, values)).map((object) => object.id));
     }
   });
 
-  it("with no values at all the Map keeps its country and loses its weather: no cloud and no fall over the land", () => {
-    expect(NO_WEATHER.ownStays).toContain('map');
-    const frame = lostFrame('/map'), before = frameOf('/map', null);
-    expect(frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort()).toEqual([...NO_WEATHER.keeps].sort());
-    const own = frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START));
-    expect(own.map((object) => object.part)).toContain('map-slab');
-    expect(before.objects.map((object) => object.part)).toContain('map-clouds');
-    for (const part of NO_WEATHER.ownWeather) expect(own.map((object) => object.part), part).not.toContain(part);
-    expect(own).toEqual(before.objects.filter((object) => !object.id.startsWith(WORLD_ID_START) && !NO_WEATHER.ownWeather.includes(object.part)));
+  it("the Map keeps its country and loses its cloud; Storm keeps its piece of the country and loses the tower and the rod", () => {
+    for (const [route, stays] of [['map', 'map-slab'], ['storm', 'storm-slab']] as const) {
+      const parts = NO_WEATHER.needs[route]!.parts!, before = own(frameOf(`/${route}`, null));
+      expect(before.some((object) => parts.includes(object.part)), route).toBe(true);
+      for (const frame of [frameOf(`/${route}`, NONE), lostFrame(`/${route}`)]) {
+        expect(world(frame), route).toEqual([...NO_WEATHER.keeps].sort());
+        expect(own(frame).map((object) => object.part), route).toContain(stays);
+        expect(own(frame).some((object) => parts.includes(object.part)), route).toBe(false);
+        expect(own(frame).map((object) => object.id), route).toEqual(before.filter((object) => !parts.includes(object.part)).map((object) => object.id));
+      }
+    }
+  });
+
+  it("a screen with no row (Places) keeps its own while the page holds values and stands none where it holds none at all", () => {
+    expect(NO_WEATHER.needs.places).toBeUndefined();
+    expect(own(frameOf('/places', NONE))).toEqual(own(frameOf('/places?data=showcase', NONE)));
+    expect(lostFrame('/places').objects.map((object) => object.id).sort()).toEqual([...NO_WEATHER.keeps].sort());
   });
 });
