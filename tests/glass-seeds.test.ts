@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { CLOUD_LOBES, GLASS } from '../src/world/glass/settings';
+import { glassFrag } from '../src/world/glass/shaders';
+
+// Seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass are
+// fixed in it. They only glint as the sculpture turns"). A first form, Dec 11, 2026: points of the body's own frame,
+// drawn by the large cloud's shell only, as light added to the wall's lines.
+
+describe('seed bubbles are cast in the large cloud\'s glass', () => {
+  const large = glassFrag(0, true, 'shell', true, { vapour: 'lift', arrival: true });
+  const other = glassFrag(0, true, 'shell', false);
+  const seeds = GLASS.seeds;
+
+  it('its numbers are named settings: the lobes exist, the list fits the count, a speck is small', () => {
+    let many = 0;
+    for (const [lobe, n] of seeds.in) { expect(CLOUD_LOBES[lobe]).toBeDefined(); many += n; }
+    expect(many).toBeLessThanOrEqual(seeds.count);
+    expect(seeds.sizeR[0]).toBeGreaterThan(0);
+    expect(seeds.sizeR[1]).toBeLessThan(seeds.bigR);
+    expect(seeds.bigR).toBeLessThan(0.05);
+    expect(seeds.depth[1]).toBeLessThan(1);
+  });
+
+  it('the large cloud\'s shell adds them to its lines, under its own shape only', () => {
+    expect(large).toContain(`uniform vec4 uSeed[${seeds.count}]`);
+    expect(large).toContain('#if OWN_SHAPE == 1 && ROUTE == 0\n  lines += seedLight(Wp, V, sunNow, L.sunDir, massCover); // seed bubbles cast in the glass\n#endif');
+    expect(other).toContain('#define OWN_SHAPE 0');
+  });
+
+  it('nothing in it is chance or the clock', () => {
+    const at = large.indexOf('vec3 seedLight(');
+    const text = large.slice(at, large.indexOf('\n}\n', at));
+    expect(text).not.toMatch(/uTime|rand|hash/);
+  });
+});

@@ -168,6 +168,18 @@ export interface Pipeline {
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
+// The seed bubbles cast in the large cloud's glass (GLASS.seeds): points of the body's own frame, set once from the
+// lobes by a fixed scatter (a hash of the count, no chance in it), on the half of each named lobe turned to the eye.
+function seedsOf(lobes: Lobe[]): THREE.Vector4[] {
+  const S = GLASS.seeds; const out: THREE.Vector4[] = []; const part = (k: number, j: number) => { let x = Math.imul(k * 3 + j, 0x9e3779b1); x ^= x >>> 15; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  for (const [lobe, many] of S.in) for (let n = 0; n < many && out.length < S.count; n++) {
+    const L = lobes[lobe]; const k = out.length + 1; const u = part(k, 0), v = part(k, 1), w = part(k, 2);
+    const reach = L[3] * (S.depth[0] + (S.depth[1] - S.depth[0]) * w) * Math.sqrt(u); const turn = 2 * Math.PI * v;
+    out.push(new THREE.Vector4(L[0] + reach * Math.cos(turn), L[1] + reach * Math.sin(turn), L[2] + L[3] * Math.sqrt(1 - u), L[3] * (k === 1 ? S.bigR : S.sizeR[0] + (S.sizeR[1] - S.sizeR[0]) * w * w)));
+  }
+  while (out.length < S.count) out.push(new THREE.Vector4());
+  return out;
+}
 /**
  * The pass after `over`. The registry's PASSES (src/world/index.ts, the stage's) does not name it yet: its line is
  * sent to the stage, and until it lands the word is read here as a pass name by this one conversion.
@@ -520,7 +532,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
     uLineWall: { value: new THREE.Vector4(...(wallBy.lineWall ?? GLASS.lineWall)) },
     uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, wallPeak.plateau) }, uWallLayers: { value: new THREE.Vector4(wallBy.layers?.count ?? 0, wallBy.layers?.share ?? 0, wallBy.layers?.sharp ?? 1, wallBy.layers?.sun ?? 0) }, uWallLayersAt: { value: new THREE.Vector2(...(wallBy.layers?.span ?? [0, 1])) }, uLinePeak: { value: new THREE.Vector3(wallPeak.to, wallPeak.soft, GLASS.sunLine.band) },
-    uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
+    uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uSeed: { value: seedsOf(lobes) }, uSeedLook: { value: new THREE.Vector3(GLASS.seeds.gain, GLASS.seeds.fill, GLASS.seeds.overMass) }, uLineWarm: { value: new THREE.Vector4(GLASS.lineWarm.share, GLASS.lineWarm.span[0], GLASS.lineWarm.span[1], GLASS.lineWarm.gain) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   // The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the share is the vapour's number,
