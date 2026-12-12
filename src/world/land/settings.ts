@@ -54,11 +54,17 @@ export const RELIEF_KIND = { baseTexels: 14, baseShare: 0.35, ridgeOverTexels: 8
  * piece shorter than `shorterTexels` (about 74 km) or nowhere as strong as `strong` left out, drawn as a lip `lipM` of ground
  * high under a bell `lipTexels` wide on a flank `flankM` under `flankTexels`. `near`: a crest is judged against the ground
  * near it, so the East's low long ridges stand as the West's high ones do. A lip twice as high and wider drew as worms with
- * broad dark sides (MEASURED by a look, Dec 6, 2026).
+ * broad dark sides (MEASURED by a look, Dec 6, 2026). `near.noneM`: where the ground stands less than this from its own wide
+ * mean (under the same bell), it is a plain and holds no crest's line. SEEN Dec 12, 2026 on the capture page beside approved
+ * Desktop 09: the plains from the Dakotas to Texas and about Chicago carried short raised squiggles, each a lip found in
+ * near flat ground, where the picture's plain is smooth. At 30 they are gone there; the Appalachians, the Ozarks and the
+ * West keep theirs, and the Storm page's frame over Atlanta is the same to the byte's hash (MEASURED, Desktop, capture).
+ * A FIRST FORM: a line that runs from hills onto a plain is cut where the plain begins, and the pieces left shorter than
+ * `shorterTexels` go with it.
  */
 export const RELIEF_BAND = {
   narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150,
-  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45 } },
+  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45, noneM: 30 } },
 } as const;
 
 /** The whole reading, as the baked land's samplers take it. */
