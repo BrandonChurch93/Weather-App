@@ -205,8 +205,9 @@ describe('Places', () => {
     expect((html(ph).match(/data-swipe=""/g) ?? []).length).toBe(1);
     expect(ph.findIndex((p) => p.name === 'own:pages')).toBeLessThan(ph.findIndex((p) => p.group === 'cells'));
     const band = ph.find((p) => p.name === 'own:pages')!;
-    // From reference y 416, where the far row stood, to the foot of the cells at 749 (the test's frame has no inset: 40 px up).
-    expect([band.at.x, band.at.y, band.at.width, band.at.height]).toEqual([0, 416 - 40, 393, 749 - 416]);
+    // From reference y 416, where the far row stood, to the foot of the cells at 749. The band goes with the cells, which keep their
+    // distance from the frame's foot on a phone (R03; tests/screens-small-phones.test.ts), so a frame with no top inset moves it no more.
+    expect([band.at.x, band.at.y, band.at.width, band.at.height]).toEqual([0, 416, 393, 749 - 416]);
     // Five places fill one page on Desktop: no dots, nothing to swipe.
     const one = places.parts(props('desktop', 'places', saved()));
     expect(one.some((p) => p.name === 'own:dots' || p.name === 'own:pages')).toBe(false);

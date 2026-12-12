@@ -56,6 +56,10 @@ function parts(props: ScreenProps): ScreenPart[] {
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], copy.title.thisWeek, 'week.summary');
   if (props.state.bare) return out;
   const col = COLUMNS[layout];
+  // A short phone (R03: a block stays with the edge it is nearest): on an iPhone frame lower than its scaled reference the days'
+  // words keep their distance from the frame's foot, as the tab pill under them does, and the world lays its pillars by the same
+  // rule (`footFraming`, src/scenes/camera.ts). On every other frame they stand about the middle, as the fitted picture does.
+  const down = layout === 'iphone' && frame.H < frame.reference.height * frame.s ? 'bottom' : 'middle';
   for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -63,7 +67,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', 'middle'] },
+      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
       block: { limit: limitUnder(...dayColumnInks(day)) },
       content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
     });

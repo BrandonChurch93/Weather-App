@@ -421,7 +421,7 @@ describe("the vapour's bodies: the rows", () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
     // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands']);
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil']);
     expect(names).toContain('clear-night-mist');
   });
 });

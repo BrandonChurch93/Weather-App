@@ -260,6 +260,7 @@ export function KINDS(config) {
       places: [{
         id: row.place ?? 'denver-co',
         obsIsDay: !NIGHT_KINDS.includes(key),
+        feels: true,
         obs,
         obslist: [0, 1, 2, 3].map((hoursAgo) => (row.fallPa ? { pressurePa: (row.pressurePa ?? STANDARD_PA) + (row.fallPa * hoursAgo) / 3, seaLevelPa: (row.pressurePa ?? STANDARD_PA) + (row.fallPa * hoursAgo) / 3 } : {})),
         forecast: {
