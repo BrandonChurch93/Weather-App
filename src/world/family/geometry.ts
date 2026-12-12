@@ -646,15 +646,16 @@ export function curtainMesh(spanM: number, scale: Scale, tint: number): FamilyMe
   }));
 }
 
-/** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, thin at its foot, to a hook at its top, [foot across, foot up, height, wave's reach, which way it first leans, hook's radius] in shares of the span; one mesh. */
+/** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, pointed at its foot and at its top (the cut's form), [foot across, foot up, height, wave's reach, which way it first leans] in shares of the span; one mesh. */
 export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
-  const S = SMOKE, steps = S.steps[scale], hook = S.hookSteps[scale];
-  return merge(S.strands.map(([x, y, tall, wave, lean, curl]) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare * heft(scale)) / 2;
-    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]); radius.push(thick * (S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy))); }
-    // The hook: a half turn about a middle beside the strand's top, toward the side the strand is going as it ends.
-    const side = Math.sign(lean * Math.cos(TURN * S.waves)) || 1, tx = x + lean * wave * Math.sin(TURN * S.waves), ty = y + tall;
-    for (let k = 1; k <= hook; k++) { const a = (Math.PI * S.hookTurn * k) / hook; path.push([(tx + side * curl * (1 - Math.cos(a))) * spanM, (ty + curl * Math.sin(a)) * spanM]); radius.push(thick * (1 - (1 - S.endShare) * (k / hook))); }
+  const S = SMOKE, steps = S.steps[scale];
+  return merge(S.strands.map(([x, y, tall, wave, lean]) => {
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare) / 2;
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]);
+      radius.push(thick * Math.min(S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy), S.endShare + (1 - S.endShare) * Math.min(1, (1 - u) / (1 - S.tipFrom))));
+    }
     return tubeMesh(path, radius, S.around[scale], S.depth);
   }));
 }
@@ -668,14 +669,16 @@ export function bowBandMesh(spanM: number, scale: Scale, band: number): FamilyMe
 
 /** I20's flake (`FLAKE`): six arms from its middle, each with its pairs of twigs, all round tubes made shallow toward the eye, one mesh about its own middle. */
 export function flakeMesh(heightM: number, scale: Scale, large = false): FamilyMesh {
-  // `large` (I32's one flake, the icon's main body): its twigs at any scale, and at the small scale its arms `heft` times as thick (the lead's term D543: it read as a thin star).
-  const F = FLAKE, L = heightM / 2, parts: FamilyMesh[] = [], around = F.around[scale], by = large ? heft(scale) : 1, twigs = large ? F.twigs.medium : F.twigs[scale];
+  // `large` (I32's one flake, the icon's main body). At the medium scale the approved cut's form (settings: FLAKE.large): fat even arms and two pairs of twigs an arm. At the small scale as it was
+  // (its twigs, its arms `heft` times as thick: the lead's term D543, it read as a thin star): the cut's form with its gloss stood there as a clutter of broken outlines (iPhone, one still, 1:24 PM MT, Dec 12, 2026).
+  const F = FLAKE, G = large && scale === 'medium' ? F.large : null, L = heightM / 2, parts: FamilyMesh[] = [], around = (G ?? F).around[scale], by = large && !G ? heft(scale) : 1, twigs = G ? G.twigs : large ? F.twigs.medium : F.twigs[scale];
+  const foot = G ? G.footShare : F.footShare * by, tip = G ? G.tipShare : F.tipShare, twig = G ? G.twigShare : F.twigShare * by, twigTip = G ? G.twigTip : F.tipShare * by, end = G ? G.tipShare : F.tipShare * by;
   for (let a = 0; a < F.arms; a++) {
     const t = Math.PI / 2 + (TURN * a) / F.arms, c = Math.cos(t), s = Math.sin(t);
-    parts.push(tubeMesh([[0, 0], [c * L * (1 - F.tipShare), s * L * (1 - F.tipShare)]], [L * F.footShare * by, L * F.tipShare * by], around, F.depth));
+    parts.push(tubeMesh([[0, 0], [c * L * (1 - tip), s * L * (1 - tip)]], [L * foot, L * end], around, F.depth));
     for (const [at, long] of twigs) for (const side of [-1, 1]) {
       const tb = t + (side * F.twigDeg * Math.PI) / 180, ox = c * L * at, oy = s * L * at;
-      parts.push(tubeMesh([[ox, oy], [ox + Math.cos(tb) * L * long, oy + Math.sin(tb) * L * long]], [L * F.twigShare * by, L * F.tipShare * by], around, F.depth));
+      parts.push(tubeMesh([[ox, oy], [ox + Math.cos(tb) * L * long, oy + Math.sin(tb) * L * long]], [L * twig, L * twigTip], around, F.depth));
     }
   }
   return merge(parts);
