@@ -152,6 +152,14 @@ export function createRodDrawer(context: PartContext, part: string | null = null
   };
 }
 
+/** The height of the ribbon's line at a place east (the body's pieces, west to east): straight between the two pieces' middles it lies between, level past the ends. */
+export function ribbonHeightAt(pieces: readonly WorldObject[], x: number): number {
+  let at = 0;
+  while (at < pieces.length - 2 && x > pieces[at + 1].at.position[0]) at += 1;
+  const a = pieces[at].at.position, b = pieces[Math.min(pieces.length - 1, at + 1)].at.position;
+  return b[0] > a[0] ? a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))) : a[1];
+}
+
 /**
  * The ribbon's gold (settings: RIBBON.glow): bands of light inside the tube, end to end along its line from where the sunrise
  * falls (`sunrise`, the stage's object) to the tube's east end, in the body's own space (about the middle piece, as `ribbonBody`
@@ -162,19 +170,45 @@ export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject 
   const G = RIBBON.glow, middle = pieces[pieces.length >> 1].at.position, last = pieces[pieces.length - 1].at.position;
   const from = sunrise.at.position[0], to = last[0];
   if (!(to > from)) return [];
-  // The line's height at a place east: straight between the two pieces' middles it lies between, level past the ends.
-  const heightAt = (x: number): number => {
-    let at = 0;
-    while (at < pieces.length - 2 && x > pieces[at + 1].at.position[0]) at += 1;
-    const a = pieces[at].at.position, b = pieces[Math.min(pieces.length - 1, at + 1)].at.position;
-    return b[0] > a[0] ? a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))) : a[1];
-  };
+  const heightAt = (x: number): number => ribbonHeightAt(pieces, x);
   const swell = 1 + G.swell * Math.sin(2 * Math.PI * loop), radiusM = (pieces[0].box[1] / 2) * G.radius;
   return Array.from({ length: G.bands }, (_, band) => {
     const west = from + ((to - from) * band) / G.bands, east = from + ((to - from) * (band + 1)) / G.bands;
     const [wy, ey] = [heightAt(west), heightAt(east)];
     return { at: [(west + east) / 2 - middle[0], (wy + ey) / 2 - middle[1], 0], along: [(east - west) / 2, (ey - wy) / 2, 0], radiusM, amount: G.amount * swell * (G.least + ((1 - G.least) * (band + 1)) / G.bands) };
   });
+}
+
+/**
+ * Where the ribbon's bead stands east, metres, at `loop` (0 to 1) of the loop (settings: RIBBON.bead; MOTION 7.3, Tests: "The bead
+ * passes sculpture number i of n at loop position i ÷ n"): under hour i at i ÷ n, evenly between two hours; in the last n-th of the
+ * loop it runs on from the last hour to the tube's east end (`east`) and comes in at the west end (`west`) to stand under the first
+ * hour as the loop closes (the tube is cut by both side edges, so both ends are out of the frame). `hours`: the hours' places east,
+ * west to east. Null with no hour.
+ */
+export function ribbonBeadAt(hours: readonly number[], west: number, east: number, loop: number): number | null {
+  const n = hours.length;
+  if (!n) return null;
+  const along = (loop - Math.floor(loop)) * n, i = Math.min(n - 1, Math.floor(along)), t = along - i;
+  if (i < n - 1) return hours[i] + (hours[i + 1] - hours[i]) * t;
+  return t < 0.5 ? hours[n - 1] + (east - hours[n - 1]) * (t * 2) : west + (hours[0] - west) * (t * 2 - 1);
+}
+
+/**
+ * The ribbon's bead (settings: RIBBON.bead; MOTION 7.3, Leading: "A soft bead of light travels inside the tube from the left end to
+ * the right end, the way the night runs, once per loop"): ONE light inside the tube's own glass, on its line, where `ribbonBeadAt`
+ * puts it, in the body's own space as the gold is. `hours`: the frame's hour sculptures. With the reduced-motion word it is a glow
+ * resting at the hour now (the first hour), swelling once per loop (MOTION 7.3, Reduced motion). None with no hour.
+ */
+export function ribbonBead(pieces: readonly WorldObject[], hours: readonly WorldObject[], loop: number, reduced = false): GlassInnerLight[] {
+  if (!pieces.length || !hours.length) return [];
+  const B = RIBBON.bead, middle = pieces[pieces.length >> 1].at.position, tubeM = pieces[0].box[1] / 2;
+  const places = [...hours].sort((a, b) => Number(a.values.index ?? 0) - Number(b.values.index ?? 0)).map((hour) => hour.at.position[0]);
+  const x = reduced ? places[0] : ribbonBeadAt(places, pieces[0].at.position[0], pieces[pieces.length - 1].at.position[0], loop);
+  if (x === null) return [];
+  const longM = tubeM * B.long, [wy, ey] = [ribbonHeightAt(pieces, x - longM), ribbonHeightAt(pieces, x + longM)];
+  const amount = B.amount * (reduced ? B.reduced.rest + B.reduced.swell * (0.5 - 0.5 * Math.cos(2 * Math.PI * loop)) : 1);
+  return [{ at: [x - middle[0], (wy + ey) / 2 - middle[1], 0], along: [longM, (ey - wy) / 2, 0], radiusM: tubeM * B.radius, amount }];
 }
 
 /**
@@ -239,9 +273,9 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed }), undefined, true));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
-  // inside: the gold from the sunrise on (`ribbonGlow`). The part `sunrise-glow` is that light: its object says where the sunrise
+  // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`). The part `sunrise-glow` is that gold: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
-  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars)));
+  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => [...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)]));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
