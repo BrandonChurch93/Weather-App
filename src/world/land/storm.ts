@@ -154,7 +154,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes, footFan: set.footFan, lines: { bellTexels: TOP_PICTURE.bellTexels, shoreAtTexels: set.shoreAtTexels }, unlined: true });
       const pictures = yield* mesh.picturesSteps(), m = pictures.uvOfModel;
       // The face's small swells, laid over the top's own normals (./swell.ts).
-      yield* swellSteps(pictures.normal, pictures.width, pictures.height, m, set.swell);
+      yield* swellSteps(pictures.normal, pictures.width, pictures.height, m, { ...set.swell, ...(set.swellBy[layout] ?? {}) });
       yield;
       const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
@@ -173,7 +173,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         let times = 1;
         if (by && !edge) {
           const v = (y + 0.5) / lh;
-          const deep = v < footV ? by.far + (1 - by.far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
+          // Right of the foot the far edge has its own share (`farRight`; absent: the same as `far`), reached over the lean's reach.
+          const right = Math.min(1, Math.max(0, ((x + 0.5) / lw - footU) / by.leanReach)), far = by.far + ((by.farRight ?? by.far) - by.far) * right;
+          const deep = v < footV ? far + (1 - far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
           times = by.times * deep * (1 + by.lean * Math.min(1, Math.max(-1, (footU - (x + 0.5) / lw) / by.leanReach)));
         }
         for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (lightAt(of, u, c) * times) / lit.most) * 255);
@@ -243,7 +245,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
                 mine = making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
               }
               let made = null as Built | null;
-              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
+              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.press(WARM.shownShare); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
               else made = whole(mine.steps);
               if (made) stand(key, made, live);
             }

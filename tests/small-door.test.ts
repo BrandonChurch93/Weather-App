@@ -115,6 +115,23 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
     ring.dispose();
   });
 
+  it('on a live page a move makes nothing after its first frame: the eye nears the ring while its hours go, and the tube\'s width, the eye\'s step and each hour\'s width stand as they stood at rest; a capture draws each frame from the frame alone', () => {
+    for (const capture of [false, true]) {
+      const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
+      const still = staged('ipad', DAY.filter((code) => code !== 'I07') /* the stars still go by the eighths, a dress a step (the lead's ruling of Dec 9, 2026, 6:22 PM MT) */), frame: WorldFrame = { ...still, format: { ...still.format, capture, tier: capture ? 'final' : 'high' } }, hours = ringOf(frame).filter((object) => typeof object.values.hour === 'number');
+      const all = ringOf(frame), mid = [0, 1, 2].map((k) => hours.reduce((sum, object) => sum + object.at.position[k]!, 0) / hours.length);
+      drawFrame(ring, frame, all); door(ring, renderer, 'ipad', count); drawFrame(ring, frame, all);
+      // The move: forty frames, the eye a fifth of its way nearer the ring and a little aside, every hour thinning to nothing.
+      const step = (n: number): void => { const s = n / 40, eye = frame.camera.position; drawFrame(ring, { ...frame, camera: { ...frame.camera, position: [eye[0] + (mid[0]! - eye[0]) * 0.2 * s + 0.3 * s, eye[1] + (mid[1]! - eye[1]) * 0.2 * s + 0.2 * s, eye[2] + (mid[2]! - eye[2]) * 0.2 * s] } }, all.map((object) => ({ ...object, arrival: { way: 'form', share: 1 - s, glass: 1 - s, vapour: 1, opacity: 1 - s / 2, weatherBorn: false } })) as unknown as WorldObject[]); };
+      const first = made(count, () => step(1)), rest = made(count, () => { for (let n = 2; n < 40; n += 1) step(n); });
+      expect(first.programs + rest.programs, `capture ${capture}`).toBe(0);
+      if (capture) expect(rest.buffers).toBeGreaterThan(0); else expect(rest.buffers).toBe(0);
+      // Whole again where it stood: nothing.
+      expect(made(count, () => drawFrame(ring, frame, all))).toEqual({ programs: 0, buffers: 0 });
+      ring.dispose();
+    }
+  });
+
   it('a step of the level makes nothing: the door has the ring at rest at every level (settings: RING_SHARE)', () => {
     for (const layout of ['ipad', 'iphone'] as const) {
       const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });

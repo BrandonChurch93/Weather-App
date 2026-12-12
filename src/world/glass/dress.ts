@@ -212,6 +212,11 @@ export interface GlassDressOptions {
    * light() on the side that looks to it (`sun`).
    */
   milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number; /** The masses' own colour: what they keep of the light's red, green and blue, each from 0 to 1 (no light of their own). None where not given. */ tint?: readonly [number, number, number]; /** A tinted body's lit heart (./shaders.ts, `milkBody`): how many times the light the lit masses keep at the body's middle, red, green and blue, and the length, metres, over which that falls to its half. None: the tint alone. */ heart?: readonly [number, number, number, number]; /** The body's first masses that only cover: none of the heart's light stands on them (0 where not given). */ unlit?: number; /** What a metre of the lit masses takes of the heart's share. */ litPerM?: number };
+  /**
+   * The model is drawn at a scale that changes (FAMILY's lines, Dec 11, 2026: a row's icon on its way from Now's plate to This Week's pillar is drawn `grow` times as large; its sun stood speckled and
+   * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
+   */
+  sized?: true;
 }
 
 export interface GlassDress {
@@ -239,8 +244,8 @@ export interface GlassDress {
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
-  /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it. Nothing on a body with no milk. */
-  milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void;
+  /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it, and with `tint` the body's own colour where the dress names one. Nothing on a body with no milk. */
+  milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void;
   /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
   /**
    * A ball drawn before this body shows through it (the lead's ruling of Dec 8, 2026, 9:21 PM MT: a sun behind its
@@ -544,6 +549,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
     if (opts.milk) inverse.copy(object.matrix).invert();
+    // A model drawn at a scale, where the dress asks it (`sized`). Two lengths of the dress stand in the world about places the model moves (shaders.ts): the fire's clear ball's radius (`fRb`, about the
+    // model's own middle) and each soft mass's radius of the vapour (`ms`, its middle by the model). Each goes by the model's scale, as the lights' radii below do (a model's scale is even). A model with
+    // no scale (a turn alone: 1 to the last bit or two) keeps both as they were made, to the bit.
+    if (opts.sized && (opts.fire || opts.milk)) {
+      const e = object.matrix.elements, s = Math.hypot(e[0], e[1], e[2]), times = Math.abs(s - 1) < 1e-9 ? 1 : s;
+      if (opts.fire) (own.uFire!.value as THREE.Vector4).w = opts.fire.radiusM * times;
+      if (opts.milk) { const masses = own.uMilkLobe!.value as THREE.Vector4[]; opts.milk.lobes.forEach((lobe, n) => { masses[n].w = lobe[3] * times; }); }
+    }
     if (opts.inner) {
       // The lights stand in the model's space: their middles go by the model, their half-lengths by its turn and
       // scale, their radii by its scale (the length of its first column: a model's scale is even).
@@ -613,8 +626,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!arrives) return;
     (own.uSmallDisc!.value as THREE.Vector4).set(x, y, z, 0); forming.disc = radiusM;
   }
-  function milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void {
+  function milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void {
     if (!own.uMilk) return;
+    if (tint && own.uMilkTint) { const of = own.uMilkTint.value as THREE.Vector4; of.x = tint[0]; of.y = tint[1]; of.z = tint[2]; }
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
     (own.uBodyLobe!.value as THREE.Vector4).w = shade; const to = own.uMilkFill!.value as THREE.Vector4; to.x = fill[0]; to.y = fill[1]; to.z = fill[2];
   }

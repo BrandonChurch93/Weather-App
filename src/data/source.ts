@@ -25,7 +25,7 @@ import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
-import { openFieldDoor, readMapHourAtStep, type MapHour } from './fieldDoor';
+import { fieldDoor, openFieldDoor, readMapHourAtStep, type FieldDoor, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -261,11 +261,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
-  openFieldDoor(
+  const pageDoor: FieldDoor | null =
     loadedAt.data === 'live' && outside !== null && outsideBytes !== null
       ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
-      : null,
-  );
+      : null;
+  openFieldDoor(pageDoor);
+  // A recorded day's own door (see `readRecorded`), by the set's key: open while that day is the address's, the page's own again after.
+  const recordedDoors = new Map<string, FieldDoor>();
   const held = new Map<string, Held>();
   const loading = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
@@ -465,6 +467,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
         mapRead: await mapFor(raw, `${folder}/fields/`, real, bytes),
       };
+      // THE WORLD'S DRAWERS ON A RECORDED DAY (./fieldDoor.ts; Dec 11, 2026, the lead's D583 item 6: a recorded day's Map drew
+      // no cloud bank and no layer of its own). The day's instant is not the shipped made day's, so the drawers' first
+      // read gives nothing; the door then reads the day's own kept fields, of this site, by the readers above. No call
+      // leaves the site, and a file the day's manifest does not list is never asked for.
+      if (bytes !== null) {
+        const door: FieldDoor = { json: (file) => real(`${folder}/fields/${file}`).catch(() => null), bytes: (file) => bytes(`${folder}/fields/${file}`).catch(() => null) };
+        recordedDoors.set(key, door);
+        openFieldDoor(door);
+      }
       held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, `${folder}/fields/`, real, bytes, layer), rainReader: () => rainFor(raw!, `${folder}/fields/`, real, bytes), hourReader: hourFor(raw!, `${folder}/fields/`, real, bytes) });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
@@ -817,6 +828,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const key = setKeyOf(address);
     const found = held.get(key);
     if (found && 'failed' in found && key.startsWith('recorded:')) return loadSet(withoutRecorded(address), worldMs);
+    // The world's drawers read through the door of the set the address names: a recorded day's own, else the page's.
+    openFieldDoor(key.startsWith('recorded:') ? (recordedDoors.get(key) ?? fieldDoor()) : pageDoor);
     if (worldMs !== undefined) lastMs = Math.max(lastMs, worldMs);
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
     // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
@@ -1139,8 +1152,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return made;
     };
     const RESULT = /^result\[(\d+)\]\.(name|state|icon|temp)$/;
+    // `no-match` (SCREENS 5): on Search, typed text that matches no city of the list, once the list is read. The frame
+    // then says "No city by that name." and "Try a city in the United States."; without it the list was empty with no
+    // word. A state the address asks for stands; every other state has no word on Search but the device's answer, and
+    // typed text speaks after it.
+    const noMatch = (): boolean => address.route === 'search' && address.state === null && searching && listForSearch() !== null && theRows().length === 0;
     return {
       ...base,
+      get state() {
+        return noMatch() ? 'no-match' : base.state;
+      },
       get: (name) => {
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
@@ -1316,20 +1337,32 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const w = ended?.[name];
       return w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined;
     };
+    const noPlaces = live && address.route === 'places' && slot.ids('place').every((id) => id === HERE);
     return {
       get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
       // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
+      // `no-places` (SCREENS 5): live, on Places, with nothing saved (the current place, where there is one, stands
+      // alone). The words say how to add one: "Search a city to add it here." under the headline with location on,
+      // "No places yet." over it with location off. Without it a first visit was a headline over empty domes. It
+      // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? location : null))),
+      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
       // blocked: the Map was told `forecast`, a note it does not show, and so said nothing of the warnings.
-      down: address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
+      // A STATE GIVEN IN THE ADDRESS (`state=source-down`, the made pages' way to show the state: capture and the film).
+      // MEASURED by KEEPER, Dec 11, 2026: on the showcase no source is down, so `down` was null and the page could show
+      // no note at all under the state it was asked for. With nothing down by the data the address's state now names
+      // a source of its own: on the Map the radar on the Rain layer and the warnings on the others (the notes the Map
+      // shows), the forecast on every other page. A source that IS down keeps its own name. A first form.
+      down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => own ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
+        address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
+      ),
       locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,
