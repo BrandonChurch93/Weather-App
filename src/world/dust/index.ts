@@ -165,9 +165,9 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       material.uniforms.uRunGust!.value = events.plume;
       heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
       // The wall's own place in the cycle (no event carries it); its measure, the frame's height at the glass in widths of the box (the eye's
-      // distance to the glass over the camera's own scale up the frame); and the sea's level under the glass in that measure: the wall ends there.
+      // distance to the glass over the camera's own scale up the frame); and the horizon's height (the eye's own: the camera is level) in the glass's frame in that measure: the wall ends under it.
       const e = body.matrix.elements, far = -glassAt.set(e[12]!, e[13]!, e[14]!).applyMatrix4(pass.camera.matrixWorldInverse).z;
-      wall.y = cycle; wallForm.z = Math.min(here, 1); wallUnit.x = Math.max((2 * far) / (pass.camera.projectionMatrix.elements[5]! * wide), 1e-6); wallLight.z = -e[13]! / (e[5]! * wide * wallUnit.x);
+      wall.y = cycle; wallForm.z = Math.min(here, 1); wallUnit.x = Math.max((2 * far) / (pass.camera.projectionMatrix.elements[5]! * wide), 1e-6); wallLight.z = (pass.frame.camera.position[1] - e[13]!) / (e[5]! * wide * wallUnit.x) - R.wall.foot;
       context.renderer.render(scene, pass.camera); made = true;
       last = { shown: 1, triangles, draws: 1, patterns: move.y };
     },

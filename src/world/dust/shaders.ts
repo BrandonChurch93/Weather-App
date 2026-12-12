@@ -108,7 +108,7 @@ uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the 
 uniform vec4 uRunWall; // the wall: the row it begins at, its place in the cycle, its pattern's length (frame heights), the whole patterns it travels a cycle
 uniform vec4 uRunWallLie; // the wall's line: where it crosses the box's middle height (frame heights right of the middle), its lean, how far the billows tear it, how soft it comes in (frame heights)
 uniform vec4 uRunWallLook; // the wall: the billows' cells a pattern, how far past the line its shade begins (frame heights), the least and the most it hides
-uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the sea's level under the glass (frame heights, in the glass's frame), the heights over which it ends there
+uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the height it is gone at (the foot's reach under the horizon; frame heights, in the glass's frame), the heights over which it comes in from there
 uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in widths of the box, its middle line's height over the box's middle (widths), and the step toward the light (frame heights, across and up)
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)

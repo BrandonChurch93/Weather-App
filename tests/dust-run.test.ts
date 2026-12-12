@@ -163,7 +163,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float cloud = step(5.5, vRun.w);');
   });
 
-  it('has a wall behind every other card: far wider than the box, dark in its own shade past a leaning torn line, lit along it, pale air on the other side, ended at the sea', () => {
+  it('has a wall behind every other card: far wider than the box, dark in its own shade past a leaning torn line, lit where it faces the light, ended under the horizon', () => {
     const mesh = runMesh(2, 30), points = mesh.positions.length / 3, n = STREAMS.three.length, W = RUN.wall;
     // Its own row, past every other card's, and its four points first of all.
     expect(W.row).toBeGreaterThan(3 * n + RUN.bank.cards - 1);
@@ -202,7 +202,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('if (vRunAt.w > uRunWall.x) {');
     expect(RUN_FRAG).toContain('float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w,');
     expect(RUN_FRAG.indexOf('if (vRunAt.w > uRunWall.x) {')).toBeLessThan(RUN_FRAG.indexOf('float cloud = step(5.5, vRun.w);'));
-    // It ends at the sea under the glass, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
+    // It ends under the horizon, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
     expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
 
