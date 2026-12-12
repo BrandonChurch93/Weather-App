@@ -132,6 +132,22 @@ describe("smoke's billows", () => {
     for (let i = 1; i < BILLOWS.layers.length; i++) expect(BILLOWS.layers[i]!.dark).toBeGreaterThanOrEqual(BILLOWS.layers[i - 1]!.dark);
   });
 
+  it('the glow climbs to the right and is dimmer to the left, and the mass above is ash', () => {
+    expect(BILLOWS.glowU[0]).toBeLessThan(BILLOWS.glowU[1]);
+    expect(BILLOWS.glowRight).toBeGreaterThan(BILLOWS.glowV[1]);
+    expect(BILLOWS.glowRight).toBeLessThan(1);
+    expect(BILLOWS.glowLeftU[0]).toBeLessThan(BILLOWS.glowLeftU[1]);
+    expect(BILLOWS.glowLeftU[1]).toBeLessThanOrEqual(BILLOWS.glowU[0]);
+    expect(BILLOWS.glowLeft).toBeGreaterThan(0);
+    expect(BILLOWS.glowLeft).toBeLessThan(1);
+    // Ash is grey: its three channels lie nearer one another than the brown's, and it is no paler than the pale smoke.
+    const spread = (c: readonly number[]): number => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+    expect(spread(BILLOWS.ash)).toBeLessThan(spread(BILLOWS.brown));
+    for (let i = 0; i < 3; i++) expect(BILLOWS.ash[i]!).toBeLessThan(BILLOWS.pale[i]!);
+    expect(BILLOWS_FRAG).toContain('float high = smoothstep(');
+    expect(BILLOWS_FRAG).toContain('vec3 brown = mix(');
+  });
+
   it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
     for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
     for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
