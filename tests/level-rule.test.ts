@@ -185,10 +185,11 @@ describe('level: the rule', () => {
     expect(rule.read().rate).toBe(null);
     expect(run(rule, 71.9, 30, 60)).toEqual([]);
     expect(rule.read().level).toBe('high');
-    // Without the word of a start the same slow frames are counted: 2 s of them, read over a second, step down.
+    // Without the word of a start the same slow frames are counted: 2 s of them, read over a second, step down
+    // (5 a second is far under the lowest floor: straight to the lowest).
     const told = createLevelRule('high', floors, 'probe', null);
     run(told, 0, 10, 60);
-    expect(run(told, 10, 3.5, 5).map((step) => step.to)).toEqual(['medium']);
+    expect(run(told, 10, 3.5, 5).map((step) => step.to)).toEqual(['low']);
   });
   it('a step is a start of drawing: what the step cost is not counted against the new level', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
@@ -253,7 +254,8 @@ describe('level: the words of the address and the frames the rule counts', () =>
     }
     expect(gate.ended()).toBeGreaterThan(100);
     expect(gate.ended()).toBeLessThanOrEqual(120);
-    expect(steps).toEqual(['medium', 'low']);
+    // Ten a second is far under the lowest floor: one step, straight to the lowest.
+    expect(steps).toEqual(['low']);
     // Under `off` no fence is set: nothing is counted and the rule never steps.
     const off = createFrameGate<number>('off', FRAME_GATE_SLOW_SECONDS, { set: () => 0, ended: () => true, drop: () => undefined }, () => now);
     off.mayDraw(); off.drew(); off.mayDraw();
