@@ -2127,6 +2127,8 @@ Wrong, said first in the LAND mail: the balls read as frosted blue grey, not cle
 
 ## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
 
+Red on main, found Dec 11, 2026, 10:50 PM MT, mine (MEASURED on main 40d14587): `tests/motion-every.test.ts`, the row of all 182 moves, 8 lines: Map to Storm, frame 89 "storm.slab appears whole", frame 183 "map.slab vanishes whole", the way back alike, on Desktop and iPhone. The row's rule is that nothing comes or goes without an arrival unless it travels; the door keeps both slabs with no arrival by design and the row did not know the carried ground. Restated (`travelsIn`, lines 92 to 107): a slab of `motion.GROUND_CARRIED` that comes or goes says its share of the carry and the other slab stands in the frame beside. Wrong, stated: the row now holds the door's shape, not what the eye gets at the hand-over; that is the land's drawers' and is read by frames (the land's measure of 10:47 PM MT on its own head: no step over 6.2 of 255).
+
 The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
 
 What stands now, in three places:
