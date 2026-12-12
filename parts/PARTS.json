@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "0f58ba3512380477612fb27c5742f225678dace1a0d5cb57f392c43a717e699a",
+      "sha256": "e85a5bf243b6188e14f921b6f588605adfb9902f5fc47e7bdc753d2cbdfbf464",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -422,7 +422,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "0159190b3f7c3ed457c11c9da912bb54db88799cdd31984e49f4b49d8f1ef980",
+      "sha256": "dcb1cf1e8fdff8d1f8217cdfed2ab06c7dcd7d46428edde689f8c86426abab1e",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse. BY THE LEVEL (SLAB_STEP in src/world/land/settings.ts, Dec 6, 2026): the same land on a wider lattice where the budget table binds: a lattice of 8 texels on Desktop at every level and on iPad and iPhone at `high`, 12 on iPad `low` and iPhone `medium`, 24 on iPhone `low`, where the Map's frame is 71,204 triangles in 64 calls against 150,000 and 90 (counted in a page at frame 600). Behind the preloader the door (`warmBuffers`) makes the body of every level of the layout, its pictures, the towns and the dresses' programs where the stage tells the layout's laying (`layingOf`, not filled yet), so a step of level makes nothing; tests/land-levels.test.ts, tests/land-door.test.ts. Dec 12, 2026: a plain holds no crest's line (RELIEF_BAND.crest.near.noneM, 30 m): the short raised squiggles that stood on the plains from the Dakotas to Texas and about Chicago are gone, the mountains and the hills keep their lines; a first form, a line running from hills onto a plain is cut where the plain begins (tests/map-relief.test.ts)."
     },
     {

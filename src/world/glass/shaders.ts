@@ -691,6 +691,15 @@ const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in th
 // Compiled only for a dress that names it.
 const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost; uniform vec3 uSlabTopGlow; vec3 stMirrorWas = vec3(0.0); vec3 stFillWas = vec3(0.0); float stClear = 0.0;\n';
 // What the top mirrors, kept apart before the covers, so the light picture can leave it clear (SLAB_TOP_LIGHT). The flat top only (no drops on it: slabWet is 1).
+// The wall of such a slab by the sun's height (./dress.ts, `slabTop.light.wallDay`; asked by the land's builder, Dec 12, 2026: the
+// Map's rolled wall of clear glass shows the bright day behind it and the land's own light, so at 8 AM it stood as a pale pink
+// outline round the whole country, brighter than the land's crests; approved Desktop 09 shows the wall at dusk only). The faces
+// that are no flat top (the rolled wall: `isSlab` false) keep 1 less a named share of their colour (.x) as the sun of light()
+// stands from a named height (.y) to another (.z), the sine of its altitude; under the first height nothing changes, so a dusk
+// and a night are as they were. The top's lines are laid after it and keep their own light. Compiled only for a dress that names it.
+const SLAB_WALL_DAY_UNIFORMS = 'uniform vec3 uSlabWallDay; float stWallIs = 0.0;\n';
+const SLAB_WALL_DAY_IS = '  stWallIs = isSlab ? 0.0 : 1.0;\n';
+const SLAB_WALL_DAY = '  gl_FragColor.rgb *= 1.0 - stWallIs * uSlabWallDay.x * smoothstep(uSlabWallDay.y, uSlabWallDay.z, L.sunDir.y); // the wall by the sun\'s height\n';
 const SLAB_TOP_CLEAR = '  stClear = 1.0 * step(1e-6, uSlabTopGlow.x + uSlabTopGlow.y + uSlabTopGlow.z) * (isSlab ? smoothstep(0.0, 0.5, N.y) : 0.0); stMirrorWas = refl * F; stFillWas = (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * uSlabFill.w * F);\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
 // The light of its place by the slope of the land against the sun: a sun held 30 degrees up on its own side (so a level top is lit the same at every hour of the day), a lit side at most 1.6 of level ground, a side turned from the light keeping a blue floor of its place's light, and the top's mirror taking 0.6 of the hue of its place. The lab's switches that chose these (Dec 11, 2026) are taken out: one text, the one every page hands the driver.
@@ -776,6 +785,8 @@ export interface GlassOwn {
   slabTop?: boolean;
   /** With `slabTop`: the top's light by picture too (SLAB_TOP_LIGHT). Left out: none, and the text is as with `slabTop` alone. */
   slabLight?: boolean;
+  /** With `slabLight`: the wall by the sun's height too (SLAB_WALL_DAY). Left out: none, and the text is as with `slabLight` alone. */
+  slabWallDay?: boolean;
   /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
   waterCut?: 'eye' | 'mirror';
 }
@@ -906,7 +917,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS + (own.slabWallDay ? SLAB_WALL_DAY_UNIFORMS : '') : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -1663,7 +1674,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
+${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR + (own.slabWallDay ? SLAB_WALL_DAY_IS : '') : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
@@ -1672,7 +1683,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
+${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }

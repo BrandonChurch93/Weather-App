@@ -156,6 +156,16 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
  */
 export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
 
+/**
+ * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
+ * wall is clear glass: it shows the day behind it and takes the land's own light, so with the sun up it stood as a pale pink
+ * outline round the whole country, brighter than the land's crests (SEEN at FRI 8 AM, 12 hours past NOW, Dec 12, 2026;
+ * approved 09 shows the wall at dusk alone). The wall keeps 1 less `share` of its colour as the sine of the sun's altitude
+ * goes from `from` to `to`: nothing at NOW (the sun about 8 degrees up, 0.14), the whole of it from about 27 degrees up.
+ * A SCALE, not a cap. A START.
+ */
+export const WALL_DAY = { share: 0.8, from: 0.15, to: 0.3 } as const;
+
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
 
@@ -170,12 +180,19 @@ export const FLAT_RADIUS_M = 100;
  * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
  * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
  * stood a little darker between them (one look beside approved 09).
+ * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
+ * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
+ * and 5 times as tall. At cells 2 cm wide and 3 times as tall the points stood as a few round beads. With them the wall's
+ * own light stood at 0.6 for one head, the glints at an amount of 50 and 3 of the sky: a pink-orange glow lay on the sea at
+ * the south-west wall's foot, which approved 09 lacks (the lead's look, Dec 12, 2026). So the wall's light is 0.3 again and
+ * the glints are 10 and 2 of the sky; by day the wall goes by WALL_DAY above.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
+  slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
