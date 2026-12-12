@@ -7,6 +7,7 @@
 // No state and no clock: the same feet and the same share of the loop give the same stamps.
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4, type ShaderMaterial } from 'three';
 import { RING_STRIDE } from './rings';
+import { beadRing } from './bead';
 import { FEET, RINGS } from './settings';
 
 /** A foot standing in the sea: its axis on the resting water and its rim's radius, m. */
@@ -104,11 +105,16 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     uBold: { value: 0 },
   });
   let feet: Foot[] = [], drawnAt = -1;
+  // The ring where Humidity's bead lands (./bead.ts): the sea's holder uBeadRing is this vector, written with the feet's stamps.
+  const bead = new Vector4(); let stood: readonly Stood[] = [], still = false;
   return {
     mesh: new Mesh(geo, material),
     /** The square of the sea the feet's stamps are drawn in: its middle's x and z and its side, m (the sea reads the rings there while no rain stands). */
     square,
-    stand(objects: readonly Stood[]): boolean {
+    /** The ring of the bead that last met the sea (./bead.ts): x, z, age in real seconds, strength; the sea reads it (uBeadRing). */
+    bead,
+    stand(objects: readonly Stood[], reducedMotion = false): boolean {
+      stood = objects; still = reducedMotion;
       const now = feetOf(objects);
       if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r)) { feet = now; drawnAt = -1; }
       // A far packet's rings travel far and so fade slowly (FEET.point.fadeS); the fade is one number for the whole copy, so it is the far packet's while a far foot stands.
@@ -119,6 +125,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       return feet.length > 0;
     },
     at(loop: number): void {
+      bead.fromArray(beadRing(stood, loop, loopS, still));
       if (drawnAt === loop || feet.length === 0) return;
       drawnAt = loop; geo.instanceCount = footStamps(feet, loop, loopS, S, data, reach); attr.needsUpdate = true;
     },

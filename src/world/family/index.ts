@@ -19,12 +19,12 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
-import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoLiquid, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { barSlide, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
+import { barSlide, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunDay, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -861,6 +861,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (piece.place === 'spiral') model.multiply(turn.makeRotationZ(spiralTurn(loop, frame.reducedMotion)));
           // I33's funnel (settings: GUEST_MOVES.funnel): leaned about its mouth, its point to the left, and turned about its own line; the mesh stands upright.
           if (piece.place === 'funnel') { const top = TORNADO.top * span; model.multiply(turn.makeTranslation(0, top, 0)).multiply(turn.makeRotationZ(funnelLean(loop, frame.reducedMotion))).multiply(turn.makeRotationY(funnelTurn(loop, frame.reducedMotion))).multiply(turn.makeTranslation(0, -top, 0)); }
+          // The liquid of I31 and I32 (settings: THERMO_TREMBLE): its top trembles, the body drawn taller or shorter about its own foot; still at the small size and under reduced motion.
+          if (piece.name === 'liquid') { const L = iconThermoLiquid(span, scale, THERMO[code === 'I31' ? 'hot' : 'cold'].level), tall = liquidStretch(L.foot, L.top, L.tube, thermoTremble(loop, THERMO_TREMBLE.icon, scale !== 'medium' || frame.reducedMotion)); if (tall !== 1) model.multiply(turn.makeTranslation(0, L.foot * (1 - tall), 0)).multiply(turn.makeScale(1, tall, 1)); }
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
@@ -939,6 +941,10 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
+        // A kind's sun by night (settings: KIND_SUN_NIGHT): where its sun leaves (showers) the body's opacity goes with the true sun's height, and nothing is drawn with it gone; where the sun is the
+        // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`). The door makes the dress at any hour.
+        const sunDeg = pass.shared.light?.sunAltitudeDeg, day = way.open || own ? 1 : kindSunBody(kind, sunDeg), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : kindSunDay(kind, sunDeg);
+        if (day <= 0) { if (pass.name === 'glass') last = { ...last, draws: 0 }; return; }
         for (const object of pass.objects) {
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
@@ -947,10 +953,10 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
           const flare = kindFlare(kind, pass.frame.events, pass.frame.reducedMotion);
-          one.dress.fireLight((K_BREATH && !pass.frame.reducedMotion ? fire * coreBreath(loop, K_BREATH) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare));
+          one.dress.fireLight((K_BREATH && !pass.frame.reducedMotion ? fire * coreBreath(loop, K_BREATH) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare) * lit);
           // The rays' bright lines with it (the glass's `rimTimes`: the lit lines' amount): all the rays are lit at the flare's height.
           one.dress.rimTimes(1 + (K_FLARE?.rays ?? 0) * flare);
-          if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (!way.open && glassHere(object) <= 0) continue;
+          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(object); one.dress.arrival(glass, vapour, opacity * day); } else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
           model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop, SUN.kindRays)));
@@ -971,16 +977,22 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
 /** How high the liquid stands, 0 the bulb's top to 1 the tube's top: the stage's own (`values.levelShare`), a half where it gives none. */
 export const thermometerLevel = (object: WorldObject): number => (typeof object.values.levelShare === 'number' && Number.isFinite(object.values.levelShare) ? Math.min(1, Math.max(0, object.values.levelShare)) : 0.5);
 
+/** A kind's thermometer's measures in its box, m, about the box's middle: the glass's and the liquid's radii and feet, the liquid's top at `level` (`levelY`), and the length of the tube the level is counted on (`tubeM`). */
+export function thermometerSpan(widthM: number, heightM: number, level: number) {
+  const T = THERMOMETER, bulb = widthM * T.bulbShare, tube = widthM * T.tubeShare, wall = tube * T.wallShare, foot = -heightM / 2, top = heightM / 2;
+  const inBulb = bulb * T.bulbLiquidShare, column = (tube - wall) * T.columnShare, inFoot = foot + bulb - inBulb;
+  // The liquid's top: from the bulb's top (level 0) to the tube's inner top (level 1).
+  const low = inFoot + inBulb * (1 + Math.sin(Math.acos(Math.min(1, column / inBulb)))), high = top - wall, levelY = low + (high - low) * level;
+  return { bulb, tube, wall, foot, top, inBulb, column, inFoot, levelY, tubeM: high - low };
+}
+
 /**
  * A kind's thermometer in a box `widthM` wide and `heightM` tall, its liquid at `level`: the glass and the liquid, each a piece with its dress (`THERMOMETER`, `KIND_THERMOMETERS`).
  * Both are the one shape (`bulbTubeMesh`) about the box's middle; the liquid is the glass drawn in by its wall, its column narrower, its top at the level.
  */
 export function thermometerPieces(kind: keyof typeof KIND_THERMOMETERS, widthM: number, heightM: number, level: number): { glass: { piece: IconPiece; dress: GlassDressOptions }; liquid: { piece: IconPiece; dress: GlassDressOptions } } {
   const T = THERMOMETER, K: KindThermometer = KIND_THERMOMETERS[kind];
-  const bulb = widthM * T.bulbShare, tube = widthM * T.tubeShare, wall = tube * T.wallShare, foot = -heightM / 2, top = heightM / 2;
-  const inBulb = bulb * T.bulbLiquidShare, column = (tube - wall) * T.columnShare, inFoot = foot + bulb - inBulb;
-  // The liquid's top: from the bulb's top (level 0) to the tube's inner top (level 1).
-  const low = inFoot + inBulb * (1 + Math.sin(Math.acos(Math.min(1, column / inBulb)))), high = top - wall, levelY = low + (high - low) * level;
+  const { bulb, tube, foot, top, inBulb, column, inFoot, levelY } = thermometerSpan(widthM, heightM, level);
   const glass: IconPiece = { name: 'thermometer', place: 'sun', body: 'solid', tint: null, mesh: bulbTubeMesh(foot, top, bulb, tube, T.steps, T.rings), draws: 1, lane: 0, reachM: T.glass.reachM, blur: K.blur, rim: K.glass?.rim ?? T.glass.rim, rimThin: K.glass?.rimThin ?? T.glass.rimThin, opacity: K.glass?.opacity ?? T.glass.opacity };
   // The liquid's white body: a mass in the bulb and masses up the column, lit by light(); its colour is what the liquid takes of it.
   const masses: [number, number, number, number][] = [[0, inFoot + inBulb, 0, inBulb]];
@@ -1001,7 +1013,7 @@ export function thermometerPieces(kind: keyof typeof KIND_THERMOMETERS, widthM: 
  */
 export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): PartFactory {
   return (context) => {
-    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4();
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), stretch = new Matrix4();
     let last = { triangles: 0, draws: 0, level: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
@@ -1012,11 +1024,14 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
           const level = mercuryLevel(thermometerLevel(object), pass.frame.events);
           const body = `${kind}|${size(widthM)}|${size(heightM)}`, key = `${body}|${Math.round(level * 1000)}`;
           const [x, y, z] = object.at.position;
-          model.makeTranslation(x, y, z);
+          // The liquid's top trembles (settings: THERMO_TREMBLE; MOTION 3.17): the liquid's one body drawn taller or shorter about its own foot, no mesh made by it; still under reduced motion.
+          const S = thermometerSpan(widthM, heightM, level), tall = liquidStretch(S.inFoot, S.levelY, S.tubeM, thermoTremble(loopAt(pass.frame.motionBars), THERMO_TREMBLE.kind, pass.frame.reducedMotion));
           let triangles = 0, drawn = 0;
           for (const part of ['liquid', 'glass'] as const) {
             // A door that has linked its one program makes no more this call.
             if (way.more) return;
+            model.makeTranslation(x, y, z);
+            if (part === 'liquid' && tall !== 1) model.multiply(stretch.makeTranslation(0, S.inFoot * (1 - tall), 0)).multiply(stretch.makeScale(1, tall, 1));
             const one = clothes.get(`${part === 'glass' ? body : key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
             const [glass, vapour, opacity] = arrivalOf(object);
             if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? KIND_THERMOMETERS[kind].glass?.opacity ?? THERMOMETER.glass.opacity : 1)); else if (!way.open && glassHere(object) <= 0) continue;

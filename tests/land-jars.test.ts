@@ -176,6 +176,24 @@ describe('what stands inside the jars of Places', () => {
     for (const name of ['createIconsDrawer', 'createDomeWeatherDrawer', 'createBolt', 'setNear', 'drawValleys']) expect(text, name).toContain(name);
   });
 
+  it('a storm jar with no glass draws no bolt: a frame\'s bolt does not hang on the frame before it', () => {
+    // Dec 12, 2026: told a share of 0 the bolt writes nothing; drawn all the same it showed the share it was told last.
+    const text = readFileSync('src/world/land/dome-inside.ts', 'utf8');
+    expect(text).toContain('if (here <= 0) continue;');
+    expect(text).toContain('glassHere(jar) ** JARS.bolt.ease');
+    expect(JARS.bolt.ease).toBeGreaterThanOrEqual(1);
+  });
+
+  it('a mist is soft as made, at its top and at its two sides: no glass is asked to soften it', () => {
+    // Dec 12, 2026: in the jar that lifts on the way from Places to Now the mist is seen raw; whole to its sides and nearly
+    // whole to its top it stood there as a pale box. The outer wall's cover at the plate, a step in from its end, and the
+    // cover of the row under the top, both of the cover at the wall's middle at the plate.
+    const M = JARS.air.mist, A = JARS.air;
+    expect(Math.sin(Math.PI / A.steps) ** M.edge).toBeLessThan(0.1);
+    expect((1 / A.rows) ** M.fall * (1 + M.lump)).toBeLessThan(0.5);
+    expect(M.round).toBeGreaterThanOrEqual(0.5);
+  });
+
   it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
     const A = JARS.air;
     expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night', 'sunny']);
@@ -191,11 +209,11 @@ describe('what stands inside the jars of Places', () => {
     const fog: { top: number } = A.kinds.fog;
     if (fog.top) expect(airOfKind('fog', config.kinds)).toEqual({ ...A.mist, ...A.kinds.fog }); else expect(airOfKind('fog', config.kinds)).toBeUndefined();
     expect(A.kinds.fog.lump).toBeGreaterThan(0);
-    // The fog's jar holds fog (a second form, Dec 12, 2026): to the jar's middle, lumped at its top, its sides thinning toward the glass; the mist has no edge.
+    // The fog's jar holds fog (a second form, Dec 12, 2026): to the jar's middle, lumped at its top, its sides thinning toward the glass; the mist thins there too (a second form, Dec 12, 2026).
     expect(fog.top).toBeGreaterThan(0.4);
     expect(fog.top).toBeLessThan(0.7);
     expect(A.kinds.fog.edge).toBeGreaterThan(0);
-    expect(A.mist.edge).toBe(0);
+    expect(A.mist.edge).toBeGreaterThan(0);
     // A third form (Dec 12, 2026): the fog and the haze are bodies of their own hue (`most` over 1) with a few low heads at the top (`bumps`); a mist is neither.
     expect(A.kinds.fog.most).toBeGreaterThan(1);
     expect(A.kinds.sunny.most).toBeGreaterThan(1);
