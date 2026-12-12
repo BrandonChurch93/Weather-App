@@ -38,3 +38,18 @@ export function atHour<T extends { values?: Record<string, unknown> }>(object: T
   if (past === hour || (hour === 0 && typeof past !== 'number')) return object;
   return { ...object, values: { ...object.values, hours: hour } };
 }
+
+/**
+ * HOW MUCH OF THE LAND IS HERE BY THE STAGE'S WORD (a first form, Dec 11, 2026; the lead's order of 4:41 PM MT: "the Storm
+ * page's slab and the land's arrivals"). In a move between two screens the stage hands the slab of the screen left with an
+ * arrival that leaves (`unform`) and the slab of the screen arrived at with one that comes (`form`); the land read neither
+ * and stood whole until the frame it was gone, and whole from the frame it was there: MEASURED on Map to Storm, one frame
+ * at the move's half. The share is the land's rise: 1 whole in its place, 0 all of it under the sea (`comeDropM`), so it
+ * goes down and comes up as a rigid whole (kit/spec/MOTION.md 2.4) and never in one frame. A change under vapour, a fade
+ * and no arrival: whole (the fade is the opacity's, not a rise).
+ */
+export function standsBy(arrival: { way: string; share: number } | undefined): number {
+  if (!arrival) return 1;
+  const share = Math.min(1, Math.max(0, arrival.share));
+  return arrival.way === 'form' ? share : arrival.way === 'unform' ? 1 - share : 1;
+}
