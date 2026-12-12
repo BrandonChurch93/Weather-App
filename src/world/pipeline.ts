@@ -75,7 +75,7 @@ import type { WorldFrame, WorldObject, WorldSkyEnd } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
 import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { REFLOW_TURN } from './sky/constants'; // the share at which the layout of the instant changes its name, the sky's measure
-import { fireShare, registerFamilyParts, sunLights } from './family';
+import { fireShare, registerFamilyParts, rowBare, sunLights } from './family';
 import { towerPieces } from './stage/tower';
 import { rideM } from './land';
 import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
@@ -963,19 +963,21 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     camMirror.position.setFromMatrixPosition(camMirror.matrixWorld);
     viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
-    const stood = standDepths(frame.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    // The family's foreign line (Dec 11, 2026): a row with no forecast does not stand (the family's `rowBare`), so the water reads no plate of it: no depth, no disc, no top.
+    const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;
+    const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
     // mirrors nothing that stands at their row.
     const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
     const onFrame = (x: number, z: number) => onWater.set(x, 0, z).applyMatrix4(viewProj);
-    const discs = plateDiscs(frame.objects, WATER.platesMost);
+    const discs = plateDiscs(rowStood.objects, WATER.platesMost);
     const tubeOn = tubeLine(frame.objects); // the water's: Tonight's tube on the water (./water/tube.ts), 0 and nothing read with no tube
     (bgMat.uniforms.uTube.value as THREE.Vector4).set(tubeOn.x0, 1 / (tubeOn.x1 - tubeOn.x0), tubeOn.z, tubeOn.on);
     (bgMat.uniforms.uTubeLook.value as THREE.Vector2).set(tubeOn.radiusM, tubeOn.gold);
     (bgMat.uniforms.uTubeY.value as Float32Array).set(tubeOn.ys);
-    const tops = plateTops(frame, WATER.platesMost); // the water's: each plate's own top over the water, the family's (see WATER.plateTopShare)
+    const tops = plateTops(rowStood, WATER.platesMost); // the water's: each plate's own top over the water, the family's (see WATER.plateTopShare)
     discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(d[0], d[1], d[2], tops[i] ?? 0));
     bgMat.uniforms.uRow.value.set(0.5 + 0.5 * onFrame(cam.position.x + lookX / lookLen * stood.nearM, cam.position.z + lookZ / lookLen * stood.nearM).y, Math.max(...discs.map((d) => d[2])));
     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
