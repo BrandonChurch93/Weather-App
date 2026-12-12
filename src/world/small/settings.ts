@@ -107,14 +107,16 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  * "the core light (6%, once per loop, (start))"), a first form of the same day, DECIDED BY THE SMALL THINGS' BUILDER: one standing light of the arch's own in the leg's glass at the
  * water line of the foot the sun will rise from, so the foot and its image in the water glow warm where the sun rests. `radius`: its soft radius in lengths of the shortest mark;
  * `amount`: its light (not lowered by `night`: it is the night's own); `breath`: the share it rises and falls by, once a loop (kept with reduced motion: "Core light kept").
- * WHICH FOOT (`cross`; Dec 12, 2026, a first form DECIDED BY THE SMALL THINGS' BUILDER for the lead's ruling): MOTION's "nearer foot". After sunset the glow stands at the right
+ * WHICH FOOT (`cross`; Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER, ruled YES by the lead, D610): MOTION's "nearer foot". After sunset the glow stands at the right
  * foot, where the sun went down (the foot that shows "the sunset just past"); toward morning at the left, where it will rise (SCREENS: "the foot it will rise from"). It goes over
- * as the sun passes under the pole: `cross` is the sine of the sun's bearing from the north-south line within which both feet glow, each by its share (0.34: about 20 degrees
- * either side, some two hours in the middle of a midsummer night at Denver, STATED not measured). Until then the foot was the left one always, and a visitor who turned the
+ * as the sun passes under the pole: `cross` is the sine of the sun's bearing from the north-south line within which both feet glow, each by its share (0.13: about 7.5 degrees
+ * either side; under the pole at Denver in June the bearing turns about 15.4 degrees an hour, so both feet glow for about 58 minutes about the night's middle, and of the
+ * whole hours a visitor turns to only the one nearest that middle shows both; it was 0.34, some 2.6 hours, in the first stills: RULED D610, the lead, Dec 12, 2026, 3:42 PM MT,
+ * with the term that the cross be about an hour). Until then the foot was the left one always, and a visitor who turned the
  * hours past sunset SAW the sun leave at the right foot and a glow come at the left (out/work/lab/hour-change, 8:00 to 9:00 PM).
  * NOT MADE: a glow in the water itself (the water's); the sun sinking or rising through the water line and its `ring`.
  */
-export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9], glow: { radius: 3.5, amount: 0.45, breath: 0.06, cross: 0.34 } } as const;
+export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9], glow: { radius: 3.5, amount: 0.45, breath: 0.06, cross: 0.13 } } as const;
 /**
  * THE MOON'S STARS ALIVE (./moonstars.ts; kit/spec/MOTION.md 6.5: "`hover` and `turn` at full"; "`twinkle`: 4 per schedule, 1 beat, one star at a time"; Reduced motion: "No
  * `twinkle`"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle). THE HOVER: the stars inside the ball ride the ball's own

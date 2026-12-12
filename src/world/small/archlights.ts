@@ -62,13 +62,14 @@ export function archLights(all: readonly ArchThing[], sun: readonly number[] | n
  * THE SUN'S GLOW BY NIGHT (settings: ARCH_LIGHTS.glow; MOTION 6.4: outside sunrise to sunset the sun rests just under the water "at the nearer foot as a glow beneath the
  * surface"): a standing light in the leg's glass at the water line (`waterY`, the world's height of the resting water), rising and falling by `breath` once a loop. None while
  * a sun stands on the arch.
- * WHICH FOOT (Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER, a first form for the lead's ruling between MOTION's "nearer foot" and SCREENS' "the foot it will rise from"):
+ * WHICH FOOT (Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER, ruled YES by the lead, D610, between MOTION's "nearer foot" and SCREENS' "the foot it will rise from"):
  * `riseShare`, the share of the glow that stands at the foot the sun will rise from (the first mark's, the left one); the rest stands at the other foot, where it set. Left out:
  * all of it at the rise foot, as it stood before.
  */
 export function archGlow(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, sunDeg: unknown = null, waterY = 0, riseShare = 1): GlassInnerLight[] {
   const ticks = archTicks(all);
-  if (sun || ticks.length < 2) return [];
+  // A sun held under the water line (the stage's sunk sun by night, agent/stage-sun-sinks, told Dec 12, 2026, 4:13 PM MT) does not stand on the arch: the glow stays.
+  if ((sun && !(sun[1] < waterY)) || ticks.length < 2) return [];
   const G = ARCH_LIGHTS.glow, origin = all[all.length >> 1].at.position, short = Math.min(...ticks.map((mark) => mark.box[1]));
   const whole = G.amount * ownShareOf(sunDeg) * (1 + G.breath * Math.sin(Math.PI * 2 * loop)), rise = Math.min(1, Math.max(0, riseShare));
   // The leg a foot's first mark stands by: of the arch's pieces (the things that are no mark) on that mark's side, the lowest; its middle line is where the glow stands.

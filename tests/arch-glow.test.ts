@@ -97,7 +97,7 @@ describe('the foot the glow stands at', () => {
     for (let deg = 300.25; deg <= 420; deg += 0.25) { // a northern night: from the north-west through north to the north-east
       const now = glowRiseShare(deg % 360);
       expect(now).toBeGreaterThanOrEqual(before);
-      expect(now - before).toBeLessThan(0.02);
+      expect(now - before).toBeLessThan(0.03); // a quarter degree is about a minute of the night there: under 3% of the glow a minute (cross 0.13, D610)
       before = now;
     }
     expect(before).toBe(1);
@@ -105,7 +105,7 @@ describe('the foot the glow stands at', () => {
     for (let deg = 239.75; deg >= 120; deg -= 0.25) { // a southern night: from the south-west through south to the south-east
       const now = glowRiseShare(deg);
       expect(now).toBeGreaterThanOrEqual(before);
-      expect(now - before).toBeLessThan(0.02);
+      expect(now - before).toBeLessThan(0.03); // a quarter degree is about a minute of the night there: under 3% of the glow a minute (cross 0.13, D610)
       before = now;
     }
     expect(before).toBe(1);
@@ -138,6 +138,16 @@ describe('the foot the glow stands at', () => {
   });
   it("is told the sun's bearing by the stage's drawer (one argument more on the stage's line)", () => {
     expect(readFileSync('src/world/stage/index.ts', 'utf8')).toContain('pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg)');
+  });
+  // The stage may hold the sun's object by night, sunk under the water line (agent/stage-sun-sinks, told Dec 12, 2026, 4:13 PM MT): a sun under the water does not stand on the arch.
+  it('stays while a sun is held under the water line, and is none once that sun stands at the water line or over it', () => {
+    for (const layout of LAYOUTS) {
+      const { arch } = stagedSun(layout), ticks = archTicks(arch), foot = ticks[ticks.length - 1].at.position;
+      expect(archGlow(arch, [foot[0], -0.05, foot[2]], 0.3, NIGHT, 0, 0)).toEqual(archGlow(arch, null, 0.3, NIGHT, 0, 0));
+      expect(archGlow(arch, [foot[0], -0.05, foot[2]], 0.3, NIGHT, 0, 0).length).toBe(1);
+      expect(archGlow(arch, [foot[0], 0, foot[2]], 0.3, NIGHT, 0, 0)).toEqual([]);
+      expect(archGlow(arch, [foot[0], 0.05, foot[2]], 0.3, NIGHT, 0, 0)).toEqual([]);
+    }
   });
 });
 
