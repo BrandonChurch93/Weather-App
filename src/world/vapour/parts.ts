@@ -7,7 +7,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
-import { BANDS, createBandsSheetDrawer, createPlumeSheetDrawer, createWindySheetDrawer, createWispSheetDrawer } from './sheet';
+import { BANDS, VEIL, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -89,4 +89,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   // The hurricane's cloud bands: the sheet's text on cards along the glass arms, read from the frame's own spirals (Now and the Map): it has no
   // object of its own, so its word is yes where a spiral stands.
   register('hurricane-bands', createBandsSheetDrawer, (frame) => frame.objects.some((one) => one.part === BANDS.of));
+  // The fog's veil before the glass: the sheet's text on two cards before the sculpture's lower third; no object of its own, so its word is yes where a fog bank stands.
+  register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
 }

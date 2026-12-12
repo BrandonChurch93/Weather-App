@@ -90,14 +90,19 @@ describe('a day sheet\'s relief', () => {
         // Restated Dec 11, 2026 (order 278, the sky's first form of ice): of the kinds whose sheet is shut (DECK_SHUT)
         // ice alone has the day sheets' relief too; at its hour the storm's own, by night, is all but gone. It was
         // "no shut kind has a day relief", when ice's row was 0 and 0.
-        if (DECK_SHUT.kinds.includes(kind)) expect(kind).toBe('ice');
+        // Restated Dec 12, 2026 (the sky's first form of Thunderstorm by day): Thunderstorm has it too, between its
+        // row's own sun heights (day), which end over its own hour, so its night is the storm's own alone.
+        if (DECK_SHUT.kinds.includes(kind)) expect(['ice', 'thunderstorm']).toContain(kind);
+        if (row.day) { expect(row.day[0], kind).toBeLessThan(row.day[1]); expect(row.day[0], kind).toBeGreaterThan(-13.6); }
         expect(row.dark, kind).toBeGreaterThan(0);
         expect(row.dark, kind).toBeLessThan(1);
         // A lit mass keeps the sheet's own level or gains: never under the hollow's share.
         expect(row.light, kind).toBeGreaterThanOrEqual(1);
       }
       for (const v of row.band) expect(v, kind).toBeGreaterThanOrEqual(0);
-      expect(row.up, kind).toBeGreaterThan(0);
+      // Restated Dec 12, 2026: a band that adds has a height (it was every row's; Thunderstorm's row has no band and no height).
+      if (row.band.some((v) => v > 0)) expect(row.up, kind).toBeGreaterThan(0);
+      else expect(row.up, kind).toBeGreaterThanOrEqual(0);
     }
     // The band stands at the frame's left: a share from 0 to 1 is left of it at the right.
     expect(DECK_RELIEF.lean).toBeGreaterThanOrEqual(0);

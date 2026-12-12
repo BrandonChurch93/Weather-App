@@ -55,11 +55,11 @@ describe('family-sun-carry: the row\'s sun becomes the week\'s by its carry, not
         expect(edges, `day ${day}`).toBe(1);
       }
     });
-    it(`${layout}, ${from} to ${to}: the way between the two suns is 20 frames or more, and no frame steps the carry by more than 9 in 100 (MEASURED most: Desktop 0.041 over 45 to 47 frames, iPad 0.082 over 23, iPhone 0.075 over 24 to 25)`, () => {
+    it(`${layout}, ${from} to ${to}: the way between the two suns is 13 frames or more, and no frame steps the carry by more than 14 in 100 (MEASURED most with the lift in beats 1 to 3.5, WEEK_LIFT_BEATS of src/motion/moves.ts: Desktop 0.065 over 28 to 29 frames, iPad 0.126 over 14, iPhone 0.116 over 15; with the lift in beats 0 to 4 it was Desktop 0.041 over 45 to 47, iPad 0.082 over 23, iPhone 0.075 over 24 to 25)`, () => {
       for (let day = 0; day < DAYS; day += 1) {
         const all = frames.map((frame) => stoodIn(frame, day)), between = all.filter((one) => one.floats !== null && one.carry > 0 && one.carry < 1);
-        expect(between.length, `day ${day}`).toBeGreaterThanOrEqual(20);
-        for (let n = 1; n < all.length; n += 1) if (all[n].floats && all[n - 1].floats) expect(Math.abs(all[n].carry - all[n - 1].carry), `day ${day}, frame ${n}`).toBeLessThan(0.09);
+        expect(between.length, `day ${day}`).toBeGreaterThanOrEqual(13);
+        for (let n = 1; n < all.length; n += 1) if (all[n].floats && all[n - 1].floats) expect(Math.abs(all[n].carry - all[n - 1].carry), `day ${day}, frame ${n}`).toBeLessThan(0.14);
       }
     });
   }

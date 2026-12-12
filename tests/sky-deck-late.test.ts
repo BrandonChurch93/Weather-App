@@ -13,6 +13,10 @@ const RAD = Math.PI / 180, H = SHOWCASE_PLACE.heightM, ROW = DECK_SHEET.late;
 // The sun's height at the picture's hour (1:00 PM at the showcase's place on June 18): 73.7 degrees, STATED by the set.
 const PICTURE_DEG = 73.7;
 const KINDS = Object.keys(ROW.byKind);
+// A kind's own hold and end where the row gives them (ROW.own), else the row's.
+const holdOf = (kind: string) => ROW.own[kind]?.holdDeg ?? ROW.holdDeg, outOf = (kind: string) => ROW.own[kind]?.outDeg ?? ROW.outDeg;
+// The sun's height at Tornado's own hour (5:00 PM) and at Thunderstorm's (10:00 PM), STATED by the set.
+const TORNADO_DEG = 38, THUNDERSTORM_DEG = -13.6;
 const luma = (v: readonly number[]) => 0.2126 * v[0]! + 0.7152 * v[1]! + 0.0722 * v[2]!;
 const day = (kind: string, deg: number) => fills(deg, H, DECK.cover * deckShare(kind), farVisibilityKm(kind, null), ownLightOf(kind), deckThrough(kind, Math.sin(deg * RAD)), deckDusk(kind, deg));
 const late = (kind: string, deg: number) => deckLateLight(kind, deg, H, farVisibilityKm(kind, null), day(kind, deg).zenith);
@@ -31,10 +35,16 @@ describe('an overcast keeps a sky as the sun falls', () => {
     expect(ROW.fall).toBeGreaterThan(0); expect(ROW.fall).toBeLessThanOrEqual(1); expect(ROW.gain).toBeGreaterThan(0);
     expect(KINDS).toContain('cloudy'); expect(KINDS).toContain('rain');
     for (const kind of KINDS) { expect(ROW.byKind[kind]).toBeGreaterThan(0); expect(deckShare(kind), kind).toBeGreaterThan(0); }
+    // A kind's own numbers stand inside the row's, and no picture's hour is inside them.
+    for (const kind of Object.keys(ROW.own)) {
+      expect(KINDS).toContain(kind); expect(holdOf(kind)).toBeLessThanOrEqual(ROW.holdDeg); expect(outOf(kind)).toBeGreaterThanOrEqual(ROW.outDeg);
+      const fall = ROW.own[kind]!.fall; if (fall !== undefined) { expect(fall).toBeGreaterThan(0); expect(fall).toBeLessThanOrEqual(1); }
+    }
+    expect(holdOf('tornado')).toBeLessThanOrEqual(TORNADO_DEG); expect(outOf('thunderstorm')).toBeGreaterThanOrEqual(THUNDERSTORM_DEG);
   });
 
   it('adds nothing at the hold and higher, so the picture\'s hour stands to the bit, and nothing at the end and lower', () => {
-    for (const kind of KINDS) for (const deg of [ROW.holdDeg, PICTURE_DEG, 90, ROW.outDeg, -18, -40]) {
+    for (const kind of KINDS) for (const deg of [holdOf(kind), ROW.holdDeg, PICTURE_DEG, 90, outOf(kind), ROW.outDeg, -18, -40, ...(kind === 'tornado' ? [TORNADO_DEG] : []), ...(kind === 'thunderstorm' ? [THUNDERSTORM_DEG] : [])]) {
       expect(late(kind, deg), kind + ' ' + deg).toEqual([0, 0, 0]);
       const whole = day(kind, deg);
       expect(fillsWithLate(whole, [0, 0, 0], DECK.cover * deckShare(kind))).toBe(whole);
@@ -52,8 +62,8 @@ describe('an overcast keeps a sky as the sun falls', () => {
 
   it('never takes light away, and gives a channel only what it lacks of the hold\'s', () => {
     for (const kind of KINDS) {
-      const held = day(kind, ROW.holdDeg).zenith;
-      for (let deg = ROW.holdDeg - 0.5; deg > ROW.outDeg; deg -= 0.5) {
+      const held = day(kind, holdOf(kind)).zenith;
+      for (let deg = holdOf(kind) - 0.5; deg > outOf(kind); deg -= 0.5) {
         const add = late(kind, deg), had = day(kind, deg).zenith;
         for (let i = 0; i < 3; i++) { expect(add[i]).toBeGreaterThanOrEqual(0); expect(Number.isFinite(add[i])).toBe(true); }
         // Every channel that is given light comes to the one share of what it was at the hold; no other stands under that share.
