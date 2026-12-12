@@ -196,10 +196,12 @@ export interface GlassDressOptions {
    * the water's flat top the picture is read through the body as the solid reads it, over it nearer to straight behind
    * (`lens`: the share of the solid's lens kept there, 0 to 1). `top`: the sky's mirror on the top seen from above, times
    * its own Fresnel share. `line` and `dark`: the dark line where the top meets the wall, its half width as a share of the
-   * top's radius and how much of the picture it takes. The top itself is given for each draw with `GlassDress.level`;
+   * top's radius and how much of the picture it takes. `lit`: the water takes `share` of the light about it, `sky` of the
+   * overhead light and `sun` of the sun's light of light(); `gather`: the fan of the sun's light where the sight, bent
+   * through the body, leaves toward the sun, its gain and its lobe (left out: none of either). `edge`: `lean`, how far the water's own light leans to the sun on the side toward it and to the overhead light on the far side; `shine` and `wide`, the pale band of the top under its dark line, its gain and its width in half widths of that line. The top itself is given for each draw with `GlassDress.level`;
    * none is drawn until then. Left out: no water, and the text is as before.
    */
-  level?: { lens: number; top: number; line: number; dark: number };
+  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number } };
   /**
    * A small solid with gauge marks etched on its wall (shaders.ts, SMALL_MARKS): level strokes one over another from
    * `from` to `to` (shares of the mesh's own height from its lowest point), `gaps` gaps between them, every `every`th
@@ -441,6 +443,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (opts.level) {
       own.uLevel = { value: new THREE.Vector4(0, 0, 0, 0) };
       own.uLevelLook = { value: new THREE.Vector4(opts.level.lens, opts.level.top, opts.level.line, opts.level.dark) };
+      own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };
+      own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };
+      own.uLevelEdge = { value: new THREE.Vector3(opts.level.edge?.lean ?? 0, opts.level.edge?.shine ?? 0, opts.level.edge?.wide ?? 1) };
     }
     if (opts.level && opts.mist) {
       own.uMist = { value: new THREE.Vector4(0, 0, opts.mist.cellM, opts.mist.period) };
