@@ -44,8 +44,9 @@ const BARS = [...Array.from({ length: 180 }, (_, frame) => frame / 60 / (MOTION.
 describe('the snow\'s draws a frame', () => {
   it('the line is Desktop\'s table less the frame without the snow as it stands today and 3 to spare, at every level', () => {
     // MEASURED by the tools' counter on a live Desktop page 1408 by 792, blizzard, level low, take 168, Dec 8, 2026, 6:55 PM MT: 95 draws that are not the snow's on every frame.
-    const without = 95, spare = 3, table = config.tiers.budgets.desktop;
-    for (const level of ['high', 'medium', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - without - spare);
+    // At medium the frame without the snow is measured again, Dec 12, 2026: 104 on two frames of the page, 106 to 107 by the vapour's count on a live page; the line stands on 107.
+    const without = { high: 95, medium: 107, low: 95 }, spare = 3, table = config.tiers.budgets.desktop;
+    for (const level of ['high', 'medium', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - without[level] - spare);
     expect(SNOW.driving.drawsMost.final).toBe(Infinity);
     expect(SNOW.driving.passes).toEqual(['glass']);
     expect(GLASS_PASSES).toContain('glass');
