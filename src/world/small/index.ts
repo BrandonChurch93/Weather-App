@@ -275,8 +275,8 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   const shape = moonShape(scale, where);
   // One form for every moon (D215 item 2), made in one place (./moon.ts) for this drawer's three uses and for a drawer that asks for it.
   const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, ...crescentBody(spanM, scale, where, share), pose: still(x, y, z) });
-  // The list's moon's still glows (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour, for a crescent of `size` of the span: the night moon's own, and the moon behind the cloud of I09 (settings: NIGHT_HOUR).
-  const listMoonGlows = (share: number, size: number): GlassInnerLight[] => (where === 'box' ? GLEAM.listMoonGlow.map((glow) => {
+  // The list's moon's still glows (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour, for a crescent of `size` of the span, those up to `upTo` along it: the night moon's own, and by night the moon behind the cloud of I09 (settings: NIGHT_HOUR).
+  const listMoonGlows = (share: number, size: number, upTo = 1): GlassInnerLight[] => (where === 'box' ? GLEAM.listMoonGlow.filter((glow) => glow.along <= upTo).map((glow) => {
     const middle = crescentMiddle(shape), p = pointOn(middle, glow.along), a = pointOn(middle, glow.along - 0.02), b = pointOn(middle, glow.along + 0.02), run = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(glow.along, shape), out = (arc + glow.rim * crescentHalf(glow.along, shape)) / arc;
     return glint(spanM * size, px, glow, p[0] * out, p[1] * out, share, [(b[0] - a[0]) / run, (b[1] - a[1]) / run]);
   }) : []);
@@ -315,7 +315,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     };
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     return [
-      where === 'box' ? lit(behindList(), (moment) => listMoonGlows((moment.ownShare ?? 1) * NIGHT_HOUR.listGlow, MOON_SHAPES.box.behind), GLEAM.listMoon.own) /* the list's moon behind its cloud was not seen by night (dark navy on the dark sky): it holds the list moon's own still glows (settings: NIGHT_HOUR) */ : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
+      where === 'box' ? lit(behindList(), (moment) => listMoonGlows((moment.ownShare ?? 1) * NIGHT_HOUR.listGlow * byNight(moment.sunDeg), MOON_SHAPES.box.behind, NIGHT_HOUR.glowUpTo), GLEAM.listMoon.own) /* the list's moon behind its cloud was not seen by night (dark navy on the dark sky): it holds the list moon's own still glows (settings: NIGHT_HOUR) */ : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...NIGHT_CLOUD.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px, true)
         : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
     ];

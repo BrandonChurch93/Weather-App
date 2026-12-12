@@ -385,9 +385,10 @@ describe('the small things: shapes', () => {
     expect([nightHourLine('moon0.72', 'ring', -20), nightHourLine('moonCut3x24', 'box', -20), nightHourLine('cloud', 'ring', -20), nightHourLine('cloud', 'box', -20), nightHourLine('rain', 'ring', -20)]).toEqual([MOON_LINE.ring, MOON_LINE.list, NIGHT_HOUR.cloud.ring, NIGHT_HOUR.cloud.box, 1]);
     expect([nightHourLine('moon0.72', 'ring', NIGHT_LINE.fullDeg / 2), nightHourLine('moon0.72', 'ring', 0), nightHourLine('cloud', 'ring', 30), nightHourLine('cloud', 'title', -20)]).toEqual([1 + (MOON_LINE.ring - 1) / 2, 1, 1, 1]);
     expect(NIGHT_HOUR.cloud.ring).toBeLessThan(NIGHT_LINE.times);
-    // The list's moon behind its cloud holds lights of its own (the list moon's still glows): at night it is seen; the ring's keeps none of them.
+    // The list's moon behind its cloud holds lights of its own by night (the list moon's still glows that the cloud does not cover), none by day; the ring's keeps none of them.
     const behind = (where: 'box' | 'ring') => piecesOf(NIGHT_HOUR.code, SPAN, 'small', 30, where)!.find((piece) => piece.key.startsWith('moon'))!;
-    expect([behind('box').lights?.({ loop: 0.3, px: 30, windMph: 9 } as Moment).length, behind('ring').lights]).toEqual([GLEAM.listMoonGlow.length, undefined]);
+    const kept = GLEAM.listMoonGlow.filter((glow) => glow.along <= NIGHT_HOUR.glowUpTo), amounts = (sunDeg: number) => behind('box').lights!({ loop: 0.3, px: 30, windMph: 9, sunDeg } as Moment).map((light) => light.amount);
+    expect([amounts(-20).length, amounts(-20).every((amount) => amount > 0), amounts(30).every((amount) => amount === 0), behind('ring').lights]).toEqual([kept.length, true, true, undefined]);
     expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {
