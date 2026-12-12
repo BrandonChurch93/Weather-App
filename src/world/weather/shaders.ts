@@ -577,7 +577,11 @@ void main(){
   float across = clamp(disc / qa, 0.0, 1.0);
   float high = clamp((eye.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
   float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
-  float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w);
+  // The veil's most (uVeil.w) is the most of its depth, taken before the thinning: a column thicker than its most is
+  // at its most on its axis alone and thins from there to its rim as a thinner one does. Taken after, a thick column
+  // stood at its most over nearly its whole width, one flat pale band with two straight edges (Hurricane, seen at the
+  // low level where half the strokes that crossed it are left out). A column under its most is drawn as it was.
+  float cover = 1.0 - exp(-min(uVeil.x * path, -log(1.0 - uVeil.w)) * thin);
   Light veilLight = light(vWp + place, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
   // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
   vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
