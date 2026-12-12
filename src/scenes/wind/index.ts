@@ -8,6 +8,7 @@ import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
 import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
+import { arrowSwingDeg } from './swing';
 
 const UNIT = 'wind';
 
@@ -53,10 +54,14 @@ export default defineScene({
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,
     // 11:44 AM MT), so the shaft's own middle stands half a head back of the hub.
     const head = ring.widthM * ARROW_HEAD_LENGTH_SHARE;
-    const toward = ((towardDeg ?? 0) * Math.PI) / HALF_TURN_DEG;
+    // The arrow swings gently about its heading (./swing.ts; MOTION 6.1; a line of the small things' builder, Dec 12, 2026): its two boxes are turned
+    // about the hub by `swingDeg` more than the heading; the value `towardDeg` they carry stays the heading itself. No heading: no swing.
+    const swingDeg = towardDeg === null ? 0 : arrowSwingDeg(speed, input.values?.get('wind.gust')?.raw, input.motionBars, input.reducedMotion ?? false);
+    const drawnDeg = (towardDeg ?? 0) + swingDeg;
+    const toward = (drawnDeg * Math.PI) / HALF_TURN_DEG;
     const along = (m: number): [number, number, number] => [middle[0] + Math.sin(toward) * m, middle[1] + Math.cos(toward) * m, middle[2]];
-    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', along(-head / 2), [thick, length - head, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null }, [0, 0, -(towardDeg ?? 0)]));
-    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', along((length - head) / 2), [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg, tip: ARROW_HEAD_TIP_SHARE }, [0, 0, -(towardDeg ?? 0)]));
+    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', along(-head / 2), [thick, length - head, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null, swingDeg }, [0, 0, -drawnDeg]));
+    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', along((length - head) / 2), [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg, tip: ARROW_HEAD_TIP_SHARE }, [0, 0, -drawnDeg]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
