@@ -540,6 +540,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // the large cloud's own sun line where its layout names one (GLASS.wallBy.sun): in place of the shared two
     uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain ?? GLASS.sunLine.gain, wallBy.sun?.tight ?? GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(wallBy.sun?.first ?? GLASS.sunLine.first, wallBy.sun?.wall ?? GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) },
     uFarHeart: { value: new THREE.Vector4(GLASS.farHeart.gain, 1 / (rad(GLASS.farHeart.halfDeg) * rad(GLASS.farHeart.halfDeg)), GLASS.farHeart.lift, GLASS.farHeart.tight) }, // the far rim's heart (GLASS.farHeart): the large cloud's wall alone
+    uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.cloudFar.tight, GLASS.sunLine.farShoulder) }, uSunFarLift: { value: GLASS.cloudFar.lift }, // the large cloud's own far line (GLASS.cloudFar): in place of the shared one
     uClearBlue: { value: 0 }, // the clear body's blue (GLASS.clearBlue), by the height of the sun: written each frame
     uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) }, // the large cloud's own second line where its layout names one
     uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, // and its own first line

@@ -124,6 +124,26 @@ describe('water-steep-camera', () => {
     expect(S.skyDeg).toBeGreaterThan(0); expect(S.skyDeg).toBeLessThan(90);
   });
 
+  it('the relief is read by day and away from the sun: a sun no higher than its bound, the sky\'s fill sharper on the far side', () => {
+    const from = src.indexOf('if(steepCam > 0.0){'), to = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
+    const block = src.slice(from, to);
+    const cap = (S.reliefSunMostDeg * Math.PI) / 180;
+    // Under a sun lower than the bound the faces are read under the sun itself (the dusk the Map was fitted at).
+    expect(block).toContain(`vec3 sunRead = L.sunDir.y > ${Math.sin(cap).toFixed(5)} ? vec3(toSun.x * ${Math.cos(cap).toFixed(5)}, ${Math.sin(cap).toFixed(5)}, toSun.y * ${Math.cos(cap).toFixed(5)}) : L.sunDir;`);
+    expect(block).toContain('float face = max(dot(nR, sunRead), 0.0) / max(sunRead.y,');
+    expect(S.reliefSunMostDeg).toBeGreaterThanOrEqual(8); // over the showcase dusk's sun, which stays its own
+    expect(S.reliefSunMostDeg).toBeLessThanOrEqual(20); // at 20 the day's sea was a flat card again
+    // The light's strength holds no face (the knee's test) and is the true sun's: the bound is in the face alone.
+    expect(block.split('sunRead').length - 1).toBe(3);
+    // The sky's fill: sharper away from the sun's side, its old power toward it, by the fill's own cosine.
+    expect(block).toContain(`float sharpSky = mix(${S.skySharpFar.toFixed(3)}, ${S.sharp.toFixed(3)}, safePow(side, ${S.sidePow[1].toFixed(3)}));`);
+    expect(block).toContain('skyLit * safePow(faceSky, sharpSky)) * bend');
+    expect(S.skySharpFar).toBeGreaterThanOrEqual(S.sharp); expect(S.skySharpFar).toBeLessThanOrEqual(8);
+    // In numbers: a face sloped 0.01 toward the sun under a sun at 45 deg, read at the bound, swings this many times more.
+    const swing = (deg: number): number => 1 / Math.tan((deg * Math.PI) / 180);
+    expect(swing(S.reliefSunMostDeg) / swing(45)).toBeGreaterThan(2.5);
+  });
+
   it('the knee bends a strong light and passes a weak one, by the level sea\'s light alone', () => {
     const from = src.indexOf('if(steepCam > 0.0){'), to = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
     const block = src.slice(from, to);
