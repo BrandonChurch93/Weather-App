@@ -11,6 +11,7 @@ import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { hourOfDay, twoLines } from './shared/words';
 import { moved } from './shared/move';
 import { stagedOn } from './shared/staged';
+import { tubeLine, tubeTempNames } from '../../scenes/tonight/line';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -26,6 +27,17 @@ const POINTS: Record<Size, readonly (readonly [number, number])[]> = {
   desktop: [[116, 312], [287, 336], [457, 375.5], [608, 375.5], [747, 375.5], [890, 375.5], [1036, 359.5], [1173, 304], [1313, 251]],
   ipad: [[99.5, 317.5], [245.5, 338.5], [388, 374.5], [504.5, 362.5], [629.5, 362.5], [756.5, 362.5], [875.5, 357.5], [993, 310], [1112, 264.5]],
   iphone: [[55, 412.5], [128, 444.5], [206, 452.5], [276, 433.5], [343, 372.5]],
+};
+/**
+ * A point's label rides with its tube (a line of the small things' builder, Dec 12, 2026; src/scenes/tonight/line.ts): on a night
+ * whose temperatures are not the pictures', the tube under an hour stands by that hour's temperature and its label keeps the
+ * pictures' room over it. `liftOf`: how far over the pictures' place each label stands, reference px (all 0 on the showcase night).
+ */
+const liftOf = (size: Size, values: ScreenProps['values']): readonly number[] =>
+  tubeLine(size, tubeTempNames(size).map((name) => { const raw = values.get(name)?.raw; return typeof raw === 'number' ? raw : null; })).lift;
+const pointAt = (size: Size, i: number, lift: readonly number[]): readonly [number, number] | undefined => {
+  const at = POINTS[size][i];
+  return at ? [at[0], at[1] - (lift[i] ?? 0)] : undefined;
 };
 /** The room between a point's label and its temperature, px of the reference frame, as the approved pictures 02 measure by the type's ink. */
 export const POINT_GAP: Record<Size, number> = { desktop: 5.5, ipad: 5.5, iphone: 3.5 };
@@ -232,11 +244,12 @@ function parts(props: ScreenProps): ScreenPart[] {
     // The widest label's 40 px and 8 px clear (TRAVEL.apart): the nearest two points of the least Short frame stand 55 px apart.
     const width = TRAVEL.apart * frame.s;
     const ribbon: RibbonPoint[] = [];
+    const lift = liftOf(as, values);
     HOURS[as].forEach((k, i) => {
       if (k >= values.count('hour')) return;
       const label = values.get(`hour[${k}].label`);
       const temp = k === 0 ? values.get('now.temp') : values.get(`hour[${k}].temp`);
-      const at = POINTS[as][i];
+      const at = pointAt(as, i, lift);
       if (!label || !temp || !at) return;
       const point = { k, x: staged.x(at[0]), y: staged.y(at[1] + high(as)) - high('short') * frame.s };
       ribbon.push(point);
@@ -259,11 +272,12 @@ function parts(props: ScreenProps): ScreenPart[] {
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], titleWord(props), 'tonight.summary');
   if (props.state.bare) return out;
   const ribbon: RibbonPoint[] = [];
+  const lift = liftOf(layout, values);
   HOURS[layout].forEach((k, i) => {
     if (k >= values.count('hour')) return;
     const label = values.get(`hour[${k}].label`);
     const temp = k === 0 ? values.get('now.temp') : values.get(`hour[${k}].temp`);
-    const at = POINTS[layout][i];
+    const at = pointAt(layout, i, lift);
     if (!label || !temp || !at) return;
     const point = { k, x: frame.x(at[0], 'centre'), y: frame.y(at[1], 'middle') };
     ribbon.push(point);
