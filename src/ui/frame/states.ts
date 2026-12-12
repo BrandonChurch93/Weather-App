@@ -55,10 +55,21 @@ export function stateNameOf(address: Pick<Address, 'state'>, values: Pick<Values
  * `no-storm` a Storm or Warning address is drawn as the Map's own, so the screen, the frame's controls (the tab
  * pill, no Back pill), their panels and the screen's icons are all the Map's. The store's address is not changed:
  * the bar of the browser keeps what was asked for.
+ *
+ * The place that stands: a set that does not hold the address's place answers with its own (`place.id`, the value
+ * source's word, raw: the id of the place whose numbers these are). The address drawn is then of that place, so what
+ * a visitor reads and what a control acts on are one place: the Add pill, the chip chosen on the Map, the swipe to
+ * the next place. No `place.id` (values not come yet, or a set that says none): the address as asked.
  */
-export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'>>(address: A, values: Pick<Values, 'state' | 'instantMs'>): A {
+export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'> & Partial<Pick<Address, 'place'>>>(
+  address: A,
+  values: Pick<Values, 'state' | 'instantMs'> & Partial<Pick<Values, 'get'>>,
+): A {
   const route = routeDrawn(address.route, stateNameOf(address, values));
-  return route === address.route ? address : { ...address, route, storm: null };
+  const stands = values.get?.('place.id')?.raw;
+  const place = typeof stands === 'string' && stands !== '' && address.place !== undefined && stands !== address.place ? stands : null;
+  if (route === address.route && place === null) return address;
+  return { ...address, ...(route === address.route ? {} : { route, storm: null }), ...(place === null ? {} : { place }) };
 }
 
 export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
