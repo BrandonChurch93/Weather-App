@@ -9,7 +9,7 @@
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
 import type { WorldCamera, WorldFormat } from '../../core/frame';
-import { metresPerPx, restCamera, ringFraming } from '../camera';
+import { metresPerPx, restCamera, ringFraming, shortFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
@@ -141,7 +141,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   // On a Glance frame (`format.glance`, SCREENS line 58) the showcase stands alone: no ring here and no row below.
   const seen = camera.ring[layout].seen;
-  if (seen && !format.glance) {
+  // On a Short frame (SCREENS line 57: "the showcase between them and no hour ring") likewise: the hours and the days are the interface's rows.
+  const alone = format.glance === true || format.short === true;
+  if (seen && !alone) {
     const radius = camera.ring.radiusM;
     const mPerPx = radius / seen.radiusPx;
     const centre: Vec3 = [(seen.x - rest.axisX) * mPerPx, rest.heightM + (rest.horizonY - seen.y) * mPerPx, rest.distanceM - camera.focalPx[layout] * mPerPx];
@@ -232,7 +234,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The plates stand a little wider apart than their words (settings.ts, `PLATE_SPREAD`): spread about the columns' middle.
   const columnsMiddle = columns ? columns.reduce((sum, column) => sum + column, 0) / count : 0;
   const spread = PLATE_SPREAD[layout];
-  const framing = ringFraming(config, format);
+  const framing = shortFraming(config, format, rest.box, true) ?? ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
   // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
   const whole = restCamera(config, format, rest, kind.headingDeg, framing);
@@ -255,7 +257,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     return seenIn.x0 >= 0 && seenIn.x1 <= format.width && seenIn.y0 >= 0 && seenIn.y1 <= format.height;
   };
   const turns = close ? { insideFrom: bodies.map((body) => wholeInsideFrom(whole, close, (seenFrom) => holds(seenFrom, body))), reducedMotion: input.reducedMotion ?? false } : null;
-  if (!format.glance) bodies.forEach(({ plate, icon }, index) => {
+  if (!alone) bodies.forEach(({ plate, icon }, index) => {
     const body = smallBodyAt(share, index, count, turns);
     if (!body.staged) return;
     objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));
