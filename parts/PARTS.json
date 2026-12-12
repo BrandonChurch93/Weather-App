@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "2ea0b7a831bd3891287ee91eb4558d960e05cb03f28ae5c58b9eb447fda37f46",
+      "sha256": "63936202aebe809e3b695736d26241c7a82c1d201ac2c5de9d13a0a6f4d92a6b",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "ff09cfaf5d36d648ac9183d359f3a80b00639253c7b20270939210d97cb38dc8",
+      "sha256": "8c4fb8001913bef886d3ca19d65e32d274fe9016e3ab89a4f600511023198187",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "9709562befb94407f6384ef87c03a1653d94bf09fe922374241e3b3447de7471",
+      "sha256": "6cefeffc5374cb52ed0401a589e487cd8e0b51df5a60ca7c4037c2b9ac33d299",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "7f412788395f26e768e2f13d78d06b5427cc1f36649f6ab01cac119796e5848c",
+      "sha256": "a638c358b3bcaa24a4e8b86866e5dfeb8baa2b2ee617761ae2ed5672f08c4481",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
