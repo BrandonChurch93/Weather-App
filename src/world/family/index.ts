@@ -155,7 +155,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const C = SMOKE.climb, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * SMOKE.waves * now.at, dx = lean * wave * 2 * Math.PI * SMOKE.waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
     return now.size > 0 ? [{ at: [(x + lean * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
   }) };
-  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
+  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
   // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
   // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
   // The liquid takes its light across ITS OWN bulb (the glass's less its wall; Dec 12, 2026: across the glass's, now the cut's stout one, the red and the blue stood paler than they had).

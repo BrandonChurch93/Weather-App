@@ -121,6 +121,7 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * line)"). At the small scale (an icon 48 CSS px and under: iPhone's week row, the hours list) a guest's thin bodies (ribbons, strands, bars, icicles, a spiral's arms, the large flake's arms, the small
  * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
  * Dec 12, 2026: Haze's two bars and the small thermometer stand at the approved cuts' own thickness at both scales (`HAZE`, `THERMO`), so `thick` is not laid on them; their bodies' `cover` is.
+ * So Smoke's strands from 1:55 PM MT that day (`SMOKE`: 0.10 of the span, the cut's): at 1.45 times that they hid the sun on iPhone's week row (LOOKED AT, 3 px a CSS px).
  */
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
 
@@ -273,13 +274,18 @@ export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445
  * stills each, Dec 12, 2026, 9:53 and 9:56 AM MT), the smoke's sun of light() being near dark; with a colour of its own at 10 it stood blown white. `amount`: fit at deep night; the hour's share of
  * it is the moon's (`moonShare`, to `most` times), so the light times the picture's exposure is the same at any hour. No mesh, no draw and no dress is made by it.
  * NOT YET: the grey vapour inside the strands (the glass's), the sun's core dimming as each climb passes (the lead's ruling: no sun of the week row breathes).
+ * THE CUT'S FORM (Dec 12, 2026, 1:50 PM MT; the lead's fault row: "the approved cuts are glossy glass with vapour; ours are thin pale matte outlines"). MEASURED on the approved cut's alpha and picture
+ * (Free smoke 512x512, span 455 px): three thick wisps about 45 px across (0.10), each pointed at its foot and at its top, with no hook, a wave and a half along it; about the sun's middle the left
+ * foot stands 0.088 left and 0.49 under and rises 0.70 (ours 0.48 and 0.69, to stay inside the span), the middle 0.077 right, 0.45 under, 0.905, the right 0.226 right, 0.46 under, 0.70; the sun with its rays 330 px across (0.72), its ball 185.
+ * Until then: thin strands (0.07) of one wave from 0.42 under to 0.34 over with a hooked top, before a sun of 0.86. `tipFrom`: the share of its height from which a strand thins to its top's
+ * `endShare`. Each strand now [foot across, foot up, height, the wave's reach, which way it first leans].
  */
 export const SMOKE = {
-  sunShare: 0.86,
+  sunShare: 0.74,
   climb: { perLoop: 2, reducedPerLoop: 1, lag: 0.17, rgb: [1, 0.8, 0.6] as readonly [number, number, number], amount: 0.5, radius: 0.04, half: 0.04, most: 64 },
-  strands: [[-0.19, -0.38, 0.6, 0.055, 1, 0.045], [0.0, -0.42, 0.76, 0.065, -1, 0.05], [0.19, -0.38, 0.64, 0.055, 1, 0.045]],
-  waves: 1, thickShare: 0.07, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
-  steps: { medium: 12, small: 6 }, hookSteps: { medium: 6, small: 3 }, around: { medium: 8, small: 4 },
+  strands: [[-0.088, -0.48, 0.69, 0.04, 1], [0.077, -0.45, 0.905, 0.045, -1], [0.226, -0.46, 0.7, 0.04, 1]],
+  waves: 1.5, thickShare: 0.1, footShare: 0.2, swellBy: 0.3, tipFrom: 0.6, endShare: 0.15, depth: 0.7, bright: 0.55, cover: 0.9,
+  steps: { medium: 20, small: 10 }, around: { medium: 8, small: 6 },
 } as const;
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 3 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
