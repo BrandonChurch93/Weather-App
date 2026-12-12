@@ -62,8 +62,10 @@ describe('family-kind-sun-night: the showers\' sun is gone by night', () => {
   });
 
   it('showers alone, and whole where no height is told: every other kind with a sun is as it was at any hour', () => {
-    expect(KIND_SUN_NIGHT.kinds).toEqual(['showers']);
-    for (const kind of Object.keys(KIND_SUNS).filter((name) => name !== 'showers')) for (const deg of [30, -3, -40]) expect(kindSunDay(kind, deg), kind).toBe(1);
+    // Restated Dec 12, 2026 (haze's and smoke's night, tests/family-haze-night.test.ts): the kinds were ['showers'] alone and every other kind was 1 at any hour.
+    expect(KIND_SUN_NIGHT.kinds).toEqual(['showers', 'haze', 'smoke']);
+    expect(KIND_SUN_NIGHT.gone).toEqual(['showers']);
+    for (const kind of Object.keys(KIND_SUNS).filter((name) => !KIND_SUN_NIGHT.kinds.includes(name))) for (const deg of [30, -3, -40]) expect(kindSunDay(kind, deg), kind).toBe(1);
     for (const none of [undefined, null, Number.NaN, '12']) expect(kindSunDay('showers', none)).toBe(1);
     expect(kindSunDay(null, -40)).toBe(1);
   });
