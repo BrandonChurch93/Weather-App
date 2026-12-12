@@ -27,6 +27,8 @@ export interface Piece {
   levelM: number;
   /** How many pieces of the valleys' lines the piece's face carries; the pieces, four numbers each (the two ends' x and z, metres from the box's middle); a point of those metres on the piece's grid. */
   valleys: number; valleyLines: number[]; gridOf(x: number, z: number): readonly [number, number];
+  /** The shore's line: the country's own coast where it runs over the piece's face, in pieces of four numbers as the valleys' (settings, STORM_SLAB.shore). */
+  shoreLines: number[];
   /** How far in from the box's near side the piece's outline stands at `u` texels across, texels (0: the box's own side). */
   nearIn(u: number): number;
 }
@@ -206,6 +208,25 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     done += W;
     if (done >= BUILD.sliceTexels) { done = 0; yield; }
   }
+  // THE SHORE'S LINE: the country's coast `insetTexels` in, traced over squares of `everyTexels` of the piece's picture
+  // (a square's sides are crossed where the distance to the coast passes that number). A part is kept where both its
+  // ends lie on the face, so the box's cut sides carry none.
+  const shoreLines: number[] = [];
+  {
+    const every = set.shore.everyTexels, nu = Math.floor(W / every) + 1, nv = Math.floor(H / every) + 1, far = new Float32Array(nu * nv);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const at = local(i * every, j * every), on = texelAt(box.centre[0] + at[0], box.centre[1] + at[1]);
+      far[j * nu + i] = read.coast(on.u, on.v) * times - set.shore.insetTexels;
+    }
+    yield;
+    for (let j = 0; j + 1 < nv; j++) for (let i = 0; i + 1 < nu; i++) {
+      const a = far[j * nu + i]!, b = far[j * nu + i + 1]!, c = far[(j + 1) * nu + i + 1]!, d = far[(j + 1) * nu + i]!;
+      const cross: (readonly [number, number])[] = [];
+      const side = (p: number, q: number, u0: number, v0: number, u1: number, v1: number): void => { if (p > 0 !== q > 0) { const k = p / (p - q); cross.push(local((u0 + (u1 - u0) * k) * every, (v0 + (v1 - v0) * k) * every)); } };
+      side(a, b, i, j, i + 1, j); side(b, c, i + 1, j, i + 1, j + 1); side(c, d, i + 1, j + 1, i, j + 1); side(d, a, i, j + 1, i, j);
+      for (let k = 0; k + 1 < cross.length; k += 2) { const from = cross[k]!, to = cross[k + 1]!; if (inFace(from) && inFace(to)) shoreLines.push(from[0], from[1], to[0], to[1]); }
+    }
+  }
   return {
     width: W, height: H, texelM: t,
     samplers: samplersOf(W, H, { heights, tops, meshTops, coasts, states, lakes }),
@@ -214,6 +235,6 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     lay: (gridX, gridY) => local(gridX, H - gridY),
     scale: stretch / cellMetres,
     levelM,
-    valleys: onFace.length / 4, valleyLines: onFace, gridOf, nearIn,
+    valleys: onFace.length / 4, valleyLines: onFace, gridOf, nearIn, shoreLines,
   };
 }

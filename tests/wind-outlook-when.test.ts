@@ -1,0 +1,58 @@
+// The wind outlook says when (src/data/values.ts, `WIND_OVERNIGHT_FROM_HOUR`).
+// SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: "Rising to 6 mph overnight." over hours that ran
+// to 4 PM. From 4 PM to 4 AM the seven hours are the night's and the sentence says "overnight"; at any other time
+// it names the hour of the figure it gives.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { setValues, type RawSet } from '../src/data/load';
+import { WIND_OVERNIGHT_FROM_HOUR, WIND_OVERNIGHT_TO_HOUR, type PlaceValues } from '../src/data/values';
+import { RECORDED, diskSet } from './dataSet';
+
+/** The second recorded day: 00:01 UTC, late afternoon and evening across the lower 48, 2:01 PM in Honolulu. */
+const DAY_TWO = join(RECORDED, '..', '20261206T0001Z');
+let raw: RawSet;
+beforeAll(async () => {
+  raw = await diskSet(DAY_TWO);
+});
+
+type Point = { properties: { timeZone: string } };
+/** The day's places, each read as if its clock were the named zone's (the weather is left as it was sent). */
+const placesIn = (zone: string | null): PlaceValues[] => {
+  const files = { ...raw.files };
+  if (zone !== null) {
+    for (const name of Object.keys(files).filter((file) => file.startsWith('points/'))) {
+      const point = JSON.parse(JSON.stringify(files[name])) as Point;
+      point.properties.timeZone = zone;
+      files[name] = point;
+    }
+  }
+  return setValues({ manifest: raw.manifest, files }, 'recorded').places;
+};
+const outlooks = (places: PlaceValues[]): { place: PlaceValues; text: string }[] => places.flatMap((place) => (place.values['wind.outlook'] ? [{ place, text: place.values['wind.outlook'].text }] : []));
+
+describe('the wind outlook says when', () => {
+  it('the hours of the rule are 4 PM and 4 AM', () => {
+    expect([WIND_OVERNIGHT_FROM_HOUR, WIND_OVERNIGHT_TO_HOUR]).toEqual([16, 4]);
+  });
+  it('as recorded, from 4 PM on: every outlook says "overnight"', () => {
+    const said = outlooks(placesIn(null));
+    expect(said.length).toBeGreaterThan(0);
+    for (const { text } of said) expect(text).toMatch(/^(Easing|Rising) to \d+ mph overnight\.$/);
+  });
+  it('the same weather at 2:01 PM: every outlook names the hour of its figure, an hour of the chart with that speed', () => {
+    const said = outlooks(placesIn('Pacific/Honolulu'));
+    expect(said.length).toBeGreaterThan(0);
+    for (const { place, text } of said) {
+      const match = /^(?:Easing|Rising) to (\d+) mph by (\d{1,2} (?:AM|PM))\.$/.exec(text);
+      expect(match, `${place.id}: ${text}`).not.toBeNull();
+      const columns = [2, 3, 4, 5, 6, 7, 8].map((k) => `${place.values[`hour[${k}].wind`]?.text} at ${place.values[`hour[${k}].label`]?.text}`);
+      expect(columns, `${place.id}: ${text}`).toContain(`${match![1]} at ${match![2]}`);
+    }
+  });
+  it('before 4 AM it is still the night: "overnight"', () => {
+    // 00:01 UTC is 1:01 AM in Paris; the zone is only a clock here.
+    const said = outlooks(placesIn('Europe/Paris'));
+    expect(said.length).toBeGreaterThan(0);
+    for (const { text } of said) expect(text).toMatch(/ overnight\.$/);
+  });
+});

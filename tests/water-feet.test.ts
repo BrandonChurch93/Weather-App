@@ -135,7 +135,7 @@ describe('the rings at the feet of what stands in the sea', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);"); // the rain's branch as it stood
     expect(pipeline.split('feetRings.stand(').length - 1).toBe(1);
-    expect(pipeline.indexOf('feetHere = feetRings.stand(frame.objects);')).toBeGreaterThan(pipeline.indexOf("rainHere = frame.objects.some((object) => object.part === 'rain');"));
+    expect(pipeline.indexOf('feetHere = feetRings.stand(frame.objects, frame.reducedMotion === true);')).toBeGreaterThan(pipeline.indexOf("rainHere = frame.objects.some((object) => object.part === 'rain');"));
     expect(pipeline).toContain("if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c);");
     expect(pipeline).toContain('feetRings.dispose();');
   });

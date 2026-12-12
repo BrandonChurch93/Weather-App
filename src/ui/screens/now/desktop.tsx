@@ -328,22 +328,32 @@ function restAfter(whole: string, begins: string): string | null {
 /** Short: the room the date line keeps from the tab pill beside it. START: no page of the kit gives it; the reading pages' marks keep the same 8 px from a control. */
 export const SHORT_LINE_CLEAR = 8;
 
+/** Where the weekday a date begins with ends: "Thursday, June 18". */
+const WEEKDAY_END = ', ';
+
 /**
- * Short: the date line stands in the top row, left of the tab pill. With a data note after it (R49) it can be longer
- * than the room there: "Thursday, June 18 · Showcase · No connection" ran under the pill at 852 x 393. The words
- * then give way from the left until the line fits `room`, reference px at type `size`: the date first, then the
- * day's mode; the note stands last, down to its first phrase, which is written even where it does not fit, since a
- * visitor must be told. With no note the line is as it is.
+ * Short: the date line stands in the top row, left of the tab pill, and can be longer than the room there. FOUND on
+ * live stills: "Thursday, June 18 · Showcase · No connection" ran under the pill at 852 x 393; with no note at all
+ * "Thursday, June 18 · Showcase" ran 52 px under it at 560 x 320, "Now" printed over "Showcase", and stood 1.5 px
+ * from it at 667 x 375 (Dec 12, 2026). The words give way from the left until the line fits `room`, reference px at
+ * type `size`: the weekday first ("June 18 · Showcase"), then the date, then the day's mode. With a note (R49) the
+ * note stands last, down to its first phrase, which is written even where it does not fit, since a visitor must be
+ * told. With no note the last words left stand even where they do not fit: the line is never emptied.
  */
 export function lineBesidePill(line: string, note: string | null, room: number, size: number): { line: string; note: string | null } {
-  if (note === null) return { line, note };
-  const wide = (before: string, after: string): number => lineWide(before === '' ? after : `${before}${SEPARATOR}${after}`, size);
-  let rest = line;
-  while (rest !== '' && wide(rest, note) > room) {
-    const cut = rest.indexOf(SEPARATOR);
-    rest = cut < 0 ? '' : rest.slice(cut + SEPARATOR.length);
+  const wide = (before: string, after: string | null): number => lineWide(after === null ? before : before === '' ? after : `${before}${SEPARATOR}${after}`, size);
+  // The line, shorter at each step: without its weekday (only a date that begins the line has one), then without each of its phrases from the left.
+  const steps = [line];
+  const firstEnd = line.indexOf(SEPARATOR);
+  const day = (firstEnd < 0 ? line : line.slice(0, firstEnd)).indexOf(WEEKDAY_END);
+  if (day >= 0) steps.push(line.slice(day + WEEKDAY_END.length));
+  for (let rest = steps[steps.length - 1]!; rest.includes(SEPARATOR); ) {
+    rest = rest.slice(rest.indexOf(SEPARATOR) + SEPARATOR.length);
+    steps.push(rest);
   }
-  if (wide(rest, note) <= room) return { line: rest, note };
+  if (note === null) return { line: steps.find((step) => wide(step, null) <= room) ?? steps[steps.length - 1]!, note };
+  const fits = [...steps, ''].find((step) => wide(step, note) <= room);
+  if (fits !== undefined) return { line: fits, note };
   return { line: '', note: note.split(SEPARATOR)[0] ?? note };
 }
 
@@ -361,7 +371,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
-  // Short: a line with a note ends before the tab pill (`lineBesidePill`).
+  // Short: the line ends before the tab pill, with a note or with none (`lineBesidePill`).
   const tabs = frame.layout === 'short' ? controlPlaces(frame, 'now', false).tabPill : null;
   const fitted = tabs && at.space === 'frame' ? lineBesidePill(lineIn(form), state.note, (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;

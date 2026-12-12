@@ -5,6 +5,8 @@ import { copy } from '../copy';
 import type { ScreenDefinition, Values } from './contract';
 import { readingParts } from './reading/parts';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { instrumentName } from './shared/pictureNames';
 
 /**
  * The drop is drawn narrower than the glyph's box by this share of its side; the word closes up to it as the
@@ -31,7 +33,7 @@ const humidity: ScreenDefinition = {
   parts(props) {
     const { values } = props;
     const dew = values.get('hum.dew');
-    return readingParts(props, {
+    const parts = readingParts(props, {
       page: 'humidity',
       label: copy.readingLabel.humidity,
       glyphTrim: GLYPH_TRIM,
@@ -45,6 +47,7 @@ const humidity: ScreenDefinition = {
       ],
       chart: 'hum',
     });
+    return [...parts, ...pictureParts(props.frame, 'humidity', props.state.bare ? undefined : instrumentName('humidity', values), true)];
   },
 };
 

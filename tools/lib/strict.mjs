@@ -212,8 +212,10 @@ export function builtFailLines(page, found, most = 200) {
  * took its zeros or left them; `pieces` stay as written, for the lines that name a piece. The digits and dots that
  * touch a piece's two ends are left out of `zeroless`: what a `${...}` holds may be the rest of the number, and
  * then no one can say here how the whole number is written leanest.
+ * `named`: a spelling of names laid on each piece before its numbers and its white space go (the product ships the
+ * shaders' own names short, tools/lib/shader-names.mjs); `zeroless` is then in that spelling too, `pieces` never.
  */
-export function shaderPieces(least = 32, files = sourceFiles()) {
+export function shaderPieces(least = 32, files = sourceFiles(), named = null) {
   const found = [];
   for (const file of files) {
     const path = relative(ROOT, file);
@@ -230,7 +232,7 @@ export function shaderPieces(least = 32, files = sourceFiles()) {
       text = text.replace(/^([^\n]*?\/\/[^\n]*?)(\$\{_I_\s*\})(?=[ \t]*(?:\/\/[^\n]*)?$)/gm, '$1\n$2\n');
       const cut = withoutComments(text).split(/\$\{_I_\s*\}|^[ \t]*#include[^\n]*$/m).filter((piece) => piece.replace(/\s+/g, '').length >= least);
       const pieces = cut.map((piece) => piece.replace(/\s+/g, ''));
-      const zeroless = cut.map((piece) => leanZeros(piece.replace(/^[\d.]+/, '').replace(/[\d.]+$/, '')).replace(/\s+/g, ''));
+      const zeroless = cut.map((piece) => leanZeros((named ? named(piece) : piece).replace(/^[\d.]+/, '').replace(/[\d.]+$/, '')).replace(/\s+/g, ''));
       found.push({ at: `${path}:${lineOf(source, string.start)}`, main: /void\s+main\s*\(/.test(text), fragment: /gl_FragColor|\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b/.test(text), pieces, zeroless });
     }
   }

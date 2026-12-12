@@ -102,7 +102,8 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Wind on %s: the label, "9 mph", the line, the sentence, three facts and the chart', (layout) => {
     const parts = partsOf(wind, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west']);
+    // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west', 'own:picture']);
     expect(textOf(part(parts, 'title'))).toBe('WIND');
     expect(textOf(part(parts, 'own:reading'))).toBe('9|mph');
     expect(textOf(part(parts, 'own:line'))).toBe('From the west');
@@ -117,7 +118,8 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Humidity on %s: "71%", the dew point, three facts and the chart', (layout) => {
     const parts = partsOf(humidity, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
+    // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:picture']);
     expect(textOf(part(parts, 'title'))).toBe('HUMIDITY');
     expect(textOf(part(parts, 'own:reading'))).toBe('71|%');
     expect(textOf(part(parts, 'own:line'))).toBe('Dew point 54°');
@@ -157,7 +159,8 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Sun on %s: the next event is the sunset, no chart', (layout) => {
     const parts = partsOf(sun, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:mark-rise', 'own:mark-set']);
+    // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:mark-rise', 'own:mark-set', 'own:picture']);
     expect(textOf(part(parts, 'title'))).toBe('SUNSET');
     expect(textOf(part(parts, 'own:reading'))).toBe('8:30|PM');
     expect(textOf(part(parts, 'own:line'))).toBe('In 48 minutes');
@@ -177,7 +180,8 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Moon on %s: "21%", the phase, three facts, no chart', (layout) => {
     const parts = partsOf(moon, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:picture']);
     expect(textOf(part(parts, 'title'))).toBe('MOON');
     expect(textOf(part(parts, 'own:reading'))).toBe('21|%');
     expect(textOf(part(parts, 'own:line'))).toBe('Waxing crescent');
@@ -345,7 +349,8 @@ describe('the layout the five share', () => {
     const short = partsOf(wind, 'short', day);
     // Restated: a Short frame 740 x 360 has room for the chart over the row of pages (tests/short-charts.test.ts).
     // Restated again: and for the ring's four marks (tests/short-marks.test.ts).
-    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west']);
+    // Restated a third time: and the compass's name read aloud (tests/pictures-named.test.ts).
+    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west', 'own:picture']);
     expect(short.every((p) => p.at.space === 'frame')).toBe(true);
   });
 
