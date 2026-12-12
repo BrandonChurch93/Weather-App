@@ -23,6 +23,8 @@ export type VapourKind = {
   near?: number;
   /** The slope's shade on this kind's body (VAPOUR.slopeShade). 0: the mounds have no side of their own. */
   slope?: number;
+  /** The share this kind keeps of the right lobe's even haze (VAPOUR.formHaze's share times this). Left out: all of it. */
+  haze?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -628,7 +630,11 @@ export const VAPOUR = {
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
   // bright: times the light. Only `rainbow` is set against a picture; the others are starting numbers.
   kinds: {
-    rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1 },
+    // haze (Dec 12, 2026, 2:25 AM MT; WORLD's find, MEASURED on Desktop Now against approved Desktop 01: low in the
+    // large cloud's right lobes a thin pink veil stood where the picture is clear deep blue with a few faint wisps;
+    // at 1700,680, frame 240: 81,84,117 with the whole haze, 50,71,113 at this share, the picture 55,90,131). The
+    // other kinds keep the whole haze: the dark ones' right lobes read emptier without it (SEEN, thunderstorm).
+    rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, haze: 0.27 },
     fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
@@ -885,6 +891,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1,
   };
 }

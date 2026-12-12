@@ -895,6 +895,7 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 // with its own gain, half angle, tightness and place in the wall (GLASS.farHeart.at) and the reach of sunCore. The ONE sun of light().
 // Its numbers stand at 0 on every body but the wall of the large cloud, so nothing is drawn there.
 uniform vec4 uFarHeart;
+uniform float uSunFarLift;
 float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
@@ -1310,7 +1311,9 @@ ${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? 
   farGlow = farHeart(V, Ns, L.sunDir, place) * (1.0 - seamAt); // the heart of the far rim: on the free outline alone
   // With it a warm fill of the whole wall there (falling off over the last named share of the wall), kept more closely
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
-  float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
+  // On the large cloud the middle of the line may stand lower or higher than straight across (uSunFarLift, a share of the
+  // up direction as for uFarHeart; 0 on every other body: straight across, as before).
+  float farAt = max(dot(Ns, safeNormalize(safeNormalize(vec3(0.0, 1.0, 0.0) - V * V.y) * uSunFarLift - safeNormalize(L.sunDir - V * dot(L.sunDir, V)))), 0.0);
   sunFar = uSunFar.x * (safePow(farAt, uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0) + safePow(farAt, uSunFill.z) * uSunFill.x * (1.0 - smoothstep(1.0 - uSunFill.y, 1.0, place)));
 ${own.arrival ? VAPOUR_RAY.slice(1) : ''}  if(dot(dc, dc) < 0.5){
 #if OWN_SHAPE == 1
