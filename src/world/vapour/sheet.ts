@@ -251,7 +251,7 @@ export const VEIL = {
    * WRONG STILL: the frame's wind does not scale the speed; they do not part round the cloud nor cling to it; they
    * ride with the glass.
    */
-  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.25, 2.0, 0.3, 1.05, 2, 0.5], [-0.3, -0.3, 2.0, 0.24, 1.4, 1.6, 0.45]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
+  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.3, 1.05, 1.4, 0.6], [-0.3, -0.35, 2.0, 0.24, 1.4, 1.2, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
