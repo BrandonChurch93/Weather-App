@@ -22,6 +22,11 @@ for (const n of [9, 10, 11, 12]) {
   OVER[`${n} iphone`] = "the Map's slab on iPhone: its far edge is 31 and 51 px over the pictured rows, the near edge 171 px under, Denver's dot 12 px over. Waits on the stager's slab and on the outline";
 }
 
+// The Sun's arch (restated Dec 11, 2026; red on main since the arch was made one round tube cut at the water): the arch's staged
+// box now runs under the water, where the tube is cut, so the box's foot is 42, 44 and 21 px under the ruled foot while the
+// drawn arch meets the water at the pictured row (read beside approved 07). The other three sides hold.
+for (const layout of ['desktop', 'ipad', 'iphone']) OVER[`7 ${layout}`] = "the Sun's arch is cut at the water: its staged box runs under the water, 42, 44 and 21 px under the ruled foot, and the drawn arch ends at the water's row. Waits on a box of the seen part";
+
 // The stager's line (the lead, 2:11 AM MT, Dec 5, 2026): Search on iPhone is a plain dark screen with no scene, so no hero is staged.
 OVER['15 iphone'] = 'Search on iPhone has no scene (kit/spec/SCREENS.md, screen 15, the row Behind): no hero is staged, so there is no box to hold';
 
