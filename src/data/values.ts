@@ -651,7 +651,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const rise = minute(times.sunriseMs);
     const set = minute(times.sunsetMs);
     const next = times.next === 'sunset' ? set : times.next === 'sunrise' ? rise : null;
-    if (times.next !== null) put('sun.next', times.next, times.next);
+    // Neither a sunrise nor a sunset within 24 hours (far northern Alaska): the event waited for is still said, a sunrise
+    // while the sun is down and a sunset while it is up, with no time; the Sun page then reads "No sunrise today." or
+    // "No sunset today." (SCREENS, screen 7). SEEN on a Live page, Utqiagvik, Dec 12, 2026: the name was not given, so
+    // the page stood with "SUNSET", no reading and no line in the polar night.
+    const waited = times.next ?? (times.sunIsUp ? 'sunset' : 'sunrise');
+    put('sun.next', waited, waited);
     clock('sun.next_time', next);
     clock('sun.rise', rise);
     clock('sun.set', set);
