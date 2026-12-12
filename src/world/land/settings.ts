@@ -622,7 +622,7 @@ export const JARS = {
       fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
-      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.22, 0.16, 0.16], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.2, rise: 0, edge: 1 },
+      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.35, rise: 0, edge: 1 },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
