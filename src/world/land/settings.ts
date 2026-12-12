@@ -670,6 +670,10 @@ export const JARS = {
  * `lapseFKm`: degrees F the field falls a km of height over the broad ground (the field is laid from few points and knows no
  * range); `broad`: that ground's reach, a share of the picture's width; `glow`: the share of the legend's colour, at the frame's
  * white, that comes out from inside the body where its face mirrors nothing (the kit: the light inside the slab).
+ * THE RANGES IN THE COLOUR, A FIRST FORM (Dec 12, 2026; approved 10: the ranges stand deep and dark in the field's colour,
+ * where ours was two flat tones): `lapseFKm` 11.7 to 18 (more than the air's own, by one look: the picture's ranges are
+ * that much colder than their basins), and `shade`: a place whose ground falls toward the south-east by `overM` metres over
+ * its two neighbours keeps `deep` less of the field's light (a light from the north-west), in step between.
  */
 export const FIELD = {
   /** How long a layer's colour or marks take to come or go, in bars of the motion's time (./cross.ts): the two beats of the Map's move from one layer to another (kit/spec/MOTION.md, tab to tab). A starting number. */
@@ -678,7 +682,7 @@ export const FIELD = {
     glow: 0.6,
     swell: { rise: 0.04, driftBeat: 0.01, wide: 0.08, loopBars: 2 },
     ground: { flatKm: 60, anchors: [[39.7392, -104.9903, 1609, 0], [33.749, -84.388, -1, 0], [40.7128, -74.006, -1, 0], [47.6062, -122.3321, -1, 0], [33.4484, -112.074, -1, 0], [41.8781, -87.6298, -1, 0], [25.7617, -80.1918, -1, 0], [32.7767, -96.797, -1, 0], [34.0522, -118.2437, -1, 0], [37.7749, -122.4194, -1, 0], [44.9778, -93.265, -1, 0], [41.2565, -95.9345, -1, 0], [35.0844, -106.6504, -1, 0], [31.7619, -106.485, -1, 0], [43.615, -116.2023, -1, 0], [77 / 2, -100.6, -1, 0], [41.4, -101.2, -1, 0], [40.485, -106.8317, 2052, 300], [41.3114, -105.5911, 2184, 300], [38.5458, -106.9253, 2348, 300]] as readonly (readonly [number, number, number, number])[] },
-    fromF: -10, toF: 110, share: 1, night: 0.25, lapseFKm: 11.7, broad: 0.06,
+    fromF: -10, toF: 110, share: 1, night: 0.25, lapseFKm: 18, broad: 0.06, shade: { deep: 0.55, overM: 900 },
     stops: [[0.0, 222, 232, 248], [0.083333, 170, 150, 224], [0.208333, 112, 84, 190], [0.333333, 58, 54, 160], [0.458333, 44, 78, 186], [0.583333, 63, 113, 213], [0.625, 65, 134, 211], [0.6875, 69, 169, 208], [0.75, 133, 194, 179], [0.791667, 195, 205, 148], [0.833333, 243, 209, 120], [0.895833, 240, 164, 85], [0.958333, 230, 116, 69], [1.0, 220, 84, 62]],
     gain: [0.7, 2.0, 3.73],
   },
