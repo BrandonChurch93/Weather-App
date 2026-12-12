@@ -46,7 +46,7 @@ export const ASKED_OUTSIDE_A_WALK = [
   { match: /^data\/showcase\/kinds\/[^/]+\//, why: 'kind', note: 'a kind\'s own set: asked when an address names a kind (npm run kinds-sheet asks every one); the walk stands on the shipped day' },
   { match: /^data\/showcase\/day\/fields\/forecast\/[^/]+\/(temp|cloud|wind|pres)-f\d+\.png$/, why: 'hour', note: 'a field\'s picture of a later step: asked when the hour moves (time= in an address, the Map\'s time bar); the walk stands at one hour' },
   { match: /^(licences\/|fonts\/LICENSE\.txt$)/, why: 'licence', note: 'a licence\'s text, carried for the reader of the folder: no line of src names it and no page asks for it' },
-  { match: /^land\/first\.png$/, why: 'visitor', note: 'the small first body: asked by a visitor\'s first paint (tests/opening-tap.mjs, scripts/land/first-visit.mjs), not by a page in capture' },
+  { match: /^(land\/first\.png|sw\.js)$/, why: 'visitor', note: 'the small first body, and the site\'s worker (public/sw.js): asked by a visitor\'s page (tests/opening-tap.mjs, scripts/land/first-visit.mjs; the worker is registered by src/data/browser.ts), not by a page in capture' },
 ];
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
