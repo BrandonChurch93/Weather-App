@@ -79,10 +79,10 @@ describe("the blizzard's plume", () => {
     }
   });
 
-  it('draws fewer cards at a lower level, those at the glass kept: five in a capture and at high, three at medium and two at low (the low level\'s old none: the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
-    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 2, low: 3 }); // Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: medium 1, low 1, of three cards: two at medium and at low; low draws two still). Before that, restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 3, no card at low)
+  it('draws fewer cards at a lower level, those at the glass kept: five in a capture and at high, two at medium and at low (the low level\'s old none: the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
+    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 3, low: 3 }); // Restated Dec 12, 2026, 12:44 PM MT (order 278: medium back to two cards, the draws' line; old: medium 2, three cards). Before that, restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: medium 1, low 1, of three cards: two at medium and at low; low draws two still). Before that, restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 3, no card at low)
     const seeds = P.cards.map((one) => one[5]);
-    for (const [tier, cards] of [['final', 5], ['high', 5], ['medium', 3], ['low', 2]] as const) {
+    for (const [tier, cards] of [['final', 5], ['high', 5], ['medium', 2], ['low', 2]] as const) {
       const { asks, draw } = stand();
       draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
       // The last of the row stand: the nearest the wind's line, the last with the whole of the cover and of the light (third form, Dec 11, 2026).
