@@ -34,7 +34,7 @@ describe('a day sheet\'s relief', () => {
     // where the sky is as it was.
     for (const kind of Object.keys(showcase.kinds)) {
       const u = sky(kind, 40), heavy = DECK_RELIEF.byKind[kind]?.heavy;
-      expect(u.uDeckHeavy.value, kind).toEqual(heavy ? [heavy.edge, heavy.finer, heavy.hang] : [0, 0, 0]);
+      expect(u.uDeckHeavy.value, kind).toEqual(heavy ? [heavy.edge, heavy.finer, heavy.slot] : [0, 0, 0]);
       expect(u.uDeckTint.value, kind).toEqual(heavy ? [...heavy.tint] : [1, 1, 1]);
     }
     expect(Object.entries(DECK_RELIEF.byKind).filter(([, row]) => row.heavy).map(([kind]) => kind)).toEqual(['hurricane']);
@@ -49,8 +49,21 @@ describe('a day sheet\'s relief', () => {
     expect(DECK_RELIEF.heavyRag.turns.every((n) => Number.isInteger(n))).toBe(true);
     expect(SKY).toContain('if(uDeckHeavy.x > 0.0){');
     expect(SKY).toContain('if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;');
-    expect(SKY).toContain(`sky *= mix(vec3(1.0), uDeckTint, smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + uDeckHeavy.z * rag));`);
-    expect(SKY.split('uDeckTint').length - 1).toBe(2);
+    expect(SKY).toContain(`skyDeckOver = smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + ${DECK_RELIEF.heavyRag.hang} * rag);\n    sky *= mix(vec3(1.0), uDeckTint, skyDeckOver);`);
+    // Where type stands the sharp sky shuts the slot with the deck's own share (the type's judge read eight words
+    // under 3 to 1 on the open slot); the panorama and the sea's mirror keep the slot whole.
+    expect(SKY).toContain('vec3 band = 1.0 + fall * mix(1.0, uDeckLean, across);');
+    expect(SKY).toContain('vec3 shut = mix(uDeckTint, vec3(1.0), skyDeckOver) / band;');
+    // Where none stands the slot's light is right across the line in the sharp sky alone: the row's slot share in
+    // place of the band's lean, which the one sky of the sea, the glass and the panorama keeps.
+    expect(SKY).toContain('vec3 wide = (1.0 + fall * mix(1.0, uDeckHeavy.z, across)) / band;');
+    expect(SKY).toContain(`col *= mix(wide, shut, smoothstep(0.0, ${DECK_RELIEF.heavyHold}, stands));`);
+    expect(DECK_RELIEF.heavyHold).toBeGreaterThan(0);
+    expect(DECK_RELIEF.heavyHold).toBeLessThanOrEqual(1);
+    expect(heavy.slot).toBeGreaterThan(DECK_RELIEF.lean);
+    expect(DECK_RELIEF.byKind.hurricane!.lean).toBeUndefined();
+    expect(SKY).toContain('float skyDeckOver = 1.0;');
+    expect(SKY.split('uDeckTint').length - 1).toBe(3);
     for (const kind of Object.keys(DECK_RELIEF.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
   });
 

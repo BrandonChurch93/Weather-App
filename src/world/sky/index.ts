@@ -117,7 +117,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   u.uDeckLean.value = relief?.lean ?? DECK_RELIEF.lean;
   // A heavy deck over its slot (DECK_RELIEF heavy): 0, 0, 0 and 1, 1, 1 in a kind with none.
   const heavy = relief?.heavy;
-  put(u.uDeckHeavy, heavy ? [heavy.edge, heavy.finer, heavy.hang] : [0, 0, 0]);
+  put(u.uDeckHeavy, heavy ? [heavy.edge, heavy.finer, heavy.slot] : [0, 0, 0]);
   put(u.uDeckTint, heavy ? heavy.tint : [1, 1, 1]);
   // The far wall (DECK_WALL): its gains, lean and grain; a light gain of 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
   // A row may name its own gains on a layout (byLayout) and the sun's heights it stands between (sun): its gains go

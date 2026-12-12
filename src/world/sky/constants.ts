@@ -397,16 +397,24 @@ export const DECK_SHEET = {
  * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
  * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
  * hurricane's HEAVY DECK (a second first form, Dec 11, 2026, film shot 19, where the sky stood a pale grey with faint
- * small puffs): heavy, a row's own: over its under edge (edge, the sine of its height over the line) the sheet keeps
+ * small puffs): heavy, a row's own. Over its under edge (edge, the sine of its height over the line) the sheet keeps
  * the deck's own share by channel (tint), so the band is a slot under a dark navy deck; the edge is where the height
  * and the frame's noise read by bearing and height (heavyRag; hang, its share) sum to one between heavyEdge, so it is
  * ragged in lumps (read by the bearing alone it drew a row of teeth, seen); finer, the chart's count for this row
- * (1: masses twice the day sheets' size). The band's lean is its own (1.15: the picture's slot is brightest at the
- * right). MEASURED on Desktop with the interface off, left and right at 10 px over the line, then left at 160 px and
- * at the top: 162, 164, 165 and 168, 170, 171; 67, 88, 106; 16, 33, 51; the picture 147, 160, 168 and 163, 170, 173
- * (217, 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey with no cream at the right and
- * half the picture's height there; its edge is soft lumps that do not move; the deck's masses are large soft puffs,
- * not rolled shelves.
+ * (1: masses twice the day sheets' size). slot: the share of the slot's light kept at the frame's right in the sharp
+ * sky, where the band's lean keeps 0.2 in the one sky of the sea, the glass and the panorama. FITTED on the type,
+ * not on the picture, whose slot is brightest at the right: the kind has no shade behind its type (config
+ * look.shade.kinds), so the sky is told of no block there. With the slot's whole light in the one sky (band 18,
+ * 13.4, 9.2, lean 1.15, light 2.1) the judge of the type read eight words under 3 to 1 on Desktop and the iPhone's
+ * switch "Map" 1.79; with slot 1.4 in the sharp sky alone "in" read 2.39; with 0.6 none is under 3 (lowest: Desktop
+ * "Until 11:00 PM EDT" 3.27, iPad "8 PM" 5.22, iPhone "Map" 3.7; main read 4.68 and 3.57 on Desktop and iPhone),
+ * MEASURED Dec 11, 2026 (tests/standin-type.mjs). heavyHold: in a frame with a shade the slot is shut where type
+ * stands, whole from that share of a block. The masses' light is the sharp sky's (lit 1.9), as cloudy's and rain's.
+ * MEASURED on Desktop with the interface off, left and right at 10 px over the line, then left at 160 px and at the
+ * top: 133, 140, 144 and 112, 119, 125; 37, 60, 80; 6, 23, 41; the picture 147, 160, 168 and 163, 170, 173 (217,
+ * 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey, dimmer at the right, with no cream
+ * in it and half the picture's height; its edge is soft lumps that do not move; the sea does not give back the
+ * slot's right half; the deck's top is darker than the picture's; its masses are large soft puffs, not rolled shelves.
  * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
  * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
  * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
@@ -437,17 +445,18 @@ export const DECK_RELIEF = {
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
   heavyEdge: [0.8, 1.12] as readonly [number, number],
-  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5 },
+  heavyHold: 0.25,
+  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
-    hurricane: { dark: 0.5, light: 2.1, lit: 1, band: [18, 13.4, 9.2], up: 0.12, lean: 1.15, heavy: { edge: 0.1, finer: 1, hang: 2.6, tint: [0.5, 0.68, 0.85] } },
+    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; heavy?: { edge: number; finer: number; hang: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
