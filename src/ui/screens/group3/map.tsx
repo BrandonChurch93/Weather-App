@@ -278,6 +278,9 @@ export function dayRuns(now: Value | undefined, rise: Value | undefined, set: Va
   return runs.filter(([from, to]) => to > from);
 }
 
+/** An hour past the last step that has data: at 0.4 of itself, times its share in a change of kind (outside one the share is 1). */
+const PAST_LAST = 'calc(0.4 * var(--dip-value, 1))';
+
 /** The track as one gradient: night blue, turning to the day's amber over each stretch of daylight. */
 export function trackPaint(runs: readonly [number, number][]): string {
   if (runs.length === 0) return TRACK_NIGHT;
@@ -386,6 +389,8 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
         onPointerUp={() => { dragging.current = false; }}
         onPointerCancel={() => { dragging.current = false; }}
       >
+        {/* The night's blue under the whole track: in a change of kind the day's amber over it goes out and comes back at its new hours, and the track is never gone (src/ui/type/css.ts, .dipBar). */}
+        {track !== TRACK_NIGHT && <span className={styles.at} style={{ left: xOf(0), width: xOf(STEPS) - xOf(0), top: px(at.track), height: px(at.trackHeight), borderRadius: px(at.trackHeight), background: TRACK_NIGHT }} data-track-night="" />}
         <span className={styles.at} style={{ left: xOf(0), width: xOf(STEPS) - xOf(0), top: px(at.track), height: px(at.trackHeight), borderRadius: px(at.trackHeight), background: track }} data-track="" />
         {Array.from({ length: STEPS + 1 }, (_, k) => (
           <span
@@ -397,7 +402,7 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
         ))}
         <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px(((at.halo - at.knob) / 2) * (1 + KNOB_SWELL.by * swell))}px ${KNOB_HALO}` }} data-knob="" data-knob-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined} />
         {labels.map((label) => (
-          <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step} data-dip={label.step === 0 ? 'same' : undefined}>{label.text}</span>
+          <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? PAST_LAST : undefined, ...ONE }} data-bar-label={label.step} data-dip={label.step === 0 ? 'same' : undefined}>{label.text}</span>
         ))}
       </span>
     </span>

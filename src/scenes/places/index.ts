@@ -41,6 +41,11 @@ export default defineScene({
         for (let column = 0; column < columns; column += 1) {
           const index = row * columns + column;
           const slot = (address.page - 1) * columns * ROWS[layout] + index;
+          // SCREENS 5, `no-places`: the current place alone is one dome. So where the values give a list that fits one page, a
+          // slot past its last place stands no jar (SEEN Dec 11, 2026, 10:05 PM MT under a kind, whose set holds one place: one
+          // jar filled and four empty, with no name under them). A list of more pages keeps every page's row whole, so the glass
+          // does not move from page to page (D79), and with no list given yet the row stands whole, as it did.
+          if (saved.length > 0 && saved.length <= columns * ROWS[layout] && !saved[slot]) continue;
           // The kind of the slot's own place, by its id, whichever place is in view; null with no place there or no values.
           const held = saved[slot] ? input.values?.get(`place[${saved[slot]}].${KIND_VALUE}`)?.raw : null;
           const kind = typeof held === 'string' ? held : null;

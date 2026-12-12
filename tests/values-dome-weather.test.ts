@@ -15,6 +15,9 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { config, LAYOUTS } from './camera-shared';
 import { RECORDED, SHOWCASE, diskSet } from './dataSet';
 
+// A kind's set holds one place (data/showcase/kinds/<kind>/manifest.json).
+const ONE_PLACE = join(SHOWCASE, '..', 'kinds', 'dust');
+
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
 const SECOND_DAY = join(RECORDED, '..', '20261206T0001Z');
 const sets: Record<string, SetValues> = {};
@@ -69,6 +72,31 @@ describe('the weather inside the jars of Places is each place\'s own', () => {
     expect(new Set(shown.ids('place').map((id) => shown.get(`place[${id}].now.kind`)?.raw)).size).toBeGreaterThan(1);
   });
 
+  it('where the list holds one place, Places stands one jar, one plate and one weather, and with no values the row stands whole', async () => {
+    const one = setValues(await diskSet(ONE_PLACE), 'showcase');
+    const ids = screenValues(one, 'denver-co').ids('place');
+    expect(ids).toEqual(['denver-co']);
+    for (const layout of LAYOUTS) {
+      const frame = frameOf(one, 'denver-co', layout, 1);
+      const domes = frame.objects.filter((each) => each.part === 'domes');
+      expect(domes.map((dome) => dome.values.place), layout).toEqual(['denver-co']);
+      expect(domes[0]!.values.kind, layout).toBe('dust');
+      expect(frame.objects.filter((each) => each.part === 'dome-plates'), layout).toHaveLength(1);
+      expect(frame.objects.filter((each) => each.part === 'dome-weather'), layout).toHaveLength(2);
+      const size = config.sizes[layout];
+      const bare = stageFrame({
+        address: parseAddress('/places?page=1', config),
+        format: { width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null, layout },
+        motionBars: 0,
+        worldMs: Date.parse(config.showcase.moment),
+        place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+        values: null,
+        config,
+      });
+      expect(bare.objects.filter((each) => each.part === 'domes'), layout).toHaveLength(COLUMNS[layout] * ROWS[layout]);
+    }
+  });
+
   it('every jar on every layout and page holds the kind of its own place, and so do the two boxes of its weather', () => {
     for (const [name, set] of Object.entries(sets)) {
       const ids = screenValues(set, 'denver-co').ids('place');
@@ -80,7 +108,8 @@ describe('the weather inside the jars of Places is each place\'s own', () => {
           for (const inView of [ids[0]!, ids[ids.length - 1]!]) {
             const frame = frameOf(set, inView, layout, page);
             const domes = frame.objects.filter((one) => one.part === 'domes');
-            expect(domes, `${name} ${layout} ${page}`).toHaveLength(held);
+            // A list of one page stands no jar past its last place (SCREENS 5, `no-places`); a list of more pages keeps every row whole (D79).
+            expect(domes, `${name} ${layout} ${page}`).toHaveLength(ids.length <= held ? ids.length : held);
             for (const dome of domes) {
               const at = `${name} ${layout} page ${page} ${dome.id} in view ${inView}`;
               const place = dome.values.place as string | null;
