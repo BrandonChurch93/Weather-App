@@ -29,13 +29,14 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, mapStepAlone, type MoveNow } from '../motion';
+import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
@@ -904,10 +905,10 @@ function start(): void {
       // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
       // the walk and the interface is laid on that frame. No sky stands
       // then. Where no such frame is drawn (a move in hand, reduced motion, a sky that stands) the sky stands as before.
-      const from = performance.now();
+      const from = liveClock!.seconds();
       const drew = stops !== null && live.drawStand();
       if (drew) {
-        standMs = performance.now() - from;
+        standMs = (liveClock!.seconds() - from) * 1000;
         // The frame drawn stood in the move for its one frame; the mover is back at rest, and the slide is to begin with the move itself.
         slideBegun = false;
         flushSync(render);
@@ -1241,6 +1242,9 @@ function start(): void {
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
+    /** A card that cannot play the opening ends it (src/app/hold.ts, `createSlowOpening`). `window.drawn.openingCut()` says whether this page did. */
+    const slowOpening = createSlowOpening(LIVE_FRAME_CAP_SECONDS);
+    Object.assign(window.drawn as object, { openingCut: () => slowOpening.cut() });
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
@@ -1294,6 +1298,7 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
+      if (opening !== null && openingRuns() && slowOpening.shown(liveClock!.seconds())) (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);
