@@ -134,20 +134,25 @@ export const WINDY = {
  * own (`HURRICANE`, ../glass/hurricane.ts), read and not changed, and the cards take the glass's own turn. It lacks the
  * picture's body (the bands are flat and stand on the arms alone, not between them), its rags off the rim and the wisps
  * in the eye.
+ * TORN, NOT CHALK (Dec 11, 2026, 10:25 PM MT; SEEN on main, Desktop Now, frame 240: two chalk-white slabs with dark
+ * flecks, cut at the glass's edge). By stills there: strands 0.3 to 0.12 of 4 tiles across (were 3), so the cover
+ * opens into rags the sky reads through; the tile drawn out along the run 0.25 to 0.18 (at 0.12 the rags stood as
+ * square dashes), so they streak the way the arm winds; cover 0.7 to 0.5; the cards 1.5 to 2.2 arm widths wide, so
+ * the rags stand past the glass's rim and fade there. WRONG STILL: no body between the arms, no shade in the rags.
  */
 export const BANDS = {
   /** The part whose objects it lies along. */
   of: 'hurricane-spiral',
   /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate. A storm's cloud is lit by its sky. */
-  across: 3, strand: 0.3, travel: 1, skyShare: 0.8,
+  across: 4, strand: 0.12, travel: 1, skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. No turn: a card is a short chord, wider than it is long, and a strand that swayed across it stood as a tooth across the arm; the strands run straight along the run and the tile's curl alone moves them. */
-  card: [0.25, 1, 0, 0.7],
+  card: [0.18, 1, 0, 0.7],
   /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
-  cover: 0.7, thin: 0.45,
+  cover: 0.5, thin: 0.45,
   /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. */
   run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 0 },
   /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
-  over: 1.8, wide: 1.5, before: 0.05,
+  over: 1.8, wide: 2.2, before: 0.05,
   /** A card's seed: the first, the step a card and the step an arm. */
   seed: [0.13, 0.17, 0.41],
   /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
