@@ -261,9 +261,21 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
+  // THE LAST GOOD REPLY. The fields' index is asked of its host again on every read (./browser.ts), so each drawer of
+  // the Map asks it once more after the round has; where that one call fails or the ceiling refuses it, the drawer had
+  // nothing and its layer stood bare for a minute (MEASURED on a running page, Dec 11, 2026: the Temperature layer
+  // without its colour after one failed call of `index.json`). A file of JSON that does not answer is answered through
+  // the door with its last reply to this page, the round's own or a drawer's; a first call that fails still gives nothing.
+  const lastGood = new Map<string, unknown>();
+  const repoJson = async (address: string): Promise<unknown> => {
+    const got = outside === null ? null : await outside(address).catch(() => null);
+    if (got === null || got === undefined) return lastGood.get(address) ?? null;
+    lastGood.set(address, got);
+    return got;
+  };
   const pageDoor: FieldDoor | null =
     loadedAt.data === 'live' && outside !== null && outsideBytes !== null
-      ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
+      ? { json: (file) => repoJson(`${DATA_REPO}${file}`), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
       : null;
   openFieldDoor(pageDoor);
   // A recorded day's own door (see `readRecorded`), by the set's key: open while that day is the address's, the page's own again after.
@@ -646,6 +658,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         // The fields at step 0 at the headline cities (7.6), for the chips and the words of the Map: the list just read
         // answers for itself, so this asks only the meta files and the three pictures.
         const address = `${DATA_REPO}index.json`;
+        if (list !== undefined) lastGood.set(address, list);
         const once = new Map<string, Promise<unknown>>();
         const read1 = (a: string): Promise<unknown> => once.get(a) ?? (once.set(a, reader(a)), once.get(a)!);
         const refusedBefore = repoRefusals;
