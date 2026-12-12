@@ -51,6 +51,14 @@ export function filmDust(seed: number, stream: number, w: number, v: number): nu
   return Math.min(1, F.most * (F.streams[stream] ?? 0) * along * edge * (F.patchKeep + (1 - F.patchKeep) * lumpAt(seed + 31 * (stream + 1), w * F.patches[0], v * F.patches[1])));
 }
 
+/** How much dust the dark stream's curl holds at a place (how far round the curl, and v round the tube, both 0 to 1): none before `from[0]`, all of `most` from `from[1]` to `gone[0]`, none from `gone[1]` on and at the tube's two edges, in lumps. */
+export function loadDust(seed: number, round: number, v: number): number {
+  const L = HEAP.load, ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+  const along = ease((round - L.from[0]) / (L.from[1] - L.from[0])) * (1 - ease((round - L.gone[0]) / (L.gone[1] - L.gone[0])));
+  const edge = Math.sqrt(Math.max(Math.sin(Math.PI * v), 0));
+  return Math.min(1, L.most * along * edge * (L.keep + (1 - L.keep) * lumpAt(seed + 977, round * L.lumps[0], v * L.lumps[1])));
+}
+
 /** The heap and its grains as one mesh for a box `widthM` wide. */
 export function heapMesh(widthM: number, seed: number): HeapMesh {
   const H = HEAP, [nu, nv] = H.cut, G = H.grains;
@@ -67,12 +75,14 @@ export function heapMesh(widthM: number, seed: number): HeapMesh {
   // The film first, so the heap is drawn over it: a sheet on the eye's side of each stream, along the stream's own way.
   const F = H.film, nRun = RUN.cut[0], nCurl = RUN.cut[1];
   STREAMS.three.forEach((s, index) => {
-    const way = streamWay(widthM, index, nRun, nCurl), from = Math.round(F.from * nRun), to = nRun + Math.round(F.to * (nCurl - 1)), first = P.length / 3;
+    // The dark stream's film runs on round its curl, to where its load ends; its dust is the film's own where that is all there is.
+    const holds = index === RUN.dark.stream, filmTo = nRun + Math.round(F.to * (nCurl - 1));
+    const way = streamWay(widthM, index, nRun, nCurl), from = Math.round(F.from * nRun), to = holds ? nRun + Math.round(H.load.gone[1] * (nCurl - 1)) : filmTo, first = P.length / 3;
     for (let k = from; k <= to; k++) for (let j = 0; j <= F.across; j++) {
       const p = way[k]!, v = j / F.across, deg = F.roundDeg[0] + (F.roundDeg[1] - F.roundDeg[0]) * v, c = Math.cos(deg * RAD), e = Math.sin(deg * RAD);
       // The tube's own section there: a blade toward the tail (as many times thinner to the eye as it is wider), round on the curl.
-      const blade = k < nRun ? 1 + s.blade * (1 - k / nRun) ** 2 : 1, out = (1 + F.lift) * p.r, w = (k - from) / (to - from);
-      P.push(p.x + p.nx * out * c, p.y + p.ny * out * c, widthM * s.z + (out / (blade * blade)) * e); N.push(p.nx * c, p.ny * c, e); A.push(w, 0, filmDust(seed, index, w, v));
+      const blade = k < nRun ? 1 + s.blade * (1 - k / nRun) ** 2 : 1, out = (1 + F.lift) * p.r, w = (k - from) / (filmTo - from);
+      P.push(p.x + p.nx * out * c, p.y + p.ny * out * c, widthM * s.z + (out / (blade * blade)) * e); N.push(p.nx * c, p.ny * c, e); A.push(w, 0, Math.max(filmDust(seed, index, w, v), holds ? loadDust(seed, (k - nRun) / (nCurl - 1), v) : 0));
     }
     for (let k = 0; k < to - from; k++) for (let j = 0; j < F.across; j++) {
       const a = first + k * (F.across + 1) + j, b = a + F.across + 1;
