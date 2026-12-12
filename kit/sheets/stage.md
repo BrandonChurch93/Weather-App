@@ -2105,6 +2105,19 @@ were whole from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
   glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
+## Map to Storm and back: the land sinks and the Storm's slab comes up, a first form (Dec 11, 2026, 5:45 PM MT)
+
+MEASURED on main 3a7471fc, Desktop at the film's rate: Map to Storm, frame 67 to 68 changes 38.09 of 255 (the Map's land
+whole, then the Storm's slab whole and close). With the sea ride on the Map's slab alone it was 46.76: the land sank and the
+Storm's slab still stood whole on the half's first frame.
+
+- `SEA_RIDE.groupUnits` now names the Storm unit beside Places (src/world/stage/ride.ts): everything of the Storm page sinks
+  and rises as one group by the mover's share, as the jars do.
+- NOT 9.4's move: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in
+  the frame; on beat 3 its glass clears into the Storm sculpture's detail ... The slab under the cell becomes the Storm page's
+  slab." None of that is built; this form only takes the one-frame cut away. Owed.
+- No shader text, no variant, no foreign line.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).

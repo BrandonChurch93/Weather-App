@@ -66,4 +66,15 @@ describe('the ride by the arrival', () => {
     expect(0.11 + 0.1 + seaRideM(under, frameOf([under]))).toBeLessThanOrEqual(-SEA_RIDE.underM);
     expect(seaRideM(there, frameOf([there]))).toBe(0);
   });
+  it('the Storm unit rides as a group too: its slab and its tower keep their places to each other', () => {
+    expect(SEA_RIDE.groupUnits).toEqual(['places', 'storm']);
+    const slab = body('storm', 'storm-slab', 0.01, 0.02, { way: 'form', share: 0.25 }), tower = body('storm', 'storm-sculpture', 0.2, 0.3, { way: 'form', share: 0.25 });
+    const frame = frameOf([slab, tower]);
+    expect(ridesTheSea(slab, frame)).toBe(true);
+    expect(seaRideM(slab, frame)).toBeLessThan(0);
+    expect(seaRideM(slab, frame)).toBeCloseTo(seaRideM(tower, frame), 9);
+    // The Map's slab still rides in a frame with none of the Storm's in it (the first half of Map to Storm).
+    const land = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'unform', share: 0.5 });
+    expect(ridesTheSea(land, frameOf([land]))).toBe(true);
+  });
 });

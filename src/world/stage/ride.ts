@@ -9,6 +9,10 @@
 //   - the Map's slab, alone: its own top and `SEA_RIDE.underM` more, times `slabDeepShare`;
 //   - everything of the Places unit, as one group: the group's highest top and `underM` more, times `groupDeepShare`,
 //     so jar, plate and what stands inside keep their places to each other.
+//   - everything of the Storm unit the same way (a first form of Map to Storm and back, Dec 11, 2026, 5:45 PM MT): the
+//     Map's land sinks and the Storm's slab with its tower comes up out of the same sea. MEASURED before it: frame 67 to 68
+//     changes 38.09 of 255 on main (the land whole, then the Storm's slab whole). It is NOT 9.4's move (the camera falling
+//     toward the cell, the slab under the cell becoming the Storm page's slab): that is owed.
 // NOT ridden: a body with no arrival (at rest, and the slab of Now to Map, which the mover already poses under the sea);
 // a body the mover fades or lifts (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that
 // holds the Storm's slab (9.4, Map to Storm: "The slab under the cell becomes the Storm page's slab").
@@ -22,7 +26,7 @@ const top = (object: WorldObject): number => object.at.position[1] + (object.box
 export function ridesTheSea(object: WorldObject, frame: Pick<WorldFrame, 'objects'>): boolean {
   const arrival = object.arrival;
   if (!arrival || arrival.opacity < 1 || (arrival.way !== 'form' && arrival.way !== 'unform')) return false;
-  if (object.unit === SEA_RIDE.groupUnit) return true;
+  if (SEA_RIDE.groupUnits.includes(object.unit)) return true;
   return object.part === SEA_RIDE.slabPart && !frame.objects.some((one) => one.part === SEA_RIDE.notWithPart);
 }
 
@@ -40,7 +44,7 @@ export function seaShare(object: WorldObject, frame: Pick<WorldFrame, 'objects'>
  * water, so the group starts under the frame's foot.
  */
 export function seaDepthM(object: WorldObject, frame: Pick<WorldFrame, 'objects'>): number {
-  const grouped = object.unit === SEA_RIDE.groupUnit;
+  const grouped = SEA_RIDE.groupUnits.includes(object.unit);
   const group = grouped ? frame.objects.filter((one) => one.unit === object.unit) : [object];
   return (Math.max(...group.map(top), 0) + SEA_RIDE.underM) * (grouped ? SEA_RIDE.groupDeepShare : SEA_RIDE.slabDeepShare);
 }
