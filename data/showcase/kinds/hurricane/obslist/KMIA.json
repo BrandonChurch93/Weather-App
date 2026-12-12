@@ -172,7 +172,7 @@
                 "stationId": "KMIA",
                 "stationName": "Miami, Miami International Airport",
                 "timestamp": "2026-09-10T15:53:00+00:00",
-                "rawMessage": "KMIA 101553Z 27070KT 1SM 27/26 A2850 RMK AO2",
+                "rawMessage": "KMIA 101553Z 27070KT 1SM 27/26 A2853 RMK AO2",
                 "textDescription": "Hurricane Conditions",
                 "icon": "https://api.weather.gov/icons/land/day/hurricane?size=medium",
                 "presentWeather": [],
@@ -203,12 +203,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96612,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96612,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -278,7 +278,7 @@
                 "stationId": "KMIA",
                 "stationName": "Miami, Miami International Airport",
                 "timestamp": "2026-09-10T14:53:00+00:00",
-                "rawMessage": "KMIA 101453Z 27070KT 1SM 27/26 A2850 RMK AO2",
+                "rawMessage": "KMIA 101453Z 27070KT 1SM 27/26 A2856 RMK AO2",
                 "textDescription": "Hurricane Conditions",
                 "icon": "https://api.weather.gov/icons/land/day/hurricane?size=medium",
                 "presentWeather": [],
@@ -309,12 +309,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96712,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96712,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -384,7 +384,7 @@
                 "stationId": "KMIA",
                 "stationName": "Miami, Miami International Airport",
                 "timestamp": "2026-09-10T13:53:00+00:00",
-                "rawMessage": "KMIA 101353Z 27070KT 1SM 27/26 A2850 RMK AO2",
+                "rawMessage": "KMIA 101353Z 27070KT 1SM 27/26 A2859 RMK AO2",
                 "textDescription": "Hurricane Conditions",
                 "icon": "https://api.weather.gov/icons/land/day/hurricane?size=medium",
                 "presentWeather": [],
@@ -415,12 +415,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96812,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 96512,
+                    "value": 96812,
                     "qualityControl": "V"
                 },
                 "visibility": {

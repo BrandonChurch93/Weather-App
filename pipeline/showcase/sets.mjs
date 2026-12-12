@@ -119,6 +119,12 @@ export function DAY(config) {
 
 // 10.10. Each row: what the set carries. `tempC` is the stored value the table gives; where the
 // table gives none, `tempF` is authored. `high` and `low` are the day the hours are drawn in.
+// `fallPa` is how far the pressure fell in the three hours before the instant (10.10 gives no past pressures for a kind:
+// a storm's set held four records of one pressure, so its Pressure page drew a flat line and read Steady under a
+// hurricane; DATA's word of Dec 12, 2026, 12:01 AM MT). Authored: a hurricane's falls 3 hPa in 3 hours, a blizzard's 2.4,
+// a tornado's storm 1.5, a thunderstorm's 1. A kind with none keeps one pressure. `STANDARD_PA` is the pressure a row
+// with none of its own is written with (build.mjs, `obsRecord`).
+const STANDARD_PA = 101320;
 const KIND_ROWS = {
   sunny: { code: 'skc', tempC: 27.78, high: 84, low: 57 },
   partly_cloudy: { code: 'sct', tempC: 26.67, high: 82, low: 57 },
@@ -126,7 +132,7 @@ const KIND_ROWS = {
   rain: { code: 'rain', words: 'Rain', tempC: 16.11, high: 63, low: 52, sky: 95, pop: 80 },
   heavy_rain: { code: 'rain', words: 'Heavy Rain', tempC: 14.44, high: 60, low: 52, sky: 100, pop: 100, intensity: 'heavy' },
   showers: { code: 'rain_showers', words: 'Rain Showers', tempC: 18.33, high: 67, low: 53, pop: 50 },
-  thunderstorm: { code: 'tsra', words: 'Thunderstorm', tempC: 22.22, high: 88, low: 62, pop: 70 },
+  thunderstorm: { code: 'tsra', words: 'Thunderstorm', tempC: 22.22, high: 88, low: 62, pop: 70, fallPa: 100 },
   fog: { code: 'fog', words: 'Fog', tempF: 56, high: 60, low: 50, visibilityM: 400, humidity: [100, 96] },
   haze: { code: 'haze', words: 'Haze', tempF: 86, high: 88, low: 60, visibilityM: 6000 },
   smoke: { code: 'smoke', words: 'Smoke', tempF: 84, high: 86, low: 59, visibilityM: 3000 },
@@ -135,10 +141,10 @@ const KIND_ROWS = {
   hot: { code: 'skc', tempC: 38.33, high: 104, low: 74, humidity: [30, 8] },
   cold: { code: 'skc', tempC: -13.33, high: 9, low: -6, humidity: [80, 55] },
   snow: { code: 'snow', words: 'Snow', tempC: -2.78, high: 30, low: 24, lowBefore: 24, sky: 100, pop: 80, humidity: [95, 88], visibilityMi: 2 },
-  blizzard: { code: 'blizzard', words: 'Blizzard', tempC: -9.44, high: 16, low: 3, windKmh: 61.16, sky: 100, pop: 100, humidity: [95, 88], visibilityM: 300 },
+  blizzard: { code: 'blizzard', words: 'Blizzard', tempC: -9.44, high: 16, low: 3, windKmh: 61.16, sky: 100, pop: 100, humidity: [95, 88], visibilityM: 300, fallPa: 240 },
   ice: { code: 'fzra', words: 'Freezing Rain', tempC: -1.11, high: 34, low: 28, lowBefore: 28, sky: 100, pop: 70, humidity: [97, 90], visibilityMi: 4 },
-  tornado: { code: 'tsra', words: 'Thunderstorm', tempF: 74, high: 82, low: 60, pop: 80 },
-  hurricane: { place: 'miami-fl', code: 'hurricane', words: 'Hurricane Conditions', tempF: 81, high: 83, low: 78, windKmh: 130, sky: 100, pop: 100, intensity: 'heavy', humidity: [98, 92], visibilityMi: 1, pressurePa: 96512 },
+  tornado: { code: 'tsra', words: 'Thunderstorm', tempF: 74, high: 82, low: 60, pop: 80, fallPa: 150 },
+  hurricane: { place: 'miami-fl', code: 'hurricane', words: 'Hurricane Conditions', tempF: 81, high: 83, low: 78, windKmh: 130, sky: 100, pop: 100, intensity: 'heavy', humidity: [98, 92], visibilityMi: 1, pressurePa: 96512, fallPa: 300 },
   clear_night: { code: 'skc', tempF: 60, high: 84, low: 56 },
   partly_cloudy_night: { code: 'sct', tempF: 61, high: 84, low: 57 },
   stars: { code: 'skc', tempF: 58, high: 86, low: 58, lowBefore: 56 },
@@ -255,7 +261,7 @@ export function KINDS(config) {
         id: row.place ?? 'denver-co',
         obsIsDay: !NIGHT_KINDS.includes(key),
         obs,
-        obslist: [{}, {}, {}, {}],
+        obslist: [0, 1, 2, 3].map((hoursAgo) => (row.fallPa ? { pressurePa: (row.pressurePa ?? STANDARD_PA) + (row.fallPa * hoursAgo) / 3, seaLevelPa: (row.pressurePa ?? STANDARD_PA) + (row.fallPa * hoursAgo) / 3 } : {})),
         forecast: {
           nowF, plan: [{ high: row.high, low: row.low, ...night }, ...baseWeekOf(key, row).slice(1)], lowBefore: row.lowBefore,
           sky: row.sky, windMph: c.windMph, gustMph: c.gustMph ?? undefined, windDeg: c.windFromDeg, humidity: row.humidity, intensity: row.intensity,

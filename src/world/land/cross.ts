@@ -150,6 +150,33 @@ export function pieceIn(object: { values?: Record<string, unknown> }): boolean {
   return typeof s !== 'number' || !Number.isFinite(s) || s > CARRY.pieceFrom;
 }
 /**
+ * THE LOW GROUND COMES AND GOES SLOWLY. The country rises out of the sea and sinks into it as a rigid whole (kit/spec/
+ * MOTION.md 12, Now to Map), and it is a wide plain with its ranges on it: by a drop that runs evenly the water crosses
+ * the plain in two or three frames of 240 a bar, and half the country is there or gone at once (SEEN Dec 11, 2026: Map to
+ * Places, bars 0.262 to 0.274, the east of the country gone in three frames; Now to Map, bars 0.455 to 0.4675, the same
+ * coming). `RISE.low` is `CARRY.low`'s reading on any drop told to the land (the stage's ride of its slab, an arrival's
+ * share, the land's own late rise): the wall under by `from` of the drop's way, the plain crossed slowly to `overM` over
+ * it by `to`, the ranges in what is left. The body stays rigid; only when it is how deep changes.
+ * READ on stills of Map to Places the same day, with the band to 0.8 and the rest run evenly: the east went slowly (bars
+ * 0.17 to 0.29) and the high ground of the west, a second wide level a little over the plain, went in five frames (bars
+ * 0.355 to 0.38). So the band ends at 0.7 and what is left runs by its square: slowly over the high ground just over the
+ * plain, quickly over the few peaks.
+ */
+export const RISE = { low: { underM: 0, overM: 0.004, from: 0.3, to: 0.7 } } as const;
+/**
+ * A drop told to the land (metres, 0 or less; `deepM`: the drop at which all of it is under), slow through the low
+ * ground (`lowM`: the top the body was built to). A drop of `deepM` or more, and a body with no ground over its plain,
+ * is as told.
+ */
+export function slowThroughLowM(dropM: number, deepM: number, lowM: number, set: { underM: number; overM: number; from: number; to: number } = RISE.low): number {
+  if (!(dropM < 0) || -dropM >= deepM || !(deepM > lowM + set.overM) || !(lowM > 0)) return dropM;
+  const t = -dropM / deepM, first = Math.max(0, lowM - set.underM), second = lowM + set.overM;
+  if (t < set.from) return -first * (t / set.from);
+  if (t < set.to) return -(first + (second - first) * ((t - set.from) / (set.to - set.from)));
+  const x = (t - set.to) / (1 - set.to);
+  return -(second + (deepM - second) * x * x);
+}
+/**
  * How much of the Map's chart light (the Rain layer's fall on the land's light) stands in a carry: whole to the first of
  * `CARRY.chart`, none from the second. The fall is a picture of the land's light, 320 texels across the country; the
  * camera falls toward the cell and a few of its texels came to fill a third of the frame as a pale patch with stepped

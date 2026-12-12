@@ -298,6 +298,12 @@
   text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
 }
 
+/* A place's words on Places in those kinds (settings.ts, NEAR_CELL_SHADOW): a close shadow by the layout's scale, the shares kept. */
+
+.nearCell .type {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
+}
+
 .near .heroNumeral {
   position: relative;
   isolation: isolate;
