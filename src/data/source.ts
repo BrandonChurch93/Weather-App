@@ -1329,7 +1329,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
       // blocked: the Map was told `forecast`, a note it does not show, and so said nothing of the warnings.
-      down: address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
+      // A STATE GIVEN IN THE ADDRESS (`state=source-down`, the made pages' way to show the state: capture and the film).
+      // MEASURED by KEEPER, Dec 11, 2026: on the showcase no source is down, so `down` was null and the page could show
+      // no note at all under the state it was asked for. With nothing down by the data the address's state now names
+      // a source of its own: on the Map the radar on the Rain layer and the warnings on the others (the notes the Map
+      // shows), the forecast on every other page. A source that IS down keeps its own name. A first form.
+      down: ((own: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null) => own ?? (address.state === 'source-down' ? (address.route === 'map' ? (address.layer === 'rain' ? 'radar' : 'warnings') : 'forecast') : null))(
+        address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
+      ),
       locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,
