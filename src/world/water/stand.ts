@@ -14,6 +14,8 @@ export const STAND = {
   // move, Dec 12, 2026: the plates enter the frame's list on one frame, the pillars sink over about 130): what the sea holds of a pillar
   // goes by how much of its box stands over the water, so no frame of that move steps.
   sinkParts: ['pillars'] as readonly string[],
+  slabPart: 'storm-slab', // the storm's slab of glass (Storm and Warning): the sea shows under its near edge at the frame's foot
+  slabCarry: ['carryGrow', 'carryX', 'carryZ', 'carryFromX', 'carryFromZ'] as readonly string[], // the five numbers the stage carries the slab by between the Map and Storm: the stage's GROUND_CARRY (src/world/stage/settings.ts; tests/water-slab-foot.test.ts holds the two equal)
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
   fallBeats: 1.875, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
 };
@@ -81,6 +83,31 @@ export function standWeek(objects: readonly StoodObject[]): boolean {
 export function standTight(objects: readonly StoodObject[]): number {
   const alone = objects.some((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)) && !objects.some((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)) ? 1 : 0;
   return Math.max(alone, ...objects.filter((o) => STAND.sinkParts.includes(o.part)).map(standsOver));
+}
+
+/**
+ * How far the storm's slab is here, 0 to 1 (see settings, slabFoot): 1 where it stands whole, its glass's share while it comes or goes
+ * in a move, 0 on every frame without it, where the sea is as it was to the bit.
+ */
+export function standSlab(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number } })[]): number {
+  return Math.max(0, ...objects.filter((o) => o.part === STAND.slabPart).map(glassHere));
+}
+
+/**
+ * The slab's near edge on the water, for its image in the sea (see settings, slabFoot): the level normal of its near face (x, z; the face
+ * of its box toward +z, turned with it about the upright), how far along that normal the face lies, m, and the height of its top over
+ * the water, m. All 0 with no slab. Between the Map and Storm the stage carries the slab (`STAND.slabCarry`, the stage's GROUND_CARRY;
+ * the land draws every point of it grown about one point and moved, heights grown about the sea's level: src/world/land/cross.ts), and
+ * the edge and the top go with it, so the image lies under the edge drawn.
+ */
+export function slabEdge(objects: readonly (StoodObject & { at: { rotation?: readonly [number, number, number] }; values?: Readonly<Record<string, unknown>> })[]): [number, number, number, number] {
+  const o = objects.find((one) => one.part === STAND.slabPart);
+  if (!o || !o.box) return [0, 0, 0, 0];
+  const turn = ((o.at.rotation?.[1] ?? 0) * Math.PI) / 180, nx = Math.sin(turn), nz = Math.cos(turn);
+  const [grow, x, z, fromX, fromZ] = STAND.slabCarry.map((key) => { const n = o.values?.[key]; return typeof n === 'number' && Number.isFinite(n) ? n : null; });
+  const carried = grow !== null && grow! > 0 && x !== null && z !== null && fromX !== null && fromZ !== null;
+  const g = carried ? grow! : 1, shift = carried ? [x! - g * fromX!, z! - g * fromZ!] : [0, 0];
+  return [nx, nz, g * (nx * o.at.position[0] + nz * o.at.position[2] + o.box[2] / 2) + nx * shift[0]! + nz * shift[1]!, g * (o.at.position[1] + o.box[1] / 2)];
 }
 
 /** The plates as discs on the water: x, z and radius in m of each, `most` of them, the unused ones of radius 0. */

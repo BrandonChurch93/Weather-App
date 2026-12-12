@@ -128,6 +128,11 @@ export interface Values {
    * left (kit/spec/MOTION.md 8.2, City chips). Undefined where the values cannot say (values built by hand, numbers not yet landed).
    */
   step?(at: number): Values | undefined;
+  /**
+   * The same values on another layer of the Map: a city's `condition` is the note of the layer in view, so in a change of
+   * layer the chips cross from what they read on the layer left. Undefined where the values cannot say.
+   */
+  layer?(of: 'rain' | 'temperature' | 'wind' | 'cloud'): Values | undefined;
   /** True when the rows of `result` are the last six places opened (R31, under "RECENT"), not matches of the typed text. */
   recent?: boolean;
   /** Showcase or Live, as the address says. */

@@ -124,7 +124,11 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
       return noted ? view({ note: updatedWords }) : view({});
     case 'source-down': {
       const down = values.down ?? null;
-      return (noted || route === 'map') && down !== null ? view({ note: DOWN_NOTE[down] }) : view({});
+      const note = (noted || route === 'map') && down !== null ? DOWN_NOTE[down] : null;
+      // The forecast source is the one that fails and nothing is stored: Now has no value left, and says so where the hero
+      // goes (the table's words for it, under `stale`), with the data note. Its other slots stand as they are (the sun's).
+      if (route === 'now' && down === 'forecast' && !stored) return view({ ...say(copy.state.noWeather, 'hero'), note });
+      return note !== null ? view({ note }) : view({});
     }
     case 'no-storm':
       return route === 'places' ? view(say([copy.state.quietEverywhere], 'headline')) : view({});

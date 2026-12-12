@@ -230,6 +230,28 @@ export function labelGlyphBox(frame: FrameLayout, page?: string): { x: number; y
 
 /** The facts stand three across (section 4). */
 export const FACTS_ACROSS = 3;
+/**
+ * A phone's fact wider than its column (FOUND Dec 12, 2026, at 360 x 640: Humidity's label LOWEST TONIGHT broke in two and
+ * its value stood a line lower than its neighbours'): the facts then stand each as wide as its own words, the room that is
+ * left shared between them, the first at the left margin and the last ending where the row ends. `least`: the least room
+ * between two facts, reference px; with less the columns stay as they were.
+ */
+export const FACT_BY_NEED = { least: 8 } as const;
+
+/** Where a phone's facts stand when one is wider than its column: each fact's x and width, reference px, in the row from `left` to `end`; null where the even columns hold them all, and where their own widths do not fit the row. */
+export function factsByNeed(needs: readonly number[], column: number, left: number, end: number): { x: number; width: number }[] | null {
+  if (needs.length < 2 || !needs.some((need) => need > column)) return null;
+  const span = end - left;
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  const between = (span - total) / (needs.length - 1);
+  if (between < FACT_BY_NEED.least) return null;
+  let x = left;
+  return needs.map((width) => {
+    const one = { x, width };
+    x += width + between;
+    return one;
+  });
+}
 
 /**
  * The data note of R49: one short phrase in body type at 76% white, after a
@@ -318,18 +340,18 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   const factWidth = frame.layout === 'iphone' ? Math.min(places.fact, (room - left - factsRight) / FACTS_ACROSS) : places.fact;
 
   // A fact with an absent value is left out and the facts after it close up.
-  let place = 0;
-  spec.facts.forEach((fact, i) => {
-    if (fact.values.some((value) => value === undefined)) return;
-    const texts = fact.values.map((value) => value!.text);
+  const shown = spec.facts.map((fact, i) => ({ fact, i, texts: fact.values.map((value) => value?.text ?? '') })).filter(({ fact }) => !fact.values.some((value) => value === undefined));
+  // A phone's fact wider than its column: the facts stand by their own widths (`factsByNeed`); else three even columns.
+  const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
+  shown.forEach(({ fact, i, texts }, place) => {
+    const seat = own ? own[place]! : { x: left + factWidth * place, width: factWidth };
     parts.push({
       name: `fact:${i}`,
-      at: at(left + factWidth * place, places.facts),
+      at: at(seat.x, places.facts),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
-      block: { y: -1, width: factWidth, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
-      content: <Fact label={fact.label} texts={texts} width={px(factWidth)} gap={px(places.factGap)} />,
+      block: { y: -1, width: seat.width, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
+      content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} />,
     });
-    place += 1;
   });
 
   if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || shortChartFits(frame))) {
