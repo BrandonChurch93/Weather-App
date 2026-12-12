@@ -60,18 +60,21 @@ describe("the hurricane's cloud bands", () => {
   it('is the sheet\'s very text on cards along both arms, after the glass, WITH the depth test and writing no depth: five an arm at high and in a capture, three at medium, none at low, none where no spiral stands', () => {
     expect(B.passes).toEqual(['front']);
     expect(B.per).toEqual({ final: 5, high: 5, medium: 3, low: 0 });
+    // Restated Dec 12, 2026 (order 278). Old: 2 * per cards a frame (the arms' alone). New: the body between the arms
+    // stands under them, B.between.per cards an arm more, drawn first.
+    expect(B.between.per).toEqual({ final: 4, high: 4, medium: 2, low: 0 });
     for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 0]] as const) {
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('hurricane', 'desktop', tier));
-      expect(asks.length).toBe(2 * per);
+      expect(asks.length).toBe(2 * per + 2 * B.between.per[tier]);
       for (const ask of asks) {
         expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
         expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
         expect(ask.streak).toEqual([B.across, B.strand, B.travel, B.skyShare]);
       }
       // No two cards of a frame share a seed.
-      expect(new Set(asks.map((ask) => ask.seed)).size).toBe(2 * per);
+      expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(2 * per + 2 * B.between.per[tier]);
     }
     const { asks, draw } = stand();
     draw(frameOf('clear')); draw(frameOf('windy'));
@@ -95,8 +98,16 @@ describe("the hurricane's cloud bands", () => {
     for (const size of ['desktop', 'ipad', 'iphone'] as const) {
       const frame = frameOf('hurricane', size), o = frame.objects.find((object) => object.part === B.of)!, w = o.box[0] * o.at.scale[0], { asks, draw } = stand();
       draw(frame);
-      const per = B.per.final;
-      asks.forEach((ask, i) => {
+      // Restated Dec 12, 2026 (order 278). Old: every card of the frame was an arm's. New: the first 2 * B.between.per
+      // are the body between the arms (the arms' line turned about the eye), each dimmer by B.between.cover; the arms' follow.
+      const per = B.per.final, mid = B.between.per.final, arms = asks.slice(2 * mid);
+      expect(arms.length).toBe(2 * per);
+      asks.slice(0, 2 * mid).forEach((ask, i) => {
+        const n = i % mid, run = B.between.run, um = run[0] + (run[1] - run[0]) * (n + 0.5) / mid;
+        expect(ask.bright).toBeCloseTo(B.cover * B.between.cover * (1 - B.thin * um), 12);
+        expect(Math.abs(ask.matrix[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(ask.matrix[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
+      });
+      arms.forEach((ask, i) => {
         const way = i < per ? 1 : -1, n = i % per, e = ask.matrix;
         const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
         const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), chord = Math.hypot(x0 - x1, y0 - y1);
@@ -110,7 +121,7 @@ describe("the hurricane's cloud bands", () => {
         expect(Math.abs(e[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(e[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
       });
       // Thinner toward the tip: the cards of an arm in their order.
-      for (let i = 1; i < per; i += 1) expect(asks[i]!.bright).toBeLessThan(asks[i - 1]!.bright);
+      for (let i = 1; i < per; i += 1) expect(arms[i]!.bright).toBeLessThan(arms[i - 1]!.bright);
     }
   });
 
@@ -123,7 +134,7 @@ describe("the hurricane's cloud bands", () => {
     draw({ ...frameOf('hurricane'), reducedMotion: true });
     for (const ask of asks) { expect(ask.streak[2]).toBe(B.travel); expect(ask.loop).toBe(own); }
     expect(Number.isInteger(B.travel)).toBe(true); expect(B.travel).toBeGreaterThanOrEqual(1);
-    expect(asks.length).toBe(2 * B.per.final);
+    expect(asks.length).toBe(2 * (B.per.final + B.between.per.final)); // restated Dec 12, 2026: the body between the arms' cards too
     // A frame that carries no share of the vapour's own: the frame's loop stands.
     const bare = stand(); bare.draw(frameOf('hurricane'));
     expect((bare.asks[0]!.loop as { value: number }).value).toBe(0.25);

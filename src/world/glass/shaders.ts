@@ -897,6 +897,7 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 uniform vec4 uFarHeart;
 uniform float uSunFarLift;
 uniform vec4 uWallUnder;
+uniform vec4 uNearFill; uniform vec4 uNearFillAt;
 float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
@@ -1508,6 +1509,18 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
   { // the lines near the sun on the picture take the sun's hue (GLASS.lineWarm)
     float sn = dot(sunNow, LUMA); float through = uLineWarm.x * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, L.sunDir)) * smoothstep(0.0, uLineHueDark, sn);
     lines = mix(lines, dot(lines, LUMA) * sunNow / max(sn, 1e-6), through) * (1.0 + uLineWarm.w * through);
+  }
+  // The wall on the side of the outline turned to the sun is no clear glass between its lines: it holds a pale fill
+  // of the light of the sky line (uNearFill: the share of the outer band, the share of the inner band, the facing across
+  // the sight it comes in from and is whole by; uNearFillAt: where the outer band ends, by the place in the wall, a thin dark
+  // line there, and where the inner band ends). None at a seam, none under the body, none when light() is dark; all 0
+  // on every other body, nothing changed there. After the lines near the sun take the hue of the sun: the fill keeps its own.
+  if(uNearFill.x > 0.0){
+    float nearSide = smoothstep(uNearFill.z, uNearFill.w, dot(Ns, safeNormalize(L.sunDir - V * dot(L.sunDir, V))));
+    float nearOuter = uNearFill.x * smoothstep(0.0, 0.06, place) * (1.0 - smoothstep(uNearFillAt.x, uNearFillAt.y, place));
+    float nearInner = uNearFill.y * smoothstep(uNearFillAt.y, uNearFillAt.y + 0.1, place) * (1.0 - smoothstep(uNearFillAt.z, uNearFillAt.w, place));
+    // Each band in its own named hue at the brightness of the sky line (as the far rim does): black when that is black.
+    lines += (uSkyLine.x * dot(skyCol, LUMA) * nearSide * (1.0 - seamAt) * (1.0 - dn)) * (nearOuter * vec3(${GLASS.nearFill.outerHue.map(glslFloat).join(', ')}) + nearInner * vec3(${GLASS.nearFill.innerHue.map(glslFloat).join(', ')}));
   }
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
