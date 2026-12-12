@@ -62,6 +62,8 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     uReach: { value: new Vector3(reach, far, far) }, uLife: { value: new Vector3(FEET.lifeS, FEET.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(FEET.crests, train, train) },
     uHeight: { value: new Vector4(tall, 1, 0, tall) }, uClassMm: { value: new Vector2(2, 3) }, uRingFade: { value: FEET.fadeS }, uCrestGap: { value: FEET.crestGapM },
     uHollow: { value: new Vector4(2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) },
+    // The landings' hollow widens with the camera close (HOLLOW.close); a foot's dark is its own size at every distance: no nearness is read here.
+    uClose: { value: new Vector3(0, 1, 2) },
   });
   let feet: Foot[] = [], drawnAt = -1;
   return {
