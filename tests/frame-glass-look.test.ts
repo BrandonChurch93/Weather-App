@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
 import { Frame } from '../src/ui/frame/Frame';
+import { freeRow } from '../src/ui/frame/noPicture';
 import { PHONE_SEARCH_PILL } from '../src/ui/frame/panels';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE } from '../src/ui/frame/settings';
 import type { Values } from '../src/ui/screens/contract';
@@ -37,6 +38,21 @@ describe('no picture can be drawn (no WebGL2)', () => {
       expect(said('#/now', null, W, H), `${W}`).not.toContain('data-no-picture');
     }
     expect(drawn('#/now', false)).not.toContain('data-no-picture');
+  });
+  it('the nearest free row to the middle: the middle where nothing stands, else the nearest above or below, else none', () => {
+    expect(freeRow([], 20, 400, 30, 770)).toBe(400);
+    // Words from 380 to 420 at the middle: the line's middle goes to 370 (its foot at 380) before it goes to 430.
+    expect(freeRow([[380, 420]], 20, 400, 30, 770)).toBe(370);
+    // The upper side is taken to the top: the nearest free row is below.
+    expect(freeRow([[0, 420]], 20, 400, 30, 770)).toBe(430);
+    // A panel of text over the whole frame: no row.
+    expect(freeRow([[0, 800]], 20, 400, 30, 770)).toBeNull();
+    // Never outside the frame's margins.
+    expect(freeRow([[40, 760]], 20, 400, 30, 770)).toBe(30);
+    expect(freeRow([[20, 760]], 20, 400, 30, 770)).toBe(770);
+    const part = readText('src/ui/frame/noPicture.tsx');
+    expect(part).toMatch(/line\.style\.visibility = y === null \? 'hidden' : '';/);
+    expect(readText('src/ui/frame/Frame.tsx')).toMatch(/\{noPicture !== null \? \(\s*<NoPicture words=\{noPicture\} /);
   });
   it('the line stands at the middle of the frame, on nothing, and the page hands it to the frame', () => {
     const css = readText('src/ui/frame/Frame.module.css');

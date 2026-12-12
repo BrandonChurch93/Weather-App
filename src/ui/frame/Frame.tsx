@@ -19,7 +19,8 @@ import { listedHours } from '../screens/now/desktop';
 import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
-import { layoutClass, typeClass } from '../type';
+import { layoutClass } from '../type';
+import { NoPicture } from './noPicture';
 import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
@@ -572,7 +573,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         />
       ) : null}
       {noPicture !== null ? (
-        <p className={`${typeClass('body')} ${styles.noPicture}`} style={{ left: frame.area.x + frame.margin, width: frame.area.width - 2 * frame.margin }} data-no-picture="" role="status">{noPicture}</p>
+        <NoPicture words={noPicture} left={frame.area.x + frame.margin} width={frame.area.width - 2 * frame.margin} top={frame.top} bottom={frame.margin} />
       ) : null}
       {deviceBarsNow && deviceBarsNow.statusTop !== null ? (
         <div className={styles.statusBar} style={{ top: deviceBarsNow.statusTop }} data-chrome="status-bar" aria-hidden="true">
