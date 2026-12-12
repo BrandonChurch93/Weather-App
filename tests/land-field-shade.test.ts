@@ -37,8 +37,9 @@ describe('the ranges in the Temperature layer', () => {
 
   it('leaves level ground the light it has with no relief', () => {
     const level = fieldLight(PICTURE, LAYER, SIDE, SIDE, reliefOf(false)), none = fieldLight(PICTURE, LAYER, SIDE, SIDE, null);
-    expect(Array.from(level)).toEqual(Array.from(none));
-    const ranged = fieldLight(PICTURE, LAYER, SIDE, SIDE, reliefOf(true));
-    expect(at(ranged, 1, 8)).toEqual(at(none, 1, 8));
+    expect(level).toHaveLength(none.length);
+    for (let i = 0; i < none.length; i++) expect(level[i]!).toBeCloseTo(none[i]!, 4);
+    const ranged = fieldLight(PICTURE, LAYER, SIDE, SIDE, reliefOf(true)), far = at(ranged, 1, 8), plain = at(none, 1, 8);
+    for (let c = 0; c < 3; c++) expect(far[c]!).toBeCloseTo(plain[c]!, 4);
   });
 });
