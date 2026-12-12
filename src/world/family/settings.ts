@@ -1270,8 +1270,10 @@ export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8
  * row's as far here as the carry; the row's stays whole until this share of the carry and is gone at 1, so where both stand the sea behind shows through by no more than an eighth (at 0.75 of the way).
  * `overNearer`: the week's sun is drawn this share of the icon's span nearer the eye than the row's, so every point of it is before the row's (its rays are the thinner; a sun behind a cloud stands 0.12
  * of the span behind its cloud's middle, so the cloud stays before both).
+ * `rowRungs` (Dec 12, 2026; index.ts, `rungsAhead`): how many of the ladder's first steps from the plate the door makes the row's sun at too (the sun is the row's until one plate width away: the
+ * first step on iPad and iPhone, the first two on Desktop, by the lab's count of the frames).
  */
-export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03 } as const;
+export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03, rowRungs: 2 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
