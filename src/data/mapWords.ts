@@ -31,10 +31,12 @@ export const NO_RAIN_IN_VIEW = 'Little or no rain in view.';
 export const NO_STRONG_WIND_IN_VIEW = 'No strong wind in view.';
 export const NO_OVERCAST_IN_VIEW = 'No overcast in view.';
 /** The same with a few cells in view, fewer than a region needs (`REGION_CELLS_LEAST`). */
-export const LITTLE_STRONG_WIND_IN_VIEW = 'Little strong wind in view.';
-export const LITTLE_OVERCAST_IN_VIEW = 'Little overcast in view.';
+export const LITTLE_STRONG_WIND_IN_VIEW = 'Hardly any strong wind in view.';
+export const LITTLE_OVERCAST_IN_VIEW = 'Hardly any overcast in view.';
+/** On iPhone the two leave out "in view", so the headline keeps to its two lines (the words are TYPE's, Dec 12, 2026). */
+export const LITTLE_ON_PHONE = { wind: 'Hardly any strong wind.', cloud: 'Hardly any overcast.' } as const;
 /** Enough cells in view, and no one region with enough of them for its name. */
-export const SCATTERED_IN_VIEW = { rain: 'Scattered rain in view.', wind: 'Scattered strong wind in view.', cloud: 'Scattered overcast in view.' } as const;
+export const SCATTERED_IN_VIEW = { rain: 'Scattered rain in view.', wind: 'Strong wind in places.', cloud: 'Overcast in places.' } as const;
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
 /** 3.11: overcast from this cloud cover on, in percent. */
@@ -406,7 +408,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   } else if (cells?.windy && told(cells.windy) !== null && windiest && windiest.wind!.mph < WINDY_FROM_MPH) {
     // NO WIND OF 20 MPH IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the wind field was read, no headline city
     // in view reaches 20 mph, and no cell does (or fewer than a region needs). Before, the layer stood with no words.
-    put('wind', [NO_STRONG_WIND_IN_VIEW, LITTLE_STRONG_WIND_IN_VIEW, SCATTERED_IN_VIEW.wind][told(cells.windy)!]!, null, `${u.writeSpeed(windiest.wind!.mph)} in ${windiest.name}.`, `${u.speakSpeed(windiest.wind!.mph)} in ${windiest.name}.`, [windiest.id]);
+    put('wind', [NO_STRONG_WIND_IN_VIEW, phone ? LITTLE_ON_PHONE.wind : LITTLE_STRONG_WIND_IN_VIEW, SCATTERED_IN_VIEW.wind][told(cells.windy)!]!, null, `${u.writeSpeed(windiest.wind!.mph)} in ${windiest.name}.`, `${u.speakSpeed(windiest.wind!.mph)} in ${windiest.name}.`, [windiest.id]);
   }
 
   // Cloud: "Cloud over {region}." / "Overcast in {city} and {city}. Storm cloud over {city}."
@@ -432,7 +434,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // at 88 percent (or fewer than a region needs). Before, the layer stood with no words. The line gives the most cloud a headline city in view has.
     const most = first(read.cities.filter((city) => city.cloud !== null && city.cloud < OVERCAST_FROM_PERCENT && !byHere(city)), (city) => city.cloud!)[0];
     const [text, spoken] = most ? [u.writePercent(most.cloud!), u.speakPercent(most.cloud!)] : [null, null];
-    put('cloud', [NO_OVERCAST_IN_VIEW, LITTLE_OVERCAST_IN_VIEW, SCATTERED_IN_VIEW.cloud][told(cells.overcast)!]!, null, most && text ? `${text} in ${most.name}.` : '', most && spoken ? `${spoken} in ${most.name}.` : '', [most && text ? most.id : null]);
+    put('cloud', [NO_OVERCAST_IN_VIEW, phone ? LITTLE_ON_PHONE.cloud : LITTLE_OVERCAST_IN_VIEW, SCATTERED_IN_VIEW.cloud][told(cells.overcast)!]!, null, most && text ? `${text} in ${most.name}.` : '', most && spoken ? `${spoken} in ${most.name}.` : '', [most && text ? most.id : null]);
   }
   return { words: out, named };
 }

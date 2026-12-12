@@ -32,12 +32,15 @@ describe('a layer with nothing to tell in view says so', () => {
   it('fewer cells than a region needs: little; enough, in no one region: scattered; enough with no region read: no words', () => {
     const cells = (overcast: CellsMet, windy: CellsMet) => read({ rain: { cells: overcast, older: null, betweenMs: 0 }, cells: { windy, overcast, clear: null } });
     const few = mapFieldWords(cells(many(REGION_CELLS_LEAST - 1, 35, -100, 'Plains'), many(3, 35, -100, 'Plains')), QUIET);
-    expect([few.rain?.['map.headline']?.text, few.wind?.['map.headline']?.text, few.cloud?.['map.headline']?.text]).toEqual(['Little or no rain in view.', 'Little strong wind in view.', 'Little overcast in view.']);
+    expect([few.rain?.['map.headline']?.text, few.wind?.['map.headline']?.text, few.cloud?.['map.headline']?.text]).toEqual(['Little or no rain in view.', 'Hardly any strong wind in view.', 'Hardly any overcast in view.']);
+    // On iPhone the two leave out "in view" (TYPE's words): the headline keeps to two lines.
+    const phone = mapFieldWords(cells(many(REGION_CELLS_LEAST - 1, 35, -100, 'Plains'), many(3, 35, -100, 'Plains')), QUIET, { layout: 'iphone', ...WEST } as never);
+    expect([phone.wind?.['map.headline']?.text, phone.cloud?.['map.headline']?.text]).toEqual(['Hardly any strong wind.', 'Hardly any overcast.']);
     const half = Math.ceil(REGION_CELLS_LEAST / 2);
     const two = (a: CellsMet, b: CellsMet): CellsMet => ({ latitude: [...a.latitude, ...b.latitude], longitude: [...a.longitude, ...b.longitude], region: [...a.region, ...b.region], frontRange: [...a.frontRange, ...b.frontRange] });
     const spread = two(many(half, 35, -100, 'Plains'), many(half, 33, -84, 'Southeast'));
     const wide = mapFieldWords(cells(spread, spread), QUIET);
-    expect([wide.rain?.['map.headline']?.text, wide.wind?.['map.headline']?.text, wide.cloud?.['map.headline']?.text]).toEqual(['Scattered rain in view.', 'Scattered strong wind in view.', 'Scattered overcast in view.']);
+    expect([wide.rain?.['map.headline']?.text, wide.wind?.['map.headline']?.text, wide.cloud?.['map.headline']?.text]).toEqual(['Scattered rain in view.', 'Strong wind in places.', 'Overcast in places.']);
     const blind = mapFieldWords(cells(many(REGION_CELLS_LEAST, 35, -100, null), many(REGION_CELLS_LEAST, 35, -100, null)), QUIET);
     expect([blind.rain, blind.wind, blind.cloud]).toEqual([undefined, undefined, undefined]);
   });
