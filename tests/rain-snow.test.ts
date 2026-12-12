@@ -321,9 +321,9 @@ describe('the snow', () => {
     expect(flakeAt(flake, 0.3, LOOP_S, here, air, S)).toEqual(flakeAt(flake, 0.3, LOOP_S, { ...here, h: undefined }, air, S, false, false));
     // The drawer: the box's share by the carry's own word, the open stream beside it through a move, each by its share; a fleck in its box is drawn after the glass.
     const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
-    expect(drawer).toContain('const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0');
+    expect(drawer).toContain('const boxed = boxShare(object), tier');
     expect(drawer).toContain('for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false])');
-    expect(drawer).toContain('(inBox ? set.size * boxed : 1 - boxed)');
+    expect(drawer).toContain('(inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed)');
   });
 
   it('comes down faster as the wind rises past the calm, to the driving snow\'s own way down at 35 mph', () => {

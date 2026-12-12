@@ -118,8 +118,8 @@ describe('the snow\'s draws a frame', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const map = staged('/map?kind=snow', layout), fall = map.objects.find((object) => object.part === 'snow')!;
       expect(Number(fall.values[RAIN.box.states]), layout).toBeGreaterThan(0);
-      // The same frame with the gap's word taken off the fall: the open fall's rule, every flake drawn.
-      const open = { ...map, objects: map.objects.map((object) => (object === fall ? { ...object, values: { ...object.values, [RAIN.box.states]: 0 } } : object)) } as WorldFrame;
+      // The same frame with the carry's words taken off the fall (its gap and its share): the open fall's rule, every flake drawn.
+      const open = { ...map, objects: map.objects.map((object) => (object === fall ? { ...object, values: { ...object.values, [RAIN.box.states]: 0, [RAIN.box.share]: 0 } } : object)) } as WorldFrame;
       const under = shownOf(map), whole = shownOf(open);
       console.log(`the Map's snow on ${layout} at frame 300: ${whole.shown} flakes in the air, ${whole.shown - under.shown} large left out, ${under.shown} small drawn`);
       expect(under.makes, layout).toEqual(['small']);
