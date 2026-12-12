@@ -181,8 +181,34 @@ export function slowThroughLowM(dropM: number, deepM: number, lowM: number, set:
  * or null with no picture held yet; `cross`: how far the rain's own light on the land has crossed in, 0 to 1. None with no
  * picture, so a live visitor is not shown a rain the picture then takes away in one frame; then with the rain's light.
  */
-export function fallThere(near: number | null, cross: number): number {
-  return near === null ? 0 : near * Math.min(1, Math.max(0, cross));
+export function fallThere(near: number | null, cross: number, staged = 0): number {
+  return Math.max(Math.min(1, Math.max(0, staged)), near === null ? 0 : near * Math.min(1, Math.max(0, cross)));
+}
+/**
+ * The stage's own words for a fall, written here once more since this file reads no scene: the parts of what falls under a
+ * glass cloud (`FALL_PARTS`, src/scenes/map/settings.ts), the two values a held fall says and the hold in beats
+ * (`BORN_STARTED_VALUE`, `BORN_STOPPED_VALUE`, `FALL_HELD_BEATS`, src/scenes/settings.ts). tests/land-fall.test.ts holds each
+ * equal to the stage's.
+ */
+export const FALL_STAGED = { parts: ['rain', 'snow', 'ice-fall'], started: 'bornStartedBeats', stopped: 'bornStoppedBeats', heldBeats: 1.875 } as const;
+/**
+ * THE FALL STAGED IN A FRAME (fault of Dec 12, 2026: since `fallThere` gives none with no picture, a glass cloud whose
+ * frame holds no rain picture, the kinds Rain, Snow, Ice and Blizzard on the Map, stood with its rain or snow in the air
+ * and no light and no specks on the land under it). The stage itself tells the fall: an object of one of `FALL_STAGED.parts`
+ * in the frame is the rain, the snow or the sleet under the place's cloud (src/scenes/map/index.ts, `fallOf`). 0 with none,
+ * 1 with one as staged; a fall the stage holds back says its beats (`started`, `stopped`: src/scenes/map/fall.ts,
+ * `fallByCloud`), and the land's share comes and goes over the same hold, so it does not cut in one frame where the fall
+ * itself does not. `fallThere` takes it as its third: the land under a glass cloud shows what falls on it, picture or none.
+ */
+export function fallStaged(objects: readonly { part: string; values?: Readonly<Record<string, unknown>> }[], set: { parts: readonly string[]; started: string; stopped: string; heldBeats: number } = FALL_STAGED): number {
+  let most = 0;
+  for (const object of objects) {
+    if (!set.parts.includes(object.part)) continue;
+    const started = object.values?.[set.started], stopped = object.values?.[set.stopped];
+    const share = typeof stopped === 'number' ? 1 - stopped / set.heldBeats : typeof started === 'number' ? started / set.heldBeats : 1;
+    most = Math.max(most, Math.min(1, Math.max(0, share)));
+  }
+  return most;
 }
 /**
  * How much of the Map's chart light (the Rain layer's fall on the land's light) stands in a carry: whole to the first of

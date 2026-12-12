@@ -27,7 +27,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
+import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallStaged, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -553,10 +553,12 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             // A glass cloud's fall comes with the hour's picture (fault of Dec 12, 2026: with no picture yet read a live visitor saw
             // the whole fall under the cloud, gone in one frame as the picture came and told no rain there): none with no picture
             // held, then by the rain's own cross as the land's light of it is. What is no glass cloud is left whole.
+            // And by the fall the stage itself holds in the frame (./cross.ts, `fallStaged`): what falls in the air lights the land.
+            const staged = fallStaged(pass.frame.objects);
             wetOf = (rider) => {
               const at = fallPlace(rider, uv, light.width, light.height, layout);
               if (!at) return 1;
-              return fallThere(!held ? null : now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at), far);
+              return fallThere(!held ? null : now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at), far, staged);
             };
           }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
