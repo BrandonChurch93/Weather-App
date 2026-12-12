@@ -100,6 +100,19 @@ export const SEARCH_HAS_SCENE: Readonly<Record<Layout, boolean>> = { desktop: tr
  */
 export const NO_SCENE_KEEPS_WORLD: boolean = true;
 
+/**
+ * NO WEATHER KNOWN (the lead's ruling D591 of Dec 11, 2026, 7:03 PM MT: "A visitor must not read rain where no weather is
+ * known"; the data keeper's two stills of 7:00 PM MT: on a Live page with the forecast source down and nothing stored, the
+ * showcase kind's raining glass cloud and seven empty platforms stood under "Forecast unavailable" and "No connection.").
+ * The kit: kit/spec/SCREENS.md section 5, `offline` with nothing stored: "Now shows the scene and two lines where the hero
+ * goes"; `source-down`: "only the slots fed by that source hide"; `first-open`: "no numbers and no empty boxes". So, on a
+ * page of the mode `mode` whose address names no kind and whose value map is there and gives none (`KIND_VALUE`): the world keeps the
+ * objects of `keeps` (the sky, the sea) and nothing else of the world's; on a screen that shows a kind's own unit (Now)
+ * nothing of the screen's is staged either: no hero, no fall, no bow, no empty stands. The other screens keep their own.
+ * A page of any other mode stands the showcase moment's kind, as ever.
+ */
+export const NO_WEATHER = { mode: 'live', keeps: [WORLD_SKY_ID, WORLD_WATER_ID] } as const;
+
 /** The start of the id of every object of the world itself (D47). */
 export const WORLD_ID_START = 'world.';
 
