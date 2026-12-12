@@ -1139,8 +1139,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return made;
     };
     const RESULT = /^result\[(\d+)\]\.(name|state|icon|temp)$/;
+    // `no-match` (SCREENS 5): on Search, typed text that matches no city of the list, once the list is read. The frame
+    // then says "No city by that name." and "Try a city in the United States."; without it the list was empty with no
+    // word. A state the address asks for stands; every other state has no word on Search but the device's answer, and
+    // typed text speaks after it.
+    const noMatch = (): boolean => address.route === 'search' && address.state === null && searching && listForSearch() !== null && theRows().length === 0;
     return {
       ...base,
+      get state() {
+        return noMatch() ? 'no-match' : base.state;
+      },
       get: (name) => {
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
