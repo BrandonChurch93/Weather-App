@@ -62,6 +62,13 @@ export const STORM = {
   // middle stood in flat white and blue sheets as wide as the frame (my still of Dec 11, 2026). MEASURED by a lab
   // build on Desktop: the nearness is 0.45 to 0.65 with the dive whole and under 0.45 at three quarters of it.
   closeLonger: 2, closeFrom: [0.3, 0.45] as [number, number],
+  // `closeLongerBy`: a kind's own times, where its picture's close sea is not hurricane's rolling one. Tornado (the
+  // film's shot 18; the lead, Dec 12, 2026, 1:49 PM MT: "a pale smooth mirror for the picture's dark chop"): the
+  // approved Showcase Tornado has a chop of small wavelets, some 0.4 m long on this plane by the frame's own lens
+  // (ESTIMATED from the picture), where the swell at 2 times is 2 m long and stood as smooth streaks the frame
+  // wide. My three stills of Dec 12, 2026 with the close sky dark: 2 times long streaks, 1 time shorter crests
+  // still broad, 0.5 times a net of small wavelets with small white dabs. A FIRST MAKING.
+  closeLongerBy: { tornado: 0.5, dust: 1 } as Readonly<Record<string, number>>,
   // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
   // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
   // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
@@ -147,6 +154,11 @@ export function seaStormLook(kind: string | null, warmDusk = 1): [number, number
   return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
 }
 
+/** The times a kind's storm swell is read longer with the camera close (see STORM.closeLonger, closeLongerBy). */
+export function stormCloseLonger(kind: string | null): number {
+  return kind == null ? STORM.closeLonger : (STORM.closeLongerBy[kind] ?? STORM.closeLonger);
+}
+
 /** The height a storm kind's sea reads the sky at with the camera close (see STORM.closeSky), or null for a kind with none. */
 export function stormCloseSky(kind: string | null): number | null {
   return kind == null ? null : (STORM.closeSky[kind] ?? null);
@@ -175,7 +187,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
       mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
       float nearT = 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0);
-      float closeT = mix(1.0, ${f(STORM.closeLonger, 3)}, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
+      float closeT = mix(1.0, uSwellClose, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
       float longerT = ${f(STORM.swell.timesLonger, 3)} * closeT;
       float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
       vec2 qT = turnT * p.xz + vec2(${f(STORM.swell.offsetM[0], 3)}, ${f(STORM.swell.offsetM[1], 3)});
