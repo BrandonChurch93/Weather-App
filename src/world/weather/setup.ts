@@ -1,7 +1,7 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
-import { MORE_NONE, num, rainBirths, rainMore, sheetNow, sweepNow, veilShare, type RainBirths, type RainMore } from './births';
+import { MORE_NONE, gustNow, num, rainBirths, rainMore, sheetNow, sweepNow, veilShare, type RainBirths, type RainMore } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { leanTan, rainLean, type LeanAir } from './lean';
@@ -242,6 +242,10 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   say(more);
   sayListsFalling(births.countK + (more ? Math.max(more.swing[1], more.burst[2], 0) : 0)); // every list the swing's high or a burst's full may reach
   sayBoxedAir(0);
+  // The gust (RAIN.gust): the wind the law reads stands higher while it runs, for the drops, the rings and the crowns
+  // (they read this holder) and for the veil, which streams along the fall.
+  const gust = gustNow(at.events, at);
+  if (gust !== 1) { u.uLeanK.value.y *= gust; u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, [u.uLeanK.value.x, u.uLeanK.value.y], MOTION.g); }
   u.uVeil.value.x *= veilShare(births) * (births.reduced ? 1 + (RAIN.reduced.countK - 1) * veilOut(u.uVeilLean.value.x) : 1);
   return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
