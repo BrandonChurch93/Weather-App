@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { cameraConfig } from '../src/scenes/camera';
 import { buildLandMesh, landGrid, landPlace } from '../src/world/land/index';
-import { LAND_HIGH_SHARE, RELIEF_KIND, RELIEF_TIMES } from '../src/world/land/settings';
+import { LAND_HIGH_SHARE, RELIEF_BAND, RELIEF_KIND, RELIEF_TIMES } from '../src/world/land/settings';
 import { mapLandLay } from '../src/scenes/map/land';
 import { CITIES, baked, fields, rectangle, testLay } from './land-shared';
 
@@ -52,6 +52,22 @@ describe('the Map: the relief', () => {
     const plain = landGrid(fields.grid, 38, -98);
     const metres = (land.shownAt(plain.x, plain.y) - WALL) / (RELIEF_TIMES * land.scale);
     expect(Math.abs(metres - RELIEF_KIND.baseShare * land.groundAt(plain.x, plain.y))).toBeLessThan(0.003 / (RELIEF_TIMES * land.scale));
+
+    // A plain holds no crest's line (RELIEF_BAND.crest.near.noneM): over Iowa and Illinois, 40 to 41.5 N and 94 to 89.5 W, no
+    // cell of the top as shown stands 40 m of ground over the base's share of the ground there. MEASURED Dec 12, 2026 on the
+    // 6,240 cells of that box: at most 25.3 m with the plains left out, 57.6 m before (a crest's lip, which stood there as a
+    // short raised squiggle beside approved Desktop 09's smooth plain).
+    const corner = landGrid(fields.grid, 41.5, -94), other = landGrid(fields.grid, 40, -89.5);
+    let lip = -Infinity, inBox = 0;
+    for (let y = Math.ceil(Math.min(corner.y, other.y)); y <= Math.max(corner.y, other.y); y += 1) for (let x = Math.ceil(Math.min(corner.x, other.x)); x <= Math.max(corner.x, other.x); x += 1) {
+      if (!land.isLand(x, y)) continue;
+      inBox += 1;
+      lip = Math.max(lip, (land.shownAt(x, y) - WALL) / (RELIEF_TIMES * land.scale) - RELIEF_KIND.baseShare * land.groundAt(x, y));
+    }
+    console.log(`the relief: on the plain of Iowa and Illinois the top stands at most ${lip.toFixed(1)} m of ground over the base's share, in ${inBox} cells`);
+    expect(inBox).toBeGreaterThan(1000);
+    expect(lip).toBeLessThan(40);
+    expect(RELIEF_BAND.crest.near.noneM).toBeGreaterThan(0);
   });
 
   it('the highest point the stage sinks the slab by is the built body\'s own on the stage\'s laying, to a hundredth of a millimetre', async () => {

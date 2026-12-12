@@ -3,7 +3,7 @@
 // is fine near the eye and finer far from it, as a mark on a real slab is. The top's own picture cannot carry them at
 // this size: one of its texels is many pixels of the frame near the eye, and a line in it breaks into points there
 // (MEASURED by a look, Dec 6, 2026, 4:30 PM MT). Nothing here reads a file or a clock.
-import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, OneMinusSrcColorFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type BlendingDstFactor, type BlendingSrcFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type BlendingDstFactor, type BlendingSrcFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
 import { warmScene } from './door';
 
 /**
@@ -14,6 +14,8 @@ export interface ValleySet {
   widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean;
   /** A light that covers: laid over the frame, which keeps under it what the light leaves of one (a light of 1 hides what is behind it; a light of 0 changes nothing). None: added to the frame. */
   over?: boolean;
+  /** With `over`: the most the light may be, in the frame's measure, where the body is lit by a light of the frame's (none: 1). Over 1 the body is laid by its cover: it hides what is behind it by as much as it is there, whatever its light, so a white body can stand white in a dim hour. */
+  most?: number;
   /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
   uneven?: readonly [number, number]; unevenM?: number;
   /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
@@ -82,13 +84,13 @@ void main() {
   }
   gl_Position = at;
 }`;
-const FRAG = (dark: boolean): string => `
+const FRAG = (dark: boolean, covers = false): string => `
 uniform vec4 uColour; // the line's light (a crack's: what it leaves of the frame's), and the share of it shown
 varying float vAcross; varying float vThin;
 void main() {
   float soft = 1.0 - vAcross * vAcross; // strongest along its middle, nothing at its sides
   float by = uColour.a * vThin * soft * soft;
-  gl_FragColor = ${dark ? 'vec4(mix(vec3(1.0), uColour.rgb, clamp(by, 0.0, 1.0)), 1.0)' : 'vec4(uColour.rgb * by, 1.0)'};
+  gl_FragColor = ${dark ? 'vec4(mix(vec3(1.0), uColour.rgb, clamp(by, 0.0, 1.0)), 1.0)' : covers ? 'vec4(uColour.rgb * clamp(by, 0.0, 1.0), clamp(by, 0.0, 1.0))' : 'vec4(uColour.rgb * by, 1.0)'};
 }`;
 
 export interface ValleysDrawn {
@@ -109,12 +111,12 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   geometry.setAttribute('along', new BufferAttribute(of.along, 3));
   geometry.setIndex(new BufferAttribute(of.index, 1));
   const least = new Vector2(), size = new Vector2();
-  const dark = set.dark === true;
+  const dark = set.dark === true, most = set.over ? (set.most ?? 1) : 1, covers = most > 1;
   const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
   const custom = (blendSrc: BlendingSrcFactor, blendDst: BlendingDstFactor) => ({ blending: CustomBlending, blendEquation: AddEquation, blendSrc, blendDst, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }) as const;
-  const blend = dark ? custom(ZeroFactor, SrcColorFactor) : set.over ? custom(OneFactor, OneMinusSrcColorFactor) : ({ blending: AdditiveBlending } as const);
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
+  const blend = dark ? custom(ZeroFactor, SrcColorFactor) : covers ? custom(OneFactor, OneMinusSrcAlphaFactor) : set.over ? custom(OneFactor, OneMinusSrcColorFactor) : ({ blending: AdditiveBlending } as const);
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark, covers), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();
@@ -127,7 +129,10 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
       if (!renderer || of.pieces === 0 || share <= 0) return;
       if (run) geometry.setDrawRange(run[0], run[1]);
       // A body lit by a light of the frame's: its colour times that light, laid in at the draw.
-      if (light) colour.set(Math.min(1, set.colour[0] * set.gain * light[0]!), Math.min(1, set.colour[1] * set.gain * light[1]!), Math.min(1, set.colour[2] * set.gain * light[2]!), 0);
+      if (light) colour.set(Math.min(most, set.colour[0] * set.gain * light[0]!), Math.min(most, set.colour[1] * set.gain * light[1]!), Math.min(most, set.colour[2] * set.gain * light[2]!), 0);
+      // A body laid by its cover keeps its own hue: it takes the light's strength (its greatest of three) and not its colour,
+      // and the whole of it is brought down to its limit, not each of the three alone (a white fog stays white at dusk).
+      if (light && covers) { const lit = set.gain * Math.max(light[0]!, light[1]!, light[2]!), by = Math.min(lit, most / Math.max(set.colour[0], set.colour[1], set.colour[2])); colour.set(set.colour[0] * by, set.colour[1] * by, set.colour[2] * by, 0); }
       colour.w = dark ? share * set.gain : share;
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);

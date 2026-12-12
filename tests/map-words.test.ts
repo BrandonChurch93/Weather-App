@@ -60,7 +60,9 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
   });
   it('94° is not heat, 95° is; the second sentence needs the current place behind the rain', () => {
     const at = (tempF: number, context = QUIET) => mapFieldWords({ cities: [city('Phoenix', 'AZ', 33.4484, -112.074, { tempF })], windRegion: null, cloudRegion: null }, context).temperature;
-    expect(at(94)).toBeUndefined();
+    // Restated Dec 12, 2026 (before: `expect(at(94)).toBeUndefined()`): under 95 the layer is no longer wordless, it says where it is warmest.
+    expect(at(94)?.['map.headline']?.text).toBe('Warmest in the Southwest.');
+    expect(at(94)?.['map.line']?.text).toBe('94° in Phoenix.');
     expect(at(95)?.['map.headline']?.text).toBe('Heat in the Southwest.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false } })?.['map.line']?.text).toBe('95° in Phoenix.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: true } })?.['map.line']?.text).toBe('95° in Phoenix. Cooler behind the rain in Denver.');
