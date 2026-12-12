@@ -190,6 +190,14 @@ describe('settings by kind: uniforms, one program', () => {
     expect(k.heavy_rain.sunGain).toBeUndefined(); expect(k.rain.sunGain).toBeUndefined(); // the sun's gain is not raised
   });
 
+  // THE BANK'S EDGE (order 278, Dec 12, 2026; KINDS' find on the close view of Fog).
+  it("the fog's bank is thin enough that its edge fades and dark by its light: denser than no free haze, under the density at which a line stood under it, and with less light than the fog's own cloud", () => {
+    const bank = VAPOUR.kinds['fog-bank']!;
+    expect(bank.dense).toBeLessThan(2.5); expect(bank.dense).toBeGreaterThan(VAPOUR.kinds['hot-haze']!.dense); // 2.5 and over drew a line under the bank (settings.ts, THE LINE UNDER THE BANK)
+    expect(bank.bright).toBeLessThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBeGreaterThan(0);
+    expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);

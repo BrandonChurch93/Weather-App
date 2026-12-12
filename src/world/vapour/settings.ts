@@ -713,7 +713,13 @@ export const VAPOUR = {
     // band by day with no line in it, 2 a bank lighter than the sky. WRONG STILL: 0.46 of the sky by night for 0.82
     // by day; the bank's shaded underside is a little more even by day; the dark inside the glass under the lobes
     // (the sculpture's shade on the bank) stays 11,10,13.
-    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09, air: 1.4 },
+    // THE HARD LOWER EDGE (Dec 12, 2026, 7:26 AM MT, order 278; KINDS' find of 7:01 AM on the close view of Fog, frame
+    // 930: one dark flat band with a hard lower edge at its right). The edge was `dense` again (3.5 since the DARKER
+    // step above): 3.5 to 2.2 softens it, and bright 0.09 to 0.04 holds the dark. MEASURED, the darkest row as a share
+    // of the air over it, a strip of 120 px: the close view at x 400 0.786 (was 0.790) and at x 2300 0.784 (was
+    // 0.785); Desktop Now, frame 240, at x 300 0.804 and at x 1900 0.775. One sitting, 1.8 with 0.07: softer still and
+    // paler by 0.03, not taken. WRONG STILL: the band is flat, with no belt and no thin skirt as the picture has.
+    'fog-bank': { dense: 2.2, darkBase: 0.5, fill: 0.9, bright: 0.04, air: 1.4 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
