@@ -14,6 +14,7 @@ import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
 import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
+import { STRAY_RINGS_GLSL, STRAY_RINGS_UNIFORMS_GLSL } from './strays';
 import { SHORE_GLSL, SHORE_UNIFORMS_GLSL } from './shore';
 import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
@@ -45,6 +46,7 @@ uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; 
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform vec4 uBeadRing; // the ring where Humidity's bead lands (./bead.ts): x, z, age in real seconds, strength
 uniform vec4 uRainField; // the rings that leave the rain's field (./field.ts): the half width and half depth of the place they leave, m, their strength, their turn
+${STRAY_RINGS_UNIFORMS_GLSL}
 ${SHORE_UNIFORMS_GLSL}uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
@@ -193,7 +195,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
       sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
     }
-    // The ring where Humidity's bead lands (./bead.ts): nothing read where none falls.${BEAD_RING_GLSL}    // The rings that leave the rain's field (./field.ts): nothing read with no rain.${RAIN_FIELD_GLSL}    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
+    // The ring where Humidity's bead lands (./bead.ts): nothing read where none falls.${BEAD_RING_GLSL}    // The rings that leave the rain's field (./field.ts): nothing read with no rain.${RAIN_FIELD_GLSL}    // The single fine rings far out round the rain (./strays.ts): nothing read with no rain.${STRAY_RINGS_GLSL}    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
     // The far mirror. Waves too small to draw still tilt the water. Seen at a grazing angle, the faces that show are
     // those tilted toward the eye, so far water returns the sky from above the horizon, not the horizon's own row:
