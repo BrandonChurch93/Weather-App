@@ -1119,7 +1119,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { name: 'snow-cap', body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
