@@ -397,7 +397,9 @@ export const DESK_ROOM = {
    * Lightning lights the room: whole on the frame of `desk:strike`, weaker on the three glows, each gone in `beats`.
    * The film's own light on its own room; the lightning itself is the app's event on the three screens.
    */
-  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '214,224,255', strength: 0.3 },
+  // Dec 12, 2026: the light is round about the devices (`centre`, `radius`, film px of the desk at rest, carried by the
+  // camera) and cooler (it was '214,224,255' at 0.3 over the whole picture, a grey veil to the corners).
+  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '170,186,255', strength: 0.34, centre: { x: 1068, y: 640 }, radius: { x: 1250, y: 760 } },
 } as const;
 
 /** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */

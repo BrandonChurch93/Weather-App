@@ -61,3 +61,31 @@ describe('the desk room: the wash of light low on the wall', () => {
     expect(carriedPoint(glow.core.centre, surface, 1)).toEqual(glow.core.centre);
   });
 });
+
+describe('lightning lights the room about the devices, not the whole picture', () => {
+  it('the light is round, strongest behind the devices, and gone before every corner of the picture at rest', async () => {
+    const { roomFlash } = await import('../src/film/wash');
+    const { DESK_ROOM } = await import('../src/film/settings');
+    const { colour, strength, centre, radius } = DESK_ROOM.flash;
+    const css = roomFlash(null, 1, 1);
+    expect(css).toContain(`radial-gradient(ellipse ${radius.x}px ${radius.y}px at ${centre.x}px ${centre.y}px,rgba(${colour},${strength.toFixed(4)}) 0%`);
+    expect(css).toContain(`rgba(${colour},0) 100%`);
+    // Each corner of 1920x1080 lies outside the light (MEASURED Dec 12, 2026: the old veil left the corner 38,41,48).
+    for (const [x, y] of [[0, 0], [1920, 0], [0, 1080], [1920, 1080]]) {
+      expect(((x - centre.x) / radius.x) ** 2 + ((y - centre.y) / radius.y) ** 2).toBeGreaterThan(1);
+    }
+    // And the middle of the wall above the monitor lies inside it.
+    expect(((960 - centre.x) / radius.x) ** 2 + ((120 - centre.y) / radius.y) ** 2).toBeLessThan(1);
+  });
+
+  it('it is carried by the camera with the desk and weaker on a glow than on the strike', async () => {
+    const { roomFlash } = await import('../src/film/wash');
+    const { DESK_ROOM } = await import('../src/film/settings');
+    const { colour, strength, centre, radius, glow } = DESK_ROOM.flash;
+    const surface = { ...DESK_ROOM.surface, x: DESK_ROOM.surface.x * 2 - 100, y: DESK_ROOM.surface.y * 2 - 300 };
+    const css = roomFlash(surface, 2, glow);
+    expect(css).toContain(`ellipse ${radius.x * 2}px ${radius.y * 2}px at ${centre.x * 2 - 100}px ${centre.y * 2 - 300}px`);
+    expect(css).toContain(`rgba(${colour},${(strength * glow).toFixed(4)}) 0%`);
+    expect(roomFlash(null, 1, 0)).toContain(`rgba(${colour},0.0000) 0%`);
+  });
+});

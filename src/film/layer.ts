@@ -15,7 +15,7 @@ import { glassShine, paneCorner } from './phone/solid';
 import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
 import { deskFront, mirrorCss, mirrorSoft } from './mirror';
-import { carriedPoint, wallWash } from './wash';
+import { carriedPoint, roomFlash, wallWash } from './wash';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -103,7 +103,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
         const { flash, pools, stand } = DESK_ROOM;
-        if (layer.desk.flash > 0) box(under, WHOLE, `background:radial-gradient(circle 1500px at 960px 400px,rgba(${flash.colour},${(flash.strength * layer.desk.flash).toFixed(4)}) 0%,rgba(${flash.colour},${(flash.strength * layer.desk.flash * 0.35).toFixed(4)}) 100%);`, 'room-flash');
+        // Lightning lights the room about the devices and leaves its corners dark (`roomFlash`).
+        if (layer.desk.flash > 0) box(under, WHOLE, roomFlash(layer.surface, layer.desk.scale, layer.desk.flash), 'room-flash');
         // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
         const k = layer.desk.scale;
         // Each thing on the desk is seen again in its top, below the line on which it stands (`mirrorCss`).
