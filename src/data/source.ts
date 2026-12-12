@@ -674,6 +674,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       .then(async (reply) => {
         const found = held.get(key);
         if (!isHeld(found) || (reply === null && guard.stopped(NWS_HOST))) return;
+        // With no connection a call that fails says nothing of the warnings: the reply held stays, and a storm on screen with
+        // it (SCREENS 5 `offline`: stored data under the limits of `stale`; a warning past its own end still leaves, 8.1).
+        // SEEN on a live page, Dec 12, 2026, 1:30 PM MT: 50 s after the connection went, Storm lost every word and the
+        // Warning a visitor was reading left the screen. Frame seat, Dec 12, 2026.
+        if (reply === null && (offline || options.online?.() === false)) return;
         const files = { ...found.raw.files, [path.alerts]: reply };
         const gazetteer = await placesFor({ ...found.raw, files });
         // A storm new with these warnings takes its wind from the layer on hand, at once (3.9): no call, no wait for the next whole round.
