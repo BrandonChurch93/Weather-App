@@ -134,18 +134,17 @@ function kindDrawn(props: Pick<ScreenProps, 'address' | 'values'>): string | nul
 /**
  * The class of the near ground for a box of words drawn at this address with these values (src/ui/type/settings.ts,
  * `NEAR_ROUTES` and `NEAR_KINDS`): by the kind of the side drawn, so in a change of kind each side's words wear their own
- * and it comes and goes with them. None on every other screen and in every other kind.
+ * and it comes and goes with them; `part` names the part, for the week row's days. None on every other screen and in every other kind.
  */
-export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>): string | undefined {
+export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>, part?: string): string | undefined {
   const address = props.address as ScreenProps['address'] | undefined; // a caller without an address (a part drawn alone) wears none
-  return address ? nearClass(address.route, kindDrawn({ address, values: props.values })) : undefined;
+  return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part) : undefined;
 }
 
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  const near = nearOf(props);
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={near}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */

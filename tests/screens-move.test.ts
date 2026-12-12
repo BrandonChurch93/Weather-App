@@ -135,6 +135,15 @@ describe('props.move: how much of a part is there', () => {
     expect(under('#/', 'smoke')).toBe(draw(null));
     expect(under('#/tonight?kind=fog', 'fog')).toBe(draw(null));
     expect(under('#/map?kind=fog', 'fog')).toBe(draw(null));
+    // The week row's days under a rough sea wear the row's class; no other part does, and no day does in a calm kind.
+    const day = (address: string, name: string) => renderToStaticMarkup(createElement(Fragment, null, inMove({ move: null, address: on(address), values: { get: () => undefined } } as unknown as ScreenProps, [{ ...part, name: name as ScreenPart['name'] }])[0]!.content));
+    for (const kind of ['hurricane', 'windy', 'blizzard', 'tornado']) {
+      expect(day(`#/?kind=${kind}`, 'day:2')).toMatch(/^<div class="[^"]*nearRow[^"]*" style=/);
+      expect(day(`#/?kind=${kind}`, 'hero')).toBe(draw(null));
+      expect(day(`#/week?kind=${kind}`, 'day:2')).toBe(draw(null));
+    }
+    expect(day('#/?kind=sunny', 'day:2')).toBe(draw(null));
+    expect(day('#/?kind=fog', 'day:2')).toBe(under('#/?kind=fog', null));
     const pressed = inMove({ move: null, address: on('#/') } as unknown as ScreenProps, [{ ...part, press: () => undefined, spoken: 'Tonight' }])[0]!;
     expect(renderToStaticMarkup(createElement(Fragment, null, pressed.content))).toMatch(/^<span /);
     const screen = moved({ route: 'tonight', parts: (_: ScreenProps) => [part] });
