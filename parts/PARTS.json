@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "cbd61b4186947366017aece744c4a04fdedc58b7b31d933521e28a6f04a50eb6",
+      "sha256": "4e82c467f834fbbbd975046fde4da65f848a46686cc41acae6e6722514c3bbf9",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
@@ -174,7 +174,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "5065e6ddc1b4635dde6594d844f5687424d42ab1caa1818a4cc40c9bf5be1f33",
+      "sha256": "1f7c097e1480e1219867d8e01b3c20fa4590b15db301fa13975e550f327fd153",
       "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
@@ -182,8 +182,8 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "3721183f96326c4f9418ea21bf85f70dfcf56c13a3a34667137625141e3f955d",
-      "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
+      "sha256": "c9df32f332a48a5fbf6fb876b27e224d875d74979f11538bdca2c7f0c0b01733",
+      "says": "On iPhone Search the field's pill is the canvas's glass (since Dec 11, 2026): the canvas draws that screen's ground, the scene soft and dimmed (the panel `search-ground`), and the field's panel is handed after it with the state `dark` (`PHONE_SEARCH_STATE`, src/ui/frame/panels.ts; the look `dark`, src/world/panels/settings.ts, start numbers fit to approved iPhone 15; the order in src/ui/frame/face.ts, `GROUND_PANEL`). THE NAMED FALLBACK, reached only where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page'), where Search is the plain dark screen over the whole canvas (SCREENS, screen 15, Behind) and the page lays the pill itself: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Why the fallback stays: in those three cases there is no canvas glass to draw it from. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, where the canvas was not asked), tests/frame-panels-switch.test.ts, tests/panels.test.ts and tests/frame-face.test.ts (the ground first, the field's glass after it)."
     },
     {
       "name": "level-steps",
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "31458abceac80de3eb39ce86e823bfb95cd3cdf6b4e1c925375119d636a7479f",
+      "sha256": "07de70ff6d5809bd3b62e08d664c8905a5a5ee551946f92cfd56358f9695173d",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {

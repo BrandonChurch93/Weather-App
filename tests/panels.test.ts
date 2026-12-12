@@ -38,11 +38,11 @@ describe('the panels of the interface', () => {
     expect(panels.map((panel) => panel.id)).toEqual(['under:back-pill', 'under:tab-pill', 'under:tab-pill:now', 'search-dim', 'search-field']);
     expect(panels[3]).toEqual({ id: 'search-dim', rect: { x: 0, y: 0, width: 1408, height: 792 }, radius: 0, kind: 'dim', brightness: 0.72, state: 'rest', phase: 1 });
   });
-  it('iPhone: the round search button; on Search no glass and no dim, the glyph alone', () => {
+  it('iPhone: the round search button; on Search the field\'s glass in its dark look and no dim, and the glyph', () => {
     expect(interfacePanels(at('now'), iphone, null, wide).panels.map((panel) => panel.id)).toEqual(['tab-pill', 'tab-pill:now', 'search-button']);
-    // Search there is a plain dark screen over the whole canvas (SCREENS.md, screen 15): no glass is handed, the page fills.
+    // Restated Dec 11, 2026 (was: no glass is handed): the canvas draws that screen's ground now, and the field's pill stands on it as glass.
     const search = interfacePanels(at('search'), iphone, 'now', wide);
-    expect(search.panels).toEqual([]);
+    expect(search.panels.map((panel) => [panel.id, panel.kind, panel.state])).toEqual([['search-field', 'glass', 'dark']]);
     expect(search.icons.map((icon) => icon.id)).toEqual(['search-field:glyph']);
   });
   it('with no word widths the word-sized pills are left out and named', () => {
