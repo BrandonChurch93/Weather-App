@@ -64,6 +64,16 @@ describe('the interface for the canvas', () => {
     expect(face.panels.map((panel) => panel.id)).toContain('search-dim');
   });
 
+  it('Search on iPhone: the screen\'s ground is handed first and the field\'s glass after it, so the pill stands on the ground', () => {
+    const ground: InterfacePanel = { id: 'search-ground', rect: { x: -8, y: -8, width: 409, height: 868 }, radius: 0, kind: 'glass', brightness: 1, state: 'rest', phase: 1 };
+    const row: InterfacePanel = { ...ground, id: 'search-row-lit', rect: { x: 20, y: 200, width: 353, height: 54 } };
+    const panelsOf: PanelsOf = () => [ground, row];
+    const face = faceOf(props(at('#/search'), iphone), at('#/wind'), wide, iconsOf, panelsOf);
+    expect(face.panels.map((panel) => `${panel.id} ${panel.state}`)).toEqual(['search-ground rest', 'search-field dark', 'search-row-lit rest']);
+    // The glyph names the field's panel, so it is drawn over that glass.
+    expect(face.icons.find((icon) => icon.id === 'search-field:glyph')?.panel).toBe('search-field');
+  });
+
   it('behind Search on iPhone no screen lies under it: the under screen is not asked', () => {
     const ids = faceOf(props(at('#/search'), iphone), at('#/wind'), wide, iconsOf).icons.map((icon) => icon.id);
     expect(ids.some((id) => id.startsWith(UNDER_ID))).toBe(false);

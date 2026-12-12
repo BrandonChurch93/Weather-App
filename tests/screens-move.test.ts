@@ -126,6 +126,14 @@ describe('props.move: how much of a part is there', () => {
     const draw = (move: MoveNow | null) => renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on('#/tonight') } as unknown as ScreenProps, [part])[0]!.content));
     expect(draw(null)).toBe('<div style="display:block;width:100%;height:100%"><b>Tonight</b></div>');
     expect(draw(moveAt('#/', '#/tonight', 3))).toBe('<div data-shown="0.5" style="display:block;width:100%;height:100%;opacity:0.5"><b>Tonight</b></div>');
+    // The near ground (src/ui/type/settings.ts, NEAR_ROUTES and NEAR_KINDS): on Now under fog the same one box wears the type's class, by the kind the address names or the kind the place's values hold; none on another screen or in another kind.
+    const under = (address: string, kind: string | null) => renderToStaticMarkup(createElement(Fragment, null, inMove({ move: null, address: on(address), values: { get: (name: string) => (name === 'now.kind' && kind !== null ? { text: kind, spoken: kind, raw: kind } : undefined) } } as unknown as ScreenProps, [part])[0]!.content));
+    expect(under('#/?kind=fog', null)).toMatch(/^<div class="[^"]*near[^"]*" style="display:block;width:100%;height:100%"><b>Tonight<\/b><\/div>$/);
+    expect(under('#/', 'fog')).toBe(under('#/?kind=fog', null));
+    expect(under('#/?kind=sunny', 'fog')).toBe(draw(null));
+    expect(under('#/', 'smoke')).toBe(draw(null));
+    expect(under('#/tonight?kind=fog', 'fog')).toBe(draw(null));
+    expect(under('#/map?kind=fog', 'fog')).toBe(draw(null));
     const pressed = inMove({ move: null, address: on('#/') } as unknown as ScreenProps, [{ ...part, press: () => undefined, spoken: 'Tonight' }])[0]!;
     expect(renderToStaticMarkup(createElement(Fragment, null, pressed.content))).toMatch(/^<span /);
     const screen = moved({ route: 'tonight', parts: (_: ScreenProps) => [part] });
