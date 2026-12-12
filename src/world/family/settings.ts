@@ -250,7 +250,7 @@ export const HAZE = { sunShare: 0.66, bars: [[0, -0.045, 1], [0.17, -0.17, 0.36]
  */
 export const SMOKE = {
   sunShare: 0.86,
-  climb: { perLoop: 2, reducedPerLoop: 1, lag: 0.17, rgb: [1, 0.8, 0.6] as readonly [number, number, number], amount: 0.3, radius: 0.06, half: 0.08, most: 64 },
+  climb: { perLoop: 2, reducedPerLoop: 1, lag: 0.17, rgb: [1, 0.8, 0.6] as readonly [number, number, number], amount: 0.5, radius: 0.04, half: 0.04, most: 64 },
   strands: [[-0.19, -0.38, 0.6, 0.055, 1, 0.045], [0.0, -0.42, 0.76, 0.065, -1, 0.05], [0.19, -0.38, 0.64, 0.055, 1, 0.045]],
   waves: 1, thickShare: 0.07, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 12, small: 6 }, hookSteps: { medium: 6, small: 3 }, around: { medium: 8, small: 4 },
