@@ -116,7 +116,7 @@ self.addEventListener('message', (event) => {
   event.waitUntil((async () => {
     const own = data.files.filter((url) => typeof url === 'string' && url.startsWith(scope()));
     // The page first: it names the store the files are kept in.
-    const urls = [...new Set([scope(), ...own])];
+    const urls = [...new Set([...((await kept(pageKey())) ? [] : [scope()]), ...own])];
     for (const url of urls) {
       const isPage = url === scope() || url === pageKey();
       const key = isPage ? pageKey() : url;

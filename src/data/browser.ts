@@ -181,11 +181,13 @@ export interface ShellHost {
   read(): string[];
   /** Runs `then` once the page itself has loaded: the worker never competes with the first picture. */
   loaded(then: () => void): void;
+  /** Hands on the address of each file the page reads from now on, as its read ends. */
+  watch(then: (files: string[]) => void): void;
 }
 
 /** The page's own host, or null where the browser has no workers (an old browser, a page not served over https, a test). */
 export function pageShellHost(): ShellHost | null {
-  const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener'] };
+  const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; PerformanceObserver?: typeof PerformanceObserver };
   const workers = page.navigator?.serviceWorker;
   if (!workers || !page.document) return null;
   try {
@@ -200,13 +202,21 @@ export function pageShellHost(): ShellHost | null {
       if (page.document!.readyState === 'complete') then();
       else page.addEventListener?.('load', () => then(), { once: true });
     },
+    watch: (then) => {
+      try {
+        if (page.PerformanceObserver) new page.PerformanceObserver((list) => then(list.getEntries().map((entry) => entry.name))).observe({ type: 'resource' });
+      } catch {
+        // A browser that cannot watch keeps what the page had read when the worker took it over.
+      }
+    },
   };
 }
 
 /**
  * The shell is kept on the device (kit/spec/SCREENS.md, section 11: the shell "opens with no connection"). The site's worker
  * is registered once the page has loaded. On the first visit the page was read before the worker stood, so the page names
- * the files it read and the worker keeps each; from then on every file of the site passes the worker, which keeps it.
+ * the files it read, and each whose read ends later, and the worker keeps each; on every later visit every file of the
+ * site passes the worker, which keeps it.
  * Never in capture and never on the development server (`browserOptions`).
  */
 export function keepShell(root: string, host: ShellHost | null = pageShellHost()): void {
@@ -214,7 +224,16 @@ export function keepShell(root: string, host: ShellHost | null = pageShellHost()
   const site = new URL('./', root).href;
   const { workers } = host;
   if (!workers.controller) {
-    workers.addEventListener('controllerchange', () => workers.controller?.postMessage({ type: 'keep', files: [site, ...host.read().filter((name) => name.startsWith(site))] }), { once: true });
+    const own = (names: string[]): string[] => names.filter((name) => name.startsWith(site));
+    workers.addEventListener('controllerchange', () => {
+      workers.controller?.postMessage({ type: 'keep', files: [site, ...own(host.read())] });
+      // A file whose read began before the worker took the page over and ended after it is on neither list: each read
+      // that ends from now on is named too (the worker reads again only what it does not hold).
+      host.watch((names) => {
+        const files = own(names);
+        if (files.length > 0) workers.controller?.postMessage({ type: 'keep', files });
+      });
+    }, { once: true });
   }
   host.loaded(() => {
     void workers.register(new URL(SHELL_WORKER, site).href, { scope: site }).catch(() => undefined);

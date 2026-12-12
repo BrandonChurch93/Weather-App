@@ -90,6 +90,18 @@ describe('the shell kept on the device: the worker', () => {
     expect(await w.ask(`${SITE}fonts/b.woff2`)).toBe('failed');
   });
 
+  it('a file named later is kept beside the first, and the page is not read again for it', async () => {
+    const w = world({ ...BUILD_ONE, 'assets/places-cccc.js': { body: 'places', type: 'text/javascript' } });
+    await w.tell({ type: 'keep', files: [SITE, `${SITE}assets/index-aaaa.js`] });
+    const asked = w.net.asked.length;
+    await w.tell({ type: 'keep', files: [`${SITE}assets/places-cccc.js`, `${SITE}assets/index-aaaa.js`] });
+    expect(w.net.asked.slice(asked)).toEqual([`${SITE}assets/places-cccc.js`]);
+    expect(w.stores.size).toBe(1);
+    w.net.up = false;
+    expect(await w.ask(`${SITE}assets/places-cccc.js`)).toMatchObject({ text: 'places' });
+    expect(await w.ask(`${SITE}assets/index-aaaa.js`)).toMatchObject({ text: 'one' });
+  });
+
   it('a later visit keeps what passes it, with no word from the page', async () => {
     const w = world({ ...BUILD_ONE });
     expect((await w.ask(SITE, { mode: 'navigate' }))).toMatchObject({ status: 200 });
@@ -163,7 +175,7 @@ describe('the shell kept on the device: the worker', () => {
 
 describe('the shell kept on the device: the page', () => {
   function host(controlled: boolean) {
-    const done = { registered: [] as { address: string; scope: string }[], told: [] as unknown[], onLoad: [] as (() => void)[], onControl: [] as (() => void)[] };
+    const done = { registered: [] as { address: string; scope: string }[], told: [] as unknown[], onLoad: [] as (() => void)[], onControl: [] as (() => void)[], onRead: [] as ((files: string[]) => void)[] };
     const workers = {
       controller: controlled ? { postMessage: (message: unknown) => void done.told.push(message) } : null,
       register: async (address: string, options: { scope: string }) => void done.registered.push({ address, scope: options.scope }),
@@ -173,6 +185,7 @@ describe('the shell kept on the device: the page', () => {
       workers,
       read: () => [`${SITE}assets/index-aaaa.js`, 'https://api.weather.gov/points/1,2', `${SITE}fonts/a.woff2`],
       loaded: (then) => void done.onLoad.push(then),
+      watch: (then) => void done.onRead.push(then),
     };
     return { shell, done, workers };
   }
@@ -192,6 +205,18 @@ describe('the shell kept on the device: the page', () => {
     (h.workers as { controller: unknown }).controller = { postMessage: (message: unknown) => void h.done.told.push(message) };
     h.done.onControl[0]!();
     expect(h.done.told).toEqual([{ type: 'keep', files: [SITE, `${SITE}assets/index-aaaa.js`, `${SITE}fonts/a.woff2`] }]);
+  });
+
+  it('and each file whose read ends after the worker took the page over (MEASURED Dec 12, 2026: one was on neither list)', () => {
+    const h = host(false);
+    keepShell(SITE, h.shell);
+    expect(h.done.onRead).toEqual([]);
+    (h.workers as { controller: unknown }).controller = { postMessage: (message: unknown) => void h.done.told.push(message) };
+    h.done.onControl[0]!();
+    expect(h.done.onRead).toHaveLength(1);
+    h.done.onRead[0]!([`${SITE}assets/places-cccc.js`, 'https://api.weather.gov/alerts/active']);
+    h.done.onRead[0]!(['https://api.weather.gov/points/1,2']);
+    expect(h.done.told.slice(1)).toEqual([{ type: 'keep', files: [`${SITE}assets/places-cccc.js`] }]);
   });
 
   it('on a later visit tells it nothing: every file already passed the worker', () => {
