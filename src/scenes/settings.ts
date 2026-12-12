@@ -37,6 +37,24 @@ export const ROUTE_UNITS: Readonly<Record<Route, string | null>> = {
 export const CAMERA_NEAR_M = 0.05;
 export const CAMERA_FAR_M = 4000;
 
+/**
+ * GLANCE'S OWN STAGING, a first form (kit/spec/SCREENS.md line 58: "Glance layout (smaller than any phone): the showcase, the
+ * temperature and the condition, nothing else, no controls"; kit/spec/MOTION.md 12.11: "Short and Glance layouts: the camera of
+ * the iPhone layout, with the axis column at the centre of the room SCREENS gives the object"). FOUND, READ on stills of main
+ * c0029eb8 at 300 by 300 (Dec 12, 2026): a Glance frame was staged as the nearest reference frame's whole picture, a quarter of
+ * its size, so the showcase stood 60 px wide against the temperature's degree sign with half the frame empty under it; and on
+ * every route but Now the route's own world stood behind Now's two lines (the Map's land, the Places' jars, the Storm).
+ * THE RULE (`glanceFraming` of ./camera.ts), where the page says the frame is Glance (`format.glance`): the reference picture is
+ * laid so the showcase's box with the rows down to the horizon stands in the middle of the room the type leaves, as large as
+ * that room takes: the room under the type or the room right of it, whichever takes it larger. CSS px of the frame: `marginPx`
+ * the frame's margin; `typeFootPx` the row the two lines end over, with a gap; `typeWidePx` the column they take, with a gap;
+ * `waterShare` the share of the frame's height kept for the water under the horizon; `fill` the share of the room the picture
+ * takes; `most` the largest scale of the reference picture; `leastPx` a room lower or narrower than this is no room (the
+ * fitted framing stands). `route`: the screen a Glance frame is staged as, whatever its address names (./index.ts).
+ * NOT done: a change of size to or from Glance is not glided; the staging is the nearest reference frame's, not the iPhone's.
+ */
+export const GLANCE_ROOM = { marginPx: 12, typeFootPx: 140, typeWidePx: 200, waterShare: 0.1, fill: 0.86, most: 1.25, leastPx: 40, route: 'now' } as const;
+
 /** The three stagings. A window that is none of them takes the one whose shape is nearest. */
 export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 
@@ -53,8 +71,14 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
  * `wideShare`: a hero wider than this share of its reference frame (Tonight's ribbon, the Places row) has no room to stand in
  * and keeps the fitted framing. NOT done: those two screens; the Map keeps its own framing;
  * a change of size to or from Short is not glided.
+ * `nowTopPx` was 108 and is 140 (Dec 12, 2026; a line written by the screens' builder, named in its LAND mail). FOUND, MEASURED on
+ * live stills of main 17a7c00e at 852 by 393: the hours row of Now on Short runs from y 68 to y 134 (`SHORT_HOUR` of
+ * src/ui/screens/now/small.tsx: its temperatures are its last line), the box began at y 120.7, and the cloud's rim lay in "60°"
+ * under 10 PM, Tornado's cloud covered the lower half of "73°", Sunny's top ray ended beside "84°". At 140 the box begins at
+ * y 150 there, 16 px under the row, and what stands over the box (a ray's tip, about 7 px) stays under it too.
+ * tests/now-short-hours-room.test.ts holds the room to the row's foot.
  */
-export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 108, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
+export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a

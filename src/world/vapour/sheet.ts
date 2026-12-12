@@ -15,6 +15,7 @@
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { HURRICANE } from '../glass/hurricane';
 import { STREAMS } from '../glass/streams';
+import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
 import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
@@ -141,6 +142,22 @@ export const WINDY = {
   ride: 0.13,
   /** Off the curls, a card a curl: where it begins (of the curl's half width past where the curl begins), its turn from the wind's line in degrees (up where the curl winds up, down where it winds down), its length and width (of the box's width), its seed past the stream's, its share of the stream's cover; the first a level draws (none at medium and low). */
   peel: { from: 0.6, turnDeg: 10, long: 0.28, wide: 0.085, seed: 0.31, share: 0.5, levelFrom: { final: 0, high: 0, medium: 3, low: 3 } },
+  /**
+   * THE WHIRLS OFF THE CURLS (Dec 12, 2026, 6:32 AM MT, order 278; MOTION 3.16: "each curl sheds two small whirls per
+   * loop, one after the other, which spin, drift downwind and are gone within 0.3 m"; on main none was drawn). A
+   * first form: the sheet's own text on a small square card a whirl, born where the curl's peel thins, turning about
+   * its own middle as it drifts down the wind, growing and thinning to nothing. How many a curl a loop; the share of
+   * the loop one lives (over half: the next is born before the last is gone, "one after the other"); how much later
+   * a curl's births are than the curl's before it; where along the peel it is born (a share of the peel's length);
+   * how far it drifts in its life, metres down the wind and across it (up off a curl that winds up, down off the
+   * others); the turns it spins in its life; its side at birth and at its end (of the box's width); its cover for
+   * the streams'; the share of its life its cover comes in over; the card's four as the text reads them and its own streaks' first two (the tile's width
+   * across and the strands' width: wide soft strands, so it reads as a puff and not as a thin curl; SEEN at the
+   * streams' own: a small letter S); its seed
+   * past the curl's own and the step a whirl; the first curl a level sheds from (medium keeps the stream along the
+   * glass alone, 3.16).
+   */
+  whirl: { per: 2, life: 0.62, stagger: 0.19, from: 0.7, driftM: [0.26, 0.03], spin: 1.25, side: [0.06, 0.13], cover: 0.75, rise: 0.15, card: [1, 1, 1, 0.38], streak: [2, 0.45], seed: 0.43, step: 0.23, levelFrom: { final: 0, high: 0, medium: 3, low: 3 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -177,6 +194,26 @@ export const BANDS = {
   seed: [0.13, 0.17, 0.41],
   /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
   ride: 0.13,
+  /**
+   * THE BODY BETWEEN THE ARMS (Dec 12, 2026, 5:00 AM MT, order 278; the row's WRONG STILL: no body between the arms, no
+   * shade in the cloud). A second pair of bands on the arms' own line turned about the eye by `turnDeg`, so they wind
+   * where the glass leaves a gap: the share of the run they stand on, their cards an arm at each level, their cover
+   * for the arms' and their tone (under 1: greyer than the bands on the arms, so the disc reads as a body with the
+   * arms' bands lit on it). Drawn before the arms' own cards. A first form: flat cards still, no march.
+   */
+  between: { turnDeg: 90, run: [0.06, 0.62], per: { final: 4, high: 4, medium: 2, low: 0 }, cover: 0.9, tone: 0.76 },
+  /**
+   * THE RAGS OFF THE RIMS (Dec 12, 2026, 6:15 AM MT, order 278; MOTION 3.20: "rags of cloud tear off the arms' outer
+   * edges and trail behind"; picture Hurricane: thin torn rags curling off the outer rims; the row's lack: no rags).
+   * A first form: short narrow cards whose feet stand inside an arm's outer edge, each run back toward the arm's tip
+   * and turned outward off the arm's line, so the pattern streams off the rim the way the bands came from. Where
+   * along an arm (shares of its run, the tip's side first to draw), the cards an arm at each level, the turn off the
+   * arm's line in degrees, a card's length and width (of the box's width), where its foot stands from the arm's middle
+   * line (of the arm's half width there), its cover for the bands', its tone, the card's four as the text reads them
+   * (one turn: a rag curls) and the first seed. Drawn after the bands. Not slots yet (3.20: "rags and drops are
+   * slots"): they stand where they stand and only stream.
+   */
+  rags: { at: [0.82, 0.62, 0.42], per: { final: 3, high: 3, medium: 1, low: 0 }, turnDeg: 8, long: 0.2, wide: 0.09, foot: 1, cover: 0.65, tone: 0.9, card: [0.3, 1, 1, 0.5], seed: 0.57 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -207,14 +244,163 @@ export const VEIL = {
   passes: ['front'],
 } as const;
 
+/**
+ * THE TORNADO'S TWO WISPS (kit/spec/MOTION.md 3.19: "two wisps circling the funnel", "the two wisps circle the funnel
+ * half a turn apart, passing behind it and then in front", 1 turn a loop each, "a wisp is hidden when behind the
+ * funnel"; picture Tornado: two grey rags beside the funnel, each rising outward). A first form (Dec 12, 2026,
+ * 5:50 AM MT, order 278; SEEN on main, Desktop Now, frame 240: a bare funnel, no wisp): the sheet's own text on two
+ * cards whose middles go round the funnel's leaning axis, the near side from screen left to right as the funnel's own
+ * face. No march, no new text, no object of its own, no light of its own: it reads the frame's funnel (the part
+ * `of`; its lean is the world's, ../glass/tornado.ts, read and not changed), comes in with it and is lit by the
+ * frame's sky at a grey share of the sheet's level. A card faces the eye and never turns over: it is seen short where
+ * its run points at the eye (`endOn`) and tilts up outward on either side; behind the funnel its cover falls to none
+ * (`hide`) and it is tested before the funnel's own card all the way round, so nothing of the funnel cuts it.
+ * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
+ * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
+ */
+export const WISPS = {
+  /** The part whose objects it circles. */
+  of: 'tornado-funnel',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. */
+  across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
+  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [0.3, 1, 1, 0.6],
+  /** The cover of a card at its densest; how far nearer the eye than its orbit's near side it is tested, of the box's width. */
+  cover: 0.85, before: 0.6,
+  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT). */
+  two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
+  turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
+  /** The first card of the row a level draws, as the plume's: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/**
+ * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its middle across and
+ * toward the eye from the axis (box widths), its tilt in degrees, its length as seen (box widths) and the share of its
+ * cover that shows. The near side goes from screen left to right (3.19: counterclockwise from above).
+ */
+export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
+  const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
+  const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
+  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * s * s), s < 0 ? t * t * (3 - 2 * t) : 1];
+}
+
+/**
+ * A whirl off a curl at a share of the loop, in plain numbers for the drawer and the tests: whirl `j` of the curl of
+ * stream `n` in a box `widthM` wide. Its middle (box widths from the box's middle), the turn of its card in radians,
+ * its side (box widths) and the share of its cover that shows (none before it is born and after its life). It is the
+ * same whirl at the loop's end as at its start: its age is the loop's share past its birth, taken round.
+ */
+export function whirlAt(loop: number, n: number, j: number, widthM: number): [number, number, number, number, number] {
+  const H = WINDY.whirl, s = STREAMS.three[n]!, way = s.up ? 1 : -1, peel = way * WINDY.peel.turnDeg * Math.PI / 180;
+  const past = loop - j / H.per - n * H.stagger, age = (past - Math.floor(past)) / H.life;
+  const x = s.end[0] + WINDY.peel.from * s.narrow * s.r0 + H.from * WINDY.peel.long * Math.cos(peel) + age * H.driftM[0] / widthM;
+  const y = s.end[1] + way * s.r0 + H.from * WINDY.peel.long * Math.sin(peel) + way * age * H.driftM[1] / widthM;
+  const t = Math.min(1, age / H.rise), shown = age >= 1 ? 0 : t * t * (3 - 2 * t) * (1 - age) ** 1.5;
+  return [x, y, -way * 2 * Math.PI * H.spin * age, H.side[0] + (H.side[1] - H.side[0]) * Math.min(1, age), shown];
+}
+
 /** A point of an arm's middle line and the arm's half width there, in box widths from the box's middle: `u` 0 at its root to 1 at its tip, `way` 1 the upper arm and -1 the lower (the world's own arms: ../glass/hurricane.ts, `hurricaneMesh`). */
 export function armAt(u: number, way: 1 | -1): [number, number, number] {
   const H = HURRICANE, far = H.root + H.out * u ** H.power, a = (H.from + (H.to - H.from) * u) * Math.PI / 180;
   return [H.eye[0] + way * far * Math.cos(a), H.eye[1] + way * far * Math.sin(a) * (way < 0 ? H.lowTall : 1), Math.max(0, Math.min(H.half * Math.sin(Math.PI * u ** H.early) ** H.bell, far - H.clear))];
 }
 
+/**
+ * A rag off an arm's rim, in plain numbers for the drawer and the tests: its card's middle (box widths from the box's
+ * middle), its run's turn in radians and its length (box widths). Its foot stands `foot` of the arm's half width out
+ * from the arm's middle line, on the side away from the eye; it runs toward the arm's tip, turned outward.
+ */
+export function ragAt(n: number, way: 1 | -1): [number, number, number, number] {
+  const R = BANDS.rags, at = R.at[n]!, [px, py, half] = armAt(at, way), [ax, ay] = armAt(at - 0.01, way), [bx, by] = armAt(at + 0.01, way);
+  const run = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / run, ty = (by - ay) / run;
+  const out = (px - HURRICANE.eye[0]) * -ty + (py - HURRICANE.eye[1]) * tx >= 0 ? 1 : -1, nx = -ty * out, ny = tx * out;
+  const c = Math.cos(R.turnDeg * RAD), s = Math.sin(R.turnDeg * RAD), dx = c * tx + s * nx, dy = c * ty + s * ny;
+  return [px + nx * R.foot * half + 0.5 * R.long * dx, py + ny * R.foot * half + 0.5 * R.long * dy, Math.atan2(dy, dx), R.long];
+}
+
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, RAD = Math.PI / 180;
+/**
+ * THE FOG'S MIDDLE LAYERS (Dec 12, 2026, 8:00 AM MT, order 278; kit/spec/MOTION.md 3.12, Leading: "the fog travels
+ * across the frame in at least 4 depth layers, each at its own speed, the near ones as thin wisps in front of the
+ * glass, the bank behind"; Supporting: "the far water and horizon come and go as thicker and thinner fog passes";
+ * "far bank 2% of the frame's width per beat, middle layers 5%"; picture Fog: pale mist from the bank's foot down to
+ * the sea, the horizon lost). On main two depths stood: the bank behind and the veil before the glass; under the
+ * bank the air was clear to a ruled horizon. A first form: the sheet's own text on two rows of cards behind the
+ * glass, each row at its own depth and height and of its own speed, laid across the frame end over end; a card's
+ * length is what its streaks go in a loop (so the loop closes), set from the frame's width at the row's depth.
+ * WRONG STILL: the speeds are the start numbers for 3 mph, the frame's wind does not scale them; the far row is
+ * drawn after the bank and so lies over it, though it stands inside the bank's box; no wake round the cloud; not in
+ * the sea's mirror.
+ */
+export const LAYERS = {
+  /** The part that asks for it: its arrival, its box's floor, height and depth place the rows. */
+  of: 'fog-bank',
+  /** The streaks' four and the card's four, as the veil's: soft long lumps, no turns, the horizon's light alone. */
+  across: 1, strand: 1.5, travel: 1, skyShare: 1, card: [1, 1, 0, 0.7],
+  /** The cover of a card at its densest; the beats a loop (M4: a beat is 1 s live, the loop 8 s). */
+  cover: 0.75, beats: 8,
+  /** The rows, the far one first, each: its depth from the bank's middle toward the eye (of the box's depth), its middle's height over the box's floor and its height (of the box's height), its speed (of the frame's width at its depth, a beat), its cards, its first seed, its share of the cover, its grey (the share of the horizon's light it gives back). */
+  rows: [[0.25, 0.34, 0.68, 0.035, 4, 0.61, 0.8, 0.75], [0.54, 0.2, 0.4, 0.05, 3, 0.19, 1, 0.85]],
+  /** The first row a level draws ("medium keeps two layers sliding past": the bank and the near row). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: behind the glass. */
+  passes: ['behind'],
+} as const;
+
+/** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
+export function layerCards(row: number, frameM: number): [number, number][] {
+  const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
+  return Array.from({ length: cards }, (_, i) => [(i - (cards - 1) / 2) * (1 - SHEET.fade) * long, long]);
+}
+
+/**
+ * THE DROP'S SPILL (Dec 12, 2026, 7:45 AM MT, order 278; kit/spec/MOTION.md 6.2, Supporting: "The mist in the space
+ * above the water curls, gathers, and spills out and away to the right and down, as drawn"; "Mist drifts at 0.05 m/s
+ * (start) and always travels; it never fades in place"; picture Desktop 05 Humidity: a thin pale mist off the drop's
+ * right flank, low, going right and down to the sea). On main none was drawn; the mist INSIDE the glass is the
+ * world's (../glass/drop.ts). A first form: the sheet's own text on two cards that stand off the flank and run right
+ * and down; the streaks travel along each card one length a loop, so the mist always travels and a card's ends fade
+ * it in off the glass and out over the sea. Its light is the horizon's own, as the fog's veil's.
+ * WRONG STILL: the amount is a setting, not the frame's (the drop's object carries no temperature and dew point); it
+ * does not come out of the glass's mouth, it stands beside the flank; it does not gather before it spills.
+ */
+export const SPILL = {
+  /** The part whose objects it spills from. */
+  of: 'drop',
+  /** The streaks' four (`across`, `strand`, the lengths a loop and `skyShare`: the horizon's light alone). */
+  across: 2, strand: 0.5, travel: 1, skyShare: 1,
+  /** The card's four as the text reads them. */
+  card: [0.3, 1, 1, 0.6],
+  /** The cover of a card at its densest with the whole amount; how far nearer the eye than the drop's middle it is tested, of the box's width. */
+  cover: 0.85, before: 0.6,
+  /** The mist's amount (6.2: 1 minus (temperature minus dew point) over 30 degrees F, held between 0 and 1; at 64 and 54 degrees 0.67). */
+  amount: 0.67,
+  /** The drift, metres a second (6.2, a start), and the loop's seconds: a card's length (4/3 of the box's 0.4 m) times the share of it the streaks go a loop (`travel` times 1 less the sheet's `fade`) over the seconds is this. */
+  driftMs: 0.05, loopSeconds: 8,
+  /** The cards, each: where it begins across and up from the box's middle (of the box's width and height), the way it runs in degrees (0 to the right, -90 down), its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the horizon's light it gives back). */
+  cards: [[0.36, -0.2, -66, 1.3333, 0.5, 0.31, 1, 1], [0.3, -0.33, -40, 1.3333, 0.55, 0.74, 0.55, 1]],
+  /** The first card of the row a level draws: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/** How fast the streaks of a card of the spill go along it, metres a second, for a box of this width. */
+export function spillDriftMs(n: number, widthM: number): number {
+  return SPILL.travel * (1 - SHEET.fade) * SPILL.cards[n]![3] * widthM / SPILL.loopSeconds;
+}
+
+/** A card of the spill in plain numbers for the drawer and the tests: its middle across and up from the box's middle, in metres, for a box of this width and height. */
+export function spillAt(n: number, widthM: number, heightM: number): [number, number] {
+  const [x, y, deg, long] = SPILL.cards[n]!, a = deg * Math.PI / 180;
+  return [x * widthM + 0.5 * long * widthM * Math.cos(a), y * heightM + 0.5 * long * widthM * Math.sin(a)];
+}
+
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -308,7 +494,79 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
     STREAMS.three.forEach((s, n) => {
       if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
+    // THE WHIRLS OFF THE CURLS (W.whirl): each a square card about its own middle, where `whirlAt` says at the loop's share.
+    const H = W.whirl;
+    (u.uCard!.value as Vector4).set(...H.card); (u.uStreak!.value as Vector4).x = H.streak[0]; (u.uStreak!.value as Vector4).y = H.streak[1];
+    STREAMS.three.forEach((s, n) => {
+      for (let j = 0; n >= H.levelFrom[tier] && j < H.per; j += 1) {
+        const [x, y, turn, side, shown] = whirlAt(u.uLoop!.value as number, n, j, w);
+        if (shown > 0) lay(x - 0.5 * side * Math.cos(turn), y - 0.5 * side * Math.sin(turn), s.z, turn, side, side, W.seeds[n]! + H.seed + H.step * j, k * H.cover * W.shares[n]! * shown);
+      }
+    });
+    (u.uCard!.value as Vector4).set(...W.card); (u.uStreak!.value as Vector4).x = W.across; (u.uStreak!.value as Vector4).y = W.strand;
   }
+}, true);
+
+/** The tone that hands a card the horizon's own light: the text's light is a fixed level times the tone and the night's share, so this is the horizon's light over those two. */
+const skyTone = (u: ShaderMaterial['uniforms']): number => { const light = u.uHorizonLight!.value as ArrayLike<number>; return Math.max(light[0]!, light[1]!, light[2]!) / (S.level * ((u.uNight!.value as number) || 1)); };
+
+/** The tornado's wisps' drawer: two cards round every funnel the frame holds, each where `funnelWispAt` says at the loop's share. */
+export const createWispsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, T.passes, [T.across, T.strand, T.travel, T.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = T.travel; (u.uCard!.value as Vector4).set(...T.card); u.uThin!.value = 0;
+  const loop = u.uLoop!.value as number, from = T.levelFrom[pass.frame.format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== T.of) continue;
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
+      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
+      if (n < from || !(k * shown > 0)) return;
+      u.uSeed!.value = seed; u.uBright!.value = k * share * shown; u.uTone!.value = grey; u.uNear!.value = (T.before + far - z) * w;
+      // The funnel's own lean (the world's: its top stands to the side of its foot), so the orbit's middle is on the axis at the card's height.
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((tilt - 90) * RAD).setPosition(TORNADO.funnel.lean * y + x * w, y, z * w).scale(size.set(wide * w, long * w, 1)));
+      draw();
+    });
+  }
+  u.uTone!.value = 1;
+}, true);
+
+/** The drop's spill's drawer: its cards off the right flank of every drop the frame holds, each where `spillAt` says, the streaks travelling along it. */
+export const createSpillSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, D.passes, [D.across, D.strand, D.travel, D.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = D.travel; (u.uCard!.value as Vector4).set(...D.card); u.uThin!.value = 0;
+  const sky = skyTone(u), from = D.levelFrom[pass.frame.format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== D.of) continue;
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = D.cover * D.amount * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    u.uNear!.value = D.before * w;
+    D.cards.forEach(([, , deg, long, wide, seed, share, grey], n) => {
+      if (n < from || !(k > 0)) return;
+      const [x, y] = spillAt(n, w, h);
+      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((deg - 90) * RAD).setPosition(x, y, 0).scale(size.set(wide * w, long * w, 1)));
+      draw();
+    });
+  }
+  u.uTone!.value = 1;
+}, true);
+
+/** The fog's middle layers' drawer: the rows' cards behind the glass wherever the frame holds a fog bank, each row across the frame at its own depth, the far row first. */
+export const createLayersSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, L.passes, [L.across, L.strand, L.travel, L.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = L.travel; (u.uCard!.value as Vector4).set(...L.card); u.uThin!.value = 0; u.uNear!.value = 0;
+  const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== L.of) continue;
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
+      if (n < from || !(k > 0)) return;
+      const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];
+      u.uBright!.value = k * share; u.uTone!.value = grey * sky;
+      layerCards(n, format.width / eye.focalPx * (eye.position[2] - z)).forEach(([x, long], i) => {
+        u.uSeed!.value = seed + 0.13 * i;
+        matrix.copy(card.makeRotationZ(-Math.PI / 2).setPosition(eye.position[0] + x, o.at.position[1] + (up - 0.5) * h, z).scale(size.set(tall * h, long, 1)));
+        draw();
+      });
+    });
+  }
+  u.uTone!.value = 1;
 }, true);
 
 /** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
@@ -318,7 +576,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
   const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1);
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
-  const light = u.uHorizonLight!.value as ArrayLike<number>, sky = Math.max(light[0]!, light[1]!, light[2]!) / (S.level * ((u.uNight!.value as number) || 1));
+  const sky = skyTone(u);
   for (const o of pass.frame.objects) {
     if (o.part !== V.on) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
@@ -342,13 +600,31 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
     ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = B.before * w;
-    for (const way of [1, -1] as const) for (let n = 0; n < per; n += 1) {
-      const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
-      const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), [, , half] = armAt(um, way), long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
-      u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * (1 - B.thin * um);
-      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
+    // The body between the arms first (B.between: the arms' line turned about the eye), then the arms' own bands on it.
+    const mid = B.between.per[pass.frame.format.tier], ca = Math.cos(B.between.turnDeg * RAD), sa = Math.sin(B.between.turnDeg * RAD), [ex, ey] = HURRICANE.eye;
+    for (const set of [1, 0] as const) {
+      const count = set ? mid : per, run = set ? B.between.run : B.run;
+      u.uTone!.value = set ? B.between.tone : 1;
+      for (const way of [1, -1] as const) for (let n = 0; n < count; n += 1) {
+        const u0 = run[0] + (run[1] - run[0]) * n / count, u1 = run[0] + (run[1] - run[0]) * (n + 1) / count, um = (u0 + u1) / 2;
+        let [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way); const [, , half] = armAt(um, way);
+        if (set) { [x0, y0] = [ex + (x0 - ex) * ca - (y0 - ey) * sa, ey + (x0 - ex) * sa + (y0 - ey) * ca]; [x1, y1] = [ex + (x1 - ex) * ca - (y1 - ey) * sa, ey + (x1 - ex) * sa + (y1 - ey) * ca]; }
+        const long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
+        u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0) + (set ? 0.29 : 0); u.uBright!.value = k * (set ? B.between.cover : 1) * (1 - B.thin * um);
+        matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
+        draw();
+      }
+    }
+    // THE RAGS OFF THE RIMS (B.rags): from the outer edge, back toward the tip and outward.
+    const R = B.rags, rags = R.per[pass.frame.format.tier];
+    (u.uCard!.value as Vector4).set(...R.card); u.uTone!.value = R.tone;
+    for (const way of [1, -1] as const) for (let n = 0; n < rags; n += 1) {
+      const [x, y, turn, long] = ragAt(n, way);
+      u.uSeed!.value = R.seed + 0.11 * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * R.cover;
+      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition(x * w, y * w, 0).scale(size.set(R.wide * w, long * w, 1)));
       draw();
     }
+    (u.uCard!.value as Vector4).set(...B.card); u.uTone!.value = 1;
   }
 }, true);
 

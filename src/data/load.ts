@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
-import { isRainKind } from './codes';
+import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
@@ -433,7 +433,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
       placeWords = { id: here.id, words };
       for (const [layer, own] of Object.entries(words)) {
-        if (mapWords[layer] !== undefined) continue;
+        // A layer that only says it has nothing to tell (its headline holds no region) gives way to the place's words.
+        if (mapWords[layer] !== undefined && mapWords[layer]['map.headline']?.raw !== null) continue;
         mapWords[layer] = own;
         named[layer] = [here.id];
       }
@@ -847,7 +848,8 @@ export interface LiveOptions {
   nowMs?: number;
   /**
    * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
-   * each station of the ladder in turn until one holds a temperature and an icon. No warnings, no forecast.
+   * each station of the ladder in turn until one holds a temperature and an icon. No warnings; the hours only when
+   * no station of the ladder holds both (the condition now is then the hour's, 3.4).
    */
   readingsAlone?: boolean;
 }
@@ -903,17 +905,31 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }
   };
   if (options.readingsAlone) {
-    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && typeof reply.properties.icon === 'string';
+    // A sky said in a code this app can draw; any other is a sky not said (values.ts, `iconRecord`).
+    const skySaid = (icon: unknown): boolean => {
+      const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
+      return address !== null && knowsCode(chosenPart(address, 'now').code);
+    };
+    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
         await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
+        // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
+        let sky = false;
         for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
           await take(path.obs(station.id), obsAddress(station.id));
-          if (holds(files[path.obs(station.id)])) break;
+          const reply = files[path.obs(station.id)];
+          sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
+          if (holds(reply)) break;
         }
+        // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
+        // are asked for this row, and for no other. MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a
+        // temperature and no icon, and 2 an icon in a code no icon is drawn for. A first form: one call more for such a row.
+        if (!sky) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
       }),
     );
     return set;
@@ -968,10 +984,13 @@ const SHORT_NAME = /^(.+)_short$/;
 const VIEW_WORDS = new WeakMap<SetValues, Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>>();
 /** How many views' words a set keeps at once. */
 const VIEWS_KEPT = 8;
-function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
+function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
   const kept = VIEW_WORDS.get(set) ?? new Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>();
   VIEW_WORDS.set(set, kept);
-  const key = viewKey(view);
+  // The place the Map is opened for is part of the key: with no heat in view the Temperature words pass by a city next to it.
+  const shownAt = placeId === null ? undefined : set.cityPoints?.[placeId];
+  const shown = placeId !== null && shownAt ? { id: placeId, latitude: shownAt.latitude, longitude: shownAt.longitude } : null;
+  const key = `${viewKey(view)}|${shown?.id ?? ''}`;
   const found = kept.get(key);
   if (found) return found;
   const box = boxOf(view);
@@ -982,7 +1001,7 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const stormAt = stormCity === null ? undefined : set.cityPoints?.[stormCity];
   if (set.mapParts) {
     // With no warning in view the rain layer's words are the field's own ("Rain over {region}.").
-    const under = mapFieldUnder(set.mapParts.read, set.mapParts.context, view);
+    const under = mapFieldUnder(set.mapParts.read, shown ? { ...set.mapParts.context, shown } : set.mapParts.context, view);
     Object.assign(words, under.words);
     Object.assign(named, under.named);
   }
@@ -995,7 +1014,7 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const ownAt = set.placeWords ? set.cityPoints?.[set.placeWords.id] : undefined;
   if (set.placeWords && (box === null || !ownAt || inBox(box, ownAt.latitude, ownAt.longitude))) {
     for (const [layer, own] of Object.entries(set.placeWords.words)) {
-      if (words[layer] !== undefined) continue;
+      if (words[layer] !== undefined && words[layer]['map.headline']?.raw !== null) continue;
       words[layer] = own;
       named[layer] = [set.placeWords.id];
     }
@@ -1042,7 +1061,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
   const box = boxOf(view);
-  const under = view === null ? null : wordsUnder(set, view);
+  const under = view === null ? null : wordsUnder(set, view, placeId);
   const wordsOf = under === null ? set.mapWords : under.words;
   const namedOf = under === null ? set.cityOrder.named : under.named;
   const chipCities = (): string[] => {

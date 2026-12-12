@@ -220,6 +220,8 @@ export interface PlacedChip {
   note: string | undefined;
   /** How far its label has slid toward its dot to stay inside the margin (D170), CSS px of the frame; 0 for most. */
   slide: number;
+  /** How much of a held chip shows while the view moves, over 0 and under 1 (`heldShown`); absent, the whole chip. */
+  shown?: number;
 }
 
 export interface ChipsInput {
@@ -445,9 +447,31 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
     const point = input.points.find((one) => one.id === form.id);
     const words = point && point.inFrame ? input.words(form.id) : undefined;
     if (!point || !words) continue;
-    out.push(shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0));
+    const chip = shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0);
+    const shown = heldShown(input, chip.body);
+    if (shown <= 0) continue;
+    out.push(shown < 1 ? { ...chip, shown } : chip);
   }
   return out;
+}
+
+/** A held chip is gone when its body is this far over the margin line, CSS px at scale 1. */
+export const CHIP_HELD_OVER = 24;
+
+/**
+ * How much of a held chip shows, 0 to 1. A placing keeps every chip inside the margin and `CHIP_CLEAR` off the
+ * boxes it keeps out of (the title, the layer chips, the hours bar); a view that moves carries a held chip
+ * past both (fault of Dec 12, 2026, Desktop, two steps of zoom: Atlanta's chip ran 248 px past the frame's
+ * right edge and Dallas's lay on the hours bar until the view rested). So a held chip thins as it goes: whole
+ * where a placing could have set it, nothing once it is `CHIP_HELD_OVER` over the margin line or touches a box.
+ * It thins with the move, so no frame takes a chip away whole.
+ */
+export function heldShown(input: ChipsInput, body: Box): number {
+  const k = input.scale;
+  const over = Math.max(input.within.x - body.x, body.x + body.width - (input.within.x + input.within.width), input.within.y - body.y, body.y + body.height - (input.within.y + input.within.height), 0);
+  const clear = CHIP_CLEAR * k;
+  const gap = input.keepOut.reduce((least, box) => Math.min(least, boxGap(body, box)), clear);
+  return Math.max(0, Math.min(1, 1 - over / (CHIP_HELD_OVER * k), gap / clear));
 }
 
 // --------------------------------------------------------------- the drawing
@@ -494,6 +518,14 @@ export function chipsWithLand(slabPlace: number | undefined, arriving: boolean):
 /** MOTION 8.2, City chips: "While the time bar plays a number changes on the beat by a quarter-beat cross-fade; digits never roll." */
 export const CHIP_CROSS_BEATS = 0.25;
 
+/** The share of a move's time at which the face turns to the address the move goes to (src/app/settings.ts `MOVE_HALF`, src/capture/settings.ts `FACE_TURNS_AT_SHARE`; a test holds the three to one number). */
+export const CHIP_TURN_SHARE = 0.5;
+
+/** A change of the Map's layer and nothing else: the same screen, kind, place, time, step and view, another layer. */
+export function mapLayerAlone(a: { route: string; layer: string; step: number; kind: string | null; place: string; time: unknown; view: string | null }, b: typeof a): boolean {
+  return a.route === 'map' && b.route === 'map' && a.layer !== b.layer && a.step === b.step && a.kind === b.kind && a.place === b.place && a.time === b.time && a.view === b.view;
+}
+
 /** A step of the time bar in its first quarter beat: the chips that stood at the step left, and the share of the cross, 0 to 1. */
 export interface ChipCross {
   share: number;
@@ -505,17 +537,22 @@ export function tailDiffers(was: PlacedChip, now: PlacedChip): boolean {
   return was.words.value !== now.words.value || was.words.unit !== now.words.unit || was.note !== now.note;
 }
 
-/** The chip that stood on the same side of the same city, or undefined: its words cross inside the chip that stands now. */
+/** True where two chips are one chip whose words may cross inside it: the same city on the same side. */
+export function sameSeat(a: PlacedChip, b: PlacedChip): boolean {
+  return a.id === b.id && a.side === b.side;
+}
+
+/** The chip that stood in the same seat, or undefined: its words cross inside the chip that stands now. */
 export function crossedFrom(cross: ChipCross | undefined, chip: PlacedChip): PlacedChip | undefined {
-  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => old.id === chip.id && old.side === chip.side);
+  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => sameSeat(old, chip));
 }
 
 /** The chips a step brings and takes whole (a city that comes or goes, a label that changes its side): they fade as chips do after a rest, over the cross's quarter beat. */
 export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipFade {
   return {
     share: cross.share,
-    fresh: chips.filter((chip) => !cross.was.some((old) => old.id === chip.id && old.side === chip.side)).map((chip) => chip.id),
-    leaving: cross.was.filter((old) => !chips.some((chip) => chip.id === old.id && chip.side === old.side)),
+    fresh: chips.filter((chip) => !cross.was.some((old) => sameSeat(old, chip))).map((chip) => chip.id),
+    leaving: cross.was.filter((old) => !chips.some((chip) => sameSeat(old, chip))),
   };
 }
 
@@ -559,6 +596,15 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
   const cutWas = crossing ? cut(wider * crossing.share) : undefined;
   const cutNow = crossing ? cut(-wide) : undefined;
   const bare = words.value === undefined && words.unit === undefined && note === undefined;
+  // The storm's chip and a city's chip in one seat (Atlanta from Rain to another layer, and at the first step of the time bar):
+  // the storm's chip carries a leader, so its label starts further from the dot. Crossed with no word of it the label jumped
+  // by the leader's length in one frame (MEASURED Dec 12, 2026: 326 px to 309 px on the frame of the turn). The leader
+  // eases to its new length and fades, and the dot of the look left goes as the new one's comes, over the same quarter beat.
+  const turning = cross !== undefined && cross.share < 1 && (cross.was.kind === 'storm') !== storm ? cross : undefined;
+  const fromDot = (of: ChipKind): number => CHIP_FROM_DOT[of] * k - chip.slide - chip.dot.size / 2;
+  const lead = turning ? fromDot(turning.was.kind) + (fromDot(kind) - fromDot(turning.was.kind)) * turning.share : fromDot(kind);
+  const led = storm || turning !== undefined;
+  const dotLeft = turning ? `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? DOT_GLOW : STORM_GLOW}` : undefined;
   return (
     <span
       className={styles.chip}
@@ -570,11 +616,17 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
     >
       <span
         className={styles.chipDot}
-        style={{ width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
+        style={{ position: turning ? 'relative' : undefined, width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
         data-chip-dot=""
         data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
+      >
+        {turning ? <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: storm ? '#fff' : STORM_DOT, boxShadow: dotLeft, opacity: 1 - turning.share }} data-chip-dot-left="" /> : null}
+      </span>
+      <span
+        style={{ flex: 'none', width: lead, height: led ? Math.max(1, k) : 0, background: led ? LEADER : undefined, opacity: turning ? (storm ? turning.share : 1 - turning.share) : undefined }}
+        data-chip-leader={led ? '' : undefined}
+        data-chip-turn={turning ? Math.floor(turning.share * 1000 + 0.5) / 1000 : undefined}
       />
-      <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.slide - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
         style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE }}
@@ -651,7 +703,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
         at: chipAt(chip),
         // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
         block: false as const,
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={1 - fade.share} swell={swell(chip)} /></span>,
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} /></span>,
       }))
     : [];
   return [
@@ -663,7 +715,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} cross={within(chip)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} />,
     })),
   ];
 }

@@ -84,15 +84,37 @@ export const BILLOWS = {
   top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
   /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
   edge: [0.5, 0.6], core: [0.57, 0.66], thin: [0.5, 0.58],
-  /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. */
-  step: 0.035, toLight: [0.35, 0.94], gain: 9, shade: 0.3,
+  /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. More relief, Dec 12, 2026 (the billows of the mass above were not told one from another): gain 9 to 14, shade 0.3 to 0.2. */
+  step: 0.035, toLight: [0.35, 0.94], gain: 14, shade: 0.2,
   /**
    * The light by height (SEEN Dec 12, 2026, 12:25 AM MT, the film's close-up beside the approved picture: ours one even
    * brown from top to foot, the picture's a charcoal mass over the orb and a pale glow low, by the horizon): the smoke
    * takes `glow[0]` times its light under the height `glowV[0]` of the card and `glow[1]` times over `glowV[1]`, eased
-   * between. By eye.
+   * between. By eye. Lighter above, Dec 12, 2026 (SEEN 5:55 AM MT, the same close-up: at 0.19 the mass over the orb was
+   * one flat near black with no billow told in it; the picture's is charcoal with lit grey sides): 0.19 to 0.45.
    */
-  glow: [1.65, 0.19], glowV: [0.04, 0.32],
+  glow: [1.65, 0.45], glowV: [0.04, 0.32],
+  /** Over the glow the brown smoke is ash (the same picture: its dark mass is charcoal grey with grey lit wisps, ours was one brown): the brown goes to `ash` there. */
+  ash: [0.3, 0.275, 0.265],
+  /** And the ash is not one grey (SEEN Dec 12, 2026, 7:56 AM MT, the same close-up: ours grey beige from side to side; the picture's mass is charcoal at the upper left and a rust red brown at the upper right, where the low light comes through it): from `rustU[0]` to `rustU[1]` across the card the ash goes to `rust`. By eye. */
+  rust: [0.5, 0.2, 0.11], rustU: [0.42, 0.8],
+  /**
+   * The mass round the orb (SEEN Dec 12, 2026, 8:12 AM MT, the same close-up: ours a dark band along the top and thin
+   * pale smoke round the orb; the picture's dark mass comes down from the upper left, stands behind the orb and falls
+   * to the right of it): inside a leaning oval of the card the field stands higher by `mass`. The oval's middle on the
+   * card, its half lengths across and up, how far it falls for each card's width to the right, and the share of its
+   * half length inside which it is whole; and it is lit as the mass above is, not as the glow, by `massDark` of the way. By eye.
+   */
+  mass: 0.12, massAt: [0.52, 0.36], massR: [0.26, 0.3], massFall: 0.6, massWhole: 0.35, massDark: 0.9,
+  /**
+   * The glow is not level (SEEN Dec 12, 2026, 5:55 AM MT, the close-up beside the approved picture: ours a row of pale
+   * lumps along the horizon under one flat dark top; the picture's dark mass stands to the left and over the orb, and to
+   * the right the pale lit smoke climbs to over half the frame's height): from `glowU[0]` to `glowU[1]` across the card
+   * the height where the glow ends rises from `glowV[1]` to `glowRight`. By eye.
+   */
+  glowU: [0.5, 0.72], glowRight: 0.6,
+  /** And it is dimmer to the left (the same picture: the dark mass comes down to the sea there; and the hero's small line stands on that ground, MEASURED 3.02 to 1 on main 17a7c00e, the least of the page): left of `glowLeftU[0]` across the card the foot keeps `glowLeft` of its glow over one, whole from `glowLeftU[1]` on. */
+  glowLeftU: [0.28, 0.5], glowLeft: 0.35,
   /**
    * The glow low is the day's (SEEN Dec 12, 2026, 1:04 AM MT, at 7:40 PM and 8:45 PM: a pale grey band under the
    * figure, brighter than the hour): whole with the sun at and over `glowSunDeg[1]` (and where the height is not known),
@@ -104,7 +126,7 @@ export const BILLOWS = {
    * shares of the sky's fill at the horizon and overhead whose hue lights it, and the light's level. The fill gives its
    * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
    */
-  pale: [0.8, 0.62, 0.47], brown: [0.4, 0.26, 0.16], black: [0.035, 0.032, 0.032], horizon: 0.55, zenith: 0.45, level: 2.4,
+  pale: [0.95, 0.62, 0.42], brown: [0.46, 0.24, 0.13], black: [0.035, 0.032, 0.032], horizon: 0.55, zenith: 0.45, level: 2.4,
   /**
    * After dark (SEEN Dec 11, 2026, 7:56 PM MT, on Now with kind smoke at 10 PM: the whole sky a white-grey sheet and the white
    * type on it not to be read). The level above is a fixed light, and the night's exposure is 12 times the day's
@@ -162,11 +184,17 @@ void main(){
   float u = vUv.x, v = vUv.y;
   vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
   float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
+  vec2 o = vec2((u - ${f(B.massAt[0])}) / ${f(B.massR[0])}, (v - ${f(B.massAt[1])} + ${f(B.massFall)} * (u - ${f(B.massAt[0])})) / ${f(B.massR[1])});
+  float inMass = 1.0 - smoothstep(${f(B.massWhole)}, 1.0, length(o));
+  stands += ${f(B.mass)} * inMass;
   float d = smoke(q), x = d + stands + uMore;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
-  vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
-  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(uGlow, ${f(B.glow[1])}, smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v));
+  float high = smoothstep(${f(B.glowV[0])}, mix(${f(B.glowV[1])}, ${f(B.glowRight)}, smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u)), v);
+  high = max(high, ${f(B.massDark)} * inMass);
+  vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);
+  vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
+  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
 }`;

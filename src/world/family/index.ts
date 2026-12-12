@@ -18,9 +18,10 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
+import { ICE_PLATE } from '../water/ice';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { barSlide, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -639,7 +640,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   const clothes = wardrobe(context);
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
-  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
   const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]>; ahead?: string; rest?: string }>();
   // THE RUNGS KEPT (the week row alone; see the walk): the pieces cut for each key a seat of the row has worn or will wear, and which of the door's rungs each pass has met.
   const keeps = part === 'small-icons', rungs = new Map<string, Map<number, IconPiece[]>>(), met = new Set<string>();
@@ -713,7 +714,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (keeps && !moving && seat?.rest !== undefined && seat.rest !== key) { clothes.release(); rungs.clear(); met.clear(); }
           seats.set(icon.id, (seat = { key, cuts: keeps ? rungs.get(key) ?? rungs.set(key, new Map()).get(key)! : new Map(), rest: moving ? seat?.rest : key }));
         }
-        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
+        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun))).get(fine)!);
         // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
         // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
         // no fire in the other word alone (it wears one dress a word), a fire in its three other wears; and of dresses of one piece and one shape (the options' names and words and which numbers are 0;
@@ -855,11 +856,38 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
+          // THE GUESTS' RIGID MOVES (settings: GUEST_MOVES): I32's large flake and the spiral of I34 and I35 turn about their own middles, facing the eye.
+          if (piece.place === 'flakes' && code === 'I32') model.multiply(turn.makeRotationZ(flakeTurn(loop, frame.reducedMotion)));
+          if (piece.place === 'spiral') model.multiply(turn.makeRotationZ(spiralTurn(loop, frame.reducedMotion)));
+          // I33's funnel (settings: GUEST_MOVES.funnel): leaned about its mouth, its point to the left, and turned about its own line; the mesh stands upright.
+          if (piece.place === 'funnel') { const top = TORNADO.top * span; model.multiply(turn.makeTranslation(0, top, 0)).multiply(turn.makeRotationZ(funnelLean(loop, frame.reducedMotion))).multiply(turn.makeRotationY(funnelTurn(loop, frame.reducedMotion))).multiply(turn.makeTranslation(0, -top, 0)); }
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
           if (nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
-          if (put(one.dress, pass, grown(model))) draws += 1;
+          if (piece.name === 'beads') {
+            // I24's beads (settings: FREEZE.bead): a place for each icicle's bead in the icicles' own space, on the icicle's near face; an icicle with no bead out is hidden by a scale of 0. One draw.
+            const F = FREEZE, B = F.bead, small = scale !== 'medium';
+            F.icicles.forEach(([ix, long, root], n) => {
+              const state = iconIcicleBead(n, F.icicles.length, loop, small, frame.reducedMotion);
+              if (!state || state.size <= 0) { beadPlaces[n].makeScale(0, 0, 0); return; }
+              const near = span * root * heft(scale) * Math.max(F.tipShare, Math.pow(1 - state.down, F.taper));
+              beadPlaces[n].makeTranslation(ix * span, (F.top - long * state.down - B.fall * state.fall) * span, near).multiply(turn.makeScale(state.size, state.size, state.size));
+            });
+            if (put(one.dress, pass, grown(model), beadPlaces)) draws += 1;
+            continue;
+          }
+          // The bars of I27 and I28 slide, each opposite to its neighbour: a shift for each bar of the one mesh (`barsMesh` names them), one draw as before.
+          const slid = piece.place === 'bars' && piece.mesh.piece ? barPlaces : undefined;
+          if (slid) for (let n = 0; n < slid.length; n += 1) slid[n].makeTranslation(barSlide(n, loop, frame.reducedMotion) * span, 0, 0);
+          // I21's flakes ride their ribbons (settings: BLIZZARD.ride): a place for each flake of the one mesh (`blizzardFlakesMesh` names them, each where the picture has it), one draw as before.
+          const ridden = code === 'I21' && piece.place === 'flakes' && piece.mesh.piece ? flakePlaces : undefined;
+          if (ridden) BLIZZARD.flakes.forEach(([px, py], n) => {
+            const at = flakeRide(n, loop, scale !== 'medium', frame.reducedMotion);
+            if (at.size <= 0) { ridden[n].makeScale(0, 0, 0); return; }
+            ridden[n].makeTranslation(at.x * span, at.y * span, 0).multiply(turn.makeRotationZ(at.turn)).multiply(turn.makeScale(at.size, at.size, at.size)).multiply(turn.makeTranslation(-px * span, -py * span, 0));
+          });
+          if (put(one.dress, pass, grown(model), slid ?? ridden)) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
       }
@@ -1057,10 +1085,34 @@ export function iciclesDress(widthM: number, heightM: number, depthM: number): {
   return { piece, dress };
 }
 
-/** `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass; still (the film of water down each is not built yet). */
+/**
+ * I24's beads (`FREEZE.bead`): five balls, a piece each, one mesh; it wears what I12's drops wear (the drops' clear glass: no dress of another make), and stands where the icicles do. The icons'
+ * drawer adds it after the icon's own pieces (`iconPieces` is read by the small icons too, which have a bead of their own).
+ */
+export function icicleBeadsPiece(spanM: number, scale: Scale): IconPiece {
+  return { name: 'beads', place: 'icicles', body: 'solid', tint: null, mesh: pieced(FREEZE.icicles.map(() => sunBallMesh((spanM * FREEZE.bead.across[scale]) / 2 / SUN.ballShare, scale, 0.5))), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim };
+}
+/** With I24's beads after the icon's own pieces. */
+const withBeads = (code: string, spanM: number, scale: Scale, pieces: IconPiece[]): IconPiece[] => (code === 'I24' ? [...pieces, icicleBeadsPiece(spanM, scale)] : pieces);
+
+/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in the icicles' own clear glass, nothing in it and no light of its own. */
+export function icicleBeadDress(acrossM: number): { piece: IconPiece; dress: GlassDressOptions } {
+  const G = ICICLES.glass;
+  const piece: IconPiece = { name: 'icicle-bead', place: 'cloud', body: 'solid', tint: null, mesh: sunBallMesh(acrossM / 2 / SUN.ballShare, 'medium', 0.5), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
+  const dress = dressOf(piece, 'medium');
+  dress.glint = G.glint;
+  return { piece, dress };
+}
+/** The state the door meets the bead in (whole, hung): the walk of a door draws nothing. */
+const BEAD_HUNG = { fall: 0, size: 1 } as const;
+
+/**
+ * `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass, still (the film of water down each is not built yet); under the event `drip` one draw
+ * more, the big bead at the longest icicle's point (`ICICLES.drip`, motion.ts `icicleDrip`). The bead's dress is met at the door, so no frame of an event makes it.
+ */
 export function createIciclesDrawer(): PartFactory {
   return (context) => {
-    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4();
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4();
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
@@ -1072,8 +1124,20 @@ export function createIciclesDrawer(): PartFactory {
           if (one.arrives) one.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity); else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           model.makeTranslation(x, y, z);
-          const drawn = way.put(one.dress, pass, model) ? 1 : 0;
-          if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
+          let drawn = way.put(one.dress, pass, model) ? 1 : 0, triangles = one.triangles;
+          // THE DRIP: the bead swells at the longest icicle's point, lets go, falls to the plate of ice and sinks into it. It forms with the icicles (the same arrival).
+          const state = way.open ? BEAD_HUNG : icicleDrip(pass.frame.events);
+          if (state && state.size > 0) {
+            const D = ICICLES.drip, [across, long, root, deep] = ICICLES.list[D.icicle], acrossM = D.acrossShare * widthM;
+            const bead = clothes.get(`icicle-bead|${size(acrossM)}`, () => icicleBeadDress(acrossM));
+            if (bead.arrives) bead.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity);
+            // The plate's top as the sea's pass and the sleet read it (the water's own named thickness of its radius; src/world/weather/parts.ts, `icePlateOf`).
+            const plate = pass.frame.objects.find((other) => other.part === D.onto), plateTop = plate ? ICE_PLATE.thick * 0.5 * plate.box[0] * plate.at.scale[0] : 0;
+            const point = y + heightM / 2 - long * widthM - root * widthM * ICICLES.tipShare;
+            model.makeTranslation(x + across * widthM, dropMiddleY(state, point + D.intoTip * acrossM, plateTop, acrossM), z + deep * depthM).multiply(turn.makeScale(state.size, state.size, state.size));
+            if (way.put(bead.dress, pass, model)) { drawn += 1; triangles += bead.triangles; }
+          }
+          if (pass.name === 'glass' && !way.open) last = { triangles, draws: drawn, widthM };
         }
     };
     return {

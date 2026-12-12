@@ -184,9 +184,15 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // Dec 11, 2026, 5:09 PM MT, main 330aee1a (its last take is 238, commit 939550c6): the whole set ran green with the 12 names in it, "16 pages (3
 // sizes drawn now), 2546 programs linked, 226 program texts, 0 failed; shader texts of src/: 119 of 120 reached whole, 1
 // in part, 0 not reached; 0 fail, 1158 s", and said "write proven: '939550c6' on every name of LET_OUT". Written as said.
+// BACK IN, Dec 12, 2026, by the tools' hourly whole set on main itself: `node tools/compile.mjs --whole` in a clean worktree
+// at 761a8e00 (main after join 327 of order 278), ended 8:04 AM MT, exit 2 (the list is stale, no program failed): "16 pages
+// (3 sizes drawn now), 2377 programs linked, 218 program texts, 0 failed; shader texts of src/: 124 of 125 reached whole, 1
+// in part, 0 not reached; 1 fail, 1237 s". `screen humidity` failed by name: it links 2 texts no kept step links
+// (dress-drop-solid-full, on the capture page at all three sizes), and its line is struck: Humidity is walked by the gate's
+// set again. The whole set of 109063f1 (ended 7:06 AM MT) was green with it let out, so the texts came with joins 313 to 327.
+// 11 names are left; their `proven` is not written by this (that run was not green).
 export const LET_OUT = [
   { name: 'kind fog', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'screen humidity', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
   { name: 'map temperature', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
   { name: 'map cloud', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
   { name: 'warning', date: 'Dec 7, 2026', proven: '939550c6', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },

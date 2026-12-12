@@ -189,6 +189,43 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  */
 export const NIGHT_HOUR = { code: 'I09', cloud: { ring: 3, box: 1 }, /** By night the list's moon behind the cloud holds the list moon's own still glows (GLEAM.listMoonGlow), times this; by day none (its line reads on the day's sky). */ listGlow: 1, /** Only the glows up to here along the crescent: past it the cloud stands before the moon and a glow there read as a smear at the tip. */ glowUpTo: 0.6 } as const;
 export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
+/**
+ * The hours list by night (Desktop Now; fault rows 415 and 441: by night the list's moon stood a dark grey shape and its stars dim slate specks on the near black sky, because a small body's glass
+ * is lit by the sun and the sky and the night has neither). By night the two carry their own light, on NIGHT_LINE's ramp (none from the horizon up, all of it at `fullDeg`):
+ * `star`: the heart of each list star in a colour of its own (`own`, linear light; by day it stands in place of the sun's colour at GLEAM.star's small amount), `amount` times as strong and
+ * `radius` times as wide by night, so each star is lit from its heart out to its points and still rises and falls in its turn (MOTION 4.4). `moon`: the list moon's still glows
+ * (GLEAM.listMoonGlow) `glows` times as strong by night, and the wide band along the crescent's middle (the glow at `bandAt`) `band` times more, so the whole crescent is lit glass.
+ * MEASURED Dec 12, 2026, 6:28 AM MT (Desktop Now under Clear night, frame 600, numpy over the PNG, the pixels of an icon's box brighter than 40 of 255; count; mean; brightest): the 1 AM
+ * stars before 652; 49, 59, 82; 78, as set (amount 14, radius 3) 767; 104, 109, 121; 218 (trials: amount 10 read dim, 30 a flat white, radius 6 a halo past the points); the 11 PM moon
+ * before 353; 83, 76, 77; 134, as set (glows 3, band 6) 916; 122, 112, 111; 183 (trials: band 1 half lit, band 10 a matte cream with no shade). The picture's list stars at dusk
+ * (Desktop 01): 120, 127, 141. No approved picture shows the list by night. Not the picture's glass: a lit heart and a soft cream body where the dusk picture has fine bright lines; the
+ * moon's light is the dusk gleam's cream, not silver.
+ * The list's moon behind its cloud (NIGHT_HOUR.code) takes the same lift on the glows it keeps (those up to NIGHT_HOUR.glowUpTo; index.ts BEHIND_BAND_AT names its band): MEASURED Dec 12, 2026,
+ * 7:14 AM MT (Desktop Now under Partly cloudy night, frame 600, the 11 PM moon's box, brighter than 40 of 255): before 111; 66, 68, 80, now 276; 109, 103, 106. Its lower end, past
+ * `glowUpTo`, stays dark behind the cloud.
+ */
+export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, radius: 3 }, moon: { glows: 3, band: 6, bandAt: 2 } } as const;
+/**
+ * THE RING BY NIGHT (iPad and iPhone; Tonight's hours wear the same icons). Before, with the sun under the horizon the ring's moon was a dark navy crescent and the ring's stars dark
+ * slate bodies round a small lit heart: their inner lights took the sun's colour, black by night (the list's fault of FAULTS rows 415 and 441, on the ring). DECIDED BY THE SMALL ICONS
+ * SEAT, Dec 12, 2026, 7:42 AM MT (the lead on hold). A first form by the list's way (LIST_NIGHT), on the night line's ramp (index.ts byNight: nothing from the horizon up, whole at
+ * NIGHT_LINE.fullDeg). `star`: the ring star's heart `amount` times as strong and `radius` times as wide by night, the iPad's (`medium`) and the iPhone's (`small`) each by its own
+ * numbers; by day and at dusk as it stands. `moon`: the ring's moon lit in the list moon's cream (GLEAM.listMoon.own) and, by night, by the list moon's still glows (GLEAM.listMoonGlow
+ * with LIST_NIGHT.moon's lift) at `glows` of their amount. Because a body's own colour is one for the whole day, the ring moon's glint (iPad) and sliding gleam (iPhone) are in that
+ * cream at dusk too, where they took the sun's peach: the dusk moons differ a little (measured below). The stars' shapes and the Moon's crescent form are not touched.
+ * MEASURED Dec 12, 2026, 7:55 AM MT (Now under Clear night at rest, numpy over the PNG, the pixels of an icon's box brighter than 40 of 255, the ring's tube in the box with it; count;
+ * mean). iPad: the 11 PM moon before 2,622; 54, 62, 83, as set 3,127; 140, 135, 140; the 1 AM stars before 3,041; 54, 61, 84, as set 3,758; 76, 80, 96. iPhone: the moon before
+ * 1,967; 63, 69, 88, as set 3,418; 121, 117, 124; the stars before 3,500; 50, 60, 85, as set 4,121; 62, 70, 90. Trials (by eye on iPad and iPhone): star amount 6 and radius 3 on
+ * the iPad still read dark; amount 10 on the iPhone a flat white blob, so its own lower numbers; moon glows 1 a patchy matte cream. AT DUSK against the head before (pixels that differ
+ * by more than 12 of 765; most): iPad Now 1,563; 70, all on the two ring moons; iPhone Now 179; 47; iPad Tonight 3,575; 74; iPhone Tonight none. The picture's ring moons at dusk
+ * (iPad 01) are cream with a pale rim: mean 182, 167, 165 over a moon, ours before 189, 167, 163, now 188, 167, 166. No approved picture shows the ring by night. Not the picture's
+ * glass: the stars' points stay dark slate round a lit heart, and the moon is a soft cream body with no fine bright rim.
+ * THE RING'S MOON BEHIND ITS CLOUD (NIGHT_HOUR.code; Dec 12, 2026, 8:27 AM MT): beside the ring's lit moon it stood dark navy by night; it holds the same glows by the same share, all
+ * along the crescent (on the ring its lower horn stands out past the cloud; with the list's NIGHT_HOUR.glowUpTo that horn stayed dark slate), none by day and at dusk: the dusk pages
+ * are equal to before by hash (Now on iPad and iPhone, Tonight on iPad and Desktop). MEASURED on Now under Partly cloudy night (a moon's box, brighter than 40 of 255; count; mean):
+ * iPad before 2,729; 55, 62, 82, now 2,894; 119, 116, 125; iPhone before 1,752; 63, 69, 86, now 2,632; 126, 122, 128. Its cloud is not touched and stays dark navy with a pale line.
+ */
+export const RING_NIGHT = { star: { medium: { amount: 10, radius: 4 }, small: { amount: 4, radius: 2 } }, moon: { glows: 2.5 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
@@ -1408,6 +1445,60 @@ export const STAR_WAVE = {
   radius: [0.04, 0.26] as const, amount: 0.3, answer: 0.6, own: [1.3, 1.3, 1.4] as const,
   pulse: { name: 'pulse', peak: 0.25, times: 1.25 },
   reduced: { perLoop: 1, strength: 0.5 },
+} as const;
+
+/**
+ * THE SILVER DUST'S DRIFT (kit/spec/MOTION.md 3.21, `clear_night`, the leading motion: "the silver dust inside the crescent drifts along its curve, sinking and turning, single grains
+ * winking"; Numbers: "dust 5 to 10 mm/s"; Loop: a stream; Reduced motion: "dust at half speed"; a first form since Dec 12, 2026, where the dust stood still). `grains` small lights
+ * inside the crescent's glass (the glass's inner lights, the dress names `inner`) travel down the line of its frost's masses (the body's own `frost.at`, from the upper limb to the
+ * foot), a pattern of even spaces carried one space a loop: at the crescent's 0.6 m (MOTION line 91) the line is 0.456 m, a space 57 mm, so 7.1 mm/s live. Each grain's place, size and
+ * light is a formula of how far along the line it is, so the stream is whole at the loop's seam: it comes in and goes over `ends` of the line at each end, it swings `across` of the
+ * width to either side `turns` times on its way (the turning), and it winks (`wink.times` its light, over `wink.wide` of the line) as it passes each place of `wink.at`.
+ * `slip`: a grain runs ahead of and behind its even place by `share` of the line, `waves` times down it, and `shine`: its light falls to `least` of itself and rises again by two
+ * slow waves down the line (`waves`, from `at` radians), so at any moment the eight stand unevenly and no two are alike (LOOKED AT Dec 12, 2026, Now Desktop, frame 600: even, alike
+ * and at `radius` 0.012 with `amount` 4 they stood as a string of eight white beads).
+ * `radius`: a grain's light, a share of the width; `amount`: its light. The frost itself stands as it was (the glass's vapour has no flow): the grains are lights over it, NOT the
+ * frost's own grains moving. DECIDED BY ME (the lead on hold, Dec 12, 2026): the count, the size and the light, by eye on Now Desktop; no approved picture shows the dust moving.
+ */
+export const SILVER_DUST = {
+  part: 'clear-night-crescent', grains: 8, radius: 0.005, amount: 1.2, own: [1.3, 1.3, 1.4] as const, across: 0.03, turns: 3, ends: 0.12,
+  slip: { share: 0.025, waves: 5 }, shine: { least: 0.3, waves: [5, 7] as const, at: [1.3, 4.1] as const },
+  wink: { at: [0.23, 0.47, 0.71] as const, wide: 0.04, times: 4 }, reducedSpeed: 0.5,
+} as const;
+
+/**
+ * THE SWIRL IN THE NORTHERN LIGHTS' CRESCENT (kit/spec/MOTION.md 3.25, Supporting: "the swirl inside the crescent turns one arm spacing per loop and takes the curtain's colour one beat
+ * late"; Loop: "the swirl is a cycle"; 2.4's reduced motion: "vapour and swirls at half speed"; a first form since Dec 12, 2026, where no swirl was made and the body's colour was only what
+ * is seen through it). `arms` like arms of soft light in the curtain's green (`own`, the glass's inner lights) stand along the crescent's middle line, from `fromDeg` to `toDeg` round
+ * its outer disc's middle about the middle of its lit limb, each a band `half` long (shortened where the body is thinner) and `radius` wide, laid `slantDeg` off the way across the body,
+ * so they read as the turns of one twisted band. They travel one arm's space a loop; each arm's place and light is a formula of how far round it is, so the cycle is whole at the loop's
+ * seam; an arm comes in and goes over `ends` of the way at each end and is strongest where the body is thickest. `surge`: under the `aurora.surge` event (8 beats) the arms' light rises
+ * to `times` its own, beginning `lagBeats` after the curtain's (the colour taken one beat late); none under reduced motion (3.25 strikes the surge there).
+ * NOT the picture's: its swirl is fine white, green and violet smoke curling through the whole body; this is one colour, six soft bands. DECIDED BY ME (the lead on hold, Dec 12, 2026):
+ * the arms' count, size, slant and light, by eye on Now Desktop.
+ */
+export const CRESCENT_SWIRL = {
+  part: 'northern-lights-crescent', own: [0.2, 1.2, 0.5] as const, arms: 6, fromDeg: -105, toDeg: 105, ends: 0.15, radius: 0.045, half: 0.07, slantDeg: 55, amount: 0.2,
+  surge: { name: 'aurora.surge', lagBeats: 1, lengthBeats: 8, peak: 0.5, times: 1.6 }, reducedSpeed: 0.5,
+} as const;
+
+/**
+ * THE MOON'S GLOW (kit/spec/MOTION.md 2.1's table, "Glow round the disc breathes ±3% (cycle, 1 per loop)"; 3.24, `full_moon`: "a thin glow round the sphere breathes ±3%" and `pulse`, "the glow
+ * swells 8% over 2 beats and eases over 2 beats"; 3.23, `partly_cloudy_night`: `pulse`, "the crescent's glow swells 10% over 2 beats and eases over 2 beats as if thinner cloud passed"; a first
+ * form since Dec 12, 2026, where neither was made). The glow is the body's own: the bright line at its outline (whose bloom is the glow round it) and the light of its frost, each times one
+ * number a draw (the glass's `rimTimes` and `milkLight`; light() alone, no lamp, no shader text). The glass keeps its form. `swell`: the pulse's share at its peak; `peak`: where in the event
+ * it stands highest (the event's own instant: 2 beats of 4); `breath`: the cycle's share either side of its middle, once a loop from the part's own seeded start; `reduced`: whether the pulse
+ * stays under reduced motion (3.23: no `pulse`; 3.24 does not strike it and it is a slow event, 2.4's M10). The glass's `rimTimes` is never under 1, so the breath runs from the dress's own
+ * line up to 2 x `breath` over it: its middle stands `breath` above the line the body had.
+ * DECIDED BY ME (the lead on hold, Dec 12, 2026): the frost's light swells with the line (the crescent's "glow ... as if thinner cloud passed" is its whole light); the crescent has no breath
+ * (its block names none).
+ */
+export const MOON_GLOW = {
+  name: 'pulse',
+  on: {
+    'full-moon-sphere': { swell: 0.08, peak: 0.5, breath: 0.03, reduced: true },
+    'partly-cloudy-night-crescent': { swell: 0.1, peak: 0.5, breath: 0, reduced: false },
+  } as Readonly<Record<string, { readonly swell: number; readonly peak: number; readonly breath: number; readonly reduced: boolean }>>,
 } as const;
 
 /**

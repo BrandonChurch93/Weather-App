@@ -7,7 +7,8 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
-import { BANDS, VEIL, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer } from './sheet';
+import { createShimmerDrawer, shimmerStands } from './shimmer';
+import { BANDS, LAYERS, SPILL, VEIL, WISPS, createBandsSheetDrawer, createLayersSheetDrawer, createSpillSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -91,4 +92,12 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('hurricane-bands', createBandsSheetDrawer, (frame) => frame.objects.some((one) => one.part === BANDS.of));
   // The fog's veil before the glass: the sheet's text on two cards before the sculpture's lower third; no object of its own, so its word is yes where a fog bank stands.
   register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
+  // Hot's heat shimmer (MOTION 3.17): rings of bent light round the orb, the picture behind read at a bent place (./shimmer.ts); no object of its own, so its word is yes where an orb of Hot stands.
+  register('hot-shimmer', createShimmerDrawer, shimmerStands);
+  // The tornado's two wisps (MOTION 3.19): the sheet's text on two cards that go round the funnel; no object of its own, so its word is yes where a funnel stands.
+  register('tornado-wisps', createWispsSheetDrawer, (frame) => frame.objects.some((one) => one.part === WISPS.of));
+  // The drop's spill (MOTION 6.2, Supporting): the sheet's text on two cards off Humidity's drop, going right and down; no object of its own, so its word is yes where a drop stands.
+  register('drop-spill', createSpillSheetDrawer, (frame) => frame.objects.some((one) => one.part === SPILL.of));
+  // The fog's middle layers (MOTION 3.12, Leading): the sheet's text on two rows of cards behind the glass, each at its own depth and speed; no object of its own, so its word is yes where a fog bank stands.
+  register('fog-layers', createLayersSheetDrawer, (frame) => frame.objects.some((one) => one.part === LAYERS.of));
 }

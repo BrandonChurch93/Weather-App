@@ -4,7 +4,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldCamera, WorldFormat } from '../core/frame';
-import { CAMERA_FAR_M, CAMERA_NEAR_M, SHORT_ROOM } from './settings';
+import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, SHORT_ROOM } from './settings';
 
 export interface RestValue {
   /** The hero's box on the reference frame, CSS px. */
@@ -135,6 +135,33 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   if (room.x1 <= room.x0 || room.y1 <= room.y0) return null;
   const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (room.y1 - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
   return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
+}
+
+/**
+ * Glance's own framing (settings.ts, `GLANCE_ROOM`): the reference picture laid so the showcase's box, with the rows under it
+ * down to the horizon, stands in the middle of the room the temperature and the condition leave, as large as the room takes
+ * and no larger than `most`. Of the room under the type and the room right of it, the one that takes the picture larger.
+ * Null where the page does not say the frame is Glance (`format.glance`), where no box is named and where neither room is
+ * `leastPx` wide and high: the caller keeps the fitted framing.
+ */
+export function glanceFraming(format: FitFrame & Pick<WorldFormat, 'glance'>, box: PxBox | undefined, horizonY: number): Framing | null {
+  if (!box || format.glance !== true) return null;
+  const { marginPx, typeFootPx, typeWidePx, leastPx } = GLANCE_ROOM;
+  const foot = format.height - Math.max(marginPx, format.height * GLANCE_ROOM.waterShare);
+  const wide = box.x1 - box.x0, high = Math.max(box.y1, horizonY) - box.y0;
+  if (!(wide > 0) || !(high > 0)) return null;
+  const rooms = [
+    { x0: marginPx, x1: format.width - marginPx, y0: typeFootPx, y1: foot },
+    { x0: typeWidePx, x1: format.width - marginPx, y0: marginPx, y1: foot },
+  ].filter((room) => room.x1 - room.x0 >= leastPx && room.y1 - room.y0 >= leastPx);
+  let best: { room: (typeof rooms)[number]; scale: number } | null = null;
+  for (const room of rooms) {
+    const scale = Math.min(Math.min((room.x1 - room.x0) / wide, (room.y1 - room.y0) / high) * GLANCE_ROOM.fill, GLANCE_ROOM.most);
+    if (best === null || scale > best.scale) best = { room, scale };
+  }
+  if (best === null) return null;
+  const { room, scale } = best;
+  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y0 + high) * HALF * scale };
 }
 
 /** The ring's circle on this frame, CSS px of the frame, and whether the frame said it itself. Null on a layout with no ring. */

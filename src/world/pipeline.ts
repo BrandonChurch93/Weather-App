@@ -21,7 +21,7 @@ import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
-import { DROP, dropGlassMesh } from './glass/drop';
+import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropMist, dropWater } from './glass/drop';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -38,6 +38,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
 import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
+import { slabEdge, standFoot, standSlab, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -506,6 +507,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uSeaCalm: seaMat.uniforms.uSeaCalm, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: seaOwn.lostA }, uLostB: { value: seaOwn.lostB }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] * crestSide }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uStorm: { value: 0 }, uStormLook: { value: new THREE.Vector4(0, 0, 0, 0) }, uTube: { value: new THREE.Vector4(0, 1, 0, 0) }, uTubeLook: { value: new THREE.Vector2(0, TUBE.goldNone) }, uTubeY: { value: new Float32Array(TUBE.knots) }, uCloseCrest: { value: WATER.closeCrest * crestSide }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uDeepFar: { value: v3([0, 0, 0]) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPadSize: { value: slushWhole() }, uBowFoot: bowFootRead, uSkyAcross: { value: 0 }, uPaw: { value: new THREE.Vector2(0, 0) }, uSwellLow: { value: 0 }, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uTapFold: { value: 0 }, uColumnDim: { value: WATER.columnDim[layout] }, uOwnTall: { value: WATER.columnOwn.tallShare[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
   });
   bgMat.uniforms.uTight = { value: 0 }; // the small things' line (Tonight's hours' tight images; ./water/stand.ts, standTight), on its own line so the line above stays the water's whole
+  bgMat.uniforms.uTightFoot = { value: new THREE.Vector3(0, WATER.tightFoot.band[0], WATER.tightFoot.band[1]) }; // the water's line (Dec 12, 2026): a detail page's tight image, quiet under the interface's rows (./water/stand.ts, standFoot; ./water/settings.ts, tightFoot)
+  bgMat.uniforms.uTightMost = { value: 0 }; // the water's line (Dec 12, 2026): on Week the pillars' image holds no light above a ceiling (./water/settings.ts, tightFoot.weekMost)
+  bgMat.uniforms.uSlab = { value: 0 }; bgMat.uniforms.uSlabEdge = { value: new THREE.Vector4(0, 0, 0, 0) }; // the water's line (Dec 12, 2026): how far the storm's slab is here (./water/stand.ts, standSlab)
   const sBg = single(new THREE.Mesh(quad, bgMat));
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
   const glitterGeo = new THREE.InstancedBufferGeometry();
@@ -542,6 +546,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uFarHeart: { value: new THREE.Vector4(GLASS.farHeart.gain, 1 / (rad(GLASS.farHeart.halfDeg) * rad(GLASS.farHeart.halfDeg)), GLASS.farHeart.lift, GLASS.farHeart.tight) }, // the far rim's heart (GLASS.farHeart): the large cloud's wall alone
     uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.cloudFar.tight, GLASS.sunLine.farShoulder) }, uSunFarLift: { value: GLASS.cloudFar.lift }, // the large cloud's own far line (GLASS.cloudFar): in place of the shared one
     uWallUnder: { value: new THREE.Vector4(GLASS.wallUnder.floor, 1, GLASS.wallUnder.facing[0], GLASS.wallUnder.facing[1]) }, // the large cloud's lower floor of sky under the body (GLASS.wallUnder)
+    uNearFill: { value: new THREE.Vector4(GLASS.nearFill.outer, GLASS.nearFill.inner, GLASS.nearFill.facing[0], GLASS.nearFill.facing[1]) }, uNearFillAt: { value: new THREE.Vector4(GLASS.nearFill.at[0], GLASS.nearFill.at[1], GLASS.nearFill.at[2], GLASS.nearFill.at[3]) }, // the large cloud's pale fill of the wall on the sun's side (GLASS.nearFill)
     uClearBlue: { value: 0 }, // the clear body's blue (GLASS.clearBlue), by the height of the sun: written each frame
     uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) }, // the large cloud's own second line where its layout names one
     uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, // and its own first line
@@ -975,6 +980,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
+    { const week = standWeek(frame.objects), band = week ? WATER.tightFoot.week[layout] : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
+    bgMat.uniforms.uTightMost.value = standWeek(frame.objects) ? WATER.tightFoot.weekMost : 0; // the water's line (Dec 12, 2026): Week's ceiling on the pillars' image
     // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
     // mirrors nothing that stands at their row.
     const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
@@ -1127,8 +1134,24 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const share = wide / one.wide, dress = one.cuts.get(level)!;
         capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + (storm ? 0 : object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by)), at.position[2])
           .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
+        // Humidity's water (./glass/drop.ts, `dropWater`): the top at the height the staged drop carries, in the frame of the mesh as it was made.
+        if (part === 'drop') { const held = object.values.level; dress.level(...dropWater(one.wide, (object.box[1] * at.scale[1]) / share, typeof held === 'number' ? held : DROP.water.noLevel, envU.uLoop.value, pass.frame.reducedMotion === true)); }
+        if (part === 'drop') dress.bubbles(dropBubbles(one.wide, (object.box[1] * at.scale[1]) / share, typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value)); // Humidity's bubbles, by the loop's place
+        if (part === 'drop') dress.mist(...dropMist(typeof object.values.mist === 'number' ? object.values.mist : undefined, envU.uLoop.value, pass.frame.reducedMotion === true)); // Humidity's mist over the water
         formed(dress, object);
         dress.draw({ name: pass.name, camera: c }, capModel);
+        // Humidity's drip (./glass/drop.ts, `dropDrip`): a bead of the same glass that swells in the hanging bead, lets go and falls to the sea (the stage's level 0), where it ends.
+        if (part === 'drop') {
+          const tall = (object.box[1] * at.scale[1]) / share, drip = dropDrip(typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value, loopSec, MOTION.g, RAIN.S, pass.frame.reducedMotion === true);
+          dripAt.set(0, -tall / 2 + DROP.bead * tall, 0).applyMatrix4(capModel);
+          if (drip && drip[1] > 0 && dripAt.y - drip[0] > 0) {
+            let bead = dropBeads.get(level);
+            if (!bead) dropBeads.set(level, bead = dressGlass(r, dropBeadMesh(tall), DROP_BEAD_DRESS));
+            bead.level(0, 0, 0, 0); bead.mist(0, 0);
+            formed(bead, object);
+            bead.draw({ name: pass.name, camera: c }, capModel.makeTranslation(dripAt.x, dripAt.y - drip[0], dripAt.z).multiply(capTmp.makeScale(share * drip[1], share * drip[1], share * drip[1])));
+          }
+        }
       }
     }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
@@ -1173,6 +1196,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
+  const dropBeads = new Map<Level, GlassDress>(), dripAt = new THREE.Vector3(); // Humidity's falling bead (./glass/drop.ts), a cut each, made on the first frame one falls
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
   const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
   /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
@@ -1290,6 +1314,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const [at, share] = pawNow(frame.events, frame.reducedMotion === true); (bgMat.uniforms.uPaw.value as THREE.Vector2).set(at, share * acrossKinds(frame.air, (kind) => [pawShare(kind)])[0]); } // the water's: the cat's paw of a gust (./water/paw.ts); 0 with no gust
     bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0]; // the water's: the night's level streaks (see WATER.nightSwell), by this layout's share
     { const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
+    bgMat.uniforms.uSlab.value = standSlab(frame.objects); (bgMat.uniforms.uSlabEdge.value as THREE.Vector4).fromArray(slabEdge(frame.objects)); // the water's line (Dec 12, 2026): the sea under the storm's slab keeps the sky to the frame's foot (./water/stand.ts, standSlab; WATER.slabFoot); 0 without the slab
     seaMat.uniforms.uSeaCalm.value = seaCalm(frame.reducedMotion === true); // the water's: the swell at half height under reduced motion (./water/reduced.ts; MOTION 2.2)
     const warmDusk = byAlt(warmDuskShare), stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind, warmDusk)); // the water's: the storm sea by kind, all 0 for every kind but a storm's (./water/storm.ts)
     bgMat.uniforms.uStorm.value = stormLook[0];

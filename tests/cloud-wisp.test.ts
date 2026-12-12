@@ -68,9 +68,9 @@ describe("the pillars' wisp", () => {
     // No object of the stage's names it, on this screen or another.
     for (const frame of [week, frameOf('now')]) expect(frame.objects.filter((object) => object.part === 'pillar-wisp')).toEqual([]);
     // Every other part of the vapour's is registered as before, with no such word.
-    // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts), and the fog's veil, which stands before the sculpture where a bank is (./cloud-veil.test.ts).
-    expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands' && one.name !== 'fog-veil').every((one) => one.without === undefined)).toBe(true);
-    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil']);
+    // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts), and Hot's shimmer, which stands round the orb (./cloud-shimmer.test.ts), and the fog's veil, which stands before the sculpture where a bank is (./cloud-veil.test.ts).
+    expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands' && one.name !== 'fog-veil' && one.name !== 'hot-shimmer' && one.name !== 'tornado-wisps' && one.name !== 'drop-spill' && one.name !== 'fog-layers').every((one) => one.without === undefined)).toBe(true);
+    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers']);
   });
 
   it('is drawn in the sea\'s mirror and after the glass, WITH the depth test and writing no depth, one ask a pillar', () => {

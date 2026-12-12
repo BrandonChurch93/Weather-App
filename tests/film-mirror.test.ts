@@ -28,9 +28,11 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorCss({ x: 0, y: 0, width: 200, height: 100 }, 100 + 2 * reach, 2)).toBe('');
   });
 
-  it('the picture is faint and ends on the desk seen at rest', () => {
+  // Restated Dec 12, 2026: the picture was held to 0.45 at the most ("faint"). MEASURED on the key, the iPad's mirror
+  // picture near the desk's front edge is as bright as the lower part of its screen; it is never the whole of it.
+  it('the picture is never as bright as the thing itself, and ends on the desk seen at rest', () => {
     expect(strength).toBeGreaterThan(0.1);
-    expect(strength).toBeLessThanOrEqual(0.45);
+    expect(strength).toBeLessThanOrEqual(0.9);
     // Restated Dec 12, 2026: the pictures end on the desk's front edge (`DESK_ROOM.front`), which is seen at rest.
     expect(DESK_ROOM.surface.y + DESK_ROOM.front.depth).toBeLessThan(1080);
     expect(reach).toBeGreaterThan(DESK_ROOM.front.depth);
@@ -56,7 +58,7 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorCss({ x: 0, y: 0, width: 200, height: 100 }, 250, 1, 300)).toBe('');
     // The softening box ends a little past the edge.
     const softened = mirrorSoft(surface, [{ x: 200, y: 877, width: 100, height: 15 }], 1, 1002)!;
-    expect(softened.rect.y + softened.rect.height).toBeLessThanOrEqual(1002 + 2 * DESK_ROOM.mirror.soft);
+    expect(softened.rect.y + softened.rect.height).toBe(1002 + DESK_ROOM.front.soft);
     expect(softened.rect.y + softened.rect.height).toBeGreaterThan(1002);
   });
 
@@ -68,7 +70,7 @@ describe('the desk mirrors what stands on it', () => {
   it('the mirror pictures are softened below the lowest foot, over the whole desk, coming in with no line', () => {
     const { soft } = DESK_ROOM.mirror;
     expect(soft).toBeGreaterThanOrEqual(2);
-    expect(soft).toBeLessThanOrEqual(8);
+    expect(soft).toBeLessThanOrEqual(16);
     const surface = { x: -100, y: 880, width: 3000, height: 1400 };
     const feet = [{ x: 200, y: 890, width: 100, height: 15 }, { x: 900, y: 872, width: 244, height: 20 }];
     const made = mirrorSoft(surface, feet, 1)!;
@@ -85,10 +87,35 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorSoft(surface, [], 1)).toBeNull();
   });
 
+  it('the order on the desk: the screens\' light, then the stand and the feet, then the desk\'s front, then the devices', () => {
+    // Dec 12, 2026: the screens' light was drawn over the stand, whose lower third went pale, most in the strike.
+    const layer = readFileSync('src/film/layer.ts', 'utf8');
+    const light = layer.indexOf("'desk-light'");
+    const stand = layer.indexOf("'monitor-stand'");
+    const front = layer.indexOf("'desk-front'");
+    const soft = layer.indexOf("'desk-mirror-soft'");
+    expect(light).toBeGreaterThan(0);
+    expect(stand).toBeGreaterThan(light);
+    expect(front).toBeGreaterThan(stand);
+    expect(soft).toBeGreaterThan(front);
+  });
+
   it('stills can lay the panes of an earlier recording, so the mirror is proved with lit panes (--panes-of)', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).toMatch(/const VALUES = \[[^\]]*'panes-of'/);
     expect(tool).toContain("const PANES_OF = stillsWanted && arg('panes-of') ? resolve(arg('panes-of')) : null;");
     expect(tool).toContain("file = join(PANES_OF ?? PANES, path.slice('/panes/'.length));");
+  });
+
+  // Dec 12, 2026, MEASURED on the key: one flat dark slab on a plate hardly wider than it, the plate lying on the
+  // desk in front of its far edge.
+  it('the monitor stands on the desk: its plate lies in front of the far edge, hardly wider than the slab', () => {
+    const { neck, foot } = DESK_ROOM.stand;
+    expect(foot.y).toBeGreaterThan(DESK_ROOM.surface.y);
+    expect(foot.y + foot.height).toBeLessThan(DESK_ROOM.surface.y + DESK_ROOM.front.depth / 2);
+    expect(neck.y + neck.height).toBeGreaterThanOrEqual(foot.y);
+    expect(neck.y + neck.height).toBeLessThanOrEqual(foot.y + foot.height);
+    expect(foot.width - neck.width).toBeLessThanOrEqual(16);
+    expect(foot.x + foot.width / 2).toBe(neck.x + neck.width / 2);
   });
 });

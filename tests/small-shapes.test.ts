@@ -136,7 +136,8 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I17', SPAN, 'small', 30)!.find((one) => one.key === 'bolt')!.dress.inner!.own).toBeDefined();
     expect(piecesOf('I06', SPAN, 'small', 30)![0].dress.inner!.own).toEqual(GLEAM.listMoon.own);
     expect(piecesOf('I06', SPAN, 'small', 30, 'title')![0].dress.inner!.own).toBeUndefined();
-    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].dress.inner!.own).toBeUndefined();
+    // RESTATED Dec 12, 2026 (the ring by night, settings RING_NIGHT; before: the ring moon's own colour `toBeUndefined()`): the ring's moon is lit in the list moon's cream, so it is lit by night.
+    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].dress.inner!.own).toEqual(GLEAM.listMoon.own);
     // Its own colour is cream, never the dusk sun's orange (red not over twice the blue), and it is held to the hour: half the share, half the light.
     expect(GLEAM.listMoon.own[0] / GLEAM.listMoon.own[2]).toBeLessThan(2);
     const full = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 1 })[0], half = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 0.5 })[0];
@@ -240,7 +241,8 @@ describe('the small things: shapes', () => {
     expect(at(0.1, { reduced: true })).toEqual(at(0.6));
     for (const [k, glow] of at(0.1).entries()) { expect(glow.along !== undefined, `glow ${k}`).toBe(GLEAM.listMoonGlow[k].half > 0); expect(glow.amount).toBeLessThan(GLEAM.listMoon.amount); expect(glow.amount).toBeCloseTo(GLEAM.listMoonGlow[k].amount, 9); }
     expect(at(0.1, { ownShare: 0.5 })[0].amount).toBeCloseTo(at(0.1, { ownShare: 1 })[0].amount / 2, 9);
-    for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).length).toBeLessThanOrEqual(1);
+    // RESTATED Dec 12, 2026 (the ring by night, settings RING_NIGHT; before: the ring moon's lights `.length` at most 1): the ring's moon names the glows and lights none of them by day; by night tests/small-ring-night.test.ts.
+    for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).filter((light) => light.amount > 0).length).toBeLessThanOrEqual(1);
     // The moon behind the list's cloud has its own share and place; the ring's keeps the moon's.
     expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}`);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
@@ -385,10 +387,11 @@ describe('the small things: shapes', () => {
     expect([nightHourLine('moon0.72', 'ring', -20), nightHourLine('moonCut3x24', 'box', -20), nightHourLine('cloud', 'ring', -20), nightHourLine('cloud', 'box', -20), nightHourLine('rain', 'ring', -20)]).toEqual([MOON_LINE.ring, MOON_LINE.list, NIGHT_HOUR.cloud.ring, NIGHT_HOUR.cloud.box, 1]);
     expect([nightHourLine('moon0.72', 'ring', NIGHT_LINE.fullDeg / 2), nightHourLine('moon0.72', 'ring', 0), nightHourLine('cloud', 'ring', 30), nightHourLine('cloud', 'title', -20)]).toEqual([1 + (MOON_LINE.ring - 1) / 2, 1, 1, 1]);
     expect(NIGHT_HOUR.cloud.ring).toBeLessThan(NIGHT_LINE.times);
-    // The list's moon behind its cloud holds lights of its own by night (the list moon's still glows that the cloud does not cover), none by day; the ring's keeps none of them.
+    // The list's moon behind its cloud holds lights of its own by night (the list moon's still glows that the cloud does not cover), none by day.
+    // RESTATED Dec 12, 2026 (the ring's moon behind its cloud by night; before: `behind('ring').lights` undefined, the ring's kept none): the ring's holds all the glows by night and lights none by day (tests/small-ring-night.test.ts).
     const behind = (where: 'box' | 'ring') => piecesOf(NIGHT_HOUR.code, SPAN, 'small', 30, where)!.find((piece) => piece.key.startsWith('moon'))!;
     const kept = GLEAM.listMoonGlow.filter((glow) => glow.along <= NIGHT_HOUR.glowUpTo), amounts = (sunDeg: number) => behind('box').lights!({ loop: 0.3, px: 30, windMph: 9, sunDeg } as Moment).map((light) => light.amount);
-    expect([amounts(-20).length, amounts(-20).every((amount) => amount > 0), amounts(30).every((amount) => amount === 0), behind('ring').lights]).toEqual([kept.length, true, true, undefined]);
+    expect([amounts(-20).length, amounts(-20).every((amount) => amount > 0), amounts(30).every((amount) => amount === 0), behind('ring').lights!({ loop: 0.3, px: 30, windMph: 9, sunDeg: 30 } as Moment).every((light) => light.amount === 0)]).toEqual([kept.length, true, true, true]);
     expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {

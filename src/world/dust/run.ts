@@ -14,7 +14,7 @@ export interface RunMesh {
   wide: Float32Array;
   /** For each point of a plume: how far it lies from where its plume leaves the curl, in metres across and up; nothing for a veil's. A gust carries each point so much further by its share (`DUST_EVENTS.gust.plume`). */
   plume: Float32Array;
-  /** For each point: how far along its plume it lies, as a share of the plume's length (0 where it leaves the curl, 1 at its end); nothing for a veil's. The billows grow rounder and the clump stands by it. */
+  /** For each point: how far along its plume it lies, as a share of the plume's length (0 where it leaves the curl, 1 at its end); nothing for a veil's, but on the dark stream's curl, where it is how far round the curl the point lies, under nothing (0 where the curl begins, -1 at its tip). The billows grow rounder and the clump stands by it. */
   off: Float32Array;
   indices: Uint16Array;
 }
@@ -115,15 +115,18 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
   STREAMS.three.forEach((_stream, index) => card(index, index + 2 * n, 0, 1, 1));
   STREAMS.three.forEach((stream, index) => {
     const wayPoints = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(wayPoints, widthM), half = (p: WayPoint) => halves[wayPoints.indexOf(p)]!;
-    strip(wayPoints.map((p, i) => ({ ...p, half: halves[i]! })), index);
+    // The dark stream's curl holds its dust: every point of its curl knows how far round the curl it lies (under nothing, so it is told from a plume's), and keeps its dust to `held[1]` of the curl.
+    const holds = index === RUN.dark.stream, round = (i: number) => (i - nRun) / (nCurl - 1);
+    const kept = (i: number, here: number) => { const t = Math.min(1, Math.max(0, (round(i) - RUN.dark.held[1]) / (1 - RUN.dark.held[1]))); return Math.max(here, 1 - (1 - RUN.pastLeave) * t * t * (3 - 2 * t)); };
+    strip(wayPoints.map((p, i) => (holds && i >= nRun ? { ...p, half: halves[i]!, here: kept(i, p.here), q: -round(i) } : { ...p, half: halves[i]! })), index);
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
     // One plume is the dark one: longer, with all its dust, on its own lean; the other two are lesser.
     const dark = index === RUN.dark.stream, by = dark ? RUN.dark : RUN.dark.lesser, full = RUN.plume.full * by.dust;
-    const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
-    const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [];
+    const from = wayPoints[nRun + Math.round((dark ? RUN.dark.leave : RUN.leave) * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
+    const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [], root = dark ? Math.max(half(from), RUN.dark.root * widthM) : half(from);
     for (let k = 0; k <= nPlume; k++) {
       const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : RUN.plume.sag) * long * q * q;
-      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: half(from) + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - half(from)) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
+      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: root + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - root) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
     }
     strip(points, index + STREAMS.three.length);
   });

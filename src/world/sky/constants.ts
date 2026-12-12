@@ -392,6 +392,14 @@ export const LOW_SUN = {
  * MT, Dec 6, 2026: approved Cloudy 151, 167, 186 against 92, 93, 96; approved Rain 102, 127, 149 against 90, 91,
  * 95), and approved Heavy Rain is the darkest sky of the set (21, 40, 59 at its top where ours stood at 65, 73, 85).
  * FITTED to each picture's sky at six spots clear of its showcase (see the report of the head).
+ * haze (a first form, Dec 12, 2026): approved Showcase Haze is a warm tan air where this haze's own many-times light
+ * is a cold flat grey (a water haze scatters every colour alike; a summer haze over land carries dust and smoke that
+ * swallow the blue, STATED: https://en.wikipedia.org/wiki/Haze ). FITTED to the picture's hue, not its level: the
+ * picture's sky at the outer fifths, rows 18 to 42 % of its height, reads 154, 152, 130, so red 1.01 and blue 0.86
+ * of its green; ours stood 108, 111, 110 there and 110, 112, 111 over rows 8 to 45 % (0.98 and 0.99, MEASURED on
+ * d4e6a24d, Desktop Now with the page off); with the row 116, 111, 95 at a red of 1.12 (1.05 and 0.86), the red then
+ * set to 1.09. The level is left: the picture is 40 levels lighter, and the type stands on this sky. The sea's own
+ * light does not take the row, so the sea stays a colder grey than the picture's.
  * blizzard (the lead's ruling of 7:57 AM MT, Dec 10, 2026): approved Showcase Blizzard is a deep blue storm by day
  * where the sheet's own light at its depth is a flat slate. FITTED to the picture's two upper corners (boxes of 176
  * by 40 px at rows 55 to 95 of 792, Desktop, interface off): the picture 11, 38, 62 and 13, 42, 68; before the row
@@ -407,7 +415,7 @@ export const DECK_SHEET = {
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45] } as Readonly<Record<string, readonly [number, number, number]>>,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
   // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
   // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
   // lose all but their blue toward sunset, and the frame's exposure is one curve for every kind, fitted on clear
@@ -428,8 +436,14 @@ export const DECK_SHEET = {
   // the page off, sky rows 8 to 45 %), a dip between the dusk and the night. So a storm's late light goes out more
   // slowly (fall) and ends before the kind's own hour (Thunderstorm's sun stands 13.6 degrees under, so its picture
   // is as it was to the bit); Tornado's hold stands under its own hour's sun (38 degrees up) for the same reason.
-  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
-    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
+  // blizzard (fault 447, a first form, Dec 12, 2026): the storm's late afternoon was an electric blue with no red in
+  // it and its dusk fell under its night: 23, 48, 105 at 4:20 PM, 19, 59, 143 at 4:50 PM, 8, 24, 92 at 5:10 PM,
+  // 14, 22, 42 at 6:00 PM and 31, 39, 61 at 8:00 PM (MEASURED on a37abdb5, Desktop Now with the page off, sky rows
+  // 8 to 45 %, Jan 15). Its hold stands under its own hour's sun (28 degrees up), so its picture is as it was to the
+  // bit; it ends at the row's end, since its night has no picture to keep. With it and the grey's share below:
+  // 47, 66, 86, then 39, 64, 101, 28, 49, 72, 22, 38, 58 and 31, 39, 61 (MEASURED on the page). FITTED by eye.
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1, blizzard: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
+    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 }, blizzard: { holdDeg: 25, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
   // The sheet at sunset loses its blue (air.ts deckGrey, uDeckGrey), a first form FITTED on the page; no measurement
   // is claimed. The closed air's light from overhead and from the horizon's ring turns to blue alone as the sun
   // comes to the horizon (the fill from overhead stood 0.0043, 0.0076, 0.0704 with the sun on the horizon under
@@ -441,7 +455,7 @@ export const DECK_SHEET = {
   // none at the first) the sheet's colour and the light from overhead are drawn toward their own luminance
   // (Rec. 709, https://www.itu.int/rec/R-REC-BT.709 ) by the kind's share. A kind not named has none; outDeg ends
   // over Thunderstorm's own hour and inDeg begins under Tornado's, so every picture's hour is as it was to the bit.
-  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
+  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4, blizzard: 0.8 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
 /**
@@ -1376,6 +1390,17 @@ export const FAR_AIR = {
   // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
   // without this light, so it is not entered there until they are fitted again with it.
   ownLightKinds: ['fog', 'haze'] as readonly string[],
+  // Fog's own light by channel (air.ts ownLightTinted), a first form FITTED to the picture; no measurement is claimed.
+  // hazeOwnLight enters the sun's beam alone on the layer's top, less what the air above took out of it, the blue
+  // most: so the fog stood a warm brown grey at its own hour (MEASURED Dec 12, 2026, Desktop Now, page off, the outer
+  // fifths' rows 18 to 42 %: 166, 163, 159) where the picture is a cool white (216, 217, 220). STATED: what the air
+  // takes out of the beam is not lost, it comes down as the sky's light on the same layer
+  // (https://en.wikipedia.org/wiki/Diffuse_sky_radiation), and drops put out every colour alike, so a fog under a
+  // day sky is white to blue grey (https://en.wikipedia.org/wiki/Fog). The row's numbers give that share back by
+  // channel: red and blue against green, green held at 1 so the level stays where the type's judge passed it (the
+  // level under the picture's is a wrong of its own, bound by the type). Entered only where the haze is all drops
+  // (AIR.fogKm[0] and under): a mist between has the fine haze's late light, which is entered by a whole number.
+  ownLightTint: { fog: [0.92, 1.0, 1.16] } as Readonly<Record<string, readonly [number, number, number]>>,
   // A first form of that law for dust and smoke, entered only as the sun falls (air.ts swallowOf), so that their
   // pictures' hour (the sun 73.7 degrees up) and every hour with the sun at sunDeg[1] or higher stand to the bit.
   // share: of the many-times light of a layer that swallows nothing (hazeOwnLight), what this air passes on, by

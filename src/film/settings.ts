@@ -339,7 +339,11 @@ export const DESK_ROOM = {
   // Dec 11, 2026 (order 277: the film's flat parts first): the neck is the key's broad slab, a quarter of the
   // monitor's width (it was a stick of 70 px), and the foot a plate a little wider than it. `colour` is the slab's
   // middle; `side` its two sides, turned from the glow behind it; `top` the plate's lit upper edge.
-  stand: { neck: { x: 964, y: 702, width: 208, height: 183 }, foot: { x: 946, y: 872, width: 244, height: 20 }, colour: '#171a22', side: '#0a0c10', top: '#2b3040' },
+  // Dec 12, 2026, MEASURED on the key at 1920 px wide: the slab is one flat dark, 7,12,18 at its middle and 9,14,20
+  // at its sides, against a wall of 84,88,145 beside it; its plate is hardly wider than the slab and its upper edge is
+  // 14,20,33. Ours was 23,26,34 with darker sides (a tube, not a slab), on a plate 36 px wider with an edge of 33,37,49.
+  // The key's plate lies on the desk, 23 px in front of its far edge (29 of ours); ours straddled that edge.
+  stand: { neck: { x: 964, y: 702, width: 208, height: 195 }, foot: { x: 958, y: 891, width: 220, height: 18 }, colour: '#080d13', side: '#090e14', top: '#131a2b' },
   /**
    * The devices' bodies round their panes, in the film px of the desk at rest (`references/approved/film/Weather App -
    * Desk Scene - 2816x1584.png`: a monitor with a thin dark bezel, an iPad and an iPhone with rounded bodies, each on
@@ -367,7 +371,12 @@ export const DESK_ROOM = {
   // enough to read the phone's tabs upside down; the key's top shows a smear of light).
   // Dec 12, 2026: the pictures run to the desk's front edge (`front`) and are still a third of their strength there
   // (reach 260, it was 170 with no edge; the key's are bright to the edge).
-  mirror: { strength: 0.42, reach: 260, soft: 4 },
+  // Dec 12, 2026, MEASURED on the key at 1920 px wide: near the desk's front edge the iPad's mirror picture is
+  // 49,61,88, as bright as the lower part of its screen (53,61,86), and the phone's is 46,58,87; no icon or letter can
+  // be read in either. Ours were a quarter of their screens there and their icons could be read. The pictures are 0.8
+  // strong on the line now and still 0.5 on the front edge (reach 600: it was 0.42 and 260), and are blurred by 12 px
+  // (it was 4).
+  mirror: { strength: 0.8, reach: 600, soft: 12 },
   /**
    * The desk's front edge. MEASURED on the key at 1920 px wide (Dec 12, 2026): the top runs from y 792 to y 888, 96 px,
    * and is still lit at its front (28,38,63 where its far edge is 58,59,108); below it the picture is 4,4,4 within
