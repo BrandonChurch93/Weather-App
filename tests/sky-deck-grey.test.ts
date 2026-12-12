@@ -33,6 +33,8 @@ describe('a thick sheet at sunset loses its blue', () => {
     expect(ROW.inDeg[0]).toBeGreaterThan(ROW.inDeg[1]); expect(ROW.inDeg[1]).toBeGreaterThan(0);
     expect(ROW.outDeg[1]).toBeLessThan(0); expect(ROW.outDeg[0]).toBeLessThan(ROW.outDeg[1]);
     expect(ROW.inDeg[0]).toBeLessThan(TORNADO_DEG); expect(ROW.outDeg[0]).toBeGreaterThan(THUNDERSTORM_DEG);
+    // Blizzard's own hour stands 28.15 degrees up (STATED by the set): over the row's first height, so its picture is as it was.
+    expect(KINDS).toContain('blizzard'); expect(ROW.inDeg[0]).toBeLessThan(28.15); expect(deckGrey('blizzard', 28.15)).toBe(0);
   });
 
   it('is nothing by the pictures\' hours, in a clear kind and in a kind not named: their sky is as it was', () => {
@@ -40,7 +42,7 @@ describe('a thick sheet at sunset loses its blue', () => {
       expect(deckGrey(kind, deg), kind + ' ' + deg).toBe(0);
       expect(sky(kind, deg).uDeckGrey.value, kind + ' ' + deg).toBe(0);
     }
-    for (const kind of ['sunny', 'clear_night', 'fog', 'haze', 'snow', 'blizzard', 'partly_cloudy', 'nothing-known']) for (const deg of [10, 3, 0, -4]) {
+    for (const kind of ['sunny', 'clear_night', 'fog', 'haze', 'snow', 'partly_cloudy', 'nothing-known']) for (const deg of [10, 3, 0, -4]) {
       expect(deckGrey(kind, deg), kind).toBe(0);
       expect(sky(kind, deg).uDeckGrey.value, kind + ' ' + deg).toBe(0);
     }
