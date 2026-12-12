@@ -1,6 +1,7 @@
 // The heap's two texts: a lit, grainy matter under the frame's one light (src/world/light/env.ts, by the panorama).
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
+import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 
 export const HEAP_VERT = /* glsl */ `
 attribute vec3 aHeap; // along the heap (0 upwind to 1), the height here as a share of the greatest, how much dust is here (0 to 1)
@@ -83,7 +84,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
-export const RUN_FRAG = /* glsl */ `${GUARD}${ENV_PANO}
+export const RUN_FRAG = /* glsl */ `${GUARD}${ENV_PANO}${SHADE_GLSL}
 uniform vec4 uRunMove; // the place in the cycle, the whole patterns a cycle, the pattern's length in widths, how far the part is here (0 to 1)
 uniform float uRunDrift; // the second size of billow: how many patterns it has gone (slower than the first, whole in a cycle)
 uniform vec4 uRunLook; // the cells along a pattern, the cells across, the fine pattern's times, the thickest place's cover
@@ -115,6 +116,8 @@ uniform vec4 uRunWallLook; // the wall: the billows' cells a pattern, how far pa
 uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the height it is gone at (the foot's reach under the horizon; frame heights, in the glass's frame), the heights over which it comes in from there
 uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in widths of the box, its middle line's height over the box's middle (widths), and the step toward the light (frame heights, across and up)
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
+uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, its light on a billow's far side and on the side facing the light, the gain of that
+uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
@@ -128,24 +131,29 @@ float runNoise(vec2 x, float period){
   float x0 = mod(i.x, period), x1 = mod(i.x + 1.0, period);
   return mix(mix(runHash(vec2(x0, i.y)), runHash(vec2(x1, i.y)), f.x), mix(runHash(vec2(x0, i.y + 1.0)), runHash(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
-// The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, and the finest billow there.
-vec2 wallPast(vec2 at){
+// The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, the finest billow there, and the two wide billows there.
+vec3 wallPast(vec2 at){
   float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w, wy = at.y / uRunWall.z, wc = uRunWallLook.x;
   float w1 = runNoise(vec2(wx * wc, wy * wc + 31.0), wc);
   float w2 = runNoise(vec2(wx * wc * 2.0 + w1, wy * wc * 2.0 + 7.0), wc * 2.0);
   float w3 = runNoise(vec2(wx * wc * 4.0 + 1.5 * w2, wy * wc * 4.0 + 1.2 * w1), wc * 4.0);
-  return vec2(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3);
+  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3, 0.6 * w1 + 0.4 * w2);
 }
 void main(){
   // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
   if (vRunAt.w > uRunWall.x) {
     vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
-    vec2 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
+    vec3 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
     float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
     float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
     vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
-    gl_FragColor = vec4(wLit * wCover, wCover);
+    // Past the line, the air: pale dust in wide soft billows, lit on the sides that face the light.
+    float aCover = uRunWallAir.x * (1.0 - mass) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
+    vec3 aLit = uRunWallAirPale * (wFill * mix(uRunWallAir.y, uRunWallAir.z, clamp(0.5 + uRunWallAir.w * (here.z - toward.z), 0.0, 1.0)));
+    // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
+    ${shadeSceneLine('aLit')}
+    gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));
     return;
   }
   // The way gone and the place across, read through the veil's width (see RunMesh.wide): no saw's edge where a veil widens.
