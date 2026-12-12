@@ -45,14 +45,14 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
 
 /**
  * A kind's row into the uniforms that carry it: uVKind (dense, darkBase, fill, bright), uVGain (sunGain, sunFloor,
- * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near).
+ * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near, slope), uVHaze (haze).
  * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
  */
 /** A kind's row as the numbers its uniforms carry, in the uniforms' order (setKind). */
 const rowOf = (name: string | undefined): number[] => {
   const k: VapourKind = kindOf(name);
   return [k.dense, k.darkBase, k.fill, k.bright, k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain, k.skyShade ?? VAPOUR.skyShade,
-    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade];
+    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade, k.haze ?? 1];
 };
 /**
  * BETWEEN TWO KINDS (Dec 11, 2026; the lead's order of 6:41 PM MT, MOTION 11.1 M11): `to` and `share` are the air's own
@@ -68,6 +68,7 @@ const setKind = (name: string | undefined, u: VapourUniforms, to?: string, share
   u.uVShade.value = n[7]!;
   (u.uVFill.value as THREE.Vector4).set(n[8]!, n[9]!, n[10]!, n[11]!);
   (u.uVLit.value as THREE.Vector3).set(n[12]!, n[13]!, n[14]!);
+  u.uVHaze.value = n[15]!;
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -81,7 +82,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
