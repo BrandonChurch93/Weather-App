@@ -363,13 +363,26 @@ export const DESK_ROOM = {
    * below that line it runs, in the film px of the desk at rest. The monitor's own picture would begin below the
    * desk seen at rest (its lower edge is 190 px above the line), so only its stand is seen.
    */
-  mirror: { strength: 0.34, reach: 170 },
+  // Dec 12, 2026: `soft`: the blur of the mirror pictures, in the film px of the desk at rest (they were sharp
+  // enough to read the phone's tabs upside down; the key's top shows a smear of light).
+  // Dec 12, 2026: the pictures run to the desk's front edge (`front`) and are still a third of their strength there
+  // (reach 260, it was 170 with no edge; the key's are bright to the edge).
+  mirror: { strength: 0.42, reach: 260, soft: 4 },
+  /**
+   * The desk's front edge. MEASURED on the key at 1920 px wide (Dec 12, 2026): the top runs from y 792 to y 888, 96 px,
+   * and is still lit at its front (28,38,63 where its far edge is 58,59,108); below it the picture is 4,4,4 within
+   * 8 px. Our devices are 1.27 times the key's (monitor 924 px wide against 725), so the top is `depth` 122 film px
+   * of the desk at rest; `colour` is what lies below it; `soft` the px over which the edge comes in. My line of
+   * Dec 12 that the key shows no front edge was wrong: it shows this one.
+   */
+  front: { depth: 122, colour: '4,4,5', soft: 3 },
   /**
    * The desk's top lit by the glow behind the devices: a pool from its far edge toward the camera, `reach` film px
    * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
    * far edge itself a line of the same light.
    */
-  top: { colour: '104,108,226', strength: 0.75, reach: 150, spread: 1150, edge: 0.9 },
+  // Dec 12, 2026: reach 300 (it was 150): with the front edge the top is half lit there, as in the key, and dark below it.
+  top: { colour: '104,108,226', strength: 0.75, reach: 300, spread: 1150, edge: 0.9 },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
@@ -384,7 +397,9 @@ export const DESK_ROOM = {
    * Lightning lights the room: whole on the frame of `desk:strike`, weaker on the three glows, each gone in `beats`.
    * The film's own light on its own room; the lightning itself is the app's event on the three screens.
    */
-  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '214,224,255', strength: 0.3 },
+  // Dec 12, 2026: the light is round about the devices (`centre`, `radius`, film px of the desk at rest, carried by the
+  // camera) and cooler (it was '214,224,255' at 0.3 over the whole picture, a grey veil to the corners).
+  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '170,186,255', strength: 0.34, centre: { x: 1068, y: 640 }, radius: { x: 1250, y: 760 } },
 } as const;
 
 /** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */

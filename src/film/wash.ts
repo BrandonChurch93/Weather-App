@@ -30,3 +30,17 @@ export function wallWash(surface: Rect, scale: number, glow: number): { rect: Re
 export function carriedPoint(point: { x: number; y: number }, surface: Rect, scale: number): { x: number; y: number } {
   return { x: surface.x + (point.x - DESK_ROOM.surface.x) * scale, y: surface.y + (point.y - DESK_ROOM.surface.y) * scale };
 }
+
+/**
+ * Lightning's light on the room: a wide round light about the devices, strongest behind them and gone before the
+ * picture's corners, which stay dark (it was one pale veil over the whole picture, 0.3 at its middle and 0.105 out
+ * to every corner, so the room went grey: MEASURED Dec 12, 2026, frame 3841, the corner 38,41,48 where the room at
+ * rest is 7,8,11). `surface`: the desk's top on the page, or null when no desk is drawn (the light then stands at
+ * rest); `scale`: page px to one film px of the desk at rest; `flash`: 0 to 1.
+ */
+export function roomFlash(surface: Rect | null, scale: number, flash: number): string {
+  const { colour, strength, centre, radius } = DESK_ROOM.flash;
+  const at = surface ? carriedPoint(centre, surface, scale) : centre;
+  const lit = strength * Math.max(0, Math.min(1, flash));
+  return `background:radial-gradient(ellipse ${px(radius.x * scale)} ${px(radius.y * scale)} at ${px(at.x)} ${px(at.y)},rgba(${colour},${lit.toFixed(4)}) 0%,rgba(${colour},${(lit * 0.55).toFixed(4)}) 50%,rgba(${colour},0) 100%);`;
+}
