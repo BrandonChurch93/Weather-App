@@ -159,6 +159,20 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toMatch(/vec3 brown = mix\([^;]*smoothstep\([^;]*, u\)\), high\);/);
   });
 
+  it('a dark mass stands round the orb and falls to the right of it', () => {
+    expect(BILLOWS.mass).toBeGreaterThan(0);
+    // The oval lies inside the card, falls to the right, and is whole in its middle only.
+    for (const i of [0, 1]) { expect(BILLOWS.massAt[i]!).toBeGreaterThan(0); expect(BILLOWS.massAt[i]!).toBeLessThan(1); expect(BILLOWS.massR[i]!).toBeGreaterThan(0); }
+    expect(BILLOWS.massFall).toBeGreaterThan(0);
+    expect(BILLOWS.massWhole).toBeGreaterThan(0);
+    expect(BILLOWS.massWhole).toBeLessThan(1);
+    expect(BILLOWS.massDark).toBeGreaterThan(0);
+    expect(BILLOWS.massDark).toBeLessThanOrEqual(1);
+    // It raises the field where the smoke stands and is lit as the mass above is.
+    expect(BILLOWS_FRAG).toContain('* inMass;');
+    expect(BILLOWS_FRAG).toContain('high = max(high, ');
+  });
+
   it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
     for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
     for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
