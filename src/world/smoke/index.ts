@@ -100,6 +100,15 @@ export const BILLOWS = {
    */
   glowSunDeg: [0, 14],
   /**
+   * The mass is torn, not a level band (SEEN Dec 12, 2026, 2:11 AM MT, the head beside the approved picture: a level
+   * dark band over a level pale one): the height the light is taken at rides the field by `tear` (thick smoke darkens
+   * lower, thin smoke stays pale higher), and a dark column of smoke stands from the mass down to the sea, `column.wide`
+   * of the card wide at `column.u` across it at the foot, taking `column.dark` of the way to the top's light and standing
+   * `column.more` higher in the field; it leans across by `column.lean` of the card over its height, widens by
+   * `column.grow` times over it, and its middle sways with the field by `column.sway`, so it has no straight edge. By eye.
+   */
+  tear: 1.1, column: { u: 0.5, wide: 0.032, dark: 0.3, more: 0.14, lean: 0.06, sway: 0.8, grow: 2 },
+  /**
    * The smoke's three colours (what it gives back of the light on it: thin and pale, brown, black at the core), the
    * shares of the sky's fill at the horizon and overhead whose hue lights it, and the light's level. The fill gives its
    * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
@@ -162,11 +171,14 @@ void main(){
   float u = vUv.x, v = vUv.y;
   vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
   float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
-  float d = smoke(q), x = d + stands + uMore;
+  float d = smoke(q);
+  float across = (u - ${f(B.column.u)} - ${f(B.column.lean)} * v - ${f(B.column.sway)} * (d - ${f(B.mean)})) / (${f(B.column.wide)} * (1.0 + ${f(B.column.grow)} * v));
+  float column = exp(-across * across);
+  float x = d + stands + uMore + ${f(B.column.more)} * column;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
-  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(uGlow, ${f(B.glow[1])}, smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v));
+  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(uGlow, ${f(B.glow[1])}, max(smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v + ${f(B.tear)} * (d - ${f(B.mean)})), ${f(B.column.dark)} * column));
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
 }`;

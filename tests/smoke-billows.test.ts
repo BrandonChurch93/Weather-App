@@ -132,6 +132,18 @@ describe("smoke's billows", () => {
     for (let i = 1; i < BILLOWS.layers.length; i++) expect(BILLOWS.layers[i]!.dark).toBeGreaterThanOrEqual(BILLOWS.layers[i - 1]!.dark);
   });
 
+  it('is torn, not a level band: the light\'s height rides the field, and a dark column leans and sways down to the sea', () => {
+    expect(BILLOWS.tear).toBeGreaterThan(0);
+    expect(BILLOWS_FRAG).toContain('float column = exp(-across * across);');
+    expect(BILLOWS.column.u).toBeGreaterThan(0);
+    expect(BILLOWS.column.u).toBeLessThan(1);
+    expect(BILLOWS.column.wide).toBeGreaterThan(0);
+    expect(BILLOWS.column.dark).toBeGreaterThan(0);
+    expect(BILLOWS.column.dark).toBeLessThanOrEqual(1);
+    expect(BILLOWS.column.more).toBeGreaterThan(0);
+    expect(BILLOWS.column.sway).toBeGreaterThan(0);
+  });
+
   it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
     for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
     for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
