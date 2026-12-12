@@ -192,6 +192,17 @@ export function rideM(slab: WorldObject, builtToM: number): number {
   return slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 - builtToM;
 }
 
+/**
+ * WHERE THE BODY STANDS UNDER ITS PLACE, metres (0 or less at rest): its own late rise (`comeDropM` of `share`), and under
+ * it the LOWER of two words of one leaving or arriving, never their sum: the stage's own lowering of the slab it hands
+ * (`rideM` under 0: src/world/stage/ride.ts sinks the Map's slab in a move that leaves or reaches it) and the arrival's
+ * share (./cross.ts, `standsBy`). Each alone sinks the land whole; with both in one frame the land is not sunk twice.
+ */
+export function standM(slab: WorldObject, builtToM: number, share: number, highestM: number): number {
+  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival), highestM);
+  return comeDropM(share, highestM) + (ride < 0 ? Math.min(ride, told) : ride + told);
+}
+
 /** A sun's height, degrees, from how far up its direction points. */
 const degOf = (up: number): number => (Math.asin(Math.min(1, Math.max(-1, up))) * 180) / Math.PI;
 
@@ -465,7 +476,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // What stands for this layout in this frame (./top.ts): the frame's body, with its drop while it comes.
           const stood = shown.find((body) => body !== null) ?? null;
           const stoodAt = stood ? shown.indexOf(stood) : -1;
-          if (stood) stood.stands.dropM = comeDropM(share * standsBy(pass.objects[stoodAt]!.arrival), stood.land.highest.y) + rideM(pass.objects[stoodAt]!, stood.wallM);
+          if (stood) stood.stands.dropM = standM(pass.objects[stoodAt]!, stood.wallM, share, stood.land.highest.y);
           landStands(pass.frame.format.layout, stood ? stood.stands : null);
           stoodFor.add(pass.frame.format.layout);
           // THE SLAB BY THE LEVEL. The lattice this frame's level asks for on this layout (a capture is drawn as `high`), and
@@ -514,7 +525,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // slab is under its own rest, so a body made early in the slab's rise comes out of the sea with it.
           // And it goes and comes by the stage's word of it (./cross.ts, `standsBy`): a slab that leaves sinks, one that arrives rises.
           const ride = rideM(object, one.wallM), by = share * standsBy(object.arrival);
-          model.makeTranslation(one.middle[0], comeDropM(by, one.land.highest.y) + ride, one.middle[1]);
+          model.makeTranslation(one.middle[0], standM(object, one.wallM, share, one.land.highest.y), one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
