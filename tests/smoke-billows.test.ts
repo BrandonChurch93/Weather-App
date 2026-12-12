@@ -55,6 +55,25 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toContain('uLayer.z + uFlow.y * t');
   });
 
+  it('wears every billow\'s rim with the tile\'s grain: finer than the field, travelling with its layer, the loop closed by two reads', () => {
+    const F = BILLOWS.fray;
+    expect(F.fine).toBeGreaterThan(BILLOWS.fine[0]);
+    expect(F.wear).toBeGreaterThan(0);
+    // It moves the level by less than the cover's own rise, so it wears a rim and makes no billow of its own.
+    expect(F.wear * 0.5).toBeLessThan(BILLOWS.edge[1] - BILLOWS.edge[0]);
+    expect(F.lit).toBeGreaterThan(0);
+    expect(F.lit).toBeLessThan(1);
+    expect(F.mid).toBeGreaterThan(0.4);
+    expect(F.mid).toBeLessThan(0.6);
+    // The two reads are a whole loop apart and travel at the layer's speed; their mix keeps its spread.
+    expect(BILLOWS_FRAG).toContain('fq - vec3(uFlow.x * uFlow.z * ' + F.fine.toFixed(1) + ', 0.0, 0.0)');
+    expect(BILLOWS_FRAG).toContain('fq - vec3(uFlow.x * (uFlow.z - 1.0) * ' + F.fine.toFixed(1) + ', 0.0, 0.0)');
+    expect(BILLOWS_FRAG).toContain('/ sqrt(uFlow.z * uFlow.z + (1.0 - uFlow.z) * (1.0 - uFlow.z));');
+    // The cover reads the worn level; the light reads a share of the wear.
+    expect(BILLOWS_FRAG).toContain('float d0 = d; d += ' + String(F.wear) + ' * fray;');
+    expect(BILLOWS_FRAG).toContain('(d0 + ' + String(F.wear * F.lit) + ' * fray - smoke(');
+  });
+
   it('goes with the wind across the view, and to the right where the frame has no wind', () => {
     expect(billowWind({ windFromDeg: null, windMph: null }, 0)).toBe(1);
     // The eye looks north; a wind from the west blows to the east: to the right.
