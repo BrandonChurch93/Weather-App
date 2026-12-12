@@ -139,8 +139,12 @@ export const GLOSS = {
  * alone with a named multiplier, no lamp, no light added, no shader text) this many times from the sun `fullDeg` under the horizon downward, falling evenly to exactly 1 at the horizon: by day and
  * at dusk nothing changes. A number for each scale: the small dress answers less. A sun, a moon and a bolt stand as they stood. MEASURED by eye on iPhone, partly_cloudy_night, frame 600: at 4 the thunder cloud's and the
  * rain cloud's outlines read as pale lines where at 1 they were unseen; I09's small clear cloud does not answer (at 4 and at 12 it stood the same faint outline: its line is already at 90 and is thin): STILL WRONG there.
+ * THE MEDIUM'S NUMBER (the water's find of Dec 11, 2026, 9:12 PM MT, passed on by the tools: "a white glow round the 5th to 7th small sculptures" on Desktop under the northern lights): at 3 the clouds'
+ * line went over the bloom's threshold under the lit sky and each cloud stood in a white halo (MEASURED on Desktop's 6th day, mean of 255 over one crop: 66.9 at 3, 61.1 at 1.6, 59.7 at 1.3; 54.8 on the
+ * tree before this number was). At 1.3 the halo is gone by eye; on the dark night sky the storm cloud's outline reads at 1.3 as it did at 3 (the same crop: 16.8 for 17.7; 16.7 before): the medium's
+ * outline was seen there from the first, the fault was the small's. The small's number stays (iPhone under the northern lights: bright outlines, no wide halo, seen once).
  */
-export const NIGHT_RIM = { medium: 3, small: 4, fullDeg: -6 } as const;
+export const NIGHT_RIM = { medium: 1.3, small: 4, fullDeg: -6 } as const;
 /** How far it is night at a height of the sun (`NIGHT_RIM.fullDeg`): 0 from the horizon up and where no height is told, 1 from `fullDeg` down. */
 export const nightShare = (sunDeg: unknown): number => (typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? Math.min(1, Math.max(0, sunDeg / NIGHT_RIM.fullDeg)) : 0);
 export const WIND = {

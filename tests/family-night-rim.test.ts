@@ -16,6 +16,9 @@ describe('the week\'s icons by night', () => {
     expect(NIGHT_RIM.medium).toBeGreaterThanOrEqual(1);
     expect(NIGHT_RIM.small).toBeGreaterThanOrEqual(NIGHT_RIM.medium);
   });
+  it('keeps the medium\'s line under the height at which the clouds stood in a white halo under the northern lights', () => {
+    expect(NIGHT_RIM.medium).toBeLessThan(1.6);
+  });
   it('is told for every draw, and a sun, a moon and a bolt keep their own line', () => {
     const source = readFileSync(new URL('../src/world/family/index.ts', import.meta.url), 'utf8');
     expect(source).toContain('const nightLine = 1 + (NIGHT_RIM[scale] - 1) * nightShare(pass.shared.light?.sunAltitudeDeg);');
