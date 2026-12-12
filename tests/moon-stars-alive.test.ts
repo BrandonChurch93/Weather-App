@@ -72,7 +72,7 @@ describe("the Moon's stars' shift as the ball turns", () => {
     for (const count of [3, 4]) {
       expect(Math.sign(of(0, count, FRAMES / 2))).toBe(-Math.sign(of(count - 1, count, FRAMES / 2)));
       const gaps = Array.from({ length: FRAMES }, (_, frame) => of(count - 1, count, frame) - of(0, count, frame));
-      expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(W * 0.03);
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(W * 0.015);
       for (let frame = 1; frame < FRAMES; frame += 1) expect(Math.abs(gaps[frame] - gaps[frame - 1])).toBeLessThan(W * 0.001);
     }
   });

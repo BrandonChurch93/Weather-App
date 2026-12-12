@@ -127,7 +127,7 @@ export const MOON_TWINKLE = { ball: 'moon-ball', perSchedule: 4, scheduleBars: 8
  * ball's upright and before it), and as the ball turns by `deg` each way, `behind` of a loop after the hover, a star slides across by its depth times the turn's sine: the ones before
  * the upright one way, the ones behind it the other. Their staged places, sizes and bodies are not changed. NOT MADE: the stars' own bodies do not turn with the ball.
  */
-export const MOON_SHIFT = { deg: 2, behind: 0.25, depth: [-0.25, 0.35] } as const;
+export const MOON_SHIFT = { deg: 2, behind: 0.25, depth: [-0.12, 0.18] } as const;
 /**
  * THE POINT OF LIGHT THAT CLIMBS THE STORM'S ROD (./rodlight.ts; kit/spec/MOTION.md 8.3, Ambient: "A point of light climbs the rod's marks once per loop; the mark level with the
  * storm's top stays lit"; Loop and events: "Vapour, curtain and rod light close every loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the
@@ -176,6 +176,13 @@ export const WIND_STREAM = {
   each: 2, apart: 1 / 3, long: 0.03, radius: 2, amount: 0.36, night: 0.5, ends: [0.08, 0.12], rgb: [1.5, 1.4, 1.2],
 } as const;
 /**
+ * THE SPECKS' OWN LIGHT BY NIGHT (./specks.ts; the tube's bubbles on Tonight and the streams' on Wind). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER: the pillars'
+ * speck program lights a speck by the frame's sun and sky alone, so by night the bubbles a visitor saw at dusk were gone. `rgb`: a pale light of the speck's own (linear), `amount`: its
+ * strength for a speck of light 1; it comes in as the night does (`byNight`: none from the horizon up) and is held against the hour (./ownlight.ts). Starting numbers, by eye: no
+ * approved picture shows these bubbles by night.
+ */
+export const NIGHT_SPECKS = { amount: 0.6, rgb: [1.25, 1.3, 1.45] } as const;
+/**
  * THE FINE BUBBLES IN WIND'S STREAMS (part `wind-bubbles`, unit `wind`; kit/spec/MOTION.md 6.1, Leading: "Light and fine bubbles stream through the rigid glass swirls the way the wind
  * blows"; Reduced motion: "Streams at 1 pass per loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): small soft
  * rounds in ONE draw after the glass, the pillars' bubbles' own speck program (src/world/weather/shaders.ts, by import: no shader text here), as Tonight's tube has them (TUBE_BUBBLES).
@@ -184,7 +191,7 @@ export const WIND_STREAM = {
  * the seeded specks a stream, each drawn once for each of the stream's lights (so the picture closes with the loop); `reducedK`: the share kept with reduced motion. `inner`: how far from
  * the stream's line a speck may stand, a share of the tube's radius there. `sizes`: a speck's width, least to most, in shares of the tube's width there; `light`: faintest to brightest,
  * by the same seed; `skew`: how far that seed leans to the small and faint. `ends`: the shares of the stream over which a speck comes (at the tail) and goes (in the curl). `fill`, `key`,
- * `soft`, `lift`, `pass`: as the tube's. Starting numbers, by eye: approved 04 shows a fine bright grain in the streams. NOT MADE: by night light() gives them next to nothing.
+ * `soft`, `lift`, `pass`: as the tube's. Starting numbers, by eye: approved 04 shows a fine bright grain in the streams. By night they have a pale light of their own (NIGHT_SPECKS).
  */
 export const WIND_BUBBLES = {
   part: 'wind-bubbles', figure: 'wind-figure', perStream: 80, reducedK: 0.5, inner: 0.7, sizes: [0.03, 0.15], light: [0.2, 1], skew: 3, ends: [0.08, 0.15],
@@ -201,7 +208,7 @@ export const WIND_BUBBLES = {
  * tube's radius. `sizes`: a speck's width, least to most, in shares of the tube's width, `light`: its light, faintest to brightest, by the same seed, and `skew`: how far that seed leans to the
  * small and faint. `stride`: the golden step between a speck's one life and its next (a new place each life). `fill`, `key`, `soft`: the speck program's own names (the zenith's share, the sun's
  * share, the soft fall's width in speck's widths). `lift`: how far toward the eye it is drawn, in tube's widths, so it clears the tube's own glass. `pass`: after the glass; no image in the sea.
- * Starting numbers, by eye on approved Desktop 02. NOT MADE: the larger rounds' rings (a speck is a soft round); by night light() gives them next to nothing.
+ * Starting numbers, by eye on approved Desktop 02. NOT MADE: the larger rounds' rings (a speck is a soft round). By night they have a pale light of their own (NIGHT_SPECKS).
  */
 export const TUBE_BUBBLES = {
   part: 'tube-bubbles', tube: 'ribbon', hours: 'hour-sculptures', perWidth: 9, most: 1024, reducedK: 0.5, lifeBars: 1, driftSteps: 0.5, ends: 0.25, inner: 0.7,
