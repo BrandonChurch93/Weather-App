@@ -111,6 +111,11 @@ export const BAR_GLASS =
 export const BAR_EDGE = 'rgb(255 255 255 / 0.17), inset 0 1px 0 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 0 rgb(255 255 255 / 0.12)';
 export const PLAY_FACE = 'rgb(255 255 255 / 0.22)';
 export const PLAY_EDGE = 'rgb(255 255 255 / 0.42)';
+/**
+ * The play control while the Map does not play (SCREENS.md 5, row `offline`): its face, edge and mark at this share
+ * of themselves. The bar's own measure of a thing that cannot be reached: a dim tick over a tick (0.12 over 0.3).
+ */
+export const PLAY_HELD_SHARE = 0.4;
 export const TRACK_NIGHT = 'rgb(68 82 154)';
 export const TRACK_DAY = 'rgb(219 173 123)';
 /** How far, in steps, the track takes to turn from night to day at sunrise and back at sunset. */
