@@ -147,6 +147,15 @@ export const GROOVE = { halfWidthM: 0.0022, depthM: 0.0005 } as const;
 /** A lake: a flat at its own level (the bake lays it), sunk by `sinkM` with a shore `shoreM` wide, so the shore catches the light. */
 export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
 
+/**
+ * THE MAP'S WALL AS A ROLLED EDGE (./mesh.ts, `wallRoll`; approved 09: the coast's wall is a lit clear edge with a bright
+ * line on its shoulder). A FIRST FORM of Dec 12, 2026. The glass takes a face as a slab's flat one where the ball that fits
+ * it is thicker than the body, and with FLAT_RADIUS_M on every vertex the wall was such a face: the rim's lines of
+ * LAND_GLASS (`slabLine`) were never drawn on it. `radiusM`: the wall's own radius; `top`, `foot`: the upward part of the
+ * normal at the wall's top and at its foot, so the tilt runs from one to the other down the wall.
+ */
+export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
+
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
 
@@ -158,13 +167,15 @@ export const FLAT_RADIUS_M = 100;
  * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
  * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
  * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
- * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
+ * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
+ * stood a little darker between them (one look beside approved 09).
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
