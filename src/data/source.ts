@@ -23,7 +23,7 @@ import { isRainKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
-import { stormCitiesOf, liveManifest, withHeldReplies, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
@@ -108,6 +108,8 @@ export interface SourceOptions {
   outside?: ReadJson | null;
   /** Live: waits between retries. Needed with `outside`. */
   wait?: Wait;
+  /** Live: the device's store of replies (12.2). Left out: nothing is kept between visits, and a visit begins with nothing. */
+  replies?: ReplyStore | null;
   /** Live: the places asked for, the place in view first. */
   livePlaces?: readonly LivePlace[];
   /** Reads the bytes of a picture of a shipped set (FIELDS), by its path from the root. Left out: no field is read, and the hour pressure has its NOW column alone. */
@@ -509,6 +511,29 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   }
 
+  /** Live: the mark of each reply as last written to the device, so an unchanged one is not written again. */
+  const writtenMarks = new Map<string, string>();
+  /**
+   * Live, before the first round: the replies the device kept from the last visit are held and shown, and the
+   * round then runs as a later round does (what is held stays until the round is whole; a call that fails keeps
+   * the kept reply; with no call answering the state is `offline` over the kept weather). 12.2, `deviceSeed`.
+   */
+  async function seedFromDevice(key: string, places: readonly LivePlace[], worldMs: number): Promise<void> {
+    const store = options.replies ?? null;
+    if (store === null) return;
+    try {
+      const { set, old } = deviceSeed(places, await store.all(), worldMs);
+      if (old.length > 0) void store.drop(old).catch(() => undefined);
+      if (set === null || isHeld(held.get(key))) return;
+      const made: SetOptions = { gazetteer: await placesFor(set), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null, seeded: true };
+      held.set(key, { way: 'live', id: null, raw: set, values: remember(setValues(set, 'live', made)), fetchedMs: worldMs, made });
+      log('The replies the device kept are shown until this visit answers (12.2).');
+      tell();
+    } catch {
+      // A store that cannot be read, or kept replies that do not read as a set: the visit begins with nothing.
+    }
+  }
+
   async function readLive(key: string, worldMs: number): Promise<void> {
     const places = livePlaces();
     if (outside === null || options.wait === undefined || places.length === 0) {
@@ -516,6 +541,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       asked = worldMs;
       return;
     }
+    if (!isHeld(held.get(key))) await seedFromDevice(key, places, worldMs);
     const first = !isHeld(held.get(key));
     const refusedBefore = refusals;
     // When the hold of the readings ends the page is told, whether or not a reply lands then.
@@ -557,6 +583,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const mapSteps = isHeld(before) ? before.made?.mapSteps : undefined;
     const made: SetOptions = { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null, ...(mapRead ? { mapRead } : {}), ...(mapSteps ? { mapSteps } : {}) };
     held.set(key, { way: 'live', id: null, raw, values: remember(setValues(raw, 'live', made)), fetchedMs: worldMs, made });
+    // 12.2: what answered in this round is kept on the device for the next visit. A store that refuses keeps nothing.
+    const store = options.replies ?? null;
+    if (store !== null) {
+      const writes = deviceWrites(raw, heldOver, writtenMarks, worldMs);
+      if (Object.keys(writes).length > 0) void store.put(writes).catch(() => Object.keys(writes).forEach((file) => writtenMarks.delete(file)));
+    }
   }
 
   /** Live: the facts of each storm as last read, kept so that a storm that ends on screen keeps them (`storm-ended`, 12.1). */

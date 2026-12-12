@@ -84,6 +84,8 @@ export interface ValueInputs {
   replies: PlaceReplies;
   /** Null when ALERTS did not answer. */
   alerts: Alerts | null;
+  /** True for the replies the device kept, shown before the first round has answered: ALERTS is not asked yet, so it is not down. */
+  alertsUnasked?: boolean;
   /** The sun and moon. Without it their values are absent and day or night falls back to the word in the icon address. */
   sky?: SkyPort | null;
   /** The aurora number A at the place (4.5), when a copy under 3 hours old is to hand. */
@@ -229,7 +231,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const grid: Grid | null = young(replies.grid);
   const down: PlaceValues['down'] = [];
   if (!hourly || !forecast || !grid) down.push('forecast');
-  if (!alerts) down.push('warnings');
+  if (!alerts && input.alertsUnasked !== true) down.push('warnings');
 
   // -- the sky --
   const elevationM = place.elevationM ?? replies.hourly?.elevationM ?? null;
