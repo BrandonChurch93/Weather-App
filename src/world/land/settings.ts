@@ -383,6 +383,14 @@ export const STORM_SLAB = {
    */
   edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
   /**
+   * THE SHORE'S LINE, A FIRST FORM (Dec 12, 2026; under a hurricane the piece is cut about Miami, and its right end is
+   * Florida's own east coast: with no line on it that end read as a plate's cut with the open sea beyond): where the
+   * piece's outline is the country's coast and not the box's cut, one pale ribbon follows the coast `insetTexels` of
+   * the piece's texels in from it, traced over squares of `everyTexels` (./piece.ts, `shoreLines`). The box's cut
+   * sides carry none; about Atlanta no coast lies in the box and nothing is drawn.
+   */
+  shore: { widthM: 0.014, liftM: 0.002, cuts: 2, colour: [0.9, 0.95, 1], gain: 0.4, leastPx: 1.5, insetTexels: 4, everyTexels: 8 },
+  /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
    * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
    * and a deeper blue at the right, where the sky's own fill gives one even blue (MEASURED by the lead on approved
