@@ -117,7 +117,10 @@ export const BILLOWS = {
   /**
    * And to the right it is whole from the foot up (SEEN Dec 12, 2026, 9:30 AM MT, the same close-up: ours dark brown
    * right of the orb from a third of the card's height, the picture's bright peach there to the frame's side): across
-   * the same `glowU` the height where the glow begins to end rises from `glowV[0]` to `glowRightFrom`. Behind type the
+   * the same `glowU` the height where the glow begins to end rises from `glowV[0]` to `glowRightFrom`. Under it there
+   * (MEASURED by a picture of the card's own places: the near card covers the frame whole, so the smoke there was
+   * thick and brown) the field stands higher by `glowRightStands`, is coloured as smoke thinner by `glowRightPale`,
+   * and is lit `glowRightGain` times by day (by the day's share of the glow; as written at night). Behind type the
    * smoke gives up what the scene's one soft shade asks (../shared/shade.ts), so the pale smoke is no ground for type. By eye.
    */
   glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7,

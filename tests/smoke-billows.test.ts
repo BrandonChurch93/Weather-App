@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { BILLOWS, BILLOWS_FRAG, billowGlow, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
+import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
 const text = readFileSync('src/world/smoke/index.ts', 'utf8');
@@ -171,6 +172,23 @@ describe("smoke's billows", () => {
     // It raises the field where the smoke stands and is lit as the mass above is.
     expect(BILLOWS_FRAG).toContain('* inMass;');
     expect(BILLOWS_FRAG).toContain('high = max(high, ');
+  });
+
+  it('to the right the glow is whole from the foot up, pale and bright by day, and behind type the smoke takes the scene\'s soft shade', () => {
+    // The glow begins to end higher to the right, and still under where it ends there.
+    expect(BILLOWS.glowRightFrom).toBeGreaterThan(BILLOWS.glowV[0]);
+    expect(BILLOWS.glowRightFrom).toBeLessThan(BILLOWS.glowRight);
+    // There the field stands a little higher, is coloured as thinner smoke, and is lit more: by day only (the gain goes by the day's glow).
+    expect(BILLOWS.glowRightStands).toBeGreaterThanOrEqual(0);
+    expect(BILLOWS.glowRightPale).toBeGreaterThan(0);
+    expect(BILLOWS.glowRightGain).toBeGreaterThan(1);
+    expect(BILLOWS_FRAG).toContain('float peach = right * (1.0 - high);');
+    expect(BILLOWS_FRAG).toContain('* peach * (uGlow - 1.0) / ');
+    expect(billowGlow(-10)).toBe(1);
+    // The shade's one chunk and one line, on the colour before the fragment is written.
+    expect(BILLOWS_FRAG).toContain(SHADE_GLSL);
+    expect(BILLOWS_FRAG.indexOf(shadeSceneLine('col'))).toBeGreaterThan(0);
+    expect(BILLOWS_FRAG.indexOf(shadeSceneLine('col'))).toBeLessThan(BILLOWS_FRAG.indexOf('gl_FragColor'));
   });
 
   it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
