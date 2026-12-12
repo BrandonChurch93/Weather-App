@@ -313,6 +313,22 @@
   background: radial-gradient(closest-side, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 0%, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 42%, rgb(4 6 22 / calc(0.138 * var(--type-shade-gain, 1))) 52%, rgb(4 6 22 / calc(0.108 * var(--type-shade-gain, 1))) 62%, rgb(4 6 22 / calc(0.071 * var(--type-shade-gain, 1))) 72%, rgb(4 6 22 / calc(0.036 * var(--type-shade-gain, 1))) 82%, rgb(4 6 22 / calc(0.012 * var(--type-shade-gain, 1))) 92%, rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))) 100%);
 }
 
+.near .line {
+  position: relative;
+  isolation: isolate;
+}
+
+.near .line::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.6em -1.5em;
+  pointer-events: none;
+  background: linear-gradient(to right, rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))), rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 1.5em, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) calc(100% - 1.5em), rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+}
+
 /* A change of kind (src/ui/screens/shared/move.tsx, partSame): a box some of whose words are the same on both sides. In .dipLabel the type stands at --dip-value of the box and the labels at --dip-same; in .dipDate the type stands at --dip-same and the line under the name at --dip-value. A piece of type inside another takes its share once. */
 
 .dipLabel .type {

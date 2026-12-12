@@ -53,6 +53,16 @@ export const NEAR_VEIL = {
   upEm: 0.65,
   stops: [[0, 1], [0.42, 1], [0.52, 0.92], [0.62, 0.72], [0.72, 0.47], [0.82, 0.24], [0.92, 0.08], [1, 0]],
 } as const;
+/**
+ * The band behind the hero's line under the numeral ("Feels like 56° · High 60° · Low 50°") in those kinds. The line
+ * is long and its words stand apart, so between them a shadow by the word's size is weak; where the vapour's bank
+ * crosses it the line fell under 3 to 1 (MEASURED Dec 11, 2026 on main 9a6f5cf5, Fog at noon on iPad: 2.74, ground
+ * 0.333; four layers of the shadow in place of three gave 2.88). One band of the shadow's colour, `share` at its
+ * strongest, wider than the line by `sideEm` on each side and `upEm` above and below (of the line's em): it comes in
+ * over `sideEm` at each end and over the upper and lower `fade` of its height. No box and no edge (SCREENS 8).
+ * MEASURED with it: iPad Fog 0 words under 3 to 1, the lowest 3.29.
+ */
+export const NEAR_LINE_VEIL = { share: 0.15, sideEm: 1.5, upEm: 0.6, fade: 0.32 } as const;
 /** The kinds whose words wear the near ground. */
 export const NEAR_KINDS: readonly string[] = ['fog'];
 /** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
