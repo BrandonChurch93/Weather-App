@@ -38,7 +38,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
 import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
-import { standFoot, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
+import { slabEdge, standFoot, standSlab, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -508,6 +508,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   });
   bgMat.uniforms.uTight = { value: 0 }; // the small things' line (Tonight's hours' tight images; ./water/stand.ts, standTight), on its own line so the line above stays the water's whole
   bgMat.uniforms.uTightFoot = { value: new THREE.Vector3(0, WATER.tightFoot.band[0], WATER.tightFoot.band[1]) }; // the water's line (Dec 12, 2026): a detail page's tight image, quiet under the interface's rows (./water/stand.ts, standFoot; ./water/settings.ts, tightFoot)
+  bgMat.uniforms.uSlab = { value: 0 }; bgMat.uniforms.uSlabEdge = { value: new THREE.Vector4(0, 0, 0, 0) }; // the water's line (Dec 12, 2026): how far the storm's slab is here (./water/stand.ts, standSlab)
   const sBg = single(new THREE.Mesh(quad, bgMat));
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
   const glitterGeo = new THREE.InstancedBufferGeometry();
@@ -1296,6 +1297,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const [at, share] = pawNow(frame.events, frame.reducedMotion === true); (bgMat.uniforms.uPaw.value as THREE.Vector2).set(at, share * acrossKinds(frame.air, (kind) => [pawShare(kind)])[0]); } // the water's: the cat's paw of a gust (./water/paw.ts); 0 with no gust
     bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0]; // the water's: the night's level streaks (see WATER.nightSwell), by this layout's share
     { const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
+    bgMat.uniforms.uSlab.value = standSlab(frame.objects); (bgMat.uniforms.uSlabEdge.value as THREE.Vector4).fromArray(slabEdge(frame.objects)); // the water's line (Dec 12, 2026): the sea under the storm's slab keeps the sky to the frame's foot (./water/stand.ts, standSlab; WATER.slabFoot); 0 without the slab
     seaMat.uniforms.uSeaCalm.value = seaCalm(frame.reducedMotion === true); // the water's: the swell at half height under reduced motion (./water/reduced.ts; MOTION 2.2)
     const warmDusk = byAlt(warmDuskShare), stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind, warmDusk)); // the water's: the storm sea by kind, all 0 for every kind but a storm's (./water/storm.ts)
     bgMat.uniforms.uStorm.value = stormLook[0];
