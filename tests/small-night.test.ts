@@ -11,7 +11,7 @@ import { KIND_BODIES } from '../src/motion/travellers';
 import { arrivalDress, DOOR_GRADES } from '../src/world/small/arrival';
 import { programName } from '../src/world/small/door';
 import { leavingDress, NIGHT_PARTS, nightDress, nightMesh, nightSpanM, twinkles } from '../src/world/small/night';
-import { ARRIVAL, CROSSING, NIGHT_BODIES, NIGHT_EVENTS } from '../src/world/small/settings';
+import { ARRIVAL, CROSSING, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 import { readJson } from './helpers';
 
@@ -33,7 +33,7 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
       expect(row.says).toMatch(/lacks/i);
     }
   });
-  it('the file reads no clock and no chance, and names no light of its own but the small stars\' for twinkle', () => {
+  it('the file reads no clock and no chance, and names no light of its own but the small stars\' for twinkle and the large star\'s for its wave', () => {
     const text = readFileSync(join(__dirname, '../src/world/small/night.ts'), 'utf8');
     expect(text).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     for (const part of NIGHT_PARTS) {
@@ -41,8 +41,9 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
       expect(dress.body).toBe('solid');
       expect(dress.grade).toBe('full');
       expect(dress.fire).toBeUndefined();
-      // Restated Dec 12, 2026 (was: no dress names `inner`): the small stars hold the light of `twinkle`, dark at rest (settings: NIGHT_EVENTS; tests/small-night-events.test.ts).
-      expect(dress.inner, part).toEqual(twinkles(NIGHT_BODIES[part]!) ? { own: NIGHT_EVENTS.twinkle.own } : undefined);
+      // Restated Dec 12, 2026 (was: no dress names `inner`): the small stars hold the light of `twinkle`, dark at rest (settings: NIGHT_EVENTS; tests/small-night-events.test.ts),
+      // and the large star of `stars` the light of its wave (settings: STAR_WAVE; tests/small-night-wave.test.ts).
+      expect(dress.inner, part).toEqual(twinkles(NIGHT_BODIES[part]!) ? { own: NIGHT_EVENTS.twinkle.own } : part === STAR_WAVE.part ? { own: STAR_WAVE.own } : undefined);
     }
   });
   it('a change of hero between two night bodies (fault 313): one text a body whole or leaving, the leaving body whole in form and melting by its level, the old part drawn first', () => {
