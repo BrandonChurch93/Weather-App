@@ -61,13 +61,13 @@ export const SHEET = {
  */
 export const PLUME = {
   /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (under the reduced-motion word the loop's share handed runs at half rate, 3.10: "at half the speed"). */
-  across: 6, strand: 0.5, travel: 2,
+  across: 12, strand: 0.35, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 2, 1, 0.5],
+  card: [0.15, 2, 0, 0.38],
   /** The cover of a card at its densest, and how fast it thins along the card: the cover halves this many times from the foot to the end (spray thins as it travels; the wisp's and the other rows' cards do not thin: 0). */
-  cover: 0.28, thin: 3.5,
+  cover: 0.48, thin: 2.5,
   /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). THE SHARE IS THE WHOLE WAY'S (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other, so the cover rises over both beats of the way and not over the vapour's alone (by the vapour's alone it went 0.51 to 1 in a tenth of a second of a change of kind, six frames, and fell as fast on leaving). */
   ramp: 3,
   /**
@@ -82,6 +82,14 @@ export const PLUME = {
    * film's close view the fan read as a white lump of cotton on the cloud's right edge): the fan is narrower and nearer
    * the wind's line (turns -18, -7 and 4 degrees, widths 0.75 to 0.65), its cover lower and thinning along each card
    * (cover, thin), its streaks finer (across), so it leaves the lobe as a streaked veil of spray that thins as it goes.
+   * THE FIFTH FORM (Dec 12, 2026, 12:47 AM MT, order 278; SEEN on Desktop Now: a small grey patch with a hole in it
+   * beside the lobe, no streaks): the cards stand as they did; the text's numbers are the streaks' now. across 6 to
+   * 12 and the tile's stretch 0.3 to 0.15 (fine long streaks along the wind), the turns 1 to 0 (a straight centre
+   * line, as the bands': with one turn and thin strands the two strands crossed as a loop), strand 0.5 to 0.35, the
+   * veil's half width 0.5 to 0.38 (the top fades before the card's side), cover 0.28 to 0.48 and thin 3.5 to 2.5
+   * (whiter at the lobe, reaching further). Drawn and not taken: strand 0.25 at across 6 (two curled ribbons).
+   * WRONG STILL: three blades with air between more than one torn fan; no lit top and shaded underside; it ends
+   * short of the picture's, which runs out of the frame.
    */
   cards: [[-2.4, -0.5, -18, 1.68, 0.75, 0.85, 0.8, 0.5], [-2.4, -0.3, -7, 1.6, 0.7, 0.48, 0.9, 0.75], [-2.4, -0.1, 4, 1.58, 0.65, 0.11, 1, 1]],
   /**
