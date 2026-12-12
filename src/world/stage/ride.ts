@@ -6,9 +6,9 @@
 // THE RULE: such a body goes under the sea and comes out of it as a rigid whole, by the share the mover gives it (9.4's
 // own word for the slab and the pillars: "rises out of the sea as a rigid whole"). It is laid here on the pass's objects
 // (src/world/index.ts, where a pass's objects are handed to their drawers), so no drawer is touched and no shader text is new.
-//   - the Map's slab, alone: its own top and `SEA_RIDE.underM` more;
-//   - everything of the Places unit, as one group: the group's highest top and `underM` more, so jar, plate and what
-//     stands inside keep their places to each other.
+//   - the Map's slab, alone: its own top and `SEA_RIDE.underM` more, times `slabDeepShare`;
+//   - everything of the Places unit, as one group: the group's highest top and `underM` more, times `groupDeepShare`,
+//     so jar, plate and what stands inside keep their places to each other.
 // NOT ridden: a body with no arrival (at rest, and the slab of Now to Map, which the mover already poses under the sea);
 // a body the mover fades or lifts (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that
 // holds the Storm's slab (9.4, Map to Storm: "The slab under the cell becomes the Storm page's slab").
@@ -33,12 +33,23 @@ export function seaShare(object: WorldObject, frame: Pick<WorldFrame, 'objects'>
   return share * share * (3 - 2 * share);
 }
 
+/**
+ * How far down a riding body starts, metres: its group's highest top and `underM`, times the group's `deepShare`. The
+ * share is over 1 because a box's top is not the body's: the land's peaks stand over the slab's box (read on the frames:
+ * at 1 the Rockies' tops still stood out of the sea at the half), and a jar under the sea is still seen through the
+ * water, so the group starts under the frame's foot.
+ */
+export function seaDepthM(object: WorldObject, frame: Pick<WorldFrame, 'objects'>): number {
+  const grouped = object.unit === SEA_RIDE.groupUnit;
+  const group = grouped ? frame.objects.filter((one) => one.unit === object.unit) : [object];
+  return (Math.max(...group.map(top), 0) + SEA_RIDE.underM) * (grouped ? SEA_RIDE.groupDeepShare : SEA_RIDE.slabDeepShare);
+}
+
 /** How far under its place a riding body stands, metres (0 or less): its group's highest top and `underM`, by what is not yet out. */
 export function seaRideM(object: WorldObject, frame: Pick<WorldFrame, 'objects'>): number {
   const out = seaShare(object, frame);
   if (out >= 1) return 0;
-  const group = object.unit === SEA_RIDE.groupUnit ? frame.objects.filter((one) => one.unit === object.unit) : [object];
-  return -(1 - out) * (Math.max(...group.map(top), 0) + SEA_RIDE.underM);
+  return -(1 - out) * seaDepthM(object, frame);
 }
 
 /** The object as it stands in the frame: lowered by its ride, or itself where it does not ride. */

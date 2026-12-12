@@ -3,7 +3,7 @@
 // Before it, Map to Places cut in one frame at the half (frame 67 to 68: 23.12 of 255 against about 3.5 beside it).
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { ridesTheSea, seaRideM, seaRidden, seaShare } from '../src/world/stage/ride';
+import { ridesTheSea, seaDepthM, seaRideM, seaRidden, seaShare } from '../src/world/stage/ride';
 import { SEA_RIDE } from '../src/world/stage/settings';
 
 const body = (unit: string, part: string, y: number, tall: number, arrival?: Partial<NonNullable<WorldObject['arrival']>>): WorldObject => ({
@@ -33,11 +33,11 @@ describe('the ride by the arrival', () => {
       if (k === 0) expect(down).toBe(0);
       else expect(down).toBeLessThan(before);
       before = down;
-      if (k === 20) expect(0.01 + 0.02 / 2 + down).toBeCloseTo(-SEA_RIDE.underM, 9);
+      if (k === 20) { expect(down).toBeCloseTo(-(0.02 + SEA_RIDE.underM) * SEA_RIDE.slabDeepShare, 9); expect(0.01 + 0.02 / 2 + down).toBeLessThanOrEqual(-SEA_RIDE.underM); }
     }
   });
   it('no step of the way is a jump: 120 frames of a leaving slab, the most one frame moves is under a fortieth of the way', () => {
-    const depth = 0.02 + SEA_RIDE.underM;
+    const depth = (0.02 + SEA_RIDE.underM) * SEA_RIDE.slabDeepShare;
     let most = 0, last = 0;
     for (let k = 0; k <= 120; k++) {
       const slab = body('map', SEA_RIDE.slabPart, 0.01, 0.02, { way: 'unform', share: k / 120 }), down = seaRideM(slab, frameOf([slab]));
@@ -53,7 +53,8 @@ describe('the ride by the arrival', () => {
     expect(downs[0]).toBeLessThan(0);
     expect(downs[1]).toBe(downs[0]);
     expect(downs[2]).toBe(downs[0]);
-    expect(downs[0]).toBeCloseTo(-(1 - seaShare(jar, frame)) * (0.11 + 0.1 + SEA_RIDE.underM), 9);
+    expect(seaDepthM(jar, frame)).toBeCloseTo((0.11 + 0.1 + SEA_RIDE.underM) * SEA_RIDE.groupDeepShare, 9);
+    expect(downs[0]).toBeCloseTo(-(1 - seaShare(jar, frame)) * seaDepthM(jar, frame), 9);
     const moved = seaRidden(jar, frame);
     expect(moved.at.position[0]).toBe(1);
     expect(moved.at.position[2]).toBe(2);
@@ -62,7 +63,7 @@ describe('the ride by the arrival', () => {
   });
   it('an arriving body is wholly under at share 0 and at its place at share 1', () => {
     const under = body('places', 'domes', 0.11, 0.2, { way: 'form', share: 0 }), there = body('places', 'domes', 0.11, 0.2, { way: 'form', share: 1 });
-    expect(0.11 + 0.1 + seaRideM(under, frameOf([under]))).toBeCloseTo(-SEA_RIDE.underM, 9);
+    expect(0.11 + 0.1 + seaRideM(under, frameOf([under]))).toBeLessThanOrEqual(-SEA_RIDE.underM);
     expect(seaRideM(there, frameOf([there]))).toBe(0);
   });
 });
