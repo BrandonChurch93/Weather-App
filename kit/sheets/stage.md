@@ -2189,7 +2189,7 @@ rest and nothing else.
   nothing strikes, no event is added to the page's lines (they stay none under reduced motion).
 - No shader text, no variant, no foreign line.
 
-## The doors' home screens: the pillars are made behind the cover, not in the move's first frame (Dec 11, 2026, 9:58 PM MT; FRAME's count D559)
+## The doors' home screens: the pillars are made behind the cover, not in the move's first frame (Dec 11, 2026, 9:55 PM MT; FRAME's count D559)
 
 1. WHAT WAS WRONG, FRAME's count of 7:31 PM MT on main a9784526 (1408x792, level high): in Now to This Week the pillars' program and 121 buffers were made in a frame of the move; in the move to Storm the rod's buffers. The kit (`kit/03-METHOD.md` part 16): what the card will need is made behind the preloader. READ in code: a rod's door "makes the rods of that part the frame it is named with holds" (`src/world/stage/index.ts`), and the runtime named it with the frame of the page in hand (Now), which holds no pillar; so the door made nothing.
 2. THE MEND: `src/scenes/warm.ts` names, for each part whose door reads its frame's objects, the screen whose frame at rest holds them (`WARM_HOMES`: pillars This Week, pressure-needle Pressure, wind-arrow Wind, moon-stars Moon, rod Storm). The runtime's `warmPart` hands the door that screen's frame, staged at rest for the state the page follows, where the page's own frames do not draw the part (foreign lines, `src/capture/drawn.ts`). The Storm's own rod: its door makes the config's bare rod and then the rods the frame holds, with their marks (`ROD.own`).
