@@ -509,6 +509,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   });
   bgMat.uniforms.uTight = { value: 0 }; // the small things' line (Tonight's hours' tight images; ./water/stand.ts, standTight), on its own line so the line above stays the water's whole
   bgMat.uniforms.uTightFoot = { value: new THREE.Vector3(0, WATER.tightFoot.band[0], WATER.tightFoot.band[1]) }; // the water's line (Dec 12, 2026): a detail page's tight image, quiet under the interface's rows (./water/stand.ts, standFoot; ./water/settings.ts, tightFoot)
+  bgMat.uniforms.uTightMost = { value: 0 }; // the water's line (Dec 12, 2026): on Week the pillars' image holds no light above a ceiling (./water/settings.ts, tightFoot.weekMost)
   bgMat.uniforms.uSlab = { value: 0 }; bgMat.uniforms.uSlabEdge = { value: new THREE.Vector4(0, 0, 0, 0) }; // the water's line (Dec 12, 2026): how far the storm's slab is here (./water/stand.ts, standSlab)
   const sBg = single(new THREE.Mesh(quad, bgMat));
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
@@ -981,6 +982,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     { const week = standWeek(frame.objects), band = week ? WATER.tightFoot.week[layout] : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
+    bgMat.uniforms.uTightMost.value = standWeek(frame.objects) ? WATER.tightFoot.weekMost : 0; // the water's line (Dec 12, 2026): Week's ceiling on the pillars' image
     // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
     // mirrors nothing that stands at their row.
     const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
