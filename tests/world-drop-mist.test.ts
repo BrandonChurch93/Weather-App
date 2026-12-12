@@ -19,7 +19,7 @@ describe('the mist in the drop', () => {
   });
 
   it('travels at 0.05 m/s, closes with the loop, and goes at half that under reduced motion', () => {
-    const M = DROP.mist, D = DROP.dress.mist, round = D.cellM * D.period;
+    const M = DROP.mist, D = DROP.dress.mist!, round = D.cellM * D.period;
     expect((M.perLoop * round) / LOOP_SEC).toBeCloseTo(0.05, 9);
     expect(M.stillPerLoop * 2).toBe(M.perLoop);
     for (const still of [false, true]) {
@@ -55,6 +55,6 @@ describe('the mist in the drop', () => {
     const pipeline = read('src/world/pipeline.ts');
     expect(pipeline).toContain("if (part === 'drop') dress.mist(...dropMist(typeof object.values.mist === 'number' ? object.values.mist : undefined, envU.uLoop.value, pass.frame.reducedMotion === true));");
     expect(pipeline).toContain('bead.mist(0, 0);');
-    expect(DROP.dress.mist.most).toBeLessThanOrEqual(1);
+    expect(DROP.dress.mist!.most).toBeLessThanOrEqual(1);
   });
 });
