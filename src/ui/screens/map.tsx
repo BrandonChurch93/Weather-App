@@ -16,7 +16,7 @@ import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
 import { balancedLines, sentenceLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
 import { mapStepAlone } from '../../motion/mover';
-import { CHIP_CROSS_BEATS, SLAB_TRAVELLER, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
+import { CHIP_CROSS_BEATS, CHIP_TURN_SHARE, SLAB_TRAVELLER, mapLayerAlone, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -192,21 +192,23 @@ const map: ScreenDefinition = {
       const headlineNow = values.get('map.headline')?.text;
       const lineNow = values.get('map.line')?.text;
       /** The chips' placing at a step of the time bar: the step in view, and in a step's cross the step left. */
-      const placingAt = (at: number, values: Values = props.values): ChipsInput => {
+      const placingAt = (at: number, values: Values = props.values, of: Layer = layer): ChipsInput => {
+        // The rain file's form stands in the stamp on Rain alone: the room of another layer's chips is that layer's.
+        const fileOf = of === layer ? file : of === 'rain' ? rainFile(values.updated?.('rain')) : undefined;
         const warnedAt = (id: string): boolean => at === 0 && warnedNow(id);
         // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
-        const kindAt = (id: string): ChipKind => (id === address.place ? 'selected' : warnedAt(id) && layer === 'rain' ? 'storm' : 'plain');
+        const kindAt = (id: string): ChipKind => (id === address.place ? 'selected' : warnedAt(id) && of === 'rain' ? 'storm' : 'plain');
         // Away from step 0 a chip shows its forecast value for that step or no value: the values hand a city's fields by the step (kit/spec/DATA.md 7.6), and a field they do not hand leaves the name alone.
-        const wordsAt = (id: string): ChipWords | undefined => chipWords(layer, id, values, kindAt(id), warnedAt(id), at);
+        const wordsAt = (id: string): ChipWords | undefined => chipWords(of, id, values, kindAt(id), warnedAt(id), at);
         const headlineAt = said ? state.words[0] : at === 0 ? values.get('map.headline')?.text : undefined;
         const lineAt = said ? state.words[1] : at === 0 ? values.get('map.line')?.text : undefined;
-        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt, note });
+        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, fileOf), headline: headlineAt, line: lineAt, note });
         // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
         let first: string[] | undefined;
         if (at !== 0) {
-          const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
-          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow, note });
-          first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
+          const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && of === 'rain' ? 'storm' : 'plain');
+          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, fileOf), headline: headlineNow, line: lineNow, note });
+          first = placeChips({ layout, scale, points, words: (id) => chipWords(of, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
             .map((chip) => chip.id);
         }
         // A city the headline or the line names gets its chip (the lead's order of 5:09 PM MT, Dec 11, 2026): at NOW, where those words stand.
@@ -221,7 +223,15 @@ const map: ScreenDefinition = {
       const stepping = props.move && mapStepAlone(props.move.from, props.move.to) && props.move.to.step === address.step && props.move.state.beat < CHIP_CROSS_BEATS ? props.move : null;
       const left = stepping ? Math.max(0, Math.min(STEPS, stepping.from.step)) : step;
       const before = stepping && left !== step ? values.step?.(left) : undefined;
-      const cross: ChipCross | undefined = stepping && before ? { share: Math.max(0, stepping.state.beat / CHIP_CROSS_BEATS), was: placeChips(placingAt(left, before)) } : undefined;
+      const stepCross: ChipCross | undefined = stepping && before ? { share: Math.max(0, stepping.state.beat / CHIP_CROSS_BEATS), was: placeChips(placingAt(left, before)) } : undefined;
+      // A change of layer (tab to tab): the face turns at the move's half, and the chips of the layer left stood one frame and
+      // were gone the next, a chip's glass at another width (the type seat's find, Dec 11, 2026). In the quarter beat after the
+      // turn they cross as at a step: the words after the name cross inside a chip that stays and its glass eases to the new
+      // width; a chip only one of the two layers has fades whole.
+      const turned = props.move && props.move.move.name === 'tab-to-tab' && mapLayerAlone(props.move.from, props.move.to) && props.move.to.layer === address.layer ? props.move : null;
+      const sinceTurn = turned ? turned.state.beat - turned.move.lengthBeats * CHIP_TURN_SHARE : -1;
+      const layerLeft: Layer | null = turned && LAYER_ORDER.includes(turned.from.layer) ? turned.from.layer : null;
+      const cross: ChipCross | undefined = stepCross ?? (layerLeft !== null && sinceTurn >= 0 && sinceTurn < CHIP_CROSS_BEATS ? { share: sinceTurn / CHIP_CROSS_BEATS, was: placeChips(placingAt(step, props.values, layerLeft)) } : undefined);
       HELD.set(nav, now.held);
       const storms = values.ids('storm');
       // The chips come and go with the land (the stage's line of 4:38 PM MT, Dec 11, 2026: on Now to Map the chips stood at their

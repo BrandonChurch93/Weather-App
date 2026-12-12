@@ -518,6 +518,14 @@ export function chipsWithLand(slabPlace: number | undefined, arriving: boolean):
 /** MOTION 8.2, City chips: "While the time bar plays a number changes on the beat by a quarter-beat cross-fade; digits never roll." */
 export const CHIP_CROSS_BEATS = 0.25;
 
+/** The share of a move's time at which the face turns to the address the move goes to (src/app/settings.ts `MOVE_HALF`, src/capture/settings.ts `FACE_TURNS_AT_SHARE`; a test holds the three to one number). */
+export const CHIP_TURN_SHARE = 0.5;
+
+/** A change of the Map's layer and nothing else: the same screen, kind, place, time, step and view, another layer. */
+export function mapLayerAlone(a: { route: string; layer: string; step: number; kind: string | null; place: string; time: unknown; view: string | null }, b: typeof a): boolean {
+  return a.route === 'map' && b.route === 'map' && a.layer !== b.layer && a.step === b.step && a.kind === b.kind && a.place === b.place && a.time === b.time && a.view === b.view;
+}
+
 /** A step of the time bar in its first quarter beat: the chips that stood at the step left, and the share of the cross, 0 to 1. */
 export interface ChipCross {
   share: number;
