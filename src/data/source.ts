@@ -81,6 +81,11 @@ export interface SourceValues extends Values, SceneValues {
    * cross from what they read at the step left (kit/spec/MOTION.md 8.2, City chips), and the values of one address hold one step.
    */
   step(at: number): SourceValues;
+  /**
+   * The same values on another layer of the Map (the keeper's seam of Dec 12, 2026): a city's `condition` is the note of the
+   * layer in view, so in a change of layer the Map's chips cross from what they read on the layer left.
+   */
+  layer(of: Address['layer']): SourceValues;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -1130,7 +1135,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1154,6 +1159,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         steps.set(at, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
       }
       return steps.get(at)!;
+    };
+    // The same address on another layer of the Map, made once for these values.
+    const layers = new Map<Address['layer'], SourceValues>();
+    const layer = (of: Address['layer']): SourceValues => {
+      if (!layers.has(of)) {
+        const there = { ...address, layer: of };
+        layers.set(of, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
+      }
+      return layers.get(of)!;
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1222,11 +1236,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       recent: !searching && options.opened !== undefined,
       of,
       step,
+      layer,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1278,7 +1293,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));

@@ -46,9 +46,10 @@ function props(values: Values, size: readonly [number, number], layer: string, f
   } as unknown as ScreenProps;
 }
 
-async function valuesAt(): Promise<Values> {
+/** The values of the Map on a layer, as the page has them: a city's `condition` is the note of the layer of the address. */
+async function valuesAt(layer: string): Promise<Values> {
   const config = loadConfig();
-  const at = parseAddress('/map?mode=capture&place=denver-co&layer=rain&step=0', config);
+  const at = parseAddress(`/map?mode=capture&place=denver-co&layer=${layer}&step=0`, config);
   const source = createSource(config, at, { places: () => json('data/places/places.json'), shipped: json, sameOrigin: json, sameOriginBytes: bytes, shippedBytes: bytes } as never);
   await source.load(at);
   return source.values(at, Date.parse(config.showcase.moment)) as unknown as Values;
@@ -80,16 +81,33 @@ describe('the turn of the face', () => {
 });
 
 describe('a change of layer on the showcase day', () => {
-  let values: Values;
-  beforeAll(async () => { values = await valuesAt(); });
+  const all: Record<string, Values> = {};
+  beforeAll(async () => { for (const layer of LAYERS) all[layer] = await valuesAt(layer); });
+
+  it('the values of one layer hand those of another: the place in view reads its own note on each', () => {
+    const note = (values: Values | undefined) => values?.get('city[denver-co].condition')?.text;
+    expect(note(all.rain)).toBe('Light rain');
+    expect(note(all.temperature)).not.toBe('Light rain');
+    expect(note(all.temperature!.layer?.('rain'))).toBe('Light rain');
+    expect(note(all.rain!.layer?.('temperature'))).toBe(note(all.temperature));
+    expect(note(all.cloud!.layer?.('wind'))).toBe(note(all.wind));
+  });
+
+  it('Rain to Temperature: the chip of the place in view crosses from "Light rain" to "Feels like 62 degrees"', () => {
+    const turn = drawn(props(all.temperature, FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 4));
+    const denver = turn.chips.get('denver-co') ?? '';
+    expect(crossOf(denver)).toBeCloseTo(0.25, 6);
+    expect(/data-chip-tail="now".*Feels like 62/.test(denver)).toBe(true);
+    expect(/data-chip-tail="was".*Light rain/.test(denver)).toBe(true);
+  });
 
   it('on the frame of the turn every chip that stays still reads the layer left; chips of one layer alone fade whole', () => {
     let crossed = 0, came = 0, went = 0;
     for (const size of SIZES) for (const from of LAYERS) for (const to of LAYERS) {
       if (from === to) continue;
-      const before = drawn(props(values, FRAMES[size], from));
-      const rest = drawn(props(values, FRAMES[size], to));
-      const turn = drawn(props(values, FRAMES[size], to, from, TURN));
+      const before = drawn(props(all[from], FRAMES[size], from));
+      const rest = drawn(props(all[to], FRAMES[size], to));
+      const turn = drawn(props(all[to], FRAMES[size], to, from, TURN));
       // The chips that stand are the new layer's own, each at its own place.
       expect([...turn.chips.keys()]).toEqual([...rest.chips.keys()]);
       for (const [id, markup] of turn.chips) {
@@ -120,7 +138,7 @@ describe('a change of layer on the showcase day', () => {
   });
 
   it('half way through the quarter beat the cross stands at a half', () => {
-    const half = drawn(props(values, FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 2));
+    const half = drawn(props(all['temperature'], FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 2));
     const shares = [...half.chips.values()].map(crossOf).filter((one): one is number => one !== null);
     expect(shares.length).toBeGreaterThan(0);
     for (const share of shares) expect(share).toBeCloseTo(0.5, 6);
@@ -129,17 +147,17 @@ describe('a change of layer on the showcase day', () => {
 
   it('from a quarter beat after the turn, before the turn, in a reduced fade and with no move the chips are as at rest', () => {
     for (const size of SIZES) for (const [from, to] of [['rain', 'temperature'], ['wind', 'rain'], ['cloud', 'wind']] as const) {
-      const rest = drawn(props(values, FRAMES[size], to));
+      const rest = drawn(props(all[to], FRAMES[size], to));
       for (const beat of [TURN + CHIP_CROSS_BEATS, TURN + 0.5, LENGTH]) {
-        const late = drawn(props(values, FRAMES[size], to, from, beat));
+        const late = drawn(props(all[to], FRAMES[size], to, from, beat));
         expect([...late.chips.entries()]).toEqual([...rest.chips.entries()]);
         expect(late.leaving.size).toBe(0);
       }
-      const reduced = drawn(props(values, FRAMES[size], to, from, TURN, 'reduced-fade'));
+      const reduced = drawn(props(all[to], FRAMES[size], to, from, TURN, 'reduced-fade'));
       expect([...reduced.chips.entries()]).toEqual([...rest.chips.entries()]);
       // Before the turn the face shows the layer left: its chips as at rest.
-      const early = map.parts({ ...props(values, FRAMES[size], from), move: { from: address(from), to: address(to), move: MOVES['tab-to-tab'], state: { beat: TURN - 0.01, share: (TURN - 0.01) / LENGTH, running: true, done: false, travels: [] } } } as unknown as ScreenProps);
-      const still = map.parts(props(values, FRAMES[size], from));
+      const early = map.parts({ ...props(all[from], FRAMES[size], from), move: { from: address(from), to: address(to), move: MOVES['tab-to-tab'], state: { beat: TURN - 0.01, share: (TURN - 0.01) / LENGTH, running: true, done: false, travels: [] } } } as unknown as ScreenProps);
+      const still = map.parts(props(all[from], FRAMES[size], from));
       const chipsOf = (parts: ReturnType<typeof map.parts>): string[] => parts.filter((part) => /chip/.test(part.name)).map((part) => part.name + renderToStaticMarkup(part.content as never));
       expect(chipsOf(early)).toEqual(chipsOf(still));
     }
