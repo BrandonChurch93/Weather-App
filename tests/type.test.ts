@@ -311,6 +311,8 @@ describe('the CSS the three layouts read', () => {
     // The Map in a change of kind (fault 452): the time bar's hours dip and the word marked as the same stands; a town's degrees, unit and note dip and its name is not touched.
     expect(css).toContain('.dipBar .type {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).toContain('.dipBar .type[data-dip="same"] {\n  opacity: var(--dip-same, 1);\n}');
+    expect(css).toContain('.dipBar [data-track] {\n  opacity: var(--dip-value, 1);\n}');
+    expect(css).not.toMatch(/\.dipBar \[data-track-night\]/);
     expect(css).toContain('.dipChip [data-chip-value],\n.dipChip [data-chip-unit],\n.dipChip [data-chip-note] {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).not.toMatch(/\.dipChip[^{]*data-chip-name/);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
