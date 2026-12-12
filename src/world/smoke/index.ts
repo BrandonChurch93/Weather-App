@@ -15,6 +15,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
 import { glassOfFrame } from '../glass/dress';
 import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
+import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 
 /** One layer of smoke: a card and its read of the tile. */
 export interface BillowLayer {
@@ -113,6 +114,13 @@ export const BILLOWS = {
    * the height where the glow ends rises from `glowV[1]` to `glowRight`. By eye.
    */
   glowU: [0.5, 0.72], glowRight: 0.6,
+  /**
+   * And to the right it is whole from the foot up (SEEN Dec 12, 2026, 9:30 AM MT, the same close-up: ours dark brown
+   * right of the orb from a third of the card's height, the picture's bright peach there to the frame's side): across
+   * the same `glowU` the height where the glow begins to end rises from `glowV[0]` to `glowRightFrom`. Behind type the
+   * smoke gives up what the scene's one soft shade asks (../shared/shade.ts), so the pale smoke is no ground for type. By eye.
+   */
+  glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7,
   /** And it is dimmer to the left (the same picture: the dark mass comes down to the sea there; and the hero's small line stands on that ground, MEASURED 3.02 to 1 on main 17a7c00e, the least of the page): left of `glowLeftU[0]` across the card the foot keeps `glowLeft` of its glow over one, whole from `glowLeftU[1]` on. */
   glowLeftU: [0.28, 0.5], glowLeft: 0.35,
   /**
@@ -165,6 +173,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // uLayer: the tile's lengths across and up the card, the seed, the cover. uFlow: the travel a loop (tiles, signed),
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
+${SHADE_GLSL}
 varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
@@ -187,14 +196,19 @@ void main(){
   vec2 o = vec2((u - ${f(B.massAt[0])}) / ${f(B.massR[0])}, (v - ${f(B.massAt[1])} + ${f(B.massFall)} * (u - ${f(B.massAt[0])})) / ${f(B.massR[1])});
   float inMass = 1.0 - smoothstep(${f(B.massWhole)}, 1.0, length(o));
   stands += ${f(B.mass)} * inMass;
-  float d = smoke(q), x = d + stands + uMore;
+  float right = smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u);
+  float high = smoothstep(mix(${f(B.glowV[0])}, ${f(B.glowRightFrom)}, right), mix(${f(B.glowV[1])}, ${f(B.glowRight)}, right), v);
+  float peach = right * (1.0 - high);
+  stands += ${f(B.glowRightStands)} * peach;
+  float d = smoke(q), x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
-  float high = smoothstep(${f(B.glowV[0])}, mix(${f(B.glowV[1])}, ${f(B.glowRight)}, smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u)), v);
   high = max(high, ${f(B.massDark)} * inMass);
   vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);
-  vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
+  vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, xc)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, xc));
   vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
+  col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach * (uGlow - 1.0) / ${f(B.glow[0] - 1)};
+  ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
 }`;
@@ -278,6 +292,8 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
     const frame = glassOfFrame(renderer), u = material.uniforms;
     if (!frame?.uHorizonLight || !frame.uZenithLight || !frame.uVapourNoise) return false;
     u.uHorizonLight = frame.uHorizonLight; u.uZenithLight = frame.uZenithLight; u.uVapourNoise = frame.uVapourNoise;
+    // The scene's soft shade: the frame's own holders, by name (every `uSoftShade` the frame carries).
+    for (const name of Object.keys(frame)) if (name.startsWith('uSoftShade')) u[name] = frame[name]!;
     return true;
   };
   const card = (pass: PartPass, object: WorldObject, layer: BillowLayer, share: number, flow: number, slow: number, loop: number, show: number, more: number): void => {
