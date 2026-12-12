@@ -1100,6 +1100,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // again on this read, not when it is next due.
     const cut = live && options.online?.() === false;
     if (live && cutOff && !cut) {
+      // Until that round answers, the last word stands: SEEN live, the second before it did, "Warnings unavailable" took
+      // the note's place (the warnings' call had failed while the connection was gone).
+      offline = true;
       if (loading.has('live')) changedWhileAsking = true;
       else asked = null;
     }

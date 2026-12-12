@@ -138,6 +138,10 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
         if (route === 'map' || route === 'places') return view({ ...say(copy.state.offline, 'headline'), bare: true });
         return view({ bare: true });
       }
+      // The Map, with its weather held: the note alone, the last line of its headline block as a note of `source-down` is
+      // (R49); its time is in the stamp, so no Updated words. SEEN Dec 12, 2026 on a live Map: the connection went and
+      // nothing on the page said so.
+      if (route === 'map') return view({ note: copy.dataNote.noConnection });
       if (!noted) return view({});
       return view({ note: updatedWords === null ? copy.dataNote.noConnection : `${copy.dataNote.noConnection} · ${updatedWords}` });
     case 'stale':

@@ -55,6 +55,9 @@ describe('the eleven states of section 5', () => {
     expect(wordsOn('offline', updated, true)).toEqual({});
     expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
     expect(at('wind', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
+    // The Map: the note alone (its time is in the stamp, R49); Places, Search and Sources show no note.
+    expect(at('map', 'offline', updated, true).note).toBe('No connection');
+    for (const route of ['places', 'search', 'sources'] as Route[]) expect(at(route, 'offline', updated, true).note, route).toBeNull();
   });
   it('stale: the Updated words on a reading, two lines when Now has no value left', () => {
     expect(at('wind', 'stale', updated, true).note).toBe('Updated 6:12 PM');

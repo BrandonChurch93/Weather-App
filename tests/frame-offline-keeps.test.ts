@@ -126,8 +126,8 @@ describe('The connection goes after the weather came, live', () => {
     expect(visit.calls.length).toBe(made);
     visit.line.said = true;
     visit.line.up = true;
-    // The read alone asks: no `load()` is called here.
-    visit.source.values(visit.address, LATER + 2000);
+    // The read alone asks: no `load()` is called here. Until the round answers the note is still the connection's.
+    expect(visit.source.values(visit.address, LATER + 2000).state).toBe('offline');
     for (let i = 0; i < 40 && visit.source.values(visit.address, LATER + 2000).state === 'offline'; i += 1) await turns();
     expect(visit.calls.length).toBeGreaterThan(made);
     const back = visit.source.values(visit.address, LATER + 2000);
