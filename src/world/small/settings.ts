@@ -1411,6 +1411,21 @@ export const STAR_WAVE = {
 } as const;
 
 /**
+ * THE SILVER DUST'S DRIFT (kit/spec/MOTION.md 3.21, `clear_night`, the leading motion: "the silver dust inside the crescent drifts along its curve, sinking and turning, single grains
+ * winking"; Numbers: "dust 5 to 10 mm/s"; Loop: a stream; Reduced motion: "dust at half speed"; a first form since Dec 12, 2026, where the dust stood still). `grains` small lights
+ * inside the crescent's glass (the glass's inner lights, the dress names `inner`) travel down the line of its frost's masses (the body's own `frost.at`, from the upper limb to the
+ * foot), a pattern of even spaces carried one space a loop: at the crescent's 0.6 m (MOTION line 91) the line is 0.456 m, a space 57 mm, so 7.1 mm/s live. Each grain's place, size and
+ * light is a formula of how far along the line it is, so the stream is whole at the loop's seam: it comes in and goes over `ends` of the line at each end, it swings `across` of the
+ * width to either side `turns` times on its way (the turning), and it winks (`wink.times` its light, over `wink.wide` of the line) as it passes each place of `wink.at`.
+ * `radius`: a grain's light, a share of the width; `amount`: its light. The frost itself stands as it was (the glass's vapour has no flow): the grains are lights over it, NOT the
+ * frost's own grains moving. DECIDED BY ME (the lead on hold, Dec 12, 2026): the count, the size and the light, by eye on Now Desktop; no approved picture shows the dust moving.
+ */
+export const SILVER_DUST = {
+  part: 'clear-night-crescent', grains: 8, radius: 0.012, amount: 4, own: [1.3, 1.3, 1.4] as const, across: 0.02, turns: 3, ends: 0.12,
+  wink: { at: [0.23, 0.47, 0.71] as const, wide: 0.04, times: 3 }, reducedSpeed: 0.5,
+} as const;
+
+/**
  * THE MOON'S GLOW (kit/spec/MOTION.md 2.1's table, "Glow round the disc breathes ±3% (cycle, 1 per loop)"; 3.24, `full_moon`: "a thin glow round the sphere breathes ±3%" and `pulse`, "the glow
  * swells 8% over 2 beats and eases over 2 beats"; 3.23, `partly_cloudy_night`: `pulse`, "the crescent's glow swells 10% over 2 beats and eases over 2 beats as if thinner cloud passed"; a first
  * form since Dec 12, 2026, where neither was made). The glow is the body's own: the bright line at its outline (whose bloom is the glow round it) and the light of its frost, each times one
