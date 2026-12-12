@@ -118,10 +118,14 @@ export const GLASS = {
   // curves is not a dark band (the lead's order of 4:41 PM MT, the dark band).
   // Dec 11, 2026, 5:35 PM MT (the lead's order of 4:41 PM MT, then iPad and iPhone): iPad and iPhone take Desktop's
   // wall whole (sky, lineWall, layers, carve, floor) and keep their own facing. Starting numbers, one still each.
+  // Dec 11, 2026, 5:50 PM MT (the lead's order of 5:28 PM MT, the dark band): between the outline's line and the
+  // second line the wall is DARK, as the picture's is, with one thin sheen in it: carve count 1, depth 1.0, sharp 6;
+  // floor 0; the layers at share 0.2, sharp 4. Before: carve count 2, depth 0.75, sharp 1.5; floor 0.12; layers share
+  // 0.6, sharp 2 (a pale grey ribbon, the lead's eye: "the right wall is one grey band").
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
-    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
-    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 }, carve: { count: 2, depth: 0.75, sharp: 1.5 }, floor: 0.12 },
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
   } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
