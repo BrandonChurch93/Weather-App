@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -36,7 +36,7 @@ import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
-import { frameLayoutOf, stagingFor } from './layout';
+import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
@@ -164,6 +164,8 @@ export interface DrawnMove {
   lengthBeats?: number | null;
   /** Reduced motion: the move is a 1-beat fade. */
   reducedMotion?: boolean;
+  /** The film's page alone (FILM's seam D537): a size move in which a ring arrives or leaves lasts `lengthBeats` even under the ring's written length (src/motion/moves.ts, `sizeMove`). */
+  fit?: boolean;
 }
 
 export interface Drawn {
@@ -366,7 +368,13 @@ export interface Runtime {
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
 export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[] }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
-export interface FaceSize { width: number; height: number; layout: LayoutName }
+export interface FaceSize {
+  width: number; height: number; layout: LayoutName;
+  /** The frame's own layout where it has no staging of its own (short, glance; `unstagedLayoutOf`): the face is laid in it, the stage in `layout`. */
+  own?: 'short' | 'glance';
+}
+/** The layout a frame's face is laid in: the frame's own where the stage has none for it, else the one the frame is drawn in. */
+export const faceLayoutOf = (size: FaceSize): LayoutName => size.own ?? size.layout;
 /**
  * The instant the face is asked at: the frame's two times, the move it is in (as `moveNow()` gives it) or null, the opening as
  * `info().opening` answers for the frame (null where none runs), and the minutes of the place's local day as `info().worldTimeMinutes` answers.
@@ -736,7 +744,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
     // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
     // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
-    const clock = moving.state.share > 0 ? { beat: moving.state.beat, beats: moving.move.lengthBeats } : {};
+    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 ? { beat: ring.beat, beats: ring.beats } : {};
     return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
@@ -985,7 +993,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       // LAB (stop 00): the face of the frame drawn at a step is the face of the layout arrived at, as the move's first frame has it; the
       // layout left is handed to the world alone (`standLeft`).
-      const size = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout };
+      // A short or a very small frame is staged by the nearest of the three; its face is its own layout's (`FaceSize.own`).
+      const own = unstagedLayoutOf(css.width, css.height, before);
+      const size: FaceSize = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout, ...(own !== null ? { own } : {}) };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
@@ -1395,7 +1405,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       mapHand.drop();
-      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
+      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion, fit: move.fit });
       // The frame follows the move: between two sizes it goes from one to the other as the camera does. Row 359: the frame is
       // laid and the world staged by the size as the move gives it, not rounded; the canvas alone stands in whole CSS px (`fit`).
       const wide = address.size.width === null ? css.width : moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!);
