@@ -821,7 +821,7 @@ const SEAM_MASS_WALL = /* glsl */ `
 // A BALL BEHIND THE BODY (uSmallDisc: its centre in the world and its radius, metres; .w 0: none; uSmallCover.xy):
 // inside the ball, across the sight, the body is thinned to a share, coming back from a share of the ball's radius
 // to its edge. The pixel's distance from the centre is taken across the sight in the world, so it needs no target.
-const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n';
+const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n' + 'uniform float uSmallThin;\n';
 const SMALL_ARRIVAL = /* glsl */ `
   float arrGlass = 1.0; vec4 arrMist = vec4(0.0);
   vec3 arrOff = uSmallDisc.xyz - vWp; arrOff -= V * dot(arrOff, V);
@@ -839,6 +839,8 @@ const SMALL_ARRIVAL = /* glsl */ `
     }
     // The cover's own outline is soft by the body's edge cover where the dress asks one (EDGE_COVER's figure).
     if(uEdgeCover > 0.0){ float aq = dot(N, V); aq *= aq; gather *= max(uSmallCover.z, clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0)); }
+    // The gathered vapour thins with the body (uSmallThin: the power of the opacity its cover is cut by; 0: as it was). Lit by light() it is far brighter than what is behind it, so a share of it by the opacity alone still reads whole.
+    gather *= safePow(uSmallArrival.z, uSmallThin);
     arrMist = vec4(arrLit * gather, gather);
   }
 `;
