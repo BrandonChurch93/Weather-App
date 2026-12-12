@@ -632,7 +632,7 @@ export const JARS = {
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2 },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
-    mist: { cover: [0.9, 0.8, 0.8], fall: 1.4, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
+    mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
     kinds: {
       fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },

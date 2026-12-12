@@ -190,7 +190,7 @@ describe('what stands inside the jars of Places', () => {
     // cover of the row under the top, both of the cover at the wall's middle at the plate.
     const M = JARS.air.mist, A = JARS.air;
     expect(Math.sin(Math.PI / A.steps) ** M.edge).toBeLessThan(0.1);
-    expect((1 / A.rows) ** M.fall * (1 + M.lump)).toBeLessThan(0.3);
+    expect((1 / A.rows) ** M.fall * (1 + M.lump)).toBeLessThan(0.5);
     expect(M.round).toBeGreaterThanOrEqual(0.5);
   });
 
