@@ -32,3 +32,22 @@ describe('film tool: the cue check over turns', () => {
     expect(tool.slice(at, tool.indexOf('cueChecked = true;', at))).toContain('eventCues = found;');
   });
 });
+
+// Dec 12, 2026, Preview 11 on 1da883a4, MEASURED: each turn of 135 s spent 31 s in the panes' part with every pane
+// already on disk (a second page was opened, and the page was asked for the panes' names once a frame, 3,300 calls),
+// so shot 3, at 8 to 13 s a frame, gave 6 frames a turn.
+describe('film tool: the panes\' part of a turn that has no pane left to record', () => {
+  it('the page is asked for the panes of every frame in one call', () => {
+    expect(tool).toContain('const namesOf = await page.evaluate((list) => list.map((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name)), asked.map((one) => one.f));');
+    expect(tool).not.toContain('const names = await page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f);');
+  });
+
+  it('the panes\' own page is opened only when a pane\'s frame is still to be recorded, and closed only if opened', () => {
+    expect(tool).toContain('const { wholeContext, wholePage } = paneLeft ? await openWhole() : { wholeContext: null, wholePage: null };');
+    expect(tool).toContain('if (wholeContext) await wholeContext.close();');
+    const at = tool.indexOf('const paneLeft = ');
+    expect(at).toBeGreaterThan(0);
+    expect(tool.indexOf('await openWhole()', at)).toBeGreaterThan(at);
+    expect(tool.slice(0, at)).not.toContain('await openWhole()');
+  });
+});

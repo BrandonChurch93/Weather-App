@@ -100,6 +100,34 @@ describe('the surf at the coast the storm\'s slab ends at', () => {
     expect(SHORE_GLSL).toContain('uShoreBy.z * line');
   });
 
+  it('draws the wash as a web of foam, not a band of one tone: holed over its whole width, least at the wall', () => {
+    expect(SHORE_GLSL).toContain('float shoreFine = 1.0 - textureLod(uNoise, vec3(shoreP / ' + (SHORE.patchM * SHORE.lace.patch).toFixed(4) + ', 0.13 + uShoreBy.w), 0.0).g;');
+    expect(SHORE_GLSL).toContain('wash *= smoothstep(' + SHORE.lace.edge[0].toFixed(4) + ', ' + SHORE.lace.edge[1].toFixed(4) + ', shoreFine + ' + SHORE.lace.wall.toFixed(4) + ' * (1.0 - clamp(off / ');
+    expect(SHORE.lace.edge[0]).toBeLessThan(SHORE.lace.edge[1]);
+    // The web's level runs 0 to 1 and the wall adds SHORE.lace.wall to it: holes are left at the wall too (the cut lies above what the wall adds), and the outer edge is holed more.
+    expect(SHORE.lace.wall).toBeGreaterThan(0);
+    expect(SHORE.lace.wall).toBeLessThan(SHORE.lace.edge[0]);
+    // Thin web lets the sea through; only its thick parts are whole foam.
+    expect(SHORE.lace.thin).toBeGreaterThan(0);
+    expect(SHORE.lace.thin).toBeLessThan(1);
+    expect(SHORE_GLSL).toContain('wash *= mix(' + SHORE.lace.thin.toFixed(4) + ', 1.0, smoothstep(' + SHORE.lace.edge[1].toFixed(4) + ', ' + (SHORE.lace.edge[1] + SHORE.lace.thickBy).toFixed(4) + ', shoreFine + ');
+  });
+
+  it('churns the web in place by whole turns a loop, so the loop closes, and holds it still under reduced motion', () => {
+    expect(Number.isInteger(SHORE.lace.turns)).toBe(true);
+    expect(SHORE.lace.turns).toBeGreaterThanOrEqual(1);
+    shoreStands(coast(60), 0);
+    expect(shoreNow(slab(), 0, 32).churn).toBe(0);
+    expect(shoreNow(slab(), 0.25, 32).churn).toBeCloseTo(0.25 * SHORE.lace.turns, 9);
+    expect(shoreNow(slab(), 1, 32).churn % 1).toBe(0); // a whole turn on: the noise tiles, the same web as at the loop's start
+    expect(shoreNow(slab(), 0.25, 32, true).churn).toBe(0);
+    expect(shoreNow(slab(), 0.7, 32, true).churn).toBe(0);
+    shoreNone();
+    expect(shoreNow(slab(), 0.25, 32).churn).toBe(0);
+    expect(readFileSync('src/world/water/shore.ts', 'utf8')).toContain('uniform vec4 uShoreBy;');
+    expect(readFileSync('src/world/shared/noise.ts', 'utf8')).toContain('tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;');
+  });
+
   it('closes its loop: the lines make a whole number of turns', () => {
     expect(Number.isInteger(shoreTurns(32))).toBe(true);
     expect(shoreTurns(0.1)).toBe(1);

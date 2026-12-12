@@ -1,0 +1,76 @@
+// The gust's spray on the hurricane's sea (kit/spec/MOTION.md 3.20, Events: "`gust`, bands x 1.3 and a sheet of spray
+// crosses the water, 3 beats, 4 per schedule"; Reduced motion: "no `gust`"; the film's `closeups:tear`). A first form
+// (order 278, Dec 12, 2026): on main nothing drew it and no row held it. The sheet's place is the event's share alone,
+// so a frame drawn alone is the frame the page shows: nothing is kept between frames.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { WorldEvent } from '../src/core/frame';
+import { KIND_EVENT_LINES } from '../src/motion/eventLines';
+import { registerVapourParts } from '../src/world/vapour/parts';
+import { BANDS, GUST, SPRAY, sprayAt } from '../src/world/vapour/sheet';
+
+const NAME = 'hurricane-spray', text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
+const event = (share: number, more: Partial<WorldEvent> = {}): WorldEvent => ({ name: 'gust', share, startBars: 4.5, strength: 1, by: 'schedule', fade: false, ...more } as WorldEvent);
+const at = (share: number, more: Partial<WorldEvent> = {}) => sprayAt({ reducedMotion: false, events: [event(share, more)] }, 1, SPRAY.long);
+
+describe('the gust\'s spray on the hurricane\'s sea', () => {
+  it('is asked for by the gust the page of Hurricane schedules, under the spirals the bands lie on', () => {
+    expect(KIND_EVENT_LINES.hurricane!.some((line) => line.name === GUST.name)).toBe(true);
+    expect(SPRAY.of).toBe(BANDS.of);
+  });
+
+  it('draws nothing with no gust, with one that waits, with another event, and under reduced motion', () => {
+    expect(sprayAt({ reducedMotion: false }, 1, SPRAY.long)).toEqual([]);
+    expect(at(0.5, { waiting: true })).toEqual([]);
+    expect(at(0.5, { name: 'lull' })).toEqual([]);
+    expect(sprayAt({ reducedMotion: true, events: [event(0.5)] }, 1, SPRAY.long)).toEqual([]);
+  });
+
+  it('is wholly past the frame\'s left edge at a gust\'s start and past its right at its end, with no cover at either', () => {
+    const [[first, begins]] = at(0) as [[number, number, number]], [[last, ends]] = at(1) as [[number, number, number]];
+    expect(first + SPRAY.long / 2).toBeCloseTo(-0.5, 9); expect(last - SPRAY.long / 2).toBeCloseTo(0.5, 9);
+    expect(begins).toBe(0); expect(ends).toBe(0);
+    const [[middle, whole]] = at(0.5) as [[number, number, number]];
+    expect(middle).toBeCloseTo(0, 9); expect(whole).toBe(1);
+  });
+
+  it('holds every rag inside the sheet\'s length, so none is in the frame at a gust\'s two ends', () => {
+    for (const [along, under, long, tall, , share] of SPRAY.rags) {
+      expect(Math.abs(along) + long / 2).toBeLessThanOrEqual(SPRAY.long / 2 + 1e-9);
+      expect(under).toBeGreaterThan(0); expect(tall).toBeGreaterThan(0); expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('crosses with no step: two shares a hundredth apart are a hundredth of its whole way apart, always to the right', () => {
+    let last = at(0)[0]![0];
+    for (let i = 1; i <= 100; i++) {
+      const now = at(i / 100)[0]![0];
+      expect(now - last).toBeCloseTo((1 + SPRAY.long) / 100, 9);
+      last = now;
+    }
+  });
+
+  it('gives a gust one seed for its whole length, and two gusts that run together a sheet each with seeds of their own', () => {
+    expect(at(0.2)[0]![2]).toBe(at(0.9)[0]![2]);
+    const both = sprayAt({ reducedMotion: false, events: [event(0.3), event(0.8, { startBars: 5.75 })] }, 1, SPRAY.long);
+    expect(both).toHaveLength(2); expect(both[0]![2]).not.toBe(both[1]![2]);
+  });
+
+  it('draws a rag at least at every level and no more than it has, fewer at the lower levels', () => {
+    const { final, high, medium, low } = SPRAY.per;
+    expect(low).toBeGreaterThanOrEqual(1); expect(medium).toBeGreaterThanOrEqual(low); expect(high).toBeGreaterThanOrEqual(medium); expect(final).toBe(high);
+    expect(final).toBeLessThanOrEqual(SPRAY.rags.length);
+  });
+
+  it('is a part of the vapour\'s by its own name, drawn by the sheet\'s one text, with a row that says so', () => {
+    const said: { name: string; without: unknown }[] = [];
+    registerVapourParts((name, _factory, without) => { said.push({ name, without }); });
+    expect(said.filter((one) => one.name === NAME)).toHaveLength(1);
+    expect(typeof said.find((one) => one.name === NAME)!.without).toBe('function');
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
+    expect(drawer.slice(0, drawer.indexOf('\n}, true);'))).toContain('sheetDrawer(context, Y.passes');
+    expect(text.split('new ShaderMaterial(').length - 1).toBe(1); // one material's text for every sheet: no new shader text
+    const row = (JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as { parts: { name: string; state: string; file: string }[] }).parts.find((one) => one.name === NAME);
+    expect(row).toMatchObject({ state: 'built', file: 'src/world/vapour/sheet.ts' });
+  });
+});
