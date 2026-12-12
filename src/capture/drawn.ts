@@ -1032,7 +1032,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
     const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
-    eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
+    eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo], address.route);
     objectsDrawn = frame.objects;
     seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs, skyFrom: frame.skyFrom ?? null };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
