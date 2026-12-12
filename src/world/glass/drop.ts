@@ -74,10 +74,12 @@ export const DROP = {
   // 40%, 4 from 60% (one every 2 bars: one a loop) and 8 from 80%; a count under one a loop cannot be told by the
   // loop's place alone, so from 40% to 59% one falls a loop here too. `rings`, `steps`: the ball's cut.
   drip: { at: 0.3, swellBeats: 1, loopBeats: 8, one: 0.4, two: 0.8, rings: 12, steps: 24 },
-  // The water is lit (`level.lit`, `level.gather`): it takes `share` of the mist's own light (one body of air and water)
-  // and gathers the sun at the side the bent sight leaves toward it, a soft warm fan and no disc. Of light() alone:
-  // dark at night. Starting numbers by eye on Desktop 05 beside the picture, whose water is paler still.
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 8, sun: 0.14, share: 0.3 }, gather: { gain: 0.6, tight: 30 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
+  // The water is lit (`level.lit`, `level.gather`, `level.edge`): it takes `share` of the light about it, bluer than
+  // the mist's (more of the overhead light, less of the sun), leaning to the sun on the side the bent sight leaves
+  // toward it and to the overhead light on the far side (`lean`); it gathers the sun on that side, a soft warm fan and
+  // no disc; and its top shows as a pale band under the dark line (`shine`, `wide`). Of light() alone: dark at night.
+  // Starting numbers by eye on Desktop 05 beside the picture, whose water is paler still and bluer at the left.
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */
