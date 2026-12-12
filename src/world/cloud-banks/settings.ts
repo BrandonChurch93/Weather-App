@@ -66,8 +66,11 @@ export const BANKS = {
    * run between them, so the edge of night crosses the banks as it crosses the land. Starting numbers. -15 and -2 (-9
    * and 9 at first, the same day: MEASURED at the showcase's dusk, the sun 1 degree under Chicago's horizon, the Great
    * Lakes bank had gone flat grey where it stood white before; a bank is high and keeps the light after the ground).
+   * `lift`: in the night a sheet takes its colour from this share of the way further up the heap (0: its own height's).
+   * MEASURED Dec 11, 2026 on a Live night page: a bank one or two sheets deep (Miami, Portland, Montana) showed 50, 58,
+   * 81 of 255 over a land of 31, 43, 65 and could hardly be seen, while the top of a full heap showed 120, 131, 151.
    */
-  night: { keeps: [0.18, 0.22, 0.34] as readonly [number, number, number], sunDeg: [-15, -2] as readonly [number, number], ends: [[39, -126], [39, -66]] as readonly (readonly [number, number])[] },
+  night: { keeps: [0.18, 0.22, 0.34] as readonly [number, number, number], lift: 0.55, sunDeg: [-15, -2] as readonly [number, number], ends: [[39, -126], [39, -66]] as readonly (readonly [number, number])[] },
   /**
    * THE BANKS' COLOUR AND THE PICTURE'S EXPOSURE. `low` and `high` are colours before the exposure, fit at the showcase's
    * dusk (the sun `fitSunDeg` up). The exposure is a fixed curve of the sun's height (src/world/sky/air.ts, `exposureOf`),

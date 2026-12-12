@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
-import { BANKS_FRAG, bankExposure, bankLight, bankLightAt, bankLights, bankSuns, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
+import { BANKS_FRAG, bankColourHeight, bankExposure, bankLight, bankLightAt, bankLights, bankSuns, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
 import { subsolarPoint } from '../src/data/astro';
 import { decodePng, gridPosition, parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
@@ -139,6 +139,25 @@ describe('map-cloud-banks', () => {
     expect(land.down).toBeCloseTo(1, 2);
     expect(BANKS_FRAG).toContain('texture2D(uLand, vUv * uLandUv)');
     expect(banksLandOf({}, { data: new Uint8Array(4), channels: 4, width: 1, height: 1 })).toBeNull();
+  });
+});
+
+// MEASURED Dec 11, 2026, 8:36 PM MT on a Live page in deep night: the banks stood, but a bank one or two sheets deep was hardly lighter than the land under it.
+describe('map-cloud-banks: a thin bank can be seen in the night', () => {
+  it('by day a sheet keeps its own colour; in the night the lowest takes its colour from further up the heap, the highest keeps its own', () => {
+    expect(bankColourHeight(0, 40)).toBe(0);
+    expect(bankColourHeight(0.5, BANKS.night.sunDeg[1])).toBe(0.5);
+    expect(bankColourHeight(0, -30)).toBe(BANKS.night.lift);
+    expect(bankColourHeight(1, -30)).toBe(1);
+    for (let deg = -20; deg < 10; deg += 1) expect(bankColourHeight(0, deg + 1)).toBeLessThanOrEqual(bankColourHeight(0, deg));
+    expect(BANKS_FRAG).toContain(`mix(height, 1.0, ${BANKS.night.lift} * (1.0 - day))`);
+  });
+  it('the lowest sheet in deep night is seen at more than half of what the highest is, and at no more than it', () => {
+    for (let c = 0; c < 3; c += 1) {
+      const at = (height: number) => { const h = bankColourHeight(height, -30); return (BANKS.low[c]! + (BANKS.high[c]! - BANKS.low[c]!) * h) * bankLight(-30)[c]!; };
+      expect(at(0) / at(1)).toBeGreaterThan(0.5);
+      expect(at(0)).toBeLessThanOrEqual(at(1));
+    }
   });
 });
 

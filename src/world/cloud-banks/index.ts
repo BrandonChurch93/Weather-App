@@ -94,6 +94,9 @@ export function bankLight(sunDeg: number): [number, number, number] {
   return [keeps[0] + (1 - keeps[0]) * day, keeps[1] + (1 - keeps[1]) * day, keeps[2] + (1 - keeps[2]) * day];
 }
 
+/** The height a sheet takes its colour from (0 the lowest sheet's, 1 the highest's) with the sun `sunDeg` up: its own by day, `BANKS.night.lift` of the way further up in the night. */
+export const bankColourHeight = (height: number, sunDeg: number): number => height + (1 - height) * BANKS.night.lift * (1 - smooth(BANKS.night.sunDeg[0], BANKS.night.sunDeg[1], sunDeg));
+
 /** The share of its fitted colour a bank is given where the frame's sun stands `sunDeg` up, so that colour times exposure is what it was fit at (`BANKS.exposure`). No height told: 1. */
 export function bankExposure(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
@@ -182,7 +185,8 @@ void main(){
   fade *= smoothstep(mix(${f(BANKS.inland.from[0])}, ${f(BANKS.inland.from[1])}, height), mix(${f(BANKS.inland.to[0])}, ${f(BANKS.inland.to[1])}, height), inland);
   float a = ${f(BANKS.opacity)} * sheet * fade * uNow.z;
   if (a <= 0.002) discard;
-  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height) * mix(vec3(${BANKS.night.keeps.map(f).join(', ')}), vec3(1.0), smoothstep(${f(BANKS.night.sunDeg[0])}, ${f(BANKS.night.sunDeg[1])}, mix(uSun.x, uSun.y, vUv.x))) * uSun.z, a);
+  float day = smoothstep(${f(BANKS.night.sunDeg[0])}, ${f(BANKS.night.sunDeg[1])}, mix(uSun.x, uSun.y, vUv.x));
+  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), mix(height, 1.0, ${f(BANKS.night.lift)} * (1.0 - day))) * mix(vec3(${BANKS.night.keeps.map(f).join(', ')}), vec3(1.0), day) * uSun.z, a);
 }`;
 
 /** The sheet's lattice for a laying: every node's place on the stage's ground (x, 0, z) and its place of the picture. */
