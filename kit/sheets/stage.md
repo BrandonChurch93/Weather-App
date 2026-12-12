@@ -2081,6 +2081,25 @@ Found in the frames of the move Now to Map on Desktop (main, read frame by frame
 
 Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
 
+## A fitted size move for the film, and the bow's ease without the ring (Dec 11, 2026, 6:35 PM MT; FILM's seam D537)
+
+The film's cue gives the step from iPad to Desktop 2 beats; the ring's move is 6 (`SIZE_RING.beats`), so the film played 6 beats in 2.
+
+- `fit: true` on the move capture is handed (`window.drawn.setMove`, src/capture/drawn.ts `DrawnMove.fit`; the film's page alone says
+  it): a size move in which a ring arrives or leaves then lasts the handed beats even under 6 (src/motion/moves.ts `sizeMove`, its
+  third word; src/motion/mover.ts `moveBetween` and `moverOfMove` hand it on). The room is `SIZE_FIT.roomShare` (0.5) of it, last
+  where the ring leaves, first where it arrives. The move is marked `fitted`.
+- ONE CLOCK FOR THE RING, src/motion/moves.ts `ringClock(move, state)`: in a fitted move the room is read from the running move (the
+  camera's own window) and laid on the written room (`SIZE_RING.room`), the rest of the move on the rest of the written whole, so the
+  mark, the glass and the hours keep their lengths one to another (0.5 : 1.5 : 2). The stage's clock (`format.reflow.beat`, `beats`,
+  src/capture/drawn.ts `reflowNow`) and the interface's (src/app/main.tsx `ringRun` and `slideNow`, `share`) both read it; no number
+  of `RING_ENTRANCE` or `RING_STEPS` is changed. Unfitted it answers the move's own beat, length and share: nothing differs.
+- THE BOW (src/world/pipeline.ts, the draw's last word to `state`): a ring body whose arrival says nothing of it stands is no longer
+  counted as the ring standing in the frame. Before, the twelve hours stayed staged through the whole of a leaving move, so the bow
+  kept the ring's form to the move's last frame and stood whole at the rest after it (MEASURED on frames, fitted and unfitted).
+- Held by tests/stage-size-fit.test.ts. NOT done: the film's own pacing (src/film/main.ts) is FILM's; a fitted move with no ring in
+  it is the plain re-flow.
+
 ## The tower's lit core and the Storm page's own lightning, a first form (Dec 11, 2026, 5:15 PM MT; the lead's order of 4:17 PM MT)
 
 FOUND, MEASURED by a scan of the events of frames 0 to 960 on the Storm page at its own kind: sunbreak, gust and drip only.
