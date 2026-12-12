@@ -21,7 +21,7 @@ import { coreLevel } from '../smoke';
 import { ICE_PLATE } from '../water/ice';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, icicleDrip, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { barSlide, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -640,7 +640,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   const clothes = wardrobe(context);
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
-  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4());
   const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]>; ahead?: string; rest?: string }>();
   // THE RUNGS KEPT (the week row alone; see the walk): the pieces cut for each key a seat of the row has worn or will wear, and which of the door's rungs each pass has met.
   const keeps = part === 'small-icons', rungs = new Map<string, Map<number, IconPiece[]>>(), met = new Set<string>();
@@ -856,11 +856,17 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
+          // THE GUESTS' RIGID MOVES (settings: GUEST_MOVES): I32's large flake and the spiral of I34 and I35 turn about their own middles, facing the eye.
+          if (piece.place === 'flakes' && code === 'I32') model.multiply(turn.makeRotationZ(flakeTurn(loop, frame.reducedMotion)));
+          if (piece.place === 'spiral') model.multiply(turn.makeRotationZ(spiralTurn(loop, frame.reducedMotion)));
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
           if (nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
-          if (put(one.dress, pass, grown(model))) draws += 1;
+          // The bars of I27 and I28 slide, each opposite to its neighbour: a shift for each bar of the one mesh (`barsMesh` names them), one draw as before.
+          const slid = piece.place === 'bars' && piece.mesh.piece ? barPlaces : undefined;
+          if (slid) for (let n = 0; n < slid.length; n += 1) slid[n].makeTranslation(barSlide(n, loop, frame.reducedMotion) * span, 0, 0);
+          if (put(one.dress, pass, grown(model), slid)) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
       }

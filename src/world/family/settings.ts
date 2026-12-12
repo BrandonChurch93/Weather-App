@@ -120,6 +120,20 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
 
 /**
+ * THE GUESTS' RIGID MOVES (kit/spec/MOTION.md, the icons' table; the lead's 5:35 PM MT, Dec 11, 2026 logged "bars slide" for the round after the 18 were built). Until Dec 12, 2026 these icons stood
+ * still. `bars` (I27 Fog, I28 Haze): "The frosted bars slide sideways by ±0.03 m (start), each bar opposite to its neighbour", one cycle a loop; small: "The bars slide"; reduced motion: "Half the
+ * distance". The kit's 0.03 m is told as a share of the span as the cloud's slide is (`CLOUD.slideShare`: the kit's icon is 0.6 m). `crystal` (I32 Cold's one large flake): "turns as one rigid piece
+ * by 60 degrees per loop. It has six arms alike, so 60 degrees closes the loop"; reduced motion: off. `spiral` (I34 Hurricane, I35 Tropical storm): "turns as one rigid piece, counter-clockwise seen
+ * from above, half a turn per loop. It has two arms, so half a turn closes the loop"; reduced motion: "Stops turning". Each is a place told to the draw: no mesh, no dress and no program is made by a
+ * move. NOT YET: the mist that creeps along each bar, the vapour that flows inward along the spiral's arms, the funnel's turn (its point's lean is in its mesh: turned as it is, the point would swing).
+ */
+export const GUEST_MOVES = {
+  bars: { slideShare: 0.03 / 0.6, cycles: 1, reducedShare: 0.5 },
+  crystal: { turnsPerLoop: 1 },
+  spiral: { turnPerLoop: 0.5 },
+} as const;
+
+/**
  * The gloss of the guests' pale bodies (the lead's 7:03 PM MT, Dec 11, 2026: "the approved cuts are glossy glass with vapour; ours are thin pale matte outlines"; a first step on the guests most seen
  * in the week's rows: I25's ribbons, I27's bars). A pale body took the cloud's dull glint (`CLOUD.glint`, gain 10), the glass's plain sheen and one bright line round its outline, so it stood
  * as a matte white shape. `glint`, `sheen`: the sun's glint (medium scale alone) and the sky's mirror on the face. `ribbon` (clear glass in the approved I25): a thin body (`cover`, times the cover it

@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -159,6 +159,13 @@ export function icicleDrip(events: readonly { name: string; share: number; waiti
   if (f < 1) return { fall: f * f, size: 1 };
   return { fall: 1, size: 1 - ease(Math.min(1, (s - D.letGo - (1 - D.letGo) * D.fallShare) / ((1 - D.letGo) * (1 - D.fallShare)))) };
 }
+
+/** How far a bar of I27 or I28 has slid across, a share of the span (settings: GUEST_MOVES.bars): each bar opposite to its neighbour, out and back once a loop, half as far under reduced motion; nothing at the loop's start. */
+export const barSlide = (bar: number, loop: number, reduced: boolean): number => (bar % 2 === 0 ? 1 : -1) * GUEST_MOVES.bars.slideShare * (reduced ? GUEST_MOVES.bars.reducedShare : 1) * Math.sin(TURN * GUEST_MOVES.bars.cycles * loop);
+/** I32's large flake's turn, radians (settings: GUEST_MOVES.crystal): one arm's spacing a loop, so the loop's end is its start; none under reduced motion. */
+export const flakeTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : (TURN / FLAKE.arms) * GUEST_MOVES.crystal.turnsPerLoop * loop);
+/** I34's and I35's spiral's turn, radians, counter-clockwise (settings: GUEST_MOVES.spiral): half a turn a loop, and its two arms are alike, so the loop's end is its start; none under reduced motion. */
+export const spiralTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : TURN * GUEST_MOVES.spiral.turnPerLoop * loop);
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */
 export function dropMiddleY(state: { fall: number; size: number }, cloudFootY: number, plateTopY: number, heightM: number): number {
