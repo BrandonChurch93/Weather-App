@@ -11,6 +11,7 @@ import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from
 import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
 import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
+import { PAW_GLSL } from './paw';
 import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
@@ -20,13 +21,14 @@ ${GUARD}
 varying vec2 vUv;
 uniform vec4 uSeaA[NS], uSeaB[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop
 uniform float uSeaPhA[NS], uSeaPhB[NS]; uniform float uSeaLoop;
+uniform float uSeaCalm; // the long set's slope times this: 1, or the swell's share under reduced motion (see settings, reduced)
 void main(){
   vec2 a = vec2(0.0), b = vec2(0.0);
   for(int i = 0; i < NS; i++){
     a += safeNormalize2(uSeaA[i].xy) * uSeaA[i].z * sin(6.28318530718 * (dot(uSeaA[i].xy, vUv) - uSeaA[i].w * uSeaLoop) + uSeaPhA[i]);
     b += safeNormalize2(uSeaB[i].xy) * uSeaB[i].z * sin(6.28318530718 * (dot(uSeaB[i].xy, vUv) - uSeaB[i].w * uSeaLoop) + uSeaPhB[i]);
   }
-  gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
+  gl_FragColor = vec4(a * uSeaCalm, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
 export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
@@ -41,6 +43,7 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
+uniform float uSeaCalm;    // the long set's slope is times this in the tile (see settings, reduced), so what it lost is times its square
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
@@ -76,6 +79,7 @@ uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radi
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uOwnTall;   // the share by which a plate's own column is held to the stand's height, this layout's (see settings, columnOwn.tall)
 uniform float uSkyAcross; // the half width the sky given back is read softly over across the bearing, in turns of the panorama (see settings, curtainsImage.across); 0 under every kind but the curtains'
+uniform vec2 uPaw;         // the cat's paw of a gust: where its middle stands across the frame and its share; the share is 0 with no gust (see ./paw.ts)
 uniform float uSwellLow; // the share of the night's level streaks on the sea's colour (see settings, nightSwell); 0 under a kind not named
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
@@ -157,7 +161,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${f(WATER.tileGain, 2)});
     }
     // The storm sea (./storm.ts): the waves steeper, a swell of its own and the white of its crests; nothing read with no storm.${STORM_SLOPE_GLSL}    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
-    float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
+    float lost = lostAt(uLostA, lodA) * uSeaCalm * uSeaCalm + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${f(WATER.columnLevel, 2)})).rg - 0.5) * chop.x / ${f(WATER.tileGain, 2)};
     float hollowAt = 0.0; // the dark under a fresh landing (see settings, HOLLOW)
@@ -238,7 +242,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         lowNear += w * dot(textureLod(uPanoSoft, vec2(turnU + o * ${f(WATER.curtainsImage.columns.soft)}, ${f(WATER.curtainsImage.columns.low)}), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722));
         lowWide += w * dot(textureLod(uPanoSoft, vec2(turnU + o * ${f(WATER.curtainsImage.columns.wide)}, ${f(WATER.curtainsImage.columns.low)}), 0.0).rgb, vec3(0.2126, 0.7152, 0.0722));
       }
-      sky *= mix(1.0, mix(${f(WATER.curtainsImage.columns.gap)}, ${f(WATER.curtainsImage.columns.lift)}, smoothstep(${f(WATER.curtainsImage.columns.over[0])}, ${f(WATER.curtainsImage.columns.over[1])}, lowNear / max(lowWide, 1e-5))),
+      sky *= mix(1.0, mix(${f(WATER.curtainsImage.columns.gap)}, ${f(WATER.curtainsImage.columns.lift)}, smoothstep(${f(WATER.curtainsImage.columns.over[0])}, ${f(WATER.curtainsImage.columns.over[1])}, (lowNear - lowWide) / max(lowNear + lowWide, 1e-5))),
         (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));
       // The image in level dashes (see settings, curtainsImage.dash): a long swell, the long set read swell times
       // larger at the level of the pixel's footprint, tilts the mirror; the faces turned from the eye give back the
@@ -406,7 +410,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float spotN = exp(-midN * midN) * max(exp(-bandN * bandN), smoothstep(${f(WATER.nightSwell.foot[0])}, ${f(WATER.nightSwell.foot[1])}, depthN)); // one band and the foot, under the middle; the rest calm
       col *= 1.0 + uSwellLow * smoothstep(${f(WATER.nightSwell.flat[0])}, ${f(WATER.nightSwell.flat[1])}, length(uCamWorld[2].xz)) * smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (${f(WATER.nightSwell.calm)} * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.lift)}, markN) + spotN * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.glint)}, smoothstep(${f(WATER.nightSwell.glintAt[0])}, ${f(WATER.nightSwell.glintAt[1])}, seaN)));
     }
-    // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
+    // The cat's paw of a gust (./paw.ts); nothing read with no gust.${PAW_GLSL}    // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
     // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
     float steepCam = smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y);

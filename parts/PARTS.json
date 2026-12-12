@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "481bc3740e2908f8e7310968abc5a4471bf0c3377c3d1e2d132cb769997ab635",
+      "sha256": "0587bea3534eef619a99245e17fdbf066ae707d2c5cf75a078ad528c151c0527",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "88e0bcaa1e0246389425068908c878922a8ff1dc7e7c5f2546f84b2706f10978",
+      "sha256": "6fbd5f8a5dd5c5e49e3ab5289f30f26666e4e6fbef11ac14ccd265465581184c",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "491c141a8b800f41befa9a542c66ca1fd0ab8eae1bc312f360b2dc2d1c044f70",
+      "sha256": "0a7ec3deb24e4f1255207a6a824ff9d64fdd3f4c89a257a55b9de77fe7eaeaad",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "8e32fe779b8018f6f81c4e17ea9f80b193439d28b8af0bb1802ee5e8d698b6f5",
+      "sha256": "d04b74e00b592195dc9baf59d6e8b7c1d63e3fae4aa38bfa840cf3d77de6b7b3",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -414,7 +414,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "a0d1e975c98b990a08fef22926da15e023bb2f61bf902f35f87c1268216a03ca",
+      "sha256": "e6580ca691aa008c29777875b5f8f449d040f383244b629b7e6ae21c630c538c",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse. BY THE LEVEL (SLAB_STEP in src/world/land/settings.ts, Dec 6, 2026): the same land on a wider lattice where the budget table binds: a lattice of 8 texels on Desktop at every level and on iPad and iPhone at `high`, 12 on iPad `low` and iPhone `medium`, 24 on iPhone `low`, where the Map's frame is 71,204 triangles in 64 calls against 150,000 and 90 (counted in a page at frame 600). Behind the preloader the door (`warmBuffers`) makes the body of every level of the layout, its pictures, the towns and the dresses' programs where the stage tells the layout's laying (`layingOf`, not filled yet), so a step of level makes nothing; tests/land-levels.test.ts, tests/land-door.test.ts."
     },
     {
@@ -422,7 +422,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/land/storm.ts",
-      "sha256": "004136f3e17c89eb43956ada4496a0723523ca04c5dabaaffbd870046a164810",
+      "sha256": "1124d7deca65372559ac310e6484ba52a6fa6b8c98ec6bf34aa7c1d96e93f0e2",
       "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Built Dec 6, 2026 by the machine that makes `map-slab`: a piece of the land's own baked ground cut square to the stage's box about the storm's place (362 by 108 km about Atlanta on Desktop), read through the stage's own laying grown about that place to the rod's scale (src/scenes/storm/land.ts, `grownLay`), with its own picture (1902 by 574 on Desktop), mesh (the lattice inland at 12 texels, the foot a fan of the outline's pieces), foot and walls, dressed by the glass as a solid slab; it comes with the page by the stage's bars; tests/land-storm.test.ts. The relief is drawn raised 30 times over the rod's true measure (the Map's own RELIEF_TIMES; the lead's word of Dec 6, 2026, 4:10 PM MT: the picture wins), so the hills north of Atlanta stand as low ridges at the slab's far side. The face is lit by a light of the piece's own (STORM_SLAB.light, carried by the glass as slabTop.light), not by the sky's image: warm and brightest left of the middle, a deeper blue at the right; within 11 levels a channel of approved Desktop 13 at the lead's three boxes of the face. The fine lines of the face are the ground's own valleys, found from the baked heights (src/world/land/piece.ts) and drawn as thin dark cracks, crinkled and of uneven width, each with a thin pale light side, ribbons on the top (src/world/land/valleys.ts); the face is broken into small swells laid into the top's picture (src/world/land/swell.ts), closer near the eye, and carries small glints, short pale dashes by the same drawing; on iPhone the face's light is laid about the tower's foot and the near edge is an outline of bays; one more ribbon is a faint pale rim on the near edge's top at the right. The near wall is dark, with warm lights in it at the left. THIRD LOOK (Dec 6, 2026), gated (the gate ended 6:24 PM MT on head 0b617db0) and in tree 34 (4e528969). Still wrong beside approved 13 (out/looks/land/storm-slab-beside-13.jpg): (1) the near edge is a dark band, not thick clear glass with the lights' image inside it; on iPhone its bays are angular steps of the lattice, not smooth scallops; (2) the cracks are a few short dark strokes, where the picture has a net of them closed into cells across the whole face; a crack that runs level across the frame shows its light side more than its dark; (3) the glints are a dozen white specks of one size on a smooth sheet, where the picture's are few, uneven, and sit on the lines' lit sides, on the crests at the left and in the tower's image; (4) the face takes no image of the tower and the rod (the glass's mirror on a slab's top is the sky's dome alone), and the warm lights' image does not run on into the water under the wall (the glass hands the piece's light to the eye's pass alone); (5) the far ridge at the left reads as a matte pink dune; (6) the sheen is fixed to the slab; (7) no rain rings; (8) it shares no read with the Map's land. By the level (STORM_SLAB.byLevel) a device at `medium` cuts a line's piece in 2 where `high` cuts 4, and at `low` in 1 without the light sides and the glints. THE DOOR (kit/FAULTS.md 149): behind the preloader `warmBuffers` makes the one body of every level, its pictures, every level's lines and the dresses' programs, a counted piece a call, where the stage tells the layout's laying (`layingOf`, not filled yet); until then they are made in the first frames that show the slab, as before. tests/land-door.test.ts."
     },
     {
@@ -438,7 +438,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "6b6b52d09bf7cc7bef7b0b75ac54f4f774098f84a5c788a51cc046e2b5ed8631",
+      "sha256": "cccb945c0d3f5937a689ee76d29d4ff4513462c6a75b0694962441d1c67828ba",
       "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7; approved 09). Built Dec 6, 2026: the world's own glass cloud by import (the glass's lobes, its fit and its builder in src/world/glass/shape.ts, dressed by src/world/glass/dress.ts; nothing of the glass is copied), as wide as the box the stage hands and as high as the glass heaps its lobes (0.60 of the width; the box's height is not read), the lobes joined by a small round so they stand apart (src/scenes/map/index.ts keeps where it hangs, how wide it is and when it is there), leaned back 45 degrees about its foot so the pitched view meets its side, with white vapour in every lobe and the join lines of the clear rim by the land's own numbers (MAP_CLOUDS in src/world/land/settings.ts). One body of 4,500 triangles and one grade at every level of the device. It is drawn in the pass after the scene and its panels (`over-glass`), where the picture behind the glass holds the land; it has no image in the sea. It throws a pale blue light on the land under it, in the land's picture of its light (src/world/land/night.ts). It rises late with the land as the stand-in did (the world hands a built rider its objects as the land carries them). HOW IT COMES (`cloudCome`, Dec 7, 2026): by what the stage says of its arrival. A forming cloud is its own vapour from the first, clearing from where it faces the eye to its outline, never a plain cover; its bright lines and the light it throws rise over the arrival's share and fall over the leaving's, never in one frame; the cloud the stage hands over whole (the sculpture's, carried onto the Map) keeps its whole body and takes its lines and its light by the share alone. THIRD LOOK (Dec 7, 2026), toward approved 09's clear glass with a cloud inside: the bright lines low and broad, a wide clear band of glass inside the outline, the vapour drawn in from it. AT REST the vapour fills the body low and is lit from the sun's side, as bright as approved 09's; on the frame the part changes it stands at the level and tone of the sculpture it is handed from, and it comes from the one to the other by the share of its way, eased at both ends, the same line back (`cloudLight`, `milkFrom`; the dress is relit between draws by `milkLight`, no new program). Not here yet: the picture's deep seams and wisps (the seams show as faint lines, the vapour as an even mass), the rain's moving patch (the light stands still and has no grain), the banks of the Cloud layer, the fog bank off the northwest coast."
     },
     {
@@ -734,7 +734,7 @@
       "unit": "smoke",
       "state": "built",
       "file": "src/world/smoke/index.ts",
-      "sha256": "9c27c8794b9c252a595acd379da212703ffd70c5b669610313d9d6a738d74f49",
+      "sha256": "02651b2d25f2d5ee51fb07583e555e3f208d07cc2a21091d170fdcbd25bd25e3",
       "says": "The brown and black billows of smoke (MOTION 3.14). Built Dec 11, 2026, a first form: drawn by its own drawer `createBillowsDrawer` (this file, given to the world by `registerSmokeParts`). Four upright cards in the box the scene hands (0 to 40 degrees over the horizon, 110 degrees wide), one behind another as the eye sees them, in the sea's image and behind the glass, and one thin card on the eye's side of the sculpture in the pass `front`. Each card reads the frame's own noise tile as a field of smoke that travels across with the frame's wind and turns over in the tile's depth, the near layers faster; pale where thin, brown, black at the core of the near layers; the light climbs each billow by a second read a step toward the light. The loop closes by two reads mixed by the loop's share. Levels draw 4, 3 or 2 of the cards behind; reduced motion halves the speed. The event `gust` stands the whole field higher for its 3 beats and thickens the card before the sculpture; the event `flare` thins that card to 15% of itself over 1 beat, holds 1 and closes over 2; where two of one name overlap the higher leads. `gust` is more smoke, not a faster stream, and embers do not streak. LACKS: it is cards and a field, not a march through a body, so no billow has a true volume and the layers do not part much as the eye moves; the orb's core dims and brightens by the two events alone (`coreLevel` here, read by the family's sun drawer: 20% up in a `flare`, half down at a `gust`'s height), not by a read of the smoke where the orb stands; the card before the orb is thin and soft; the masses do not stand as the approved Smoke's do (black upper left and behind the orb, pale haze low right) and their edges are softer than the picture's; the light's level is one number read by eye, not the frame's."
     },
     {
@@ -1078,7 +1078,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "3244a3434e92931fafe41f90af58a6bf8b65eb450eb6002b043ed4f518865fa1",
+      "sha256": "e13f260f01ca7db74b85e74995407f9f878c4fc55600c92644e30156375ca430",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1134,7 +1134,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "6b6b52d09bf7cc7bef7b0b75ac54f4f774098f84a5c788a51cc046e2b5ed8631",
+      "sha256": "cccb945c0d3f5937a689ee76d29d4ff4513462c6a75b0694962441d1c67828ba",
       "says": "The Map's storm cells, one over each warned storm's place as the values tell it, none where no place is told (SCREENS section 4; MOTION 8.2; approved 09). Built Dec 6, 2026 by the drawer of `map-clouds`: the world's own glass cloud by import, as wide as the stage's box and 0.44 of that high by the land's setting (the picture's cell is a flat body), leaned as the cloud is, in a darker dress (dense vapour to the wall, a pale top on the sun's side over a dark base) holding a small violet light at its base at rest (the glass's own inner light; MAP_CLOUDS.cell in src/world/land/settings.ts). On the land by its town it throws a violet light (src/world/land/night.ts) and, on that, a burst of fine violet points white at the middle (src/world/land/burst.ts: the towns' own drawer by import, no new shader text; each point on the land's top at its own place, none on the sea; one draw a cell). One body of 4,500 triangles and one grade at every level of the device; drawn in the pass after the scene and its panels. It rises late with the land as the stand-in did. It comes as the cloud does (`cloudCome`, Dec 7, 2026): its own vapour from the first, its lines, the light it holds, the light it throws and its burst rising over the arrival's share, never in one frame. SECOND LOOK. THE BOLT IN THE CELL IS NOBODY'S YET: its place is left (no stroke is drawn, and neither the violet light nor the burst swells or strikes: `lightning.glow` and `lightning.strike` wait for the screen's one timetable). Not here yet: the rise of the glow on hover, the picture's heaped top (the body is a smooth mass with one crown)."
     },
     {
@@ -1166,7 +1166,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/cloud-banks/index.ts",
-      "sha256": "70eee06a24b9753dbd0f4502f317f8cae9752657e1f27ef1d57f789994451d63",
+      "sha256": "3c5b2542a16614cff0498643c74d0fcf6343e2341d2fbbf415f97539f8bd4ecb",
       "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; the look is not judged. SINCE (Dec 11, 2026): a Live page draws today's field through the data's door and a step of the time bar draws that hour's, one crossing into the next; the cover is spread soft before a bank is cut from it, and the banks keep inside the land's outline (the land's own first file says where the land is; a higher sheet stands further inland, so a bank slopes down to the coast). STILL LACKS: a bank that the field has over the sea alone (the picture's bank by Seattle) is not drawn; narrow land (Florida) carries the low sheets only."
     },
     {
@@ -1184,6 +1184,14 @@
       "file": "src/world/stage/hub.ts",
       "sha256": "7d6537f8b5b7d4c2a78e1cdc2e924bd6ba5361ba108f6fe2a2cb6d6429cea9b7",
       "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. A FIRST FORM, built Dec 11, 2026 (it was entered not-made on Dec 10 on the lead's ruling of 5:04 PM MT): one closed body turned from a profile, a round disc whose two faces carry eight rings of ribs about a small boss, laid in the ring's plane and turned as the ring is, in the ring's own dress; drawn as the page's one body by the marks' drawer (src/world/stage/index.ts) and staged by src/scenes/pressure/index.ts as `pressure.hub`, 0.31 of the ring's height across. Its numbers are read by eye on approved 06 at half size and are not yet held beside the picture."
+    },
+    {
+      "name": "opening-blue",
+      "unit": "opening",
+      "state": "built",
+      "file": "src/world/stage/opening.ts",
+      "sha256": "b9bb4787ff7f204f222a8988a33ee96f109dcecc094c5e35396217ac5b23471d",
+      "says": "The icon's deep blue of the opening, laid by the world behind the glass (SCREENS R47; MOTION 9.3, beat 1: \"the icon's deep blue fills the frame, the glass cloud holds where the icon was\"). Built, a first form, Dec 11, 2026, by the stage's builder (the lead's ruling D578, OP01 (1): no glass cloud stood in beat 1, because the runtime laid the blue over the whole picture): one flat card over the whole frame, the last draw of the pass `behind`, so the sky and the sea are under it and the glass pass draws the opening's cloud over it; three.js's own plain material, no shader text of the app; its door makes its program behind the preloader. Its light is set by measure so the last pass shows the icon's blue. Not yet: the blue is not byte for byte the icon's (it goes through the tone curve, the grade and the grain); the mist of the pass `front` lies over it."
     }
   ]
 }
