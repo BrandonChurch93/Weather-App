@@ -835,7 +835,7 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
     }
   });
   it('a row follows any box: its read is as fine against the body\'s height and its heaps reach the same share of the width in a box of every form, and on the boxes first handed it is the row fitted by hand (3752aad1) within a hundredth', () => {
-    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 7], 'cold-sea-smoke': [40, 16] }; // `grain` and `long` as fitted by eye to the first boxes
+    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 8], 'cold-sea-smoke': [40, 16] }; // `grain` and `long` as fitted by eye to the first boxes; restated Dec 11, 2026 (order 278; old: hot [12, 7]): Hot's heaps reach 0.31 of the width each way (was 0.27), so its low heaps still join as steam off the sea
     for (const name of names) {
       const row = VAPOUR.bodies[name], scenes = BOXES[name].map((box) => bodyScene(bodyShapeOf(object(box), row.masses!), row));
       expect(row.high, name).toBeGreaterThan(0); expect(row.across, name).toBeGreaterThan(0); expect(row.grain, name).toBeUndefined(); expect(row.long, name).toBeUndefined();
