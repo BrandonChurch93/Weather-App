@@ -144,7 +144,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const small = { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim }, pale = BOLT.body.cover * (scale === 'small' ? SMALL_WEIGHT.cover : 1);
   if (code === 'I21') return [cloud(BLIZZARD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, BLIZZARD.ribbons), { ...small, climb: run(BLIZZARD.ribbons, RIBBON_RUN.blizzard), milk: { ...paleBody(spanM * 0.5), cover: pale * BLIZZARD.cover } }), piece('flakes', 'flakes', 'solid', null, blizzardFlakesMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across })];
   if (code === 'I24') return [dim(cloud(FREEZE.cloudShare), FREEZE.bright), piece('icicles', 'icicles', 'solid', null, hungIciclesMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.5, [0, -0.15 * spanM, 0]), cover: pale * FREEZE.cover } })];
-  if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare * heft(scale), HAZE.around[scale]), { ...small, milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: pale * HAZE.cover } })];
+  if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { ...small, milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: pale * HAZE.cover } })];
   // I29's strands hold the light that climbs them (settings: SMOKE.climb; motion.ts, `strandClimb`): one band a strand on its middle line, lying the way the strand runs there.
   const climb: NonNullable<IconPiece['climb']> = { own: SMOKE.climb.rgb, most: SMOKE.climb.most, lights: (loop, reduced, share) => SMOKE.strands.flatMap(([x, y, tall, wave, lean], n): GlassInnerLight[] => {
     const C = SMOKE.climb, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * SMOKE.waves * now.at, dx = lean * wave * 2 * Math.PI * SMOKE.waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
@@ -153,8 +153,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
   // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
   // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
+  // The liquid takes its light across ITS OWN bulb (the glass's less its wall; Dec 12, 2026: across the glass's, now the cut's stout one, the red and the blue stood paler than they had).
   const thermo = (K: { level: number; takes: readonly [number, number, number] }): IconPiece[] => [
-    piece('liquid', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, true, K.level), { ...small, takes: K.takes, acrossM: 2 * spanM * THERMO.bulb, milk: { ...paleBody(spanM * THERMO.tall), cover: pale * THERMO.cover } }),
+    piece('liquid', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, true, K.level), { ...small, takes: K.takes, acrossM: 2 * spanM * (THERMO.bulb - THERMO.wall[scale]), milk: { ...paleBody(spanM * THERMO.tall), cover: pale * THERMO.cover } }),
     piece('thermo', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, false), { opacity: THERMO.glass, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }),
   ];
   if (code === 'I30') return [piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, DUST.ribbons), { ...small, climb: run(DUST.ribbons), takes: DUST.takes, acrossM: spanM * DUST.ribbons.thickShare, milk: { ...paleBody(spanM * 0.5), cover: pale * DUST.cover } })];
@@ -259,6 +260,11 @@ const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
 
 /** The shape of a sun behind a cloud over a plate (the drawer's `floats`), by the icon's scale: `SUN.rowBehind` over what such a sun had (`SUN.rowSmall` where it is small, else the icon's own shape). */
 const ROW_BEHIND = { small: { ...SUN.rowSmall, ...SUN.rowBehind }, medium: SUN.rowBehind } as const;
+/** THE GUESTS' LONE SUNS OVER A PLATE (Dec 12, 2026; I28 Haze, I29 Smoke, I31 Hot): no cloud stands before their ball, yet they wore the spike of a sun behind a cloud, whose foot (0.06 of the sun's width)
+ * is fatter than the ball is thick where a ray leaves it (0.0597 at `SUN.rayFromShare` 0.294 of a ball of 0.3). SEEN on Desktop's row from the side (TODAY's Haze and Hot): the near rays' roots stood before
+ * the ball's edge as pale bites. They wear the lone sun's spike (`SUN.rowAlone`, foot 0.047 or 0.056), its reach the icon's own (the cuts' rays reach 1.67 of the ball's radius: 0.5 over 0.3). */
+const LONE_GUESTS: readonly string[] = ['I28', 'I29', 'I31'];
+const ROW_GUEST = { desktop: { ...SUN.rowAlone.desktop, rayToShare: SUN.rayToShare }, ipad: { ...SUN.rowAlone.ipad, rayToShare: SUN.rayToShare }, iphone: { ...SUN.rowAlone.iphone, rayToShare: SUN.rayToShare } } as const;
 
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
@@ -732,7 +738,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // the row's for as long as a plate of its name was staged, however far off it stood. Now it `rides` only while it is nearer its plate than one plate width (`carry` under 1), and on that way the
         // week's sun comes over it by the carry (`worn`, below): one plate width away the sun is the week's alone, key, shape and dress, so the frame that lets the plate go changes nothing.
         const rides = floats !== null && carry < 1, weekKey = `${code}|${scale}|${size(span)}`;
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !rides ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${weekKey}${rides ? '|row' : ''}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !rides ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : LONE_GUESTS.includes(code) ? ROW_GUEST[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${weekKey}${rides ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         // THE RUNGS KEPT (SMALL ICONS' count of Dec 12, 2026, 1:08 AM MT; FRAME's D559): a seat of the week row that took a new key (each step of the ladder on the way to This Week and back, and each
         // rest) let its old dresses loose and cut its pieces anew, so every step of every such move made the row's seven icons again and let seven go. Now a seat of the row lets nothing loose on its
@@ -754,7 +760,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             const plain = s !== scale && row === rides;
             // The week's wear of a resting sun at its own word of size is met below, at the size the move asks it at (THE WEEK'S SUN AHEAD), and not here at the rest's.
             if ((s === scale && row === rides) || (!burns && !plain) || (s === scale && !row && rides && carry === 0)) continue;
-            const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
+            const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : LONE_GUESTS.includes(code) ? ROW_GUEST[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
             const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
             for (const piece of cut) {
               if (piece.fire !== true && !plain) continue;
@@ -796,7 +802,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             const cutOf = (at: string, shape?: SunShape) => { const cut = rungs.get(at) ?? rungs.set(at, new Map()).get(at)!; return cut.get(fine) ?? cut.set(fine, iconPieces(code as PlateCode, rung.span, rung.scale, 'one', undefined, fine || undefined, shape)).get(fine)!; };
             const plain = cutOf(head), wears: [IconPiece, string, boolean][] = plain.map((piece) => [piece, head, false]);
             if (rung.row && plain.some((piece) => piece.fire === true)) {
-              const rowPieces = cutOf(`${head}|row`, code === 'I01' ? SUN.rowAlone[frame.format.layout] : rung.scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium), rowCut = rungs.get(`${head}|row`)!;
+              const rowPieces = cutOf(`${head}|row`, code === 'I01' ? SUN.rowAlone[frame.format.layout] : LONE_GUESTS.includes(code) ? ROW_GUEST[frame.format.layout] : rung.scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium), rowCut = rungs.get(`${head}|row`)!;
               if (!rowCut.has(WEEK_CUT)) rowCut.set(WEEK_CUT, plain.filter((piece) => piece.fire === true));
               for (const piece of rowPieces) if (piece.fire === true) wears.push([piece, `${head}|row`, true]);
             }
