@@ -152,7 +152,8 @@ void main(){
   float glow = exp(-uBowHead.w * away) * rim, core = exp(-uBowHeadCore * away) * rim; // a soft light: a wide gold bell over the reach and a narrow white one at its heart
   float head = uBowState.z * step(ang, uBowArc.y);
   float open = lit < 1.0 && uBowState.z > 0.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0; // the band opens into its colours behind the HEAD: a bow that thins has none and keeps its colours to its end
-  vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
+  float share = mix(${BOW.bands.cool.toFixed(3)}, ${BOW.bands.warm.toFixed(3)}, smoothstep(${BOW.bands.from.toFixed(3)}, ${BOW.bands.to.toFixed(3)}, s)); // BOW.bands: the cool side dimmer, the warm side brighter
+  vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(min(s / ${BOW.bands.redAt.toFixed(3)}, 1.0)) * share, open) * band * body * endFade * uBowState.y
     + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + mix(vec3(1.0, 0.8, 0.42), vec3(1.0, 0.96, 0.86), core) * core * uBowHeadLight.x); // gold glow; the core white, its fall-off gold
   col *= step(0.0, vWp.y);
   if(uBowMark > 0.0 && max(col.r, max(col.g, col.b)) < uBowMark) discard;

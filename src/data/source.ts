@@ -25,7 +25,7 @@ import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
-import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellMadeClock, type FieldDoor, type MapHour } from './fieldDoor';
+import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -201,6 +201,14 @@ export function setKeyOf(address: Readonly<Address>): string {
 function withoutRecorded(address: Readonly<Address>): Address {
   const showcase = address.mode !== 'live' || address.kind !== null || address.time !== null;
   return { ...address, recorded: null, data: showcase ? 'showcase' : 'live' };
+}
+
+/** A kind's country for the world's drawers (./fieldDoor.ts): its one place, where it stands and what it reads by the step. Null with no place or no hours. */
+function kindCountryOf(set: SetValues, madeMs: number): KindCountry | null {
+  const place = set.places.find((one) => one.id === set.currentPlace) ?? set.places[0];
+  const point = place ? set.cityPoints?.[place.id] : undefined, steps = place?.steps;
+  if (!place || !point || !steps || Number.isNaN(madeMs)) return null;
+  return { madeMs, kindMs: set.instantMs, latitude: point.latitude, longitude: point.longitude, at: (step) => steps[step] ?? null };
 }
 
 export function createSource(config: AppConfig, loadedAt: Readonly<Address>, options: SourceOptions = {}): Source {
@@ -436,7 +444,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const read = options.shippedBytes ?? null;
     const asked = new Map<string, Promise<Uint8Array | null>>();
     const once: typeof read = read && ((address) => asked.get(address) ?? (asked.set(address, read(address)), asked.get(address)!));
-    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), carryPressure: folder !== SHOWCASE_DAY, stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
+    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), carryPressure: folder !== SHOWCASE_DAY, ownSteps: folder !== SHOWCASE_DAY, stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
     held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null), hourReader: hourFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
   }
 
@@ -1091,6 +1099,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // The world's drawers read the made day's fields at the set's own hour while the address moves the clock (./fieldDoor.ts).
     const under = held.get(key);
     tellMadeClock(clock !== null && isHeld(under) ? { setMs: under.values.instantMs, clockMs: clock } : null);
+    // Under a kind the world's drawers read the made day's country, moved to the kind's place (./fieldDoor.ts, `KindCountry`).
+    tellKindCountry(key.startsWith('kind:') && isHeld(under) ? kindCountryOf(under.values, Date.parse(config.showcase.moment)) : null);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
     return live ? ease(made, worldMs, address.place) : made;
