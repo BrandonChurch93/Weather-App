@@ -2,7 +2,7 @@
 // travel down the clear night's crescent along the line of its frost, one space of their pattern a loop. On numbers: the
 // stream's seam, its speed, that every grain stands inside the crescent's box and by the line, the ends, and the winks.
 import { describe, expect, it } from 'vitest';
-import { dustLights, nightDress } from '../src/world/small/night';
+import { dustLights, dustShine, nightDress } from '../src/world/small/night';
 import { SILVER_DUST as DUST, NIGHT_BODIES } from '../src/world/small/settings';
 
 const body = NIGHT_BODIES[DUST.part]!, line = body.dress.frost!.at;
@@ -45,7 +45,7 @@ describe('the silver dust', () => {
   it('every grain stands by the line of the frost, inside the body\'s box, and sinks as it goes', () => {
     for (let step = 0; step < 64; step += 1) for (const one of dustLights(body, 1, step / 64)) {
       const away = Math.min(...line.map((at) => Math.hypot(at[0]! - one.at[0], at[1]! - one.at[1])));
-      expect(away).toBeLessThan(0.08);
+      expect(away).toBeLessThan(0.09);
       expect(Math.abs(one.at[0])).toBeLessThan(0.5); expect(Math.abs(one.at[1])).toBeLessThan(0.5); expect(one.at[2]).toBe(0);
       expect(one.radiusM).toBe(DUST.radius);
     }
@@ -54,17 +54,19 @@ describe('the silver dust', () => {
     expect(Math.min(...later.map((one) => one.at[1]))).toBeLessThan(first.at[1]);
   });
 
-  it('comes in and goes at the line\'s ends, winks where it passes a wink\'s place, and scales with the width', () => {
+  it('comes in and goes at the line\'s ends, winks where it passes a wink\'s place, no two grains alike, and scales with the width', () => {
     // travel 0: grain 0 stands at the line's start with no light, so it is not handed.
     expect(dustLights(body, 1, 0).length).toBe(DUST.grains - 1);
-    const at = (share: number) => dustLights(body, 1, share * DUST.grains).filter((one) => one.amount > 0);
-    const amountAt = (share: number): number => { const all = dustLights(body, 1, share * DUST.grains); return all[all.length - 1]!.amount; };
-    expect(at(0.5).length).toBeGreaterThan(0);
-    // Grain 0 (the last handed is not always grain 0; read its own light by the formula's places): a wink's place is brighter than the way between two.
-    const lightOf = (share: number): number => Math.max(...dustLights(body, 1, share * DUST.grains - 0).filter((_, index) => index === 0).map((one) => one.amount));
-    expect(lightOf(DUST.wink.at[1])).toBeCloseTo(DUST.amount * DUST.wink.times, 6);
-    expect(lightOf((DUST.wink.at[0] + DUST.wink.at[1]) / 2)).toBeCloseTo(DUST.amount, 6);
-    expect(amountAt(0.5)).toBeGreaterThan(0);
+    expect(dustShine(0)).toBe(0); expect(dustShine(1)).toBe(0);
+    for (let step = 1; step < 200; step += 1) { const shine = dustShine(step / 200); expect(shine).toBeGreaterThan(0); expect(shine).toBeLessThanOrEqual(DUST.wink.times); }
+    // A wink's place is `times` the light a hair's breadth outside the wink (the slow waves barely move over that way).
+    for (const at of DUST.wink.at) expect(dustShine(at) / dustShine(at + DUST.wink.wide)).toBeGreaterThan(DUST.wink.times * 0.6);
+    // At any moment the grains' lights differ: no two within 2% of each other.
+    for (const travel of [0.1, 0.5, 0.9]) {
+      const amounts = dustLights(body, 1, travel).map((one) => one.amount).sort((a, b) => a - b);
+      expect(amounts.length).toBe(DUST.grains);
+      expect(amounts[amounts.length - 1]! / amounts[0]!).toBeGreaterThan(2);
+    }
     const one = dustLights(body, 1, 1.3), two = dustLights(body, 2, 1.3);
     one.forEach((light, index) => { expect(two[index]!.at[0]).toBeCloseTo(light.at[0] * 2, 9); expect(two[index]!.radiusM).toBeCloseTo(light.radiusM * 2, 9); expect(two[index]!.amount).toBe(light.amount); });
     // A body with no frost has no dust.

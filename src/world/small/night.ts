@@ -91,25 +91,33 @@ export const waveLight = (at: readonly number[], spanM: number, wave: { reach: n
   const W = STAR_WAVE;
   return { at: [at[0]!, at[1]!, at[2]!], radiusM: spanM * (W.radius[0] + (W.radius[1] - W.radius[0]) * wave.reach), amount: W.amount * share * wave.level };
 };
+/** A smooth step of 0 to 1. */
+const unit = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+/** A grain's light at a share of the way down the line, times its amount: in and out at the line's ends, uneven down the line by two slow waves, and its winks. Pure. */
+export function dustShine(share: number): number {
+  const D = SILVER_DUST, wave = D.shine.waves.reduce((all, waves, index) => all * (0.5 + 0.5 * Math.sin(2 * Math.PI * waves * share + D.shine.at[index]!)), 1);
+  const wink = D.wink.at.reduce((most, at) => Math.max(most, 1 - unit(Math.abs(share - at) / D.wink.wide)), 0);
+  return unit(share / D.ends) * unit((1 - share) / D.ends) * (D.shine.least + (1 - D.shine.least) * wave) * (1 + (D.wink.times - 1) * wink);
+}
 /**
- * THE SILVER SILVER_DUST'S DRIFT (settings: SILVER_DUST): the grains' lights inside a body at a width, for `travel` spaces of the pattern gone by (one a loop; any number: the stream has no seam).
+ * THE SILVER DUST'S DRIFT (settings: SILVER_DUST): the grains' lights inside a body at a width, for `travel` spaces of the pattern gone by (one a loop; any number: the stream has no seam).
  * Grain k stands (k + travel) / grains of the way down the line of the body's frost's masses, wrapped; all it is follows from that share alone. A body with no frost: none. Pure.
  */
 export function dustLights(body: NightBody, spanM: number, travel: number): GlassInnerLight[] {
   const D = SILVER_DUST, line = body.dress.frost?.at;
   if (!line || line.length < 2) return [];
-  const lengths = line.slice(1).map((at, index) => Math.hypot(at[0]! - line[index]![0]!, at[1]! - line[index]![1]!)), whole = lengths.reduce((sum, one) => sum + one, 0), step = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+  const lengths = line.slice(1).map((at, index) => Math.hypot(at[0]! - line[index]![0]!, at[1]! - line[index]![1]!)), whole = lengths.reduce((sum, one) => sum + one, 0);
+  // The side a grain swings to turns smoothly along the line: each corner's own way (from the corner before it to the one after), mixed along the piece.
+  const way = (index: number): [number, number] => { const a = line[Math.max(0, index - 1)]!, b = line[Math.min(line.length - 1, index + 1)]!, long = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!); return [(b[0]! - a[0]!) / long, (b[1]! - a[1]!) / long]; };
   const lights: GlassInnerLight[] = [];
   for (let k = 0; k < D.grains; k += 1) {
-    const share = (((k + travel) / D.grains) % 1 + 1) % 1, level = step(share / D.ends) * step((1 - share) / D.ends);
-    if (!(level > 0)) continue;
-    let left = share * whole, piece = 0;
+    const share = (((k + travel) / D.grains) % 1 + 1) % 1, shine = dustShine(share);
+    if (!(shine > 0)) continue;
+    let left = Math.min(1, Math.max(0, share + D.slip.share * Math.sin(2 * Math.PI * D.slip.waves * share))) * whole, piece = 0;
     while (piece < lengths.length - 1 && left > lengths[piece]!) { left -= lengths[piece]!; piece += 1; }
-    // The side a grain swings to turns smoothly along the line: each corner's own way (from the corner before it to the one after), mixed along the piece.
-    const from = line[piece]!, to = line[piece + 1]!, t = left / lengths[piece]!, way = (index: number): [number, number] => { const a = line[Math.max(0, index - 1)]!, b = line[Math.min(line.length - 1, index + 1)]!, long = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!); return [(b[0]! - a[0]!) / long, (b[1]! - a[1]!) / long]; };
-    const w0 = way(piece), w1 = way(piece + 1), mx = w0[0] + (w1[0] - w0[0]) * t, my = w0[1] + (w1[1] - w0[1]) * t, dx = mx / Math.hypot(mx, my), dy = my / Math.hypot(mx, my);
-    const swing = D.across * Math.sin(2 * Math.PI * D.turns * share), wink = D.wink.at.reduce((most, at) => Math.max(most, 1 - step(Math.abs(share - at) / D.wink.wide)), 0);
-    lights.push({ at: [(from[0]! + (to[0]! - from[0]!) * t - dy * swing) * spanM, (from[1]! + (to[1]! - from[1]!) * t + dx * swing) * spanM, 0], radiusM: D.radius * spanM, amount: D.amount * level * (1 + (D.wink.times - 1) * wink) });
+    const from = line[piece]!, to = line[piece + 1]!, t = left / lengths[piece]!, w0 = way(piece), w1 = way(piece + 1), mx = w0[0] + (w1[0] - w0[0]) * t, my = w0[1] + (w1[1] - w0[1]) * t, dx = mx / Math.hypot(mx, my), dy = my / Math.hypot(mx, my);
+    const swing = D.across * Math.sin(2 * Math.PI * D.turns * share);
+    lights.push({ at: [(from[0]! + (to[0]! - from[0]!) * t - dy * swing) * spanM, (from[1]! + (to[1]! - from[1]!) * t + dx * swing) * spanM, 0], radiusM: D.radius * spanM, amount: D.amount * shine });
   }
   return lights;
 }
@@ -200,7 +208,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     // THE MOON'S GLOW (settings: MOON_GLOW): the body's own start in the loop; `glow`: what the last frame drew of it, for info().
     const glows = MOON_GLOW.on[part] !== undefined, glowStart = startOf(context.seed, part);
     let glow = 1, glowNow = 1;
-    // THE SILVER SILVER_DUST'S DRIFT (settings: SILVER_DUST): the crescent's own start in the stream; `dust`: the grains the last frame drew, for info().
+    // THE SILVER DUST'S DRIFT (settings: SILVER_DUST): the crescent's own start in the stream; `dust`: the grains the last frame drew, for info().
     const dusty = part === SILVER_DUST.part, dustStart = startOf(context.seed, `${part}:dust`);
     let dust = 0, dustNow = 0;
     const waveOf = (pass: PartPass, index: number): { reach: number; level: number } => {

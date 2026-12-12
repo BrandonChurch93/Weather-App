@@ -1417,12 +1417,16 @@ export const STAR_WAVE = {
  * foot), a pattern of even spaces carried one space a loop: at the crescent's 0.6 m (MOTION line 91) the line is 0.456 m, a space 57 mm, so 7.1 mm/s live. Each grain's place, size and
  * light is a formula of how far along the line it is, so the stream is whole at the loop's seam: it comes in and goes over `ends` of the line at each end, it swings `across` of the
  * width to either side `turns` times on its way (the turning), and it winks (`wink.times` its light, over `wink.wide` of the line) as it passes each place of `wink.at`.
+ * `slip`: a grain runs ahead of and behind its even place by `share` of the line, `waves` times down it, and `shine`: its light falls to `least` of itself and rises again by two
+ * slow waves down the line (`waves`, from `at` radians), so at any moment the eight stand unevenly and no two are alike (LOOKED AT Dec 12, 2026, Now Desktop, frame 600: even, alike
+ * and at `radius` 0.012 with `amount` 4 they stood as a string of eight white beads).
  * `radius`: a grain's light, a share of the width; `amount`: its light. The frost itself stands as it was (the glass's vapour has no flow): the grains are lights over it, NOT the
  * frost's own grains moving. DECIDED BY ME (the lead on hold, Dec 12, 2026): the count, the size and the light, by eye on Now Desktop; no approved picture shows the dust moving.
  */
 export const SILVER_DUST = {
-  part: 'clear-night-crescent', grains: 8, radius: 0.012, amount: 4, own: [1.3, 1.3, 1.4] as const, across: 0.02, turns: 3, ends: 0.12,
-  wink: { at: [0.23, 0.47, 0.71] as const, wide: 0.04, times: 3 }, reducedSpeed: 0.5,
+  part: 'clear-night-crescent', grains: 8, radius: 0.005, amount: 1.2, own: [1.3, 1.3, 1.4] as const, across: 0.03, turns: 3, ends: 0.12,
+  slip: { share: 0.025, waves: 5 }, shine: { least: 0.3, waves: [5, 7] as const, at: [1.3, 4.1] as const },
+  wink: { at: [0.23, 0.47, 0.71] as const, wide: 0.04, times: 4 }, reducedSpeed: 0.5,
 } as const;
 
 /**
