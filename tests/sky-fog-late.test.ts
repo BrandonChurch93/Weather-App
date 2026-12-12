@@ -4,7 +4,7 @@
 // light they had at the row's hold, as the frame shows it, and it goes out evenly to the row's end, where the night's
 // own fog has come in. No browser: the same calls setSky makes.
 import { describe, expect, it } from 'vitest';
-import { airMass, depths, exposureOf, farVisibilityKm, fills, fogLateLight, hazeLight, hazeOwnLight, nightShare, twilight } from '../src/world/sky/air';
+import { airMass, depths, exposureOf, farVisibilityKm, fills, fineLateLight, fogLateLight, hazeLight, hazeOwnLight, nightShare, twilight } from '../src/world/sky/air';
 import { AIR, FAR_AIR } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -47,10 +47,11 @@ describe('fog keeps a sky as the sun falls', () => {
     for (const deg of [30, 8, 0, -4, -10]) {
       for (const vis of [AIR.fogKm[1], farVisibilityKm('haze', null), farVisibilityKm('dust', null), farVisibilityKm('smoke', null), AIR.visibilityKm]) expect(fogLateLight(deg, H, vis, 1)).toEqual([0, 0, 0]);
       expect(fogLateLight(deg, H, FOG, 0)).toEqual([0, 0, 0]);
-      // So every other kind's sky is the one it was: its own light is the beam's law alone.
+      // So every other kind's sky takes none of fog's: its own light is the sum without it (the fine haze's late light, AIR.fineLate, is held in tests/sky-haze-late.test.ts).
       for (const kind of ['haze', 'dust', 'smoke', 'rainbow', 'rain']) {
-        const vis = farVisibilityKm(kind, null), y = Math.sin(deg * RAD);
-        expect(hazeLight(y, H, vis, 1)).toEqual(hazeOwnLight(y, H, vis, 1));
+        const vis = farVisibilityKm(kind, null), y = Math.sin(deg * RAD), beam = hazeOwnLight(y, H, vis, 1), fine = fineLateLight(deg, H, vis, 1);
+        // To the last bits but one: the sun's height goes in as a sine and comes back as degrees.
+        hazeLight(y, H, vis, 1).forEach((v, i) => expect(Math.abs(v - (beam[i]! + fine[i]!)), kind).toBeLessThanOrEqual(1e-9 * (beam[i]! + fine[i]!)));
       }
     }
     expect(FAR_AIR.ownLightKinds).toContain('fog');

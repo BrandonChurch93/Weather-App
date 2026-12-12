@@ -11,7 +11,7 @@ import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
@@ -125,6 +125,8 @@ export interface SetOptions {
   pressureSteps?: Record<string, readonly (number | null)[]> | null;
   /** A kind's set (10.1), which ships no `pres` picture: the hours' pressure is the set's own tendency carried on (./values.ts, `carryPressure`). Never Live, never the made day or a recorded day. */
   carryPressure?: boolean;
+  /** A kind's set (10.1), which ships no picture of the country: the Map's steps under its place are the place's own hours (./values.ts, `ownSteps`). Never Live, never the made day or a recorded day. */
+  ownSteps?: boolean;
   /** FIELDS: the wind at each storm's place, by storm id (3.9). Left out or with no entry for a storm: its wind is absent and its rain falls with no lean. */
   stormWinds?: Record<string, WindAt> | null;
   /** FIELDS at step 0 at the headline cities, with the regions judged on the cells: the map's words on the temperature, wind and cloud layers (3.11). */
@@ -355,7 +357,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
-    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, ownSteps: way === 'showcase' && options.ownSteps === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
@@ -508,7 +510,25 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // a chip jumped when the bar stepped (the film's Map, Dec 5, 2026, 5:01 PM MT: New York 64 at NOW, 54 an hour on).
   // The forecast's error at NOW (what the chip shows less the forecast's own word on that hour) is carried into the
   // steps after and let go evenly over `STEP_SEAM_HOURS`.
-  const base = options.mapSteps?.[0];
+  // UNDER A KIND (`ownSteps`; a first form, Dec 12, 2026): a kind's set holds no field, so its place's chip had a name and
+  // no number at every step after NOW. Its steps are its own hours: the temperature, the wind and the share of cloud its
+  // forecast gives for the step's hour. Fields that were read (`mapSteps`) stand before them.
+  const ownSteps = ((): MapSteps | null => {
+    if (options.ownSteps !== true || way !== 'showcase') return null;
+    const out: MapSteps = {};
+    for (const place of places) {
+      (place.steps ?? []).forEach((row, step) => {
+        const at: CityAtStep = {};
+        if (row.tempF !== null) at.tempF = step === 0 ? row.tempF : Math.round(row.tempF);
+        if (row.windMph !== null) at.wind = { mph: Math.round(row.windMph), fromDeg: row.windFromDeg === null ? null : Math.round(row.windFromDeg) % 360, gustMph: null };
+        if (row.cloud !== null) at.cloud = Math.round(row.cloud);
+        if (Object.keys(at).length > 0) (out[step] ??= {})[place.id] = at;
+      });
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  })();
+  const stepsRead: MapSteps | null = ownSteps === null ? (options.mapSteps ?? null) : mergedSteps(ownSteps, options.mapSteps ?? null);
+  const base = stepsRead?.[0];
   // Only on a fresh reading: a place's own point reading that is not stale, a field of the `now` family valid within
   // STEP_SEAM_FRESH_MS of the instant. A chip that shows the forecast's own hour at NOW has no error to carry.
   const fieldFresh = freshField(options.mapRead?.fields?.temp, instantMs);
@@ -517,7 +537,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     if (shown === undefined) return false;
     return shown.station !== undefined ? shown.stale !== true : fieldFresh;
   };
-  for (const [step, at] of Object.entries(options.mapSteps ?? {})) {
+  for (const [step, at] of Object.entries(stepsRead ?? {})) {
     if (Number(step) === 0) continue;
     const cityAt: Record<string, Record<string, Written>> = {};
     for (const [id, read] of Object.entries(at)) {
