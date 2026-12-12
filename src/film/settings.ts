@@ -314,7 +314,23 @@ export const DESK_ROOM = {
   // there is the room's brightest thing, strongest on the desk's far edge). The heart stands on that edge now and
   // is 0.72 strong (it was 0.36, 40 px above the edge); the desk's top and its far edge take more of it (`top`),
   // over a shorter reach (150 px, it was 190), so the desk is dark again before the picture's lower edge, as in the key.
-  glow: { colour: '108,72,200', strength: 0.44, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 700 }, radius: { x: 1150, y: 620 }, core: { colour: '112,118,234', strength: 0.72, centre: { x: 1068, y: 878 }, radius: { x: 820, y: 330 } } },
+  glow: { colour: '108,72,200', strength: 0.36, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 700 }, radius: { x: 1150, y: 620 }, core: { colour: '112,118,234', strength: 0.72, centre: { x: 1068, y: 878 }, radius: { x: 820, y: 330 } } },
+  /**
+   * The light on the wall behind the devices: a strip of cool light low on the wall, as wide as the group, strongest
+   * on the line where the desk begins. MEASURED on the key at 1920 px wide (Dec 12, 2026): beside the stand, on the
+   * desk's line, the wall is 128,134,207 (ours was 76,80,154); 75 px up it is 82% of that, 215 px up 49%, 375 px up
+   * 29%, 575 px up 14%; along the line, from the middle of the light, it is 95% at 280 px, 80% at 440 px, 65% at
+   * 520 px, 20% at 760 px, 6% at 920 px; and the picture's corners are near black (7,9,16; ours were 16,14,28, so the round violet glow is 0.36 now, from
+   * 0.44). `rise`: film px above the desk's far edge and the share there. `across`: film px to each side of the
+   * glow's heart and the share there. It is carried by the camera with the desk, and so is the glow now (it stood
+   * still on the page while the desk was pushed toward the camera).
+   */
+  wash: {
+    colour: '132,138,214',
+    strength: 0.96,
+    rise: [[0, 1], [75, 0.82], [215, 0.49], [375, 0.29], [575, 0.14], [820, 0]] as readonly (readonly [number, number])[],
+    across: [[240, 1], [360, 0.89], [440, 0.8], [520, 0.65], [640, 0.4], [760, 0.2], [840, 0.115], [920, 0.065], [1060, 0]] as readonly (readonly [number, number])[],
+  },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',

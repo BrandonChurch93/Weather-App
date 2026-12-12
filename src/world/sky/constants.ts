@@ -1379,10 +1379,15 @@ export const FAR_AIR = {
   // keepDeg[1] and higher: the twilight's blue from above the layer does not come down through it. FITTED on the
   // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
   // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
+  // night: the share of the hold's light, as the frame shows it, that the wall keeps from the dusk's end all night, the
+  // dusk's fall ending on it and not on nothing: blown dust is still there after dark and is seen by the town's light
+  // thrown up into it (https://en.wikipedia.org/wiki/Skyglow), where the sky was a black page with no dust in it
+  // (MEASURED Dec 12, 2026, Desktop Now Dust at 10 PM: sky 17, 14, 19, the top 4, 5, 14). AUTHORED, a first form. 0 for
+  // smoke, whose night page already stands brown (MEASURED at the same read, Smoke at 10 PM: sky 53, 35, 25).
   swallow: {
-    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
-    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
-  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], night: 0.04, keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], night: 0, keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
+  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; night: number; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
