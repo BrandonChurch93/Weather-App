@@ -1196,7 +1196,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
-    const vapourFrame = { kind: frame.air.kind ?? undefined, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
+    const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
+    const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
     updateVapourUniforms(vapOwn, vapourFrame);
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);
     const offset = sculptureOffset(glass, LOW); // from this frame's sculpture alone (Q39)
