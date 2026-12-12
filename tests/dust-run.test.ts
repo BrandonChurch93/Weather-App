@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
 import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
-import { RUN } from '../src/world/dust/settings';
+import { HEAP, RUN } from '../src/world/dust/settings';
 import { RUN_FRAG } from '../src/world/dust/shaders';
 
 describe("the dust's run along the glass", () => {
@@ -285,6 +285,10 @@ describe("the dust's run along the glass", () => {
     expect(dark.px).toBeCloseTo(Math.cos(RUN.dark.leanDeg * (Math.PI / 180)) * plumeLong(30) * RUN.dark.long * 2, 4);
     // It rises at its end: its sag is under nothing.
     expect(RUN.dark.sag).toBeLessThan(0);
+    // The dark plume leaves the curl where the curl's load is whole, past where the other plumes leave theirs.
+    expect(RUN.dark.leave).toBeGreaterThan(RUN.leave);
+    expect(RUN.dark.leave).toBeGreaterThanOrEqual(HEAP.load.from[1]);
+    expect(RUN.dark.leave).toBeLessThanOrEqual(HEAP.load.gone[0]);
     expect(RUN.dark.long).toBeGreaterThan(1);
     expect(RUN.dark.lesser.long).toBeLessThan(1);
     expect(RUN.dark.lesser.dust).toBeLessThan(RUN.dark.dust);
