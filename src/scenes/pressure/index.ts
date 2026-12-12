@@ -8,6 +8,7 @@ import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
 import { HUB_DEPTH_SHARE, HUB_SHARE, NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_TIP_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
+import { needleQuiverDeg, trendWay } from './alive';
 
 const UNIT = 'pressure';
 
@@ -37,12 +38,15 @@ export default defineScene({
     // The hub (approved 06: the ribbed glass disc at the needle's foot), in the ring's plane and turned as the ring is; it stands
     // behind the needle by half its own depth and the needle's, so the needle lies on its face.
     const hubHigh = ring.heightM * HUB_SHARE, hubDeep = hubHigh * HUB_DEPTH_SHARE;
-    objects.push(box(UNIT, 'pressure.hub', 'pressure-hub', [place.x + asideM, middleY, place.z - (hubDeep + thick) / 2], [(hubHigh * ring.widthM) / ring.heightM, hubHigh, hubDeep], { phase: 0 }));
+    objects.push(box(UNIT, 'pressure.hub', 'pressure-hub', [place.x + asideM, middleY, place.z - (hubDeep + thick) / 2], [(hubHigh * ring.widthM) / ring.heightM, hubHigh, hubDeep], { phase: 0, trend: trendWay(input.values?.get('pres.trend')?.raw) }));
     const pressure = input.values?.get('pres.value')?.raw;
     const inHg = typeof pressure === 'number' ? pressure : null;
     const needleDeg = inHg === null ? 0 : Math.min(NEEDLE_STOP_DEG, Math.max(-NEEDLE_STOP_DEG, (inHg - NEEDLE_UP_INHG) * NEEDLE_DEG_PER_INHG));
     const needle = ring.widthM * NEEDLE_LENGTH_SHARE;
-    objects.push(box(UNIT, 'pressure.needle', 'pressure-needle', radial(needleDeg, needle / 2), [thick, needle, thick], { inHg, deg: needleDeg, tip: NEEDLE_TIP_SHARE }, [0, 0, -needleDeg]));
+    // The needle is never dead still (./alive.ts; MOTION 6.3; a line of the small things' builder, Dec 12, 2026): it is drawn `quiverDeg` off its mark, about
+    // the ring's middle; the value `deg` it carries stays the mark itself. `trend` on the hub above: the way the pressure is going, for the rings of light.
+    const quiverDeg = needleQuiverDeg(input.motionBars, input.reducedMotion ?? false), drawnDeg = needleDeg + quiverDeg;
+    objects.push(box(UNIT, 'pressure.needle', 'pressure-needle', radial(drawnDeg, needle / 2), [thick, needle, thick], { inHg, deg: needleDeg, tip: NEEDLE_TIP_SHARE, quiverDeg }, [0, 0, -drawnDeg]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });

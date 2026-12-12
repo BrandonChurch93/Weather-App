@@ -79,6 +79,37 @@ describe('sky-clear-day', () => {
     expect(SKY.split('uClearDayLow').length - 1).toBe(2); // its declaration and the clear branch of the seen sky
   });
 
+  it('a kind with its own row takes its own gains between its own sun heights: Cold\'s pale air at its winter noon, none in the twilight', () => {
+    // Found Dec 12, 2026 on main b85928e4: the approved Showcase Cold's air is a pale icy blue well up the frame and
+    // ours was the common deep blue at a quarter share (its sun, 28.15 degrees, stands low in the common heights).
+    expect(Object.keys(CLEAR_DAY.byKind)).toEqual(['cold']);
+    const row = CLEAR_DAY.byKind.cold!;
+    expect(v(sky('cold', 28.15), 'uClearDay')).toEqual([...row.deepen]);
+    expect(v(sky('cold', 28.15), 'uClearDayLow')).toEqual([...row.deepenLow]);
+    for (const deg of [-30, 0, row.sunDeg[0]]) {
+      expect(v(sky('cold', deg), 'uClearDay'), `${deg}`).toEqual([1, 1, 1]);
+      expect(v(sky('cold', deg), 'uClearDayLow'), `${deg}`).toEqual([1, 1, 1]);
+    }
+    // It comes in with the sun, never back: more of it the higher the sun, between its two heights.
+    const g = (deg: number) => v(sky('cold', deg), 'uClearDay')[1]!;
+    expect(g(12)).toBeGreaterThan(1);
+    expect(g(16)).toBeGreaterThan(g(12));
+    expect(g(20)).toBeGreaterThan(g(16));
+    expect(row.sunDeg[1]).toBeLessThan(28.15);
+    // Paler, not deeper: every channel is lifted, the line more than the height, and red is lifted more than the
+    // common row lifts it (the common row takes red away).
+    for (let c = 0; c < 3; c += 1) expect(row.deepen[c]!).toBeGreaterThan(1);
+    for (let c = 0; c < 3; c += 1) expect(row.deepenLow[c]!).toBeGreaterThan(row.deepen[c]!);
+    expect(row.deepen[0]).toBeGreaterThan(CLEAR_DAY.deepen[0]);
+    // Every other clear kind keeps the common row to the bit.
+    expect(v(sky('sunny', 73.7), 'uClearDay')).toEqual([...CLEAR_DAY.deepen]);
+    expect(v(sky('windy', 73.7), 'uClearDay')).toEqual([...CLEAR_DAY.deepen]);
+    // iPad's lower band holds for the own row too.
+    const u = skyUniforms(); setSky(u, { sunDirection: at(28.15), sunAltitudeDeg: 28.15, loop01: 0, kind: 'cold', layout: 'ipad' });
+    const ipad = v(u, 'uClearDayLow');
+    for (let c = 0; c < 3; c += 1) expect(ipad[c]!).toBeCloseTo(row.deepen[c]! + (row.deepenLow[c]! - row.deepen[c]!) * CLEAR_DAY.lowByLayout.ipad!, 12);
+  });
+
   it('the band on the line by layout: whole on every layout but iPad, where it is a pinned share of the way from the high blue', () => {
     const low = (layout?: string, deg = 73.7) => { const u = skyUniforms(); setSky(u, { sunDirection: at(deg), sunAltitudeDeg: deg, loop01: 0, kind: 'sunny', layout }); return u; };
     for (const layout of [undefined, 'desktop', 'iphone']) expect(v(low(layout), 'uClearDayLow'), `${layout}`).toEqual([...CLEAR_DAY.deepenLow]);

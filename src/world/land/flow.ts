@@ -95,11 +95,13 @@ void main() {
   vec2 wayRaw = (next.xy / next.w - clip.xy / clip.w) * uSize + vec2(1e-7, 0.0);
   vec2 way = wayRaw * inversesqrt(max(dot(wayRaw, wayRaw), 1e-14));
   float at = mark.y / mark.w, ends = smoothstep(0.0, ${FLOW.ends.toFixed(2)}, at) * (1.0 - smoothstep(${(1 - FLOW.ends).toFixed(2)}, 1.0, at));
-  clip.xy += vec2(-way.y, way.x) * (2.0 * mark.x * uFlow.z * (0.45 + 0.55 * ends)) / uSize * clip.w;
-  gl_Position = clip;
-  vMark = vec4(mark.x, mark.y, mark.z * ends, streak.y); // across, beats of travel from the path's start, on the land and soft at the path's ends, light
   float gap = streak.w > 0.0 ? streak.w : mark.w;
   vHead = vec2((streak.x + (uFlow.w > 0.5 ? 1.0 : streak.z) * uFlow.x) * gap, gap); // where the band's front stands along the mark, and the gap
+  // A stream is widest at its head and narrows down its tail to the thin line the way keeps between two bands.
+  float behind = min(1.0, mod(vHead.x - mark.y, vHead.y) / (${FLOW.tail.toFixed(2)} * vHead.y)), wide = ${FLOW.thin.toFixed(2)} + ${(1 - FLOW.thin).toFixed(2)} * (1.0 - behind);
+  clip.xy += vec2(-way.y, way.x) * (2.0 * mark.x * uFlow.z * wide * (0.45 + 0.55 * ends)) / uSize * clip.w;
+  gl_Position = clip;
+  vMark = vec4(mark.x, mark.y, mark.z * ends, streak.y); // across, beats of travel from the path's start, on the land and soft at the path's ends, light
 }`;
 const FRAG = `
 uniform vec3 uColour;

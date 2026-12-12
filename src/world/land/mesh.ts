@@ -31,6 +31,8 @@ export interface LandMeshOptions {
   reliefTimes?: number;
   /** The foot as a fan of one triangle a piece of the outline (THE FOOT AS A FAN, below), not the lattice's squares: for a box's piece. */
   footFan?: boolean;
+  /** THE WALL AS A ROLLED EDGE (settings, `WALL_ROLL`): none, the wall is a flat face with level normals and the body's one radius. */
+  wallRoll?: { radiusM: number; top: number; foot: number };
   /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
   samplers?: LandSamplers;
 }
@@ -311,12 +313,17 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
   yield;
   const wall: number[] = [];
   const wallTop = new Map<number, number>();
+  // THE WALL AS A ROLLED EDGE: its top's normals lean up and its foot's down by the named parts, so the glass meets the
+  // flat wall as a round one (its lines and its bend go by a face's tilt), by the wall's own radius.
+  const roll = options.wallRoll, wallFrom = positions.length / 3;
+  const leanTop = roll ? roll.top : 0, leanFoot = roll ? roll.foot : 0, flatTop = Math.sqrt(1 - leanTop * leanTop), flatFoot = Math.sqrt(1 - leanFoot * leanFoot);
   for (const [vertex, sum] of outward) {
     const l = Math.hypot(sum[0], sum[1]) || 1;
     wallTop.set(vertex, positions.length / 3);
     positions.push(positions[vertex * 3]!, positions[vertex * 3 + 1]!, positions[vertex * 3 + 2]!, positions[vertex * 3]!, footY, positions[vertex * 3 + 2]!);
-    normals.push(sum[0] / l, 0, sum[1] / l, sum[0] / l, 0, sum[1] / l);
+    normals.push((sum[0] / l) * flatTop, leanTop, (sum[1] / l) * flatTop, (sum[0] / l) * flatFoot, leanFoot, (sum[1] / l) * flatFoot);
   }
+  const wallTo = positions.length / 3;
   for (let c = 0; c < cuts.length; c += 2) {
     const a = wallTop.get(cuts[c]!)!, b = wallTop.get(cuts[c + 1]!)!;
     // Counter-clockwise seen from outside the land.
@@ -369,7 +376,8 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
   const pictures = (): LandPictures => whole(picturesSteps());
 
   const vertices = positions.length / 3;
-  const shared = { positions: new Float32Array(positions), normals: new Float32Array(normals), radius: FLAT_RADIUS_M };
+  const radii = (): Float32Array => { const out = new Float32Array(vertices).fill(FLAT_RADIUS_M); out.fill(roll!.radiusM, wallFrom, wallTo); return out; };
+  const shared = { positions: new Float32Array(positions), normals: new Float32Array(normals), radius: roll ? radii() : FLAT_RADIUS_M };
   yield;
   // The three lists of triangles, each laid into an array of its own size (no list is copied twice).
   const joined = (...lists: number[][]): Uint32Array => { const out = new Uint32Array(lists.reduce((sum, list) => sum + list.length, 0)); let at = 0; for (const list of lists) { out.set(list, at); at += list.length; } return out; };
