@@ -209,11 +209,39 @@ export function fogLateLight(sunAltitudeDeg: number, heightM: number, visibility
   }) as Rgb;
 }
 
-/** The haze's own light as the sky enters it (uHazeOwn, and skyAir's): the beam's many-times light and fog's late light. */
+/**
+ * The fine haze's late light (AIR.fineLate): a grey light of the row's gain times the luminance (Rec. 709,
+ * https://www.itu.int/rec/R-REC-BT.709) of the layer's own many-times light at the row's hold, coming in under the
+ * hold over the row's rise, whole to the row's full height and going out evenly from there to the row's end, held as the frame shows it (over the exposure's
+ * rise, the twilight's fall and the ozone on the sun's longer way, as fog's is), warmed by the row's low gains as the
+ * sun nears the horizon and cooled by its dusk gains after sunset. For the haze's share that is not drops, and only
+ * where the own light is entered whole (`on` the number 1 of FAR_AIR.ownLightKinds; a swallowing air hands its shares
+ * by channel and has its own fall, swallowOf). 0, 0, 0 with the sun at the hold and higher and at the end and lower.
+ */
+export function fineLateLight(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
+  const row = AIR.fineLate, fine = 1 - dropShare(visibilityKm);
+  if (typeof on !== 'number' || !(on > 0) || !(fine > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  const step = (lo: number, hi: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  const sunY = Math.sin(sunAltitudeDeg * RAD), heldY = Math.sin(row.holdDeg * RAD);
+  const held = hazeOwnLight(heldY, heightM, visibilityKm, 1), grey = 0.2126 * held[0] + 0.7152 * held[1] + 0.0722 * held[2];
+  const dim = Math.pow(step(row.outDeg, row.fullDeg, sunAltitudeDeg), row.fall) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const rise = Math.min(1, (row.holdDeg - sunAltitudeDeg) / row.riseDeg);
+  const low = 1 - step(row.lowDeg[0], row.lowDeg[1], sunAltitudeDeg), dusk = 1 - step(row.duskDeg[0], row.duskDeg[1], sunAltitudeDeg);
+  const d = depths(heightM, visibilityKm), way = airMass(sunY) - airMass(heldY), tw = twilight(sunY);
+  return [0, 1, 2].map((i) => {
+    const colour = 1 + (row.low[i]! - 1) * low, gains = colour + (row.dusk[i]! - colour) * dusk;
+    // The fine haze is deeper to the blue, and the sky shows this light by the haze's share on the sight line: the
+    // light is entered so that it reads grey straight overhead.
+    const even = (1 - Math.exp(-d.haze[1]!)) / (1 - Math.exp(-d.haze[i]!));
+    return on * fine * grey * row.gain * rise * dim * gains * even * (Math.exp(d.ozone[i]! * way) / tw);
+  }) as Rgb;
+}
+
+/** The haze's own light as the sky enters it (uHazeOwn, and skyAir's): the beam's many-times light, fog's late light and the fine haze's. */
 export function hazeLight(sunY: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
-  const own = hazeOwnLight(sunY, heightM, visibilityKm, on);
-  const late = fogLateLight(Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD, heightM, visibilityKm, on);
-  return [own[0] + late[0], own[1] + late[1], own[2] + late[2]];
+  const own = hazeOwnLight(sunY, heightM, visibilityKm, on), deg = Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD;
+  const late = fogLateLight(deg, heightM, visibilityKm, on), fine = fineLateLight(deg, heightM, visibilityKm, on);
+  return [own[0] + late[0] + fine[0], own[1] + late[1] + fine[1], own[2] + late[2] + fine[2]];
 }
 
 /** Whether the kind's air carries its own many-times light (FAR_AIR.ownLightKinds): 1 or 0. */
