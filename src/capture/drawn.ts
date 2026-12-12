@@ -431,6 +431,21 @@ export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, st
   return worldMs - startNow + startOf(hand);
 }
 
+/**
+ * THE HOURS TURNED: THE RING KEEPS THE HOURS OF THE TIME NOW (kit/spec/MOTION.md 9.5: "The ring's glass does not turn and the hours
+ * keep their clock positions"; "The word NOW stays at the clock position of the time now"). While the hand turns the hours, holds them
+ * ahead or the sky still trails back, the frame's instant is the sky's, `skyHours` on from now, and the stage read the ring's twelve
+ * hours from it: each hour's sculpture stood `skyHours` hours round the clock from its own label (MEASURED Dec 12, 2026, iPhone Now,
+ * `ahead=3`, and the film's cue `hand:turn`, frame 1577: the two morning suns stood at 9 PM and 10 PM, the 8 PM rain at 11 PM). So
+ * the ring's own instant (the seam `SceneInput.ring`) is the time now: the instant a move gives it (`moved`), else the frame's, less
+ * the hand's hours. Null with no move and no hours turned: a page at rest is asked nothing more, as before.
+ * DECIDED BY the small icons' builder, Dec 12, 2026, 1:40 AM MT (the lead on hold): one line to undo, `ringOf` below.
+ */
+export function ringTurnedBack(moved: number | null, worldMs: number, skyHours: number): number | null {
+  if (skyHours === 0) return moved;
+  return (moved ?? worldMs) - skyHours * 3600000;
+}
+
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { config, canvas, clock } = options;
   let address = options.address;
@@ -727,7 +742,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
   /** The hour ring's word in a move (`ringInstantOf`): the instant, the place's offset at it and the state's values at it; nothing at rest. */
   const ringOf = (shown: Shown): Pick<Parameters<typeof stageFrame>[0], 'ring'> => {
-    const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
+    const ms = ringTurnedBack(ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address)), worldMs, handNow()?.skyHoursFromNow ?? 0);
     return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
   };
   /**
