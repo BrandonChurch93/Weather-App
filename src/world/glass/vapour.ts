@@ -37,7 +37,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
-uniform vec4 uVLamp, uVLampCol; // the vapour's own lamp (settings.ts, lamp): its place in the mass's box and its radius; its colour as the body gives it back, and in .a the kind's share. Read only under VAPOUR_LAMP.
+uniform vec4 uVLamp, uVLampCol; // the vapour's own lamp (settings.ts, lamp): the frame's sun ball, its middle in the world and its radius, metres (under 0: no ball this frame); its colour as the body gives it back, and in .a the kind's share. Read only under VAPOUR_LAMP.
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
@@ -502,13 +502,18 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
       // THE VAPOUR'S OWN LAMP (the lead's ruling of 2:08 PM MT, Dec 12, 2026): the glass sun behind the cloud, as a ball
       // of the mass's own box. Its light falls off with the distance from its place (a bell from the ball's face, reach wide: the lead's term of 2:37 PM, none on the far lobes) and the body shades it on the way from it, so the side
       // turned to it stands warm, the vapour before it glows, and the far side keeps the sky's cool.
-      { vec3 tl = uVMassC + uVMassR * uVLamp.xyz - pl; float dl = length(tl), rl = uVLamp.w * uVMassR.x, sl2 = dl / ${f(V.lamp.shade[0])}, tk = 0.0; dl = max(dl - rl, 0.0) / (${f(V.lamp.reach)} * uVMassR.x);
+      // ITS PLACE (the lead's order of 3:13 PM, (1)): the frame's own sun ball (WORLD's vapourFrame.sunBall: its middle and
+      // radius in the world, the stage's hover in them), brought along the eye's line to it into the mass's own middle
+      // plane, where the eye sees it against the body; so the lamp goes with the sun and with the eye. No ball: no lamp.
+      { vec3 cl = (uInvModel * vec4(uVLamp.xyz, 1.0)).xyz, el = (uInvModel * vec4(cameraPosition, 1.0)).xyz;
+        float kz = clamp((uVMassC.z - el.z) / min(cl.z - el.z, -1e-4), 0.0, 1.0);
+        vec3 tl = el + (cl - el) * kz - pl; float dl = length(tl), rl = max(uVLamp.w, 0.0) * kz * length((uInvModel * vec4(1.0, 0.0, 0.0, 0.0)).xyz), sl2 = dl / ${f(V.lamp.shade[0])}, tk = 0.0; dl = max(dl - rl, 0.0) / (${f(V.lamp.reach)} * uVMassR.x);
         for(int j = 0; j < ${V.lamp.shade[0]}; j++){ tk += vapourCoarseL(pl + tl * ((float(j) + 0.5) / ${f(V.lamp.shade[0])})) * sl2; }
         // On the fibres (cell 3, the lead's order of 3:13 PM): the share goes by the body's own relief, the density
         // read at this place above (no read of its own; the fold between the filaments is evened in these kinds and showed none), and the hottest streaks stand on the fibres
         // within a quarter of the reach.
         float fl = smoothstep(${f(V.lamp.fibre[0])}, ${f(V.lamp.fibre[1])}, dn);
-        L = mix(L, uVLampCol.rgb * (1.0 + ${f(V.lamp.threads[1])} * exp(-16.0 * dl * dl) * fl * fl), min(uVLampCol.a * exp(-dl * dl - tk * sigma * ${f(V.lamp.shade[1])}) * (1.0 - ${f(V.lamp.threads[0])} * (1.0 - fl)), 1.0));
+        L = mix(L, uVLampCol.rgb * (1.0 + ${f(V.lamp.threads[1])} * exp(-16.0 * dl * dl) * fl * fl), min((uVLamp.w > 0.0 ? uVLampCol.a : 0.0) * exp(-dl * dl - tk * sigma * ${f(V.lamp.shade[1])}) * (1.0 - ${f(V.lamp.threads[0])} * (1.0 - fl)), 1.0));
       }
 #endif
       // A kind's air: the place's light in its shade does not stand under its share of the sky's behind it.
