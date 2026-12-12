@@ -118,7 +118,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uDeckRelief, relief && reliefDay > 0 ? (relief.day ? [1 + (relief.dark - 1) * reliefDay, 1 + (relief.light - 1) * reliefDay, relief.up] : [relief.dark, relief.light, relief.up]) : [0, 0, 0]);
   // The line band of a kind with a twilight row is the row's hour's (ice's warm line): it goes out as the day turns.
   const bandDay = kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1;
-  put(u.uDeckBand, relief ? relief.band.map((v) => v * bandDay) : [0, 0, 0]);
+  // A row's own sun heights for its band (bandSun, by channel by bandSunBy, toward bandLate) and its share on a layout (bandByLayout): 1 where it names none.
+  const bandIn = relief?.bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - relief.bandSun[0]) / (relief.bandSun[1] - relief.bandSun[0]))) : 1;
+  const bandLevel = bandIn * bandIn * (3 - 2 * bandIn), bandOn = (state.layout ? relief?.bandByLayout?.[state.layout] : undefined) ?? 1;
+  put(u.uDeckBand, relief ? relief.band.map((v, i) => bandDay * bandOn * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
   u.uDeckLit.value = relief ? relief.lit : 1;
   u.uDeckLean.value = relief?.lean ?? DECK_RELIEF.lean;
   // A heavy deck over its slot (DECK_RELIEF heavy): 0, 0, 0 and 1, 1, 1 in a kind with none.
