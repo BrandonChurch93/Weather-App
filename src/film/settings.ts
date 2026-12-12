@@ -459,6 +459,17 @@ export const STAGE = {
   /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
+  /**
+   * The echo of the app's colours in the frost (MOTION.md, 10: "a soft blurred echo of the app's colours, moving as
+   * the app moves"). A first form, Dec 12, 2026: the app's own picture of the frame, taken `width` px wide, laid over
+   * the whole stage (its rows keep their heights; its columns are spread to the frame's sides), blurred by `blur`
+   * film px, at `light` of its brightness and `strength` over the frost. The stage was a still dark picture.
+   */
+  echo: { width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 },
+  /** "A line of light runs round the pane's edge once per loop": one run of light, `share` of the way round, `width` film px wide, once round in `bars` bars. */
+  line: { bars: 8, colour: '255,255,255', strength: 0.9, share: 0.14, width: 2.5 },
+  /** "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle, across once in `bars` bars. */
+  drift: { bars: 8, colour: '168,186,240', strength: 0.07, width: 0.4 },
 } as const;
 
 /**
