@@ -16,7 +16,7 @@ import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './ho
 
 import { deskFront, mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, roomFlash, wallWash } from './wash';
-import { driftCss, echoCss, lineCss } from './stage';
+import { driftCss, echoCss, grainCss, lineCss } from './stage';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -46,7 +46,7 @@ export interface Layer {
    * `stage`: the frosted stage's own parts for this frame: `echo`, the app's picture of the frame taken small (or
    * null), `bars`, the film's motion bars, and `pane`, the pane as it lies on the page.
    */
-  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>, stage?: { echo: HTMLCanvasElement | null; bars: number; pane: Rect | null }): void;
+  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>, stage?: { echo: HTMLCanvasElement | null; grain: HTMLCanvasElement | null; bars: number; pane: Rect | null }): void;
   drawPrompt(state: PromptState): void;
   /** The words the layer has on the page now, in the order drawn. */
   textsOnPage(): string[];
@@ -84,6 +84,12 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           under.appendChild(stage.echo);
         }
         box(under, WHOLE, `${driftCss(stage.bars)}opacity:${frosted};`, 'stage-drift');
+        // The pane's own grain, over the echo and the band: it stands still while they move.
+        if (stage.grain) {
+          stage.grain.dataset.film = 'stage-grain';
+          stage.grain.style.cssText = grainCss(frosted);
+          under.appendChild(stage.grain);
+        }
       }
       if (layer.glow !== null) {
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
@@ -251,7 +257,15 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         );
       }
       // The line of light that runs round the pane's edge on the stage, over the pane.
-      if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');
+      if (layer.stage && stage && stage.pane) {
+        // Its glow first: the same run, wider and fainter, under a blur (the blur is the outer box's, the ring the inner's).
+        const { glow, width } = STAGE.line;
+        const grow = (glow.width - width) / 2;
+        const wide = { x: stage.pane.x - grow, y: stage.pane.y - grow, width: stage.pane.width + 2 * grow, height: stage.pane.height + 2 * grow };
+        const soft = box(over, wide, `filter:blur(${px(glow.blur)});`, 'stage-line-glow');
+        box(soft, { x: 0, y: 0, width: wide.width, height: wide.height }, lineCss(layer.stage.corner + grow, stage.bars, glow.width, glow.strength), 'stage-line-glow-run');
+        box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');
+      }
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

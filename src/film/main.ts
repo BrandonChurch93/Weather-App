@@ -6,7 +6,7 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
-import { echoSize } from './stage';
+import { echoSize, frostField, grainField, grainSize } from './stage';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -136,19 +136,52 @@ async function start(): Promise<void> {
   let panesFrom: { base: string; frames: Record<string, number[]> } | null = null;
   // The pane as it lies on the page in the frame last shown (through a size step the app's own frame gives its shape).
   let paneShown: { x: number; y: number; width: number; height: number } | null = null;
-  // The frosted stage's echo: the app's own picture of the frame, taken small. One canvas, drawn again each frame.
+  // The frosted stage's echo: the app's own picture of the frame, read as a few cells of colour (made small in two
+  // steps, so each cell is the mean of its part of the picture), and drawn as the frost's pools (src/film/stage.ts).
+  // One canvas, drawn again each frame.
   const echo = document.createElement('canvas');
-  const takeEcho = (): HTMLCanvasElement | null => {
+  const small = document.createElement('canvas');
+  const cells = document.createElement('canvas');
+  const takeEcho = (bars: number): HTMLCanvasElement | null => {
     const from = appBox.querySelector('canvas');
     const pen = echo.getContext('2d');
-    if (from === null || from.width === 0 || from.height === 0 || pen === null || appBox.style.visibility !== 'visible') return null;
+    const smallPen = small.getContext('2d');
+    const cellPen = cells.getContext('2d', { willReadFrequently: true });
+    if (from === null || from.width === 0 || from.height === 0 || pen === null || smallPen === null || cellPen === null || appBox.style.visibility !== 'visible') return null;
     const { width, height } = echoSize();
+    const { columns, rows } = STAGE.echo.cells;
+    small.width = 64;
+    small.height = 36;
+    smallPen.imageSmoothingEnabled = true;
+    smallPen.imageSmoothingQuality = 'high';
+    smallPen.drawImage(from, 0, 0, small.width, small.height);
+    cells.width = columns;
+    cells.height = rows;
+    cellPen.imageSmoothingEnabled = true;
+    cellPen.imageSmoothingQuality = 'high';
+    cellPen.drawImage(small, 0, 0, columns, rows);
     echo.width = width;
     echo.height = height;
-    pen.imageSmoothingEnabled = true;
-    pen.imageSmoothingQuality = 'high';
-    pen.drawImage(from, 0, 0, width, height);
+    const field = new ImageData(width, height);
+    field.data.set(frostField(cellPen.getImageData(0, 0, columns, rows).data, bars));
+    pen.putImageData(field, 0, 0);
     return echo;
+  };
+  // The frosted pane's grain: drawn once, the same on every frame.
+  let grain: HTMLCanvasElement | null = null;
+  const takeGrain = (): HTMLCanvasElement | null => {
+    if (grain) return grain;
+    const made = document.createElement('canvas');
+    const { width, height } = grainSize();
+    made.width = width;
+    made.height = height;
+    const pen = made.getContext('2d');
+    if (pen === null) return null;
+    const field = new ImageData(width, height);
+    field.data.set(grainField());
+    pen.putImageData(field, 0, 0);
+    grain = made;
+    return grain;
   };
 
   const ready = appReady.then(() => {
@@ -400,7 +433,7 @@ async function start(): Promise<void> {
         }
         // The frosted stage shows the app's own colours of this frame and a line of light on the pane's edge.
         const frosted = state.layer.stage !== null || (state.layer.frost ?? 0) > 0;
-        layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);
+        layer.draw(state, pictures, frosted ? { echo: takeEcho(motionBars(n)), grain: takeGrain(), bars: motionBars(n), pane: paneShown } : undefined);
         // The ripple of a touch goes where the app says the touched control is (`info().touch`, the centre of the
         // part the screen marks); while the app marks none it stays where the film put it.
         const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null

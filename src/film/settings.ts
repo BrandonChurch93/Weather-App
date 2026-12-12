@@ -442,15 +442,28 @@ export const STAGE = {
   edge: 'rgba(255,255,255,0.14)',
   /**
    * The echo of the app's colours in the frost (MOTION.md, 10: "a soft blurred echo of the app's colours, moving as
-   * the app moves"). A first form, Dec 12, 2026: the app's own picture of the frame, taken `width` px wide, laid over
-   * the whole stage (its rows keep their heights; its columns are spread to the frame's sides), blurred by `blur`
-   * film px, at `light` of its brightness and `strength` over the frost. The stage was a still dark picture.
+   * the app moves"). The second form, Dec 12, 2026 (the first laid the app's picture over the whole stage and blurred
+   * it: its level bands ran out of the pane's sides). The app's picture of the frame is read as `cells` cells of
+   * colour; each is a soft pool, `soft` of the frame's height wide; a row of the picture is a spoke of a wheel about
+   * the frame's middle, from `near` to `far` of the frame's height out, turned by `turnDeg` and by `twistDeg` more for
+   * each frame's height out; the wheel goes once round in `turnBars` bars. The picture of it is `width` px wide, at
+   * `light` of its brightness and `saturate` of its colour, `strength` over the frost; the pools are mixed as light
+   * mixes (`gamma`), so a bright band of the picture is not lost among dark ones. See src/film/stage.ts.
    */
-  echo: { width: 64, blur: 70, strength: 0.85, light: 0.74, saturate: 1.2 },
-  /** "A line of light runs round the pane's edge once per loop": one run of light, `share` of the way round, `width` film px wide, once round in `bars` bars. */
-  line: { bars: 8, colour: '255,255,255', strength: 0.9, share: 0.14, width: 2.5 },
-  /** "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle, across once in `bars` bars. */
-  drift: { bars: 8, colour: '168,186,240', strength: 0.07, width: 0.4 },
+  echo: { width: 96, cells: { columns: 4, rows: 9 }, soft: 0.17, near: 0.3, far: 1.1, turnDeg: 20, twistDeg: 60, turnBars: 16, strength: 0.85, light: 0.85, saturate: 1.6, gamma: 2.2 },
+  /** The frosted pane's own grain: one grain to `size` film px, each at most `strength` of the way to white or to black. It stands still. */
+  grain: { size: 2, strength: 0.06 },
+  /**
+   * "A line of light runs round the pane's edge once per loop": one run of light, `share` of the way round, `width`
+   * film px wide, once round in `bars` bars; under it its glow, the same run `glow.width` wide under a blur of
+   * `glow.blur` film px (the first form, 2.5 px and no glow, was not found in a still at 960x540).
+   */
+  line: { bars: 8, colour: '255,255,255', strength: 1, share: 0.2, width: 4, glow: { blur: 10, width: 14, strength: 0.7 } },
+  /**
+   * "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle,
+   * across once in `bars` bars (the first form, once in 8 bars at 0.07, was not seen to move in 2 s).
+   */
+  drift: { bars: 4, colour: '168,186,240', strength: 0.13, width: 0.22 },
 } as const;
 
 /**

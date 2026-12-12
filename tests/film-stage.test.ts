@@ -1,13 +1,28 @@
 // The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10): an echo of the app's colours that
 // moves as the app moves, a line of light round the pane's edge once per loop, slow drifts of light across the frost.
-// Dec 12, 2026, SEEN in Preview 12: the stage was one still dark picture for about 12 s of the film.
+// Dec 12, 2026, SEEN in Preview 12: the stage was one still dark picture for about 12 s of the film. The second form
+// (the lead's rows of 2:13 PM MT, Dec 12): frost and not the picture stretched, a grain, a line seen in a still.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as settings from '../src/film/settings';
-import { driftCss, echoCss, echoSize, lineCss } from '../src/film/stage';
+import { driftCss, echoCss, echoSize, frostField, grainCss, grainField, grainSize, lineCss } from '../src/film/stage';
 
 const main = readFileSync('src/film/main.ts', 'utf8');
 const layer = readFileSync('src/film/layer.ts', 'utf8');
+const { columns, rows } = settings.STAGE.echo.cells;
+
+/** A picture of level bands, as the app's is: each row of cells one colour. */
+const banded = (): number[] => {
+  const tones = [[10, 20, 60], [20, 40, 110], [60, 70, 150], [230, 120, 130], [250, 170, 120], [40, 50, 100], [14, 24, 70], [8, 16, 50], [4, 10, 36]];
+  const out: number[] = [];
+  for (let j = 0; j < rows; j += 1) for (let i = 0; i < columns; i += 1) out.push(...tones[j % tones.length]!, 255);
+  return out;
+};
+const flat = (red: number, green: number, blue: number): number[] => Array.from({ length: columns * rows }, () => [red, green, blue, 255]).flat();
+const pixel = (field: Uint8ClampedArray, x: number, y: number) => {
+  const o = (y * echoSize().width + x) * 4;
+  return [field[o]!, field[o + 1]!, field[o + 2]!];
+};
 
 describe('film stage: the echo of the app in the frost', () => {
   it('is the film frame in shape and small', () => {
@@ -15,32 +30,117 @@ describe('film stage: the echo of the app in the frost', () => {
     expect(width).toBe(settings.STAGE.echo.width);
     expect(width / height).toBeCloseTo(settings.FILM_PAGE.width / settings.FILM_PAGE.height, 1);
     expect(width).toBeLessThanOrEqual(128);
+    expect(frostField(banded(), 0)).toHaveLength(width * height * 4);
   });
 
-  it('lies past the frame by twice its blur on every side, so the blur ends outside the picture', () => {
-    const past = 2 * settings.STAGE.echo.blur;
+  it('is the same picture for the same cells and bars, and opaque', () => {
+    const one = frostField(banded(), 3.5);
+    expect(Array.from(frostField(banded(), 3.5))).toEqual(Array.from(one));
+    for (let o = 3; o < one.length; o += 4) expect(one[o]).toBe(255);
+  });
+
+  it('carries the app\u2019s colours: one colour in, that colour out at the echo\u2019s own light, everywhere', () => {
+    const { light } = settings.STAGE.echo;
+    const field = frostField(flat(100, 100, 100), 1);
+    const { width, height } = echoSize();
+    for (const [x, y] of [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1], [width >> 1, height >> 1]] as const) {
+      expect(pixel(field, x, y)).toEqual([Math.round(100 * light), Math.round(100 * light), Math.round(100 * light)]);
+    }
+    expect(pixel(frostField(flat(20, 40, 200), 1), 3, 3)[2]).toBeGreaterThan(pixel(frostField(flat(20, 40, 200), 1), 3, 3)[0]);
+  });
+
+  it('moves as the app moves: other cells, another picture', () => {
+    const other = banded();
+    other[4 * columns] = 255;
+    expect(Array.from(frostField(other, 2))).not.toEqual(Array.from(frostField(banded(), 2)));
+  });
+
+  it('is frost and not the picture stretched: no level band of the picture runs across the stage', () => {
+    // The app's picture is level bands. Laid over the stage as it is, every row of the stage would be one colour
+    // from side to side. Here no row is: along each row the colour changes by a good share of all the change there is.
+    const { width, height } = echoSize();
+    const field = frostField(banded(), 0);
+    const light = (x: number, y: number) => pixel(field, x, y).reduce((sum, one) => sum + one, 0);
+    let low = Infinity;
+    let high = -Infinity;
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { low = Math.min(low, light(x, y)); high = Math.max(high, light(x, y)); }
+    expect(high - low).toBeGreaterThan(60);
+    for (let y = 0; y < height; y += 1) {
+      let rowLow = Infinity;
+      let rowHigh = -Infinity;
+      for (let x = 0; x < width; x += 1) { rowLow = Math.min(rowLow, light(x, y)); rowHigh = Math.max(rowHigh, light(x, y)); }
+      expect(rowHigh - rowLow).toBeGreaterThan(0.3 * (high - low));
+    }
+  });
+
+  it('turns slowly: once round in its bars, the same one turn later, another picture a bar on', () => {
+    const { turnBars } = settings.STAGE.echo;
+    expect(turnBars).toBeGreaterThanOrEqual(8);
+    expect(Array.from(frostField(banded(), 2.25 + turnBars))).toEqual(Array.from(frostField(banded(), 2.25)));
+    expect(Array.from(frostField(banded(), 3.25))).not.toEqual(Array.from(frostField(banded(), 2.25)));
+  });
+
+  it('lies over the whole frame with no blur of the page\u2019s, by the share the frost has', () => {
     const css = echoCss(1);
-    expect(css).toContain(`left:${-past}px;top:${-past}px;`);
-    expect(css).toContain(`width:${settings.FILM_PAGE.width + 2 * past}px;height:${settings.FILM_PAGE.height + 2 * past}px;`);
-    expect(css).toContain(`blur(${settings.STAGE.echo.blur}px)`);
-  });
-
-  it('is shown by the share the frost has, and never over its own strength', () => {
-    expect(echoCss(1)).toContain(`opacity:${settings.STAGE.echo.strength.toFixed(4)};`);
+    expect(css).toContain(`left:0;top:0;width:${settings.FILM_PAGE.width}px;height:${settings.FILM_PAGE.height}px;`);
+    expect(css).not.toContain('blur(');
+    expect(css).toContain(`opacity:${settings.STAGE.echo.strength.toFixed(4)};`);
     expect(echoCss(0.5)).toContain(`opacity:${(settings.STAGE.echo.strength * 0.5).toFixed(4)};`);
     expect(echoCss(0)).toContain('opacity:0.0000;');
     expect(echoCss(9)).toContain('opacity:1.0000;');
   });
 
-  it('is the app\u2019s own picture of the frame, taken after the app is drawn and before the layer', () => {
-    expect(main).toContain('pen.drawImage(from, 0, 0, width, height);');
+  it('is read from the app\u2019s own picture of the frame, after the app is drawn and before the layer', () => {
+    expect(main).toContain('smallPen.drawImage(from, 0, 0, small.width, small.height);');
+    expect(main).toContain('field.data.set(frostField(cellPen.getImageData(0, 0, columns, rows).data, bars));');
     const shown = main.indexOf('await showApp(state, n);');
-    const drawn = main.indexOf('layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);');
+    const drawn = main.indexOf('layer.draw(state, pictures, frosted ? { echo: takeEcho(motionBars(n)), grain: takeGrain(), bars: motionBars(n), pane: paneShown } : undefined);');
     expect(shown).toBeGreaterThan(0);
     expect(drawn).toBeGreaterThan(shown);
     // Under the phone and everything else of the layer: laid right after the frost.
     expect(layer.indexOf("'stage-echo'")).toBeGreaterThan(layer.indexOf("'frost-over-street'"));
     expect(layer.indexOf("'stage-echo'")).toBeLessThan(layer.indexOf("'violet-glow'"));
+  });
+});
+
+describe('film stage: the grain of the frosted pane', () => {
+  it('is one grain to its size in film px, the same every time it is made', () => {
+    const { width, height } = grainSize();
+    expect(width).toBe(settings.FILM_PAGE.width / settings.STAGE.grain.size);
+    expect(height).toBe(settings.FILM_PAGE.height / settings.STAGE.grain.size);
+    const one = grainField();
+    expect(one).toHaveLength(width * height * 4);
+    expect(Array.from(grainField().subarray(0, 4000))).toEqual(Array.from(one.subarray(0, 4000)));
+  });
+
+  it('is light and dark grains in near equal number, none over its strength, and no row or column the same as the next', () => {
+    const { width, height } = grainSize();
+    const one = grainField();
+    let lighter = 0;
+    let most = 0;
+    let sum = 0;
+    for (let o = 0; o < one.length; o += 4) {
+      expect(one[o] === 0 || one[o] === 255).toBe(true);
+      if (one[o] === 255) lighter += 1;
+      most = Math.max(most, one[o + 3]!);
+      sum += one[o + 3]!;
+    }
+    const count = width * height;
+    expect(lighter / count).toBeGreaterThan(0.49);
+    expect(lighter / count).toBeLessThan(0.51);
+    expect(most).toBeLessThanOrEqual(Math.round(settings.STAGE.grain.strength * 255));
+    expect(sum / count / 255).toBeCloseTo(settings.STAGE.grain.strength / 2, 2);
+    const row = (y: number) => Array.from(one.subarray(y * width * 4, (y + 1) * width * 4)).join(',');
+    expect(row(0)).not.toBe(row(1));
+    expect(row(10)).not.toBe(row(11));
+  });
+
+  it('stands still over the echo and the band, by the share the frost has', () => {
+    expect(grainCss(1)).toContain('opacity:1.0000;');
+    expect(grainCss(0.25)).toContain('opacity:0.2500;');
+    expect(main).toContain('if (grain) return grain;');
+    expect(layer.indexOf("'stage-grain'")).toBeGreaterThan(layer.indexOf("'stage-drift'"));
+    expect(layer.indexOf("'stage-grain'")).toBeLessThan(layer.indexOf("'violet-glow'"));
   });
 });
 
@@ -59,8 +159,13 @@ describe('film stage: the drift of light across the frost', () => {
     expect(driftCss(3.25)).toBe(driftCss(3.25 + settings.STAGE.drift.bars));
   });
 
-  it('is faint', () => {
-    expect(settings.STAGE.drift.strength).toBeLessThanOrEqual(0.12);
+  it('is seen to move in 2 s and stays soft: a tenth of the frame or more in 2 s, never over a fifth of white', () => {
+    const { bars, width, strength } = settings.STAGE.drift;
+    const barsIn2s = (2 * 60) / 137;
+    expect((middle(driftCss(1 + barsIn2s)) - middle(driftCss(1))) / 100).toBeGreaterThanOrEqual(0.1);
+    expect((1 + 2 * width) * (barsIn2s / bars)).toBeGreaterThanOrEqual(0.1);
+    expect(strength).toBeLessThanOrEqual(0.2);
+    expect(strength).toBeGreaterThanOrEqual(0.1);
   });
 });
 
@@ -82,7 +187,19 @@ describe('film stage: the line of light round the pane', () => {
     expect(css).toContain('mask-composite:exclude;');
   });
 
+  it('is two px or more in a picture 960 wide, with a glow of the same run under it, wider and fainter', () => {
+    const { width, glow, strength } = settings.STAGE.line;
+    expect(width * (960 / settings.FILM_PAGE.width)).toBeGreaterThanOrEqual(2);
+    expect(glow.width).toBeGreaterThan(width);
+    expect(glow.strength).toBeLessThan(strength);
+    const css = lineCss(30, 2, glow.width, glow.strength);
+    expect(css).toContain(`padding:${glow.width}px;`);
+    expect(from(css)).toBe(from(lineCss(30, 2)));
+    expect(layer.indexOf("'stage-line-glow'")).toBeLessThan(layer.indexOf("lineCss(layer.stage.corner, stage.bars), 'stage-line')"));
+  });
+
   it('is drawn only on the stage, over the pane', () => {
-    expect(layer).toContain("if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');");
+    expect(layer).toContain("box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');");
+    expect(layer).toContain('if (layer.stage && stage && stage.pane) {');
   });
 });
