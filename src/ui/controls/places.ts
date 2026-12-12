@@ -98,6 +98,11 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
   }
 
   if (layout === 'iphone') {
+    // A phone narrower than iPhone 15's 393 (SCREENS 2: 360 and 375 wide): the field gives way and "Cancel" keeps its
+    // width inside the right margin. Before this the field kept 289 px and "Cancel" stood from 317 to 373 of a frame
+    // 360 wide, its last letters outside the frame (MEASURED by the screens' keeper on main 17532865, Dec 11, 2026:
+    // "ends at x 367 of 360"). At 393 and wider nothing changes.
+    const phoneField = Math.min(CONTROL.searchPhone * s, right - left - (CONTROL.cancelGap + CONTROL.cancelWidth) * s);
     // The tab pill is hidden under the Warning sheet and on the Search screen (The tab pill).
     const covered = route === 'warning' || route === 'search';
     return {
@@ -106,11 +111,11 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
       // left, beside the search button). The frame covers it only while the sheet's top stands over it (its raised
       // rest, top 104): src/ui/frame/Frame.module.css.
       backPill: hasBack && route !== 'search' ? { x: left, y: top, width: null, height: pill, centred: false } : null,
-      searchField: route === 'search' ? { x: left, y: top, width: CONTROL.searchPhone * s, height: pill, centred: false } : null,
+      searchField: route === 'search' ? { x: left, y: top, width: phoneField, height: pill, centred: false } : null,
       searchButton: route === 'search' ? null : { x: right - CONTROL.searchButton * s, y: top, width: CONTROL.searchButton * s, height: CONTROL.searchButton * s, centred: false },
       cancel:
         route === 'search'
-          ? { x: left + (CONTROL.searchPhone + CONTROL.cancelGap) * s, y: top, width: CONTROL.cancelWidth * s, height: pill, centred: false }
+          ? { x: left + phoneField + CONTROL.cancelGap * s, y: top, width: CONTROL.cancelWidth * s, height: pill, centred: false }
           : null,
       bottomRow: reading ? { x: centre, y: frame.y(CONTROL.rowTopPhone, 'bottom'), width: null, height: CONTROL.rowTypePhone * s * 1.4, centred: true } : null,
     };
