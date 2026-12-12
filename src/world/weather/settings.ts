@@ -755,9 +755,17 @@ export const SNOW = {
    * alone, and the approved flake is a cream crystal. Measured on the close-up beside the picture (the mean of the
    * body, the picture's 161, 160, 169): 169, 179, 220 without it, 166, 168, 175 with it and the facet at 0.8. The
    * falling flake and the grain alone: the fleck's dress takes none.
+   * `night`: the flake by night (flakeNight, ./parts.ts). The colour was fit at Snow's own hour, the sun 1.78 degrees
+   * under, where the horizon of light() is about 6.7 times as blue as red; by night it is about 2.3 times, and the
+   * exposure is over four times the hour's, so the cream body stood yellow and as bright as at its hour over a dark
+   * sky (MEASURED on Now at 22:00, Dec 11, 2026: 188, 192, 158 over a sky of 26, 35, 46). Under a sun height of
+   * `fitSunDeg` (just under the hour's own, so Snow's page is as it was to the bit) the share is the exposure at
+   * that height over the exposure now: the frost's light is `bright` times the share to the power `fall`, and its
+   * body keeps the share of `tint` and what is left of `white` (a white body, the light's own colour). At 22:00
+   * with these: 123, 134, 150. Starting numbers by eye.
    */
   glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 130, 0] as const, sun: 0, facet: 0.8, tint: [1.64, 1.56, 0.34] as const } },
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 130, 0] as const, sun: 0, facet: 0.8, tint: [1.64, 1.56, 0.34] as const, night: { fitSunDeg: -2, fall: 0.75, white: 1 } } },
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
@@ -827,8 +835,11 @@ export const ICE = {
    * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408). `fromShare`: the share of the carry into the box
    * from which the bodies come in, none there, whole at rest (READ on Ice, Now to the Map, Desktop: the stage first
    * says the gap at beat 3 of the move, where its share is 0.84375, so the fall in the gap is not there whole in one frame).
+   * `openFrom`: the share of the carry from which the open fall under the travelling cloud shrinks, whole there and
+   * none at `fromShare` (READ on the same move: the share is 0.5 at beat 2, where the plate is gone and the cloud
+   * stands over the land; before the mend the open fall stood whole to beat 3 and was cut there in one frame).
    */
-  boxed: { size: 2, fromShare: 0.85 },
+  boxed: { size: 2, fromShare: 0.85, openFrom: 0.5 },
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
