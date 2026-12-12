@@ -11,7 +11,7 @@ import { GROUND_CARRIED } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import { groundCarried, groundRiders, laidOnGround, ridesTheSea, type GroundOf } from '../src/world/stage/ride';
 import { carriedBy, carryInto, carryTop } from '../src/world/land/cross';
-import { GROUND_CARRY } from '../src/world/stage/settings';
+import { GROUND_CARRY, STORM_BODY } from '../src/world/stage/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -153,7 +153,8 @@ describe('the carry of Map to Storm: what stands on a carried slab rides it', ()
     const tower = f.objects.find((one) => one.unit === stormSlab.unit && one.part === 'storm-sculpture');
     expect(tower).toBeDefined();
     const ridden = ride(tower!);
-    for (const key of KEYS) expect(ridden.values[key]).toBe(stormSlab.values[key]);
+    // The Storm's bodies keep their own size (`STORM_BODY`, tests/stage-cell-handed.test.ts): the slab's point, not its growth.
+    for (const key of KEYS) expect(ridden.values[key]).toBe(key === GROUND_CARRY.growKey ? STORM_BODY.grow : stormSlab.values[key]);
     const other = f.objects.find((one) => one.unit === mapSlab.unit && one.id !== GROUND_CARRIED.map);
     if (other) for (const key of KEYS) expect(ride(other).values[key]).toBe(mapSlab.values[key]);
     const rest = staged('storm');
@@ -161,14 +162,14 @@ describe('the carry of Map to Storm: what stands on a carried slab rides it', ()
     for (const one of rest.objects) expect(still(one)).toBe(one);
   });
 
-  it('a body laid on the ground stands on the cell\'s point at its slab\'s size', () => {
+  it('a body laid on the ground stands on the cell\'s point at its own size', () => {
     const f = at('map', 'storm', 0.6);
     const ride = groundRiders(f, GROUND);
     const stormSlab = ride(slab(f.objects, GROUND_CARRIED.storm)!);
     const tower = ride(f.objects.find((one) => one.part === 'storm-sculpture')!);
     const model = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.2, 0, 1];
     const laid = laidOnGround(model, tower)!;
-    expect(laid.grow).toBe(stormSlab.values[GROUND_CARRY.growKey]);
+    expect(laid.grow).toBe(STORM_BODY.grow);
     expect(model[0]).toBe(laid.grow);
     expect(model[12]).toBeCloseTo(stormSlab.values[GROUND_CARRY.xKey] as number, 12);
     expect(model[14]).toBeCloseTo(stormSlab.values[GROUND_CARRY.zKey] as number, 12);
