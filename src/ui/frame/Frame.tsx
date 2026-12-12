@@ -20,6 +20,7 @@ import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
+import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
@@ -207,6 +208,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const held = useSyncExternalStore(store.subscribe, store.address, store.address);
   // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
   const address: Readonly<Address> = addressDrawn(shown ?? held, values);
+  // The type's near ground on the tab pill's words (the type's line; src/ui/type/settings.ts, NEAR_KINDS): under fog on a screen of the place they stood under 3 to 1 on the glass.
+  const nearClassName = nearOf({ address, values });
+  const near = nearClassName === undefined ? '' : ` ${nearClassName}`;
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -468,7 +472,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         ([['was:tab-pill', slide.pills.was], ['tab-pill', slide.pills.here]] as const).map(([name, pill]) => (pill ? (
           <div
             key={name}
-            className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}`}
+            className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}${near}`}
             style={arriving({ left: pill.x, top: pill.y, height: CONTROL.pillHeight * pill.s, transform: 'translateX(-50%)', ...(name === 'tab-pill' ? {} : { pointerEvents: 'none' as const }), ['--s' as string]: pill.s })}
             data-part={name}
             aria-hidden={name === 'tab-pill' ? undefined : 'true'}
@@ -478,7 +482,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={styles.part} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
+        <div key="tab-pill" className={`${styles.part}${near}`} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
