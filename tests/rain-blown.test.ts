@@ -1,0 +1,60 @@
+// The blown fall (the lead's row of Dec 12, 2026, 3:08 PM MT; kit/spec/MOTION.md 3.20, "rain shafts", beside the approved
+// picture Showcase Hurricane): in a wind strong enough to tear a drop to spray the marks give light up to the haze. By the
+// frame's own wind alone, so no rainy kind but the hurricane moves; the cap inside the hour ring is the lean's, not this.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { WorldObject } from '../src/core/frame';
+import { RAIN } from '../src/world/weather/settings';
+import { rainBlown, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
+
+interface KindAir { windFromDeg: number | null; windMph: number | null; rateMmH: number | null; headingDeg: number | null }
+const kinds = (JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { kinds: Record<string, KindAir> }).kinds;
+/** The kinds a rain falls in: a rate over 0. */
+const rainy = Object.keys(kinds).filter((name) => (kinds[name]!.rateMmH ?? 0) > 0);
+const object = (part: string, position: readonly [number, number, number], box: readonly [number, number, number]): WorldObject =>
+  ({ id: `world.${part}`, part, unit: 'm', at: { position, rotation: [0, 0, 0], scale: 1 }, box, values: {} }) as unknown as WorldObject;
+const fall = object('rain', [0, 0.115, 0], [0.3, 0.23, 0.2]), ring = object(RAIN.funnel.ringed.part, [0, 0.2, 0], [0.5, 0.5, 0.01]);
+const own = (level?: 'high' | 'medium' | 'low') => rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, ...(level ? { level } : {}) });
+const airOf = (name: string, windMph?: number) => { const k = kinds[name]!; return { visibilityM: 9000, windFromDeg: k.windFromDeg, windMph: windMph ?? k.windMph, headingDeg: k.headingDeg }; };
+/** What a frame hands the rain: [the marks' share of their light, the veil's thickness a metre, the veil's most]. */
+const read = (name: string, objects: WorldObject[], windMph?: number, level?: 'high' | 'medium' | 'low'): [number, number, number] => {
+  const u = own(level); updateRainUniforms(u, { ...airOf(name, windMph), objects }); return [u.uLand.value, u.uVeil.value.x, u.uVeil.value.w];
+};
+
+describe('the blown fall', () => {
+  it('is named settings: a share of the wind from 0 to 1, a mark\'s light under 1, a thicker veil under a whole one', () => {
+    const { fromMph, fullMph, mark, veil, most } = RAIN.blown;
+    expect(fromMph).toBeLessThan(fullMph);
+    expect(mark).toBeGreaterThan(0); expect(mark).toBeLessThan(1);
+    expect(veil).toBeGreaterThan(1);
+    expect(most).toBeGreaterThan(RAIN.veil.most); expect(most).toBeLessThan(1);
+    expect(rainBlown(null)).toBe(0); expect(rainBlown(undefined)).toBe(0); expect(rainBlown(0)).toBe(0);
+    expect(rainBlown(fromMph)).toBe(0); expect(rainBlown(fullMph)).toBe(1); expect(rainBlown(fullMph * 3)).toBe(1);
+    expect(rainBlown((fromMph + fullMph) / 2)).toBeCloseTo(0.5, 12);
+  });
+
+  it('moves no rainy kind but the hurricane, which is blown whole', () => {
+    expect(rainy).toContain('hurricane'); expect(rainy.length).toBeGreaterThan(4);
+    for (const name of rainy) expect(rainBlown(kinds[name]!.windMph), name).toBe(name === 'hurricane' ? 1 : 0);
+    // A kind that is not blown hands the rain what it handed it at a wind of the same lean and no more: the marks whole.
+    for (const name of rainy) if (name !== 'hurricane') expect(read(name, [fall])[0], name).toBe(1);
+  });
+
+  it('under the hurricane a mark keeps its share of the light and the veil is thicker, to a higher most, at every level', () => {
+    for (const level of [undefined, 'high', 'medium', 'low'] as const) {
+      // The same frame at the wind where the blowing begins: the same lean's cap (60 degrees), nothing blown.
+      const blown = read('hurricane', [fall], undefined, level), calm = read('hurricane', [fall], RAIN.blown.fromMph, level);
+      expect(calm[0]).toBe(1);
+      expect(blown[0]).toBeCloseTo(RAIN.blown.mark, 12);
+      expect(blown[1] / calm[1]).toBeCloseTo(RAIN.blown.veil, 9);
+      expect(blown[2] / calm[2]).toBeCloseTo(RAIN.blown.most / RAIN.veil.most, 9);
+      expect(blown[2]).toBeLessThanOrEqual(RAIN.blown.most);
+    }
+  });
+
+  it('is by the frame\'s own wind inside the hour ring too: the cap there is the lean\'s alone', () => {
+    const inRing = read('hurricane', [fall, ring]);
+    expect(inRing[0]).toBeCloseTo(RAIN.blown.mark, 12);
+    expect(inRing[1] / read('hurricane', [fall, ring], RAIN.blown.fromMph)[1]).toBeCloseTo(RAIN.blown.veil, 9);
+  });
+});

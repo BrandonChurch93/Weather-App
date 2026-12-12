@@ -172,6 +172,11 @@ export function rainLandCame(objects: readonly WorldObject[], share: number): bo
   return true;
 }
 
+/** The share by which a fall is blown to spray by a wind of `windMph` (RAIN.blown): 0 under `fromMph`, 1 from `fullMph`. */
+export function rainBlown(windMph: number | null | undefined): number {
+  return Math.min(Math.max(((windMph ?? 0) - RAIN.blown.fromMph) / (RAIN.blown.fullMph - RAIN.blown.fromMph), 0), 1);
+}
+
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
@@ -186,9 +191,11 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
   const byLevel = VEIL_BY_LEVEL.get(u) ?? 1, kept = VEIL_KEPT.get(u) ?? 1, out = veilOut(u.uVeilLean.value.x);
-  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out);
+  // The blown fall (RAIN.blown): by the frame's own wind, whole, the marks give light up to the haze (its thickness and its most).
+  const blown = rainBlown(air.windMph);
+  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out) * (1 + blown * (RAIN.blown.veil - 1));
   // Leaned out, a column thicker than its most is taken by the drops kept too (its most), and thins faster to its rim (RAIN.veil.soft.sideOut).
-  u.uVeil.value.w = RAIN.veil.most * (1 + (kept - 1) * out);
+  u.uVeil.value.w = (RAIN.veil.most + blown * (RAIN.blown.most - RAIN.veil.most)) * (1 + (kept - 1) * out);
   u.uVeilSoft.value.x = RAIN.veil.soft.side + (RAIN.veil.soft.sideOut - RAIN.veil.soft.side) * out;
   const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
   u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
@@ -202,7 +209,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
   const ringed = !!funnel && inRing;
   RINGED.set(u, ringed);
-  u.uLand.value = funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1;
+  u.uLand.value = (funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1) * (1 + blown * (RAIN.blown.mark - 1));
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;

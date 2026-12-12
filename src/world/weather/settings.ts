@@ -155,6 +155,14 @@ export const RAIN = {
   // 5 PM marks and landed on the sea outside it, on both sizes. 9 is the wind of the other rainy kinds, none of which is
   // over it, so their lean is as it was; the side is the wind's as ever.
   ringedMostMph: 9,
+  // THE BLOWN FALL (the lead's row of Dec 12, 2026, 3:08 PM MT: under the hurricane the fall read as hard thin strokes
+  // where the picture has a soft shaft). In a wind this strong a drop is torn to spray before it lands, so the marks give
+  // light up to the haze: from `fromMph` of the frame's wind to `fullMph` (3.20's STATED 74 mph, where an eye forms) a
+  // mark keeps `mark` of its light, the veil's thickness a metre is taken `veil` times and its most rises to `most`.
+  // The column's width, its foot and its rim stay as they stand (a lab of the same day: wider and down to the sea it
+  // read as one pale slab with a straight foot on the water). No other rainy kind is over 9 mph, so none moves.
+  // By eye beside the picture, none exact. The streaks inside the haze are not made here: a later step.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72 },
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
