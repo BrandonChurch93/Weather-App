@@ -44,8 +44,8 @@ const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) =
 const BANK_FOG = bank(0.275, 0.4, 0.46, -0.03, 0.1, 0.055).map(([x, y, z, r], i) => [x, y + [0, 0.08, -0.12, 0.12, -0.1, 0.1, -0.1, 0][i]!, z, r * [1, 0.85, 1.1, 0.75, 1.1, 0.8, 1, 1][i]!] as const);
 /** Cold's row of heaps: tall and low by turns, so the smoke stands in tufts over one low band (Dec 11, 2026, 9:34 PM MT). */
 const HEAPS_COLD = heaps([0.5, 0.3, 0.46, 0.26, 0.5, 0.28, 0.38, 0.5]);
-/** Hot's row of heaps: tall and low, each place a little left or right of its turn, so some plumes join into a wide patch and some stand thin (Dec 11, 2026, 11:03 PM MT). */
-const HEAPS_HOT = heaps([0.5, 0.5, 0.36, 0.5, 0.46, 0.34, 0.5, 0.5]).map(([x, y, z, r], i) => [x + [0, 0.03, 0, -0.05, 0.04, 0, -0.03, 0][i]!, y, z, r] as const);
+/** Hot's row of heaps: two tall ones side by side, then low and tall by turns, so some plumes join into a wide patch and some stand thin; the places stay evenly apart, so the masses step (Dec 11, 2026, 11:03 PM MT). */
+const HEAPS_HOT = heaps([0.5, 0.5, 0.36, 0.5, 0.46, 0.34, 0.5, 0.5]);
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -687,8 +687,8 @@ export const VAPOUR = {
     // was the sky's fill (zenithShare times skyGain): the row takes a small share of it (skyGain 0.05; sunGain as it
     // stands), so the sun's own warm light, low and behind the body, is what it is seen by, and bright goes with it.
     // Read by stills on Desktop Now, frame 240: skyGain 0.4 with the horizon's share alone was still pale lilac.
-    // 11:03 PM MT: skyGain 0.05 to 0.02, sunFloor 0.25, dense 0.45 to 0.4, bright 1.5 to 1.1 (the row's note below, HOT'S STEAM IN PATCHES).
-    'hot-haze': { dense: 0.4, darkBase: 0, fill: 0.9, bright: 1.1, skyGain: 0.02, sunFloor: 0.25 },
+    // 11:03 PM MT: skyGain 0.05 to 0.02, sunFloor 0.25, dense 0.45 to 0.3, bright 1.5 to 1.1 (the row's note below, HOT'S STEAM IN PATCHES).
+    'hot-haze': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1.1, skyGain: 0.02, sunFloor: 0.25 },
     'cold-sea-smoke': { dense: 0.6, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
