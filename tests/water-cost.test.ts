@@ -114,4 +114,14 @@ describe('the cost of the crowns and the rings on the sea (fault 163: the water\
     once('const rainGeo = byInUse((inUse) => inst(unit, inUse));');
     once('const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));');
   });
+  it('meets the open sea\'s tile with the pipeline, so a visitor\'s first frame makes neither its target nor the square\'s buffers', () => {
+    // FRAME's count of Dec 11, 2026, 7:21 PM MT (D559), and the water's probe (/tmp/madeprobe.mjs on an unminified build, a live Now at level high): in the first frame the card was asked for one
+    // texture, one target and two buffers by the draw of the sea's slope tile (r.setRenderTarget(rtSea); r.render(sSea, c)). kit/03-METHOD.md part 16: everything is made behind the preloader.
+    const src = readFileSync('src/world/pipeline.ts', 'utf8');
+    const at = src.indexOf('    const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();'), block = src.slice(at, src.indexOf('  let warmAt = 0;'));
+    const line = '{ const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); renderer.setRenderTarget(rtSea); renderer.render(tile, cam); renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); }';
+    expect(block.split(line).length - 1).toBe(1); // no triangle, the copy's program (no program of the sea's is asked for here), the target given back, the square whole again
+    expect(block.indexOf(line)).toBeGreaterThan(block.indexOf('for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);')); // after the meshes' own block, which it does not change
+    expect(src.split('const sSea = single(new THREE.Mesh(quad, seaMat));').length - 1).toBe(1); // the tile's own draw is the square's
+  });
 });

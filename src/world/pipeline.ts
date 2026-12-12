@@ -54,7 +54,7 @@ import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FR
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
 import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
-import { COLD_HALO, HALO_VERT, HALO_FRAG } from './light/halo';
+import { COLD_HALO, HALO_VERT, HALO_FRAG, haloShare } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
@@ -1051,7 +1051,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const at = object.at.position, arrival = object.arrival;
         haloU.uHalo.value.set(at[0], at[1], COLD_HALO.radiusShare * object.box[0] * object.at.scale[0], at[2]);
         haloU.uHaloLight.value.w = still ? 0 : COLD_HALO.shimmer;
-        haloU.uHaloState.value.set(arrival ? arrival.opacity : 1, still ? COLD_HALO.reducedDust : 1);
+        haloU.uHaloState.value.set((arrival ? arrival.opacity : 1) * haloShare(exposureOf(COLD_HALO.fitSunDeg), postMat.uniforms.uExposure.value), still ? COLD_HALO.reducedDust : 1); // by the exposure of the hour: the ring reads as at its own hour (COLD_HALO.fitSunDeg)
         r.render(sHalo, c);
       }
     }
@@ -1119,7 +1119,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { name: 'snow-cap', body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
@@ -1476,9 +1476,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
+    for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, quad, unit, cyl, softGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
+    { const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); renderer.setRenderTarget(rtSea); renderer.render(tile, cam); renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); } // the water's: the open sea's tile is met here too (FRAME's count of Dec 11, 2026: its target, its texture and the shared square's two buffers were made in the first frame a visitor watched), by the copy's program and no triangle, as the meshes above
+    // The pipeline's own flat shapes go the same way (the two cards, the veil's open cylinder, the soft boxes: FRAME's count of
+    // Dec 11, 2026, ME04: 8 buffers were made at the first frame of Now), and its own targets are made here and not at their first
+    // pass (9 targets and their 9 textures at that frame: the scene's, the back's, the mirror's, the sea's tile, the glow's copies).
+    for (const target of [rtScene, rtBack, rtMirror, rtSea, rtVapourHalf, rtVapourKey, ...glowRT.flat()]) if (target) renderer.initRenderTarget(target);
   }
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
