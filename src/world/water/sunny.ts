@@ -7,6 +7,7 @@
 import { GUARD } from '../shared/glsl';
 import { stream } from '../shared/seed';
 import { f } from './num';
+import { seaStorm } from './storm';
 
 type Vec3 = readonly [number, number, number];
 
@@ -75,6 +76,14 @@ export const RAINBOW_SEA = {
 export const DUST_SEA = { kind: 'dust', deepTimes: [12, 5, 0.8] as Vec3, fallOverTimes: 1.5 } as const;
 export const SMOKE_SEA = { kind: 'smoke', deepTimes: [7, 3.2, 0.9] as Vec3, deepFarTimes: [-6, -2.2, 0.1] as Vec3, fallOverTimes: 1.5 } as const;
 
+// THE FOOT OF THE FRAME, every kind that has no sea of its own above (KINDS's sweep of Dec 11, 2026, 4:13 PM MT, told to
+// the water: on Desktop the foot of the frame under the week's words was ONE flat dark navy, 7 14 28 of 255 with no
+// spread at all, in 18 of 25 kinds; the approved pictures' feet are lighter and carry waves). A FIRST FORM (the lead's
+// order 278): the sky's share on the sea falls toward the foot over this many times the layout's own cosine, as
+// Sunny's does, so the near sea keeps the sky's light and its waves to the foot. iPad and iPhone are not moved, and
+// a storm's sea (./storm.ts) keeps its own.
+export const FOOT_SEA = { fallOverTimes: { desktop: 2.4, ipad: 1, iphone: 1 } } as const;
+
 type Layout = keyof typeof RAINBOW_SEA.fallOverTimes;
 
 const OWN: Vec3 = [1, 1, 1];
@@ -84,9 +93,9 @@ export function seaDeepTimes(kind: string | null): Vec3 {
   return kind === SUNNY_SEA.kind ? SUNNY_SEA.deepTimes : kind === DUST_SEA.kind ? DUST_SEA.deepTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepTimes : OWN;
 }
 
-/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny`, `dust`, `smoke` and, by layout, `rainbow`. */
+/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: `sunny`, `dust`, `smoke` and, by layout, `rainbow` have their own; a storm's sea keeps the layout's own (1); every other kind FOOT_SEA's, by layout. */
 export function seaFallOverTimes(kind: string | null, layout: Layout): number {
-  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : kind === DUST_SEA.kind ? DUST_SEA.fallOverTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.fallOverTimes : 1;
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : kind === DUST_SEA.kind ? DUST_SEA.fallOverTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.fallOverTimes : seaStorm(kind) > 0 ? 1 : FOOT_SEA.fallOverTimes[layout];
 }
 
 /**
