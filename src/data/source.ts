@@ -19,6 +19,7 @@ import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
+import { isRainKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
@@ -1129,6 +1130,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       get: (name) => {
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
+          // AT NOW no field is read: the place's own air answers (./values.ts, `air.cover` and `air.rain`), so a Live page's
+          // first Map costs no call more and the stage's cloud over the place is the place's own sky. With no rate given
+          // the rain is none where the place's kind is not a rain kind, and not told where it is.
+          if (address.route === 'map' && address.layer === 'rain' && address.step === 0) {
+            const cover = base.get('air.cover')?.raw, rain = base.get('air.rain')?.raw, kind = base.get('now.kind')?.raw;
+            const now = name === 'map.cloud_share' ? (typeof cover === 'number' ? cover / 100 : null) : typeof rain === 'number' ? rain : typeof kind === 'string' && !isRainKind(kind as Kind) ? 0 : null;
+            return now === null ? undefined : { text: String(now), spoken: String(now), raw: now };
+          }
           const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
           return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
         }
