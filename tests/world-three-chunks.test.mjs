@@ -90,10 +90,12 @@ test('the kept texts are the pinned list, and the dropped ones are every other r
   assert.deepEqual(DROPPED_CHUNKS.filter((name) => !holderOf.has(name)), []);
 });
 
-test('a visitor\'s page makes shader materials of its own and, in the stand-ins\' file alone, the basic and the line material', () => {
+// The opening's blue behind the glass (src/world/stage/opening.ts, on main since Dec 11, 2026) is a basic material too:
+// it is drawn with the same basic pair, every text of which is kept (the test after this one), so it names no new text.
+test('a visitor\'s page makes shader materials of its own and, in the stand-ins\' file and the opening\'s alone, the basic material; in the stand-ins\' alone, the line material', () => {
   const found = made(page);
   assert.deepEqual([...found.keys()].sort(), ['LineBasicMaterial', 'MeshBasicMaterial', 'RawShaderMaterial', 'ShaderMaterial']);
-  assert.deepEqual(found.get('MeshBasicMaterial'), ['src/world/standin/index.ts']);
+  assert.deepEqual([...found.get('MeshBasicMaterial')].sort(), ['src/world/stage/opening.ts', 'src/world/standin/index.ts']);
   assert.deepEqual(found.get('LineBasicMaterial'), ['src/world/standin/index.ts']);
   // A sprite or a set of points made with no material is given three's own, whose texts are dropped.
   for (const file of page) assert.equal(/\bnew\s+(?:THREE\.)?(Sprite|Points)\s*\(/.test(file.text), false, `${file.path} makes a sprite or points`);

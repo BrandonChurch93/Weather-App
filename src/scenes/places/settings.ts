@@ -56,3 +56,10 @@ export const DOME_FALL_DEPTH_SHARE = 1;
  * of jars whose bases already stand clear is not moved.
  */
 export const BASE_OVER_CELL_PX = 4;
+
+/**
+ * Places on a Short frame (`shortPlacesFraming`, ./index.ts; the keeper's line, Dec 12, 2026), px of the frame: the row the jars'
+ * tops stay under, the foot of the page's title block and 8 px (MEASURED on the head's Short Places picture at 852 x 393: the
+ * summary's second line ends at row 125; the block is laid in px from the frame's top on every Short frame).
+ */
+export const SHORT_PLACES_TOP_PX = 133;

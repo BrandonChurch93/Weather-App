@@ -538,8 +538,12 @@ const SLAB_TOP_NORMAL = /* glsl */ `
     N = safeNormalize(mix(N, texture2D(uSlabTopNormal, stUv).xyz * 2.0 - 1.0, stTop));
     vec2 stTexel = stUv * uSlabTopBell.yz;
     float stPerPx = sqrt(abs(dFdx(stTexel).x * dFdy(stTexel).y - dFdx(stTexel).y * dFdy(stTexel).x)); // texels to a pixel of the frame
-    float stFar = uSlabTopBell.x * sqrt(-log(max(texture2D(uSlabTopLines, stUv).r, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
-    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
+    float stBell = texture2D(uSlabTopLines, stUv).r;
+    float stFar = uSlabTopBell.x * sqrt(-log(max(stBell, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
+    // The keeper's line, Dec 12, 2026: where the picture reads its lowest steps no line is near, so none is drawn, however many texels a
+    // pixel holds (a land under 362 pixels wide was lit white as one: the Map on a Short frame, 667 x 375 at ratio 1). Under 5.28 texels to
+    // a pixel the factor is 1 wherever the line had any share: the same picture to the bit.
+    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop * smoothstep(1.0 / 255.0, 2.0 / 255.0, stBell);
   }
 `;
 // LAB (cell clear): the soft greater of two colours (the world's lab function `labSoftMax`, carried by hand) and its softness.
@@ -1025,7 +1029,11 @@ float behindLobes(vec3 p, vec3 V){
   float ws = 0.0; float own = 0.0;
   for(int i = 0; i < NL; i++){
     vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc;
-    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0))); far = max(far, out_);
+    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0)));
+    // A lobe the ray has only just entered is not yet body behind the point: its way out counts by how far inside its
+    // own round outline the ray passes, whole a named share of the roundness of a join in (GLASS.seamBehindSoft), so the
+    // answer at a seam rises over a few pixels at the outline of the lobe behind and cuts no hard piece there.
+    far = max(far, out_ * smoothstep(0.0, uLobeK * ${glslFloat(GLASS.seamBehindSoft)}, uLobe[i].w - sqrt(max(dot(c, c) - tc * tc, 0.0))));
     float wt = exp(-(abs(length(c) - uLobe[i].w) - near) / max(uRadiusBlend, 1e-5)) * smoothstep(0.0, uRadiusBlend, sqrt(max(h, 0.0))); ws += wt; own += wt * out_;
   }
   return far - own / max(ws, 1e-6);

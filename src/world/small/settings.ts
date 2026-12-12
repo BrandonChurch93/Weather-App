@@ -1395,6 +1395,22 @@ export const NIGHT_EVENTS = {
 } as const;
 
 /**
+ * THE STARS' WAVE (kit/spec/MOTION.md 3.22, `stars`; a first form since Dec 12, 2026, where the large star stood still): the large star's core sends a soft wave of light out along its
+ * eight points, `perLoop` times a loop; it runs from the core to the tips over `runBeats`, holds `holdBeats` and fades over the rest of its turn. The four small stars answer, each
+ * `answerBeats` after the one before. Only light moves: the glass keeps its form. The light is the glass's inner light (the dress names `inner`), none where the wave is down, so the star
+ * is as it was between waves. `radius`: the light's reach as a share of the star's width, core to tips. `amount`: the light's, whole. `answer`: the small stars' share of it.
+ * `pulse` (the event, 4 beats, its peak 1 beat in): one stronger wave (`times` the wave's light) on the large star, that every small star answers together.
+ * Reduced motion (3.22): one wave a loop at half strength, no `pulse`.
+ * DECIDED BY ME (the lead on hold, Dec 12, 2026): the light's amount and reach are a first form's, by eye on Now Desktop; the picture's bright core (a standing light) is a look and is not made here.
+ */
+export const STAR_WAVE = {
+  part: 'stars-star', answers: 'stars-small-stars', perLoop: 2, loopBeats: 8, runBeats: 1.5, holdBeats: 0.5, answerBeats: 0.5,
+  radius: [0.04, 0.26] as const, amount: 0.3, answer: 0.6, own: [1.3, 1.3, 1.4] as const,
+  pulse: { name: 'pulse', peak: 0.25, times: 1.25 },
+  reduced: { perLoop: 1, strength: 0.5 },
+} as const;
+
+/**
  * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
  * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
  * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with
