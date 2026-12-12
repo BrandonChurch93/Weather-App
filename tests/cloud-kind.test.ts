@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { VAPOUR, VAPOUR_FRAG, kindSet, vapourUniforms, updateVapourUniforms, setVapourProgram } from '../src/world/vapour/index';
+import { VAPOUR, VAPOUR_FRAG, LAMP_RGB, kindSet, vapourUniforms, updateVapourUniforms, setVapourProgram } from '../src/world/vapour/index';
 import type { VapourKind } from '../src/world/vapour/index';
 import { makeVapourModel, type ModelLight } from '../src/world/vapour/model';
 import { GLASS } from '../src/world/glass/settings';
@@ -42,13 +42,13 @@ describe('settings by kind: uniforms, one program', () => {
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
       const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value };
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value, lamp: Math.round(((u.uVLampCol.value as THREE.Vector3).x / LAMP_RGB[0]) * 1e9) / 1e9 }; // the lamp's share: its colour is the family's sun's times the share
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
-    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6 }, (name) => {
+    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, lamp: 0.5 }, (name) => {
       updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name));
-      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6 });
+      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, lamp: 0.5 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
     // BETWEEN TWO KINDS (Dec 11, 2026): the air's words of a move. Each number stands between the two rows by the share: the old kind's row to the
@@ -133,7 +133,7 @@ describe('settings by kind: uniforms, one program', () => {
     const rest = (m: THREE.ShaderMaterial) => JSON.stringify({ ...m.toJSON(), defines: undefined, version: undefined, uuid: undefined });
     const before = live.map(rest);
     const plain = state();
-    for (const kind of [undefined, 'rainbow', 'no such kind', ...Object.keys(VAPOUR.kinds).filter((k) => kindSet(k).near === 0)]) { setVapourProgram(mats, { kind }); expect(state(), String(kind)).toEqual(plain); }
+    for (const kind of [undefined, 'rainbow', 'no such kind', ...Object.keys(VAPOUR.kinds).filter((k) => kindSet(k).near === 0 && kindSet(k).lamp === 0)]) { setVapourProgram(mats, { kind }); expect(state(), String(kind)).toEqual(plain); } // restated 2:26 PM MT, Dec 12, 2026 (old: near === 0 alone): a kind with a share of the vapour's own lamp carries its own define
     withKind({ ...VAPOUR.kinds.rainbow, near: 3 }, (name) => {
       setVapourProgram(mats, { kind: name });
       const on = state();
@@ -154,6 +154,24 @@ describe('settings by kind: uniforms, one program', () => {
     // Thunderstorm is the kind that takes the flash today.
     expect(kindSet('thunderstorm').near).toBeGreaterThan(0);
     live.forEach((m) => m.dispose());
+  });
+
+  // THE VAPOUR'S OWN LAMP (the lead's ruling of 2:08 PM MT, Dec 12, 2026; written 2:27 PM MT): the glass sun behind Partly Cloudy's and Showers' cloud, built inside the vapour's
+  // own files. One block of its own under its own define, so the flash's block and every kind without a share are as they were.
+  it('the lamp stands in one block under its own define, held only by the two kinds whose cloud stands before the sun', () => {
+    for (const name of Object.keys(VAPOUR.kinds)) expect(kindSet(name).lamp > 0, name).toBe(name === 'partly_cloudy' || name === 'showers');
+    expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_LAMP.*$/gm)).toEqual(['#ifdef VAPOUR_LAMP']);
+    const a = VAPOUR_FRAG.indexOf('#ifdef VAPOUR_LAMP\n'), b = VAPOUR_FRAG.indexOf('#endif', a), block = VAPOUR_FRAG.slice(a, b), rest = VAPOUR_FRAG.slice(0, a) + VAPOUR_FRAG.slice(b);
+    expect(block).toContain('L += uVLampCol * ('); expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
+    expect(rest.split('uVLampCol').length - 1).toBe(1); expect(rest.split('uVLamp.').length - 1).toBe(0); // outside the block: the one declaring line, and no read
+    expect(LAMP_RGB[0]).toBeGreaterThan(LAMP_RGB[1]); expect(LAMP_RGB[1]).toBeGreaterThan(LAMP_RGB[2]); // warm: the family's sun through its amber
+    const mats = [new THREE.ShaderMaterial(), new THREE.ShaderMaterial({ defines: { OTHER: 2 } })];
+    setVapourProgram(mats, { kind: 'cloudy' }); expect(mats.map((m) => m.defines)).toEqual([{}, { OTHER: 2 }]);
+    setVapourProgram(mats, { kind: 'partly_cloudy' }); expect(mats.map((m) => m.defines)).toEqual([{ VAPOUR_LAMP: 1 }, { OTHER: 2, VAPOUR_LAMP: 1 }]);
+    const held = mats.map((m) => m.version); setVapourProgram(mats, { kind: 'showers' }); expect(mats.map((m) => m.version)).toEqual(held); // the other sun kind: the same program
+    setVapourProgram(mats, { kind: 'cloudy', kinds: ['partly_cloudy', 'cloudy'] }); expect(mats.map((m) => m.version)).toEqual(held); // through a move: the block stays in
+    setVapourProgram(mats, { kind: 'cloudy' }); expect(mats.map((m) => m.defines)).toEqual([{}, { OTHER: 2 }]);
+    mats.forEach((m) => m.dispose());
   });
 
   it('the seam is two set lines in the pipeline: the door\'s with the kind, the frame\'s beside the uniforms\' own', () => {
