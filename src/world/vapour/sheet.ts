@@ -14,7 +14,7 @@
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { HURRICANE } from '../glass/hurricane';
-import { eventStands } from '../dust/events';
+import { eventGone, eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
@@ -377,6 +377,36 @@ export function lullOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): num
   return most;
 }
 
+/**
+ * THE GUST ON MY SHEETS (Dec 12, 2026, 9:25 AM MT, order 278; kit/spec/MOTION.md 3.16, Events: "`gust`, the stream speeds
+ * up"; 3.10: "`gust`, speed x 1.4 and density x 1.5 for 3 beats, the cloud nearly lost to view", "`lull` ... the cloud
+ * seen clear"). A first form: on main the pages of Windy and Blizzard ran both events and no sheet of mine read them.
+ * WINDY: while a gust runs, the streams' read runs ahead of the loop by `lengths` whole lengths, by the dust's own sum
+ * (`eventGone`, ../dust/events.ts), level at both ends: a whole number, so the read is the loop's own again when the
+ * gust is over and nothing is kept from frame to frame. BLIZZARD: the plume's cover is `dense` times in a gust and
+ * `clear` times in a lull, by `eventStands`. No gust under reduced motion (3.10, 3.16: "no `gust`").
+ * WRONG STILL: a whole length in six beats is twice the stream's speed at the gust's height, not the picture's 1.5
+ * times, and two gusts that run together add; Windy's lull (x 0.6) is not read; the plume's speed does not change;
+ * the whirls and the bands read neither.
+ */
+export const GUST = {
+  /** The event's name; the share of its length it rises over, and falls over. */
+  name: 'gust', ease: 0.3,
+  /** Windy: the whole lengths of their read the streams run ahead by in one gust. */
+  lengths: 1,
+  /** Blizzard: the plume's cover at a gust's height, and at a lull's middle, times its own. */
+  dense: 1.5, clear: 0.6,
+} as const;
+
+/** What the frame's gusts ask of a sheet: how far a gust stands, 0 to 1 (the strongest), and the lengths the read is ahead by (each gust's own, summed). None under reduced motion, none of one that waits. */
+export function gustOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): { stands: number; ahead: number } {
+  let stands = 0, ahead = 0;
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting) {
+    stands = Math.max(stands, eventStands(event.share, GUST.ease)); ahead += GUST.lengths * eventGone(event.share, GUST.ease);
+  }
+  return { stands, ahead };
+}
+
 /** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
 export function layerCards(row: number, frameM: number): [number, number][] {
   const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
@@ -438,10 +468,10 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
-  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
+  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
   vec4 w = texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5));
   vec2 p = vec2(x, q) + ${f(S.warp)} * (w.rg - 0.5);
   vec4 n = texture(uVapourNoise, vec3(p.x * uCard.x * uStreak.x + uSeed * 1.7, p.y * uCard.y, uSeed));
@@ -485,7 +515,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
     const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1);
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1) * (1 + (GUST.dense - 1) * gustOf(pass.frame).stands) * (1 - (1 - GUST.clear) * lullOf(pass.frame));
     for (const [x, y, turn, long, wide, seed, share, tone] of cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
@@ -501,6 +531,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
 export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
   (u.uStreak!.value as Vector4).z = W.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...W.card);
+  u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST): the streams' read runs ahead, a whole length a gust
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== W.of) continue;
@@ -673,7 +704,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
 function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
