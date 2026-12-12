@@ -7,7 +7,7 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_RETURNS } from './settings';
+import { CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS } from './settings';
 import { closeViewAt } from './shots/closeups';
 
 const BEATS_PER_BAR = 4;
@@ -59,13 +59,19 @@ export function withCaptureNames(address: string, frame: number): string {
 
 /**
  * How much of the app's interface the film lets through on a frame, 0 to 1: none where the cut list asks for none,
- * all elsewhere, and on the way back (INTERFACE_RETURNS) a swell from the cue over its beats. Pure.
+ * all elsewhere; in the dive (INTERFACE_LEAVES) a swell down that ends on the cue, and none from there; on the way
+ * back (INTERFACE_RETURNS) a swell from the cue over its beats. Pure.
  */
 export function interfaceShown(frame: number): number {
   const state = shotState(frame);
   if (state.address === null || !state.interface) return 0;
   const back = cueFrame(INTERFACE_RETURNS.cue);
-  if (frame < back) return 1;
+  if (frame < back) {
+    const gone = cueFrame(INTERFACE_LEAVES.cue);
+    if (frame >= gone) return 0;
+    const left = Math.min(((motionBars(gone) - motionBars(frame)) * BEATS_PER_BAR) / INTERFACE_LEAVES.beats, 1);
+    return round(left * left * (3 - 2 * left));
+  }
   const t = Math.min(((motionBars(frame) - motionBars(back)) * BEATS_PER_BAR) / INTERFACE_RETURNS.beats, 1);
   return round(t * t * (3 - 2 * t));
 }

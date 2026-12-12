@@ -440,15 +440,18 @@ const heldSheets = new Map<string, Rgb>();
  */
 export function deckLateLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number, present: readonly number[]): Rgb {
   const row = DECK_SHEET.late, share = (kind ? row.byKind[kind] : undefined) ?? 0;
-  if (!(share > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  if (!(share > 0)) return [0, 0, 0];
+  // The kind's own hold, end and fall where the row gives them (row.own); the fall begins at the hold or at the row's fullDeg, the lower.
+  const own = row.own[kind!], holdDeg = own?.holdDeg ?? row.holdDeg, outDeg = own?.outDeg ?? row.outDeg, fall = own?.fall ?? row.fall, fullDeg = Math.min(row.fullDeg, holdDeg);
+  if (!(sunAltitudeDeg < holdDeg) || !(sunAltitudeDeg > outDeg)) return [0, 0, 0];
   const key = kind + '|' + heightM + '|' + visibilityKm;
   let held = heldSheets.get(key);
   if (held === undefined) {
-    held = fills(row.holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightOf(kind), deckThrough(kind, Math.sin(row.holdDeg * RAD)), deckDusk(kind, row.holdDeg)).zenith;
+    held = fills(holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightOf(kind), deckThrough(kind, Math.sin(holdDeg * RAD)), deckDusk(kind, holdDeg)).zenith;
     heldSheets.set(key, held);
   }
-  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - row.outDeg) / (row.fullDeg - row.outDeg)));
-  const dim = share * row.gain * Math.pow(t * t * (3 - 2 * t), row.fall) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - outDeg) / (fullDeg - outDeg)));
+  const dim = share * row.gain * Math.pow(t * t * (3 - 2 * t), fall) * (exposureOf(holdDeg) / exposureOf(sunAltitudeDeg));
   return [0, 1, 2].map((i) => Math.max(0, held![i]! * dim - present[i]!)) as Rgb;
 }
 
@@ -460,6 +463,24 @@ export function fillsWithLate(whole: { zenith: Rgb; horizon: Rgb; seaUp: Rgb }, 
     horizon: whole.horizon,
     seaUp: whole.seaUp.map((v, i) => v + FILL.seaAlbedo * SEA_FROM_OVERHEAD * late[i]! * cover) as Rgb,
   };
+}
+
+/**
+ * How far a kind's sheet is drawn to its own luminance at sunset (DECK_SHEET.grey): the kind's share between the
+ * row's sun heights, 0 over the first of inDeg, under the first of outDeg and in a kind not named.
+ */
+export function deckGrey(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const row = DECK_SHEET.grey, share = (kind ? row.byKind[kind] : undefined) ?? 0;
+  if (!(share > 0) || !(sunAltitudeDeg < row.inDeg[0]) || !(sunAltitudeDeg > row.outDeg[0])) return 0;
+  const step = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return share * step(row.inDeg[0], row.inDeg[1]) * step(row.outDeg[0], row.outDeg[1]);
+}
+
+/** A light drawn toward its own luminance (Rec. 709) by `share`; the same array at 0. */
+export function greyed(rgb: Rgb, share: number): Rgb {
+  if (!(share > 0)) return rgb;
+  const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return rgb.map((v) => v + (y - v) * share) as Rgb;
 }
 
 /** Exposure: a fixed curve of the sun's height, never read back from the frame (LOOK 5). */
