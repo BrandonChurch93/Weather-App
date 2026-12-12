@@ -237,7 +237,7 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uVapourNoise']); // Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp
+    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uVapourNoise']); // Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
     // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
     expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
     expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);
@@ -251,7 +251,7 @@ describe("the pillars' wisp", () => {
   });
 
   it('closes the loop by construction: everything that travels is one function of the height less the loop\'s share, by whole tiles and whole turns a loop', () => {
-    expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop * uStreak.z,`); // the lengths a loop: the wisp's is one (the streaks' third, pinned above), a whole number in every row (./cloud-plume.test.ts)
+    expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop * uStreak.z - uAhead,`); // Restated Dec 12, 2026 (order 278; old: no `- uAhead`): a whole length a gust of Windy's, 0 in every other row (./cloud-gust.test.ts); // the lengths a loop: the wisp's is one (the streaks' third, pinned above), a whole number in every row (./cloud-plume.test.ts)
     // uLoop is read once, in that line; the tile is read at q whole (its period is one), at q times a whole count, and the waves at whole turns of q.
     expect(SHEET_FRAG.match(/uLoop/g)?.length).toBe(2);
     expect(SHEET_FRAG).toContain('texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5))');

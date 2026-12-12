@@ -61,4 +61,12 @@ describe('the bell jars of Places', () => {
     expect(text).toMatch(/dressGlass\(/);
     expect(text).not.toMatch(/glsl|gl_Position|gl_FragColor|ShaderMaterial/);
   });
+
+  it('a jar leaves and comes by an eased share: the rim, far over white, is not plain on the last frame before it is gone', () => {
+    // Dec 12, 2026, Places to Now: by the bare share the jars not chosen stood plain at 0.067 (instant 116 of 240) and were gone at 120.
+    expect(DOMES.ease).toBeGreaterThanOrEqual(2);
+    expect(0.067 ** DOMES.ease).toBeLessThan(0.005);
+    expect(1 ** DOMES.ease).toBe(1);
+    expect(readFileSync('src/world/land/domes.ts', 'utf8')).toContain('Math.max(a.vapour, a.glass) ** DOMES.ease * a.opacity');
+  });
 });

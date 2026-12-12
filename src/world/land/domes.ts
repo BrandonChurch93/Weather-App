@@ -48,7 +48,14 @@ export const domesPart: PartFactory = (context): PartDrawer => {
     // this file): its whole glass is mixed over what is behind it by one share, as its plate is; whole with no arrival. The share is the arrival's
     // VAPOUR beat, the beat its plate and its icon come and go in (the lead's ruling D563 of Dec 11, 2026, 6:41 PM MT: the jar's glass
     // comes in with its icons); what stands inside it (src/world/land/dome-inside.ts) goes by the glass beat, last in and first out.
-    draw(pass) { for (const jar of pass.objects) { const body = bodyOf(jar), a = jar.arrival; body.arrival(1, 1, a ? a.vapour * a.opacity : 1); body.draw(pass, model.makeTranslation(...jar.at.position)); } },
+    // A jar that LIFTS (the place chosen, Places to Now and back: src/motion/stageMove.ts, liftedBy) is told clear glass and no
+    // vapour (vapour 0, glass 1) and an opacity that falls as it rises: its share is that opacity. So the share is the further of
+    // the two beats times the opacity: the vapour beat wherever the jar forms or leaves at its seat (there the glass beat is never
+    // ahead of it), and the glass beat for the jar that lifts (the world's builder, Dec 12, 2026: by the vapour beat alone the
+    // lifting jar had no glass at all through its move).
+    // THE BEAT IS EASED (DOMES.ease, Dec 12, 2026): the rim's light is far over white, so by the bare beat the jar stood plain
+    // until its last frame and was gone in the next. The lifting jar's beat is 1, so its share is its opacity as before.
+    draw(pass) { for (const jar of pass.objects) { const body = bodyOf(jar), a = jar.arrival; body.arrival(1, 1, a ? Math.max(a.vapour, a.glass) ** DOMES.ease * a.opacity : 1); body.draw(pass, model.makeTranslation(...jar.at.position)); } },
     // THE DOOR (kit/03-METHOD.md part 16): the body is made whole behind the cover where the named frame holds a jar, its
     // mesh and then its dress's buffers and programs by the dress's own door, so the frame that first shows a jar makes nothing.
     warmBuffers(_renderer, _layout, frame) {

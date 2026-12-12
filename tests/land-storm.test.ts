@@ -138,6 +138,37 @@ describe('the storm\'s piece of the land', () => {
     console.log(`STORM PIECE picture ${piece.width} x ${piece.height}; triangles ${mesh.triangles} (top ${mesh.count.top}, foot ${mesh.count.foot}, wall ${mesh.count.wall}); level ${piece.levelM.toFixed(0)} m; ground ${lowest.toFixed(0)} to ${most.toFixed(0)} m over it; top ${(1000 * (high - WALL_M)).toFixed(1)} mm over the slab's; the country's texel ${(1 / (piece.texelM / (layStretch(lay, rectangle) * (rectangle.east - rectangle.west) / land.sheet.country.width))).toFixed(1)} of the piece's; bend ${bend.toFixed(3)} m of ${(highest - lowest).toFixed(0)} m`);
   });
 
+  it('the shore\'s line: none about a place inland, and about a place on the coast pieces that lie on the face, as far in from the coast as the set says', async () => {
+    const land = await baked();
+    const read = landSamplers(land);
+    const map: LandLay = testLay(3 / 1540.7, -8, 0.73, 5, [-1.4, 0.9]);
+    const pieceAbout = (latitude: number, longitude: number) => {
+      const at = landGrid(fields.grid, latitude, longitude);
+      return whole(pieceSteps(read, land.sheet.country, rectangle, fields.grid.cellMetres, grownLay(map, at, ROD_SCALE / (layStretch(map, rectangle) / fields.grid.cellMetres)), BOX));
+    };
+    expect(pieceAbout(CITIES.atlanta.latitude, CITIES.atlanta.longitude).shoreLines).toEqual([]);
+    // Miami (the test's own numbers): Florida's east coast runs through the box.
+    const piece = pieceAbout(25.86, -80.28), lines = piece.shoreLines, S = STORM_SLAB.shore;
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length % 4).toBe(0);
+    let longest = 0;
+    for (let k = 0; k < lines.length; k += 2) {
+      const [u, y] = piece.gridOf(lines[k]!, lines[k + 1]!);
+      // On the face, clear of the box's cut sides.
+      expect(u).toBeGreaterThan(STORM_SLAB.rimTexels + 2);
+      expect(u).toBeLessThan(piece.width - STORM_SLAB.rimTexels - 2);
+      expect(y).toBeGreaterThan(STORM_SLAB.rimTexels + 2);
+      expect(y).toBeLessThan(piece.height - STORM_SLAB.rimTexels - 2);
+      // The piece's own outline there is the coast: the body's edge stands about `insetTexels` off (the piece's field is read at a texel's middle).
+      const cut = Math.min(u - STORM_SLAB.rimTexels, piece.width - STORM_SLAB.rimTexels - u, y - STORM_SLAB.rimTexels, piece.height - STORM_SLAB.rimTexels - y);
+      expect(Math.abs(piece.samplers.coast(u, piece.height - y) - Math.min(cut, S.insetTexels))).toBeLessThan(1.5);
+      if (k % 4 === 0) longest = Math.max(longest, Math.hypot(lines[k + 2]! - lines[k]!, lines[k + 3]! - lines[k + 1]!));
+    }
+    // A piece crosses one square of the trace at most.
+    expect(longest).toBeLessThanOrEqual(S.everyTexels * Math.SQRT2 * piece.texelM + 1e-9);
+    expect(S.insetTexels).toBeGreaterThan(0);
+  });
+
   it('by the size: iPhone\'s swells are the gentlest, iPad\'s between it and the Desktop\'s, and right of the tower the Desktop\'s far edge is not darkened', () => {
     const desktop = { ...STORM_SLAB.swell, ...(STORM_SLAB.swellBy.desktop ?? {}) }, iphone = { ...STORM_SLAB.swell, ...(STORM_SLAB.swellBy.iphone ?? {}) };
     expect(desktop.slope).toBe(STORM_SLAB.swell.slope);
