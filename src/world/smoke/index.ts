@@ -92,7 +92,7 @@ export const BILLOWS = {
    * takes `glow[0]` times its light under the height `glowV[0]` of the card and `glow[1]` times over `glowV[1]`, eased
    * between. By eye.
    */
-  glow: [2.3, 0.19], glowV: [0.1, 0.62],
+  glow: [1.65, 0.19], glowV: [0.04, 0.32],
   /**
    * The glow low is the day's (SEEN Dec 12, 2026, 1:04 AM MT, at 7:40 PM and 8:45 PM: a pale grey band under the
    * figure, brighter than the hour): whole with the sun at and over `glowSunDeg[1]` (and where the height is not known),
