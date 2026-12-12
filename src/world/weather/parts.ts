@@ -11,13 +11,14 @@ import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glas
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { fireShare, kindSunDress } from '../family';
 import { lightOf } from '../light/frame';
+import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
 import { shadeStandsAt } from '../shared/shade';
 import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, iceOpenSize, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -44,6 +45,17 @@ export function boxShare(object: WorldObject): number {
 export function snowInBox(object: WorldObject): SnowBox {
   const box = snowBox(object);
   return { ...box, floor: Math.max(box.top - (box.h ?? box.top), 0) };
+}
+
+/**
+ * The flake's frost by night (SNOW.glass.frost.night). The picture's exposure rises as the sun sinks, and the night's
+ * light is less blue than the light the flake's colour was fit in, so a flake stood as bright by night as at its own
+ * hour and yellow. Under the fit's sun height its light falls as the exposure rises (`bright`, a share of the fit's),
+ * and its body keeps more of the light's own colour (`tint`); at the fit's height and over, both as fit, to the bit.
+ */
+export function flakeNight(sunDeg: number): { bright: number; tint: readonly [number, number, number] } {
+  const frost = SNOW.glass.frost, share = Math.min(1, exposureOf(frost.night.fitSunDeg) / exposureOf(sunDeg));
+  return { bright: frost.bright * share ** frost.night.fall, tint: [0, 1, 2].map((i) => frost.tint[i]! * share + frost.night.white * (1 - share)) as unknown as readonly [number, number, number] };
 }
 
 /**
@@ -186,6 +198,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         // A fleck is drawn in the glass's one pass (SNOW.driving.passes): a draw holds few of them, and the table of draws is law.
         if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(as.name))) continue;
         const { dress } = dressOf(make);
+        // The falling flake and the grain by night (flakeNight); the driven fleck's light is as it stood (fault 157).
+        if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg); dress.milkLight(night.bright, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, SNOW.glass.frost.fill, night.tint); }
         for (let from = 0; from < places.length; from += SNOW.perDraw) {
           const some = places.slice(from, from + SNOW.perDraw);
           while (some.length < SNOW.perDraw) some.push(none);
@@ -269,7 +283,7 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
   let placedFor: WorldFrame | null = null, last = { slots: 0, shown: 0, beads: 0, draws: 0, plate: false };
   const put = (body: IceBody, size = 1): void => {
-    if (!(body.grown > 0)) return;
+    if (!(body.grown > 0) || !(size > 0)) return;
     const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown * size;
     groups.get(make)!.push(new Matrix4().makeTranslation(body.x, body.y, body.z).multiply(turn.makeScale(k, k * body.high, k)));
   };
@@ -286,8 +300,9 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
       // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size, coming in with the carry.
-      const size = box.floor == null ? 1 : iceBoxedSize(object.values[RAIN.box.share]);
-      if (!(size > 0)) continue;
+      // The open fall under a cloud on its way into that box shrinks to none where the box begins (ICE.boxed.openFrom); what lies on the plate keeps its own way.
+      const size = box.floor == null ? iceOpenSize(object.values[RAIN.box.share]) : iceBoxedSize(object.values[RAIN.box.share]);
+      if (!(size > 0) && box.floor != null) continue;
       // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
       const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
