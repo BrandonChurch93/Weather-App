@@ -9,14 +9,14 @@ import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../
 import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
 import { stormPlaceOf } from './place';
-import { stormRod, stormSculpture } from './sculpture';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
+import { stormHurricane, stormRod, stormSculpture } from './sculpture';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M, STORM_HURRICANE } from './settings';
 
 const UNIT = 'storm';
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'storm-sculpture', 'rain', 'rod', 'storm-slab'],
+  parts: ['sky', 'light', 'water', 'storm-sculpture', 'rain', 'rod', 'storm-slab', STORM_HURRICANE.part],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -35,7 +35,9 @@ export default defineScene({
     const place = stormPlaceOf(input.values);
     objects.push(stormSlab(config, layout, place));
     // Three boxes of the one part, top to bottom: the anvil, the tower, the base disc (./sculpture.ts, the one place for them).
-    objects.push(...stormSculpture(config, layout));
+    // Under the kind `hurricane` the storm is a hurricane: Now's glass spiral stands in the tower's place (a first form, `STORM_HURRICANE`).
+    if (address.kind === STORM_HURRICANE.kind) objects.push(stormHurricane(config, layout));
+    else objects.push(...stormSculpture(config, layout));
     // The curtain's rate is the storm's own, not the kind in view's: a named stand-in until a value states it (`CURTAIN_RATE_KIND`).
     objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover, rateMmH: config.kinds[CURTAIN_RATE_KIND]?.rateMmH ?? null }));
     if (rodBox) {

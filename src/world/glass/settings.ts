@@ -231,6 +231,15 @@ export const GLASS = {
   // gain 3 to 2 (the clear dome: Desktop the picture 42,72,111, before 56,81,134, this 46,71,122) and wallBehind 1.6
   // to 1.3 (the wall's darkest: Desktop the picture 6,23,49, before 16,33,68, this 11,29,61).
   rimFar: { rgb: [0.7, 1.04, 1.45], share: 1 },
+  // lineWarm: the large cloud's lines near the sun on the picture go to the hue of light()'s sun (the lead's eye, Dec
+  // 11, 2026, 4:41 PM MT: "the lines are white-blue, not warm"; approved Desktop 01's lines by the sun are warm white).
+  // MEASURED Dec 11 (a red rimFar): the outline's pale bands are the sky's line in rimFar's azure, and the facing in
+  // lineHue does not reach them: the sun stands behind the cloud, so a face turned to the eye is turned from it. This
+  // goes by the view ray instead: share of the hue where the ray's part along the sun's direction reaches span[1],
+  // none under span[0]; gain: how much brighter the line is there. Off where light() is dark. On Desktop Now (rain
+  // with a rainbow, heading 332, the sun 35 degrees left of the view and 7.5 up, RECKONED from config/showcase.json)
+  // that part is about 0.92 at the cloud's left end and 0.68 at its right.
+  lineWarm: { share: 0.6, span: [0.66, 0.9], gain: 0.6 },
   // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
   // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
   // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
@@ -316,7 +325,7 @@ export const GLASS = {
   // own.gain is 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
   // stick with a flare at its head in the notch (a lit match), not the picture's warm curl along the outline. The
   // code stays; the fold comes back as a curl along the outline, never a straight stick. At 0 no pixel moves.
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 0, lineM: 0.006, toM: [0.0, 0.035], up: [-0.1, 0.3] } },
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 2.0, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
   // ring: the grown ring of a dress that asks one (way B of fault 97; ./shaders.ts above GLASS_VERT). shifts: the
   // copies' moves, shares of the asked width (six, turned 60 degrees apart, long and short by turns, so the copies
   // that reach a pixel outside the outline fall 3, 2, 1, 0 with the distance); share: what one copy lays over what is
@@ -357,6 +366,14 @@ export const GLASS = {
   // light against the numbers before. Starting numbers, by eye against Desktop 01 (the front lobe's wall there is
   // about 16 px, 0.012 m).
   innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, second: { atM: 0.012, widthM: 0.006, share: 0.8 } },
+  // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
+  // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
+  // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
+  // own frame, so it turns with the body. in: lobe and how many in it; the first of the list is the one large bubble.
+  // sizeR: a speck's radius, shares of its lobe's radius (the least, the most); bigR: the large one's. depth: how far
+  // out from the lobe's centre, shares of its radius, on the half turned to the eye. gain: against the sky's line;
+  // fill: a bubble's middle against its rim; overMass: the share the vapour's cover takes off. Starting numbers.
+  seeds: { count: 48, in: [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR: [0.004, 0.01], bigR: 0.02, depth: [0.86, 0.96], gain: 3.0, fill: 0.12, overMass: 0.5 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
