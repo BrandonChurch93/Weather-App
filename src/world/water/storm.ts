@@ -84,6 +84,17 @@ export const STORM = {
   // falls as the exposure rises, by the power `nightFall` (over 1: the water gives back less after dark than a
   // lamp would). Starting numbers, by eye on one still.
   body: { by: 0.12, fitSunDeg: 7.5, nightFall: 1.6 }, // the colour is the kind's own (`looks`)
+  // `mud` (the film's shot 16, the close view under dust, judged against the approved Showcase Dust: a sea of dark
+  // brown hollows under lit amber crests. Ours stood there as one level tan sheet: this kind's sky is tan all the way
+  // round, its deep colour is tan and its body's light is tan, so a wave's face gave back the same tan whichever way
+  // it leaned). A FIRST MAKING of Dec 12, 2026 by order 278 (a part that shows as a blank is built first, the look
+  // after). Muddy water is not a mirror: a face that rises to the eye is in its own shade under a sky lit from
+  // behind it. `kinds`: the share of this by kind (0 for every kind but dust: nothing of it is read). `keep`: the
+  // share of the sea's colour such a face keeps where the slope along the view is `by` and over. `crest`: the colour
+  // of the crest's own line, where another storm's foam would stand (the same fall across the water), lit by the low
+  // sky before the eye times `lift`, laid over the sea by `share`. Starting numbers, by eye on one still beside
+  // the picture; none is measured.
+  mud: { kinds: { dust: 1 } as Readonly<Record<string, number>>, keep: 0.22, by: 0.08, crest: [0.95, 0.62, 0.28] as [number, number, number], lift: 3.2, share: 0.8 },
   // `steep` (the lead, Dec 11, 2026, 3:03 PM MT: "on the Map under hurricane the storm's sea reads as large light and
   // dark blotches at the Map's scale; a calmer first form there"). The storm's swell, its steeper chop, its body's
   // light and its foam are all fitted to Now's level camera, where a wave is a wall a few plates long. Under the
@@ -128,6 +139,11 @@ export function seaStormLook(kind: string | null, warmDusk = 1): [number, number
   return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
 }
 
+/** The mud's share of a kind's sea (see STORM.mud): 0 for every kind but dust. */
+export function seaStormMud(kind: string | null): number {
+  return kind == null ? 0 : (STORM.mud.kinds[kind] ?? 0);
+}
+
 /** The share of the body's light that stands with the sun at this height: 1 by day, less after dark (see `body`). */
 export function stormBodyShare(sunAltitudeDeg: number): number {
   if (!Number.isFinite(sunAltitudeDeg)) return 1;
@@ -140,6 +156,7 @@ const TURN_HIGH = (STORM.high.turnDeg * Math.PI) / 180;
 // The slope: read after the two sets and the close swell are summed into `sl`, before the normal is made. It
 // leaves `stormFoam`, the foam's share at this pixel, and `stormFace`, the face the body's light reads, for the colour.
 export const STORM_SLOPE_GLSL = /* glsl */ `
+    float stormCrest = 0.0; // the mud's crest (settings above, mud)
     float stormFoam = 0.0, stormFace = 0.0, stormSteep = 1.0;
     if(uStorm > 0.0){
       stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
@@ -192,6 +209,9 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
       float beforeT = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
       stormFoam *= mix(1.0, mix(${f(STORM.before.keep, 3)}, 1.0, smoothstep(uStand.x * ${f(STORM.before.from, 3)}, uStand.x * ${f(STORM.before.by, 3)}, beforeT)), step(1e-4, uRow.y));
+      // The mud's crest (settings above, mud): the same line a foam would stand on, with the kind's own share; nothing read with no mud.
+      if(uMud > 0.0) stormCrest = uMud * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT)
+        * mix(1.0, mix(${f(STORM.before.keep, 3)}, 1.0, smoothstep(uStand.x * ${f(STORM.before.from, 3)}, uStand.x * ${f(STORM.before.by, 3)}, beforeT)), step(1e-4, uRow.y));
     }
 `;
 
@@ -200,6 +220,12 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
 // up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
 export const STORM_COLOUR_GLSL = /* glsl */ `
     if(uStorm > 0.0) col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
+    if(uStorm > 0.0) if(uMud > 0.0){
+      // The mud (settings above, mud): the face that rises to the eye in its own shade, then the crest's lit line.
+      col *= 1.0 - uMud * stormSteep * (1.0 - m.a) * ${f(1 - STORM.mud.keep, 3)} * smoothstep(0.0, ${f(STORM.mud.by, 3)}, stormFace);
+      if(stormCrest > 0.0) col = mix(col, vec3(${f(STORM.mud.crest[0], 3)}, ${f(STORM.mud.crest[1], 3)}, ${f(STORM.mud.crest[2], 3)})
+        * (skySoft(safeNormalize(vec3(d.x, ${f(STORM.foam.lowSky, 3)}, d.z))) * ${f(STORM.mud.lift, 3)}), stormCrest * (1.0 - under) * ${f(STORM.mud.share, 3)});
+    }
     if(stormFoam > 0.0){
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})
