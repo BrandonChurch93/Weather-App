@@ -98,6 +98,7 @@ export function grainAt(run: GrainRun, slot: GrainSlot, cycle: number, laps: num
   if (run.crest) {
     // Shed: out of the heap at its crest, up over the curl's foot and off downwind, thinning to nothing.
     const S = G.shed, c = run.crest, d = q * S.fly * widthM;
+    into.size *= S.size;
     into.x = c.x + c.tx * d; into.y = c.y + c.ty * d + widthM * (S.rise * q - S.fall * q * q); into.z = c.z + RUN.behind * widthM + slot.deep * G.deep * points[last].r;
     into.alpha = Math.min(1, q / S.out) * (q < G.flyWhole ? 1 : (1 - q) / (1 - G.flyWhole));
     return into;
