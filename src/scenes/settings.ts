@@ -126,10 +126,18 @@ export const NO_SCENE_KEEPS_WORLD: boolean = true;
  * at all where the frame says they are a source's (contract.ts, `fromSource`: Live's scene is null while it loads and when
  * every call fails): the world keeps the
  * objects of `keeps` (the sky, the sea) and nothing else of the world's; on a screen that shows a kind's own unit (Now)
- * nothing of the screen's is staged either: no hero, no fall, no bow, no empty stands. The other screens keep their own.
+ * nothing of the screen's is staged either: no hero, no fall, no bow, no empty stands.
+ * THE OTHER SCREENS keep their own where SOME values came (the kind's source alone is down: their bodies read the values
+ * that did come). WITH NO VALUES AT ALL (the family's word of Dec 11, 2026, 10:03 PM MT, SEEN in a Live window with every
+ * outside host cut: This Week stood seven pillars with no icons and no words under them; DECIDED BY THE STAGE, the lead on
+ * hold): a screen's own bodies are the forecast's figures in glass (the wind's arrow, the needle, the drop, the tower, the
+ * domes, the Sun's arc, the Moon's ball, the week's pillars under their days), and with no values each stood the config's
+ * own figure, a reading nobody took. So they go too, as Now's stands do ("no numbers and no empty boxes"). `ownStays`: the
+ * screens whose own bodies are true with no forecast and stay then, less the ones whose part is in `ownWeather`: the Map's
+ * country stays, its cloud and fall do not.
  * A page on Showcase data stands the showcase moment's kind, as ever.
  */
-export const NO_WEATHER = { data: 'live', keeps: [WORLD_SKY_ID, WORLD_WATER_ID] } as const;
+export const NO_WEATHER = { data: 'live', keeps: [WORLD_SKY_ID, WORLD_WATER_ID], ownStays: ['map'] as readonly string[], ownWeather: ['map-clouds', 'rain', 'snow'] as readonly string[] } as const;
 
 /** The start of the id of every object of the world itself (D47). */
 export const WORLD_ID_START = 'world.';

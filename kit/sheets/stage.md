@@ -2125,6 +2125,16 @@ MEASURED on Desktop, means of 255: the anvil approved 46, 63, 87; before 28, 41,
 
 Wrong, said first in the LAND mail: the balls read as frosted blue grey, not clear glass with glints; the column is bluer than the picture's; the strike lights neither the flat top nor the slab; the hurricane on Storm still takes no bolt and no glow (it goes with its laying near level, the lead's order); the dish's lip, drips and image are not made.
 
+## No weather known on the other screens: with no values at all, the sky and the sea too; the Map keeps its country (Dec 11, 2026, 10:14 PM MT; DECIDED BY THE STAGE, the lead on hold)
+
+Found (the family's word of 10:03 PM MT, SEEN by it in a Live window with every outside host cut, main 5183292a): This Week stood seven pillars with no icons and no words under "This week". The section above left every other screen its own objects.
+
+READ: with no values a screen's own bodies are staged from the config's own figures (the showcase's): the wind's arrow at a bearing, the needle at a pressure, the drop at a share, the tower, the domes, the Sun's arc, the Moon's ball. A reading nobody took.
+
+Now (`NO_WEATHER.ownStays`, `NO_WEATHER.ownWeather`, `src/scenes/settings.ts`; `withoutWeather`, `src/scenes/index.ts`): where no weather is known AND the page holds no values at all (a source's page: loading, or every call failed), every screen stands the sky and the sea alone, but the screens of `ownStays` (the Map), which keep their own bodies less the parts of `ownWeather` (the Map's cloud and fall): the country is true with no forecast. Where some values came and the kind did not, a screen keeps its own, as before, read from the values that did come.
+
+Wrong, stated: a screen with some values and no kind still stages each missing figure from the config (the slots are not hidden one by one, kit/spec/SCREENS.md section 5, `source-down`); a blank screen under words is the truth here but it is a blank; the Sun and the Moon could stand from the place and the hour alone and do not; while a Live page loads, every screen is now the sky and the sea until its values land (the bodies then arrive as a move's arrivals, src/motion/late.ts; not run on these screens); no approved picture shows this state.
+
 ## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
 
 The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.

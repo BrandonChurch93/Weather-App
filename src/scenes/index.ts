@@ -104,11 +104,15 @@ export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'va
   return kindShown({ ...input, address: sceneAddress(input) }) === null;
 }
 
-/** What is staged where no weather is known: the world's `keeps` alone on a screen of a kind's own unit; elsewhere those and the screen's own. */
+/** What is staged where no weather is known: the world's `keeps`, and a screen's own; with no values at all only on a screen of `ownStays`, less its weather. */
 function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[] {
   // A route with a unit of its own (every screen but Now, whose unit is its kind's: `ROUTE_UNITS` holds null for it).
-  const own = typeof ROUTE_UNITS[sceneAddress(input).route] === 'string';
-  return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START)));
+  // Of those, the ones whose own bodies are true with no forecast (`ownStays`: the Map's country), less their weather (`ownWeather`).
+  // WITH NO VALUES AT ALL (a source's page that holds none: loading, or every call failed) every body would be the config's own
+  // figure; with some values (the source of the kind alone is down) a screen keeps its own, read from the values that came.
+  const none = input.values === null || input.values === undefined;
+  const route = sceneAddress(input).route, own = typeof ROUTE_UNITS[route] === 'string' && (!none || NO_WEATHER.ownStays.includes(route));
+  return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START) && !(none && NO_WEATHER.ownWeather.includes(object.part))));
 }
 
 /** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */

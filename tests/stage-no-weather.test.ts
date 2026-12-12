@@ -50,12 +50,36 @@ describe('no weather known', () => {
     expect(frameOf('/', valuesOf({ [KIND_VALUE]: 'sunny' })).objects).toEqual(frameOf('/?kind=sunny', null).objects);
   });
 
-  it("another screen keeps its own objects and loses the world's weather: no rain over the week or the map", () => {
+  const LOST = { ...inputOf('/', null), fromSource: true };
+  const lostFrame = (address: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop'): WorldFrame => stageFrame({ ...inputOf(address, null, size), fromSource: true } as Parameters<typeof stageFrame>[0]);
+
+  it("with some values and no kind another screen keeps its own objects and loses the world's weather: no rain over the week or the map", () => {
     for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places']) {
       const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}`, null);
       const world = frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort();
       expect(world, route).toEqual([...NO_WEATHER.keeps].sort());
       expect(frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)), route).toEqual(before.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)));
     }
+  });
+
+  it("with no values at all another screen stands the sky and the sea alone too: no pillar, arrow, needle, drop, dome or tower of a reading nobody took", () => {
+    expect(noWeatherKnown(LOST)).toBe(true);
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'storm', 'places']) {
+      expect(NO_WEATHER.ownStays, route).not.toContain(route);
+      for (const size of ['desktop', 'iphone'] as const) expect(lostFrame(`/${route}`, size).objects.map((object) => object.id).sort(), `${route} ${size}`).toEqual([...NO_WEATHER.keeps].sort());
+      // With the config's figures (a bare input) the screen stages its own, as ever.
+      expect(frameOf(`/${route}`, null).objects.some((object) => !object.id.startsWith(WORLD_ID_START)), route).toBe(true);
+    }
+  });
+
+  it("with no values at all the Map keeps its country and loses its weather: no cloud and no fall over the land", () => {
+    expect(NO_WEATHER.ownStays).toContain('map');
+    const frame = lostFrame('/map'), before = frameOf('/map', null);
+    expect(frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort()).toEqual([...NO_WEATHER.keeps].sort());
+    const own = frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START));
+    expect(own.map((object) => object.part)).toContain('map-slab');
+    expect(before.objects.map((object) => object.part)).toContain('map-clouds');
+    for (const part of NO_WEATHER.ownWeather) expect(own.map((object) => object.part), part).not.toContain(part);
+    expect(own).toEqual(before.objects.filter((object) => !object.id.startsWith(WORLD_ID_START) && !NO_WEATHER.ownWeather.includes(object.part)));
   });
 });
