@@ -51,6 +51,11 @@ export function standDepths(objects: readonly StoodObject[], eye: readonly [numb
   return { nearM: Math.min(nearM, farM), farM: Math.max(nearM, farM) };
 }
 
+/** 1 where a detail page's sculpture stands in the frame (its tight image is quiet under the interface's rows, see settings, tightFoot), 0 elsewhere: Tonight's hours are as they were. */
+export function standFoot(objects: readonly StoodObject[]): number {
+  return objects.some((o) => STAND.detailParts.includes(o.part)) ? 1 : 0;
+}
+
 /**
  * The share of a standing thing's image that is its tight image, cut by the waves, and not the soft column: 1 on a frame whose standing
  * bodies are Tonight's hours alone (no plate, no sculpture: the approved Tonight pictures show each hour's image under it, broken by the
