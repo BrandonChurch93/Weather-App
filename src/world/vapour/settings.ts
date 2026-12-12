@@ -27,6 +27,8 @@ export type VapourKind = {
   haze?: number;
   /** The share by which this kind's gaps, threads and creases even out to their means all through (a soft mist, no curls). Left out: none. */
   milk?: number;
+  /** The share of a step by which this kind's rays are offset at their start, on top of VAPOUR.jitterShare (0 for the thin threaded kinds, where the offset shows as dots). A dense even body shows its steps as ruled rings round every lobe: this turns them to a fine grain. Left out: none. */
+  grain?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
 };
@@ -650,8 +652,18 @@ export const VAPOUR = {
     // 63,72,84, Rain 160,165,173 (the box takes in the glass's own pale rims). Old rows: rain 1.6, 0.45, 1.1, 0.85;
     // heavy_rain 2.2, 0.6, 1.2, 0.7. Fog keeps heavy rain's OLD body (its row below). Still to come: billows with lit
     // edges in place of the swirls.
-    rain: { dense: 4, darkBase: 0.6, fill: 1.6, bright: 0.15, haze: 5 },
-    heavy_rain: { dense: 6, darkBase: 0.8, fill: 1.8, bright: 0.05, haze: 8 },
+    // SOFT MOUNDS IN PLACE OF THE SWIRLS (Dec 12, 2026, 12:46 PM MT, order 278, the quality queue; decided by the
+    // vapour's builder). SEEN on the film's close view at 1 to 1 beside the picture Rain: the body was marbled paper
+    // (dark and pale threads wound through one another) with ruled rings round every lobe, where the picture has one
+    // soft dark mass, paler at its top. milk 0.85: the gaps, threads and creases even out, and the mounds' own shade is
+    // what is left. grain 0.4: the rings were the march's steps, shown by a dense body; the rays' offset turns them
+    // to a grain too fine to see at this light (MEASURED, the body's box of 500 by 300 px at 1 to 1, frames 600 and
+    // 601: a mean of 1.4 in 255 between them, the falling drops counted in). darkBase 0.6 to 0.9 and bright 0.15 to
+    // 0.24 (rain), 0.8 to 0.9 and 0.05 to 0.08 (heavy): paler at the top, dark at the foot. WRONG STILL: the mounds
+    // are small and many where the picture has two or three large billows; no pale mist at the top left wall; faint
+    // rings are left on the left lobe; Heavy Rain's body is near black with little form.
+    rain: { dense: 4, darkBase: 0.9, fill: 1.6, bright: 0.24, haze: 5, milk: 0.85, grain: 0.4 },
+    heavy_rain: { dense: 6, darkBase: 0.9, fill: 1.8, bright: 0.08, haze: 8, milk: 0.85, grain: 0.4 },
     // THE STORM'S BODY STANDS (Dec 12, 2026, 2:51 AM MT, order 278; picture Thunderstorm: a dark billowed mass fills the
     // whole glass). SEEN on main, Desktop Now, frame 240: the body near black, the right lobes empty. bright 0.6 to
     // 1.5, so the mounds read as violet-grey masses; near 0.2 to 0.08, so the flash's own light in the body is what it
@@ -937,6 +949,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0,
   };
 }

@@ -14,7 +14,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
-import { createPlumeSheetDrawer, PLUME, SHEET, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
+import { createPlumeSheetDrawer, PLUME, plumeShortOfType, SHEET, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const P = PLUME, NAME = 'blizzard-plume', RAD = Math.PI / 180;
@@ -64,13 +64,14 @@ describe("the blizzard's plume", () => {
     expect(asks).toEqual([]);
   });
 
-  it('is three draws after the glass, WITH the depth test and writing no depth, and none in the sea\'s mirror', () => {
+  // Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: three draws, `P.cards.length` 3): five cards as one torn fan.
+  it('is five draws after the glass, WITH the depth test and writing no depth, and none in the sea\'s mirror', () => {
     expect(P.passes).toEqual(['front']);
-    expect(P.cards.length).toBe(3);
+    expect(P.cards.length).toBe(5);
     const { asks, plume, draw, camera } = stand();
     expect(plume.passes).toEqual(['front']);
     draw(blizzard);
-    expect(asks.length).toBe(3);
+    expect(asks.length).toBe(5);
     for (const ask of asks) {
       expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false); expect(ask.camera).toBe(camera);
       // It stands where it stands: no point is tested nearer than its own place, so the sculpture's glass hides its foot.
@@ -78,15 +79,15 @@ describe("the blizzard's plume", () => {
     }
   });
 
-  it('draws fewer cards at a lower level, those at the glass kept: three in a capture and at high, two at medium and at low (the low level\'s old none: the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
-    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 1 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 3, no card at low)
+  it('draws fewer cards at a lower level, those at the glass kept: five in a capture and at high, two at medium and at low (the low level\'s old none: the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
+    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 3, low: 3 }); // Restated Dec 12, 2026, 12:44 PM MT (order 278: medium back to two cards, the draws' line; old: medium 2, three cards). Before that, restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: medium 1, low 1, of three cards: two at medium and at low; low draws two still). Before that, restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 3, no card at low)
     const seeds = P.cards.map((one) => one[5]);
-    for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 2]] as const) {
+    for (const [tier, cards] of [['final', 5], ['high', 5], ['medium', 2], ['low', 2]] as const) {
       const { asks, draw } = stand();
       draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
       // The last of the row stand: the nearest the wind's line, the last with the whole of the cover and of the light (third form, Dec 11, 2026).
-      expect(asks.map((ask) => ask.seed)).toEqual(seeds.slice(3 - cards));
-      if (cards > 0) expect(asks.at(-1)!.bright).toBeCloseTo(P.cover * P.cards[2][6], 9);
+      expect(asks.map((ask) => ask.seed)).toEqual(seeds.slice(P.cards.length - cards));
+      if (cards > 0) expect(asks.at(-1)!.bright).toBeCloseTo(P.cover * P.cards.at(-1)![6], 9);
     }
     // The row is in the order the cut reads: each card has a larger share of the cover than the one before it.
     expect(P.cards.map((one) => one[6])).toEqual([...P.cards.map((one) => one[6])].sort((a, b) => a - b));
@@ -133,8 +134,8 @@ describe("the blizzard's plume", () => {
         const foot = [e[12]! - e[4]! / 2 - object.at.position[0], e[13]! - e[5]! / 2 - object.at.position[1]], end = [e[12]! + e[4]! / 2 - object.at.position[0], e[13]! + e[5]! / 2 - object.at.position[1]];
         expect(foot[0]).toBeCloseTo(x * w / 2, 9); expect(foot[1]).toBeCloseTo(y * h / 2, 9);
         expect(e[14]).toBeCloseTo(object.at.position[2], 9);
-        // THE TYPE (the lead's term b): every card ends at 0.9 of the box's width or before, and its foot stands inside the sculpture by the share over which the text's foot comes in.
-        expect(end[0]! / w + 0.5).toBeLessThanOrEqual(0.9 + 1e-9);
+        // THE TYPE (the lead's term b). Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: every card ends at 0.9 of the box's width or before, at every size): the open row runs half as long again where the frame holds no type (this frame: the stage's, no block), and ends short of the type where it holds some (the test below); the ring's row ends at 0.9 or before still. Its foot stands inside the sculpture by the share over which the text's foot comes in.
+        if (size === 'desktop') { expect(frame.shade?.blocks ?? []).toEqual([]); expect(end[0]! / w + 0.5).toBeGreaterThan(0.9); expect(end[0]! / w + 0.5).toBeLessThanOrEqual(2); } else expect(end[0]! / w + 0.5).toBeLessThanOrEqual(0.9 + 1e-9);
         // Restated (the same hour; old: 0.7 at every size): the open row's feet stand 0.7 inside; the ring's stand at the lobe's lower edge, each inside the sculpture still.
         if (size === 'desktop') expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.7, 9); else expect(-(foot[0]! / w + 0.5)).toBeGreaterThan(0);
         if (size === 'desktop') expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
@@ -144,9 +145,9 @@ describe("the blizzard's plume", () => {
         // Its tone, the share of the sheet's level its light stands at: the underside in shade, the top card whole; every card falls from the wind's line (third form).
         expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); if (size === 'desktop') { expect(turn).toBeLessThan(10); expect(turn).toBeGreaterThan(-45); } else { expect(turn).toBeLessThanOrEqual(-30); expect(turn).toBeGreaterThanOrEqual(-60); } // In the ring (restated Dec 12, 2026, 1:14 AM MT): 30 to 60 degrees down the wind. On Desktop: restated Restated Dec 11, 2026 (order 278; old: every turn under 0, the third form's fan DOWN the wind's line): the fourth form's top card lies 4 degrees over the wind's line, the fan within 45 under it and 10 over
       });
-      expect(new Set(asks.map((ask) => ask.seed)).size).toBe(3);
-      // Densest at the glass, thinner downwind: the longer a card the fainter and the wider.
-      row.forEach(([, , , long, wide, , share], i) => { if (i > 0) { const [, , , l0, w0, , s0] = row[i - 1]!; expect(long).toBeLessThan(l0); expect(wide).toBeLessThan(w0); expect(share).toBeGreaterThanOrEqual(s0); if (size === 'desktop') expect(share).toBeGreaterThan(s0); } });
+      expect(new Set(asks.map((ask) => ask.seed)).size).toBe(row.length);
+      // Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: at every size each card shorter and narrower than the one before it, 'the longer a card the fainter and the wider'): the ring's row holds that; the open row's five are near one length (2.3 to 2.5), none wider than the one before it, each with more of the cover.
+      row.forEach(([, , , long, wide, , share], i) => { if (i > 0) { const [, , , l0, w0, , s0] = row[i - 1]!; if (size === 'desktop') { expect(Math.abs(long - l0)).toBeLessThanOrEqual(0.2); expect(wide).toBeLessThanOrEqual(w0); expect(share).toBeGreaterThan(s0); } else { expect(long).toBeLessThan(l0); expect(wide).toBeLessThan(w0); expect(share).toBeGreaterThanOrEqual(s0); } } });
     }
     // Another box, another plume: a box twice as wide and half as high, by its box or by its scale.
     const object = plumesOf(blizzard)[0]!, { w, h } = sized(object);
@@ -161,14 +162,14 @@ describe("the blizzard's plume", () => {
   // New: the travel stays whole; the half speed is the loop's share handed (the vapour's own, ../src/world/vapour/sheet.ts, lit).
   it('closes the loop by construction and travels at half the speed under the reduced-motion word (MOTION 3.10)', () => {
     // Whole lengths, whole tiles and whole turns a loop (the text's law: ./cloud-wisp.test.ts).
-    // Restated Dec 12, 2026, 12:48 AM MT (order 278; old: the turns whole and 1 or more): the plume's centre line is straight, no turn (as the bands' card), so its turns are whole and none: the loop closes by that too. The travel and the tiles stay whole and 1 or more.
+    // Restated Dec 12, 2026, 12:48 AM MT (order 278; old: the turns whole and 1 or more): the turns are whole, none or more (the fifth form's none; the sixth form's two): the loop closes by that too. The travel and the tiles stay whole and 1 or more.
     for (const n of [P.travel, P.card[1]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
     expect(Number.isInteger(P.card[2])).toBe(true); expect(P.card[2]).toBeGreaterThanOrEqual(0);
     // The ring's row: its travel whole, and its tiles times its travel whole (the pattern is a tile's period along the card), so its loop closes too.
     expect(Number.isInteger(P.inRing.travel)).toBe(true); expect(P.inRing.travel).toBeGreaterThanOrEqual(1); expect(Number.isInteger(P.inRing.tiles * P.inRing.travel)).toBe(true); expect(P.inRing.tiles * P.inRing.travel).toBeGreaterThanOrEqual(1);
     const full = stand(), less = stand();
     full.draw(blizzard); less.draw({ ...blizzard, reducedMotion: true });
-    expect(less.asks.length).toBe(3);
+    expect(less.asks.length).toBe(P.cards.length); // Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: 3)
     full.asks.forEach((ask, i) => {
       expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel);
       // The same cards, the same streaks, the same light: nothing else reads the word.
@@ -176,7 +177,7 @@ describe("the blizzard's plume", () => {
     });
     // The word comes back off: the next frame travels whole again.
     less.draw(blizzard);
-    expect(less.asks[3]!.streak[2]).toBe(P.travel);
+    expect(less.asks[P.cards.length]!.streak[2]).toBe(P.travel);
   });
 
   it('comes with its object over the whole of its way: no plume where nothing of it has come, a share of it in a fade', () => {
@@ -224,6 +225,34 @@ describe("the blizzard's plume", () => {
     expect(plume.warmBuffers!(renderer, 'desktop', undefined, 'empty')).toBe(false);
     expect(asks.length).toBe(1);
     draw(blizzard);
-    expect(asks.length).toBe(4);
+    expect(asks.length).toBe(1 + P.cards.length); // Restated Dec 12, 2026, 12:19 PM MT (order 278, the sixth form; old: 4)
+  });
+
+  // THE SIXTH FORM (Dec 12, 2026, 12:19 PM MT, order 278): the fan and the type.
+  it('ends short of type that stands on the open scene, by the share that type stands at, and whole where there is none', () => {
+    const object = plumesOf(blizzard)[0]!, { w, h } = sized(object), eye = blizzard.camera, pxM = eye.focalPx / (eye.position[2] - object.at.position[2]);
+    const withType = (blocks: { rect: { x: number; y: number; width: number; height: number }; limit: number; share?: number }[]): WorldFrame => ({ ...blizzard, shade: { blocks, keep: [], fallPx: 100, depth: 0.3 } });
+    // The top card's foot and far end on the screen (CSS px).
+    const top = P.cards.at(-1)!, [x, y, turn, long] = top, c = Math.cos(turn * RAD), s = Math.sin(turn * RAD);
+    const sx = eye.axisX + (object.at.position[0] + x * w / 2 - eye.position[0]) * pxM, sy = eye.horizonY! - (object.at.position[1] + y * h / 2 - eye.position[1]) * pxM, longPx = long * w * pxM;
+    // No type, or type the card does not reach (behind its foot, past its end, far over it): whole.
+    expect(plumeShortOfType(blizzard, object, top)).toBe(1);
+    expect(plumeShortOfType(withType([{ rect: { x: sx - 200, y: sy - 20, width: 100, height: 40 }, limit: 0.18 }]), object, top)).toBe(1);
+    expect(plumeShortOfType(withType([{ rect: { x: sx + longPx * c + 50, y: sy - 400, width: 100, height: 800 }, limit: 0.18 }]), object, top)).toBe(1);
+    expect(plumeShortOfType(withType([{ rect: { x: sx + 0.5 * longPx * c, y: sy - 900, width: 100, height: 40 }, limit: 0.18 }]), object, top)).toBe(1);
+    // A block across its line at half its run: it ends `clear` px short of the block's near side.
+    const half = { rect: { x: sx + 0.5 * longPx * c + P.type.clear, y: sy - s * 0.5 * longPx - 20, width: 100, height: 40 }, limit: 0.18 };
+    expect(plumeShortOfType(withType([half]), object, top)).toBeCloseTo(0.5, 9);
+    // The nearest of two blocks cuts; a block standing at a share cuts by that share of the way, so the length never steps as type arrives.
+    expect(plumeShortOfType(withType([half, { rect: { ...half.rect, x: half.rect.x - 0.25 * longPx * c }, limit: 0.18 }]), object, top)).toBeCloseTo(0.25, 9);
+    expect(plumeShortOfType(withType([{ ...half, share: 0 }]), object, top)).toBe(1);
+    expect(plumeShortOfType(withType([{ ...half, share: 0.5 }]), object, top)).toBeCloseTo(0.75, 9);
+    // The drawer draws the cut card: its length is the share left, and a card with less than the ring's `least` left is not drawn.
+    const cut = stand(); cut.draw(withType([half]));
+    const e = cut.asks.at(-1)!.matrix; expect(Math.hypot(e[4]!, e[5]!, e[6]!) / (long * w)).toBeCloseTo(0.5, 9);
+    const gone = stand(); gone.draw(withType([{ rect: { x: sx + 0.1 * longPx, y: sy - 400, width: 600, height: 800 }, limit: 0.18 }]));
+    expect(gone.asks.length).toBeLessThan(P.cards.length);
+    // Where the screen holds no horizon (the Map) the card is whole.
+    expect(plumeShortOfType({ ...withType([half]), camera: { ...eye, horizonY: null } } as unknown as WorldFrame, object, top)).toBe(1);
   });
 });
