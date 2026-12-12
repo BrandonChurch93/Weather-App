@@ -1390,6 +1390,17 @@ export const FAR_AIR = {
   // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
   // without this light, so it is not entered there until they are fitted again with it.
   ownLightKinds: ['fog', 'haze'] as readonly string[],
+  // Fog's own light by channel (air.ts ownLightTinted), a first form FITTED to the picture; no measurement is claimed.
+  // hazeOwnLight enters the sun's beam alone on the layer's top, less what the air above took out of it, the blue
+  // most: so the fog stood a warm brown grey at its own hour (MEASURED Dec 12, 2026, Desktop Now, page off, the outer
+  // fifths' rows 18 to 42 %: 166, 163, 159) where the picture is a cool white (216, 217, 220). STATED: what the air
+  // takes out of the beam is not lost, it comes down as the sky's light on the same layer
+  // (https://en.wikipedia.org/wiki/Diffuse_sky_radiation), and drops put out every colour alike, so a fog under a
+  // day sky is white to blue grey (https://en.wikipedia.org/wiki/Fog). The row's numbers give that share back by
+  // channel: red and blue against green, green held at 1 so the level stays where the type's judge passed it (the
+  // level under the picture's is a wrong of its own, bound by the type). Entered only where the haze is all drops
+  // (AIR.fogKm[0] and under): a mist between has the fine haze's late light, which is entered by a whole number.
+  ownLightTint: { fog: [0.92, 1.0, 1.16] } as Readonly<Record<string, readonly [number, number, number]>>,
   // A first form of that law for dust and smoke, entered only as the sun falls (air.ts swallowOf), so that their
   // pictures' hour (the sun 73.7 degrees up) and every hour with the sun at sunDeg[1] or higher stand to the bit.
   // share: of the many-times light of a layer that swallows nothing (hazeOwnLight), what this air passes on, by

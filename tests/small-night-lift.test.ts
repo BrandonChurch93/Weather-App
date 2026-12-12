@@ -3,7 +3,7 @@
 // vapour it forms from was fitted by day. Held here, on numbers: the vapour's light is told to the dress for each draw
 // (the glass's `milkLight`); by day, and where no height of the sun is handed, it is told exactly the light it was made
 // with (the night share is nought); from `NIGHT_LINE.fullDeg` down a body all clouded over is told the one named number
-// (settings: ARRIVAL.clouded.nightBright); between, by NIGHT_LINE's ramp; a body at rest is told nothing.
+// (settings: ARRIVAL.clouded.nightBright); between, by NIGHT_LINE's ramp; a body at rest is told nothing, but for one that glows (MOON_GLOW), which is told its own light times its glow.
 import type { WebGLRenderer } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,8 +26,9 @@ import { loadConfig } from '../src/core/config';
 import type { WorldObject } from '../src/core/frame';
 import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { createNightDrawer, formingBright, NIGHT_PARTS } from '../src/world/small/night';
-import { ARRIVAL, NIGHT_LINE } from '../src/world/small/settings';
+import { loopOf, startOf } from '../src/world/small/motion';
+import { createNightDrawer, formingBright, moonGlow, NIGHT_PARTS } from '../src/world/small/night';
+import { ARRIVAL, MOON_GLOW, NIGHT_LINE } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const config = loadConfig(), renderer = {} as unknown as WebGLRenderer;
@@ -79,7 +80,13 @@ describe('the small things: a forming night body\'s vapour by night', () => {
     for (let glass = 1; glass <= ARRIVAL.levels; glass += 1) expect(formingBright(2, { glass, here: ARRIVAL.levels }, -3)).toBeLessThanOrEqual(formingBright(2, { glass: glass - 1, here: ARRIVAL.levels }, -3));
     for (let deg = 0; deg >= -12; deg -= 1) expect(formingBright(2, grade, deg - 1)).toBeGreaterThanOrEqual(formingBright(2, grade, deg));
   });
-  it('a body at rest is told nothing, by day or by night', () => {
-    for (const part of NIGHT_PARTS) for (const sunDeg of [30, NIGHT_LINE.fullDeg - 14]) for (const one of draw(part, 1, sunDeg)) expect(one.told, part).toEqual([]);
+  // Restated Dec 12, 2026, 6:42 AM MT. It read: 'a body at rest is told nothing, by day or by night' (every part's told list empty). Since the moon's glow
+  // (settings: MOON_GLOW) a part that glows is told its frost's light each draw, times its glow: at the loop's start with no `pulse` running that is the light it was made with.
+  it('a body at rest that has no glow is told nothing, by day or by night; one that glows is told the light it was made with, never lifted for the night', () => {
+    for (const part of NIGHT_PARTS) for (const sunDeg of [30, NIGHT_LINE.fullDeg - 14]) for (const one of draw(part, 1, sunDeg)) {
+      if (MOON_GLOW.on[part] === undefined) expect(one.told, part).toEqual([]);
+      else for (const told of one.told) expect(told, part).toEqual([one.milk!.bright * moonGlow(part, [], loopOf(staged(`/now?kind=${KIND[part]}`, 'desktop').motionBars, startOf(1, part))), one.milk!.cover, one.milk!.sun, one.milk!.shade ?? 0, one.milk!.fill]);
+    }
+    expect(Object.keys(MOON_GLOW.on).every((part) => (NIGHT_PARTS as readonly string[]).includes(part))).toBe(true);
   });
 });

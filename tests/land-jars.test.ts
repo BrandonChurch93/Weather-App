@@ -204,6 +204,15 @@ describe('what stands inside the jars of Places', () => {
     expect(fog.top).toBeLessThan(0.7);
     expect(A.kinds.fog.edge).toBeGreaterThan(0);
     expect(A.mist.edge).toBe(0);
+    // A third form (Dec 12, 2026): the fog and the haze are bodies of their own hue (`most` over 1) with a few low heads at the top (`bumps`); a mist is neither.
+    expect(A.kinds.fog.most).toBeGreaterThan(1);
+    expect(A.kinds.sunny.most).toBeGreaterThan(1);
+    expect(A.kinds.fog.bumps).toBeGreaterThan(0);
+    expect(A.mist.most).toBe(1);
+    expect(A.mist.bumps).toBe(0);
+    // The haze is warm by its own colour: more red than green, more green than blue.
+    expect(A.kinds.sunny.colour[0]).toBeGreaterThan(A.kinds.sunny.colour[1]);
+    expect(A.kinds.sunny.colour[1]).toBeGreaterThan(A.kinds.sunny.colour[2]);
     // Every colour is a light's own three numbers, none under 0.
     for (const of of [A.wet, ...Object.values(A.kinds)]) { expect(of.colour).toHaveLength(3); for (const c of of.colour) expect(c).toBeGreaterThan(0); }
   });
