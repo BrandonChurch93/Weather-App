@@ -21,7 +21,14 @@ describe('a day sheet\'s relief', () => {
       expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
       // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
       expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...row.band] : [0, 0, 0]);
+      // The share of the band kept at the frame's right is the row's own where it names one (blizzard, whose white
+      // low haze stands right across its picture), else the rows' shared lean.
+      expect(u.uDeckLean.value, kind).toBe(row?.lean ?? DECK_RELIEF.lean);
     }
+    expect(DECK_RELIEF.byKind.blizzard!.lean).toBeGreaterThan(DECK_RELIEF.lean);
+    expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
+    expect(SKY).toContain('* mix(1.0, uDeckLean, smoothstep(');
+    expect(SKY.split('uDeckLean').length - 1).toBe(2);
     for (const kind of Object.keys(DECK_RELIEF.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
   });
 
