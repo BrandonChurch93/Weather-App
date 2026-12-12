@@ -12,7 +12,9 @@ import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { tonightGlint } from '../src/world/small/motion';
 import { TONIGHT_GLINT, TONIGHT_HOURS_PART } from '../src/world/small/settings';
-import { ribbonBead, ribbonBeadAt, ribbonGlow, ribbonHeightAt } from '../src/world/stage';
+import { exposureOf } from '../src/world/sky/air';
+import { OWN_LIGHT } from '../src/world/small/settings';
+import { ribbonBead, ribbonBeadAt, ribbonGlow, ribbonHeightAt, ribbonLightsAt } from '../src/world/stage';
 import { RIBBON } from '../src/world/stage/settings';
 import { readJson } from './helpers';
 
@@ -94,5 +96,27 @@ describe('Tonight\'s travelling bead: the light', () => {
     const frame = staged('desktop');
     expect(ribbonBead(of(frame, RIBBON.part), [], 0.3)).toEqual([]);
     expect(ribbonBead([], of(frame, TONIGHT_HOURS_PART), 0.3)).toEqual([]);
+  });
+});
+
+describe('the ribbon\'s own lights against the hour (the gold and the bead by night)', () => {
+  const frame = staged('desktop'), lights = [...ribbonGlow(of(frame, RIBBON.part), of(frame, RIBBON.glow.part)[0], 0.3), ...ribbonBead(of(frame, RIBBON.part), of(frame, TONIGHT_HOURS_PART), 0.3)];
+  it('are handed as they are at the fit\'s sun height and over it, and where no height is told: the showcase\'s dusk is as it was', () => {
+    expect(lights.length).toBe(RIBBON.glow.bands + 1);
+    for (const sunDeg of [OWN_LIGHT.fitSunDeg, 7.542951488274895, 20, 60, undefined, Number.NaN]) expect(ribbonLightsAt(lights, sunDeg)).toBe(lights);
+  });
+  it('fall as the picture\'s exposure rises under it: light times exposure is the fit\'s, never more, so the tube does not glare at night', () => {
+    const fit = exposureOf(OWN_LIGHT.fitSunDeg);
+    let last = 1;
+    for (const sunDeg of [5, 0, -6, -12, -18, -40]) {
+      const held = ribbonLightsAt(lights, sunDeg), share = held[0]!.amount / lights[0]!.amount;
+      expect(share).toBeLessThanOrEqual(last + 1e-12); expect(share).toBeGreaterThan(0); last = share;
+      held.forEach((light, n) => {
+        expect(light.amount * exposureOf(sunDeg)).toBeCloseTo(lights[n]!.amount * fit, 9);
+        // Nothing but the amount is touched: the place, the radius and the run along the tube are the dusk's.
+        expect({ ...light, amount: 0 }).toEqual({ ...lights[n]!, amount: 0 });
+      });
+    }
+    expect(last).toBeLessThan(1);
   });
 });

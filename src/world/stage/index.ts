@@ -11,6 +11,7 @@ import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
+import { ownShareOf } from '../small/ownlight';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
@@ -212,6 +213,17 @@ export function ribbonBead(pieces: readonly WorldObject[], hours: readonly World
 }
 
 /**
+ * The ribbon's own lights against the hour (the small things' reader, ../small/ownlight.ts, `ownShareOf`, by import): the gold and the
+ * bead have a colour of their own, fit at the showcase's dusk, and the picture's exposure rises as the sun sinks, so at night they
+ * glared as a bright bar (SEEN Dec 12, 2026, Tonight under kind=clear_night). Each light's amount is held to what it is on the
+ * screen at the fit's sun height: under it, it falls as the exposure rises; at and over it, the lights are handed as they are.
+ */
+export function ribbonLightsAt(lights: GlassInnerLight[], sunDeg: unknown): GlassInnerLight[] {
+  const share = ownShareOf(sunDeg);
+  return share === 1 ? lights : lights.map((light) => ({ ...light, amount: light.amount * share }));
+}
+
+/**
  * The drawer of a part that is ONE mesh for the page and so ONE draw a pass: the instrument ring's marks on Wind and on
  * Pressure (`marksMesh` of their staged boxes, dressed as the rod is), and the instrument ring itself (`body` and `dress`
  * handed by its registration below). It stands at the middle object's place, aside of it to the east by that object's value
@@ -273,9 +285,9 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed }), undefined, true));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
-  // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`). The part `sunrise-glow` is that gold: its object says where the sunrise
+  // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`), both held against the hour (`ribbonLightsAt`). The part `sunrise-glow` is that gold: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
-  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => [...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)]));
+  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
