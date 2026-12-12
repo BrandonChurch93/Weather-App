@@ -85,6 +85,8 @@ describe("the dust's run along the glass", () => {
       expect(most).toBeCloseTo(RUN.cloud.full, 5);
       expect(mesh.run[4 * first + 2]).toBe(0);
       expect(mesh.run[4 * last + 2]).toBeLessThan(0.2 * RUN.cloud.full);
+      // Upwind of the tail its dust rises evenly, step by step: an eased rise stood as a wall where it was steepest.
+      for (let k = 0; k < RUN.cloud.steps; k++) expect(mesh.run[4 * (first + 2 * k) + 2]).toBeCloseTo((RUN.cloud.full * k) / RUN.cloud.steps, 5);
     }
     expect(RUN.cloud.wide).toBeGreaterThan(RUN.wideLeast);
     expect(RUN.cloud.cover).toBeLessThan(1);
@@ -92,6 +94,9 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.least).toBeGreaterThan(0);
     expect(RUN.cloud.least).toBeLessThan(1);
     // Its billows lean and bend, and tear it less than the veil's: no cell's wall stands upright in it.
+    // It comes in by streaks: more cells across than its billows have, and some of its dust apart, so its upwind end is no line.
+    expect(RUN.cloud.streaks).toBeGreaterThan(RUN.cloud.cells);
+    expect(RUN.cloud.reach).toBeGreaterThan(0);
     expect(RUN.cloud.lean).toBeGreaterThan(0);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);

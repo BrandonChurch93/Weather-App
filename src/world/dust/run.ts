@@ -83,7 +83,7 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     for (let k = C.steps; k >= 1; k--) {
       const d = (k / C.steps) * C.before * widthM;
       const q = 1 - k / C.steps, rise = q * q * (3 - 2 * q);
-      points.push({ x: tail.x - ux * d, y: tail.y - uy * d, z: tail.z, nx: tail.nx, ny: tail.ny, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: -d / widthM, here: C.full * rise });
+      points.push({ x: tail.x - ux * d, y: tail.y - uy * d, z: tail.z, nx: tail.nx, ny: tail.ny, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: -d / widthM, here: C.full * q });
     }
     for (const p of wayPoints) points.push({ ...p, half: C.wide * widthM, here: C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
     strip(points, index + 2 * STREAMS.three.length);
