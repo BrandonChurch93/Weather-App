@@ -13,6 +13,7 @@
 // Every number below is a starting number, set by eye on one still beside the picture; none is measured.
 
 import { f } from './num';
+import { WATER } from './settings';
 import { exposureOf } from '../sky/air';
 
 export const STORM = {
@@ -63,6 +64,15 @@ export const STORM = {
   // falls as the exposure rises, by the power `nightFall` (over 1: the water gives back less after dark than a
   // lamp would). Starting numbers, by eye on one still.
   body: { by: 0.12, fitSunDeg: 7.5, nightFall: 1.6 }, // the colour is the kind's own (`looks`)
+  // `steep` (the lead, Dec 11, 2026, 3:03 PM MT: "on the Map under hurricane the storm's sea reads as large light and
+  // dark blotches at the Map's scale; a calmer first form there"). The storm's swell, its steeper chop, its body's
+  // light and its foam are all fitted to Now's level camera, where a wave is a wall a few plates long. Under the
+  // Map's camera, 60 degrees down, the same swell is as long as a state and stands as blotches with white bars. The
+  // storm's own share of the slope, of the body's light and of the foam is multiplied by this under the steep
+  // camera, by the same gate as WATER.steepCam (fromDeg to byDeg of the camera's pitch): 1 times under every level
+  // camera (no pixel of Now moves), this share by the Map at rest. A first form: the storm still reads rougher
+  // and darker than a calm day's Map, but as a chop, not as hills.
+  steep: 0.3,
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
@@ -93,8 +103,9 @@ const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
 // The slope: read after the two sets and the close swell are summed into `sl`, before the normal is made. It
 // leaves `stormFoam`, the foam's share at this pixel, and `stormFace`, the face the body's light reads, for the colour.
 export const STORM_SLOPE_GLSL = /* glsl */ `
-    float stormFoam = 0.0, stormFace = 0.0;
+    float stormFoam = 0.0, stormFace = 0.0, stormSteep = 1.0;
     if(uStorm > 0.0){
+      stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
       mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
       float longerT = ${f(STORM.swell.timesLonger, 3)};
       float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
@@ -102,11 +113,11 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       vec2 alongT = turnT * along;
       float tileT = uTile.x / longerT;
       vec2 slT = vec2(0.0);
-      float gainT = uStorm * ${f(STORM.swell.gain, 3)};
+      float gainT = uStorm * stormSteep * ${f(STORM.swell.gain, 3)};
       // The peak: one read where the pixel lies gives the slope it is carried down by.
       qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * gainT / TILE_GAIN_T);
       for(int j = 0; j < FOOTA; j++) slT += textureLod(uSea, (qT + alongT * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileT, lodT).rg - 0.5;
-      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
+      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
       // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
@@ -115,7 +126,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
-      stormFoam = uStormLook.a * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
     }
 `;
 
@@ -123,7 +134,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
 // the faces looked into. The foam is a white face turned
 // up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
 export const STORM_COLOUR_GLSL = /* glsl */ `
-    if(uStorm > 0.0) col += uStormLook.rgb * ((1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
+    if(uStorm > 0.0) col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
     if(stormFoam > 0.0){
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})

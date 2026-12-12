@@ -33,6 +33,8 @@ import { registerSmokeParts } from './smoke';
 import { registerHazeParts } from './haze';
 import { registerBankParts } from './cloud-banks';
 import { registerStageParts } from './stage';
+import { createOpeningBlueDrawer } from './stage/opening';
+import { OPENING_LAID } from './stage/settings';
 import { groundRiders, seaRidden, type GroundOf } from './stage/ride';
 import { domesPart } from './land/domes';
 import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
@@ -420,6 +422,8 @@ export function createWorld(options: WorldOptions): World {
       warmReady: pipeline !== null && (drawnLayout !== null || stood),
       warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
+      // The opening's blue was laid behind the glass on the frame drawn last (./stage/opening.ts): the runtime then lays none over the picture (src/capture/drawn.ts, `worldLaidBlue`).
+      openingBlueDrawn: Number((built.get(OPENING_LAID.part)?.info?.() as { laid?: number } | undefined)?.laid ?? 0) > 0,
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
     }),
@@ -516,3 +520,5 @@ registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);
+// THE OPENING'S BLUE (src/world/stage/opening.ts; D578): the LAST part registered, so it is the last draw of the pass `behind` and the glass pass draws over it.
+registerPart(OPENING_LAID.part, createOpeningBlueDrawer);
