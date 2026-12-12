@@ -209,6 +209,8 @@ export function typeCss(): string {
     '/* The Map in a change of kind: in .dipBar (the time bar) every hour dips and the rest stands, the word marked data-dip="same" (NOW) with it; in .dipChip (a town) the degrees, the unit and the note dip and the name stands. */',
     '.dipBar .type {\n  opacity: var(--dip-value, 1);\n}',
     '.dipBar .type[data-dip="same"] {\n  opacity: var(--dip-same, 1);\n}',
+    '/* The time bar\'s track in the same change: the day\'s amber goes out over the night\'s blue under it and comes back at its new hours. */',
+    '.dipBar [data-track] {\n  opacity: var(--dip-value, 1);\n}',
     '.dipChip [data-chip-value],\n.dipChip [data-chip-unit],\n.dipChip [data-chip-note] {\n  opacity: var(--dip-value, 1);\n}',
     `.near .type,\n.near .type * {\n  ${TYPE_WHITE_VARIABLE}: 1 !important;\n}`,
     '',

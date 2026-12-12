@@ -28,8 +28,9 @@ describe('one-light', () => {
       // (and the wide part of a kind's own glow, the same light as its streak: tests/sky-own-glow.test.ts).
       // (and the low sun's colour in the open sky, the sun's bearing and the kind's share at this sun height: tests/sky-low-sun-colour.test.ts).
       // (and the far wall of dust and of smoke, authored gains by channel on the seen sky, its lean and its grain: tests/sky-wall.test.ts).
+      // (and the wall's own late light under dust and smoke, the air's many-times light by the row's shares: tests/sky-swallow.test.ts).
       // (and a heavy deck's under edge and the deck's own share by channel over it, authored by the kind: tests/sky-deck-relief.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckHeavy', 'uDeckRelief', 'uDeckSeen', 'uDeckTint', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uLowSun', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uWallDark', 'uWallGrain', 'uWallLean', 'uWallLight', 'uWallMid', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckHeavy', 'uDeckRelief', 'uDeckSeen', 'uDeckTint', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uLowSun', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uWallDark', 'uWallGrain', 'uWallLean', 'uWallLight', 'uWallMid', 'uWallOwn', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
       // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
       // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's

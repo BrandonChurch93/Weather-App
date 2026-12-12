@@ -99,10 +99,11 @@ export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
  * under it. An hour's words on Now stand on the same patch as `NEAR_PATCH` at `share` of the shadow's colour, light
  * enough that the horizon behind it keeps its form. MEASURED on iPad under cloudy on the build before it, at frames
  * 0, 300, 600, 900 and 1500: "8 PM" at 3.02, 2.85, 3.00, 2.95 and 3.03 to 1 (the ground 0.247 to 0.267), at the
- * high and at the low level alike.
+ * high and at the low level alike. Under ice the same band stands behind the morning's hours at the ring's other
+ * side: MEASURED on iPad at frames 300, 900, 1500 and 600: "8 AM" at 2.91, 3.05, 3.17 and 3.20 to 1.
  */
 export const NEAR_PATCH_LIGHT = { share: 0.1 } as const;
-export const NEAR_PATCH_LIGHT_KINDS: readonly string[] = ['cloudy'];
+export const NEAR_PATCH_LIGHT_KINDS: readonly string[] = ['cloudy', 'ice'];
 /** The parts that wear it: the hours (the ring's and Desktop's list). */
 export const NEAR_PATCH_LIGHT_PARTS = /^hour:\d+$/;
 
