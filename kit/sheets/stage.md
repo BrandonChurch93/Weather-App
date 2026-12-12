@@ -2075,6 +2075,18 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
 
+## No weather known: the sky and the sea alone (Dec 11, 2026, 8:20 PM MT; the lead's ruling D591)
+
+Found (the data keeper's stills of 7:00 PM MT, then MEASURED on main in a Live window with every other host stopped): with the forecast source down and nothing stored, Now has no kind, and the stage stood the showcase kind: a raining glass cloud, its rain and seven empty plates under "Forecast unavailable" (Desktop) and "No connection." (iPhone). A visitor read rain where no weather is known.
+
+The kit (kit/spec/SCREENS.md section 5): `offline` with nothing stored, "Now shows the scene and two lines where the hero goes"; `source-down`, "only the slots fed by that source hide"; `first-open`, "no numbers and no empty boxes". The kit names no sculpture for a weather that is not known, so (the lead's word where the kit is silent, and the stage's own decision that the empty stands go too): sky and sea only, no hero, no fall, no bow, no stands.
+
+Now (`NO_WEATHER`, `src/scenes/settings.ts`; `noWeatherKnown` and `withoutWeather`, `src/scenes/index.ts`): on a page on Live data (`address.data`) whose address names no kind and whose values give none (`now.kind`), the world keeps the sky and the sea and nothing else of its own; on Now nothing of the screen's is staged either; every other screen keeps its own objects (the week's pillars, the Map's land) and loses the world's weather. A page with no values at all is so only where the frame says its values are a source's (`SceneInput.fromSource`, `src/scenes/contract.ts`; the runtime says it for every frame, one line in `src/capture/drawn.ts`, the frame's file, named in the LAND mail): Live's scene is null while it loads and when every call fails (the data keeper's word of 7:55 PM MT). A bare input (a test's, a tool's) with no values and no such word stages from the config's own figures, as ever, and a page on Showcase data (capture, autopilot, a named kind or time, `data=showcase`) is never so.
+
+What follows from it: while a Live page loads, the stage is the sky and the sea; when the values land the runtime folds the two stagings of the state as a move (src/motion/late.ts), so the hero and the stands arrive as a move's arrivals, not as a change of hands.
+
+Wrong, stated: the air and the unit stay the showcase kind's (the sky's light and the camera are that kind's, a rain day's); loading and failed are not told apart by the stage (the source's `values(address, ms).state` tells them; the page's words do); a map that holds the days' icons and no `now.kind` loses its plates too; no approved picture shows this state.
+
 ## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
 
 Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.
