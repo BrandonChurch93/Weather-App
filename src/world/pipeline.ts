@@ -21,7 +21,7 @@ import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
-import { DROP, dropGlassMesh } from './glass/drop';
+import { DROP, dropGlassMesh, dropWater } from './glass/drop';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -1131,6 +1131,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const share = wide / one.wide, dress = one.cuts.get(level)!;
         capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + (storm ? 0 : object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by)), at.position[2])
           .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
+        // Humidity's water (./glass/drop.ts, `dropWater`): the top at the height the staged drop carries, in the frame of the mesh as it was made.
+        if (part === 'drop') { const held = object.values.level; dress.level(...dropWater(one.wide, (object.box[1] * at.scale[1]) / share, typeof held === 'number' ? held : DROP.water.noLevel, envU.uLoop.value, pass.frame.reducedMotion === true)); }
         formed(dress, object);
         dress.draw({ name: pass.name, camera: c }, capModel);
       }
