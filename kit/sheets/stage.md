@@ -2049,6 +2049,12 @@ What my own eye finds wrong first, on the stills of the page as it opens (Tonigh
 4. THE PARTS' LIST, by hand with its words: `sunrise-glow` ends as a stand-in (state `built`, file `src/world/stage/index.ts`); the stage's rows restamped.
 5. LEFT: the numbers are starting numbers read by eye (`RIBBON.glow`, `src/world/stage/settings.ts`); the stand-in's settings rows for `ribbon` and `sunrise-glow` still stand unused in `src/world/standin/settings.ts`.
 
+## The hurricane stands on the Storm page (Dec 11, 2026, first form; the lead's order of 4:12 PM MT, (5))
+
+Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida, and showed the thunderstorm's tower. Now the scene stages Now's glass spiral (`hurricane-spiral`, the world's body, with the vapour's bands that ride it) in the tower's place: one box on the sculpture's axis, upright, facing the camera, no wider than the sculpture and no taller than the tower's whole height, its foot at the dish's (`STORM_HURRICANE`, `stormHurricane`, `src/scenes/storm/`). The rod, the slab and the curtain of rain stay. No new body and no new shader text: the part is the world's. Any other kind: as it was.
+
+Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
+
 ## 61. Sun's arch, Humidity's drop and the sun on the arch, first makings on main (Dec 11, 2026, 2:08 PM MT; the lead's order of 1:13 PM MT: missing parts first)
 
 What my own eye finds wrong first, on the stills of the pages as they open (frame 0, three sizes). SUN: the arch is far fainter than the picture's: two thin pale outlines with almost no body between them, where the picture has thick clear glass with bright rims and a dark waterline at each foot; nothing of it shows on the water. The sun is a plain tan ball with a pale rim: no rays, no bright heart, no light laid on the sea under it. HUMIDITY: the drop's left rim is lit hard and wide and the right hardly at all; the water inside is paler than the picture's and has no mist over it; the gauge marks are short and only on the left.
