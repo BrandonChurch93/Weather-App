@@ -47,8 +47,11 @@ const INSTANTS: Record<string, CueInstant> = {
  * The cues that run a whole bar (a line of the small things' builder, Dec 12, 2026): `tour:hours`, "The hour sculptures
  * glint in order from now, one on each half beat of the bar". One written glint is 0.75 beat, so the cue is handed
  * with the bar's length and Tonight's drawer (src/world/small) times each hour's star from the cue's start.
+ * `tour:drip` (a line of the week icons' builder, Dec 12, 2026), "A drop falls from each rainy day's icon, the second on
+ * 22.3": one written drip is 2 beats and would end as the second drop is let go, so the cue is handed with the bar's
+ * length and the week icons' drawer (src/world/family) times both drops from the cue's start.
  */
-const A_WHOLE_BAR = ['tonight, hour sculptures'];
+const A_WHOLE_BAR = ['tonight, hour sculptures', 'this week, rainy days'];
 
 /** The objects that are the film's own, not the app's: their cues are drawn by the film (src/film/shots/home.ts). */
 const THE_FILMS_OWN = ['home screen icon'];
