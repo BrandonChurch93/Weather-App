@@ -848,6 +848,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The bow is lit along its fixed circle as `run` says: from the frame's events (bow.shoot, MOTION 3.6) where a
     // frame is drawn, from the test clip's own opening where only motion time is handed.
     // Through a move between two sizes the bow keeps its form with the ring while the ring's bodies stand in the frame (`ringed`), and eases to or from its form
+    // (a body of the ring whose arrival says nothing of it stands is not in the frame: else the bow kept the ring's form to a leaving move's last frame and stood whole at the rest after it, the stage's mend of Dec 11, 2026)
     // without the ring over the half of the move the ring is not in (MOTION 9.3: "the bow of `rainbow` eases to its size without the ring"): `ringWay` 1 with the ring, 0 without.
     const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
     const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
@@ -1200,7 +1201,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
-    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
+    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
