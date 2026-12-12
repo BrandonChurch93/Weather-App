@@ -260,7 +260,7 @@ export function pillBox(seat: NameEnd, word: string, s: number, f = 1): { x: num
 }
 
 /** The text size factor f of R44 as the root holds it now (src/app/textSize.ts); 1 where no page stands, as in capture. */
-function textSizeNow(): number {
+export function textSizeNow(): number {
   if (typeof document === 'undefined') return TEXT_SIZE_FACTOR.min;
   const f = Number.parseFloat(document.documentElement.style.getPropertyValue(TEXT_SIZE_VARIABLE));
   return Number.isFinite(f) ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, f)) : TEXT_SIZE_FACTOR.min;
@@ -500,7 +500,9 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
         : frame.layout === 'iphone'
           ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
           : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
-  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
+  // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room / textSizeNow(), roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
@@ -540,7 +542,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
           )}
-          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></Put> : null}
+          {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. */}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'inline-block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
         </Box>
         ),
     },
@@ -685,8 +688,9 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           ) : null}
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
+            {/* The feels line goes down with the condition's height at a raised text size (R44): by the gap between the two rows times (f - 1), nothing at f 1. FOUND on live stills with f 1.3, Dec 12, 2026: the condition's descenders stood on the feels line at 667 x 375 and at 393 x 852. */}
             {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></Seated> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}><span style={{ position: 'relative', display: 'inline-block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span></Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
                 <Seated frame={frame} flow={flow} was={noteSeat(old, 0, 0)} here={noteSeat(rows, 0, 0)}>
