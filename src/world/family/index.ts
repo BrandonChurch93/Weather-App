@@ -17,11 +17,11 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
-import { barsMesh, blizzardFlakesMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, blizzardFlakesMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, FOG, FREEZE, HAZE, SMOKE, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -30,7 +30,7 @@ const KEPT_DRESSES = 48;
 
 export type Tint = 'amber' | 'smoke' | null;
 export interface IconPiece {
-  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back' | 'bow' | 'bars' | 'wind' | 'flakes' | 'icicles' | 'strands'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
+  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back' | 'bow' | 'bars' | 'wind' | 'flakes' | 'icicles' | 'strands' | 'thermo' | 'funnel'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
   /** A tinted solid with a tint of its own (a band of I16's bow, `BOW.takes`): what it takes of the light across `acrossM`, in place of a named tint's. */
   takes?: readonly [number, number, number];
   /** A tinted solid: the path, metres, its tint is reckoned across (the ball's own middle). */
@@ -128,8 +128,18 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const small = { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim };
   if (code === 'I21') return [cloud(BLIZZARD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, BLIZZARD.ribbons), { ...small, milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * BLIZZARD.cover } }), piece('flakes', 'flakes', 'solid', null, blizzardFlakesMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across })];
   if (code === 'I24') return [dim(cloud(FREEZE.cloudShare), FREEZE.bright), piece('icicles', 'icicles', 'solid', null, hungIciclesMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.5, [0, -0.15 * spanM, 0]), cover: BOLT.body.cover * FREEZE.cover } })];
-  if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { ...small, milk: paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]) })];
+  if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { ...small, milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: BOLT.body.cover * HAZE.cover } })];
   if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: BOLT.body.cover * SMOKE.cover } })];
+  // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
+  // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
+  const thermo = (K: { level: number; takes: readonly [number, number, number] }): IconPiece[] => [
+    piece('liquid', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, true, K.level), { ...small, takes: K.takes, acrossM: 2 * spanM * THERMO.bulb, milk: { ...paleBody(spanM * THERMO.tall), cover: BOLT.body.cover * THERMO.cover } }),
+    piece('thermo', 'thermo', 'solid', null, iconThermoMesh(spanM, scale, false), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }),
+  ];
+  if (code === 'I30') return [piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, DUST.ribbons), { ...small, takes: DUST.takes, acrossM: spanM * DUST.ribbons.thickShare, milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * DUST.cover } })];
+  if (code === 'I31') return [...sun(HOT.sunShare), ...thermo(THERMO.hot)];
+  if (code === 'I32') return [piece('flakes', 'flakes', 'solid', null, flakeMesh(spanM * COLD.flakeShare, scale), { ...small, milk: { ...paleBody(spanM * COLD.flakeShare), cover: BOLT.body.cover * COLD.cover } }), ...thermo(THERMO.cold)];
+  if (code === 'I33') return [piece('funnel', 'funnel', 'solid', null, funnelMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * TORNADO.tall, [0, (TORNADO.top - TORNADO.tall / 2) * spanM, 0]), bright: BOLT.body.bright * TORNADO.bright, cover: BOLT.body.cover * TORNADO.cover } }), cloud(TORNADO.cloudShare, true)];
   // I19: the crescent and the bolt as one mesh of two pieces under the crescent's dress with the bolt's pale body (`THUNDER_NIGHT`), one draw, first; then the dark cloud. The pale body's mass stands
   // where the bolt does, in the icon's own space (the glass reads a body's masses in the model's space, not a piece's).
   if (code === 'I19') {
