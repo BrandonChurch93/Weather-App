@@ -19,8 +19,10 @@ const iphone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 })
 const wide: WordWidth = (word, lit) => word.length * (lit ? 9 : 8);
 const at = (hash: string): Address => parseAddress(`http://app.invalid/index.html${hash}`, config);
 const values = { get: () => undefined, count: () => 0, ids: () => [], state: null, instantMs: 0 } as unknown as Values;
-const props = (address: Address, frame = desktop): ScreenProps =>
-  screenPropsOf({ frame, address, nav: {} as Navigation, values, motionBars: 3, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: { drag: () => undefined, letGo: () => undefined, read: () => null } as never });
+/** The same values with one warned storm in them: a Storm or Warning address stands as asked (states.ts, `stormless`). */
+const stormy = { ...values, count: (of: string) => (of === 'storm' ? 1 : 0) } as unknown as Values;
+const shownOf = (address: Address, frame = desktop) => ({ frame, address, nav: {} as Navigation, values, motionBars: 3, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: { drag: () => undefined, letGo: () => undefined, read: () => null } as never });
+const props = (address: Address, frame = desktop): ScreenProps => screenPropsOf(shownOf(address, frame));
 /** One icon a call, named by the route its props stand on. */
 const iconsOf: IconsOf = (given) => [{ id: `${given.address.route}:icon`, rect: { x: 1, y: 2, width: 3, height: 4 }, code: 'I01', state: 'rest', phase: 1 } satisfies WorldIcon];
 
@@ -33,7 +35,7 @@ describe('the interface for the canvas', () => {
     expect(now.scroll).not.toBeNull();
     // The Warning sheet and the Search list scroll no scene (MOTION 9.7).
     expect(props(at('#/search')).scroll).toBeNull();
-    expect(props(at('#/warning?storm=s1')).scroll).toBeNull();
+    expect(screenPropsOf({ ...shownOf(at('#/warning?storm=s1')), values: stormy }).scroll).toBeNull();
   });
 
   it('the screen under Search: the same frame and values on its own address, and no scroll', () => {
@@ -218,9 +220,11 @@ describe('a storm address with no storm', () => {
   });
   it('leaves every other address, and a storm address with a storm, as given', () => {
     const storm = at('#/storm?storm=s1');
-    expect(addressDrawn(storm, values)).toBe(storm);
-    expect(drawn(storm, desktop, values).address).toBe(storm);
-    expect(faceOf(drawn(storm, desktop, values), null, wide, null).panels.map((panel) => panel.id)).toContain('back-pill');
+    expect(addressDrawn(storm, stormy)).toBe(storm);
+    expect(drawn(storm, desktop, stormy).address).toBe(storm);
+    expect(faceOf(drawn(storm, desktop, stormy), null, wide, null).panels.map((panel) => panel.id)).toContain('back-pill');
+    // No storm in the values and no state named: the Map's all the same.
+    expect(drawn(storm, desktop, values).address.route).toBe('map');
     for (const hash of ['#/', '#/map', '#/places', '#/wind', '#/search']) {
       const address = at(hash);
       expect(addressDrawn(address, quiet)).toBe(address);

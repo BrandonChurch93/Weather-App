@@ -105,6 +105,12 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const { pools, stand } = DESK_ROOM;
         // Lightning lights the room about the devices and leaves its corners dark (`roomFlash`).
         if (layer.desk.flash > 0) box(under, WHOLE, roomFlash(layer.surface, layer.desk.scale, layer.desk.flash), 'room-flash');
+        // Each screen's light lies on the desk, under the stand and the feet (it was drawn over them, and the stand's
+        // lower third went pale, most in the strike: SEEN Dec 12, 2026, frame 3840).
+        for (const one of layer.desk.pools) {
+          const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
+          box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
+        }
         // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
         const k = layer.desk.scale;
         // Each thing on the desk is seen again in its top, below the line on which it stands (`mirrorCss`).
@@ -120,10 +126,6 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           ),
         );
         for (const part of layer.desk.feet) box(under, part, `${mirrorCss(part, part.y + part.height, k, deskEnd)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
-        for (const one of layer.desk.pools) {
-          const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
-          box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
-        }
       }
       if (layer.surface) {
         // The desk ends toward the camera: below its front edge the room is dark. Over the stand, the feet and the

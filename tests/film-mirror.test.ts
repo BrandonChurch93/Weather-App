@@ -85,6 +85,19 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorSoft(surface, [], 1)).toBeNull();
   });
 
+  it('the order on the desk: the screens\' light, then the stand and the feet, then the desk\'s front, then the devices', () => {
+    // Dec 12, 2026: the screens' light was drawn over the stand, whose lower third went pale, most in the strike.
+    const layer = readFileSync('src/film/layer.ts', 'utf8');
+    const light = layer.indexOf("'desk-light'");
+    const stand = layer.indexOf("'monitor-stand'");
+    const front = layer.indexOf("'desk-front'");
+    const soft = layer.indexOf("'desk-mirror-soft'");
+    expect(light).toBeGreaterThan(0);
+    expect(stand).toBeGreaterThan(light);
+    expect(front).toBeGreaterThan(stand);
+    expect(soft).toBeGreaterThan(front);
+  });
+
   it('stills can lay the panes of an earlier recording, so the mirror is proved with lit panes (--panes-of)', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).toMatch(/const VALUES = \[[^\]]*'panes-of'/);
