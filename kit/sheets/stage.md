@@ -2121,6 +2121,17 @@ were whole from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
   glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
+## The tower's slow glow under reduced motion (Dec 11, 2026, 5:37 PM MT; the lead's order of 5:35 PM MT)
+
+kit/spec/MOTION.md 8.3, Reduced motion: "No `lightning.strike`. `lightning.glow` rises and falls over 2 bars and changes no
+part of the frame by more than 10% of full brightness." Before this head a visitor under reduced motion saw the core at its
+rest and nothing else.
+
+- src/world/stage/tower.ts `slowGlow(motionBars)`: `TOWER.core.slow.amount` (0.12) over the core's rest, one rise and fall
+  every `TOWER.core.slow.bars` (2); the draw hands it to `towerCore` only where the frame says reduced motion. No band climbs,
+  nothing strikes, no event is added to the page's lines (they stay none under reduced motion).
+- No shader text, no variant, no foreign line.
+
 ## Map to Places, second form: the land's last peaks go under at the half, the jars form at their seats (Dec 11, 2026, 6:05 PM MT; the lead's fault rows of 5:48 PM MT)
 
 The first form (above) is changed so. What stood wrong on its frames, by the lead's eye and mine: the jars rose out of the sea
