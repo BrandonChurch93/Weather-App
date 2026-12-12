@@ -87,7 +87,7 @@ describe('settings by kind: uniforms, one program', () => {
   });
 
   it('the one program reads the kind\'s numbers as uniforms: its text holds the reads, and is one text for every kind', () => {
-    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
+    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
     expect(VAPOUR_FRAG).toContain('vec3 fill = Lt.zenith * fk.x * mix(0.6, 1.0, h) + Lt.horizon * fk.y + Lt.seaUp * fk.z * (1.0 - h);');
     expect(VAPOUR_FRAG).toContain('float tau = max(tau6 * sigma * fk.w +'); // never under 0: the slope toward the light may take shade away (cloud-lit)
     expect(VAPOUR_FRAG).toContain('vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);');
