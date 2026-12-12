@@ -148,6 +148,11 @@ export function lookOf(code: string, day: boolean, intensity: Intensity, moon: M
       return null;
   }
 }
+/**
+ * A code this app can draw. A station's sky in a code it cannot (SEEN from KMWN, Dec 11, 2026: `wind_`, said "Breezy")
+ * is a sky not said: the ladder goes on to the next station, then to the hour's own (values.ts, `iconRecord`).
+ */
+export const knowsCode = (code: string): boolean => lookOf(code, true, 'moderate', null) !== null;
 export const ALL_CODES = ['skc', 'few', 'sct', 'bkn', 'ovc', 'wind_skc', 'wind_few', 'wind_sct', 'wind_bkn', 'wind_ovc', 'rain', 'rain_showers', 'rain_showers_hi', 'tsra', 'tsra_sct', 'tsra_hi', 'snow', 'blizzard', 'rain_snow', 'sleet', 'rain_sleet', 'snow_sleet', 'fzra', 'rain_fzra', 'snow_fzra', 'fog', 'haze', 'smoke', 'dust', 'hot', 'cold', 'tornado', 'hurricane', 'tropical_storm'];
 
 const RAIN_ICONS = ['I11', 'I12', 'I13', 'I14', 'I15'];

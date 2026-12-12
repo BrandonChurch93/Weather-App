@@ -54,8 +54,10 @@ export function mirrorSoft(surface: Rect, feet: readonly Rect[], scale: number, 
   if (strength <= 0 || soft <= 0 || feet.length === 0) return null;
   const line = Math.max(...feet.map((foot) => foot.y + foot.height));
   const top = line + scale;
-  // To the end of the reach, or a little past the desk's front edge (`end`), which it softens too.
-  const height = Math.min((reach + 2 * soft) * scale, end === undefined ? Infinity : end - top + 2 * soft * scale);
+  // To the end of the reach, or to the desk's front edge (`end`).
+  // Past the edge by the edge's own softness and no more (Dec 12, 2026: by twice the blur, the dark under the edge
+  // was drawn up into the top's last px once the blur was 12).
+  const height = Math.min((reach + 2 * soft) * scale, end === undefined ? Infinity : end - top + DESK_ROOM.front.soft * scale);
   if (height <= 0) return null;
   const rect = { x: surface.x, y: top, width: surface.width, height };
   const blur = `blur(${px(soft * scale)})`;
