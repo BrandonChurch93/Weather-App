@@ -105,6 +105,8 @@ uniform float uRunPale; // the plume alone: the share of its thick brown dust it
 uniform vec4 uRunSmoke; // the dark plume: the dust (its share across it and the billows' lift) from which it begins to show and at which it is whole, the share of that at which its dark core begins, and how much of what is behind it its thin edge hides
 uniform vec4 uRunHeld; // the dust the dark stream's curl holds: from where round the curl it is full, to where it ends (shares of the curl), and how much of it is thick brown; and the share of the thick brown's light the dark plume's core returns
 uniform vec4 uRunDark; // the dark plume: its row, the share of its thick brown dust it keeps past its clump, how far its great billow carries it across itself (a share of its half width), and how hard its billows tear it
+uniform vec4 uRunSmokeForm; // the dark plume: the share of the way in from its card's side and from its own swept side over which it comes to be whole, and the shares of its half width from its core's line at which the dark core begins to end and is gone
+uniform float uRunSmokeOff; // the dark plume: how far under its middle line its dark core's line lies (a share of its half width)
 uniform float uRunSmokeLeast; // the dark plume: the share of its dark core left where its middle billows thin it most
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
@@ -172,16 +174,19 @@ void main(){
   if (dark > 0.5 && vOff > 0.0) {
     float sx = a * cx, sweep = runNoise(vec2(b * cx * 2.0, vRun.y * 1.5 + 3.0), cx * 2.0);
     float sy = vRun.y + uRunDark.z * (sweep - 0.5) * smoothstep(0.0, uRunPlume.y, vOff);
-    float f1 = runNoise(vec2(sx * 6.0, sy * 1.5 + 11.0), cx * 6.0);
-    float f2 = runNoise(vec2(sx * 12.0 + 1.7 * f1, sy * 3.0 + 1.2 * f1 + 5.0), cx * 12.0);
-    float f3 = runNoise(vec2(sx * 24.0 + 1.3 * f2, sy * 6.0 + 1.1 * f2 + 7.0), cx * 24.0);
-    float f4 = runNoise(vec2(sx * 48.0 + f3, sy * 12.0 + f3 + 2.0), cx * 48.0);
-    float lift = 0.4 * f1 + 0.27 * f2 + 0.19 * f3 + 0.14 * f4;
+    // Long along the plume and narrow across it (half the cells along that the first form had, more across): torn strands, not round blots.
+    float f1 = runNoise(vec2(sx * 3.0, sy * 2.0 + 11.0), cx * 3.0);
+    float f2 = runNoise(vec2(sx * 6.0 + 1.7 * f1, sy * 4.0 + 1.2 * f1 + 5.0), cx * 6.0);
+    float f3 = runNoise(vec2(sx * 12.0 + 1.3 * f2, sy * 8.0 + 1.1 * f2 + 7.0), cx * 12.0);
+    float f4 = runNoise(vec2(sx * 24.0 + f3, sy * 16.0 + f3 + 2.0), cx * 24.0);
+    float lift = 0.32 * f1 + 0.27 * f2 + 0.23 * f3 + 0.18 * f4;
     float body = vRun.z * max(1.0 - sy * sy, 0.0) * (1.0 + uRunEnd.z);
-    float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, body + uRunDark.w * (lift - 0.5));
+    // It ends before its card does, softly, to each side: of the card itself and of its own swept middle line, so no side of it is a line.
+    float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);
+    float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, body + uRunDark.w * (lift - 0.5)) * feather;
     float clumped = uRunPlume.w * smoothstep(0.0, uRunClump.x, vOff) * (1.0 - smoothstep(uRunClump.x, uRunClump.y, vOff));
     // The core is not one flat brown: the middle billows thin it and thicken it.
-    float core = max(smoothstep(uRunSmoke.z, 1.0, smoke) * mix(uRunSmokeLeast, 1.0, 0.5 * (f2 + f3)) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)), clumped * smoke);
+    float core = max(smoothstep(uRunSmoke.z, 1.0, smoke) * mix(uRunSmokeLeast, 1.0, 0.5 * (f2 + f3)) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * (1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff))), clumped * smoke);
     float hides = clamp(uRunLook.w * smoke * mix(uRunSmoke.w, 1.0, core) * uRunMove.w, 0.0, 1.0);
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
