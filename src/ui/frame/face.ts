@@ -140,6 +140,8 @@ export function onPanel<T extends { rect: Box }>(icon: T, panels: readonly Inter
 
 /** The panel under which the screen underneath is cut away: Search's list. */
 export const UNDER_CUT_BY = 'search-list';
+/** The screens' panel that is a whole screen's ground (`SEARCH_GROUND`, src/ui/screens/icons.ts): drawn before the controls' glass. */
+export const GROUND_PANEL = 'search-ground';
 
 /** A screen's own icons from the props it is drawn with: the screens' pure function (`screenIcons`). */
 export type IconsOf = (props: ScreenProps) => readonly WorldIcon[];
@@ -239,7 +241,11 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // The Back pill's panel arrives and leaves with the pill on the page.
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
-  if (panelsOf && address.ui && frame.layout !== 'glance') out.panels = [...out.panels, ...panelsOf(props)];
+  if (panelsOf && address.ui && frame.layout !== 'glance') {
+    // A screen's ground (iPhone Search's soft, dimmed scene) lies under every control: it is handed first.
+    const own = panelsOf(props);
+    out.panels = [...own.filter((panel) => panel.id === GROUND_PANEL), ...out.panels, ...own.filter((panel) => panel.id !== GROUND_PANEL)];
+  }
   out.panels = pressedPanels(out.panels, props.touch ?? null);
   out.panels = lookPanels(out.panels, address.look ?? null);
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;

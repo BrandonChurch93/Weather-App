@@ -48,8 +48,8 @@ describe('the switch between the canvas\'s glass and the page\'s fill', () => {
     // The switch itself, `glassByCanvas`, reads no flag at all: its whole body is the setting and the drawer.
     const body = read('src/ui/frame/panels.ts').match(/export function glassByCanvas\([^{]*\{([^}]*)\}/)?.[1] ?? '';
     expect(body.trim()).toBe("return by === 'canvas' && drawer === 'pipeline';");
-    // The one screen the canvas is covered on is handed to the page's fill by the screen alone, with no flag.
-    expect(read('src/ui/frame/panels.ts')).toMatch(/return canvasGlass && !searchCoversCanvas\(route, layout\);/);
+    // Restated Dec 11, 2026 (was: `return canvasGlass && !searchCoversCanvas(route, layout);`): no screen is handed to the page's fill by the screen alone.
+    expect(read('src/ui/frame/panels.ts')).toMatch(/export function glassByCanvasAt\([^{]*\{\s*return canvasGlass;\s*\}/);
     expect(read('src/app/main.tsx')).toMatch(/glassByCanvas\(drawerOf\(/);
   });
 });
@@ -59,7 +59,7 @@ describe('where the canvas is not seen, and where its glass stands over the page
   const ipad = frameLayout(1194, 834);
   const iphone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
 
-  it('Search off Desktop and iPad is a plain dark screen over the canvas: no glass is handed and the page fills', () => {
+  it('Search off Desktop and iPad: the canvas draws its ground and its field\'s glass; the page fills only where the canvas draws none', () => {
     expect([desktop.layout, ipad.layout, iphone.layout]).toEqual(['desktop', 'ipad', 'iphone']);
     for (const frame of [desktop, ipad]) {
       expect(searchCoversCanvas('search', frame.layout)).toBe(false);
@@ -67,11 +67,13 @@ describe('where the canvas is not seen, and where its glass stands over the page
     }
     expect(searchCoversCanvas('search', iphone.layout)).toBe(true);
     expect(searchCoversCanvas('now', iphone.layout)).toBe(false);
-    expect(glassByCanvasAt(true, 'search', iphone.layout)).toBe(false);
+    // Restated Dec 11, 2026 (was false, and no panel handed): the field's panel is handed in its dark look.
+    expect(glassByCanvasAt(true, 'search', iphone.layout)).toBe(true);
+    expect(glassByCanvasAt(false, 'search', iphone.layout)).toBe(false);
     expect(glassByCanvasAt(true, 'now', iphone.layout)).toBe(true);
     expect(glassByCanvasAt(false, 'now', desktop.layout)).toBe(false);
     const wide = (word: string): number => word.length * 8;
-    expect(interfacePanels({ route: 'search', ui: true }, iphone, 'now', wide).panels).toEqual([]);
+    expect(interfacePanels({ route: 'search', ui: true }, iphone, 'now', wide).panels.map((panel) => `${panel.id} ${panel.state}`)).toEqual(['search-field dark']);
     expect(interfacePanels({ route: 'now', ui: true }, iphone, null, wide).panels.length).toBeGreaterThan(0);
   });
 
