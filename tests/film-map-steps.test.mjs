@@ -13,7 +13,11 @@ import { launch } from '../tools/lib/browser.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
 
 const FILM_BUILD = join(ROOT, 'out', 'work', 'film-build');
-const FRAMES = [3120, 3200, 3280];
+// Dec 11, 2026: a step of the Map's hours is a move (the table's hour-to-hour, one beat), and through it the app
+// holds the interface on the leaving step until the move's half. So the three frames stand in the second half of
+// their steps' beats (steps 1, 4 and 6), and a move may be held on them: what is pinned is the stamp, not the
+// absence of a move.
+const FRAMES = [3115, 3215, 3285];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 
 // The film's tests that build the film's page write one folder (out/work/film-build), and each opens a browser. Node
@@ -48,7 +52,7 @@ function takeTurn() {
 }
 const giveTurn = () => rmSync(TURN, { recursive: true, force: true });
 
-test('the map shot reads its own hour at each step: three frames, three stamps, no move held', { timeout: 600000 }, async () => {
+test('the map shot reads its own hour at each step: three frames, three stamps', { timeout: 600000 }, async () => {
   takeTurn();
   try {
     execFileSync('node', ['tools/film.mjs', '--build-only', '--standins'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -95,7 +99,6 @@ async function mapSteps() {
     assert.equal(new Set(steps).size, 3, `the three frames stand on three steps of the hours: ${steps.join(', ')}`);
     for (const one of inOrder) {
       assert.ok(one.stamp, `the Map's stamp is on the page at ${one.address}`);
-      assert.equal(one.move, null, `no move is held at ${one.address}`);
     }
     const stamps = inOrder.map((one) => one.stamp);
     assert.equal(new Set(stamps).size, 3, `three different hours on the stamp: ${stamps.join(' | ')}`);

@@ -82,16 +82,30 @@ export function arriveShare(state: MoveState): Share {
   return named ? named.share : clamp01((state.share - HALF) / HALF);
 }
 
-/** Every field of the camera between its two rest values; its heading and its yaw go the short way round (`mixDeg`). A row that one end does not have (the Map has no horizon) changes hands at the half. */
+/**
+ * The row of the camera between two ends of which one has no horizon (the Map). Where that end names the row its axis meets
+ * the frame at (`midRowY`, the stage's line of Dec 11, 2026), the row glides between the two, so the picture does not step by
+ * the rows between them in the one frame of the half; the ends keep their own word (null on the Map). Where it names none,
+ * the row changes hands at the half, as it did.
+ */
+function rowBetween(from: WorldCamera, to: WorldCamera, place: Share): number | null {
+  const a = from.horizonY ?? from.midRowY, b = to.horizonY ?? to.midRowY;
+  if (a === undefined || b === undefined || (from.horizonY === null && to.horizonY === null)) return place < HALF ? from.horizonY : to.horizonY;
+  return place <= 0 ? from.horizonY : place >= 1 ? to.horizonY : mix(a, b, place);
+}
+
+/** Every field of the camera between its two rest values; its heading and its yaw go the short way round (`mixDeg`). A row that one end does not have (the Map has no horizon) glides to the row that end's axis meets the frame at (`rowBetween`). */
 export function cameraBetween(from: WorldCamera, to: WorldCamera, place: Share): WorldCamera {
+  const midRowY = place < HALF ? from.midRowY : to.midRowY;
   return {
+    ...(midRowY !== undefined && from.horizonY === null && to.horizonY === null ? { midRowY } : {}),
     position: mixVec(from.position, to.position, place),
     yawDeg: mixDeg(from.yawDeg, to.yawDeg, place),
     pitchDeg: mix(from.pitchDeg, to.pitchDeg, place),
     headingDeg: mixDeg(from.headingDeg, to.headingDeg, place),
     focalPx: mix(from.focalPx, to.focalPx, place),
     axisX: mix(from.axisX, to.axisX, place),
-    horizonY: from.horizonY !== null && to.horizonY !== null ? mix(from.horizonY, to.horizonY, place) : place < HALF ? from.horizonY : to.horizonY,
+    horizonY: from.horizonY !== null && to.horizonY !== null ? mix(from.horizonY, to.horizonY, place) : rowBetween(from, to, place),
     near: mix(from.near, to.near, place),
     far: mix(from.far, to.far, place),
     farSoftPx: mix(from.farSoftPx, to.farSoftPx, place),
@@ -268,6 +282,9 @@ export function skyFromShare(state: MoveState): Share {
   const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
   return 1 - (state.done ? 1 : sky?.place ?? travelPlace(state));
 }
+
+/** The part whose objects cloud over where their word changes in a move, and the word's key (the family's row icons and their code). */
+const WORD_CLOUDS = { part: 'small-icons', key: 'code' } as const;
 
 /**
  * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
@@ -508,6 +525,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
+      } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
+        // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its
+        // code under whole vapour where the move's words change hands, and clears, as two parts under one name do above. Before, the new icon stood whole on clear glass in that one frame.
+        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - (late ? 1 - arriving : leaving), opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }

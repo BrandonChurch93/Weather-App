@@ -2061,8 +2061,19 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
 
+## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
+
+Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.
+
+Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).
 
 Wrong still, by my own eye: no bright highlights on the lip; no drips under it (the rain's); the measuring rod beside it stands as a dark bar where the picture's is clear glass with white edges; no lightning in the column on this still.
+### The type stands clear of the land on iPhone (Dec 11, 2026, 4:10 PM MT; the lead's order of 4:04 PM MT)
+
+1. WHAT WAS WRONG, the lead's eye on my sheet: with Miami at the frame's middle the land north of it ran up under the headline and the rain legend.
+2. THE RULE (`mapViewAsked`, `SEAT_NARROW` in `src/scenes/map/settings.ts`): on the narrow view the seat goes north of the place by 0.35 of the land north of it, and the view is 0.8 degrees wider for each degree it went. Miami: view `34.03,-80.19,30.02`; Miami at row 521 of 852, Maine (the land's highest point in frame) at row 278, the legend's foot near row 256. A place with little land north of it (Seattle) stays within 8 px of the middle row at 23.91 degrees. Denver's opening is as it was.
+3. NOT YET: the rule knows the land's north side, not the type's own foot (a longer headline goes lower); the storm's south arm comes near the layer tabs; the place stands up to 30 px to a side of the middle (the land's map is a cone's).
