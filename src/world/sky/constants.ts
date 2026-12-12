@@ -1151,12 +1151,18 @@ export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, s
  * half sides; share, its light at the centre as a share of the star's. cool, warm: the two ends of their colours;
  * a faint star is cool and a bright one whitens. FITTED by eye beside that picture; no measurement of a star is
  * claimed.
+ * twinkle (kit/spec/MOTION.md 2.3, its starting numbers; a first form): each star's light swings by swing[0] of
+ * itself overhead, rising to swing[1] within lowDeg of the horizon, a whole number of swings a loop between
+ * perLoop[0] and perLoop[1], each star by its own seed and at its own place in the swing. The swings are counted on
+ * the sky's slow loop (uSkySlow): the loop's own share at full motion, and under reduced motion (law M10; MOTION
+ * line 137 and 3.22, "twinkle at half rate") half as fast, closing over two loops.
  */
 export const STARS = {
   perSqDeg: 3, slope: 0.8, least: 0.00016, most: 1,
   sideDeg: [0.08, 0.17] as readonly [number, number], edge: 0.85,
   halo: { times: 2.8, share: 0.14 },
   cool: [0.4, 0.62, 1] as readonly [number, number, number], warm: [1, 0.85, 0.75] as readonly [number, number, number],
+  twinkle: { swing: [0.1, 0.35] as readonly [number, number], lowDeg: 15, perLoop: [8, 16] as readonly [number, number] },
 } as const;
 
 /**

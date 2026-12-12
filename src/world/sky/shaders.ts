@@ -114,6 +114,8 @@ uniform float uCirrus;
 uniform float uNightBroken;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
+// The sky's slow loop: the loop's own share at full motion; half as fast, over two loops, under reduced motion (M10).
+uniform float uSkySlow;
 uniform sampler3D uNoise;
 `;
 
@@ -777,8 +779,13 @@ vec3 skyStars(vec3 up){
   float u1 = skyStarUnit(h); h = skyStarHash(h);
   float u2 = skyStarUnit(h); h = skyStarHash(h);
   float u3 = skyStarUnit(h); h = skyStarHash(h);
-  float u4 = skyStarUnit(h);
+  float u4 = skyStarUnit(h); h = skyStarHash(h);
+  float u5 = skyStarUnit(h); h = skyStarHash(h);
+  float u6 = skyStarUnit(h);
   float light = min(${f(STARS.least)} * safePow(u3, ${f(-1 / STARS.slope)}), ${f(STARS.most)});
+  // The twinkle (STARS.twinkle): a whole number of swings a loop, the star's own, more toward the horizon.
+  float swings = min(floor(mix(${f(STARS.twinkle.perLoop[0])}, ${f(STARS.twinkle.perLoop[1] + 1)}, u5)), ${f(STARS.twinkle.perLoop[1])});
+  light *= 1.0 + mix(${f(STARS.twinkle.swing[1])}, ${f(STARS.twinkle.swing[0])}, smoothstep(${f(Math.sin((STARS.twinkle.lowDeg * Math.PI) / 180))}, 1.0, up.y)) * sin(6.28318530718 * (swings * uSkySlow + u6));
   float big = clamp(log(light / ${f(STARS.least)}) / ${f(Math.log(STARS.most / STARS.least))}, 0.0, 1.0);
   float half_ = mix(${f((STARS.sideDeg[0] * Math.PI) / 360)}, ${f((STARS.sideDeg[1] * Math.PI) / 360)}, big);
   // Kept inside its cell by its own half side, in the cell's measure along each way.
