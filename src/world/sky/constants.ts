@@ -181,6 +181,51 @@ export const DUSK = {
 } as const;
 
 /**
+ * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
+ * minutes before sunset on live Denver"). AUTHORED, not physics, as the low glow of D148 is: with the sun 3.5 degrees
+ * up the model's one scatter draws a level violet blue from the top of the frame to a thin rose line (MEASURED on
+ * main 330aee1a in capture, Sunny, Partly cloudy and Cloudy at 8:08 PM of the showcase day, sunset 8:30 PM), where a
+ * real sky has a warm band all round the horizon and gold toward the sun
+ * (https://en.wikipedia.org/wiki/Sunset#Colors : "sunset colors are typically more brilliant than sunrise colors",
+ * the low sun's light having lost its blue on the long way through the air). It only adds.
+ * byKind: how much of it a kind has: the kinds of open sky whole, the broken ones less, a shut deck a little; a kind
+ * with a fitted low hour of its own (rainbow, hot, snow, ice) and the kinds whose weather is the air have none, so
+ * every approved frame stands to the bit (their test times stand outside sunDeg or their kind is not named).
+ * sunDeg: the sun's heights between which it comes in and between which it goes again: whole from 1 degree to 3
+ * over the line, gone 6 under (where DUSK's blue hour begins) and 12 over. It is already less with the sun on the
+ * line and under it: whole there, 3 words of Desktop's readings stood under 3 to 1 at 5:20 AM (MEASURED by the
+ * type's judge, lowest 2.88; the frame's ground is brighter in the dawn than the light's own level allows for). ring, ringUpDeg: the light all round the horizon by
+ * channel in the sky's own measure and the height over which it falls to 1/e. bell, bellDeg: the light on the line at
+ * the sun's own bearing, and its measures along the horizon and up by channel, degrees: the red stands highest, so
+ * the glow is gold on the line and rose over it. hid: the share of it the sky's cloud on the line of sight hides.
+ * levelDeg: the sun's height at which the lights above are what the frame shows; under it the frame's exposure rises
+ * (EXPOSURE_CURVE) and the light is lessened by as much, so the band is no brighter after sunset than before it
+ * (MEASURED on the first try: twice as bright at 8:45 PM as at 8:08 PM, the words on it at risk).
+ * All FITTED by eye on Desktop Now; no measurement of a real sky is behind the numbers. The red's measure up is
+ * kept near the green's: at 11 and at 8 the sky over the band was a dark red at 8:45 PM and 9:00 PM, where main's
+ * is a plain navy (SEEN, Dec 11, 2026), the red alone standing on a dark ground.
+ * The green is held low, so the band is a deep orange and not a pale peach: MEASURED by the type's judge on Desktop
+ * with the green at 0.42 of the bell, 6 words of the readings stood under 3 to 1 at 5:50 AM (the sun's bearing is
+ * behind them in the morning; lowest 2.68, main's 4.93) and "in" at 3.00 at 8:25 PM.
+ * takes: the low sun's light has lost its blue on the long way through the low air, so where it lies the air's own
+ * light is the less and not only overlaid: the air's light under it falls by this share of the warm light's own
+ * brightness (luma: Rec. 709's weights, https://www.itu.int/rec/R-REC-BT.709), never under nothing. The band is
+ * then a colour and hardly a brightening. FITTED by eye and by the type's judge: with nothing taken, 6 words of
+ * Desktop's readings stood under 3 to 1 at 5:35 AM (MEASURED, lowest 2.62; main's 4.2), the sun's bearing being
+ * behind them in the morning; with 0.8 taken the lowest was 3.06, with the whole 3.19 (bell then 0.66, 0.21, 0.046;
+ * it stands a fourteenth lower since, for the margin). SEEN at 8:08 PM: with nothing taken the band was a dusty
+ * rose, with the whole it is orange on the line and rose over it.
+ */
+export const LOW_SUN = {
+  byKind: { sunny: 1, windy: 1, cold: 1, partly_cloudy: 1, showers: 0.8, cloudy: 0.4, clear_night: 1, stars: 1, full_moon: 1, partly_cloudy_night: 1, northern_lights: 1 } as Readonly<Record<string, number>>,
+  sunDeg: [-6, 1, 3, 12] as readonly [number, number, number, number],
+  ring: [0.156, 0.057, 0.028] as readonly [number, number, number], ringUpDeg: 4,
+  bell: [0.61, 0.195, 0.043] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
+  hid: 0.6, levelDeg: 3.5,
+  takes: 1, luma: [0.2126, 0.7152, 0.0722] as readonly [number, number, number],
+} as const;
+
+/**
  * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
  * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
@@ -705,9 +750,16 @@ export const REFLOW_TURN = {
   // quarter in about 16 frames, 0.093 of it in the steepest one, and read as a jump (the lead's fault of 4:41 PM MT,
   // Dec 11, 2026: "the right cloud jumps about 13% of the width in one frame at the iPad to Desktop flip"). By the
   // share alone it travels the whole move long, 1.5 / 120 of the way in its fastest frame. The bank is a body with a
-  // place, not a level of light under the type; that it stands behind a word of the layout left for part of the
-  // move is the lesser fault.
+  // place, not a level of light under the type.
   whole: ['uHeaps'] as readonly string[],
+  // wholeSpan: the part of the move's share in which such a set travels, by pair; a pair with no row has the whole
+  // of it. Desktop's readings stand on the line right of the bank's place there, and the bank's place on iPad is
+  // right of them, so by the whole share the white bank passed behind PRESSURE and SUNSET for about half a second
+  // each way (SEEN by the lead on the sheet of 5:05 PM MT, Dec 11, 2026, and by me on crops of frames 300 to 316
+  // into Desktop and 48 to 60 out of it). Into Desktop it has arrived by the move's half, before the readings come
+  // down to the line; out of Desktop it leaves at the half, when they have risen from it. It eases out of the one
+  // and into the other (a square), so it starts and stops with no corner: 3.11 / 120 of the way in its fastest frame (reckoned from the two curves; tests/sky-reflow.test.ts holds it under 3.2).
+  wholeSpan: { 'ipad>desktop': [0, 0.5], 'desktop>ipad': [0.5, 1] } as Readonly<Record<string, readonly [number, number]>>,
 };
 // The cross's price, held by tests/sky-reflow.test.ts and read by nothing that draws: the most any set of the sky may
 // move between two frames one apart in a change of size, as a part of the way between its two layouts. Today 0.0933

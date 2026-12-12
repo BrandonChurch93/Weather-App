@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -99,6 +99,7 @@ uniform float uDeckLit;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
+uniform vec3 uLowSun;
 // The far wall's three gains by channel, its lean and its grain (DECK_WALL); a light gain of 0, 0, 0 is no wall.
 uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 uniform vec3 uDeckDusk;
@@ -576,6 +577,15 @@ vec4 skyLow(vec3 d){
   float lobe = 0.0795775 * (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
   return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
 }
+// The low sun's colour in the open sky (LOW_SUN): a warm light all round the horizon and a bell of gold at the sun's
+// own bearing, the red standing highest. uLowSun: the sun's bearing in degrees and the share. Itself it only adds; the air under it gives way at the sky's last line.
+vec3 skyLowSunColour(vec3 d){
+  float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - uLowSun.x;
+  az -= 360.0 * floor((az + 180.0) / 360.0);
+  float el = safeAtan(max(d.y, 0.0), length(d.xz)) * ${f(180 / Math.PI)};
+  vec3 bell = exp(-0.5 * (az * az / ${f(LOW_SUN.bellDeg[0] * LOW_SUN.bellDeg[0])} + el * el / vec3(${f(LOW_SUN.bellDeg[1] * LOW_SUN.bellDeg[1])}, ${f(LOW_SUN.bellDeg[2] * LOW_SUN.bellDeg[2])}, ${f(LOW_SUN.bellDeg[3] * LOW_SUN.bellDeg[3])})));
+  return uLowSun.y * (vec3(${LOW_SUN.ring.map(f).join(', ')}) * exp(-el / ${f(LOW_SUN.ringUpDeg)}) + vec3(${LOW_SUN.bell.map(f).join(', ')}) * bell);
+}
 // The low glow (D148): authored, a painted light of the approved pictures, given by layout. A band on the horizon
 // that only adds; its colour is the sun where it meets the low cloud, after the low air on the way.
 vec3 skyGlow(vec3 d){
@@ -740,7 +750,9 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
   if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
-  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
+  // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
+  if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSunColour(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);
+  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
 }
 // The curtains together, read from their own map (AURORA_MAP; panorama.ts draws it once a frame at its own size, so a
 // pixel of the frame pays one read for them), through the whole air on the sight line.
