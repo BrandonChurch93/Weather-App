@@ -9,7 +9,7 @@ import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import { dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
-import { balancedLines } from '../src/ui/screens/group3/chipRoom';
+import { balancedLines, sentenceLines } from '../src/ui/screens/group3/chipRoom';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
@@ -462,5 +462,26 @@ describe('iPhone 09 to 12: the headline\'s break', () => {
     expect([...markup.matchAll(/data-map-words-line="">([^<]*)</g)].map((m) => m[1])).toEqual(['Heat in the ', 'Southwest.']);
     // Desktop and iPad set the headline on one line, as before.
     expect(html(named(map.parts(props(FRAMES.desktop, words(day))), 'headline'))).not.toContain('data-map-words-line');
+  });
+
+  it('the line under the headline: where it wraps on a phone it breaks between its sentences, so no town stands alone on the second line', () => {
+    // MEASURED in a browser on main 5ef1a8bc, iPhone, the Map's cloud layer: "Overcast north of Nampa. Clear southwest of" over "Albuquerque."
+    const room = MAP_PLACES.iphone.headline.width!;
+    const cloud = 'Overcast north of Nampa. Clear southwest of Albuquerque.';
+    expect(sentenceLines(cloud, 15, room)).toEqual(['Overcast north of Nampa.', 'Clear southwest of Albuquerque.']);
+    // The stop of "St." ends no sentence.
+    expect(sentenceLines('Overcast in St. Louis and Seattle. Storm cloud over Atlanta.', 15, room)).toEqual(['Overcast in St. Louis and Seattle.', 'Storm cloud over Atlanta.']);
+    // One sentence, a line that fits as it is, and a sentence too wide to stand whole: the words wrap as they come.
+    expect(sentenceLines('103° in Phoenix.', 15, room)).toBeNull();
+    expect(sentenceLines('95° in Phoenix. Cooler in Denver.', 15, room)).toBeNull();
+    expect(sentenceLines('Overcast in Colorado Springs and Salt Lake City and Oklahoma City. Clear in Reno.', 15, room)).toBeNull();
+    // On the page: each sentence a block of its own, a space between, the words read whole; one sentence is set as before.
+    const at = (line: string, frame = FRAMES.iphone) => html(named(map.parts(props(frame, withValues(day, { 'map.headline': value('Cloud over the Northwest.'), 'map.line': value(line) }), { layer: 'cloud' })), 'headline'));
+    expect([...at(cloud).matchAll(/data-map-line-sentence="">([^<]*)</g)].map((m) => m[1])).toEqual(['Overcast north of Nampa.', 'Clear southwest of Albuquerque.']);
+    expect(at(cloud).replace(/<[^>]*>/g, '')).toContain(cloud);
+    expect(at('Overcast in Seattle.')).not.toContain('data-map-line-sentence');
+    // Desktop and iPad set the line on one row, as before.
+    expect(at(cloud, FRAMES.desktop)).not.toContain('data-map-line-sentence');
+    expect(at(cloud, FRAMES.ipad)).not.toContain('data-map-line-sentence');
   });
 });
