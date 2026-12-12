@@ -123,10 +123,20 @@ export const GLASS = {
   // floor 0; the layers at share 0.2, sharp 4. Before: carve count 2, depth 0.75, sharp 1.5; floor 0.12; layers share
   // 0.6, sharp 2 (a pale grey ribbon, the lead's eye: "the right wall is one grey band").
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+    // Dec 11, 2026, 7:05 PM MT (the lead's order of 6:41 PM MT: "the outline line thinner and the band wider").
+    // MEASURED on approved Desktop 01 across the wall at the dome's top and the shoulder: thin bright curves of 2
+    // to 3 px with dark between, then a broad pale inner line 15 to 20 px wide that begins about 29 px in; mine had
+    // one crisp line, a grey band, one sheen and a second line 8 px wide at 25 px. second: the large cloud's own
+    // second line (at, width, in walls; GLASS.lineSecond where none). Desktop: two thin curves (carve count 2) over
+    // a longer span, the second line further in and broader. Before: lineWall [0.3, 0.42, 0.62, 0.8], carve count 1,
+    // sky wall 1.4, layers span [0.8, 1.05], second the shared (1.05, 0.07).
+    // iPad and iPhone take Desktop's numbers whole and keep their own facing (untuned on their own pictures).
+    // first: the large cloud's own crisp first line (from, soft, in walls; GLASS.lineFirst's where none): the
+    // picture's outline line is 3 to 8 px of full light, mine was 2 px and then grey.
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; second?: { at: number; width: number }; first?: { from: number; soft: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -151,7 +161,7 @@ export const GLASS = {
   // Dec 11, 2026, 6:40 PM MT (the lead, 6:10 PM MT: "no red flare at the left"): hue is what the heart takes of the
   // sun's light, channel by channel (1, 1, 1: the sun's own gold). Less green and blue: the core still clips pale,
   // the glow round it stands red-orange as the picture's. lift 0 to 0.3: the picture's flare stands higher on the dome.
-  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.35, 0.18] },
+  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -397,7 +407,13 @@ export const GLASS = {
   // back, creaseM (same order): every lobe of the back row shows its own rim, each alone; where it enters a neighbour
   // of its row it runs creaseM further and is gone (the picture's short creases at the joins). Before: back [0] only,
   // cut at once inside backBeside [1] (fault 76, the dome's foot as a pale upright bar: now a crease creaseM long).
-  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, second: { atM: 0.016, widthM: 0.01, share: 1.0 } },
+  // band (Dec 11, 2026, 7:15 PM MT; the lead's order of 7:03 PM MT: "the two crisp front lines to one broad soft
+  // band"): the front row's wall is ONE band widthM wide inward from the graze, rising over its first `rise` share
+  // and falling from its `fall` share, `gain` its light. MEASURED on approved Desktop 01 across the front lobe's
+  // wall under the dome (x 1230 and 1270, y 340 to 420): one pale band 20 to 28 px wide, soft at its outer edge, about
+  // 40 brighter than the vapour beside it. Before: two crisp lines (widthM 0.009; second { atM 0.016, widthM 0.01,
+  // share 1.0 }). A back lobe keeps the one thin line (widthM, peak, gain).
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7 } },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
@@ -419,7 +435,9 @@ export const GLASS = {
     // cell: a cell's side; sizeR: the least radius and the span above it (all in radii of the dome); keep: the share
     // of cells kept at the middle; inside: the share of the dome's radius the dust stays within; gain: its light
     // against a listed seed's. A first form, by eye.
-    dust: { layers: 4, depth: [0.15, 0.2], cell: 0.05, sizeR: [0.0015, 0.004], at: 0.55, spread: 0.5, keep: 0.7, inside: 0.93, gain: 0.6 } },
+    // Dec 11, 2026, 7:17 PM MT (the lead's order of 7:03 PM MT: "the dust finer and fewer, toward the picture's
+    // haze"): sizeR [0.0015, 0.004] to [0.001, 0.002], keep 0.7 to 0.45, gain 0.6 to 0.5.
+    dust: { layers: 4, depth: [0.15, 0.2], cell: 0.05, sizeR: [0.001, 0.002], at: 0.55, spread: 0.5, keep: 0.45, inside: 0.93, gain: 0.5 } },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
