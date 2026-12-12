@@ -985,13 +985,19 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     });
   }
 
+  /** Live: the place list has come and holds no such id, and it is not the first place or the device's own: the address names no place. */
+  const noSuchPlace = (id: string): boolean => id !== HERE && options.firstPlace?.id !== id && placesRead !== null && indexOf(placesRead, id) === undefined;
+  /** Live: the place shown under an address that names no place: the current place, else the first the set holds (the place last in view, or the first place). */
+  const inPlaceOf = (set: SetValues, live: boolean, id: string): SetValues['places'][number] | undefined => (live && noSuchPlace(id) ? set.places[0] : undefined);
   /** Live: the place of the address is held for the view when it is neither saved nor the current place. */
   function view(address: Readonly<Address>): void {
     const id = address.place;
     lastPlace = id;
     if (id === HERE || viewed?.id === id || savedList().some((p) => p.id === id)) return;
-    const place = placeOf(id);
-    if (place === null) return;
+    // An id the place list does not hold is no place (SCREENS, Addresses, `place` absent: the current place, the place last in
+    // view, on a first open Denver): with no place at all to ask for, the first place is asked. Frame seat, Dec 12, 2026.
+    const place = placeOf(id) ?? (noSuchPlace(id) && livePlaces().length === 0 ? (options.firstPlace ?? null) : null);
+    if (place === null || viewed?.id === place.id) return;
     viewed = place;
     if (isHeld(held.get('live'))) {
       relist('live');
@@ -1008,7 +1014,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     let added: LivePlace | null = null;
     if (act.act === 'save') {
       if (list.some((p) => p.id === act.place)) return false;
-      added = viewed?.id === act.place ? viewed : placeOf(act.place);
+      // "Add" under an address that names no place saves the place shown in its stead.
+      added = viewed?.id === act.place ? viewed : (placeOf(act.place) ?? (noSuchPlace(act.place) ? viewed : null));
       if (added === null) return false;
       next = withSavedPlace(list, added);
     } else if (act.act === 'remove') next = withoutSavedPlace(list, act.place);
@@ -1237,7 +1244,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // for its stations while those calls are in flight and the round is younger than 2.0 s (D55).
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
     const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
-    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
+    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? inPlaceOf(set, true, address.place) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0);
     return {
       get: (name) => slot.get(name as ValueName),
@@ -1299,7 +1306,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
     const on = clock === null ? 0 : clock - set.instantMs;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
-    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
+    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? inPlaceOf(set, live, address.place) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
