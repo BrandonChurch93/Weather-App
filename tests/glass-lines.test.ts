@@ -64,6 +64,10 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);'); // a seam takes a named share of the heart off (GLASS.sunCore.seam)
     expect(src).toContain(`vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(', ')})) + skyCol * (uSkyLine.x * skyShare);`);
+    // the heart goes to the sun's light whole at its middle: a white core, the hue round it (wall 15)
+    const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)), w = GLASS.sunCore.white, g = GLASS.sunCore.gain;
+    expect(src).toContain(`lines += sunNow * (sunHeart * smoothstep(${f(w[0] * g)}, ${f(w[1] * g)}, sunHeart)) * (vec3(1.0) - vec3(${GLASS.sunCore.hue.map(f).join(', ')}));`);
+    expect(w[0]).toBeGreaterThan(0); expect(w[1]).toBeGreaterThan(w[0]); expect(w[1]).toBeLessThanOrEqual(1);
   });
 
   it('give exactly zero from the sky when the sky is black, and a line all round when it is not', () => {
@@ -369,7 +373,7 @@ describe('the pale frame: the far side\'s colour, the lens held, the large cloud
     expect(pipeline).toContain('uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },');
     // On the cloud's four materials, after the published set; the small bodies' dress never sees it.
     expect(pipeline.split('...glassU, ...cloudWallU').length).toBe(5);
-    expect(pipeline.split('cloudWallU').length).toBe(8); // and the frame's two writes: the lightning's shares and the sky's line by night
+    expect(pipeline.split('cloudWallU').length).toBe(9); // and the frame's three writes: the lightning's shares, the sky's line by night, the clear body's blue
     expect(dress).not.toContain('wallBy'); expect(dress).not.toContain('cloudWallU');
     // The lead's ruling of 5:46 AM MT: no filled band; until the layered lines, iPad and iPhone keep the shared wall's
     // place, peak, gains and bend. MEASURED: with nothing named (and the hoop's numbers as before) Desktop, iPad and

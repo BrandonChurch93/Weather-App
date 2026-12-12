@@ -13,6 +13,7 @@ import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Quaternion, Sc
 import type { WorldEvent, WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import { glassOfFrame } from '../glass/dress';
+import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
 
 /** One layer of smoke: a card and its read of the tile. */
@@ -91,6 +92,27 @@ export const BILLOWS = {
    * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
    */
   pale: [0.8, 0.62, 0.47], brown: [0.4, 0.26, 0.16], black: [0.04, 0.032, 0.028], horizon: 0.55, zenith: 0.45, level: 2.4,
+  /**
+   * After dark (SEEN Dec 11, 2026, 7:56 PM MT, on Now with kind smoke at 10 PM: the whole sky a white-grey sheet and the white
+   * type on it not to be read). The level above is a fixed light, and the night's exposure is 12 times the day's
+   * (`exposureOf`, the sky's), so the same smoke came out 12 times as bright. Under the sun height `fitSunDeg` the level
+   * falls as the exposure rises, by the power `nightFall` (over 1, so the smoke at night is darker on the screen than by
+   * day, a dim pall in the night sky's own hue); at and over that height it is the level as written, to the bit. By eye.
+   * (`fitSunDeg` was 0 and `nightFall` 2.4: SEEN at 8:20 PM and 8:45 PM, the pall then stood pale and near twice the
+   * day's brightness on the screen over a navy sky, since the exposure doubles between 7.5 degrees and the line. The fit
+   * stands where the exposure curve's day ends, and the power is the one that leaves the deep night as it was.)
+   */
+  fitSunDeg: 7.5, nightFall: 1.8,
+  /**
+   * Its hue in the low sun and after (its WRONG FIRST of Dec 11, 2026, 8:28 PM MT: at 8:45 PM the pall stood a strong blue.
+   * SEEN on the hours of an afternoon: brown at 1 PM and 3 PM, pink at 5:40 PM, purple at 6:40 PM, a strong blue at
+   * 7:40 PM with the sun 7 degrees up: the thick air swallows the low sun and the fill that is left is the sky's hue at
+   * its fullest, on pale smoke). Under the sun height `hueFitDeg` the smoke keeps a falling share of the fill's hue and
+   * takes the rest as white light, which leaves it its own brown, down to `duskHue` of the hue at `duskOverDeg` degrees
+   * under that height and from there on: a brown pall with the sky's hue in it, not a sheet of the sky's colour. At and
+   * over `hueFitDeg` it is the fill's hue whole, to the bit. By eye.
+   */
+  hueFitDeg: 45, duskHue: 0.3, duskOverDeg: 25,
   /** The card's edges: the share of its width each side fades over, of its height the top, of its height the foot. */
   side: 0.12, topFade: 0.2, footFade: 0.06,
   /** The passes: the cards behind stand in the sea's image and behind the glass; the thin card before the sculpture after the glass. */
@@ -108,7 +130,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // uLayer: the tile's lengths across and up the card, the seed, the cover. uFlow: the travel a loop (tiles, signed),
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -129,7 +151,7 @@ void main(){
   float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
   float d = smoke(q), x = d + stands + uMore;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
-  vec3 light = ${f(B.level)} * topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight));
+  vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
   vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit);
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
@@ -165,6 +187,19 @@ export function coreLevel(events: readonly WorldEvent[] | undefined): number {
   return (1 + B.coreFlare * flareAt(events)) * (1 - B.coreCoal * gustAt(events));
 }
 
+/** The share of its written level the smoke's light keeps at a sun height: 1 at and over `fitSunDeg` (and where the height is not known); under it, the exposure at that height over the exposure now, to the power `nightFall`. */
+export function billowNight(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(1, exposureOf(B.fitSunDeg) / exposureOf(sunDeg)) ** B.nightFall;
+}
+
+/** The share of the fill's hue the smoke keeps at a sun height: 1 at and over `hueFitDeg` (and where the height is not known), falling evenly to `duskHue` at `duskOverDeg` degrees under it, and that from there on. */
+export function billowHue(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const under = Math.min(1, Math.max(0, (B.hueFitDeg - sunDeg) / B.duskOverDeg));
+  return 1 - (1 - B.duskHue) * under;
+}
+
 /** How many of the layers behind a level draws. */
 export function billowLayers(tier: 'final' | keyof typeof BILLOWS.count): number {
   return B.count[tier === 'final' ? 'high' : tier];
@@ -185,7 +220,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -213,6 +248,9 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       const frame = pass.frame, loop = loopOf(frame);
       const flow = billowWind(frame.air, frame.camera.headingDeg), slow = frame.reducedMotion === true ? B.reducedK : 1;
       const gust = gustAt(frame.events), flare = flareAt(frame.events), more = B.gustField * gust;
+      const sunDeg = (pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg;
+      material.uniforms.uLevel!.value = B.level * billowNight(sunDeg);
+      material.uniforms.uHue!.value = billowHue(sunDeg);
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;

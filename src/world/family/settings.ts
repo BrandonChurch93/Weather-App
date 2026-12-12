@@ -118,14 +118,33 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
  */
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
+
+/**
+ * The gloss of the guests' pale bodies (the lead's 7:03 PM MT, Dec 11, 2026: "the approved cuts are glossy glass with vapour; ours are thin pale matte outlines"; a first step on the guests most seen
+ * in the week's rows: I25's ribbons, I27's bars). A pale body took the cloud's dull glint (`CLOUD.glint`, gain 10), the glass's plain sheen and one bright line round its outline, so it stood
+ * as a matte white shape. `glint`, `sheen`: the sun's glint (medium scale alone) and the sky's mirror on the face. `ribbon` (clear glass in the approved I25): a thin body (`cover`, times the cover it
+ * had), a lower and finer outline (`rim`, `rimThin`), and a soft bright band along the ribbon's middle (`tube`: half way in, a fifth of the face wide). `bar` (frosted rods in the approved I27): a
+ * fuller body, hardly any outline, the same band a little brighter. BY EYE on Desktop's row at 1.5 times, 16 trials in four sheets (8:44 to 8:54 PM MT): a band over 2 or a glint of 400 bloomed a white
+ * haze past the outline; a line at the outline alone (`inShare` 0.3, `wideShare` 0.08) stood as two thin white outlines. STILL NOT THE PICTURE'S: no dark inner edge, no bent picture of the sky in
+ * the body, no bubbles; I20's flakes took nothing seen from a glint and a sheen and are as they were; I21's ribbons under `ribbon` stood as flat pale bands beside the clear tubes they are, and are as they were.
+ */
+export const GLOSS = {
+  glint: { gain: 120, tight: 200 }, sheen: 12,
+  ribbon: { blur: 0.15, tube: { inShare: 0.5, amount: 1, wideShare: 0.2 }, cover: 0.3, rim: 10, rimThin: 3 },
+  bar: { blur: 0.4, tube: { inShare: 0.5, amount: 1.5, wideShare: 0.2 }, cover: 0.8, rim: 3 },
+} as const;
 /**
  * THE WEEK'S ICONS BY NIGHT (the showcase's line of Dec 11, 2026, 3:41 PM MT: "the dark storm clouds on the week's plates are dim to unseen on the dark sky"; the same fault as the ring's dark
  * night moon, closed there on Dec 8 by the glass's own line). A body of the family with no light of its own (no fire, no moon's light, no bolt's) has the glass's own line (`rimTimes`: light()
  * alone with a named multiplier, no lamp, no light added, no shader text) this many times from the sun `fullDeg` under the horizon downward, falling evenly to exactly 1 at the horizon: by day and
  * at dusk nothing changes. A number for each scale: the small dress answers less. A sun, a moon and a bolt stand as they stood. MEASURED by eye on iPhone, partly_cloudy_night, frame 600: at 4 the thunder cloud's and the
  * rain cloud's outlines read as pale lines where at 1 they were unseen; I09's small clear cloud does not answer (at 4 and at 12 it stood the same faint outline: its line is already at 90 and is thin): STILL WRONG there.
+ * THE MEDIUM'S NUMBER (the water's find of Dec 11, 2026, 9:12 PM MT, passed on by the tools: "a white glow round the 5th to 7th small sculptures" on Desktop under the northern lights): at 3 the clouds'
+ * line went over the bloom's threshold under the lit sky and each cloud stood in a white halo (MEASURED on Desktop's 6th day, mean of 255 over one crop: 66.9 at 3, 61.1 at 1.6, 59.7 at 1.3; 54.8 on the
+ * tree before this number was). At 1.3 the halo is gone by eye; on the dark night sky the storm cloud's outline reads at 1.3 as it did at 3 (the same crop: 16.8 for 17.7; 16.7 before): the medium's
+ * outline was seen there from the first, the fault was the small's. The small's number stays (iPhone under the northern lights: bright outlines, no wide halo, seen once).
  */
-export const NIGHT_RIM = { medium: 3, small: 4, fullDeg: -6 } as const;
+export const NIGHT_RIM = { medium: 1.3, small: 4, fullDeg: -6 } as const;
 /** How far it is night at a height of the sun (`NIGHT_RIM.fullDeg`): 0 from the horizon up and where no height is told, 1 from `fullDeg` down. */
 export const nightShare = (sunDeg: unknown): number => (typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? Math.min(1, Math.max(0, sunDeg / NIGHT_RIM.fullDeg)) : 0);
 export const WIND = {
@@ -1241,8 +1260,18 @@ export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8
 /**
  * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
  * the one before, and drawn up to half a step larger or smaller about the icon's middle. `restM`: how far under its rest a pillar's middle must stand for its icon to be on its way.
+ * `ladder` 1.05 to 1.2 (Dec 11, 2026; FRAME's count D559: the same 29 buffers made anew in 40 of the frames 9 to 96 of Now to This Week, the row's icons' meshes at each step): a day's icon was made at 19, 25 and
+ * 26 sizes in a move (Desktop, iPad, iPhone), now at 7, 9 and 9 (both rests among them); on Desktop, Now to This Week, a new size at the live frames 44, 84, 122 and 170 of the move's 240.
+ * WHAT GOES BY THE MODEL'S SCALE (src/world/glass/dress.ts, `sized`, asked by `carried` in index.ts): the fire's ball and the vapour's masses. Without them the row's suns stood speckled all through the
+ * move at 1.05 (the ball told at the mesh's size, the mesh drawn `grow` times it), and TODAY's cloud stepped at each new size (MEASURED, Desktop, live frames 168 to 170, grow 1.094 to 0.914: the cloud's
+ * box +1.98 of 255 without, -0.14 with). WHAT DOES NOT: the tube's thickness (a mesh made smaller has a thicker tube for its size). At 4 (one size all the way) the cloud's outline stood thin to the
+ * last frame of the move and doubled at rest (SEEN, Desktop, live 238 to 240): so the ladder stays fine enough that a step of the tube is not seen.
+ * `rowWhole` (Dec 11, 2026; the week sun's dress, which cut in one frame at live 179 to 180 of Now to This Week): a sun that rides off its plate is the row's and the week's at once, the week's over the
+ * row's as far here as the carry; the row's stays whole until this share of the carry and is gone at 1, so where both stand the sea behind shows through by no more than an eighth (at 0.75 of the way).
+ * `overNearer`: the week's sun is drawn this share of the icon's span nearer the eye than the row's, so every point of it is before the row's (its rays are the thinner; a sun behind a cloud stands 0.12
+ * of the span behind its cloud's middle, so the cloud stays before both).
  */
-export const CARRY = { ladder: 1.05, restM: 1e-9 } as const;
+export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */

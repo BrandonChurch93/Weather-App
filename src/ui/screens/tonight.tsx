@@ -10,6 +10,7 @@ import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { hourOfDay } from './shared/words';
 import { moved } from './shared/move';
+import { stagedOn } from './shared/staged';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -190,7 +191,34 @@ function parts(props: ScreenProps): ScreenPart[] {
   const { frame, values } = props;
   const layout = frame.layout;
   if (layout === 'short' || layout === 'glance') {
-    return titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, titleWord(props), layout === 'short' ? 'tonight.summary' : null);
+    const out = titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, titleWord(props), layout === 'short' ? 'tonight.summary' : null);
+    if (layout === 'glance' || props.state.bare) return out;
+    // Short: the labelled points of the staging the stage draws the ribbon in, at the iPhone sizes. A point's type keeps
+    // its foot where the picture's stands over the ribbon, so the larger type grows upward and not onto the hour's icon.
+    const staged = stagedOn(frame, 'tonight');
+    const as = staged.as;
+    const high = (on: Size | 'short') => roleHigh('label', on) + POINT_GAP[on === 'short' ? 'iphone' : on] + roleHigh('value', on);
+    // The widest label's 40 px and 8 px clear (TRAVEL.apart): the nearest two points of the least Short frame stand 55 px apart.
+    const width = TRAVEL.apart * frame.s;
+    const ribbon: RibbonPoint[] = [];
+    HOURS[as].forEach((k, i) => {
+      if (k >= values.count('hour')) return;
+      const label = values.get(`hour[${k}].label`);
+      const temp = k === 0 ? values.get('now.temp') : values.get(`hour[${k}].temp`);
+      const at = POINTS[as][i];
+      if (!label || !temp || !at) return;
+      const point = { k, x: staged.x(at[0]), y: staged.y(at[1] + high(as)) - high('short') * frame.s };
+      ribbon.push(point);
+      out.push({
+        name: `hour:${k}`,
+        group: 'hours',
+        at: { x: point.x, y: point.y, width, space: 'frame', hang: ['centre', 'top'] },
+        block: { y: -2, height: 2 + roleHigh('label', 'short') + roleHigh('value', 'short'), limit: limitUnder(k === 0 ? 'label.lit' : 'label', 'value') },
+        content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,
+      });
+    });
+    if (ribbon.length >= 2) out.push({ name: 'own:travel', at: { x: 0, y: 0, space: 'frame' }, content: <Travel props={props} points={ribbon} width={width} /> });
+    return out;
   }
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], titleWord(props), 'tonight.summary');
   if (props.state.bare) return out;

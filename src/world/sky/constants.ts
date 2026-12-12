@@ -23,6 +23,17 @@ export const AIR = {
   // air.ts hazeOwnLight). The haze is all drops at fogKm[0] and under, all fine haze at fogKm[1] and over; the
   // second end is a starting number (mist stands between fog and haze).
   fogKm: [1, 2] as readonly [number, number], dropForward: 0.85,
+  // Fog's late light (air.ts fogLateLight), a first form FITTED on the page; no measurement is claimed. The law of
+  // hazeOwnLight is the sun's beam on the layer's top alone, and the frame's exposure is one curve for every kind,
+  // fitted on clear skies that stay bright to sunset: under it Fog's sky fell from 172,169,165 at 1 PM to 93,83,73
+  // at 6:40 PM, 39,27,24 at 7:40 PM with the sun 8 degrees up, and 0,2,17 at 8:40 PM (MEASURED on main 40d14587,
+  // Desktop Now, sky rows 8 to 45 %): a near-black box all evening, with no fog in it. A fog bank is lit by the whole
+  // dome over it, which falls far slower than the beam, and the eye and a camera open to it. So under holdDeg the
+  // drops keep the light they had at holdDeg, as the frame shows it, and it goes out evenly down to outDeg, where the
+  // night's own fog (NIGHT.fogLit) has come in; with the sun at holdDeg and higher nothing is added, so the picture's
+  // hour (73.7 degrees) stands to the bit. tint: the dome after sunset is the twilight's blue, so the grey cools by
+  // these gains, none of it at tintDeg[1] and higher, all of it at tintDeg[0] and lower.
+  fogLate: { holdDeg: 45, outDeg: -14, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
   // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
   // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
   // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
@@ -396,6 +407,25 @@ export const DECK_SHEET = {
  * to 185 of 255 in its lowest 60 px and 19 to 79 above 160 px (half size, MEASURED). With this row Desktop reads
  * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
  * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
+ * hurricane's HEAVY DECK (a second first form, Dec 11, 2026, film shot 19, where the sky stood a pale grey with faint
+ * small puffs): heavy, a row's own. Over its under edge (edge, the sine of its height over the line) the sheet keeps
+ * the deck's own share by channel (tint), so the band is a slot under a dark navy deck; the edge is where the height
+ * and the frame's noise read by bearing and height (heavyRag; hang, its share) sum to one between heavyEdge, so it is
+ * ragged in lumps (read by the bearing alone it drew a row of teeth, seen); finer, the chart's count for this row
+ * (1: masses twice the day sheets' size). slot: the share of the slot's light kept at the frame's right in the sharp
+ * sky, where the band's lean keeps 0.2 in the one sky of the sea, the glass and the panorama. FITTED on the type,
+ * not on the picture, whose slot is brightest at the right: the kind has no shade behind its type (config
+ * look.shade.kinds), so the sky is told of no block there. With the slot's whole light in the one sky (band 18,
+ * 13.4, 9.2, lean 1.15, light 2.1) the judge of the type read eight words under 3 to 1 on Desktop and the iPhone's
+ * switch "Map" 1.79; with slot 1.4 in the sharp sky alone "in" read 2.39; with 0.6 none is under 3 (lowest: Desktop
+ * "Until 11:00 PM EDT" 3.27, iPad "8 PM" 5.22, iPhone "Map" 3.7; main read 4.68 and 3.57 on Desktop and iPhone),
+ * MEASURED Dec 11, 2026 (tests/standin-type.mjs). heavyHold: in a frame with a shade the slot is shut where type
+ * stands, whole from that share of a block. The masses' light is the sharp sky's (lit 1.9), as cloudy's and rain's.
+ * MEASURED on Desktop with the interface off, left and right at 10 px over the line, then left at 160 px and at the
+ * top: 133, 140, 144 and 112, 119, 125; 37, 60, 80; 6, 23, 41; the picture 147, 160, 168 and 163, 170, 173 (217,
+ * 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey, dimmer at the right, with no cream
+ * in it and half the picture's height; its edge is soft lumps that do not move; the sea does not give back the
+ * slot's right half; the deck's top is darker than the picture's; its masses are large soft puffs, not rolled shelves.
  * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
  * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
  * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
@@ -414,20 +444,30 @@ export const DECK_SHEET = {
  * picture, so the red is less. With 20, 6, 2 the type's judge read none under 3 to 1 (lowest: Desktop "mph" 4.44,
  * iPad "8 AM" 3.33, iPhone "70%" 6.76). LACKS: the picture's masses are long level shelves with soft undersides,
  * ours round puffs of one size; its upper sky is paler (64, 102, 138 at its top left, ours near 30, 62, 98).
+ * blizzard (a FIRST FORM, Dec 11, 2026, film shot 13, where the sky was one navy from the top to the sea): no relief
+ * and a band alone, the storm's white low haze of blown snow, toward the approved Showcase Blizzard, whose sky reads
+ * 163, 169, 184 at its left, 194, 195, 206 in its middle and 131, 151, 175 at its right at 10 px over its line and
+ * is still 172, 191, 209 at its right at 120 px (half size, MEASURED), where ours stood at 32, 66, 93 right across.
+ * lean, a row's own share kept at the right where it names one (the rows' shared lean where it does not): the
+ * picture's haze stands right across the frame.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
+  heavyEdge: [0.8, 1.12] as readonly [number, number],
+  heavyHold: 0.25,
+  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
-    hurricane: { dark: 0.6, light: 1.1, lit: 1, band: [9.4, 7.8, 5.5], up: 0.09 },
+    hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,
+    blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
@@ -1234,6 +1274,14 @@ export const FAR_AIR = {
   thickEnd: 0.5, thinEnd: 1.25,
   // The kinds whose weather is the air itself.
   airKinds: ['haze', 'smoke', 'dust', 'fog'] as readonly string[],
+  // Where the set carries no reading (Places gives the sky none; a station may send none), a kind whose weather is the
+  // air stands at its own Showcase set's reading, metres, and not at clear air: at clear air Places under Dust drew a
+  // grey-black sky where Now at the same hour is tan, and Fog drew no fog (KINDS' find, 10:44 PM Dec 11).
+  // Source: data/showcase/kinds/<kind>/obs/KBJC.json, properties.visibility.value; tests/sky-far-air.test.ts reads
+  // the four sets and holds these to them.
+  noReadingM: { dust: 4828, smoke: 3000, fog: 400, haze: 6000 } as Record<string, number>,
+  // Metres in a mile (exact, the international mile).
+  mPerMile: 1609.344,
   // Q38: the kinds whose haze carries its own many-times light (air.ts hazeOwnLight): fog and haze, where the
   // visibility is the set's own reading and the haze is water and scatters without swallowing. Smoke and dust swallow
   // light, the blue most, and the law entered here is for a layer that does not: with it their sky went grey where the
@@ -1241,6 +1289,24 @@ export const FAR_AIR = {
   // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
   // without this light, so it is not entered there until they are fitted again with it.
   ownLightKinds: ['fog', 'haze'] as readonly string[],
+  // A first form of that law for dust and smoke, entered only as the sun falls (air.ts swallowOf), so that their
+  // pictures' hour (the sun 73.7 degrees up) and every hour with the sun at sunDeg[1] or higher stand to the bit.
+  // share: of the many-times light of a layer that swallows nothing (hazeOwnLight), what this air passes on, by
+  // channel (the blue least: STATED, mineral dust and smoke swallow the blue most, https://en.wikipedia.org/wiki/Mineral_dust
+  // and https://en.wikipedia.org/wiki/Brown_carbon); all of it with the sun at sunDeg[0] and lower, none at sunDeg[1].
+  // wall: the far wall is that air seen from the side and hides the sky's air, so it takes the same light itself
+  // (uWallOwn, before its gains), times this number. FITTED. hold, dusk: under hold degrees the law's light reddens and
+  // goes out faster than a dusty evening does (MEASURED with the law alone: 132, 79, 35 at 7:40 PM, 101, 32, 15 at
+  // 8:10 PM, 3, 2, 6 at 8:40 PM, the sun 2 degrees under), so the wall keeps that height's colour and dims by dusk
+  // (air.ts wallOwnLight). AUTHORED.
+  // keep: what the air leaves of the far wall's gains and of the fills with the sun at keepDeg[0] and lower, by channel, 1, 1, 1 at
+  // keepDeg[1] and higher: the twilight's blue from above the layer does not come down through it. FITTED on the
+  // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
+  // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
+  swallow: {
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
+  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;

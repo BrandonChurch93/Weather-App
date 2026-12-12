@@ -1,6 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { farVisibilityKm, visibilityKmOf } from '../src/world/sky/air';
-import { FAR_AIR } from '../src/world/sky/constants';
+import { AIR, FAR_AIR } from '../src/world/sky/constants';
+
+/** The reading as Now hands it to the sky: metres over the metres in a mile. */
+const none0 = (metres: number): number => metres / FAR_AIR.mPerMile;
 
 // D78: the far air takes the kind's clear-air visibility, moved by the set's reading, monotone, between two named ends.
 describe('sky far air (D78)', () => {
@@ -26,6 +30,20 @@ describe('sky far air (D78)', () => {
     for (const kind of FAR_AIR.airKinds) {
       expect(farVisibilityKm(kind, 2)).toBeCloseTo(visibilityKmOf(2), 9);
       expect(farVisibilityKm(kind, 2)).toBeLessThan(farVisibilityKm('rainbow', 2));
+    }
+  });
+  it('stands at the kind\'s own set\'s reading, never at clear air, where such a kind has no reading (Places)', () => {
+    for (const kind of FAR_AIR.airKinds) {
+      const dir = 'data/showcase/kinds/' + kind + '/obs/';
+      const set = JSON.parse(readFileSync(dir + readdirSync(dir)[0], 'utf8')) as { properties: { visibility: { value: number } } };
+      const metres = set.properties.visibility.value;
+      expect(FAR_AIR.noReadingM[kind]).toBe(metres);
+      for (const none of [undefined, null, 0, -1]) {
+        expect(farVisibilityKm(kind, none)).toBeCloseTo(visibilityKmOf(metres / FAR_AIR.mPerMile), 9);
+        expect(farVisibilityKm(kind, none)).toBeLessThan(AIR.visibilityKm / 5);
+      }
+      // The page with a reading (Now) and the page without (Places) draw the same far air.
+      expect(farVisibilityKm(kind, none0(metres))).toBeCloseTo(farVisibilityKm(kind, null), 9);
     }
   });
 });

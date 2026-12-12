@@ -13,7 +13,9 @@
 // Every number below is a starting number, set by eye on one still beside the picture; none is measured.
 
 import { f } from './num';
+import { WATER } from './settings';
 import { exposureOf } from '../sky/air';
+import { isWarmKind } from './dusk';
 
 export const STORM = {
   /** The kinds whose sea is a storm, each with its share (1: whole). */
@@ -41,6 +43,20 @@ export const STORM = {
   // `peakM`: the swell is read not where the pixel lies but this far down its own slope (metres for a slope of one),
   // as a wave's water is carried toward its crest: the crests stand narrow and peaked, the troughs broad.
   swell: { timesLonger: 2.5, gain: 22, turnDeg: 41, offsetM: [0.9, 2.3] as [number, number], peakM: 0.35 },
+  // `closeLonger` (the film's shots 13, 16, 18 and 19, the close view; the lead, Dec 11, 2026, 3:03 PM MT, "the
+  // film's shots of the sea"). The close camera stands by the glass with a long lens, and the sea it shows lies far
+  // behind the sculpture: the storm's swell, fitted to Now's foot, stood there as a level sea under a fine net of
+  // ripples where the approved Showcase Blizzard, Dust, Tornado and Hurricane have a rough sea of waves a third of
+  // the frame long. With the camera close the swell is read this many times longer, its
+  // slope kept, so its waves stand that much higher and longer; its peak and its foam's step follow. 1 times with
+  // the camera at rest: no pixel of Now moves. By eye on stills of hurricane and tornado (Dec 11, 2026): 4 times
+  // stood as flat grey sheets with blue channels and white dabs, 2 times as a rolling sea.
+  // `closeFrom`: the camera's nearness (1 less its distance from the axis over the screen's own stand) where the
+  // longer swell begins and where it is whole. The sea's own close share is whole at nearness 0.3, half way through
+  // the film's dive, where the water at the foot is still near: with the longer swell by that share the dive's
+  // middle stood in flat white and blue sheets as wide as the frame (my still of Dec 11, 2026). MEASURED by a lab
+  // build on Desktop: the nearness is 0.45 to 0.65 with the dive whole and under 0.45 at three quarters of it.
+  closeLonger: 2, closeFrom: [0.3, 0.45] as [number, number],
   // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
   // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
   // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
@@ -63,6 +79,30 @@ export const STORM = {
   // falls as the exposure rises, by the power `nightFall` (over 1: the water gives back less after dark than a
   // lamp would). Starting numbers, by eye on one still.
   body: { by: 0.12, fitSunDeg: 7.5, nightFall: 1.6 }, // the colour is the kind's own (`looks`)
+  // `steep` (the lead, Dec 11, 2026, 3:03 PM MT: "on the Map under hurricane the storm's sea reads as large light and
+  // dark blotches at the Map's scale; a calmer first form there"). The storm's swell, its steeper chop, its body's
+  // light and its foam are all fitted to Now's level camera, where a wave is a wall a few plates long. Under the
+  // Map's camera, 60 degrees down, the same swell is as long as a state and stands as blotches with white bars. The
+  // storm's own share of the slope, of the body's light and of the foam is multiplied by this under the steep
+  // camera, by the same gate as WATER.steepCam (fromDeg to byDeg of the camera's pitch): 1 times under every level
+  // camera (no pixel of Now moves), this share by the Map at rest. A first form: the storm still reads rougher
+  // and darker than a calm day's Map, but as a chop, not as hills.
+  steep: 0.3,
+  // `before` (KINDS, Dec 11, 2026, 3:41 PM MT: "the week's words stand on white glints"; TYPE, 5:42 PM). On a frame
+  // with plates the water nearer the eye than the plates is where the week's words stand. There a crest is a few
+  // plates long on the screen and its foam stood as broad smooth white patches under the words (proven: with the
+  // foam at 0 the white there was 0.0 % of the pixels, 1.4 to 2.8 % with it). The foam keeps the share `keep`
+  // nearer the eye than `from` times the plates' depth and is whole by `by` times it. A frame with no plate (the
+  // Map, the film's shots with no week) keeps all its foam. A first form: the picture's near foam is thin lace,
+  // ours has no lace yet, so the near water goes dark rather than white.
+  before: { keep: 0.15, from: 0.8, by: 0.97 },
+  // By the page's pixel (KINDS, Dec 11, 2026, 10:57 PM MT, a still of iPhone Now under Windy at 3 times the pixels:
+  // "the week's words stand on white foam"). The crest was read from the copy of the tile that fits the screen's
+  // pixel, so a screen with 3 times the pixels read a sharper copy, whose slopes fall faster: MEASURED on main
+  // f51c0441, iPhone Now under Windy, frame 0, the lowest 15 % of the frame, white 4.05 % of the pixels at 1 time and
+  // 10.36 % at 3 times. The foam's two reads (the crest's fall and the ragged edge) take the copy that fits the
+  // page's own pixel (the screen's pixel times the screen's pixels to one of the page's), so the sea carries the
+  // same foam on every screen; at 1 time nothing moves.
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
@@ -75,11 +115,12 @@ export function seaStorm(kind: string | null): number {
  * What the sea's pass is handed for a kind: the storm's share, its body's light times that share (red, green,
  * blue) and its foam's share times that share. All 0 for every kind but a storm's, so a change of kind mixes them.
  */
-export function seaStormLook(kind: string | null): [number, number, number, number, number] {
+export function seaStormLook(kind: string | null, warmDusk = 1): [number, number, number, number, number] {
   const share = seaStorm(kind);
   const look = kind == null ? undefined : STORM.looks[kind];
   if (share === 0 || !look) return [0, 0, 0, 0, 0];
-  return [share, look.body[0] * share, look.body[1] * share, look.body[2] * share, look.foam * share];
+  const body = isWarmKind(kind) ? share * warmDusk : share; // a warm kind's body is the sun's light in its air: gone at dusk (./dusk.ts)
+  return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
 }
 
 /** The share of the body's light that stands with the sun at this height: 1 by day, less after dark (see `body`). */
@@ -93,29 +134,38 @@ const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
 // The slope: read after the two sets and the close swell are summed into `sl`, before the normal is made. It
 // leaves `stormFoam`, the foam's share at this pixel, and `stormFace`, the face the body's light reads, for the colour.
 export const STORM_SLOPE_GLSL = /* glsl */ `
-    float stormFoam = 0.0, stormFace = 0.0;
+    float stormFoam = 0.0, stormFace = 0.0, stormSteep = 1.0;
     if(uStorm > 0.0){
+      stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
       mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
-      float longerT = ${f(STORM.swell.timesLonger, 3)};
+      float nearT = 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0);
+      float closeT = mix(1.0, ${f(STORM.closeLonger, 3)}, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
+      float longerT = ${f(STORM.swell.timesLonger, 3)} * closeT;
       float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
       vec2 qT = turnT * p.xz + vec2(${f(STORM.swell.offsetM[0], 3)}, ${f(STORM.swell.offsetM[1], 3)});
       vec2 alongT = turnT * along;
       float tileT = uTile.x / longerT;
       vec2 slT = vec2(0.0);
-      float gainT = uStorm * ${f(STORM.swell.gain, 3)};
+      float gainT = uStorm * stormSteep * ${f(STORM.swell.gain, 3)};
       // The peak: one read where the pixel lies gives the slope it is carried down by.
-      qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * gainT / TILE_GAIN_T);
+      qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * closeT * gainT / TILE_GAIN_T);
       for(int j = 0; j < FOOTA; j++) slT += textureLod(uSea, (qT + alongT * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileT, lodT).rg - 0.5;
-      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
+      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
       // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
       // The crest: the swell's slope falling across the water, by two differences either way.
-      float eT = ${f(STORM.foam.stepM, 4)}; float lodF = max(lodT, 1.0);
+      float eT = ${f(STORM.foam.stepM, 4)} * closeT;
+      // The foam is read by the page's own pixel, not the screen's (settings above, foam: by the page's pixel).
+      float pageT = 1.0 / max(uCam.x * uPix, 1e-6);
+      float lodF = max(clamp(log2(max(reach * pageT / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top), 1.0);
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
-      float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
-      stormFoam = uStormLook.a * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      float raggedT = (textureLod(uSea, p.xz * uTile.y, max(clamp(log2(max(foot * footK * pageT / uTile.w, 1.0)), 0.0, top), 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
+      stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
+      float beforeT = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+      stormFoam *= mix(1.0, mix(${f(STORM.before.keep, 3)}, 1.0, smoothstep(uStand.x * ${f(STORM.before.from, 3)}, uStand.x * ${f(STORM.before.by, 3)}, beforeT)), step(1e-4, uRow.y));
     }
 `;
 
@@ -123,7 +173,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
 // the faces looked into. The foam is a white face turned
 // up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
 export const STORM_COLOUR_GLSL = /* glsl */ `
-    if(uStorm > 0.0) col += uStormLook.rgb * ((1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
+    if(uStorm > 0.0) col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
     if(stormFoam > 0.0){
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})

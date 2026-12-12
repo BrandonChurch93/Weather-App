@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TABLE_ROLE_NAMES, TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { NEAR_KINDS, NEAR_PATCH, NEAR_PATCH_KINDS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_ROW_SHADOW, NEAR_LINE_VEIL, NEAR_SHADOW, NEAR_VEIL, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { NEAR_KINDS, NEAR_PATCH, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_ROW_SHADOW, NEAR_LINE_VEIL, NEAR_SHADOW, NEAR_VEIL, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -302,9 +302,17 @@ describe('the CSS the three layouts read', () => {
     expect(css).toContain('.nearPatch .type {\n  background-color: rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  border-radius: 0.5em;\n}');
     expect(css).toContain('.nearPatch .type .type {\n  background-color: transparent;\n  box-shadow: none;\n}');
     expect(css).not.toMatch(/\.nearPatch[^{]*\{[^}]*(text-shadow|--type-white)/);
+    // The light patch behind an hour under an overcast sky: the same patch at a tenth of the shadow's colour, on the hours alone.
+    expect(NEAR_PATCH_LIGHT).toEqual({ share: 0.1 });
+    expect(NEAR_PATCH_LIGHT_KINDS).toEqual(['cloudy', 'ice']);
+    expect(['hour:0', 'hour:11'].every((name) => NEAR_PATCH_LIGHT_PARTS.test(name)) && !['hero', 'place', 'day:2', 'own:ring', 'own:now-mark', 'reading:wind', 'hour'].some((name) => NEAR_PATCH_LIGHT_PARTS.test(name))).toBe(true);
+    expect(css).toContain('.nearPatchLight .type {\n  background-color: rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));\n  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.1 * var(--type-shade-gain, 1)));\n  border-radius: 0.5em;\n}');
+    expect(css).toContain('.nearPatchLight .type .type {\n  background-color: transparent;\n  box-shadow: none;\n}');
     // The Map in a change of kind (fault 452): the time bar's hours dip and the word marked as the same stands; a town's degrees, unit and note dip and its name is not touched.
     expect(css).toContain('.dipBar .type {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).toContain('.dipBar .type[data-dip="same"] {\n  opacity: var(--dip-same, 1);\n}');
+    expect(css).toContain('.dipBar [data-track] {\n  opacity: var(--dip-value, 1);\n}');
+    expect(css).not.toMatch(/\.dipBar \[data-track-night\]/);
     expect(css).toContain('.dipChip [data-chip-value],\n.dipChip [data-chip-unit],\n.dipChip [data-chip-note] {\n  opacity: var(--dip-value, 1);\n}');
     expect(css).not.toMatch(/\.dipChip[^{]*data-chip-name/);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);

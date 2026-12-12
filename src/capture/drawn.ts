@@ -27,7 +27,7 @@ import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, t
 import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
 import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -758,11 +758,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(frameLayoutOf(css.width, css.height, before) === 'glance' ? { glance: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
+      // The stage's word (src/scenes/contract.ts, `fromSource`; D591): these values are a source's, so none on a Live address is no weather known.
+      fromSource: options.values !== undefined,
       config,
       // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
       reducedMotion: mover.reducedMotion,
@@ -1653,7 +1655,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
       // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
       if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
-      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+      const frames = warmFrames(), held = frames.find((one) => one.parts.includes(part));
+      // A part the page's own frames do not draw, whose bodies are told by its screen's staged objects (src/scenes/warm.ts, `warmHome`;
+      // FRAME's count D559): its door is handed that screen's frame at rest, for the state the page follows, so it makes them behind the cover.
+      const home = held ? null : warmHome(part);
+      const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+      const frame = held ? held.frame : home === null ? frames[0]!.frame : { ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route: home } })), reducedMotion: mover.reducedMotion };
+      return world.warmPart(part, frame, step);
     },
   };
 }

@@ -27,6 +27,9 @@ export const THERMOMETER: InShare = { x: 0.68, y: -0.14, z: 0, w: 0.07, h: 0.7, 
  * The haze off the water, a far box as Cold's sea smoke is (the lead's ruling of Dec 8, 2026, 5:23 and 5:26 AM MT, the vapour's
  * fitted box): 20 m away, from 0.28 degrees under the horizon to 2.2 over it. It was a box of air 4 sculptures wide on the near
  * water, 1 sculpture behind the orb: as handed the streak lay on the near water left of centre and on iPhone crossed the hour
- * ring's lower left.
+ * ring's lower left. highDeg 5 (was 2.2), Dec 11, 2026, the vapour's line under order 278 (the lead's fault row D545, Hot has no rising
+ * columns): at 2.2 the haze was a strip about 30 px high on Desktop; the picture's steam stands about 4 degrees over the line.
+ * lowDeg -3 and highDeg 3 (were -0.28 and 5), Dec 11, 2026, 11:03 PM MT, the vapour's line under order 278: over the line the
+ * steam was a ribbon in the sky; the picture's stands on the sea, its foot on the near water and its top a little over the line.
  */
-export const HAZE: FarBox = { bearingDeg: 0, lowDeg: -0.28, highDeg: 2.2, widthDeg: 100, distanceM: 20, depthShare: 0.06 };
+export const HAZE: FarBox = { bearingDeg: 0, lowDeg: -3, highDeg: 3, widthDeg: 100, distanceM: 20, depthShare: 0.06 };

@@ -291,7 +291,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);
     // The march's length is the hull's own diagonal, in the stage's metres, and a metre of it takes the light a body
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
-    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1); own.uVEven.value = row.even ?? 0; own.uVWide.value = row.square ? Math.max(1, Math.round(scene.long / scene.flat)) : 1;
+    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1); own.uVEven.value = row.even ?? 0; own.uVWide.value = row.square ? Math.max(1, Math.round(scene.long / scene.flat * (row.upright ?? 1))) : 1;
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
@@ -331,6 +331,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         t = bodyTravel(travel, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
+      (made.own.uVUp.value as THREE.Vector2).set(row.lean ?? 0, (row.rise ?? 0) * loop); // the read's lean, and how far it has climbed: whole tiles a loop (./settings.ts, lean, rise)
       made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
       // THE STEPPING MASSES (the lead's order of 11:51 AM MT, Dec 7: no bank whose outline stands). A body that travels
       // has its masses in a row: each goes to the next one's place and takes its size, a whole number of places a loop

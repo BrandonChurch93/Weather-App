@@ -19,6 +19,7 @@ import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/
 import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
+import { sheetMove } from '../ui/frame/sheet';
 import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
@@ -581,7 +582,10 @@ function start(): void {
    * screen drawn and of the other side of a cross, against the panels handed with them.
    */
   const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
-    const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
+    // The Warning sheet's move (src/ui/frame/sheet.ts): on Storm's side the shade is told which parts the Warning's side has too.
+    const sheet = sheetMove(moving);
+    const stays = sheet ? new Set(SCREENS.warning.parts(facePropsOf(frame, sheet.warning, values, motionBars, minutes, moving, openingRead)).map((part) => part.name)) : null;
+    const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props), ...(stays && props.address.route === 'storm' ? { stays } : {}) });
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
     // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.

@@ -51,6 +51,8 @@ export const ROD = {
    * `createMarksDrawer`; the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B. As a rod each they were 138 calls a frame).
    */
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
+  /** The Storm page's own rod, the part this drawer is registered under with no part named: its door makes the config's rod, and the rods of that name the frame it is handed holds (their marks come with a value). */
+  own: 'rod',
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
   /**
@@ -368,3 +370,11 @@ export const DROP = {
   marks: { count: 41, from: 0.2183, to: 0.778, longEach: 5, inShare: 0.0635, shortShare: 0.0585, longShare: 0.1003, hairShare: 0.0033, sides: 6, pieceShare: 0.015 },
   outline: [[0.0294, 0.0, 0.0], [0.0349, 0.087, 0.0], [0.0422, 0.1455, 0.0], [0.0532, 0.1839, 0.0], [0.0807, 0.2722, 0.0], [0.1083, 0.3294, 0.0], [0.1541, 0.398, 0.0], [0.2, 0.4415, 0.0], [0.2459, 0.4722, 0.0], [0.2917, 0.491, 0.0], [0.3376, 0.4967, 0.0], [0.3835, 0.4906, -0.001], [0.4294, 0.4789, -0.002], [0.4752, 0.4582, -0.003], [0.5211, 0.4341, -0.004], [0.567, 0.406, -0.005], [0.6587, 0.3361, -0.007], [0.7505, 0.2559, -0.009], [0.7963, 0.2137, -0.0099], [0.8422, 0.1709, -0.0109], [0.8881, 0.1324, -0.0119], [0.9339, 0.097, -0.0129], [0.9468, 0.0876, -0.0133], [0.9651, 0.0729, -0.0136], [0.9798, 0.0552, -0.0136], [0.9872, 0.0378, -0.0136], [0.9899, 0.0227, -0.0136], [0.9921, 0.0, -0.0136]],
 } as const;
+
+/**
+ * THE OPENING'S BLUE AS THE WORLD LAYS IT (./opening.ts; the lead's ruling D578, OP01 (1)): the part's name, the pass it is
+ * drawn in (the last draw of it), the colour it is made for (the icon's deep blue, `OPENING_BLUE` of src/motion/settings.ts,
+ * as bytes), and `scene`: the light, at an exposure of 1, that the last pass shows as that colour (MEASURED, the stage's
+ * sheet says how: the card drawn, the picture read, the light corrected until the picture is the colour).
+ */
+export const OPENING_LAID = { part: 'opening-blue', pass: 'behind', colour: [0x0b, 0x1f, 0x4a], scene: [0.01082, 0.01567, 0.05691] } as const;

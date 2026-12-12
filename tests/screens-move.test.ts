@@ -150,6 +150,13 @@ describe('props.move: how much of a part is there', () => {
       expect(day('#/week?kind=northern_lights', name)).toBe(draw(null));
     }
     for (const name of ['hero', 'place', 'day:2']) expect(day('#/?kind=northern_lights', name)).toBe(draw(null));
+    // An hour under cloudy wears the light patch's class; a reading, NOW, the hero and a day do not, and no hour does in another kind or on another screen.
+    expect(day('#/?kind=cloudy', 'hour:8')).toMatch(/^<div class="[^"]*nearPatchLight[^"]*" style=/);
+    expect(day('#/?kind=ice', 'hour:2')).toMatch(/^<div class="[^"]*nearPatchLight[^"]*" style=/);
+    expect(day('#/?kind=ice', 'reading:wind')).toBe(draw(null));
+    for (const name of ['reading:wind', 'own:now-mark', 'hero', 'place', 'day:2']) expect(day('#/?kind=cloudy', name)).toBe(draw(null));
+    expect(day('#/?kind=partly_cloudy', 'hour:8')).toBe(draw(null));
+    expect(day('#/week?kind=cloudy', 'hour:8')).toBe(draw(null));
     expect(day('#/?kind=fog', 'day:2')).toBe(under('#/?kind=fog', null));
     const pressed = inMove({ move: null, address: on('#/') } as unknown as ScreenProps, [{ ...part, press: () => undefined, spoken: 'Tonight' }])[0]!;
     expect(renderToStaticMarkup(createElement(Fragment, null, pressed.content))).toMatch(/^<span /);

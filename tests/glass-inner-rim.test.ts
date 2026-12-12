@@ -42,7 +42,14 @@ describe('each lobe\'s own rim is seen through the clear body', () => {
     expect(body).toContain(`float sb = -g / ${rim.band.widthM};`);
     expect(body).toContain(`smoothstep(0.0, ${rim.band.rise}, sb) * (1.0 - smoothstep(${rim.band.fall}, 1.0, sb)), two);`);
     expect(rim.band.widthM).toBeGreaterThan(rim.widthM);
-    for (const i of rim.back) expect(body).toContain(`light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0) * keep;`); // a back lobe's rim is one line
+    // over the clear body the band is fainter, with a thin line at its outer edge (wall 11)
+    expect(body).toContain('float clearBody = two * (1.0 - massCover);');
+    expect(rim.band.clear).toBeLessThan(1); expect(rim.band.edge).toBeGreaterThan(0);
+    // over the vapour the thin line stands at the band's outer edge too, and the band is the fainter of the two (wall 14)
+    expect(body).toContain(` * clearBody + ${rim.band.edgeMass.toFixed(1)} * two * massCover);`);
+    expect(rim.band.edgeMass).toBeGreaterThan(rim.band.gain);
+    expect(rim.band.gain * rim.band.clear).toBeCloseTo(0.07, 2); // the clear body's share as wall 11 left it
+    for (const i of rim.back) expect(body).toContain(`light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0, massCover) * keep;`); // a back lobe's rim is one line
     // each back lobe alone: its rim runs creaseM into a neighbour of its row and is gone
     expect(body).toContain(`{ vec3 cj = uLobe[1].xyz - ql; keep *= smoothstep(-${rim.creaseM}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[1].w); }`);
     expect(rim.back).toEqual([0, 1, 2, 3]);
@@ -52,7 +59,7 @@ describe('each lobe\'s own rim is seen through the clear body', () => {
     // The look is bent by the shared wall's bend, not the cloud's own by layout (GLASS.wallBy): the hoop stays where it is when a layout's wall changes.
     expect(large).toContain(`vec3 rimLight = (sunNow * (uSunLine.x * ${rim.sun.toFixed(1)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${GLASS.wallLens.bend}), sunNow, S) * (uSkyLine.x * ${rim.sky}));`);
     // Lightning is light() too (its nearby lights), read only while a flash gives light; the line shows nothing else.
-    expect(large).toContain('if(nearRim.w > 0.0) rimLight += (light(nearRim.xyz, nW).nearby + light(nearRim.xyz, -nW).nearby) * nearRim.w;\n  return line * rimLight;');
+    expect(large).toContain('if(nearRim.w > 0.0) rimLight += (light(nearRim.xyz, nW).nearby + light(nearRim.xyz, -nW).nearby) * nearRim.w;\n  return line * rimLight * mix(vec3(1.0), vec3(');
   });
 
   it('a body that is not the large cloud has no such line', () => {

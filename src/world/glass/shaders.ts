@@ -918,20 +918,26 @@ float insideLobes(vec3 q, vec3 V){
 // nearRim: lightning on the rims (GLASS.nearLine.hoop). Set by the shell before innerRimLight while a flash gives light: .xyz the point
 // of the shell the rim is seen through, .w the rim's share of light()'s nearby lights; .w 0: none, and nothing is read.
 vec4 nearRim = vec4(0.0);
-vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two){
+uniform float uClearBlue; // GLASS.clearBlue: its gain by the height of the sun, written each frame
+vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two, float massCover){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
   line *= ${glslFloat(GLASS.innerRim.gain)};
   // two: 1 the front row, 0 a back lobe. The front row's wall is one broad soft band (GLASS.innerRim.band); a back
   // lobe's rim stays the one thin line (a second line of its own stood as a third ring in the dome).
   float sb = -g / ${glslFloat(GLASS.innerRim.band.widthM)};
+  // Over the clear body (no vapour behind: massCover 0) the band keeps its clear share and a thin line at its outer
+  // edge stands in it (edge, the share of the thin line), both in the hue named; over the vapour the band stands whole and the thin line stands at its outer edge too (edgeMass).
+  float thin = line;
   line = mix(line, ${glslFloat(GLASS.innerRim.band.gain)} * smoothstep(0.0, ${glslFloat(GLASS.innerRim.band.rise)}, sb) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.band.fall)}, 1.0, sb)), two);
+  float clearBody = two * (1.0 - massCover);
+  line = line * mix(1.0, ${glslFloat(GLASS.innerRim.band.clear)}, clearBody) + thin * (${glslFloat(GLASS.innerRim.band.edge)} * clearBody + ${glslFloat(GLASS.innerRim.band.edgeMass)} * two * massCover);
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
   vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
   // A rim is a thin edge of glass: it takes the lightning from either side of it.
   if(nearRim.w > 0.0) rimLight += (light(nearRim.xyz, nW).nearby + light(nearRim.xyz, -nW).nearby) * nearRim.w;
-  return line * rimLight;
+  return line * rimLight * mix(vec3(1.0), vec3(${GLASS.innerRim.band.hue.map(glslFloat).join(', ')}), clearBody);
 }
 vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
@@ -942,14 +948,17 @@ vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   vec3 light = vec3(0.0);
   float g = 1e3; vec3 n = vec3(0.0); float fk = uLobeK * ${glslFloat(GLASS.innerRim.frontJoin)};
 ${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, fk); n -= off / max(len, 1e-6) * exp(-clamp(d / fk, -4.0, 20.0)); }`).join('\n')}
-  light += innerRimLine(g, n, V, sunNow, S, 1.0);
+  light += innerRimLine(g, n, V, sunNow, S, 1.0, massCover);
   float back = ${glslFloat(GLASS.innerRim.backShare)} * (1.0 - massCover * ${glslFloat(GLASS.innerRim.overMass)}) * mix(1.0, ${glslFloat(GLASS.innerRim.behindFront)}, smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, -g));
   // The back row is one body too: inside a neighbour of its own row a back lobe's rim is no rim (the dome's right
   // foot lies inside the shoulder; it stood as a pale upright bar, fault 76).
   // Each back lobe alone: its rim runs creaseM into a neighbour of its own row and is gone by then (a crease).
 ${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float keep = back;
 ${GLASS.innerRim.back.filter((j) => j !== i).map((j) => `    { vec3 cj = uLobe[${j}].xyz - ql; keep *= smoothstep(-${glslFloat(GLASS.innerRim.creaseM)}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[${j}].w); }`).join('\n')}
-    light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0) * keep; }`).join('\n')}
+    light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0, massCover) * keep; }`).join('\n')}
+  // The clear body holds the blue of the sky above (GLASS.clearBlue): light added where no vapour stands behind,
+  // growing with the depth inside the outline. The picture has no place inside the cloud as dark as the sky beside it.
+  light += envLod(vec3(0.0, 1.0, 0.0), uFaceSky.x) * vec3(${GLASS.clearBlue.hue.map(glslFloat).join(', ')}) * (uClearBlue * (1.0 - massCover) * smoothstep(${glslFloat(GLASS.clearBlue.depthM[0])}, ${glslFloat(GLASS.clearBlue.depthM[1])}, -whole));
   return light * inner;
 }
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
@@ -1445,6 +1454,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})) + skyCol * (uSkyLine.x * skyShare);
+  lines += sunNow * (sunHeart * smoothstep(${glslFloat(GLASS.sunCore.white[0] * GLASS.sunCore.gain)}, ${glslFloat(GLASS.sunCore.white[1] * GLASS.sunCore.gain)}, sunHeart)) * (vec3(1.0) - vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})); // the heart goes to the sun light whole at its middle: a white core, the hue round it (GLASS.sunCore.white)
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)

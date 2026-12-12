@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, carriedBy, carryInto, carryTop, countryStands, crossOf, hourSpan, standsBy } from './cross';
+import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, hourSpan, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -204,9 +204,10 @@ export function rideM(slab: WorldObject, builtToM: number): number {
  * it the LOWER of two words of one leaving or arriving, never their sum: the stage's own lowering of the slab it hands
  * (`rideM` under 0: src/world/stage/ride.ts sinks the Map's slab in a move that leaves or reaches it) and the arrival's
  * share (./cross.ts, `standsBy`). Each alone sinks the land whole; with both in one frame the land is not sunk twice.
+ * In a carry the country's own going is added to the arrival's (./cross.ts, `carryDropM`).
  */
 export function standM(slab: WorldObject, builtToM: number, share: number, highestM: number): number {
-  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival) * countryStands(slab), highestM);
+  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival), highestM) + carryDropM(countryStands(slab), builtToM, highestM, COME.underM);
   return comeDropM(share, highestM) + (ride < 0 ? Math.min(ride, told) : ride + told);
 }
 
@@ -544,7 +545,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
             const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
-            light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far);
+            light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
             const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
             wetOf = (rider) => {
               const at = held ? fallPlace(rider, uv, light.width, light.height, layout) : null;
