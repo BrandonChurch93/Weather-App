@@ -12,6 +12,7 @@
 //
 // Dec 11, 2026, 4:38 PM MT (the lead's order of 4:04 PM MT, D516: each code its own body): the row is closed code by code. I20, I27, I25 and I16 are the family's own now (settings.ts: RAINS, FLAKE, FOG,
 // WIND, BOW); 14 codes are left on this road: I21 to I24, I26, I28 to I36.
+// 5:05 PM MT: I21, I24, I28 and I29 too (settings.ts: BLIZZARD, FREEZE, HAZE, SMOKE); 10 codes are left on this road: I22, I23, I26, I30 to I36.
 export const STAND_IN_UNBUILT_CODE_BEAD = true;
 
 /** How many icon codes the kit has (kit/00-README.md line 94: I01 to I39; kit/06-ASSETS.md: 39 files `icon-I01` to `icon-I39`). The data has no list of them to read: src/data/ names them one by one in its rules. */

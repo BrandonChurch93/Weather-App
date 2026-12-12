@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, BOW, CLOUD, CRYSTAL, DROPS, FLAKE, FOG, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN, WIND, type PlateTurn } from './settings';
+import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, WIND, type PlateTurn, type RibbonSet } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -520,15 +520,20 @@ export function tubeMesh(path: readonly (readonly [number, number])[], radius: r
   return mesh;
 }
 
-/** I27's three bars (`FOG.bars`): round-ended rods lying across, one mesh, about the icon's middle. */
-export function fogBarsMesh(spanM: number, scale: Scale): FamilyMesh {
-  const r = (spanM * FOG.thickShare) / 2;
-  return merge(FOG.bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], FOG.around[scale])));
+/** Round-ended rods lying across, one mesh, about the icon's middle: each [its middle across, its height, its length] in shares of the span; `thickShare` a rod's thickness. (I27's bars, I28's.) */
+export function barsMesh(spanM: number, bars: readonly (readonly [number, number, number])[], thickShare: number, around: number): FamilyMesh {
+  const r = (spanM * thickShare) / 2;
+  return merge(bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], around)));
 }
 
-/** I25's ribbons (`WIND.ribbons`): each a tube from a thin tail on the left along a shallow bow to a curl that winds in on itself, one mesh, about the icon's middle. */
-export function windMesh(spanM: number, scale: Scale): FamilyMesh {
-  const W = WIND, lineSteps = W.lineSteps[scale], curlSteps = W.curlSteps[scale];
+/** I27's three bars (`FOG.bars`). */
+export function fogBarsMesh(spanM: number, scale: Scale): FamilyMesh {
+  return barsMesh(spanM, FOG.bars, FOG.thickShare, FOG.around[scale]);
+}
+
+/** A set of ribbons (`WIND`'s shape of row): each a tube from a thin tail on the left along a shallow bow to a curl that winds in on itself, one mesh, about the icon's middle. */
+export function ribbonsMesh(spanM: number, scale: Scale, W: RibbonSet): FamilyMesh {
+  const lineSteps = W.lineSteps[scale], curlSteps = W.curlSteps[scale];
   return merge(W.ribbons.map(({ from, to, curl, sag }) => {
     const path: [number, number][] = [], radius: number[] = [], thick = (spanM * W.thickShare) / 2;
     for (let k = 0; k < lineSteps; k++) { const u = k / lineSteps; path.push([(from[0] + (to[0] - from[0]) * u) * spanM, (from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)) * spanM]); radius.push(thick * (W.tailShare + (1 - W.tailShare) * Math.min(1, u / W.swellBy))); }
@@ -536,6 +541,46 @@ export function windMesh(spanM: number, scale: Scale): FamilyMesh {
     const up = Math.sign(curl), R = Math.abs(curl);
     for (let k = 0; k <= curlSteps; k++) { const v = k / curlSteps, a = up * (-Math.PI / 2 + TURN * W.turns * v), rr = R * (1 - (1 - W.curlIn) * v); path.push([(to[0] + Math.cos(a) * rr) * spanM, (to[1] + up * R + Math.sin(a) * rr) * spanM]); radius.push(thick * (1 - (1 - W.endShare) * v)); }
     return tubeMesh(path, radius, W.around[scale], W.depth);
+  }));
+}
+
+/** I25's ribbons (`WIND`). */
+export function windMesh(spanM: number, scale: Scale): FamilyMesh {
+  return ribbonsMesh(spanM, scale, WIND);
+}
+
+/** A mesh moved across and up in the icon's plane. */
+export function movedMesh(mesh: FamilyMesh, x: number, y: number): FamilyMesh {
+  const positions = new Float32Array(mesh.positions);
+  for (let k = 0; k < positions.length; k += 3) { positions[k] += x; positions[k + 1] += y; }
+  return { ...mesh, positions };
+}
+
+/** I21's flakes (`BLIZZARD.flakes`): I20's flake at each place, [across, up, height] in shares of the span, one mesh about the icon's middle. */
+export function blizzardFlakesMesh(spanM: number, scale: Scale): FamilyMesh {
+  return merge(BLIZZARD.flakes.map(([x, y, tall]) => movedMesh(flakeMesh(tall * spanM, scale), x * spanM, y * spanM)));
+}
+
+/** I24's icicles (`FREEZE.icicles`): each a rod hung point down from `FREEZE.top`, widest at its root, [across, length, root radius] in shares of the span; one mesh about the icon's middle. */
+export function hungIciclesMesh(spanM: number, scale: Scale): FamilyMesh {
+  const F = FREEZE, steps = F.steps[scale];
+  return merge(F.icicles.map(([x, long, root]) => {
+    const path: [number, number][] = [], radius: number[] = [];
+    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([x * spanM, (F.top - long * u) * spanM]); radius.push(spanM * root * Math.max(F.tipShare, Math.pow(1 - u, F.taper))); }
+    return tubeMesh(path, radius, F.around[scale]);
+  }));
+}
+
+/** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, thin at its foot, to a hook at its top, [foot across, foot up, height, wave's reach, which way it first leans, hook's radius] in shares of the span; one mesh. */
+export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
+  const S = SMOKE, steps = S.steps[scale], hook = S.hookSteps[scale];
+  return merge(S.strands.map(([x, y, tall, wave, lean, curl]) => {
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare) / 2;
+    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]); radius.push(thick * (S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy))); }
+    // The hook: a half turn about a middle beside the strand's top, toward the side the strand is going as it ends.
+    const side = Math.sign(lean * Math.cos(TURN * S.waves)) || 1, tx = x + lean * wave * Math.sin(TURN * S.waves), ty = y + tall;
+    for (let k = 1; k <= hook; k++) { const a = (Math.PI * S.hookTurn * k) / hook; path.push([(tx + side * curl * (1 - Math.cos(a))) * spanM, (ty + curl * Math.sin(a)) * spanM]); radius.push(thick * (1 - (1 - S.endShare) * (k / hook))); }
+    return tubeMesh(path, radius, S.around[scale], S.depth);
   }));
 }
 
