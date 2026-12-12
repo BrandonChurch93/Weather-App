@@ -436,6 +436,46 @@ export function gustOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): { s
   return { stands, ahead };
 }
 
+/**
+ * THE GUST'S SPRAY ON THE HURRICANE'S SEA (Dec 12, 2026, 11:33 AM MT, order 278; kit/spec/MOTION.md 3.20, Events:
+ * "`gust`, bands x 1.3 and a sheet of spray crosses the water, 3 beats, 4 per schedule"; "Reduced motion: ... no
+ * `gust`"; the film's `closeups:tear`). On main nothing drew it and no row held it (the water reads no event). A
+ * first form: the sheet's own text on a few long low cards a gust (rags), standing on the sea a little under the horizon, that go
+ * from past the frame's left edge to past its right over the gust's length (the wind is from screen left, MOTION
+ * 3.0), its cover up and down by the gust's own shape; its streaks run along it as the plume's do. The place is the
+ * event's share alone, so a frame drawn alone is the frame the page shows. Its light is the bands' (the sheet's level, lit by the storm's sky).
+ * WRONG STILL: it is a flat card on the air over the sea, not spray torn from the crests; it does not lie on the
+ * waves or in the sea's mirror; its speed is the frame's width in three beats, not the wind's; none on the Map.
+ */
+export const SPRAY = {
+  /** The part whose objects it crosses under: its arrival and its place set the sheet's depth and size. */
+  of: 'hurricane-spiral',
+  /** The streaks' four and the card's four: feathered strands that sway once a card and a wide veil (with the plume's thin strands a sheet stood as one ruled line along its middle, with strands 1.2 wide as one even bar: SEEN). */
+  across: 8, strand: 0.5, travel: 2, skyShare: 0.8, card: [0.3, 2, 1, 0.7],
+  /** The cover of the sheet at a gust's height, and its tone (the share of the sheet's level its light stands at, as the bands' rags'). */
+  cover: 0.45, tone: 0.8,
+  /**
+   * The sheet is a few rags, placed by the screen so they are in the frame of the close view too (there the sea at the
+   * spiral's own depth is under the frame's foot). `long`: the whole sheet's length, of the frame's width (every rag
+   * lies inside it, so all of it is past the frame's edge at a gust's two ends). A rag: where its middle is along the
+   * sheet (of the frame's width, from the sheet's middle), how far under the horizon's row the sea is where it stands
+   * (of the frame's height: the nearer the eye, the lower), its length (of the frame's width) and its height from the
+   * sea up (of the frame's height), its seed's step and its share of the cover. The first seed, and the seed's step by
+   * the bar a gust starts on. The rags a level draws, from the first.
+   */
+  long: 0.8, rags: [[0, 0.06, 0.38, 0.06, 0, 1], [-0.22, 0.09, 0.3, 0.05, 0.31, 0.8], [0.2, 0.045, 0.3, 0.045, 0.57, 0.7]], seed: 0.37, step: 0.21,
+  per: { final: 3, high: 3, medium: 2, low: 1 },
+  /** The pass it is drawn in: after the glass, tested against its depth; not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
+export function sprayAt(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>, frameM: number, longM: number): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
+  return out;
+}
+
 /** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
 export function layerCards(row: number, frameM: number): [number, number][] {
   const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
@@ -485,7 +525,7 @@ export function spillAt(n: number, widthM: number, heightM: number): [number, nu
   return [x * widthM + 0.5 * long * widthM * Math.cos(a), y * heightM + 0.5 * long * widthM * Math.sin(a)];
 }
 
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, Y = SPRAY, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -651,6 +691,29 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
         draw();
       });
     });
+  }
+  u.uTone!.value = 1;
+}, true);
+
+/** The gust's spray's drawer: one sheet of rags a running gust where the frame holds a spiral, where `sprayAt` says, standing on the sea. */
+export const createSpraySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, Y.passes, [Y.across, Y.strand, Y.travel, Y.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = Y.travel; (u.uCard!.value as Vector4).set(...Y.card); u.uThin!.value = 0; u.uNear!.value = 0; u.uAhead!.value = 0;
+  const { camera: eye, format } = pass.frame;
+  if (eye.horizonY === null) return; // the Map has no horizon and no sea to stand on
+  u.uTone!.value = Y.tone;
+  for (const o of pass.frame.objects) {
+    if (o.part !== Y.of) continue;
+    const k = Y.cover * sheetShare(o);
+    for (const [at, stands, seed] of sprayAt(pass.frame, 1, Y.long)) {
+      if (!(k * stands > 0)) continue;
+      for (const [along, under, long, tall, step, share] of Y.rags.slice(0, Y.per[format.tier])) {
+        // A rag's depth: where the sea lies `under` of the frame below the horizon (a level eye: the rows under the horizon are the eye's height over the depth, times the focal length).
+        const far = eye.focalPx * eye.position[1] / (under * format.height), perPx = far / eye.focalPx, tallM = tall * format.height * perPx;
+        u.uSeed!.value = seed + step; u.uBright!.value = k * stands * share;
+        matrix.copy(card.makeRotationZ(-Math.PI / 2).setPosition(eye.position[0] + (format.width / 2 - eye.axisX + (at + along) * format.width) * perPx, tallM / 2, eye.position[2] - far).scale(size.set(tallM, long * format.width * perPx, 1)));
+        draw();
+      }
+    }
   }
   u.uTone!.value = 1;
 }, true);
