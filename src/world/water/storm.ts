@@ -46,15 +46,16 @@ export const STORM = {
   // film's shots of the sea"). The close camera stands by the glass with a long lens, and the sea it shows lies far
   // behind the sculpture: the storm's swell, fitted to Now's foot, stood there as a level sea under a fine net of
   // ripples where the approved Showcase Blizzard, Dust, Tornado and Hurricane have a rough sea of waves a third of
-  // the frame long. With the camera close (the sea's own `close`) the swell is read this many times longer, its
+  // the frame long. With the camera close the swell is read this many times longer, its
   // slope kept, so its waves stand that much higher and longer; its peak and its foam's step follow. 1 times with
-  // the camera at rest: no pixel of Now moves. A starting number, by eye on one still.
+  // the camera at rest: no pixel of Now moves. By eye on stills of hurricane and tornado (Dec 11, 2026): 4 times
+  // stood as flat grey sheets with blue channels and white dabs, 2 times as a rolling sea.
   // `closeFrom`: the camera's nearness (1 less its distance from the axis over the screen's own stand) where the
   // longer swell begins and where it is whole. The sea's own close share is whole at nearness 0.3, half way through
   // the film's dive, where the water at the foot is still near: with the longer swell by that share the dive's
   // middle stood in flat white and blue sheets as wide as the frame (my still of Dec 11, 2026). MEASURED by a lab
   // build on Desktop: the nearness is 0.45 to 0.65 with the dive whole and under 0.45 at three quarters of it.
-  closeLonger: 4, closeFrom: [0.3, 0.45] as [number, number],
+  closeLonger: 2, closeFrom: [0.3, 0.45] as [number, number],
   // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
   // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
   // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
