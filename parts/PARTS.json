@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "491c141a8b800f41befa9a542c66ca1fd0ab8eae1bc312f360b2dc2d1c044f70",
+      "sha256": "0a7ec3deb24e4f1255207a6a824ff9d64fdd3f4c89a257a55b9de77fe7eaeaad",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -1166,7 +1166,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/cloud-banks/index.ts",
-      "sha256": "70eee06a24b9753dbd0f4502f317f8cae9752657e1f27ef1d57f789994451d63",
+      "sha256": "3c5b2542a16614cff0498643c74d0fcf6343e2341d2fbbf415f97539f8bd4ecb",
       "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; the look is not judged. SINCE (Dec 11, 2026): a Live page draws today's field through the data's door and a step of the time bar draws that hour's, one crossing into the next; the cover is spread soft before a bank is cut from it, and the banks keep inside the land's outline (the land's own first file says where the land is; a higher sheet stands further inland, so a bank slopes down to the coast). STILL LACKS: a bank that the field has over the sea alone (the picture's bank by Seattle) is not drawn; narrow land (Florida) carries the low sheets only."
     },
     {
