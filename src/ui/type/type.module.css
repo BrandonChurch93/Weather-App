@@ -287,3 +287,33 @@
 .white {
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
+
+/* The near ground (settings.ts): inside a .near box every word has, over its one soft shadow, a wide weak shadow by its own size, every share of white is read as white, and the large numeral stands on a veil with no edge in place of the wide shadow; inside a .nearRow box (a day of the week row) a word has a wide and a close shadow and the shares stay. */
+
+.near .type {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.7em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.55 * var(--type-shade-gain, 1))), 0 0 calc(0.7em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.55 * var(--type-shade-gain, 1))), 0 0 calc(0.7em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.55 * var(--type-shade-gain, 1)));
+}
+
+.nearRow .type {
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(0.4em * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1))), 0 0 calc(6px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.9 * var(--type-shade-gain, 1)));
+}
+
+.near .heroNumeral {
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));
+}
+
+.near .heroNumeral::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.65em -1.1em;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 0%, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 42%, rgb(4 6 22 / calc(0.138 * var(--type-shade-gain, 1))) 52%, rgb(4 6 22 / calc(0.108 * var(--type-shade-gain, 1))) 62%, rgb(4 6 22 / calc(0.071 * var(--type-shade-gain, 1))) 72%, rgb(4 6 22 / calc(0.036 * var(--type-shade-gain, 1))) 82%, rgb(4 6 22 / calc(0.012 * var(--type-shade-gain, 1))) 92%, rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))) 100%);
+}
+
+.near .type,
+.near .type * {
+  --type-white: 1 !important;
+}

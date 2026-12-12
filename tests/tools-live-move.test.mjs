@@ -156,6 +156,31 @@ test('live-move tiles: what the tiles do at rest is said beside the move, and a 
   assert.equal(readTiles(rows.map(({ tiles, ...row }) => row), { over: 0.02, pop: 0.05 }), null);
 });
 
+// THE POP LINE STANDS OVER THE PAGE'S OWN REST (decision D534, Dec 11, 2026). Smoke at rest moves a tile by 0.058 a
+// step; in its move single tiles changed by up to 0.086 over their due and the run ended red on the page's own drift.
+// The line is `pop` over the largest change of a tile between two steps at rest BEFORE the move, on the same page.
+test("live-move tiles: the pop line is --pop over the page's own rest before the move; a tile that changes less than that over its due is no pop", () => {
+  const drift = (rows, by) => { rows[0].tiles = rows[0].tiles.map((v, i) => (i === 5 ? v + by : v)); return rows; };
+  const bump = (by) => (share, x, y) => cross(share, x, y) + (share === 0.5 && tileOf(x, y) === 40 ? by : 0);
+  // At rest the page moves a tile by 0.058; in the move one tile stands 0.086 over its due for a step.
+  const smoke = readTiles(drift(madeMove(SHARES, bump(0.086)), 0.058), { over: 1, pop: 0.05 });
+  assert.equal(smoke.restMost.before.toFixed(3), '0.058');
+  assert.equal(smoke.popLine.toFixed(3), '0.108');
+  assert.equal(smoke.pops.count, 0, 'the page\'s own drift is no pop');
+  assert.ok(smoke.pops.worst.by > 0.05 && smoke.pops.worst.by < 0.108, `the largest is still named: ${smoke.pops.worst.by}`);
+  // The same tile on a page that stands still at rest: the line is --pop alone and it pops (at the step it comes on;
+  // the step it goes off is over its due by less where the cross moves the tile the same way).
+  const still0 = readTiles(madeMove(SHARES, bump(0.086)), { over: 1, pop: 0.05 });
+  assert.equal(still0.popLine, 0.05);
+  assert.ok(still0.pops.count >= 1 && still0.pops.steps.includes(4), `steps ${still0.pops.steps}`);
+  // And a change well over the rest pops on the drifting page too.
+  const hard = readTiles(drift(madeMove(SHARES, bump(0.2)), 0.058), { over: 1, pop: 0.05 });
+  assert.ok(hard.pops.count >= 1 && hard.pops.steps.includes(4), `steps ${hard.pops.steps}`);
+  // What moves at rest AFTER the move does not loosen the line.
+  const after = madeMove(SHARES, bump(0.086)); after[after.length - 1].tiles = after[after.length - 1].tiles.map((v, i) => (i === 5 ? v + 0.058 : v));
+  assert.equal(readTiles(after, { over: 1, pop: 0.05 }).popLine, 0.05);
+});
+
 // A CUT (the tools' own reading of the first two real moves, Dec 8, 2026: rainbow to sunny changed 56 of its 64 tiles in one
 // step at the half, and partly cloudy night to full moon did so at six steps, a strobe of day and night). The count of pops
 // alone does not say it: 56 pops may be one step's or seven steps' of eight. So the pops are also said step by step, and a

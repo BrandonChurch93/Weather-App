@@ -17,11 +17,11 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
-import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, blizzardFlakesMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, FOG, FREEZE, HAZE, SMOKE, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -30,7 +30,9 @@ const KEPT_DRESSES = 48;
 
 export type Tint = 'amber' | 'smoke' | null;
 export interface IconPiece {
-  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
+  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back' | 'bow' | 'bars' | 'wind' | 'flakes' | 'icicles' | 'strands'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
+  /** A tinted solid with a tint of its own (a band of I16's bow, `BOW.takes`): what it takes of the light across `acrossM`, in place of a named tint's. */
+  takes?: readonly [number, number, number];
   /** A tinted solid: the path, metres, its tint is reckoned across (the ball's own middle). */
   acrossM?: number;
   /** Drawn this many metres nearer the eye along the eye's own line to it, and smaller by as much, so it is seen where it stands (the lit part of the Moon screen's ball, `MOON_BALL.screen`). */
@@ -91,22 +93,24 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const dim = (white: IconPiece, share: number): IconPiece => ({ ...white, milk: { ...white.milk!, bright: white.milk!.bright * share } });
   const back = (white: IconPiece): IconPiece => ({ ...dim(white, CLOUD.backBright), name: 'back', place: 'back' });
   if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : back(iconPieces('I12', spanM * pair[0], scale, 'one', CLOUD.backDetail[scale])[0]), cloud(pair[1], false, 'sun' in at)];
+  // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
+  const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
   // I12, and group 2's rain family (`RAINS`): I12's cloud (its vapour darker by the row's `bright`) with the row's own lanes under it, drops or round beads (the sun's ball cut half as fine).
   // Group 2's three of three bodies (`TRIOS`): the body behind (the sun; I06's crescent in I09's lighter mesh), drawn first as a pair's is, then I12's cloud and drops or I17's dark cloud and bolt as they
   // stand on their own plates, the cloud at the row's width (and I14's cut less fine). Three draws in the dresses that stand: no dress of its own.
-  const rain = RAINS[code], trio = TRIOS[code], sunny = 'sun' in at, wide = trio ? trio[1] : CLOUD.aloneShare, cut = scale === 'medium' ? trio?.[2] : undefined;
+  const rain = RAINS[code], trio = TRIOS[code], sunny = 'sun' in at, wide = trio ? trio[1] : rain?.cloud ?? CLOUD.aloneShare, cut = scale === 'medium' ? trio?.[2] : undefined;
   const behind = !trio ? [] : [sunny ? sun(trio[0])[0] : moonPiece(spanM * trio[0], scale, NIGHT_CLOUD.moon[scale])];
   if (code === 'I12' || rain || (trio && !('bolt' in at))) {
     const lanes = rain?.lanes ?? DROPS.lanes, white = cloud(wide, false, sunny, undefined, cut), over = rain?.bright ? dim(white, rain.bright) : white;
-    const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
+    const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.flake ? flakeMesh(spanM * rain.flake, scale) : rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
       : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
-    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain ? 'smoke' : null;
-    if (drops === 'one') return [...behind, over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
-    return [...behind, over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
+    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain && !rain.flake ? 'smoke' : null;
+    // I16's bow (`BOW`): its bands behind the cloud, drawn first, each a draw in its own tint.
+    const bow = code !== 'I16' ? [] : BOW.takes.map((takes, n) => piece(`bow${n}`, 'bow', 'solid', null, bowBandMesh(spanM, scale, n), { takes, acrossM: spanM * BOW.bandShare, reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim, milk: { ...paleBody(spanM * BOW.radiusShare, [BOW.at[0] * spanM, BOW.at[1] * spanM, 0]), cover: BOLT.body.cover * BOW.cover } }));
+    if (drops === 'one') return [...bow, ...behind, over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
+    return [...bow, ...behind, over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
   }
-  // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
-  const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
   // The bolt's own light (settings: BOLT.pulse; motion.ts, `boltLight`): one bell on the bolt's middle line, in the lightning's colour.
   const glow = (boltM: number): NonNullable<IconPiece['pulse']> => {
     const P = BOLT.pulse, [top, mid, tip] = P.path, rgb = LIGHTNING.rgb;
@@ -116,6 +120,16 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
       return [{ at: [place[0] * boltM, place[1] * boltM, 0], radiusM: (at === null ? P.wholeRadius : P.radius) * boltM, amount: P.amount * level * share }];
     } };
   };
+  // I27 Fog (`FOG`): the cloud, its vapour dimmer, over three pale bars in one mesh and one draw. I25 Windy (`WIND`): three ribbons of clear glass, one mesh, one draw. First forms.
+  if (code === 'I27') return [dim(cloud(FOG.cloudShare), FOG.bright), piece('bars', 'bars', 'solid', null, fogBarsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim, milk: paleBody(spanM * FOG.bars[1][2], [0, FOG.bars[1][1] * spanM, 0]) })];
+  if (code === 'I25') return [piece('wind', 'wind', 'solid', null, windMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim, milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * WIND.cover } })];
+  // Group 2 of the guests, first forms. I21 Blizzard (`BLIZZARD`): the white cloud, three ribbons from under it and three flakes, three draws. I24 Freezing rain (`FREEZE`): the grey cloud and five icicles
+  // of clear glass with a faint pale body, two draws. I28 Haze (`HAZE`): the sun and two pale bars across it. I29 Smoke (`SMOKE`): the sun and three grey strands rising across it.
+  const small = { reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim };
+  if (code === 'I21') return [cloud(BLIZZARD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, BLIZZARD.ribbons), { ...small, milk: { ...paleBody(spanM * 0.5), cover: BOLT.body.cover * BLIZZARD.cover } }), piece('flakes', 'flakes', 'solid', null, blizzardFlakesMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rain.rim, rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across })];
+  if (code === 'I24') return [dim(cloud(FREEZE.cloudShare), FREEZE.bright), piece('icicles', 'icicles', 'solid', null, hungIciclesMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.5, [0, -0.15 * spanM, 0]), cover: BOLT.body.cover * FREEZE.cover } })];
+  if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { ...small, milk: paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]) })];
+  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: BOLT.body.cover * SMOKE.cover } })];
   // I19: the crescent and the bolt as one mesh of two pieces under the crescent's dress with the bolt's pale body (`THUNDER_NIGHT`), one draw, first; then the dark cloud. The pale body's mass stands
   // where the bolt does, in the icon's own space (the glass reads a body's masses in the model's space, not a piece's).
   if (code === 'I19') {
@@ -150,7 +164,7 @@ export function moonShare(sunDeg: unknown, most: number = NIGHT_MOON.light.most)
 
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false): GlassDressOptions {
   const led = mirror ? SUN_MIRROR : { glow: 1, glowReach: 1, rayLight: 1, rayLightReach: 1 };
-  const across = piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null;
+  const across = piece.takes ?? (piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null);
   if (piece.body === 'shell') {
     const wall = ICON.wallShare;
     // A tinted shell: the light crosses its wall twice; the wall is its share of the glass's floor radius, never more than the glass's thickest wall.
@@ -654,7 +668,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
               // A carried icon's drops end ever nearer where a pillar's icon's do as it leaves its plate; the end is told in the icon's own size (the put grows it).
               const off = y0 - span * grow, onPlate = floats ? floats.topY + dx * grow * Math.tan(floats.tipDeg * RAD) : off, top = y + (onPlate + (off - onPlate) * carry - y) / grow;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
-              lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach)), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
+              lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.flake ?? (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach))), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
               out += 1;
             });
             if (out === 0 && !way.open) continue;

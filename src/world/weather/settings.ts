@@ -66,6 +66,16 @@ export const RAIN = {
   // beat of the burst it is born on. `name`: the event's name on the frame; `beats`: the event's length. The fall is the
   // beats left less the longest a drop is in the air (`births.airShownS`), so the last drop a burst adds has landed when the
   // event ends and none leaves the air but by landing. "Reduced motion: no swing and no burst."
+  // The gust. kit/spec/MOTION.md 3.6 `rainbow`, Events: "`gust`, the wind rises from 9 to 17 mph over 1 beat, holds 2 beats,
+  // eases back over 3 beats; a 1.2 mm drop swings out to 40° on screen, the veil streams and a cat's paw crosses the water;
+  // 2 per schedule." Reduced motion: "no `gust`; half the count; the bow steady." A FIRST FORM, on the lead's order of
+  // Dec 11, 2026, 1:13 PM MT (D532): while the event runs the wind the lean's law reads stands higher by the gust over
+  // the wind, so the law and the side it leans to are the frame's own and only the wind in it rises (by the law a 1.2 mm
+  // drop then leans 39°). The cat's paw is the water's. `name`: the event's name on the frame. `kinds`: the kinds whose
+  // gust is the rain's: 3.6 alone gives the rain one (the gusts of 3.10, 3.14, 3.15, 3.16, 3.19 and 3.20 are their own
+  // parts'). `fromMph`, `toMph`: the wind and the gust of config/showcase.json's `rainbow` (pinned to it by test).
+  // `riseBeats`, `holdBeats`, `beats`: the rise, the hold and the event's length; the ease back is the rest.
+  gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6 },
   swing: { kind: 'showers', third: 1 / 3 },
   burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
@@ -815,6 +825,13 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+  // The gust. kit/spec/MOTION.md 3.14, Events: "`gust`, smoke × 1.5 for 3 beats and embers streak, 2 per schedule."
+  // Reduced motion: "smoke at half speed; half the embers; no `gust`." A FIRST FORM, on the lead's order of Dec 11, 2026,
+  // 1:13 PM MT: while the event runs each ember is drawn longer along its own way through the air (its rise and the
+  // wind's drift, the drift `speedK` times its own as the smoke's is), and nothing of its path, its count or its light
+  // changes. `name`: the event's name on the frame. `long`: the streak's length in the ember's own widths at the
+  // gust's height. `rise`, `fall`: the shares of the event the streak grows over and shortens over.
+  gust: { name: 'gust', long: 4, speedK: 1.5, rise: 0.25, fall: 0.35 },
 };
 
 /**

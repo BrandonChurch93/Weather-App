@@ -27,6 +27,11 @@ export function curtainsRead(kind: string, layout: Layout, close: number): { sky
   return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift, skyLift: WATER.curtainsImage.skyLift[layout] };
 }
 
+/** The curtains' image read softly across the bearing (`WATER.curtainsImage.across`): the half width, in turns of the panorama; 0 under every other kind. */
+export function curtainsAcross(kind: string): number {
+  return kind === WATER.curtainsImage.kind ? WATER.curtainsImage.across.soft : 0;
+}
+
 /** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */
 export interface AirBetween { kind: string; kindFrom?: string | null; kindTo?: string | null; kindShare?: number }
 
