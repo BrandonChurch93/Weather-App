@@ -24,17 +24,22 @@ const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humid
 const KIND_DIP = /^(hero|place|headline|hour:|day:|reading:|fact:|own:(now-mark|reading|line|sentence|warning))/;
 /**
  * Inside a part that dips, the words that are the same on both sides of a change of kind and so keep the cross (the
- * lead's fault rows of Dec 11, 2026, 6:10 PM MT: "only a value that changes should dip"), by the class of the type's
- * sheet that names them (src/ui/type/css.ts, `.dipLabel`, `.dipDate`):
+ * lead's fault rows of Dec 11, 2026, 6:10 PM MT, "only a value that changes should dip", and the ruling of 7:01 PM MT,
+ * "a word whose text is the same before and after stands; only changed words dip"), by the class of the type's sheet
+ * that names them (src/ui/type/css.ts, `.dipLabel`, `.dipDate`):
  * - a reading's and a fact's label (WIND, HUMIDITY): always;
- * - a day's name: where the two kinds stand at one moment (`sameMoment`); else the day is another day and the whole part dips;
+ * - a day's name and an hour's word (2 PM; Desktop's list and the ring), where the two kinds stand at one moment
+ *   (`sameMoment`); else the day is another day, the hour another hour, and the whole part dips;
  * - the place's part: all of it but the line under the name (the date, the hour, a note of the kind), which dips; where
- *   the two kinds stand at one moment the date is the same too and the whole part crosses.
- * The hours (the ring's type and Desktop's list, with the word NOW) dip whole, by the lead's ruling of Dec 8, 2026, 7:14 PM MT.
+ *   the two kinds stand at one moment the date is the same too and the whole part crosses;
+ * - the word NOW on the ring: where the two kinds stand at one moment it stands at one place of the face and crosses;
+ *   else it dips, so it never stands at the new end's place while the icons stand at the old end's (the ruling of Dec 8, 2026, 7:14 PM MT).
+ * A mark in such a part that is not type says which it is by `data-dip`: `value` (an hour's dot, set by its degrees) or `same` (a row's rule).
  */
 const SAME_LABEL = /^(reading:|fact:)/;
-const SAME_LABEL_AT_ONE_MOMENT = /^day:/;
+const SAME_LABEL_AT_ONE_MOMENT = /^(day:|hour:)/;
 const SAME_BUT_DATE = /^place$/;
+const SAME_AT_ONE_MOMENT = /^(place|own:now-mark)$/;
 
 /** True where the two kinds of a change of kind stand at one moment (config.kinds, `testTime`): the date, the hour and the days' names are then the same on both sides. */
 function sameMoment(move: MoveNow): boolean {
@@ -123,7 +128,7 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_BUT_DATE.test(part) && sameMoment(move));
+    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move));
     const clears = dips ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;

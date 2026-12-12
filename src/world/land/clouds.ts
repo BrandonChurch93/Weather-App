@@ -280,6 +280,14 @@ export function cellStrike(seed: number, beatS: number, motionBars: number, redu
 }
 const indexOf = (object: WorldObject): [number, number] => [typeof object.values.index === 'number' ? object.values.index : 0, typeof object.values.of === 'number' ? object.values.of : 1];
 
+/** Where a glass cloud's fall lies on the land's light picture, texels (the middle of its thrown light, `cloudGlows`); null for what is no glass cloud. */
+export function fallPlace(object: WorldObject, uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): { u: number; v: number } | null {
+  if (object.part !== 'map-clouds') return null;
+  const own = MAP_CLOUDS.cloud.glow, G = { ...own, ...own.by?.[layout] };
+  const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
+  return { u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height };
+}
+
 export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {

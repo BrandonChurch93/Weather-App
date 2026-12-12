@@ -68,7 +68,7 @@ export const PLUME = {
   card: [0.3, 2, 1, 0.5],
   /** The cover of a card at its densest, and how fast it thins along the card: the cover halves this many times from the foot to the end (spray thins as it travels; the wisp's and the other rows' cards do not thin: 0). */
   cover: 0.28, thin: 3.5,
-  /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). */
+  /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). THE SHARE IS THE WHOLE WAY'S (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other, so the cover rises over both beats of the way and not over the vapour's alone (by the vapour's alone it went 0.51 to 1 in a tenth of a second of a change of kind, six frames, and fell as fast on leaving). */
   ramp: 3,
   /**
    * The cards, each: its foot from the box's middle (shares of the box's half width and half height), its turn up from
@@ -175,7 +175,7 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -188,7 +188,7 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * uTone * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
@@ -221,7 +221,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
     const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (o.arrival.vapour * o.arrival.opacity) ** P.ramp : 1);
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1);
     for (const [x, y, turn, long, wide, seed, share, tone] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
@@ -308,7 +308,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; }
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame.uNight!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
     return !!frame;
   };
   return {
