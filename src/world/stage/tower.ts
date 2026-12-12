@@ -321,7 +321,7 @@ export function towerCore(ends: { topY: number; footY: number }, wideM: number, 
   const lights: GlassInnerLight[] = [];
   const amount = Math.max(lit, TOWER.core.restAmount);
   if (amount > 0) lights.push({ at: [0, (ends.topY + ends.footY) / 2, 0], radiusM, amount, along: [0, long / 2, 0] });
-  const rise = crawl === null ? 0 : TOWER.core.crawl.amount * Math.sin(Math.PI * crawl);
+  const rise = crawl === null || crawl <= 0 || crawl >= 1 ? 0 : TOWER.core.crawl.amount * Math.sin(Math.PI * crawl);
   if (crawl !== null && rise > 0) lights.push({ at: [0, ends.footY + long * crawl, 0], radiusM, amount: rise, along: [0, (long * TOWER.core.crawl.longShare) / 2, 0] });
   return lights;
 }
