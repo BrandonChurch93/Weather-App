@@ -220,6 +220,8 @@ export interface PlacedChip {
   note: string | undefined;
   /** How far its label has slid toward its dot to stay inside the margin (D170), CSS px of the frame; 0 for most. */
   slide: number;
+  /** How much of a held chip shows while the view moves, over 0 and under 1 (`heldShown`); absent, the whole chip. */
+  shown?: number;
 }
 
 export interface ChipsInput {
@@ -445,9 +447,31 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
     const point = input.points.find((one) => one.id === form.id);
     const words = point && point.inFrame ? input.words(form.id) : undefined;
     if (!point || !words) continue;
-    out.push(shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0));
+    const chip = shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0);
+    const shown = heldShown(input, chip.body);
+    if (shown <= 0) continue;
+    out.push(shown < 1 ? { ...chip, shown } : chip);
   }
   return out;
+}
+
+/** A held chip is gone when its body is this far over the margin line, CSS px at scale 1. */
+export const CHIP_HELD_OVER = 24;
+
+/**
+ * How much of a held chip shows, 0 to 1. A placing keeps every chip inside the margin and `CHIP_CLEAR` off the
+ * boxes it keeps out of (the title, the layer chips, the hours bar); a view that moves carries a held chip
+ * past both (fault of Dec 12, 2026, Desktop, two steps of zoom: Atlanta's chip ran 248 px past the frame's
+ * right edge and Dallas's lay on the hours bar until the view rested). So a held chip thins as it goes: whole
+ * where a placing could have set it, nothing once it is `CHIP_HELD_OVER` over the margin line or touches a box.
+ * It thins with the move, so no frame takes a chip away whole.
+ */
+export function heldShown(input: ChipsInput, body: Box): number {
+  const k = input.scale;
+  const over = Math.max(input.within.x - body.x, body.x + body.width - (input.within.x + input.within.width), input.within.y - body.y, body.y + body.height - (input.within.y + input.within.height), 0);
+  const clear = CHIP_CLEAR * k;
+  const gap = input.keepOut.reduce((least, box) => Math.min(least, boxGap(body, box)), clear);
+  return Math.max(0, Math.min(1, 1 - over / (CHIP_HELD_OVER * k), gap / clear));
 }
 
 // --------------------------------------------------------------- the drawing
@@ -651,7 +675,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
         at: chipAt(chip),
         // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
         block: false as const,
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={1 - fade.share} swell={swell(chip)} /></span>,
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} /></span>,
       }))
     : [];
   return [
@@ -663,7 +687,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} cross={within(chip)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} />,
     })),
   ];
 }
