@@ -44,6 +44,14 @@ export const HAZE = {
   windMph: 3, windMost: 2,
   /** The visibility: the cover is whole at this many metres and under, and `clearShare` of it at `clearM` and over (MOTION 3.13: visibility sets the band's density). */
   thickM: 4000, clearM: 16000, clearShare: 0.6,
+  /**
+   * By night (SEEN Dec 12, 2026, 4:05 PM MT on Now under Haze at 10 PM: a black sky with nothing of the haze in it, since
+   * the band only takes light away and the night has none to take): the band is drawn a second time and ADDS a little
+   * of the night's own light, a pale blue grey, where it is thickest. None with the sun at `wholeDeg` and over, whole at
+   * `goneDeg` and under (the twilight of the kinds' suns, src/world/family/settings.ts KIND_SUN_NIGHT). Starting numbers,
+   * read by eye; a first form.
+   */
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.008, 0.009, 0.012] },
   /** The passes it is drawn in: the sea's image and what lies behind the glass. */
   passes: ['mirror', 'behind'],
 } as const;
