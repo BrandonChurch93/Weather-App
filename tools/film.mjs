@@ -75,6 +75,13 @@
 //                      out/work/final/. With --shots: a partial file at the final's size, silent, no cuts. It
 //                      refuses --standins, --pins-noted, --prompt-fallback, --prompt-from and a missing track.
 //                      Disk: a 1920x1080 frame is a PNG of 1 to 3 MB, so the 6,600 of them want 10 to 20 GB
+//   --check            with --final: the check that renders nothing (kit/08-BUILD-ORDER.md, Phase 6, 7 and 12). It
+//                      reads the machine (chip, cores, memory, free disk, Node, ffmpeg, the browser and what draws
+//                      its WebGL), then draws a few frames at --points P places spread through the film (40 unless
+//                      given) at the final's size, with the panes of each, and from their seconds and bytes says
+//                      the hours and the disk the whole final wants on this machine. No frame of the final is
+//                      kept and no file of the film is made. It goes on in turns with --turn. Record:
+//                      out/work/final/<name> - Final Check - WxH.json
 //   --cuts-only        with --final: the two cuts from the frames already on disk. No page is built or opened and
 //                      no frame of the film is drawn; a frame missing stops it. For encoding again
 //   --help             print these lines and do nothing else
@@ -86,9 +93,9 @@
 // It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, statfsSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
-import { homedir } from 'node:os';
+import { arch, cpus, homedir, platform, release, totalmem } from 'node:os';
 import { extname, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIST, LAUNCH_FLAGS, launch, openCapture, serveDist } from './lib/browser.mjs';
@@ -96,8 +103,8 @@ import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['cuts-only', 'prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['final', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
+const FLAGS = ['check', 'cuts-only', 'prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
+const VALUES = ['final', 'points', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -161,7 +168,12 @@ const label = whole
   ? (FINAL && every === 2 ? ` - ${cut.fps / every} fps even frames` : '')
   : ` - partial${shotsWanted ? ` shots ${shotsWanted.join(' ')}` : ''}${every !== (FINAL ? 1 : EVERY_OF_A_PREVIEW) ? ` every ${every}` : ''}`;
 const resolution = `${SIZE.width}x${SIZE.height}`;
-const NAME = FINAL
+// The check that renders nothing (--final WxH --check): a run of its own name, so its log and pid are its own.
+const checkWanted = flag('check');
+const checkPoints = Number(arg('points', '40'));
+const NAME = checkWanted
+  ? `${config.name} - Final Check - ${resolution}`
+  : FINAL
   ? `${config.export.files.withoutPrompt.replace('<resolution>', resolution)}${label}`
   : `${config.name} - Preview ${number} - ${what} - ${SIZE.width}x${SIZE.height}${label}`;
 // The final's frames stand in one folder whatever the step, so the odd frames fill in beside the even ones.
@@ -197,13 +209,15 @@ const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
 
 if (FINAL && every !== 1 && every !== 2) refuse(`--every with --final is 1 (every frame) or 2 (the even frames first); it was given \`${arg('every')}\`.`);
+if (checkWanted && (!FINAL || shotsWanted !== null || flag('cuts-only'))) refuse('--check is the check before a final: it goes with --final WxH alone, without --shots and --cuts-only.');
+if (checkWanted && (!Number.isInteger(checkPoints) || checkPoints < 2 || checkPoints > 400)) refuse(`--points takes a whole number of places, 2 to 400; it was given \`${arg('points')}\`.`);
 if (flag('cuts-only') && (!FINAL || shotsWanted !== null)) refuse('--cuts-only makes the final\'s two cuts: it goes with --final WxH and without --shots.');
 if (!Number.isInteger(every) || every < 1) refuse(`--every takes a whole number of film frames, 1 or more; it was given \`${arg('every')}\`.`);
 if (FINAL) {
   for (const name of ['standins', 'pins-noted', 'prompt-fallback']) if (flag(name)) refuse(`--${name} is a preview's choice, never the final's.`);
   if (arg('prompt-from') !== null) refuse('--prompt-from takes a preview\'s Part 0; the final\'s is made by the skill at the final\'s own size.');
   if (arg('stills') !== null) refuse('--stills makes no film; it is not given with --final.');
-  if (whole && !existsSync(join(ROOT, cut.music.file))) refuse(`--final: ${cut.music.file} is not on this machine, and the final's two cuts carry it.`);
+  if (whole && !checkWanted && !existsSync(join(ROOT, cut.music.file))) refuse(`--final: ${cut.music.file} is not on this machine, and the final's two cuts carry it.`);
 }
 if (turnSeconds !== null && (!Number.isFinite(turnSeconds) || turnSeconds < 30)) refuse(`--turn takes seconds, 30 or more; it was given \`${arg('turn')}\`.`);
 if (promptFrom !== null && (!Number.isInteger(promptFrom) || promptFrom < 1)) refuse(`--prompt-from takes a preview's number; it was given \`${arg('prompt-from')}\`.`);
@@ -688,6 +702,110 @@ function status() {
   console.log(`the head: ${headBesideMain().line}`);
 }
 
+/**
+ * `--final WxH --check`: the check that renders nothing. At `checkPoints` places spread evenly through the film a
+ * frame is drawn to warm the page, then the two after it are drawn and taken as the final's frames are (their
+ * seconds and bytes are the measure), and each pane those frames show is drawn and taken the same way on a page of
+ * its own. From the places' mean: the hours and the disk of the whole final on this machine. An estimate: a real
+ * run draws its frames in a row, and its panes in passes of their own. Nothing is kept but the record.
+ */
+async function finalCheck({ openPage, buildHash, here, started, turnOver, errors, outside, version, executablePath }) {
+  mkdirSync(FINAL_FOLDER, { recursive: true });
+  const record = join(FINAL_FOLDER, `${NAME}.json`);
+  const scratch = join(FINAL_FOLDER, `check-${resolution}`);
+  mkdirSync(scratch, { recursive: true });
+  const before = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : null;
+  const kept = before && before.build === buildHash && before.commit === here.commit && before.points === checkPoints && !flag('fresh') ? before : null;
+  const samples = kept ? kept.samples : [];
+  const body = await openPage(SIZE.scale);
+  const panes = await openPage(SIZE.scale);
+  const drawnBy = await body.page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const named = gl?.getExtension('WEBGL_debug_renderer_info');
+    return gl ? String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no WebGL 2';
+  });
+  const disk = statfsSync(ROOT);
+  const gb = (bytes) => Math.round(bytes / 1e7) / 100;
+  const machine = {
+    system: `${platform()} ${release()} ${arch()}`, chip: cpus()[0]?.model ?? 'unknown', cores: cpus().length, memoryGb: gb(totalmem()),
+    node: process.version, ffmpeg: run('ffmpeg', ['-version']).split('\n')[0], browser: version, browserAt: executablePath, webglDrawnBy: drawnBy,
+    freeDiskGb: gb(disk.bavail * disk.bsize),
+  };
+  if (!kept) say(`check: ${machine.system}, ${machine.chip}, ${machine.cores} cores, ${machine.memoryGb} GB memory, ${machine.freeDiskGb} GB free; Node ${machine.node}; ${machine.ffmpeg}; browser ${machine.browser}; WebGL drawn by ${machine.webglDrawnBy}`);
+  const save = (ended, estimate = null) => writeJson(record, {
+    what: 'the check before a final: frames drawn at places spread through the film, measured and not kept; no film is made',
+    size: resolution, fps: cut.fps, frames: cut.frames, points: checkPoints, build: buildHash, commit: here.commit, machine, samples,
+    seconds: (kept?.seconds ?? 0) + (Date.now() - started) / 1000, turns: (kept?.turns ?? 0) + 1, estimate, pageErrors: errors, outsideCalls: outside, ended, made: now(),
+  });
+  const timed = async (draw) => { const from = Date.now(); const bytes = await draw(); return { seconds: (Date.now() - from) / 1000, bytes }; };
+  const part = join(scratch, `frame.${FRAME.ext}`);
+  const pane = join(scratch, 'pane.jpg');
+  try {
+    for (let i = samples.length; i < checkPoints; i += 1) {
+      if (turnOver()) {
+        save(`the check has ${samples.length} of its ${checkPoints} places`);
+        throw Object.assign(new Error(`the check has ${samples.length} of its ${checkPoints} places measured`), { turnOver: true });
+      }
+      const f = Math.min(cut.frames - 3, Math.floor((i + 0.5) * cut.frames / checkPoints));
+      const shot = cut.shots.find((one) => f >= one.from_frame && f < one.to_frame);
+      const warm = await timed(async () => { await body.page.evaluate((n) => window.drawn.frame(n), f); return 0; });
+      const frames = [];
+      for (const g of [f + 1, f + 2]) {
+        frames.push(await timed(async () => {
+          await body.page.evaluate((n) => window.drawn.frame(n), g);
+          await body.page.screenshot({ path: part, ...FRAME.shot });
+          return statSync(part).size;
+        }));
+      }
+      const names = await body.page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f + 1);
+      const paneRows = [];
+      for (const name of names) {
+        await panes.page.evaluate(([one, n]) => window.drawn.paneFrame(one, n), [name, f]);
+        const row = await timed(async () => {
+          const drawn = await panes.page.evaluate(([one, n]) => window.drawn.paneFrame(one, n), [name, f + 1]);
+          if (!drawn) throw new Error(`Frame ${f + 1} names the pane ${name}, and the page has none there.`);
+          await panes.page.screenshot({ path: pane, ...FRAME.pane, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+          return statSync(pane).size;
+        });
+        paneRows.push({ name, ...row });
+      }
+      if (errors.length > 0) throw new Error(`The page threw near frame ${f}: ${errors.join('; ')}`);
+      const mean = (list, key) => list.reduce((sum, one) => sum + one[key], 0) / list.length;
+      const sample = {
+        place: i + 1, frame: f, shot: shot.shot, startsOn: shot.starts_on, warmSeconds: warm.seconds, frameSeconds: mean(frames, 'seconds'), frameBytes: Math.round(mean(frames, 'bytes')),
+        panes: paneRows, secondsAFrame: mean(frames, 'seconds') + paneRows.reduce((sum, one) => sum + one.seconds, 0), bytesAFrame: Math.round(mean(frames, 'bytes')) + paneRows.reduce((sum, one) => sum + one.bytes, 0),
+      };
+      samples.push(sample);
+      save(null);
+      say(`check: place ${sample.place} of ${checkPoints}, frame ${f} (shot ${shot.shot}, ${shot.starts_on}): ${sample.secondsAFrame.toFixed(2)} s a frame${paneRows.length > 0 ? ` (${sample.frameSeconds.toFixed(2)} s the frame, ${paneRows.map((one) => `${one.seconds.toFixed(2)} s the ${one.name}`).join(', ')})` : ''}, ${(sample.bytesAFrame / 1e6).toFixed(2)} MB`);
+    }
+  } finally {
+    await body.context.close();
+    await panes.context.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  const secondsAFrame = samples.reduce((sum, one) => sum + one.secondsAFrame, 0) / samples.length;
+  const bytesAFrame = samples.reduce((sum, one) => sum + one.bytesAFrame, 0) / samples.length;
+  const slowest = samples.reduce((worst, one) => (one.secondsAFrame > worst.secondsAFrame ? one : worst));
+  const hours = secondsAFrame * cut.frames / 3600;
+  const framesGb = gb(bytesAFrame * cut.frames);
+  // Beside the frames: Part 0's frames and the two files with the silent picture, taken as a tenth of the frames.
+  const wantGb = Math.round(framesGb * 1.1 * 10) / 10;
+  const estimate = {
+    rule: 'the mean of the places times the film\'s frames; a real run draws frames in a row and panes in their own passes, so this is an estimate',
+    secondsAFrame, slowest: { frame: slowest.frame, shot: slowest.shot, secondsAFrame: slowest.secondsAFrame }, hoursEveryFrame: hours, hoursEvenFramesFirst: hours / 2,
+    framesGb, diskWantedGb: wantGb, freeDiskGb: machine.freeDiskGb, diskIsEnough: machine.freeDiskGb > wantGb,
+    drawnInSoftware: /swiftshader|llvmpipe|software/i.test(machine.webglDrawnBy),
+  };
+  save('whole', estimate);
+  say(`check, ${resolution}: ${secondsAFrame.toFixed(2)} s a frame over ${samples.length} places (slowest ${slowest.secondsAFrame.toFixed(2)} s at frame ${slowest.frame}, shot ${slowest.shot}); the ${cut.frames} frames want about ${hours.toFixed(1)} hours here, the even frames first about ${(hours / 2).toFixed(1)}`);
+  say(`check, disk: the frames want about ${framesGb} GB, the run about ${wantGb} GB; ${machine.freeDiskGb} GB are free: ${estimate.diskIsEnough ? 'enough' : 'NOT enough'}`);
+  if (estimate.drawnInSoftware) say('check: this machine draws WebGL in software, with no graphics chip; the hours are this machine\'s and say nothing of one that has a chip.');
+  say(`check: page errors ${errors.length}, requests outside ${outside.length}; record: ${relative(ROOT, record)}`);
+  if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
+  if (!estimate.diskIsEnough) { say(`RED: this machine has ${machine.freeDiskGb} GB free and the final at ${resolution} wants about ${wantGb} GB.`); process.exitCode = 1; }
+}
+
 /** One numbered row of the body's frames, in the film's order, counted against the cut list. */
 function bodyRow(shots) {
   const sequence = join(FRAMES, 'sequence');
@@ -799,7 +917,7 @@ async function record() {
   mkdirSync(FRAMES, { recursive: true });
   const started = Date.now();
   say(`film: ${NAME}`);
-  say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; every ${every}th frame, ${fps} fps`);
+  say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; ${every === 1 ? 'every frame' : `every ${every}th frame`}, ${fps} fps`);
 
   say('building the film page into out/work/film-build/ ...');
   await buildFilm();
@@ -810,9 +928,9 @@ async function record() {
   // Frames recorded from another commit or another build of the film page are not this film's frames.
   const before = framesBefore();
   // Stills make no frames of the film: they neither read the frames on disk nor change what is known of them.
-  const refused = stillsWanted ? null : notThisRun(before, buildHash);
+  const refused = stillsWanted || checkWanted ? null : notThisRun(before, buildHash);
   if (refused) throw Object.assign(new Error(refused), { refused: true });
-  if (flag('fresh') && !stillsWanted) {
+  if (flag('fresh') && !stillsWanted && !checkWanted) {
     say('fresh: recording every frame again');
     rmSync(FRAMES, { recursive: true, force: true });
     mkdirSync(FRAMES, { recursive: true });
@@ -828,10 +946,10 @@ async function record() {
   const turnOver = () => inTurns && (Date.now() - started) / 1000 > turnSeconds;
   if (inTurns) say(`in turns of ${turnSeconds} s (--turn): this is turn ${(kept?.turns ?? 0) + 1}${kept ? `, ${kept.seconds.toFixed(0)} s recorded in the turns before` : ''}`);
   const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
-  const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
+  const saveProgress = () => { if (!stillsWanted && !checkWanted) writeJson(PROGRESS, progress); };
   saveProgress();
   // The pins of a run before this one are not this run's: its record is written anew with the first pin.
-  if (!stillsWanted && !kept) rmSync(PIN_RECORD, { force: true });
+  if (!stillsWanted && !checkWanted && !kept) rmSync(PIN_RECORD, { force: true });
 
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
   if (shotsWanted && shots.length !== shotsWanted.length) throw new Error(`--shots names a shot the cut list does not have. It has 1 to ${cut.shots.length}.`);
@@ -925,6 +1043,11 @@ async function record() {
       writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, outsideCalls: outside, made: now() });
       await wholeContext.close();
       if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
+      return;
+    }
+
+    if (checkWanted) {
+      await finalCheck({ openPage, buildHash, here, started, turnOver, errors, outside, version, executablePath });
       return;
     }
 
@@ -1706,7 +1829,7 @@ if (flag('loop')) {
   mkdirSync(PREVIEWS, { recursive: true });
   const running = recordingOf(pidFile());
   if (running !== null) refuse(`This recording is already running (process ${running}); \`npm run film -- --stop\` ends it.`);
-  const refused = stillsWanted ? null : notThisRun(framesBefore());
+  const refused = stillsWanted || checkWanted ? null : notThisRun(framesBefore());
   if (refused) refuse(refused);
   const log = openSync(LOG, 'a');
   const child = spawn(process.execPath, [SELF, ...process.argv.slice(2), '--foreground'], {
