@@ -11,9 +11,10 @@ import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { LAYOUT_RULES } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
-import type { ScreenDefinition, ScreenPart } from './contract';
+import type { ScreenDefinition, ScreenPart, Values } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipOver, chipParts, chipWords, citiesNamed, isTornado, placeChips, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
+import { mapStepAlone } from '../../motion/mover';
+import { CHIP_CROSS_BEATS, chipOver, chipParts, chipWords, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -172,32 +173,44 @@ const map: ScreenDefinition = {
       const fallback = anchored.length === 0 ? stormCity(values) : null;
       // The storm's own city, where the values name it (`storm.city`): its chip alone carries the storm's words, whatever city the stage anchors. Absent, the older rule stands.
       const named = stormCityNamed(values);
-      const warned = (id: string): boolean => step === 0 && (named !== null ? id === named : anchored.includes(id) || id === fallback);
-      // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
-      const kind = (id: string): ChipKind => (id === address.place ? 'selected' : warned(id) && layer === 'rain' ? 'storm' : 'plain');
-      const words = (id: string): ChipWords | undefined => {
-        // Away from step 0 a chip shows its forecast value for that step or no value: the values hand a city's fields by the step (kit/spec/DATA.md 7.6), and a field they do not hand leaves the name alone.
-        return chipWords(layer, id, values, kind(id), warned(id), step);
-      };
+      // Whether a city is warned at NOW; away from step 0 no chip carries the storm's words.
+      const warnedNow = (id: string): boolean => (named !== null ? id === named : anchored.includes(id) || id === fallback);
+      const warned = (id: string): boolean => step === 0 && warnedNow(id);
       const scale = phone ? Math.max(1, frame.s) : frame.s;
+      // The words of NOW, which the headline block shows at step 0 alone and whose cities are placed first at every step.
+      const headlineNow = values.get('map.headline')?.text;
+      const lineNow = values.get('map.line')?.text;
+      /** The chips' placing at a step of the time bar: the step in view, and in a step's cross the step left. */
+      const placingAt = (at: number, values: Values = props.values): ChipsInput => {
+        const warnedAt = (id: string): boolean => at === 0 && warnedNow(id);
+        // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
+        const kindAt = (id: string): ChipKind => (id === address.place ? 'selected' : warnedAt(id) && layer === 'rain' ? 'storm' : 'plain');
+        // Away from step 0 a chip shows its forecast value for that step or no value: the values hand a city's fields by the step (kit/spec/DATA.md 7.6), and a field they do not hand leaves the name alone.
+        const wordsAt = (id: string): ChipWords | undefined => chipWords(layer, id, values, kindAt(id), warnedAt(id), at);
+        const headlineAt = said ? state.words[0] : at === 0 ? values.get('map.headline')?.text : undefined;
+        const lineAt = said ? state.words[1] : at === 0 ? values.get('map.line')?.text : undefined;
+        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt });
+        // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
+        let first: string[] | undefined;
+        if (at !== 0) {
+          const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
+          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow });
+          first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
+            .map((chip) => chip.id);
+        }
+        // A city the headline or the line names gets its chip (the lead's order of 5:09 PM MT, Dec 11, 2026): at NOW, where those words stand.
+        return { layout, scale, points, words: wordsAt, kind: kindAt, ...roomAt, first, named: at === 0 ? citiesNamed(values, [headlineAt, lineAt]) : undefined };
+      };
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
       const room = chipRoom(frame, { title, date, stamp, headline, line });
-      // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
-      let first: string[] | undefined;
-      if (step !== 0) {
-        const warnedNow = (id: string): boolean => (named !== null ? id === named : anchored.includes(id) || id === fallback);
-        const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
-        const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: values.get('map.headline')?.text, line: values.get('map.line')?.text });
-        first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [values.get('map.headline')?.text, values.get('map.line')?.text]) }).map((chip) => chip.id);
-      }
-      const now = chipsNow(
-        HELD.get(nav) ?? null,
-        // A city the headline or the line names gets its chip (the lead's order of 5:09 PM MT, Dec 11, 2026): at NOW, where those words stand.
-        { layout, scale, points, words, kind, ...room, first, named: step === 0 ? citiesNamed(values, [headline, line]) : undefined },
-        [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '),
-        address.view ?? '',
-        time.motionBars,
-      );
+      const now = chipsNow(HELD.get(nav) ?? null, placingAt(step), [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '), address.view ?? '', time.motionBars);
+      // A step of the time bar (MOTION 8.2, City chips): in the first quarter beat of the step's move the chips of the step left
+      // stand under the new ones. A number, its unit and the note cross inside a chip that stays; a chip that comes or goes fades whole.
+      // The values of one address hold one step: the step left is read from the same values at that step (`Values.step`).
+      const stepping = props.move && mapStepAlone(props.move.from, props.move.to) && props.move.to.step === address.step && props.move.state.beat < CHIP_CROSS_BEATS ? props.move : null;
+      const left = stepping ? Math.max(0, Math.min(STEPS, stepping.from.step)) : step;
+      const before = stepping && left !== step ? values.step?.(left) : undefined;
+      const cross: ChipCross | undefined = stepping && before ? { share: Math.max(0, stepping.state.beat / CHIP_CROSS_BEATS), was: placeChips(placingAt(left, before)) } : undefined;
       HELD.set(nav, now.held);
       const storms = values.ids('storm');
       parts.push(
@@ -214,8 +227,9 @@ const map: ScreenDefinition = {
             else if (chip.kind === 'selected') nav.go('now');
             else nav.set({ place: chip.id });
           },
-          now.fade,
+          cross ? crossFade(cross, now.chips) : now.fade,
           { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
+          cross,
         ),
       );
       // The storm pointers (R25): a warned storm the view does not hold, at the edge of the map nearest to it, clear of the blocks and of the chips that stand.
