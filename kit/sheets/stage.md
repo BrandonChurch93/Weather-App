@@ -2105,7 +2105,7 @@ were whole from the half's first frame.
 - NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
   glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
-## Map to Storm and back: the land sinks and the Storm's slab comes up, a first form (Dec 11, 2026, 5:45 PM MT)
+## Map to Storm and back: the land sinks and the Storm's slab comes up, a first form (Dec 11, 2026, 5:42 PM MT)
 
 MEASURED on main 3a7471fc, Desktop at the film's rate: Map to Storm, frame 67 to 68 changes 38.09 of 255 (the Map's land
 whole, then the Storm's slab whole and close). With the sea ride on the Map's slab alone it was 46.76: the land sank and the
