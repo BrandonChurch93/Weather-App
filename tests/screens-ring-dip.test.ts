@@ -42,7 +42,12 @@ function same(move: MoveNow | null, hash: string, name: string): { words: string
 }
 const near = (x: number, y: number) => expect(Math.abs(x - y)).toBeLessThan(1e-3);
 
-const [OLD, NEW] = ['#/?kind=clear_night', '#/?kind=partly_cloudy_night'];
+// Restated Dec 11, 2026 (the lead's ruling of 7:01 PM MT, "a word whose text is the same before and after stands"): the new end was
+// partly_cloudy_night, which stands at clear_night's own moment (config/showcase.json), where the hours' words and the word NOW are the
+// same on both sides and now keep the cross. The ring's whole dip is pinned between two moments: stars stands three hours later.
+const [OLD, NEW] = ['#/?kind=clear_night', '#/?kind=stars'];
+/** Two kinds that stand at one moment. */
+const ONE = ['#/?kind=clear_night', '#/?kind=partly_cloudy_night'] as const;
 const turn = (beats: number) => moveAt(OLD, NEW, beats);
 const RING = ['hour:0', 'hour:5', 'own:now-mark'];
 /**
@@ -101,8 +106,8 @@ describe('the ring\'s own type in a kind move', () => {
   });
   // Restated Dec 11, 2026 (the lead's ruling of 4:41 PM MT: the hero's two numbers stood one over the other midway, 84 over 82): the hero, the
   // place, the days, the readings and the like dip as the ring's type does; a title and a drawing keep the cross.
-  // Restated again Dec 11, 2026 (the lead's fault rows of 6:10 PM MT): 'place' left this list. Between two kinds that stand at one moment (these
-  // two do) its line is the same on both sides and crosses whole; the line that follows the next two tests says so.
+  // Restated again Dec 11, 2026 (the lead's fault rows of 6:10 PM MT): 'place' left this list. Between two kinds that stand at one moment
+  // its line is the same on both sides and crosses whole, and between two moments its name keeps the cross; a line further down says so.
   it('the hero, the days and the readings dip with the ring: two numbers never stand at once', () => {
     for (const name of ['hero', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning']) {
       for (const beats of INSTANTS) expect(Math.min(shown(turn(beats), OLD, name), shown(turn(beats), NEW, name)), `${name} at ${beats} beats`).toBe(0);
@@ -136,7 +141,7 @@ describe('the ring\'s own type in a kind move', () => {
     }
   });
   it('a reading\'s and a fact\'s label keep the cross while the value dips; the box stands at the greater share and the type\'s sheet brings each down to its own', () => {
-    for (const name of ['reading:wind', 'reading:humidity', 'fact:0']) for (const [a, b] of [[OLD, NEW], ['#/?kind=smoke', '#/?kind=snow']] as const) {
+    for (const name of ['reading:wind', 'reading:humidity', 'fact:0']) for (const [a, b] of [ONE, ['#/?kind=smoke', '#/?kind=snow']] as const) {
       for (const beats of INSTANTS) {
         const move = moveAt(a, b, beats);
         const [old, come] = [same(move, a, name), same(move, b, name)];
@@ -162,7 +167,7 @@ describe('the ring\'s own type in a kind move', () => {
   });
   it('where the two kinds stand at one moment the place\'s line crosses whole and a day\'s name keeps the cross; at two moments the name of the place keeps it, its date dips, and a day dips whole', () => {
     // config/showcase.json: clear_night and partly_cloudy_night stand on June 19 at 04:00 UTC; smoke and sunny on June 18 at 19:00 UTC; snow on January 15.
-    for (const [a, b] of [[OLD, NEW], ['#/?kind=smoke', '#/?kind=sunny']] as const) {
+    for (const [a, b] of [ONE, ['#/?kind=smoke', '#/?kind=sunny']] as const) {
       for (const beats of [1.25, 1.5, 1.75]) {
         near(shown(moveAt(a, b, beats), a, 'place') + shown(moveAt(a, b, beats), b, 'place'), 1);
         expect(same(moveAt(a, b, beats), a, 'place')).toBeNull();
@@ -202,10 +207,15 @@ describe('the ring\'s own type in a kind move', () => {
     near(same(moveAt(a, b, 2), b, 'hour:0')!.shown, 1);
     expect(shown(moveAt(a, b, 2), b, 'own:now-mark')).toBe(1);
   });
-  it('the hours, the hero, the headline and a reading page\'s value dip whole: no word of theirs is marked as the same', () => {
+  it('between two moments the hours dip whole, and the hero, the headline and a reading page\'s value dip whole always: no word of theirs is marked as the same', () => {
     for (const name of ['hero', 'headline', 'hour:0', 'hour:5', 'own:now-mark', 'own:reading', 'own:sentence', 'own:warning']) for (const beats of INSTANTS) expect(same(turn(beats), beats < 2 ? OLD : NEW, name), `${name} at ${beats} beats`).toBeNull();
   });
   it('under reduced motion the ring\'s type goes and comes with the page\'s one fade', () => {
     for (const beats of [0.25, 0.5, 0.75]) for (const side of [OLD, NEW]) expect(shown(moveAt(OLD, NEW, beats, true), side, 'hour:0')).toBe(shown(moveAt(OLD, NEW, beats, true), side, 'hero'));
+    // At one moment too: the page's one fade takes every word, and none is marked as the same.
+    for (const beats of [0.25, 0.5, 0.75]) for (const side of ONE) for (const name of ['hour:0', 'own:now-mark', 'place', 'reading:wind', 'day:2']) {
+      expect(shown(moveAt(ONE[0], ONE[1], beats, true), side, name)).toBe(shown(moveAt(ONE[0], ONE[1], beats, true), side, 'hero'));
+      expect(same(moveAt(ONE[0], ONE[1], beats, true), side, name)).toBeNull();
+    }
   });
 });
