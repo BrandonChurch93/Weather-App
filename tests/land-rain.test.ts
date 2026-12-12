@@ -6,7 +6,7 @@ import type { FieldLayer, Picture } from '../src/data/fields';
 import { fallPlace } from '../src/world/land/clouds';
 import { rainLight, rainNear, rainRates } from '../src/world/land/field';
 import { FIELD } from '../src/world/land/settings';
-import type { WorldObject } from '../src/world';
+import type { WorldObject } from '../src/core/frame';
 
 /** The shipped day's scale of a rain picture: half a millimetre an hour a byte, 255 no word. */
 const LAYER: FieldLayer = { columns: 8, rows: 4, stride: 1, centreOfFirstCell: 0, offset: 0, step: 0.5, bytes: 1, noData: 255, parts: [] };
@@ -59,26 +59,27 @@ describe('the rain of the hour on the land', () => {
 });
 
 describe('the fall under a cloud by the hour', () => {
-  const set = { ...FIELD.rain, nearTexels: 2, wetAtMmHr: 0.5 };
-  const rates = new Float32Array(20 * 10);
-  rates[5 * 20 + 10] = 1;
+  // The picture is 60 x 40 texels with rain at one of them; the settings' own reach (`nearTexels`) and wet rate.
+  const W = 60, H = 40, set = FIELD.rain;
+  const rates = new Float32Array(W * H);
+  rates[20 * W + 30] = set.wetAtMmHr * 2;
 
   it('is whole where the hour tells rain near the fall, and none where it tells none', () => {
-    expect(rainNear(rates, 20, 10, 10, 5, set)).toBe(1);
-    expect(rainNear(rates, 20, 10, 11.5, 6.2, set)).toBe(1);
-    expect(rainNear(rates, 20, 10, 15, 5, set)).toBe(0);
-    expect(rainNear(new Float32Array(20 * 10), 20, 10, 10, 5, set)).toBe(0);
+    expect(rainNear(rates, W, H, 30, 20)).toBe(1);
+    expect(rainNear(rates, W, H, 30 + set.nearTexels - 0.5, 20 - set.nearTexels + 0.8)).toBe(1);
+    expect(rainNear(rates, W, H, 30 + set.nearTexels + 2, 20)).toBe(0);
+    expect(rainNear(new Float32Array(W * H), W, H, 30, 20)).toBe(0);
   });
 
   it('is part there under a rain lighter than the wet rate', () => {
-    const light = new Float32Array(20 * 10);
-    light[5 * 20 + 10] = 0.2;
-    expect(rainNear(light, 20, 10, 10, 5, set)).toBeCloseTo(0.4, 6);
+    const light = new Float32Array(W * H);
+    light[20 * W + 30] = set.wetAtMmHr * 0.4;
+    expect(rainNear(light, W, H, 30, 20)).toBeCloseTo(0.4, 6);
   });
 
   it('reads no texel off the picture at its edge', () => {
-    expect(rainNear(rates, 20, 10, -3, -3, set)).toBe(0);
-    expect(rainNear(rates, 20, 10, 40, 40, set)).toBe(0);
+    expect(rainNear(rates, W, H, -set.nearTexels - 3, -set.nearTexels - 3)).toBe(0);
+    expect(rainNear(rates, W, H, W + set.nearTexels + 3, H + set.nearTexels + 3)).toBe(0);
   });
 
   it('places the fall of the Map\'s glass cloud alone, on the land\'s picture', () => {
