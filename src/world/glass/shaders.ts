@@ -496,8 +496,40 @@ const LEAN_NORMAL = /* glsl */ `
 // point where the ball mirrors the sun to the eye (tightness .w), all times one gain (.x). It adds to the mirrored light
 // only, beside the small glint, so it is still times F at the end and feeds the one bloom; it reads nothing of the frame.
 // Compiled only where a dress names bubbles: every other text is as before.
+// The water a small solid holds (./dress.ts, level): the body is a vessel, water under a flat top and air over it.
+// uLevel: the top in the frame of the model (its height, the lean of its normal along x and along z, its radius; a
+// radius of 0: no water, the body as it was). The sight runs on inside the glass along dg from the face. Where the
+// face stands under the top, or the sight meets the top inside its rim, the picture is read through water, as the
+// solid reads it (a full lens). Elsewhere the vessel is hollow: the picture is read nearer to straight behind
+// (uLevelLook.x: the share of the lens kept). The top seen from above mirrors the sky by its own Fresnel share times
+// uLevelLook.y, and the line where the top meets the wall is dark (uLevelLook.z: its half width as a share of the
+// radius of the top; uLevelLook.w: how dark). Every colour here is the sky or the picture behind: none of its own.
+const SMALL_LEVEL = /* glsl */ `
+  if(uLevel.w > 0.0){
+    float lvUnit = length(modelMatrix[1].xyz);
+    vec3 lvN = safeNormalize(mat3(modelMatrix) * vec3(uLevel.y, 1.0, uLevel.z));
+    vec3 lvC = (modelMatrix * vec4(0.0, uLevel.x, 0.0, 1.0)).xyz;
+    float lvH = dot(lvN, vWp - lvC), lvD = dot(lvN, dg);
+    float lvT = -lvH / (abs(lvD) > 1e-5 ? lvD : 1e-5);
+    float lvQ = length(vWp + dg * lvT - lvC) / (uLevel.w * lvUnit);
+    float lvQw = max(fwidth(lvQ), 1e-4);
+    float lvTop = step(0.0, lvT) * (1.0 - smoothstep(1.0 - lvQw, 1.0 + lvQw, lvQ));
+    float lvHw = max(fwidth(lvH), 1e-7);
+    float lvUnder = 1.0 - smoothstep(-lvHw, lvHw, lvH);
+    float lvWet = max(lvUnder, lvTop);
+#if ROUTE == 1
+    trans = mix(env(safeNormalize(mix(V, dout, uLevelLook.x))), trans, lvWet);
+#else
+    vec2 lvUv = mix(gl_FragCoord.xy / uRT, uvs, uLevelLook.x);
+    trans = mix(inFrame(lvUv) ? texture2D(uBehind, lvUv).rgb : env(dout), trans, lvWet);
+#endif
+    float lvF = 0.02 + 0.98 * safePow(1.0 - min(abs(lvD), 1.0), 5.0);
+    trans = mix(trans, env(reflect(dg, lvN)), lvTop * (1.0 - lvUnder) * min(lvF * uLevelLook.y, 1.0));
+    trans *= 1.0 - uLevelLook.w * (1.0 - smoothstep(0.0, uLevelLook.z * uLevel.w * lvUnit, abs(lvH)));
+  }
+`;
 const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.level ? 'uniform vec4 uLevel; uniform vec4 uLevelLook;\n' : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -598,6 +630,8 @@ export interface GlassOwn {
   body?: number;
   /** A small solid with seed bubbles cast in it (./dress.ts, `bubbles`). Left out: none, and the text is as before. */
   bubbles?: boolean;
+  /** A small solid that holds water to a level (./dress.ts, `level`). Left out: none, and the text is as before. */
+  level?: boolean;
   /** A small solid whose dress names one of the slab's further options (./dress.ts: `slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). Left out: none, and the text is as before. */
   slabMore?: boolean;
   /** A small solid whose dress names the slab's rolled rim (./dress.ts: `slabRoll`, `slabLine.inward`): the further options' text with the rim's two shares in it. Left out: none, and the text is as before. */
@@ -1249,7 +1283,7 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? slabRoll(slabMore(SMALL_SOLID)) : own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (own.bubbles ? '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n' : '') + smallBody(own).slice(1) : SOLID_BODY}#else
+${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? slabRoll(slabMore(SMALL_SOLID)) : own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (own.bubbles ? '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n' : '') + (own.level ? SMALL_LEVEL.slice(1) : '') + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = Wp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);

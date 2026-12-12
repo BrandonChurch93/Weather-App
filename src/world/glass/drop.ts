@@ -6,6 +6,11 @@
 // picture and MOTION 6.2 have inside and about it: the water to the humidity mark with its rocking top, the gauge
 // marks on the glass, the mist over the water and off to the right, the bubbles, and the bead that grows and falls
 // (`drip`); the wall is not hollow (the body is solid glass).
+// Second make (Dec 12, 2026): THE WATER, kit/spec/MOTION.md 6.2's leading part. The glass reads the body as a vessel
+// (./dress.ts, `level`; shaders.ts, SMALL_LEVEL): water under a flat top at the height the staged drop carries (its
+// value `level`, src/scenes/humidity/index.ts: the humidity in percent of the marked height), air over it; the top
+// rocks by the loop's place alone and stands steady under reduced motion. Still lacking: the gauge marks, the mist,
+// the bubbles and the bead that grows and falls.
 import type { GlassDressOptions, GlassMesh } from './dress';
 import { lathe } from '../family/geometry';
 
@@ -23,12 +28,19 @@ export const DROP = {
   cut: { high: [56, 10, 8, 72], medium: [36, 8, 6, 48], low: [22, 6, 4, 28] },
   // The dress: clear solid glass that takes next to nothing of the light on its way through, what is behind it read
   // close behind it, a broad light on the side turned to the sun, its forming named (the wind sculpture's own).
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
+  // The water (kit/spec/MOTION.md 6.2). `rockDeg` and `rockPerLoop`: the top tilts by this much, this many times a loop
+  // (once per 4 beats: a loop is 2 bars of 4 beats); `swayDeg`: the slower sway laid over it, once a loop. `noLevel`: the
+  // top's height, a share of the box's height from its lowest point, where the staged drop carries none. The look is the
+  // dress's `level` below (starting numbers, set by eye on Desktop 05 beside the picture: the air over the water keeps a
+  // quarter of the solid's lens, the top mirrors the sky by its own Fresnel share, the line where the top meets the
+  // wall is 1.6% of the top's radius either way and takes three quarters of the picture).
+  water: { rockDeg: 1.5, rockPerLoop: 2, swayDeg: 0.5, noLevel: 0.5 },
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 } } as GlassDressOptions,
 } as const;
 
-/** The drop and its bead as one closed mesh for a box `widthM` wide and `heightM` tall, its middle the origin, cut for a level. */
-export function dropGlassMesh(widthM: number, heightM: number, level: keyof typeof DROP.cut): GlassMesh {
-  const D = DROP, [rings, beadRings, tipRings, steps] = D.cut[level], half = widthM / 2, foot = -heightM / 2, top = heightM / 2;
+/** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */
+export function dropProfile(widthM: number, heightM: number, level: keyof typeof DROP.cut): [number, number, number][] {
+  const D = DROP, [rings, beadRings, tipRings] = D.cut[level], half = widthM / 2, foot = -heightM / 2, top = heightM / 2;
   const bead = heightM * D.bead, neck = heightM * D.neck, tip = heightM * D.tip;
   const profile: [number, number, number][] = [[0, foot, bead]];
   // The bead: a ball from its foot up to where it is as thin as the neck.
@@ -50,5 +62,32 @@ export function dropGlassMesh(widthM: number, heightM: number, level: keyof type
   // The tip's round end, a half ball on the body's last ring.
   for (let k = 1; k < tipRings; k++) { const a = (Math.PI / 2) * (k / tipRings); profile.push([tip * Math.cos(a), tipY + tip * Math.sin(a), tip]); }
   profile.push([0, top, tip]);
-  return lathe(profile, steps);
+  return profile;
+}
+
+/** The drop and its bead as one closed mesh for a box `widthM` wide and `heightM` tall, its middle the origin, cut for a level. */
+export function dropGlassMesh(widthM: number, heightM: number, level: keyof typeof DROP.cut): GlassMesh {
+  return lathe(dropProfile(widthM, heightM, level), DROP.cut[level][3]);
+}
+
+/** The body's radius at a height of the mesh's own frame (the high cut's outline, straight between its rings); 0 under the foot and over the tip. */
+export function dropRadiusAt(widthM: number, heightM: number, y: number): number {
+  const p = dropProfile(widthM, heightM, 'high');
+  for (let k = 1; k < p.length; k++) {
+    const a = p[k - 1]!, b = p[k]!;
+    if (y >= a[1] && y <= b[1]) return b[1] > a[1] ? a[0] + (b[0] - a[0]) * ((y - a[1]) / (b[1] - a[1])) : Math.max(a[0], b[0]);
+  }
+  return 0;
+}
+
+/**
+ * The water's top for `GlassDress.level`, in the frame of a mesh made `widthM` wide and `heightM` tall: its height (the
+ * share `level` of the box's height from its lowest point), the lean of its normal along x (the tangent of the tilt:
+ * `rockDeg` at `rockPerLoop` turns a loop and `swayDeg` at one, by the loop's place `loop`, 0 to 1, alone; none where
+ * `still`, law M10), none along z, and the body's radius at that height.
+ */
+export function dropWater(widthM: number, heightM: number, level: number, loop: number, still: boolean): [number, number, number, number] {
+  const W = DROP.water, y = -heightM / 2 + Math.min(1, Math.max(0, level)) * heightM, turn = 2 * Math.PI * loop;
+  const deg = still ? 0 : W.rockDeg * Math.sin(W.rockPerLoop * turn) + W.swayDeg * Math.sin(turn);
+  return [y, Math.tan((deg * Math.PI) / 180), 0, dropRadiusAt(widthM, heightM, y)];
 }
