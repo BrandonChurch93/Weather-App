@@ -324,6 +324,40 @@ export function ragAt(n: number, way: 1 | -1): [number, number, number, number] 
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /**
+ * THE FOG'S MIDDLE LAYERS (Dec 12, 2026, 8:00 AM MT, order 278; kit/spec/MOTION.md 3.12, Leading: "the fog travels
+ * across the frame in at least 4 depth layers, each at its own speed, the near ones as thin wisps in front of the
+ * glass, the bank behind"; Supporting: "the far water and horizon come and go as thicker and thinner fog passes";
+ * "far bank 2% of the frame's width per beat, middle layers 5%"; picture Fog: pale mist from the bank's foot down to
+ * the sea, the horizon lost). On main two depths stood: the bank behind and the veil before the glass; under the
+ * bank the air was clear to a ruled horizon. A first form: the sheet's own text on two rows of cards behind the
+ * glass, each row at its own depth and height and of its own speed, laid across the frame end over end; a card's
+ * length is what its streaks go in a loop (so the loop closes), set from the frame's width at the row's depth.
+ * WRONG STILL: the speeds are the start numbers for 3 mph, the frame's wind does not scale them; the far row is
+ * drawn after the bank and so lies over it, though it stands inside the bank's box; no wake round the cloud; not in
+ * the sea's mirror.
+ */
+export const LAYERS = {
+  /** The part that asks for it: its arrival, its box's floor, height and depth place the rows. */
+  of: 'fog-bank',
+  /** The streaks' four and the card's four, as the veil's: soft long lumps, no turns, the horizon's light alone. */
+  across: 1, strand: 1.5, travel: 1, skyShare: 1, card: [1, 1, 0, 0.7],
+  /** The cover of a card at its densest; the beats a loop (M4: a beat is 1 s live, the loop 8 s). */
+  cover: 0.75, beats: 8,
+  /** The rows, the far one first, each: its depth from the bank's middle toward the eye (of the box's depth), its middle's height over the box's floor and its height (of the box's height), its speed (of the frame's width at its depth, a beat), its cards, its first seed, its share of the cover, its grey (the share of the horizon's light it gives back). */
+  rows: [[0.25, 0.34, 0.68, 0.035, 4, 0.61, 0.8, 0.75], [0.54, 0.2, 0.4, 0.05, 3, 0.19, 1, 0.85]],
+  /** The first row a level draws ("medium keeps two layers sliding past": the bank and the near row). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: behind the glass. */
+  passes: ['behind'],
+} as const;
+
+/** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
+export function layerCards(row: number, frameM: number): [number, number][] {
+  const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
+  return Array.from({ length: cards }, (_, i) => [(i - (cards - 1) / 2) * (1 - SHEET.fade) * long, long]);
+}
+
+/**
  * THE DROP'S SPILL (Dec 12, 2026, 7:45 AM MT, order 278; kit/spec/MOTION.md 6.2, Supporting: "The mist in the space
  * above the water curls, gathers, and spills out and away to the right and down, as drawn"; "Mist drifts at 0.05 m/s
  * (start) and always travels; it never fades in place"; picture Desktop 05 Humidity: a thin pale mist off the drop's
@@ -366,7 +400,7 @@ export function spillAt(n: number, widthM: number, heightM: number): [number, nu
   return [x * widthM + 0.5 * long * widthM * Math.cos(a), y * heightM + 0.5 * long * widthM * Math.sin(a)];
 }
 
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -509,6 +543,27 @@ export const createSpillSheetDrawer = (context: PartContext): PartDrawer => shee
       u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((deg - 90) * RAD).setPosition(x, y, 0).scale(size.set(wide * w, long * w, 1)));
       draw();
+    });
+  }
+  u.uTone!.value = 1;
+}, true);
+
+/** The fog's middle layers' drawer: the rows' cards behind the glass wherever the frame holds a fog bank, each row across the frame at its own depth, the far row first. */
+export const createLayersSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, L.passes, [L.across, L.strand, L.travel, L.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = L.travel; (u.uCard!.value as Vector4).set(...L.card); u.uThin!.value = 0; u.uNear!.value = 0;
+  const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== L.of) continue;
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
+      if (n < from || !(k > 0)) return;
+      const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];
+      u.uBright!.value = k * share; u.uTone!.value = grey * sky;
+      layerCards(n, format.width / eye.focalPx * (eye.position[2] - z)).forEach(([x, long], i) => {
+        u.uSeed!.value = seed + 0.13 * i;
+        matrix.copy(card.makeRotationZ(-Math.PI / 2).setPosition(eye.position[0] + x, o.at.position[1] + (up - 0.5) * h, z).scale(size.set(tall * h, long, 1)));
+        draw();
+      });
     });
   }
   u.uTone!.value = 1;

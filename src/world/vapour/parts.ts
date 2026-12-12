@@ -8,7 +8,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
-import { BANDS, SPILL, VEIL, WISPS, createBandsSheetDrawer, createSpillSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
+import { BANDS, LAYERS, SPILL, VEIL, WISPS, createBandsSheetDrawer, createLayersSheetDrawer, createSpillSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -98,4 +98,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('tornado-wisps', createWispsSheetDrawer, (frame) => frame.objects.some((one) => one.part === WISPS.of));
   // The drop's spill (MOTION 6.2, Supporting): the sheet's text on two cards off Humidity's drop, going right and down; no object of its own, so its word is yes where a drop stands.
   register('drop-spill', createSpillSheetDrawer, (frame) => frame.objects.some((one) => one.part === SPILL.of));
+  // The fog's middle layers (MOTION 3.12, Leading): the sheet's text on two rows of cards behind the glass, each at its own depth and speed; no object of its own, so its word is yes where a fog bank stands.
+  register('fog-layers', createLayersSheetDrawer, (frame) => frame.objects.some((one) => one.part === LAYERS.of));
 }
