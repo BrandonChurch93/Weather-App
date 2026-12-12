@@ -191,16 +191,18 @@ export function hazeOwnLight(sunY: number, heightM: number, visibilityKm: number
  * hold. The light the layer had at the hold, as the frame shows it (so over the exposure's rise and the twilight's
  * fall and the ozone on the sun's longer way, which the sky lays on every light of the air), going out evenly to the
  * row's end and cooled by the row's tint as the sun sets; less the beam's own light, so the two together never stand
- * under the beam's. 0, 0, 0 with the sun at the hold and higher, at the row's end and lower, in a haze with no drops
- * (2 km and more) and where `on` is 0.
+ * under the beam's. At the row's end and lower it stands at the row's night share of the held light, as the frame
+ * shows it, all night. 0, 0, 0 with the sun at the hold and higher, in a haze with no drops (2 km and more) and
+ * where `on` is 0.
  */
 export function fogLateLight(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
   const row = AIR.fogLate, drops = dropShare(visibilityKm);
-  if (!(drops > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  if (!(drops > 0) || !(sunAltitudeDeg < row.holdDeg)) return [0, 0, 0];
   const sunY = Math.sin(sunAltitudeDeg * RAD), heldY = Math.sin(row.holdDeg * RAD);
   const held = hazeOwnLight(heldY, heightM, visibilityKm, on), beam = hazeOwnLight(sunY, heightM, visibilityKm, on);
-  const t = (sunAltitudeDeg - row.outDeg) / (row.holdDeg - row.outDeg);
-  const dim = t * t * (3 - 2 * t) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const t = Math.max(0, (sunAltitudeDeg - row.outDeg) / (row.holdDeg - row.outDeg));
+  // The fall ends on the night's share of the held light (row.night), not on nothing: a fog by night is still lit.
+  const dim = (row.night + (1 - row.night) * t * t * (3 - 2 * t)) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
   const u = Math.min(1, Math.max(0, (row.tintDeg[1] - sunAltitudeDeg) / (row.tintDeg[1] - row.tintDeg[0]))), cool = u * u * (3 - 2 * u);
   const d = depths(heightM, visibilityKm), way = airMass(sunY) - airMass(heldY), tw = twilight(sunY);
   return [0, 1, 2].map((i) => {

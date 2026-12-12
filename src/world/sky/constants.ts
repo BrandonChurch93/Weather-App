@@ -33,7 +33,12 @@ export const AIR = {
   // night's own fog (NIGHT.fogLit) has come in; with the sun at holdDeg and higher nothing is added, so the picture's
   // hour (73.7 degrees) stands to the bit. tint: the dome after sunset is the twilight's blue, so the grey cools by
   // these gains, none of it at tintDeg[1] and higher, all of it at tintDeg[0] and lower.
-  fogLate: { holdDeg: 45, outDeg: -14, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
+  // night: the share of the held light the fall ends on, kept all night. Fog at 10:00 PM stood 1, 2, 7 from top to
+  // horizon with the cloud body 5, 8, 15 on it (MEASURED by the world's seat on main 85379150, Desktop Now): a black
+  // page with a black body, where Cloudy's night stood 8, 14, 30. A fog by night is lit by the ground's lamps and
+  // the night sky from all round and stands brighter than a clear night (STATED: clouds over lit land up to ten
+  // times, Kyba et al., https://doi.org/10.1371/journal.pone.0017307). A first form FITTED on the page.
+  fogLate: { holdDeg: 45, outDeg: -14, night: 0.08, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
   // The fine haze's late light (air.ts fineLateLight), a first form FITTED on the page; no measurement is claimed.
   // Under a sheet the sky's fill is the air straight overhead (air.ts fills), and at Haze's hour (the sun 73.7
   // degrees up) that line looks into the haze's bright ring round the sun; as the sun leaves the zenith the ring
