@@ -109,6 +109,25 @@ describe('the curtains\' image on the sea', () => {
     expect(block.split('* (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)})').length - 1).toBe(1);
     expect(frag.split('slD').length - 1).toBe(block.split('slD').length - 1); // nowhere outside the curtains' read
   });
+  // The lead, Dec 11, 2026, 6:41 PM MT: "the head's sea shows level dark and green bands where approved has upright
+  // columns broken by ripples". The image is scaled by the low curtains at the bearing, near over wide. It stands
+  // inside the curtains' own read, its strength goes with the width the air crosses, far water keeps the whole image.
+  it('stands the image in upright columns by the low curtains at the bearing, under the curtains alone', () => {
+    const columns = WATER.curtainsImage.columns;
+    expect(columns.low).toBeGreaterThan(0); expect(columns.low).toBeLessThan(1); // the sine of a height in the sky
+    expect(columns.soft).toBeGreaterThan(0); expect(columns.wide).toBeGreaterThan(columns.soft);
+    expect(columns.taps).toBeGreaterThanOrEqual(3);
+    expect(columns.over[1]).toBeGreaterThan(columns.over[0]);
+    expect(columns.gap).toBeGreaterThan(0); expect(columns.gap).toBeLessThan(1); expect(columns.lift).toBeGreaterThan(1); // never to black
+    expect(columns.from[0]).toBeGreaterThan(0); expect(columns.from[1]).toBeGreaterThan(columns.from[0]); // far water keeps the whole image
+    expect(columns.sway).toBeGreaterThanOrEqual(0); expect(columns.sway).toBeLessThan(1);
+    const at = frag.indexOf('if(uSkyAcross > 0.0){'); const end = frag.indexOf('\n    }\n', at);
+    const block = frag.slice(at, end);
+    expect(block.split('float lowNear = 0.0, lowWide = 0.0;').length - 1).toBe(1);
+    expect(block.split('(uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));').length - 1).toBe(1);
+    expect(frag.split('lowNear').length - 1).toBe(block.split('lowNear').length - 1); // nowhere outside the curtains' read
+    expect(block.indexOf('lowNear / max(lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
+  });
 });
 
 // The lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot". MEASURED on approved Clear Night Moon Down: the sea's
