@@ -390,7 +390,7 @@
       "unit": "humidity",
       "state": "built",
       "file": "src/world/glass/drop.ts",
-      "sha256": "e07041134b1efbe62a80f55b45b7239bbaa9ea0f127bea85fa3ee8fd288a007c",
+      "sha256": "aa257ef1dbb96f7f8259b22af04d659dea9693112b39269ee646876708d1056c",
       "says": "Humidity's glass drop (MOTION 6.2). Built, a first make, Dec 11, 2026 (the order of 1:14 PM MT: a part that is missing is built first), by `src/world/glass/drop.ts` and the part's lines in `src/world/pipeline.ts`: a drop of clear glass, round below and drawn to a round tip above, with a small bead on a thin neck under its foot, ONE closed body turned about the vertical through the glass's own dress (the wind sculpture's), fitted to picture Desktop 05 Humidity (widest a third of the way up) and as wide and as tall as the scene's box; it hovers and turns as the wind sculpture does. Before that day: one bobbing box. What it still lacks: the water inside to the humidity mark with its rocking top (the leading thing of MOTION 6.2), the gauge marks on the glass, the mist over the water and off to the right, the bubbles, the bead that grows and falls (`drip`) and its ring on the sea; the wall is not hollow (the body is solid glass); reduced motion changes nothing in it yet."
     },
     {
@@ -534,7 +534,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/world/glass/back.ts",
-      "sha256": "8559ddbea79362e2c8a77ab90ad931c168bb0ecfad87b6ded8a55f8ad55bc978",
+      "sha256": "d40597a00e17b84a860091d8dba7f6c978605e78ed116bf689b2720c1f716118",
       "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Built, a first version, Dec 6, 2026 (the lead's ruling of 6:06 PM MT), by `src/world/glass/back.ts` and the part's lines in `src/world/pipeline.ts`: the large cloud's own mesh drawn a second time at the object's place and width through the glass's own dress, a solid body at the light grade with three slate masses by formula inside it, so it is lit by light() alone. It stands behind the sculpture, so the glass pass draws it before the cloud (GLASS.behindShare) and the cloud's clear glass shows it. The stand-in box is no longer drawn. Plain: a dark slate body in a pale skin, each lobe a soft dark ball. It still lacks, plain first: the picture's clear glass with the vapour as a ragged mass inside it (ours is filled to the skin and has no ragged edge); the picture's size and place (the scene's box is smaller than the picture's back cloud); the wall's bright lines and seams of the front cloud; the vapour's own motion; hover and turn with the sculpture."
     },
     {
@@ -750,7 +750,7 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/glass/streams.ts",
-      "sha256": "ed4c8a332c6ca231d0748db5252c8a1f4e785424e41898a84db574d7491d3baa",
+      "sha256": "2303024aabb4072004597bb7ea70a0a6d4b65c6efb7b06e5a5244572ee4e2ad2",
       "says": "The wind sculpture in brown air (MOTION 3.15). Built, a first version, Dec 8, 2026 (the lead's rulings of 5:45 and 6:17 PM MT), by `src/world/glass/streams.ts` and the part's lines in `src/world/pipeline.ts`: Windy's own mesh and Windy's own clear glass (the row `windy-streams`), 0.93 as tall for its width and 0.012 of the width to the right, read on picture Dust. No brown is in the glass: the picture's brown is the far wall's, the heap's and the air's (the rows `dust-heap` and `dust-air`, not this one). Still to come: on the flat dust sky the clear body shows little but its bright rims; the picture's seen body and dark thin rims are not made."
     },
     {
@@ -782,7 +782,7 @@
       "unit": "windy",
       "state": "built",
       "file": "src/world/glass/streams.ts",
-      "sha256": "ed4c8a332c6ca231d0748db5252c8a1f4e785424e41898a84db574d7491d3baa",
+      "sha256": "2303024aabb4072004597bb7ea70a0a6d4b65c6efb7b06e5a5244572ee4e2ad2",
       "says": "The wind sculpture, clear (MOTION 3.16). Built, a first version, Dec 8, 2026 (the lead's rulings of 5:45 and 6:17 PM MT), by `src/world/glass/streams.ts` and the part's lines in `src/world/pipeline.ts`: three streams of clear glass as ONE closed mesh through the glass's own dress, each a tube swept along a flat path fitted to picture Windy (a tail that is a thin blade, one soft bend, a curl of 0.76 of a turn that swells on its far side and thins to a blunt tip), cut at three levels (5,376, 2,880 and 1,248 triangles) made at the first frame that carries the part. The glass is rigid: it hovers and turns as a whole, one cycle a loop, and forms by its own arrival. Still to come: the picture's thick places that travel in the glass, its bubbles, a softer and wider light on the sun's side, and the vapour along it (the row `windy-vapour`, not this one)."
     },
     {
@@ -886,7 +886,7 @@
       "unit": "tornado",
       "state": "built",
       "file": "src/world/glass/tornado.ts",
-      "sha256": "ef15edf8ce61382996a71667c1f8aacbc56d9a0f08d8f12e62e52016f9a4facd",
+      "sha256": "53ca235af26e4a2742ae45ff1340364a45dbafb0d1fb289faeabb13c9288358a",
       "says": "The turning spiral with a purple centre at the cloud (MOTION 3.19). Built, a first version, Dec 7, 2026 (the lead's rulings of 8:08 and 8:31 PM MT), by `src/world/glass/tornado.ts` and the part's lines in `src/world/pipeline.ts`: two like arms of soft masses by formula about a heart of close masses, seen through a card of clear glass that writes no depth, through the glass's own dress, so it is lit by light() alone; the arms keep a violet share of that light by colour and add none. It is drawn last in the glass pass, BEFORE the cloud, and turns half a turn a loop with its arms trailing. The stand-in box is no longer drawn. Plain: pale violet arms and a small pale heart over the cloud's face. It still lacks, plain first: its place IN the glass (it stands before the cloud, so the cloud's rim and seams do not cross it); the cloud's dark body round it (the vapour's); the heart's own light and its white (ours is 179, 180, 210 against the picture's 224, 213, 230); the arms' fine torn strands and noise; the faster turn near the heart. A first version for the look rounds, not a pass."
     },
     {
@@ -894,7 +894,7 @@
       "unit": "tornado",
       "state": "built",
       "file": "src/world/glass/tornado.ts",
-      "sha256": "ef15edf8ce61382996a71667c1f8aacbc56d9a0f08d8f12e62e52016f9a4facd",
+      "sha256": "53ca235af26e4a2742ae45ff1340364a45dbafb0d1fb289faeabb13c9288358a",
       "says": "The funnel reaching the sea, outside the glass (MOTION 3.19). Built, a first version, Dec 7, 2026 (the lead's rulings of 8:08 and 8:31 PM MT), by `src/world/glass/tornado.ts` and the part's lines in `src/world/pipeline.ts`: 32 dark masses by formula that wind round a leaning axis from the water to the cloud, seen through a card of clear glass that writes no depth, through the glass's own dress in the glass's three passes, so it is lit by light() alone and stands in the sea's mirror; it turns two whole turns a loop about its axis (one under reduced motion). The stand-in box is no longer drawn. Plain: a dark leaning column with a paler rim. It still lacks, plain first: the picture's bend (ours leans straight); the strands that wind round it and the band that runs faster; sway and the foot's wander; the spray at its foot (the rain's row `tornado-spray`); the picture's pale sky behind it (on our dark sky it reads faint). A first version for the look rounds, not a pass."
     },
     {
@@ -910,7 +910,7 @@
       "unit": "hurricane",
       "state": "built",
       "file": "src/world/glass/hurricane.ts",
-      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "sha256": "8df3c139b35026bc7fb753da33daef0079a5063afb10a8d8e7581f78edf01eeb",
       "says": "The glass spiral with two trailing arms (MOTION 3.20). Built, a first make, Dec 11, 2026 (the order of 12:52 PM MT: a part that is missing is built first), by `src/world/glass/hurricane.ts` and the part's lines in `src/world/pipeline.ts`: two like arms of clear glass that wind out from the eye and trail to a point, the lower a little shallower as the picture has it, and the eye's ring, ONE closed mesh of three bodies through the glass's own dress (the wind sculpture's), fitted to picture Hurricane and cut at three levels (7,168, 3,168 and 1,440 triangles) made at the first frame that carries the part. The glass is rigid: it hovers and turns as a whole, one cycle a loop, and forms by its own arrival. Still to come: the white cloud bands along the arms, their rags and the wisps in the eye (the vapour's), the dish of the arms and the bubbles in the glass."
     },
     {
@@ -918,7 +918,7 @@
       "unit": "hurricane",
       "state": "built",
       "file": "src/world/glass/hurricane.ts",
-      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "sha256": "8df3c139b35026bc7fb753da33daef0079a5063afb10a8d8e7581f78edf01eeb",
       "says": "The clear ring for an eye (MOTION 3.20). Built, a first make, Dec 11, 2026, by `src/world/glass/hurricane.ts`: the family's own ring, one body of the spiral's mesh and drawn with it, so this part draws nothing of its own. Still to come: the wisps of cloud at its rim (the vapour's)."
     },
     {
