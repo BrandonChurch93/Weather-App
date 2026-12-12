@@ -25,7 +25,7 @@ export const TORNADO = {
   // turned; ours was one smooth body. The share of the light between a dark strand and a pale one, the noise's tile
   // across as a share of the box's width, its scale along the height (drawn out), and the strands' turns about the
   // axis from the water to the cloud. Starting numbers.
-  funnel: { foot: 0.225, waist: 0.23, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2], streak: [1.4, 0.8, 0.04, 0.35] },
+  funnel: { foot: 0.26, waist: 0.26, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2], streak: [1.4, 0.8, 0.04, 0.35] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height; two arms of
@@ -55,7 +55,12 @@ export const TORNADO = {
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
   cardIor: 1,
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.16, sun: 1.5, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3 },
+  // The funnel's air (the milk's own numbers). Dec 12, 2026, the lead's term "a darker body (the picture's is a thick
+  // dark grey-green rope, ours a lighter grey-blue)": `grey` is the share of the body's light taken to its own
+  // luminance before the tint (the sky's blue fill made a blue column at 20:30), `tint` the rope's green-grey, and
+  // bright 0.16 to 0.11, sun 1.5 to 0.7, noise 0.6 to 0.3, cover 0.97 to 0.985 make it darker, less marbled and denser.
+  // MEASURED on Now, Desktop, frame 0: the body's upper part 36, 44, 42 (the picture's 43, 50, 46; before 53, 65, 76).
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.11, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
