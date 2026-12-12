@@ -306,30 +306,16 @@ export function createWorld(options: WorldOptions): World {
   };
 
   // A pass's objects, each as the part it stands on says it is in this frame (`PartDrawer.riding`); the pass itself where none goes by another.
-  // The pass's frame goes with them: a drawer that reads the frame's objects itself (the jars' air, src/world/land/dome-inside.ts)
-  // must find a riding body where its pass has it (read on the frames of Map to Places: the jars' air stood whole in the sky
-  // over the sea while its jars were still under it). One ridden frame a frame, kept by the frame itself.
-  const riddenFrames = new WeakMap<WorldFrame, WorldFrame>();
-  const riddenFrame = (frame: WorldFrame): WorldFrame => {
-    let one = riddenFrames.get(frame);
-    if (!one) {
-      const objects = frame.objects.map((object) => seaRidden(object, frame));
-      one = objects.every((each, index) => each === frame.objects[index]) ? frame : { ...frame, objects };
-      riddenFrames.set(frame, one);
-    }
-    return one;
-  };
+  // The sea's ride (./stage/ride.ts) is laid on them here too: the Map's slab goes under the sea by its arrival.
   const carried = (pass: PartPass): PartPass => {
     const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
     const objects = pass.objects.map((object) => seaRidden(carriers.reduce((one, drawer) => drawer.riding!(one), object), pass.frame));
-    const frame = riddenFrame(pass.frame);
-    return frame === pass.frame && objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects, frame };
+    return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
-  // A carrier's own pass (the Map's slab): its objects by the sea's ride alone (./stage/ride.ts), the pass itself where none rides.
+  // A carrier's own pass (the Map's slab): its objects by the sea's ride alone, the pass itself where none rides.
   const ridesAlone = (pass: PartPass): PartPass => {
     const objects = pass.objects.map((object) => seaRidden(object, pass.frame));
-    const frame = riddenFrame(pass.frame);
-    return frame === pass.frame && objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects, frame };
+    return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
   };
   // The stand-ins are handed them so, and a built drawer that carries nothing itself (a built rider) the same.
   const ridden: PartDrawer = { ...standIn, draw(pass) { standIn.draw(carried(pass)); } };
