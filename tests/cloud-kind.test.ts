@@ -42,13 +42,13 @@ describe('settings by kind: uniforms, one program', () => {
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
       const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value };
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value };
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
-    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5 }, (name) => {
+    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25 }, (name) => {
       updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name));
-      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5 });
+      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
     // BETWEEN TWO KINDS (Dec 11, 2026): the air's words of a move. Each number stands between the two rows by the share: the old kind's row to the
@@ -87,7 +87,7 @@ describe('settings by kind: uniforms, one program', () => {
   });
 
   it('the one program reads the kind\'s numbers as uniforms: its text holds the reads, and is one text for every kind', () => {
-    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
+    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
     expect(VAPOUR_FRAG).toContain('vec3 fill = Lt.zenith * fk.x * mix(0.6, 1.0, h) + Lt.horizon * fk.y + Lt.seaUp * fk.z * (1.0 - h);');
     expect(VAPOUR_FRAG).toContain('float tau = max(tau6 * sigma * fk.w +'); // never under 0: the slope toward the light may take shade away (cloud-lit)
     expect(VAPOUR_FRAG).toContain('vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);');
