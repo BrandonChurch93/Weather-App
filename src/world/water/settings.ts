@@ -857,6 +857,12 @@ export const WATER = {
   // closeCrest 0.25 to 0.1 give the far left 2.28 at 15 rows, stripes running 46 px (38 before, the picture 94),
   // the middle 8.34 (the picture 8.90) with runs of 52 px (44 before, the picture 84).
   closeSwell: { timesLonger: 3, gain: 3.2, turnDeg: 17, offsetM: [1.3, 0.7] as [number, number] }, closeCrest: 0.1,
+  // The sea seen from high up (Places, the Map). The long set's tile is 3.2 m a side; from a camera 2 m up a tile is some
+  // 50 px wide a little under the horizon and the eye finds its repeat as a grid (MEASURED on Places, Sunny, iPhone:
+  // columns 1.6 m apart, half a tile). `high`: with the camera above `fromM` the long set is read once more, turned by
+  // `turnDeg`, `timesLonger` longer and moved by `offsetM`, and the two reads stand together at the same slope in
+  // all (each by 0.7071), whole by `byM`. At or under `fromM` nothing is read: every screen but Places and the Map.
+  high: { fromM: 0.35, byM: 0.8, turnDeg: 33, timesLonger: 1.31, offsetM: [1.7, 0.9] as [number, number], patchM: 2.3, soft: 0.12, slice: 0.61 },
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood
