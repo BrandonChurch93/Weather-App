@@ -101,7 +101,8 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  * the points on their way to each foot at once, evenly apart (`reduced`: with reduced motion; my reading of "1 per loop": one point each way); `radius`: a point's soft radius, in
  * lengths of the shortest mark; `ends`: the share of its way over which a point comes and goes; `amount`: the light whole; `night`: the share of it kept by night; `rgb`: its own
  * colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the points.
- * NOT MADE: by night, when no sun stands on the arch (the kit rests it under the water at the nearer foot), no points run.
+ * BY NIGHT no sun stands on the arch (kit/spec/SCREENS.md, Sun: "at night it rests under the water line at the foot it will rise from"): the points then start at that foot, the left
+ * one, and go one way over the whole arch to the other foot, at the share `night` of their light. NOT MADE: the sun's glow under the water at that foot.
  */
 export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9] } as const;
 /**

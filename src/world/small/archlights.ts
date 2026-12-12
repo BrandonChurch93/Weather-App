@@ -37,13 +37,14 @@ export function archLightShare(point: number, each: number, loop: number): numbe
 
 /**
  * The arch's lights for a draw, in the arch's own space (about the middle object's place, as the stage's one mesh is made): `all` the arch's
- * staged things as they are drawn, `sun` where the sun stands on the arch (none: no lights), `loop` the loop's share, `sunDeg` the sun's height.
+ * staged things as they are drawn, `sun` where the sun stands on the arch (none, by night: the points start at the left foot, where it will rise), `loop` the loop's share, `sunDeg` the sun's height.
  */
 export function archLights(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null): GlassInnerLight[] {
   const ticks = archTicks(all);
-  if (!sun || ticks.length < 2) return [];
+  if (ticks.length < 2) return [];
   const A = ARCH_LIGHTS, origin = all[all.length >> 1].at.position, each = reduced ? A.reduced : A.each;
-  const from = archSunAt(ticks, sun);
+  // No sun on the arch (night): it rests under the water at the foot it will rise from, the first mark's, and the points go from there over the whole arch.
+  const from = sun ? archSunAt(ticks, sun) : 0;
   const short = Math.min(...ticks.map((mark) => mark.box[1]));
   const whole = A.amount * ownShareOf(sunDeg) * (1 - byNight(sunDeg) * (1 - A.night)), lights: GlassInnerLight[] = [];
   for (const to of [0, ticks.length - 1]) {

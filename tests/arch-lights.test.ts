@@ -88,14 +88,38 @@ describe("the points of light along the Sun's arch", () => {
       expect(key(archLights(arch, sun!.at.position, 1, false, DAY))).toBe(key(start));
     }
   });
-  it('with reduced motion one point runs each way; with no sun on the arch none run', () => {
+  it('with reduced motion one point runs each way', () => {
     const { arch, sun } = stagedSun('desktop');
     expect(ARCH_LIGHTS.reduced).toBe(1);
     expect(archLights(arch, sun!.at.position, 0.3, true, DAY).length).toBeLessThanOrEqual(2 * ARCH_LIGHTS.reduced);
     expect(archLights(arch, sun!.at.position, 0.3, true, DAY).length).toBeGreaterThan(0);
-    expect(archLights(arch, null, 0.3, false, DAY)).toEqual([]);
-    expect(archLights(arch, undefined, 0.3, false, DAY)).toEqual([]);
     expect(archLights([], [0, 0, 0], 0.3, false, DAY)).toEqual([]);
+  });
+  it('by night, with no sun on the arch, the points start at the left foot and go one way over the whole arch', () => {
+    const NIGHT = -30;
+    for (const layout of LAYOUTS) {
+      const { arch } = stagedSun(layout), ticks = archTicks(arch), origin = arch[arch.length >> 1].at.position;
+      const alongOf = (light: { at: readonly number[] }) => archSunAt(ticks, [light.at[0] + origin[0], light.at[1] + origin[1]]);
+      for (const none of [null, undefined]) {
+        let most = 0, before = '';
+        for (let frame = 0; frame < FRAMES; frame += 1) {
+          const lights = archLights(arch, none, frame / FRAMES, false, NIGHT);
+          expect(lights.length).toBe(ARCH_LIGHTS.each);
+          // Point 0 starts at the first mark and only goes on, to the last.
+          const along = alongOf(lights[0]);
+          expect(along).toBeGreaterThanOrEqual(most - 1e-6);
+          most = Math.max(most, along);
+          const now = key(lights);
+          expect(now).not.toBe(before);
+          before = now;
+        }
+        expect(alongOf(archLights(arch, none, 0, false, NIGHT)[0])).toBeCloseTo(0, 6);
+        expect(most).toBeGreaterThan(ticks.length - 1.5);
+        expect(archLights(arch, none, 0.3, true, NIGHT).length).toBe(ARCH_LIGHTS.reduced);
+        expect(key(archLights(arch, none, 1, false, NIGHT))).toBe(key(archLights(arch, none, 0, false, NIGHT)));
+      }
+    }
+    expect(archLights([], null, 0.3, false, NIGHT)).toEqual([]);
   });
   it('the sun\'s small hover moves its place on the marks\' line smoothly, never by a mark at once', () => {
     const { arch, sun } = stagedSun('desktop'), ticks = archTicks(arch), [x, y] = sun!.at.position;
