@@ -145,7 +145,10 @@ export const GLASS = {
   // sun's own side (lift 0), shorter along the outline for its width and wider than the wall (at + reach over 1: its
   // tail runs past the second line into the hollow, as the picture's glare does), and `seam` is the share of it a
   // seam takes off (0: the heart crosses the join of two lobes whole, where the picture's flare stands).
-  sunCore: { gain: 18, halfDeg: 13, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
+  // Dec 11, 2026, 6:17 PM MT (the lead's eye, 5:09 and 6:10 PM MT: "no flare at the sun side", "no red flare at the
+  // left"): a shorter, brighter heart, gain 18 to 60 and halfDeg 13 to 8, so it clips to a small pale core and the
+  // glow stands round it in the sun's own colour. Not the lamps of fault 75 (gain 25000, halfDeg 3.5). A first form.
+  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
