@@ -586,6 +586,8 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   by the lead's ruling of Dec 9, 2026 (at the jar's two sides low down it showed an upright edge where it met the
  *   glass's rim), so the fog's jar held a cloud and no fog. It now stands to `top` with no lumps, a long soft fall and
  *   an `edge`, so its sides thin toward the glass. Still a plain soft column: no lumps at its top, one grey.
+ *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
+ *   jar): the fog's form at less cover and a softer edge, in a warm colour kept under the frame's light's limit.
  */
 export const JARS = {
   icons: 'jar-icons',
@@ -604,6 +606,7 @@ export const JARS = {
       fog: { top: 0.6, colour: [15, 15, 15], cover: [0.7, 0.45, 0.45], fall: 3, lift: 0.1, lump: 0, round: 0.35, rise: 3, edge: 0.5 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
+      sunny: { top: 0.5, colour: [7, 4.2, 2.8], cover: [0.4, 0.28, 0.28], fall: 2, lift: 0.1, lump: 0, round: 0.35, rise: 2, edge: 1 },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
