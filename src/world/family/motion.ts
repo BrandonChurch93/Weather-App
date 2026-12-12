@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICON, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -49,6 +49,22 @@ export function hoverLift(index: number, loop: number, heightM: number, small: b
 
 /** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). */
 export const coreBreath = (loop: number): number => 1 + SUN.breath * Math.sin(TURN * loop);
+
+/**
+ * A kind sun's `flare` (settings: KIND_FLARE) as a share, 0 to 1: 0 with no flare, 1 at its height. Up over the event's first `upShare`, held to `heldShare`, down over the rest,
+ * each way eased, so no frame steps. Two flares that overlap: the higher leads. Pure: the kind, the frame's events and its reduced motion in, the share out.
+ */
+export function kindFlare(kind: string, events: readonly { name: string; share: number; strength: number; waiting?: boolean }[] | undefined, reducedMotion: boolean): number {
+  const F = KIND_FLARE.kinds[kind];
+  if (!F || !events || (reducedMotion && KIND_FLARE.still.includes(kind))) return 0;
+  const ease = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+  let top = 0;
+  for (const one of events) {
+    if (one.name !== KIND_FLARE.name || one.waiting || !(one.share >= 0 && one.share <= 1)) continue;
+    top = Math.max(top, (one.share < F.upShare ? ease(one.share / F.upShare) : one.share < F.heldShare ? 1 : 1 - ease((one.share - F.heldShare) / (1 - F.heldShare))) * one.strength);
+  }
+  return top;
+}
 
 /** The rays' turn in radians: one ray spacing a loop, so the last frame meets the first. `rays`: how many the sun has (unsaid: the icon's). */
 export const raysTurn = (loop: number, rays: number = SUN.rays): number => (TURN / rays) * SUN.turnsPerLoop * loop;

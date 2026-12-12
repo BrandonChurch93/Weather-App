@@ -1257,6 +1257,21 @@ export const DROPS = {
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
 /**
+ * A KIND SUN'S FLARE (kit/spec/MOTION.md, Events of Sunny: "`flare`, the rays brighten in turn round the orb over 2 beats and fade over 2 beats"; of Haze: "the peach disc clears and brightens 15% over 1
+ * beat, holds 1 beat and dulls again over 2 beats"; of Hot: "`flare`, the glare swells 15% over 2 beats and eases over 2 beats"; the film's cue `closeups:sunny`, bar 34.1: "The sun flares through the
+ * glass; all its rays are lit by 34.3"). Until Dec 12, 2026 the event reached the sun's drawer and drew nothing. It is the level told to the body's fire (the glass's `fireLight`), which lights the core and
+ * runs out along the rays: `more` the share more at its height, `upShare` the share of the event's length it rises over, `heldShare` the share at which it begins to fall. `rays`: the share more of the
+ * rays' bright lines at its height (the glass's `rimTimes`, the lit lines' amount; 0: the lines as they are). Sunny's `more` and `rays` are starting numbers (the kit names none; by eye on the film's shot 8:
+ * 0.3 and 1 were tried first and read as no flare). Haze's and Hot's 15% are the kit's. All the rays brighten as one: "in turn round the orb" is not drawn (the glass has no light of a ray's own). Smoke's flare is the smoke's own
+ * (`coreLevel`, src/world/smoke). `still`: the kinds whose kit line reads "Reduced motion: ... no `flare`".
+ */
+export const KIND_FLARE = {
+  name: 'flare',
+  kinds: { sunny: { more: 0.5, rays: 2, upShare: 0.5, heldShare: 0.5 }, haze: { more: 0.15, rays: 0, upShare: 0.25, heldShare: 0.5 }, hot: { more: 0.15, rays: 0.15, upShare: 0.5, heldShare: 0.5 } } as Readonly<Record<string, { more: number; rays: number; upShare: number; heldShare: number }>>,
+  still: ['sunny', 'hot'] as readonly string[],
+} as const;
+
+/**
  * THE FILM'S DRIP ON THIS WEEK (cut/CUTLIST.json, `tour:drip`, bar 22.1: "A drop falls from each rainy day's icon, the second on 22.3"; kit/spec/FILM.md: fires `drip` on "this week, rainy days", the instant its
  * start. SMALL ICONS' find of Dec 12, 2026, 2:56 AM MT: the cue reached no drawer and nothing was drawn for it). Under that cue every rainy day's icon (`codes`: Drizzle, Rain, Heavy rain, the two Showers,
  * Rain with a rainbow) lets `drops` drops go, the first at the cue's start and each next `everyBeats` after it. A cued drop is one more drop beside the icon's own, which go on in their own time: it comes out
