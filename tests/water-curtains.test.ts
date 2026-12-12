@@ -148,6 +148,7 @@ describe('the night\'s level streaks on the sea', () => {
     const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
     expect(block).toContain('vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN);'); // the camera's own frame: level and straight from edge to edge
     expect(block).toContain('smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (');
+    expect(block).toContain('smoothstep(${f(WATER.nightSwell.flat[0])}, ${f(WATER.nightSwell.flat[1])}, length(uCamWorld[2].xz)) * smoothstep('); expect(night.flat[0]).toBeGreaterThan(0.5); expect(night.flat[1]).toBeGreaterThan(night.flat[0]); expect(night.flat[1]).toBeLessThan(1); // a camera that looks down (the Map) takes no marks: seen there as rays fanned from the foot
     expect(block.split('max(aheadN, 1e-4)').length - 1).toBe(2); expect(block).not.toContain('safeAtan(');
     expect(block).toContain('float depthN = downN / max(downN + vUv.y, 1e-4);'); // the sea's own height on the screen, whatever the layout
   });
