@@ -105,4 +105,45 @@ describe('film-mix', () => {
     // The picture is never written over.
     expect(run('--mix', body, '--out', body).status).toBe(2);
   }, 240000);
+
+  it('the Without Prompt cut is trimmed from the With Prompt picture by copy and proven frame for frame; no key frame there is red', () => {
+    expect(tool).toContain("'-force_key_frames', `expr:eq(n,${promptFrames})`, '-forced-idr', '1',");
+    const bare = run('--without-prompt', 'out/work/check/no-such-picture.mp4', '--music-at', '2');
+    expect(bare.status).toBe(2);
+    if (!here) return;
+    const folder = 'out/work/check/trim';
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder, { recursive: true });
+    const picture = (name: string, key: string[]) => {
+      const file = `${folder}/${name}.mp4`;
+      expect(ffmpeg('-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=64x36:rate=5:duration=${seconds + 2}`, '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', ...key, file).status).toBe(0);
+      return file;
+    };
+    // The prompt is 2 s, 10 frames; the body starts on frame 10.
+    const keyed = picture('with prompt keyed', ['-force_key_frames', 'expr:eq(n,10)', '-forced-idr', '1']);
+    const made = run('--without-prompt', keyed, '--music-at', '2');
+    expect(made.stdout).not.toContain('RED');
+    expect(made.status).toBe(0);
+    expect(made.stdout).toContain(`${cut.frames / cut.fps * 5} frames copied from frame 10`);
+    expect(made.stdout).toContain(`0 of ${cut.frames / cut.fps * 5} differ`);
+    const record = JSON.parse(readFileSync(`${folder}/with prompt keyed - Without Prompt.json`, 'utf8'));
+    expect(record.proof.differing).toBe(0);
+    expect(record.proof.trimmedFrames).toBe(record.proof.bodyFrames);
+    expect(record.music.startsAtSeconds).toBe(0);
+    expect(record.red).toEqual([]);
+    expect(existsSync(`${folder}/with prompt keyed - Without Prompt - silent picture.mp4`)).toBe(false);
+    // The trim's frames, decoded, are the With Prompt picture's own from frame 10 on (read here a second way).
+    const frames = (file: string) => ffmpeg('-v', 'error', '-i', file, '-map', '0:v:0', '-f', 'framemd5', '-').stdout.split('\n').filter((line) => line !== '' && !line.startsWith('#')).map((line) => line.split(',').pop()?.trim());
+    expect(frames(`${folder}/with prompt keyed - Without Prompt.mp4`)).toEqual(frames(keyed).slice(10));
+    // No key frame on the body's first frame: red, and no file is made.
+    const plain = picture('with prompt plain', []);
+    const red = run('--without-prompt', plain, '--music-at', '2');
+    expect(red.status).toBe(1);
+    expect(red.stdout).toContain('RED: the With Prompt picture has no key frame on the body\'s first frame (frame 10, 2 s');
+    expect(existsSync(`${folder}/with prompt plain - Without Prompt.mp4`)).toBe(false);
+    // The seconds given must be a frame, and the body must be the film's length.
+    expect(run('--without-prompt', keyed, '--music-at', '2.05').status).toBe(2);
+    expect(run('--without-prompt', keyed, '--music-at', '4').status).toBe(2);
+    expect(run('--without-prompt', keyed).status).toBe(2);
+  }, 240000);
 });

@@ -58,6 +58,12 @@
 //                      are read back; one off the line is red (1). With --music-at S when the music starts S
 //                      seconds into the picture (the With Prompt cut), and --out FILE for the made file's name
 //                      (else `<FILE's name> - Mixed` beside it). A record is written beside the made file
+//   --without-prompt FILE  no recording (kit/08-BUILD-ORDER.md, Phase 6, 8): the Without Prompt cut, trimmed from the
+//                      With Prompt picture FILE and never drawn or encoded again. --music-at S says where the body
+//                      starts (the prompt's seconds). The body's packets are copied from there, each decoded frame
+//                      is proven the same as the With Prompt picture's own, and the track is joined from the first
+//                      frame as in --mix. Red (1) if the body's first frame is no key frame of FILE or a frame
+//                      differs. --out FILE names the made file (else `<FILE's name> - Without Prompt` beside it)
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -78,7 +84,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'out', 'music-at', 'turn', 'prompt-from'];
+const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -1096,8 +1102,11 @@ async function record() {
     if (music) graph.push(`[2:a]${musicFilter(seconds)},adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
     join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
     if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', MUSIC_AAC);
+    // A key frame on the body's first frame, so the Without Prompt cut can be trimmed from this picture by copy
+    // (--without-prompt). MEASURED on Preview 09: without it the frame was an I picture but no key frame (the key
+    // frame before it stood at 14.6 s, the body starts at 15.3 s).
     join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
-      '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
+      '-force_key_frames', `expr:eq(n,${promptFrames})`, '-forced-idr', '1', '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
     const joinedPeak = music ? checkedPeak(OUT_WITH_PROMPT) : null;
     const joinedQuiet = music ? checkedQuiet(OUT_WITH_PROMPT, seconds, promptSeconds) : null;
@@ -1336,28 +1345,24 @@ async function loop() {
   if (red.length > 0) { tell(`RED: ${red.join('; ')}`); process.exitCode = 1; }
 }
 
+/** The first stream of a kind in a file, with its packets counted; null where the file has none. */
+const streamOf = (file, kind) => JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', `${kind}:0`, '-count_packets', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,nb_read_packets,sample_rate,channels', '-of', 'json', file])).streams[0] ?? null;
+/** The hash of a file's picture as it is stored, not decoded: the same for a stream copied. */
+const pictureHash = (file) => run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-c', 'copy', '-f', 'md5', '-']).trim().replace(/^MD5=/, '');
+const withoutExt = (file) => file.slice(0, file.length - extname(file).length);
+
 /**
- * `npm run mix -- FILE`: the track joined to a finished picture (kit/01-BRIEF.md, Mix). Nothing is built, opened or
- * drawn, and the picture is not encoded again: its stream is copied and proven the same by its hash.
+ * The track joined to a finished picture (kit/01-BRIEF.md, Mix): the picture's stream copied, the music laid from
+ * `musicAt` seconds with the one gain, then the made file read back. Returns what was read and what is red.
  */
-function mix() {
-  const picture = resolve(ROOT, arg('mix'));
-  const musicAt = Number(arg('music-at', '0'));
-  if (!existsSync(picture)) refuse(`--mix: ${arg('mix')} is not there.`);
-  if (!existsSync(MUSIC)) refuse(`--mix: ${cut.music.file} is not on this machine, so there is no track to join.`);
-  if (!Number.isFinite(musicAt) || musicAt < 0) refuse(`--music-at takes seconds, 0 or more; it was given \`${arg('music-at')}\`.`);
-  const ext = extname(picture);
-  const made = arg('out') ? resolve(ROOT, arg('out')) : `${picture.slice(0, picture.length - ext.length)} - Mixed${ext}`;
-  if (made === picture) refuse('--out names the picture itself; the picture is never written over.');
+function joinMusic(picture, made, musicAt, word) {
   const seconds = cut.frames / cut.fps;
-  const streamOf = (file, kind) => JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', `${kind}:0`, '-count_packets', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,nb_read_packets,sample_rate,channels', '-of', 'json', file])).streams[0] ?? null;
   const before = streamOf(picture, 'v');
-  if (!before) refuse(`--mix: ${arg('mix')} holds no picture.`);
+  if (!before) refuse(`${word}: ${relative(ROOT, picture)} holds no picture.`);
   const [rateUp, rateDown] = before.r_frame_rate.split('/').map(Number);
   const pictureSeconds = Number(before.nb_read_packets) / (rateUp / (rateDown || 1));
   // The whole track on the whole picture: the picture ends where the music does, to a frame.
-  if (Math.abs(pictureSeconds - (musicAt + seconds)) > rateDown / rateUp + 0.001) refuse(`--mix: the picture is ${pictureSeconds.toFixed(3)} s (${before.nb_read_packets} frames at ${before.r_frame_rate}); the track's ${seconds} s laid from ${musicAt} s end at ${(musicAt + seconds).toFixed(3)} s. Give --music-at for a picture with the prompt before the body.`);
-  const pictureHash = (file) => run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-c', 'copy', '-f', 'md5', '-']).trim().replace(/^MD5=/, '');
+  if (Math.abs(pictureSeconds - (musicAt + seconds)) > rateDown / rateUp + 0.001) refuse(`${word}: the picture is ${pictureSeconds.toFixed(3)} s (${before.nb_read_packets} frames at ${before.r_frame_rate}); the track's ${seconds} s laid from ${musicAt} s end at ${(musicAt + seconds).toFixed(3)} s. Give --music-at for a picture with the prompt before the body.`);
   mkdirSync(resolve(made, '..'), { recursive: true });
   const laid = `[1:a]${musicFilter(seconds)}${musicAt > 0 ? `,adelay=${Math.round(musicAt * 1000)}:all=1` : ''}[a]`;
   run('ffmpeg', ['-v', 'error', '-y', '-i', picture, '-i', MUSIC, '-filter_complex', laid, '-map', '0:v:0', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', MUSIC_AAC,
@@ -1378,20 +1383,93 @@ function mix() {
     red.push(error.message);
   }
   const bytes = statSync(made).size;
-  writeJson(`${made.slice(0, made.length - extname(made).length)}.json`, {
-    what: 'the mix: the track joined to a finished picture, the picture copied', commit: commitNow().commit, made: now(),
+  say(`mix: ${(bytes / 1e6).toFixed(2)} MB, the music from ${musicAt.toFixed(3)} s, gain ${MUSIC_GAIN_DB} dB${peak ? `, ${peak.loudnessLufs} LUFS, true peak ${peak.truePeakDb} dBFS` : ''}`);
+  return {
+    red,
     picture: { file: relative(ROOT, picture), frames: Number(before.nb_read_packets), fps: before.r_frame_rate, seconds: thousandth(pictureSeconds), codec: before.codec_name, size: { width: before.width, height: before.height }, md5: hashes.picture },
     music: { file: cut.music.file, sha256: sha256(readFileSync(MUSIC)), seconds, startsAtSeconds: musicAt, gainDb: MUSIC_GAIN_DB, sampleRate: sound ? Number(sound.sample_rate) : null, channels: sound?.channels ?? null, peak, quiet },
-    file: { name: relative(ROOT, made), bytes, sha256: sha256(readFileSync(made)), pictureMd5: hashes.made }, red,
+    file: { name: relative(ROOT, made), bytes, sha256: sha256(readFileSync(made)), pictureMd5: hashes.made },
+  };
+}
+
+/**
+ * `npm run mix -- FILE`: the track joined to a finished picture (kit/01-BRIEF.md, Mix). Nothing is built, opened or
+ * drawn, and the picture is not encoded again: its stream is copied and proven the same by its hash.
+ */
+function mix() {
+  const picture = resolve(ROOT, arg('mix'));
+  const musicAt = Number(arg('music-at', '0'));
+  if (!existsSync(picture)) refuse(`--mix: ${arg('mix')} is not there.`);
+  if (!existsSync(MUSIC)) refuse(`--mix: ${cut.music.file} is not on this machine, so there is no track to join.`);
+  if (!Number.isFinite(musicAt) || musicAt < 0) refuse(`--music-at takes seconds, 0 or more; it was given \`${arg('music-at')}\`.`);
+  const made = arg('out') ? resolve(ROOT, arg('out')) : `${withoutExt(picture)} - Mixed${extname(picture)}`;
+  if (made === picture) refuse('--out names the picture itself; the picture is never written over.');
+  const joined = joinMusic(picture, made, musicAt, '--mix');
+  writeJson(`${withoutExt(made)}.json`, { what: 'the mix: the track joined to a finished picture, the picture copied', commit: commitNow().commit, made: now(), ...joined });
+  if (joined.red.length > 0) { say(`RED: ${joined.red.join('; ')}`); process.exitCode = 1; }
+}
+
+/**
+ * `--without-prompt FILE`: the Without Prompt cut, trimmed from the With Prompt picture and never drawn or encoded
+ * again (kit/08-BUILD-ORDER.md, Phase 6, 8). The body's packets are copied from its first frame, which must be a
+ * key frame of the With Prompt picture (the tool's own With Prompt cut has one there); every decoded frame of the
+ * trim is then proven the same as the frame of the With Prompt picture it came from; then the track is joined from
+ * the first frame, as in the mix.
+ */
+function withoutPrompt() {
+  const source = resolve(ROOT, arg('without-prompt'));
+  if (!existsSync(source)) refuse(`--without-prompt: ${arg('without-prompt')} is not there.`);
+  if (!existsSync(MUSIC)) refuse(`--without-prompt: ${cut.music.file} is not on this machine, so there is no track to join.`);
+  if (arg('music-at') === null) refuse('--without-prompt needs --music-at S: the seconds of the prompt, where the body starts in the With Prompt picture.');
+  const at = Number(arg('music-at'));
+  const video = streamOf(source, 'v');
+  if (!video) refuse(`--without-prompt: ${arg('without-prompt')} holds no picture.`);
+  const [rateUp, rateDown] = video.r_frame_rate.split('/').map(Number);
+  const rate = rateUp / (rateDown || 1);
+  const first = Math.round(at * rate);
+  if (!Number.isFinite(at) || at <= 0 || Math.abs(first / rate - at) > 0.0005) refuse(`--music-at ${arg('music-at')} is no frame of the picture (${video.r_frame_rate} fps); it is the prompt's seconds, over 0.`);
+  const frames = Number(video.nb_read_packets) - first;
+  if (Math.abs(frames / rate - cut.frames / cut.fps) > 1 / rate + 0.001) refuse(`--without-prompt: after ${at} s the picture holds ${frames} frames, ${(frames / rate).toFixed(3)} s; the body is ${cut.frames / cut.fps} s.`);
+  const made = arg('out') ? resolve(ROOT, arg('out')) : `${withoutExt(source)} - Without Prompt${extname(source)}`;
+  if (made === source) refuse('--out names the With Prompt file itself; it is never written over.');
+  const fail = (line) => { say(`RED: ${line}`); process.exitCode = 1; };
+  // The body's first frame must be a key frame: only then can its packets be copied from there.
+  const packets = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', source]).trim().split('\n').map((line) => line.split(','));
+  const start = packets.find(([time]) => Math.abs(Number(time) - at) < 0.5 / rate);
+  if (!start || !start[1].startsWith('K')) {
+    const keys = packets.filter(([, flags]) => flags.startsWith('K')).map(([time]) => Number(time));
+    const before = keys.filter((time) => time < at).pop();
+    return fail(`the With Prompt picture has no key frame on the body's first frame (frame ${first}, ${at} s; the key frame before it is at ${before ?? 'none'} s), so the body cannot be trimmed from it without encoding it again. Make the With Prompt cut with this tool as it is now: it forces a key frame there.`);
+  }
+  mkdirSync(resolve(made, '..'), { recursive: true });
+  const silent = `${withoutExt(made)} - silent picture${extname(made)}`;
+  run('ffmpeg', ['-v', 'error', '-y', '-ss', String(at), '-i', source, '-map', '0:v:0', '-c:v', 'copy', '-an', '-avoid_negative_ts', 'make_zero', '-map_metadata', '-1', '-fflags', '+bitexact', '-movflags', '+faststart', silent], { cwd: ROOT });
+  // The proof, frame for frame: each decoded frame of the trim against the frame of the With Prompt picture.
+  const decoded = (file) => run('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-f', 'framemd5', '-']).split('\n').filter((line) => line !== '' && !line.startsWith('#')).map((line) => line.split(',').pop().trim());
+  const whole = decoded(source).slice(first);
+  const trimmed = decoded(silent);
+  const differing = trimmed.length === whole.length ? trimmed.reduce((sum, hash, i) => sum + (hash === whole[i] ? 0 : 1), 0) : null;
+  const proof = { rule: 'every decoded frame of the trim is the frame of the With Prompt picture it came from (ffmpeg, framemd5)', withPromptFrames: Number(video.nb_read_packets), bodyStartsOnFrame: first, bodyFrames: whole.length, trimmedFrames: trimmed.length, differing };
+  say(`trim: ${trimmed.length} frames copied from frame ${first} of ${relative(ROOT, source)} (${video.nb_read_packets} frames); ${differing === null ? `the With Prompt picture holds ${whole.length} from there` : `${differing} of ${whole.length} differ from the With Prompt picture's own`}`);
+  if (differing !== 0) {
+    rmSync(silent, { force: true });
+    return fail(differing === null ? `the trim holds ${trimmed.length} frames; the With Prompt picture holds ${whole.length} from frame ${first}` : `${differing} frames of the trim are not the With Prompt picture's own`);
+  }
+  const joined = joinMusic(silent, made, 0, '--without-prompt');
+  rmSync(silent, { force: true });
+  writeJson(`${withoutExt(made)}.json`, {
+    what: 'the Without Prompt cut: trimmed from the With Prompt picture, never drawn or encoded again, the track joined from the first frame', commit: commitNow().commit, made: now(),
+    from: { file: relative(ROOT, source), sha256: sha256(readFileSync(source)), promptSeconds: at }, proof, ...joined, picture: { ...joined.picture, file: `the body of ${relative(ROOT, source)}` },
   });
-  say(`mix: ${(bytes / 1e6).toFixed(2)} MB, the music from ${musicAt.toFixed(3)} s, gain ${MUSIC_GAIN_DB} dB${peak ? `, ${peak.loudnessLufs} LUFS, true peak ${peak.truePeakDb} dBFS` : ''}`);
-  if (red.length > 0) { say(`RED: ${red.join('; ')}`); process.exitCode = 1; }
+  if (joined.red.length > 0) fail(joined.red.join('; '));
 }
 
 if (flag('loop')) {
   await loop();
 } else if (arg('mix')) {
   mix();
+} else if (arg('without-prompt')) {
+  withoutPrompt();
 } else if (arg('sound')) {
   // The sound alone: nothing is built, opened or recorded.
   const file = resolve(ROOT, arg('sound'));
