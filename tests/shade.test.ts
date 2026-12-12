@@ -242,10 +242,12 @@ describe('the soft shade: the chunk and its model', () => {
     // The snow's flakes give way to type by the frame's blocks through the same reader, imported and never written (the lead's
     // rulings of 8:05 and 11:17 AM MT, Dec 8, 2026): the weather's parts.ts.
     // The dust's pale air and wall give up their light behind type by the scene's shade and by where the type stands, imported and
-    // never written (DECIDED BY KINDS, Dec 12, 2026, 9:20 and 10:45 AM MT, the lead on hold; OPEN for the lead: every reader before
-    // this one had the lead's ruling): the dust's shaders.ts.
+    // never written (decided by KINDS, Dec 12, 2026, 9:20 and 10:45 AM MT; the lead's ruling D600, 1:38 PM MT, Dec 12, 2026: a reader
+    // on the terms of the slush, the flakes and the vapour's body, the holders coming from the glass's frame set in the dust's
+    // index.ts): the dust's shaders.ts.
     // The smoke's bright right gives up its light behind type by the scene's shade and stands only clear of type, imported and
-    // never written (DECIDED BY KINDS, Dec 12, 2026, 10:17 AM MT, the lead on hold; OPEN for the lead): the smoke's index.ts.
+    // never written (decided by KINDS, Dec 12, 2026, 10:17 AM MT; the lead's ruling D600, 1:38 PM MT, Dec 12, 2026: a reader on
+    // the same terms): the smoke's index.ts.
     // One path a line, A to Z (the lead's order of Dec 8, 2026, 12:11 and 1:45 PM MT): two heads' additions merge without a conflict.
     expect(readers.map(({ path }) => path).sort()).toEqual([
       'src/world/dust/shaders.ts',
@@ -257,6 +259,7 @@ describe('the soft shade: the chunk and its model', () => {
       'src/world/sky/shaders.ts',
       'src/world/smoke/index.ts',
       'src/world/vapour/body.ts',
+      'src/world/vapour/sheet.ts', // the Blizzard plume's cards end short of the frame's type blocks (frame.shade.blocks, read and never written; plumeShortOfType, Dec 12, 2026, order 278, decided by the vapour's builder; no ruling of the lead: OPEN)
       'src/world/water/shaders.ts',
       'src/world/water/slush.ts',
       'src/world/weather/parts.ts',

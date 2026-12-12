@@ -9,13 +9,15 @@
 // four layers.
 
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
-import { cameraConfig, fitScale } from '../camera';
+import { cameraConfig, fitScale, onLayout } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
 import { cloudSizeAt, fallsAt, mapHourTold } from './hour';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
+import { CELL_HANDED } from '../../motion/travellers';
 import { LAND_HIGH_SHARE } from '../../world/land/settings';
+import { STORM_BODY } from '../../world/stage/settings';
 import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, HURRICANE, MAP_HEADING_DEG, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
@@ -89,7 +91,12 @@ export default defineScene({
         const ground = point ? mapGround(config, staging, point.lat, point.lon) : null;
         // A storm with no point is not staged: a cell stands over the slab or nowhere (the lead's find, Dec 5, 2026, 5:26 PM MT).
         if (!ground) return;
-        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0] - CELL_LEFT_M, ground[1] + CELL_MID_OVER_LAND_M, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth * CELL_DEPTH_SHARE], { index, of: storms.length, storm, placed: true, told: true, phase: index / storms.length }));
+        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0] - CELL_LEFT_M, ground[1] + CELL_MID_OVER_LAND_M, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth * CELL_DEPTH_SHARE], {
+          index, of: storms.length, storm, placed: true, told: true, phase: index / storms.length,
+          // Map to Storm (MOTION 9.4): the cell says its storm's place, by which the mover knows the one the Storm page is of
+          // (`CELL_HANDED`), and the width of the sculpture it clears into, toward which it goes on the way (`STORM_BODY`).
+          [CELL_HANDED.placeKeys[0]]: point!.lat, [CELL_HANDED.placeKeys[1]]: point!.lon, [STORM_BODY.wideKey]: onLayout(cameraConfig(config).heroes.storm.widthM, format.layout),
+        }));
       });
     }
 
