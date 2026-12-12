@@ -52,6 +52,7 @@ import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { nanMarkIn } from '../tools/lib/nan-mark.mjs';
+import { errorRows, shippedFor } from '../tools/lib/error-words.mjs';
 import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
@@ -299,7 +300,29 @@ const stopsWrong = threeStops.filter((text) => strings.lean.get(text) !== 1 || s
 if (stopsWrong.length > 0) failures.push(`${stopsWrong.length} of the ${threeStops.length} lines that stop a page by the name of a shader of three left out do not stand once in the lean build alone, the first: ${stopsWrong[0]}`);
 const ofThree = touched.filter((text) => threeOut.has(text) && !strings.lean.has(text));
 if (ofThree.length !== threeOut.size) failures.push(`${threeOut.size} different shader texts of three are named to be left out and ${ofThree.length} are left out of the lean build`);
-const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofLists.includes(text) && !ofQuoted.includes(text) && !ofThree.includes(text));
+// The errors' words are shipped as codes (tools/lib/error-words.mjs; the lead's order of Dec 11, 2026, 5:35 PM MT,
+// D538 (3), row E): the one text of each `new Error(` of src/ may be missing as often as the source writes it, and
+// only where what the step ships for it (its code, then its values) stands in the lean build as often.
+const textAsBuilt = (raw) => {
+  let node = parseAst(`(${raw})`, { lang: 'ts' }).body[0].expression;
+  while (node.type === 'ParenthesizedExpression') node = node.expression;
+  return node.type === 'TemplateLiteral' ? node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('_I_') : node.value;
+};
+const errorsHeld = new Map(); // the words as the built text reads them, to what stands for them lean and how often
+for (const row of errorRows(files)) {
+  const forms = errorsHeld.get(textAsBuilt(row.words)) ?? new Map();
+  forms.set(textAsBuilt(shippedFor(row)), (forms.get(textAsBuilt(shippedFor(row))) ?? 0) + 1);
+  errorsHeld.set(textAsBuilt(row.words), forms);
+}
+const errorStands = (text) => {
+  const forms = [...(errorsHeld.get(text) ?? [])];
+  return forms.length > 0 && missingTimes(text) <= forms.reduce((sum, [, times]) => sum + times, 0) && forms.every(([form, times]) => (strings.lean.get(form) ?? 0) >= times);
+};
+const ofErrors = touched.filter((text) => !ofLists.includes(text) && !ofQuoted.includes(text) && errorStands(text));
+const errorsGone = touched.filter((text) => errorsHeld.has(text) && !ofLists.includes(text) && !errorStands(text));
+if (errorsGone.length > 0) failures.push(`${errorsGone.length} text(s) of an error are missing from the lean build and their code does not stand there as often, the first: ${JSON.stringify(errorsGone[0].slice(0, 160))}`);
+if (errorsHeld.size > 0 && ofErrors.length === 0) failures.push(`no text of the ${errorsHeld.size} errors of src/ is missing from the lean build: the step that ships their codes did nothing`);
+const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofLists.includes(text) && !ofQuoted.includes(text) && !ofThree.includes(text) && !ofErrors.includes(text));
 if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched and are on no step's list as often as they are missing, the first (missing ${missingTimes(notShader[0])}, held by the lists ${heldTimes(notShader[0])}): ${JSON.stringify(notShader[0].slice(0, 160))}`);
 if (touched.length === 0) failures.push('no string of the build was touched: the step did nothing');
 const DIRECTIVE = /#(?:define|undef|ifdef|ifndef|if|elif|else|endif|include|extension|version|pragma|error|line)\b/g;
@@ -319,7 +342,7 @@ const directives = { plain: directivesOf(strings.plain), lean: directivesOf(stri
 if (directives.plain.all - directives.ofThree.all - directives.ofParts.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out and ${directives.ofParts.all} in the texts that left with the stubs, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted' && name !== 'stubs').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), ${ofParts.length} that the ${stubs.length} texts that left with the ${PARTS.length} parts of three's renderer shipped as stubs hold (stubs ${pinned.stubs.count} ${pinned.stubs.hash}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (pinned by their count) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out, the ${directives.ofParts.all} that left with the stubs and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${ofErrors.length} texts of errors shipped as their codes; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length - ofErrors.filter((text) => shaderKind(text) === null).length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted' && name !== 'stubs').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), ${ofParts.length} that the ${stubs.length} texts that left with the ${PARTS.length} parts of three's renderer shipped as stubs hold (stubs ${pinned.stubs.count} ${pinned.stubs.hash}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (pinned by their count) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out, the ${directives.ofParts.all} that left with the stubs and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
