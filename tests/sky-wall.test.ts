@@ -109,11 +109,11 @@ describe('the far wall of dust and of smoke', () => {
       return mix(mix(mix(at(ix, iy, iz), at(ix + 1, iy, iz), tx), mix(at(ix, iy + 1, iz), at(ix + 1, iy + 1, iz), tx), ty), mix(mix(at(ix, iy, iz + 1), at(ix + 1, iy, iz + 1), tx), mix(at(ix, iy + 1, iz + 1), at(ix + 1, iy + 1, iz + 1), tx), ty), tz);
     };
     const row = DECK_WALL.byKind.dust!, fine = DECK_WALL.fine;
-    const held = (lean: readonly number[]) => {
+    const held = (lean: readonly number[], grain: readonly number[] = row.grain) => {
       let count = 0, least = 9;
       for (let across = -0.5; across <= 0.5001; across += 0.005) for (let over = 0; over <= 0.1001; over += 0.005) {
-        const qx = across * row.grain[0]!, qy = over * row.grain[1]!, wide = read(qx, qy, 0.31);
-        const share = row.grain[2]! * (mix(wide, read(qx * fine[0], qy * fine[0] + fine[2] * wide, 0.53), fine[1]) - 0.5) + lean[0]! * across + lean[1]! * over + lean[2]!;
+        const qx = across * grain[0]!, qy = over * grain[1]!, wide = read(qx, qy, 0.31);
+        const share = grain[2]! * (mix(wide, read(qx * fine[0], qy * fine[0] + fine[2] * wide, 0.53), fine[1]) - 0.5) + lean[0]! * across + lean[1]! * over + lean[2]!;
         if (share <= 0) count += 1;
         least = Math.min(least, share);
       }
@@ -124,8 +124,10 @@ describe('the far wall of dust and of smoke', () => {
     expect(row.lean[1]!).toBeLessThan(0);
     expect(held(row.lean).count).toBe(0);
     expect(held(row.lean).least).toBeGreaterThan(0.2);
-    // The lean that stood before holds the share at its floor there: the bar that was seen.
-    expect(held([0.75, 0.7, 0.36]).count).toBeGreaterThan(500);
+    // The lean that stood before holds the share at its floor there: the bar that was seen. On the grain it was seen
+    // with (0.5, 2.2, 1.5; the row's grain is rounder since Dec 12, 2026, and with it that lean holds far fewer).
+    expect(held([0.75, 0.7, 0.36], [0.5, 2.2, 1.5]).count).toBeGreaterThan(500);
+    expect(held([0.75, 0.7, 0.36]).count).toBeGreaterThan(0);
     // iPad and iPhone have their own mid and light, under the row's, on the row's dark: the type's ground.
     for (const layout of ['ipad', 'iphone']) {
       const own = row.byLayout![layout]!, u = sky('dust', 40, layout);

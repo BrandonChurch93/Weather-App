@@ -118,6 +118,7 @@ uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in width
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
 uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
+uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
@@ -144,7 +145,9 @@ void main(){
   if (vRunAt.w > uRunWall.x) {
     vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
     vec3 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
-    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
+    // Where type stands (the blocks' own nearness at this pixel, CSS px of the frame from its top left; no depth in it), the lit fringe is the wall's shade.
+    float word = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
+    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = max(smoothstep(0.0, uRunWallLook.y, toward.x), uRunWallWord.x * word);
     float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
     vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
@@ -153,6 +156,7 @@ void main(){
     vec3 aLit = uRunWallAirPale * (wFill * mix(uRunWallAir.y, uRunWallAir.z, clamp(0.5 + uRunWallAir.w * (here.z - toward.z), 0.0, 1.0)));
     // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
     ${shadeSceneLine('aLit')}
+    aLit *= 1.0 - uRunWallWord.y * word;
     gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));
     return;
   }

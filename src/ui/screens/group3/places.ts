@@ -85,6 +85,9 @@ export const SHORT_ROD = { out: 3, rule: 6, ruleGap: 4 } as const;
 /** Short: the room a rod mark keeps from the frame's edge and from a control (section 9). */
 export const SHORT_ROD_CLEAR = 8;
 
+/** iPhone: the room a rod mark keeps from the frame's right edge on a phone narrower than the reference frame. START: chosen so 390 px keeps "ft". */
+export const PHONE_ROD_CLEAR = 6;
+
 /** Section 4: rod marks stand every 10,000 ft from 10,000 up. */
 export const ROD_STEP_FT = 10000;
 /** R28: a round mark closer than this to the top mark is left out. */

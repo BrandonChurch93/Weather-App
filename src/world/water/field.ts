@@ -8,7 +8,7 @@
 import { Vector4 } from 'three';
 import { veilShare, type RainBirths } from '../weather/births';
 import { RAIN } from '../weather/settings';
-import { RINGS } from './settings';
+import { RINGS, WATER } from './settings';
 
 export const RAIN_FIELD = {
   // The rings begin inside the box's rim by this share of its half sides, and rise over riseM from there.
@@ -19,6 +19,9 @@ export const RAIN_FIELD = {
   // The train is broken by a pattern that stands on the water: patch is the share of their slope the rings lose in
   // its thin places, shift the most their turn is moved by, in turns.
   patch: 0.7, shift: 0.3,
+  // The rings die away toward a plate: none at its rim, whole clearM out from it. A plate's own image in the water is
+  // read there, and the rings' slope pushed it into a second rim under the plate.
+  clearM: 0.25,
   // Under reduced motion the rings keep this share (the count of drops is halved there too).
   reduced: 0.5,
 };
@@ -59,7 +62,11 @@ export const RAIN_FIELD_GLSL = /* glsl */ `
         // Broken, not a ruled train: a slow pattern that stands on the water thins the rings in patches and shifts their turn.
         float fPatch = 1.0 - ${f(RAIN_FIELD.patch)} * (0.5 + 0.5 * sin(1.7 * fq.x + 2.3 * fq.y + 2.0 * sin(0.8 * fq.y - 1.1 * fq.x)));
         float fShift = ${f(RAIN_FIELD.shift)} * sin(2.9 * fq.x - 1.3 * fq.y + 1.5 * sin(1.9 * fq.y));
-        vec2 field = sign(fq) * (fo / fd) * (uRainField.z * (1.0 - uStorm) * ${f(RAIN_FIELD.slope)} * ${f(RAIN_FIELD.wideM)} / (${f(RAIN_FIELD.wideM)} + fd) * fIn * fPatch * sin(6.2831853 * (fd / ${f(RAIN_FIELD.gapM)} - uRainField.w + fShift)));
+        float fClear = 1.0;
+        for(int i = 0; i < ${WATER.platesMost}; i++){
+          if(uPlates[i].z > 1e-5) fClear = min(fClear, smoothstep(0.0, ${f(RAIN_FIELD.clearM)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));
+        }
+        vec2 field = sign(fq) * (fo / fd) * (uRainField.z * (1.0 - uStorm) * ${f(RAIN_FIELD.slope)} * ${f(RAIN_FIELD.wideM)} / (${f(RAIN_FIELD.wideM)} + fd) * fIn * fPatch * fClear * sin(6.2831853 * (fd / ${f(RAIN_FIELD.gapM)} - uRainField.w + fShift)));
         sl += field; slow += field;
       }
     }

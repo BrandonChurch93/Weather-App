@@ -176,6 +176,21 @@ export const WIND = {
   cover: 0.45,
   lineSteps: { medium: 10, small: 5 }, curlSteps: { medium: 22, small: 10 }, around: { medium: 8, small: 5 },
 } as const;
+/**
+ * THE LIGHT THAT RUNS ALONG THE RIBBONS (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `ribbons`: "Light and fine bubbles run through the rigid glass wind ribbons from tail to curled
+ * end. Passes per loop step with the forecast wind of that hour or day: 2 passes up to 7 mph, 4 from 8 to 18 mph, 8 from 19 mph", reduced motion "1 pass per loop"; `grains` (Dust): "As
+ * `ribbons`"; the icons' table: I21 "`ribbons`, 8 passes per loop", I25, I26 and I30 "Light runs along the ribbons"). Until then the ribbons of I21, I25, I26 and I30 stood dead on the week row
+ * and on Today, where the list's and the ring's (src/world/small, its GLEAM.wind) had the light. One band of light inside each ribbon on its middle line, tail to curl, lying the way the ribbon
+ * runs there; each ribbon `lag` of a pass behind the one before it; it swells in at the tail and out at the curl's end, so a pass's end is no cut. Its colour is the body's sun of light(), no
+ * number of its own (the glass's `inner` without `own`), as the small icons' is: where light() is dark it is dark. `passes`: the kit's steps by the wind; `noWind` where no wind is told (the
+ * middle step); `blizzard`: the kit's count for I21. `amount`, `radius` and `half` (half the band's length; shares of the span): the small icons' numbers (amount 1) to begin with; at 1 a band's middle stood a blown white patch on the pale ribbon of Today's I25 on Desktop (six stills, Dec 12, 2026, 10:24 AM MT), so 0.7.
+ * The wind read is the frame's, the hour's (the small icons read the same): a day's own wind is not handed to the drawer. No mesh, no draw and no dress is made by it.
+ * NOT YET: the fine bubbles in the ribbons, the grains of I30, the vapour of I26's cloud streaming the way the ribbons run.
+ */
+export const RIBBON_RUN = {
+  passes: [{ upToMph: 7, passes: 2 }, { upToMph: 18, passes: 4 }, { upToMph: Infinity, passes: 8 }],
+  noWind: 4, blizzard: 8, reduced: 1, lag: 0.17, amount: 0.7, radius: 0.045, half: 0.07,
+} as const;
 /** A set of ribbons as `ribbonsMesh` reads one (geometry.ts): `WIND`'s shape of row. */
 export interface RibbonSet {
   readonly ribbons: readonly { readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly curl: number; readonly sag: number }[];
@@ -238,10 +253,19 @@ export const HAZE = { sunShare: 0.66, bars: [[0, -0.045, 1], [0.17, -0.17, 0.36]
 /**
  * I29 Smoke: the sun with three strands of smoke rising across it, each [foot across, foot up, height, the wave's reach, which way it first leans, its hook's radius] in shares of the span; `waves` the
  * waves along a strand; its thickness, its foot's share of that (swelling to whole by `swellBy`), its hooked end's; the hook's share of a half turn. A grey pale body (`bright`, a share of the bolt's).
- * NOT YET: the light that climbs the strands, the sun's core dimming as each climb passes.
+ * THE LIGHT THAT CLIMBS THE STRANDS (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `strands`: "Grey vapour climbs inside each rigid glass smoke strand, bottom to top, 2 climbs per loop",
+ * small "A band of light climbs the strands", reduced motion "1 climb per loop"; the icons' table, I29: "Light climbs the strands"; the lead's word of Dec 11, 2026, 5:35 PM MT names the move). Until
+ * then the strands stood dead on the week row and on Today, where the list's and the ring's (src/world/small, its SMOKE.climbs) had it. `climb`: a band of light inside each strand on its middle
+ * line, foot to top, `perLoop` times a loop (`reducedPerLoop` under reduced motion), each strand `lag` of a climb behind the one on its left; it swells in at the foot and out at the top, so a climb's
+ * end is no cut; `radius` and `half` (half the band's length) in shares of the span. `rgb`: its colour, a warm white, a number of its own as the kit's light is (the glass's `inner` with `own`; METHOD
+ * line 73). TRIED FIRST with the body's sun of light() and no colour of its own, as the small icons' strands have it: at `amount` 1 and at 10 nothing showed on Now under kind=smoke at 1 PM (three
+ * stills each, Dec 12, 2026, 9:53 and 9:56 AM MT), the smoke's sun of light() being near dark; with a colour of its own at 10 it stood blown white. `amount`: fit at deep night; the hour's share of
+ * it is the moon's (`moonShare`, to `most` times), so the light times the picture's exposure is the same at any hour. No mesh, no draw and no dress is made by it.
+ * NOT YET: the grey vapour inside the strands (the glass's), the sun's core dimming as each climb passes (the lead's ruling: no sun of the week row breathes).
  */
 export const SMOKE = {
   sunShare: 0.86,
+  climb: { perLoop: 2, reducedPerLoop: 1, lag: 0.17, rgb: [1, 0.8, 0.6] as readonly [number, number, number], amount: 0.5, radius: 0.04, half: 0.04, most: 64 },
   strands: [[-0.19, -0.38, 0.6, 0.055, 1, 0.045], [0.0, -0.42, 0.76, 0.065, -1, 0.05], [0.19, -0.38, 0.64, 0.055, 1, 0.045]],
   waves: 1, thickShare: 0.07, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 12, small: 6 }, hookSteps: { medium: 6, small: 3 }, around: { medium: 8, small: 4 },

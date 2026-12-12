@@ -457,6 +457,17 @@ export const SUN_GLOW = {
  * nothing. LACKS: the picture's paler middle (DECK_WALL's row is a part of it), its white low haze and its slanting
  * streaks of light; from the late afternoon to the end of twilight the storm was already a blue with no red in it
  * before this row, and the row deepens that blue.
+ * tornado (a FIRST FORM, Dec 12, 2026, film shot 18): approved Showcase Tornado is a green black deck where the
+ * sheet's own light is navy. AUTHORED to the picture; that a very deep storm's under side reads green late in the
+ * day is STATED ( https://www.accuweather.com/en/severe-weather/does-a-green-sky-mean-a-tornado-is-coming/1777661 ).
+ * The picture's sky at its outer fifths reads 8, 20, 20 and 9, 21, 21 of 255 at 8 to 12 % of its height and 8, 19, 20
+ * and 14, 29, 30 at 28 to 32 %; ours stood 1, 7, 20 and 1, 6, 19, then 9, 18, 32 and 2, 10, 25 (MEASURED on
+ * b85928e4, Desktop Now with the page off, the kind's own hour); with the row 12, 20, 23 and 11, 19, 22 at 2.6, 2.2,
+ * 1.15 (a trial), the red and the blue then set lower. The band over the line (DECK_RELIEF's row) is divided by the
+ * row, so its level stands, and is less red: the picture's gap is a green cream (201, 198, 173 at its right), ours
+ * stood a tan (194, 170, 136 at its left). By night the sheet has no light and the row moves a level of 1 of 255 in
+ * a few points at most (MEASURED at 11:00 PM). LACKS: the picture's deck is paler toward the gap at the right and
+ * rolled in shelves; ours is one green black with small puffs, and at 8:30 PM the row greys the navy it had.
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
@@ -467,7 +478,7 @@ export const DECK_SHEET = {
   underDeg: [-0.9, -1.75] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   // The sheet's late light (air.ts deckLateLight, uDeckLate), a first form FITTED on the page; no measurement is
   // claimed. The sheet's light is the sun through it and the air over it, which fall with the sun's height-sine and
   // lose all but their blue toward sunset, and the frame's exposure is one curve for every kind, fitted on clear
@@ -571,6 +582,14 @@ export const DECK_SHEET = {
  * 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey, dimmer at the right, with no cream
  * in it and half the picture's height; its edge is soft lumps that do not move; the sea does not give back the
  * slot's right half; the deck's top is darker than the picture's; its masses are large soft puffs, not rolled shelves.
+ * heavyTop (Dec 12, 2026; a FIRST FORM, film shot 19): over a heavy deck's under edge the share kept grows with the
+ * height (gain, by channel; from none at the sine up[0] to whole at up[1]). The deck fell to near black overhead
+ * where the approved Showcase Hurricane is one slate blue to the top (MEASURED, Desktop Now with the page off, the
+ * left and right fifths, rows 2 to 10 %: ours 6, 23, 41 and 7, 26, 45, the picture 27, 54, 76 and 39, 69, 94; rows
+ * 20 to 30 %: 14, 34, 53 and 12, 32, 52 against 27, 51, 73 and 32, 59, 82; at rows 40 to 50 % ours stood over the
+ * picture already, so none of it there). FITTED on those boxes: with 3.0, 3.4, 3.3 they read 28, 57, 82 and 31, 61,
+ * 86; 25, 50, 72 and 22, 47, 69 (a first trial at 3.5, 2.2, 1.8 read a dull purple grey, 34, 42, 58). LACKS: the
+ * lift is one even slate with no mass in it; the picture's deck is rolled shelves, paler at the right.
  * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
  * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
  * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
@@ -578,8 +597,9 @@ export const DECK_SHEET = {
  * FITTED on the type, not on the picture: at band 150, 56, 13.5 and up 0.08 the judge of the type read "Until 5:45
  * PM MDT" 2.13 to 1 on Desktop and "8 PM" 2.6 on iPad; at 75, 36, 9 and up 0.045 it read 3.45 and 3.08 with none
  * under 3 (MEASURED, tests/standin-type.mjs); the row is 0.7 of that. LACKS: the picture's gap is twice as tall and
- * paler, brightest in the middle and at the right (ours is at the left: lean); its deck is green and grey, ours
- * navy; its masses are heavy rolled shelves, ours small puffs.
+ * paler, brightest in the middle and at the right (ours is at the left: lean); its masses are heavy rolled shelves,
+ * ours small puffs. Since Dec 12, 2026 the deck is green and grey by DECK_SHEET.seenByKind's row, and the band's
+ * gains are that row's share less (52, 25, 6.3 before it; 19.6, 10.9, 6.9 with it, the red less and the blue more).
  * ice (a FIRST FORM, Dec 11, 2026, film shot 15; it had no relief of this kind and its sheet was one even blue at
  * its test hour, ten minutes before sunrise, when the storm's own relief by night is all but gone): the day sheets'
  * hollows and masses, toward the approved Showcase Freezing Rain and Sleet, whose sheet is broken dark masses on a
@@ -610,12 +630,13 @@ export const DECK_RELIEF = {
   heavyEdge: [0.8, 1.12] as readonly [number, number],
   heavyHold: 0.25,
   heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
+  heavyTop: { gain: [3.0, 3.4, 3.3] as readonly [number, number, number], up: [0.14, 0.45] as readonly [number, number] },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
-    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045 },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
@@ -647,6 +668,13 @@ export const DECK_RELIEF = {
  * each has its own mid and light there (0.6 and 0.8 of the row's), on the row's dark. Smoke keeps its whole fit,
  * with the soft shade behind its type (`look.shade.kinds` names it). Its pale band low over the line is a row of
  * DECK_RELIEF.
+ * Dust's grain (Dec 12, 2026; a FIRST FORM, film shot 16): 1.1 across and 1.7 up, where it stood 0.5 and 2.2. At
+ * 4.4 to 1 the field was level strata from edge to edge behind the glass, like wood grain (KINDS' find of 8:26 AM MT,
+ * Dec 12, in the film's close-up), where the approved Showcase Dust has billowed masses and no level line. Still
+ * longer across than up (blown dust is drawn out along the wind), and the field moves the share by 1.15, not 1.5:
+ * at 1.5 the rounder field stood as hard dark veins (SEEN on a trial at 1.3, 1.9, 1.5). AUTHORED by the eye beside
+ * the picture, no measure of it. LACKS: thin veins still cross the pale air at right; the picture's billows are
+ * larger and softer and its left is one dark mass.
  * hot: the low sun's amber in the air of a hot evening (MOTION 3.17; the lead's ruling of 4:51 AM MT, Dec 9, 2026),
  * on the clear air: the same three gains, with next to no grain. FITTED by the three boxes of the tools (whole, sky,
  * sea) beside the approved Showcase Hot on Desktop at the kind's test hour, the sun 11.7 degrees up; `sun` keeps a
@@ -680,7 +708,7 @@ export const DECK_RELIEF = {
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [1.1, 1.7, 1.15], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {

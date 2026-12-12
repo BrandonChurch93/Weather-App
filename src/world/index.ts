@@ -76,7 +76,7 @@ export interface PartPass {
   /** True in `mirror`: the camera handed in is already the flipped one. */
   mirrored: boolean;
   /** What the pipeline shares with every drawer; each is null until the pipeline makes it. `near` (the near field's uniforms) is the pipeline's to hand, absent where it hands none. */
-  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null; near?: NearUniforms | null };
+  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null; near?: NearUniforms | null; /** A number that goes by the sun's height, as the picture has it this frame: at the frame's sun at rest, the two ends' mixed by the leaving picture's part in a move between two skies (the pipeline's `byAlt`). Absent where the pipeline hands none. (The family's line, Dec 12, 2026.) */ bySun?: (of: (altitudeDeg: number) => number) => number };
   frame: WorldFrame;
   /** The frame's objects of this drawer's part, in the frame's order. */
   objects: readonly WorldObject[];

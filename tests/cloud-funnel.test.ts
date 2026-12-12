@@ -56,11 +56,11 @@ describe("the tornado's two wisps", () => {
     expect(own[0]!.without!(frameOf('thunderstorm'))).toBe(false);
   });
 
-  it("is the sheet's very text on two cards: two in a capture and at high, one at medium, none at low, none where no funnel stands", () => {
+  it("is the sheet's very text on two cards: two in a capture and at high, one at medium and at low, none where no funnel stands", () => {
     expect(T.passes).toEqual(['front']);
     expect(T.two.length).toBe(2);
-    expect(T.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 2 });
-    for (const [tier, count] of [['final', 2], ['high', 2], ['medium', 1], ['low', 0]] as const) {
+    expect(T.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 1 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 2, no card at low)
+    for (const [tier, count] of [['final', 2], ['high', 2], ['medium', 1], ['low', 1]] as const) {
       const { asks, draw } = stand(0.2);
       draw(frameOf('tornado', 'desktop', tier));
       expect(asks.length).toBe(count);
