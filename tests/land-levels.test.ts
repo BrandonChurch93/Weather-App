@@ -151,11 +151,11 @@ describe('the slab by the level', () => {
     expect(seen.length).toBe(3);
     // The body: two dresses. The lines: the cracks ONE body and their light side one, each holding every number of cuts
     // the levels name as a run (kit/FAULTS.md 149: no buffer waits for a level's first draw); the near edge's line and
-    // the face's glints once.
+    // the face's glints once; the shore's line once (none about Atlanta, a body all the same).
     const dresses = made.dresses, lines = made.lines;
-    expect(lines).toBe(4);
+    expect(lines).toBe(5);
     const high = [...made.lineDraws], highBody = sum(seen);
-    expect(high.length).toBe(4);
+    expect(high.length).toBe(5);
     // The run drawn is the level's own: a piece cut in `lineCuts` is two triangles a cut.
     const pieces = high[0]! / (2 * STORM_SLAB.byLevel.high.lineCuts);
     expect(pieces).toBeGreaterThan(0);
@@ -169,11 +169,11 @@ describe('the slab by the level', () => {
     expect(lowBody).toBe(highBody);
     expect(info().drawn).toBe(highBody);
     expect(info().level).toBe('low');
-    // `medium`: the cracks and their light side in fewer parts; `low`: the cracks in the fewest, no light side, no glints.
-    expect(medium.length).toBe(4);
+    // `medium`: the cracks and their light side in fewer parts; `low`: the cracks in the fewest, no light side, no glints. The near edge's line and the shore's at every level.
+    expect(medium.length).toBe(5);
     expect(medium[0]!).toBeLessThan(high[0]!);
     expect(medium[1]!).toBeLessThan(high[1]!);
-    expect(low.length).toBe(2);
+    expect(low.length).toBe(3);
     expect(low[0]!).toBeLessThan(medium[0]!);
     expect([medium[0], medium[1], low[0]]).toEqual([pieces * 2 * STORM_SLAB.byLevel.medium.lineCuts, pieces * 2 * STORM_SLAB.byLevel.medium.lineCuts, pieces * 2 * STORM_SLAB.byLevel.low.lineCuts]);
     expect(info().valleyTriangles).toBe(sum(low));

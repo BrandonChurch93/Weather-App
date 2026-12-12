@@ -1254,7 +1254,8 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     called.length = 0;
     withRepo.values(at('/pressure'), RECORDED_AT);
     await settle();
-    expect(called).toEqual([`${DATA_REPO}index.json`]);
+    // The list is not in this fake's replies, so it is asked with the two more tries of 2.4 (was: one call).
+    expect(called).toEqual([`${DATA_REPO}index.json`, `${DATA_REPO}index.json`, `${DATA_REPO}index.json`]);
     expect(ALLOWED_HOSTS.live).toEqual(['api.weather.gov', 'brandonchurch93.github.io']);
     expect(ALLOWED_HOSTS.showcase).toEqual([]);
     expect(ALLOWED_HOSTS.recorded).toEqual([]);

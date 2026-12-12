@@ -369,6 +369,8 @@ function start(): void {
     locationOn: location ? () => location.on() : undefined,
     // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
     opened: liveClock ? () => store.opened() : undefined,
+    // Live: the browser's own word on its connection, read at each `values()` (DATA 12.1, `offline`); never in capture.
+    online: liveClock && address.data === 'live' ? () => navigator.onLine !== false : undefined,
     // The place a first open shows, known without the place list; it is not a saved place (the saved ones are the device's).
     firstPlace: { id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg },
   });
@@ -727,6 +729,11 @@ function start(): void {
   locationChanged = render;
   // A set that arrives or changes draws the interface again.
   source.onChange(render);
+  // So does the browser's word that the connection went or came back (the value source reads it at the next `values()`).
+  if (liveClock && address.data === 'live') {
+    window.addEventListener('online', render);
+    window.addEventListener('offline', render);
+  }
   if (!sized) {
     window.addEventListener('resize', () => {
       device = null;

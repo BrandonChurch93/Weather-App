@@ -67,8 +67,8 @@ export function arrowSink(loop: number, px: number, reduced = false): number {
 /** A falling thing with no plate under it (MOTION 4.2): 0 under the cloud to 1 at the end of the fall; it fades over the last fifth. */
 export const fadeAtFoot = (fall: number): number => (fall < 0.8 ? 1 : Math.max(0, (1 - fall) / 0.2));
 
-/** The size of the bolt's glow against its full size: it swells and falls once per 2 beats and never goes out. */
-export const boltGlow = (loop: number, reduced = false): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * (reduced ? 1 : (MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell)));
+/** The size of the bolt's glow against its full size: it swells and falls once per 2 beats and never goes out; `half`: half as often (MOTION 7.3: an hour of Tonight that is not the hour now). */
+export const boltGlow = (loop: number, reduced = false, half = false): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * (reduced ? 1 : (MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell / (half ? 2 : 1))));
 
 /** A thing coming in or fading is never drawn finer than the finest thing (settings: FINEST_PX, CSS px): `size` 0 to 1 of a thing `acrossPx` wide, held at that floor or over. */
 export const floored = (size: number, acrossPx: number): number => (size > 0 ? size + (1 - size) * Math.min(1, FINEST_PX / acrossPx) : 0);
@@ -108,6 +108,16 @@ export function tonightGlint(motionBars: number, phase: number, riseBeats: numbe
   // The loop the firing instant lies in: a rise before the loop's start belongs to the loop that begins.
   if (reduced && Math.floor((motionBars - (after * MOTION.loopBars) / all) / MOTION.loopBars + 1e-9) % 2 !== 0) return 0;
   return after <= 0 ? Math.max(0, 1 + after / riseBeats) : Math.max(0, 1 - after / fadeBeats);
+}
+
+/**
+ * The `hover` of an hour of Tonight, metres up (settings: TONIGHT_NOW; MOTION 7.3, 2.4, 4.4): the icon of `heightM` rises and sinks MOTION.hoverShare of its height either way once a loop,
+ * the hour now (`now`) whole and the others by `others`; the hour at `phase` (i ÷ n) of the row starts that share of a loop after the first, so a wave crosses the row. The loop is the
+ * frame's own. None at small size and none with reduced motion.
+ */
+export function tonightHover(motionBars: number, phase: number, heightM: number, now: boolean, others: number, small: boolean, reduced: boolean): number {
+  if (small || reduced) return 0;
+  return (now ? 1 : others) * MOTION.hoverShare * heightM * Math.sin(TURN * (motionBars / MOTION.loopBars - phase));
 }
 
 /**
