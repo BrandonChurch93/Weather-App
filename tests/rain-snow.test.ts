@@ -464,8 +464,8 @@ describe('the snow', () => {
     expect(SNOW.glass.frost.tint[0]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect(SNOW.glass.frost.tint[1]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect('tint' in SNOW.driving.layers).toBe(false);
     // The grain's soft outline is wider than the flake's (a round dot with a hard edge read as confetti).
     expect(SNOW.glass.grainCoverPx).toBeGreaterThan(SNOW.glass.edgeCoverPx);
-    // The ice's frost is its own, the numbers the flake stood on when the ice was fitted; and a grain's glass bends by its own share, not by the arm's width.
-    expect(ICE.frosted).toEqual({ floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06, frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0], sun: 0.5, facet: 0.7 } });
+    // The ice's frost is its own, the numbers the flake stood on when the ice was fitted, but for its fill (the zenith's alone, tests/rain-ice-frost.test.ts); and a grain's glass bends by its own share, not by the arm's width.
+    expect(ICE.frosted).toEqual({ floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06, frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [70, 0, 0], sun: 0.5, facet: 0.7 } });
     expect(flakesMesh(0.007, 'small', 1).radius).toBe((0.06 * 0.007) / 2); expect(flakesMesh(0.007, 'small', 1, true).radius).toBe((0.06 * 0.007) / 2);
     expect(flakesMesh(0.03, 'large', 1).radius).toBe((SNOW.shape.wide * 0.03) / 2);
   });
