@@ -98,7 +98,9 @@ describe('film-tool', () => {
     // them close views, and the plain Desktop frames recorded after them kept the close view.
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).not.toContain('await cueCheck(page, film)');
-    const opened = tool.indexOf('const cues = await openPage(SIZE.scale);');
+    // Restated Dec 11, 2026: the cue check's page is at a preview's scale whatever the film's (the final's outlasts a turn).
+    const opened = tool.indexOf('const cues = await openPage(CUE_CHECK_SCALE);');
+    expect(tool).toContain('const CUE_CHECK_SCALE = 0.5;');
     const checked = tool.indexOf('eventCues = await cueCheck(cues.page, film);');
     const closed = tool.indexOf('await cues.context.close();');
     expect(opened).toBeGreaterThan(-1);
@@ -119,7 +121,10 @@ describe('film-tool', () => {
     expect(tool).toContain('const fresh = await openPage(SIZE.scale);');
     expect(tool).toContain('await fresh.context.close();');
     // The same way the recording takes a frame: the panes laid in, JPG 92, the whole page.
-    expect(tool).toContain("await fresh.page.screenshot({ path: freshFile, type: 'jpeg', quality: 92 });");
+    // Restated Dec 11, 2026 (the final's frames are PNG): both are taken with the run's one frame form, JPG 92 in a preview.
+    expect(tool).toContain('await fresh.page.screenshot({ path: freshFile, ...FRAME.shot });');
+    expect(tool).toContain('await page.screenshot({ path: part, ...FRAME.shot });');
+    expect(tool).toContain("{ ext: 'jpg', shot: { type: 'jpeg', quality: 92 }, pane: { type: 'jpeg', quality: 92 } }");
     expect(tool).toContain("if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);");
     // By the bytes of the two files, and a difference is thrown: the run stops with exit 1.
     expect(tool).toContain('pin.same = pin.recorded === pin.fresh;');

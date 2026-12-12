@@ -64,6 +64,19 @@
 //                      is proven the same as the With Prompt picture's own, and the track is joined from the first
 //                      frame as in --mix. Red (1) if the body's first frame is no key frame of FILE or a frame
 //                      differs. --out FILE names the made file (else `<FILE's name> - Without Prompt` beside it)
+//   --final WxH        the final (kit/08-BUILD-ORDER.md, Phase 6): the film recorded at WxH (16:9, 1920x1080 or
+//                      3840x2160), every frame, lossless frames (PNG), under out/work/film-frames/final-WxH/. With
+//                      --every 2 the even frames come first: a whole film at half the frame rate, named so; the
+//                      same command without it then draws only the frames still missing, none twice. When the frames
+//                      are whole: the With Prompt picture is encoded once (Part 0 by the skill at this size, then
+//                      the body, a key frame on the body's first frame), the track is joined to it without
+//                      encoding it again, the Without Prompt cut is trimmed from it by copy and proven frame for
+//                      frame, and the track is joined to that. The two files are named by export.files, under
+//                      out/work/final/. With --shots: a partial file at the final's size, silent, no cuts. It
+//                      refuses --standins, --pins-noted, --prompt-fallback, --prompt-from and a missing track.
+//                      Disk: a 1920x1080 frame is a PNG of 1 to 3 MB, so the 6,600 of them want 10 to 20 GB
+//   --cuts-only        with --final: the two cuts from the frames already on disk. No page is built or opened and
+//                      no frame of the film is drawn; a frame missing stops it. For encoding again
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -83,8 +96,8 @@ import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
+const FLAGS = ['cuts-only', 'prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
+const VALUES = ['final', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -127,19 +140,48 @@ const FILM_BUILD_REAL = join(WORK, 'film-build-real');
 const PREVIEWS = join(WORK, 'previews');
 const number = String(arg('preview', '2')).padStart(2, '0');
 const what = arg('what', 'Blockout');
-const every = Number(arg('every', String(cut.preview.film_frames_per_preview_frame)));
+// The final (--final WxH): the same recording at the final's size, every frame, lossless frames; else a preview.
+const FINAL = arg('final') === null ? null : (() => {
+  const given = /^(\d+)x(\d+)$/.exec(arg('final'));
+  const size = given ? { width: Number(given[1]), height: Number(given[2]) } : null;
+  if (!size || size.width * 9 !== size.height * 16 || ![1920, 3840].includes(size.width)) refuse(`--final takes the final's size, 1920x1080 or 3840x2160; it was given \`${arg('final')}\`.`);
+  return size;
+})();
+const EVERY_OF_A_PREVIEW = cut.preview.film_frames_per_preview_frame;
+const every = Number(arg('every', String(FINAL ? 1 : EVERY_OF_A_PREVIEW)));
 const shotsWanted = arg('shots') ? arg('shots').split(',').map(Number) : null;
-const withPrompt = flag('prompt');
-const SIZE = { width: 960, height: 540, page: { width: 1920, height: 1080 }, scale: 0.5 };
-const whole = shotsWanted === null && every === cut.preview.film_frames_per_preview_frame;
-const label = whole ? '' : ` - partial${shotsWanted ? ` shots ${shotsWanted.join(' ')}` : ''}${every !== cut.preview.film_frames_per_preview_frame ? ` every ${every}` : ''}`;
-const NAME = `${config.name} - Preview ${number} - ${what} - ${SIZE.width}x${SIZE.height}${label}`;
-const FRAMES = join(WORK, 'film-frames', `preview-${number}${every !== cut.preview.film_frames_per_preview_frame ? `-every-${every}` : ''}`);
+// The final is always both cuts, so Part 0 is always recorded with it.
+const withPrompt = flag('prompt') || (FINAL !== null && shotsWanted === null);
+const SIZE = FINAL
+  ? { width: FINAL.width, height: FINAL.height, page: { width: 1920, height: 1080 }, scale: FINAL.width / 1920 }
+  : { width: 960, height: 540, page: { width: 1920, height: 1080 }, scale: 0.5 };
+// A whole film: a preview at its own step; the final at every frame or, the even frames first, at every second one.
+const whole = shotsWanted === null && (FINAL ? every === 1 || every === 2 : every === EVERY_OF_A_PREVIEW);
+const label = whole
+  ? (FINAL && every === 2 ? ` - ${cut.fps / every} fps even frames` : '')
+  : ` - partial${shotsWanted ? ` shots ${shotsWanted.join(' ')}` : ''}${every !== (FINAL ? 1 : EVERY_OF_A_PREVIEW) ? ` every ${every}` : ''}`;
+const resolution = `${SIZE.width}x${SIZE.height}`;
+const NAME = FINAL
+  ? `${config.export.files.withoutPrompt.replace('<resolution>', resolution)}${label}`
+  : `${config.name} - Preview ${number} - ${what} - ${SIZE.width}x${SIZE.height}${label}`;
+// The final's frames stand in one folder whatever the step, so the odd frames fill in beside the even ones.
+const FRAMES = FINAL
+  ? join(WORK, 'film-frames', `final-${resolution}`)
+  : join(WORK, 'film-frames', `preview-${number}${every !== EVERY_OF_A_PREVIEW ? `-every-${every}` : ''}`);
+// The final's two files stand in a folder of their own; what the run writes beside them (log, record, pins) stays
+// with the previews', where --status and --stop look.
+const FINAL_FOLDER = join(WORK, 'final');
+// A frame as it is written: lossless for the final, JPEG for a preview. The encode: the final's is slower and finer.
+const FRAME = FINAL ? { ext: 'png', shot: { type: 'png' }, pane: { type: 'jpeg', quality: 100 } } : { ext: 'jpg', shot: { type: 'jpeg', quality: 92 }, pane: { type: 'jpeg', quality: 92 } };
+const CUE_CHECK_SCALE = 0.5;
+const ENCODE = FINAL ? { preset: 'slow', crf: '16' } : { preset: 'medium', crf: '21' };
 const LOG = join(PREVIEWS, `${NAME}.log`);
-const OUT = join(PREVIEWS, `${NAME}.mp4`);
+const OUT = join(FINAL ? FINAL_FOLDER : PREVIEWS, `${NAME}.mp4`);
 const RECORD = join(PREVIEWS, `${NAME}.json`);
 const REAL_STILLS = join(PREVIEWS, `${NAME} - real stills`);
-const OUT_WITH_PROMPT = join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
+const OUT_WITH_PROMPT = FINAL
+  ? join(FINAL_FOLDER, `${config.export.files.withPrompt.replace('<resolution>', resolution)}${label}.mp4`)
+  : join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
 const PROGRESS = join(FRAMES, 'progress.json');
 const PANES = join(FRAMES, 'panes');
 // The order pin: the fresh pages' own pictures, and the record of every pin of the run (written after each one).
@@ -154,7 +196,15 @@ const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
 
+if (FINAL && every !== 1 && every !== 2) refuse(`--every with --final is 1 (every frame) or 2 (the even frames first); it was given \`${arg('every')}\`.`);
+if (flag('cuts-only') && (!FINAL || shotsWanted !== null)) refuse('--cuts-only makes the final\'s two cuts: it goes with --final WxH and without --shots.');
 if (!Number.isInteger(every) || every < 1) refuse(`--every takes a whole number of film frames, 1 or more; it was given \`${arg('every')}\`.`);
+if (FINAL) {
+  for (const name of ['standins', 'pins-noted', 'prompt-fallback']) if (flag(name)) refuse(`--${name} is a preview's choice, never the final's.`);
+  if (arg('prompt-from') !== null) refuse('--prompt-from takes a preview\'s Part 0; the final\'s is made by the skill at the final\'s own size.');
+  if (arg('stills') !== null) refuse('--stills makes no film; it is not given with --final.');
+  if (whole && !existsSync(join(ROOT, cut.music.file))) refuse(`--final: ${cut.music.file} is not on this machine, and the final's two cuts carry it.`);
+}
 if (turnSeconds !== null && (!Number.isFinite(turnSeconds) || turnSeconds < 30)) refuse(`--turn takes seconds, 30 or more; it was given \`${arg('turn')}\`.`);
 if (promptFrom !== null && (!Number.isInteger(promptFrom) || promptFrom < 1)) refuse(`--prompt-from takes a preview's number; it was given \`${arg('prompt-from')}\`.`);
 if (shotsWanted) {
@@ -373,7 +423,7 @@ const PROMPT_SKILL = {
   cps: 17,
   holdSeconds: 0.55,
   /** The skill draws 1280 by 720 times this: 1.5 is 1920x1080, the least that is never enlarged for a 960x540 preview; 3 is 3840x2160. */
-  scale: 1.5,
+  scale: FINAL ? FINAL.width / 1280 : 1.5,
   /** The short build screen after Send: what the build did, as the skill's activity steps. The same titles, in the same order, as PROMPT.steps in src/film/settings.ts. */
   heading: 'Building your weather app',
   steps: [
@@ -508,7 +558,7 @@ function pinFrameOf(frames, showsTheApp) {
   return shown.length > 0 ? shown[Math.floor(shown.length / 2)] : middle;
 }
 const shotFolder = (shot) => join(FRAMES, `shot-${String(shot.shot).padStart(2, '0')}`);
-const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.jpg`);
+const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.${FRAME.ext}`);
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
 
 // The music's level in the file (the lead, Dec 5, 2026): one fixed gain and nothing else, no limiter, so the music
@@ -636,6 +686,112 @@ function status() {
   console.log(existsSync(OUT) ? `made: ${relative(ROOT, OUT)}` : `not made yet: ${relative(ROOT, OUT)}`);
   console.log(`log: ${relative(ROOT, LOG)}`);
   console.log(`the head: ${headBesideMain().line}`);
+}
+
+/** One numbered row of the body's frames, in the film's order, counted against the cut list. */
+function bodyRow(shots) {
+  const sequence = join(FRAMES, 'sequence');
+  rmSync(sequence, { recursive: true, force: true });
+  mkdirSync(sequence, { recursive: true });
+  let total = 0;
+  for (const shot of shots) {
+    for (const f of framesOfShot(shot)) {
+      if (!existsSync(frameFile(shot, f))) throw new Error(`Frame ${f} of shot ${shot.shot} is missing after the recording.`);
+      symlinkSync(frameFile(shot, f), join(sequence, `${String(total).padStart(6, '0')}.${FRAME.ext}`));
+      total += 1;
+    }
+  }
+  // The frame count, asserted against the cut list.
+  const expected = whole ? (FINAL ? cut.frames / every : cut.preview.frames) : shots.reduce((sum, shot) => sum + framesOfShot(shot).length, 0);
+  if (total !== expected) throw new Error(`${total} frames recorded; the cut list asks for ${expected}.`);
+  if (whole && total * every !== cut.frames) throw new Error(`${total} ${FINAL ? '' : 'preview '}frames are not the ${cut.frames} frames of the body at every ${every}th.`);
+  say(`frames: ${total}, as the cut list asks`);
+  return { sequence, total, expected };
+}
+
+/**
+ * The final's Part 0: the skill's own frames at the final's size, kept as frames (no file of its own), every one
+ * or the even ones as the body's are. No fallback: a final's prompt opening is the skill's or the run stops.
+ */
+function finalPart0() {
+  const folder = join(WORK, 'prompt', `final-${resolution}${every === 2 ? '-even-frames' : ''}`);
+  // Made once: its record stands beside its frames and is taken again while the prompt text is the same and every
+  // frame it names is still there.
+  const kept = `${folder}.json`;
+  const made = existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : null;
+  const there = existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.png') && existsSync(join(folder, name))).length : 0;
+  if (made?.folder === relative(ROOT, folder) && made.promptText === config.film.promptText && there === made.previewFrames && there > 0) {
+    say(`Part 0, the prompt opening: made before this run, ${there} frames under ${made.folder}; not again`);
+    return made;
+  }
+  const skill = promptBySkill();
+  for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
+  if (!skill.made) throw new Error(`The final's Part 0 is the skill's and ${skill.why}. Set FILM_PROMPT_SKILL to the folder of the skill ${PROMPT_SKILL.name}; a final has no fallback page.`);
+  if (skill.width !== SIZE.width || skill.height !== SIZE.height) throw new Error(`The skill drew Part 0 at ${skill.width}x${skill.height}; the final is ${resolution}.`);
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  // Copied, not linked: the skill's own folder is emptied by the next run of the skill at this size.
+  const frames = skill.frames.filter((_, i) => i % every === 0);
+  frames.forEach((name, i) => cpSync(join(skill.folder, name), join(folder, `${String(i).padStart(6, '0')}.png`)));
+  say(`Part 0, the prompt opening: ${skill.frames.length} frames at ${skill.width}x${skill.height} by ${skill.madeBy}; ${frames.length} of them go before the body, under ${relative(ROOT, folder)}`);
+  const record = { promptText: config.film.promptText, madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: frames.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, steps: skill.steps, checks: skill.checks, file: null, folder: relative(ROOT, folder) };
+  writeJson(kept, record);
+  return record;
+}
+
+/**
+ * The final's two cuts from its frames (kit/08-BUILD-ORDER.md, Phase 6, 7 and 8). The With Prompt picture is encoded
+ * once, Part 0's frames then the body's, with a key frame on the body's first frame; the track is joined to it from
+ * the first frame of the body with the picture copied; the Without Prompt cut is that picture's body copied from
+ * its key frame, proven frame for frame, with the track joined from its first frame. Nothing is encoded twice.
+ */
+function finalFiles(bodySequence, total, promptRecord) {
+  if (!promptRecord?.folder) throw new Error('The final\'s cuts need Part 0\'s frames, and this run has none.');
+  if (!existsSync(MUSIC)) throw new Error(`${cut.music.file} is not on this machine, and the final's two cuts carry it.`);
+  const promptFrames = promptRecord.previewFrames;
+  const promptSeconds = promptFrames / fps;
+  const row = join(FRAMES, 'sequence-with-prompt');
+  rmSync(row, { recursive: true, force: true });
+  mkdirSync(row, { recursive: true });
+  for (let i = 0; i < promptFrames; i += 1) symlinkSync(join(ROOT, promptRecord.folder, `${String(i).padStart(6, '0')}.png`), join(row, `${String(i).padStart(6, '0')}.png`));
+  for (let i = 0; i < total; i += 1) symlinkSync(join(bodySequence, `${String(i).padStart(6, '0')}.${FRAME.ext}`), join(row, `${String(promptFrames + i).padStart(6, '0')}.png`));
+  mkdirSync(FINAL_FOLDER, { recursive: true });
+  const picture = `${withoutExt(OUT_WITH_PROMPT)} - silent picture.mp4`;
+  const began = Date.now();
+  run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(row, '%06d.png'),
+    '-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', ENCODE.preset, '-crf', ENCODE.crf, '-pix_fmt', 'yuv420p', '-color_range', 'tv',
+    '-r', String(fps), '-fps_mode', 'cfr', '-force_key_frames', `expr:eq(n,${promptFrames})`, '-forced-idr', '1', '-frames:v', String(promptFrames + total), '-an', '-movflags', '+faststart', picture], { cwd: ROOT });
+  say(`the final's picture: ${promptFrames} frames of Part 0, then ${total} of the body, encoded once (${ENCODE.preset}, crf ${ENCODE.crf}) in ${((Date.now() - began) / 1000).toFixed(0)} s: ${relative(ROOT, picture)}`);
+  const withPromptJoin = joinMusic(picture, OUT_WITH_PROMPT, promptSeconds, '--final');
+  const trimmed = bodyTrimmed(picture, promptSeconds, OUT, '--final');
+  const red = [...withPromptJoin.red, ...trimmed.red];
+  if (red.length === 0) rmSync(picture, { force: true });
+  say(`made: ${relative(ROOT, OUT_WITH_PROMPT)} (${promptFrames} frames of Part 0, then ${total} of the body; the music starts at ${promptSeconds.toFixed(3)} s)`);
+  return {
+    red,
+    encodedOnce: { preset: ENCODE.preset, crf: ENCODE.crf, frames: promptFrames + total, fps, seconds: (Date.now() - began) / 1000 },
+    withPrompt: withPromptJoin,
+    withoutPrompt: trimmed.joined ?? { music: { peak: null, quiet: null } },
+    trimProof: trimmed.proof ?? null,
+    withPromptRecord: {
+      file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames, seconds: (promptFrames + total) / fps, promptSeconds,
+      music: { file: cut.music.file, startsAtSeconds: promptSeconds, codec: 'aac', peak: withPromptJoin.music.peak, quiet: withPromptJoin.music.quiet },
+      musicNote: 'the prompt section is silent; the music starts on the first frame after it', bytes: withPromptJoin.file.bytes,
+    },
+  };
+}
+
+/** `--final WxH --cuts-only`: the two cuts from the frames on disk; no page is built or opened, no frame drawn. */
+function finalCutsOnly() {
+  mkdirSync(PREVIEWS, { recursive: true });
+  say(`the final's cuts alone (--cuts-only), ${resolution}, ${fps} fps, from ${relative(ROOT, FRAMES)}/`);
+  const promptRecord = finalPart0();
+  const { sequence, total } = bodyRow(cut.shots);
+  const cuts = finalFiles(sequence, total, promptRecord);
+  const record = join(FINAL_FOLDER, `${NAME} - cuts only.json`);
+  writeJson(record, { what: 'the final\'s two cuts made from the frames on disk (--cuts-only): no page opened, no frame drawn', commit: commitNow().commit, made: now(), size: resolution, fps, frames: total, prompt: promptRecord, ...cuts });
+  say(`record: ${relative(ROOT, record)}`);
+  if (cuts.red.length > 0) { say(`RED: ${cuts.red.join('; ')}`); process.exitCode = 1; }
 }
 
 async function record() {
@@ -790,7 +946,9 @@ async function record() {
     const checkedBefore = cueChecked;
     if (checkedBefore) say('cues: checked in a turn before this one, on this commit and this build; not again (--turn)');
     else {
-      const cues = await openPage(SIZE.scale);
+      // At a preview's own scale whatever the film's: the check reads what the app says, not its pixels, and at the
+      // final's size its frames outlast a turn (MEASURED Dec 11, 2026: 155 s at 1920x1080 and not done).
+      const cues = await openPage(CUE_CHECK_SCALE);
       eventCues = await cueCheck(cues.page, film);
       await cues.context.close();
       cueChecked = true;
@@ -799,7 +957,12 @@ async function record() {
     else say('cues: the cue sheet\'s events are not handed to the app (EVENT_CUES_IN_THE_APP is false)');
     if (inTurns && !checkedBefore) endTurn('the cue check took this turn; the recording starts with the next one');
 
-    if (withPrompt) {
+    if (withPrompt && FINAL) {
+      // The final's Part 0: the skill's frames at the final's size, kept as frames; the With Prompt picture is
+      // encoded from them and the body's in one go.
+      promptRecord = finalPart0();
+      saveTurns();
+    } else if (withPrompt) {
       // Part 0, With Prompt cut only, silent. By the skill; by the film page's own plain dark page if the skill cannot be used.
       const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
       if (kept?.promptRecord && existsSync(part0)) {
@@ -814,7 +977,7 @@ async function record() {
       } else {
         const skill = flag('prompt-fallback') ? { made: false, why: 'the fallback was asked for (--prompt-fallback)', tries: [] } : promptBySkill();
         for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
-        const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', part0];
+        const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', ENCODE.preset, '-crf', ENCODE.crf, '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', part0];
         if (skill.made) {
           const folder = join(WORK, 'prompt', `preview-${number}-skill`);
           rmSync(folder, { recursive: true, force: true });
@@ -844,8 +1007,9 @@ async function record() {
     }
 
     const openWhole = async () => {
-      // The film page again, one drawn pixel to a CSS px: for stills and for the panes' own passes.
-      const whole = await openPage(1);
+      // The film page again for the panes' own passes: one drawn pixel to a CSS px in a preview; in the final as many
+      // as the film's own frames have, so a pane is never enlarged at 3840x2160.
+      const whole = await openPage(FINAL ? SIZE.scale : 1);
       return { wholeContext: whole.context, wholePage: whole.page };
     };
 
@@ -878,7 +1042,7 @@ async function record() {
           mkdirSync(join(PANES, name), { recursive: true });
           const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
           if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
-          await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+          await wholePage.screenshot({ path: `${file}.part.jpg`, ...FRAME.pane, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
           execFileSync('mv', [`${file}.part.jpg`, file]);
           paneSizes[name] = `${drawn.width}x${drawn.height}`;
           // A body frame recorded before its panes were is recorded again, with them laid in.
@@ -914,14 +1078,14 @@ async function record() {
       const showsTheApp = await page.evaluate((list) => list.map((n) => window.drawn.filmState(n).address !== null), frames);
       const frame = pinFrameOf(frames, showsTheApp);
       const recordedFile = frameFile(shot, frame);
-      const freshFile = join(PIN, `shot-${String(shot.shot).padStart(2, '0')}-f${String(frame).padStart(6, '0')}.jpg`);
+      const freshFile = join(PIN, `shot-${String(shot.shot).padStart(2, '0')}-f${String(frame).padStart(6, '0')}.${FRAME.ext}`);
       mkdirSync(PIN, { recursive: true });
       const began = Date.now();
       const fresh = await openPage(SIZE.scale);
       try {
         if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);
         await fresh.page.evaluate((n) => window.drawn.frame(n), frame);
-        await fresh.page.screenshot({ path: freshFile, type: 'jpeg', quality: 92 });
+        await fresh.page.screenshot({ path: freshFile, ...FRAME.shot });
       } finally {
         await fresh.context.close();
       }
@@ -997,8 +1161,8 @@ async function record() {
         // moving with the frame number moves 16 ms and more a frame.
         else if (Math.abs(Date.parse(first.worldTime) - Date.parse(at.worldTime)) > 1) throw new Error(`World time moved with the frame number in shot ${shot.shot}: ${at.address} is ${first.worldTime} on frame ${first.frame} and ${at.worldTime} on frame ${f}.`);
         // Written under another name first, so a frame cut off in the writing is never taken for a recorded frame.
-        const part = `${frameFile(shot, f)}.part.jpg`;
-        await page.screenshot({ path: part, type: 'jpeg', quality: 92 });
+        const part = `${frameFile(shot, f)}.part.${FRAME.ext}`;
+        await page.screenshot({ path: part, ...FRAME.shot });
         execFileSync('mv', [part, frameFile(shot, f)]);
         recordedNow += 1;
         if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
@@ -1050,34 +1214,25 @@ async function record() {
     await server.close();
   }
 
-  // One numbered row of frames, in the film's order.
-  const sequence = join(FRAMES, 'sequence');
-  rmSync(sequence, { recursive: true, force: true });
-  mkdirSync(sequence, { recursive: true });
-  let total = 0;
-  for (const shot of shots) {
-    for (const f of framesOfShot(shot)) {
-      if (!existsSync(frameFile(shot, f))) throw new Error(`Frame ${f} of shot ${shot.shot} is missing after the recording.`);
-      symlinkSync(frameFile(shot, f), join(sequence, `${String(total).padStart(6, '0')}.jpg`));
-      total += 1;
-    }
-  }
-  // The frame count, asserted against the cut list.
-  const expected = whole ? cut.preview.frames : shots.reduce((sum, shot) => sum + framesOfShot(shot).length, 0);
-  if (total !== expected) throw new Error(`${total} frames recorded; the cut list asks for ${expected}.`);
-  if (whole && total * every !== cut.frames) throw new Error(`${total} preview frames are not the ${cut.frames} frames of the body at every ${every}th.`);
-  say(`frames: ${total}, as the cut list asks`);
+  const { sequence, total, expected } = bodyRow(shots);
 
   const music = whole && existsSync(MUSIC);
   if (!whole) say('music: not laid on a partial file');
   else if (!music) say(`music: ${cut.music.file} is not on this machine; the preview is silent`);
   else say(`music: ${cut.music.file}`);
   const seconds = total / fps;
-  const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
+  // The final's two cuts, when the film is whole: the picture encoded once, the track joined, the body trimmed.
+  const finalCuts = FINAL && whole ? finalFiles(sequence, total, promptRecord) : null;
+  if (finalCuts && finalCuts.red.length > 0) throw new Error(`The final's cuts are red: ${finalCuts.red.join('; ')}`);
+  const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, `%06d.${FRAME.ext}`)];
   if (music) args.push('-i', MUSIC, '-af', musicFilter(seconds), '-c:a', 'aac', '-b:a', MUSIC_AAC);
-  args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
+  args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', ENCODE.preset, '-crf', ENCODE.crf, '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
-  run('ffmpeg', args, { cwd: ROOT });
+  if (!finalCuts) {
+    mkdirSync(resolve(OUT, '..'), { recursive: true });
+    run('ffmpeg', args, { cwd: ROOT });
+  }
+  // (The final's Without Prompt file is read once more here, as a preview's is: the same two checks.)
   const peak = music ? checkedPeak(OUT) : null;
   const quiet = music ? checkedQuiet(OUT, seconds) : null;
 
@@ -1091,7 +1246,9 @@ async function record() {
   // The With Prompt cut: Part 0, then a hard cut to frame 0 of the body. The prompt section is silent and the music
   // starts on the first frame after it (kit/03-METHOD.md, Sound and music; kit/spec/FILM.md, The two cuts).
   let withPromptRecord = null;
-  if (withPrompt && promptRecord) {
+  if (finalCuts) {
+    withPromptRecord = finalCuts.withPromptRecord;
+  } else if (withPrompt && promptRecord) {
     const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
     const promptFrames = promptRecord.previewFrames;
     const promptSeconds = promptFrames / fps;
@@ -1105,7 +1262,7 @@ async function record() {
     // A key frame on the body's first frame, so the Without Prompt cut can be trimmed from this picture by copy
     // (--without-prompt). MEASURED on Preview 09: without it the frame was an I picture but no key frame (the key
     // frame before it stood at 14.6 s, the body starts at 15.3 s).
-    join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
+    join2.push('-c:v', 'libx264', '-preset', ENCODE.preset, '-crf', ENCODE.crf, '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
       '-force_key_frames', `expr:eq(n,${promptFrames})`, '-forced-idr', '1', '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
     const joinedPeak = music ? checkedPeak(OUT_WITH_PROMPT) : null;
@@ -1129,8 +1286,9 @@ async function record() {
 
   writeJson(RECORD, recordOf(info, {
     file: relative(ROOT, OUT),
-    preview: Number(number),
-    what,
+    preview: FINAL ? null : Number(number),
+    what: FINAL ? 'the final' : what,
+    final: FINAL ? { size: resolution, frames: 'PNG, lossless', encode: ENCODE, everyFrame: every === 1, evenFramesFirst: every === 2 ? 'this file holds the even frames; the same command without --every 2 draws the odd ones beside them' : false, cuts: finalCuts ?? 'a partial file at the final\'s size: no cuts' } : null,
     whole,
     shots: shots.map((shot) => shot.shot),
     filmFramesPerPreviewFrame: every,
@@ -1165,6 +1323,7 @@ async function record() {
   if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
   say(`made: ${relative(ROOT, OUT)} (${total} frames, ${seconds.toFixed(3)} s, ${video.width}x${video.height}${music ? ', with the music' : ', silent'})`);
   say(`record: ${relative(ROOT, RECORD)}`);
+  if (FINAL) cpSync(RECORD, join(FINAL_FOLDER, `${NAME}.json`));
   // D394: a file made with pins noted never ends green. Its last line is red and the exit is 3.
   const pinsDiffering = orderPins.filter((p) => !p.same);
   if (pinsDiffering.length > 0) {
@@ -1432,14 +1591,33 @@ function withoutPrompt() {
   if (Math.abs(frames / rate - cut.frames / cut.fps) > 1 / rate + 0.001) refuse(`--without-prompt: after ${at} s the picture holds ${frames} frames, ${(frames / rate).toFixed(3)} s; the body is ${cut.frames / cut.fps} s.`);
   const made = arg('out') ? resolve(ROOT, arg('out')) : `${withoutExt(source)} - Without Prompt${extname(source)}`;
   if (made === source) refuse('--out names the With Prompt file itself; it is never written over.');
-  const fail = (line) => { say(`RED: ${line}`); process.exitCode = 1; };
+  const trimmed = bodyTrimmed(source, at, made, '--without-prompt');
+  if (trimmed.joined) {
+    writeJson(`${withoutExt(made)}.json`, {
+      what: 'the Without Prompt cut: trimmed from the With Prompt picture, never drawn or encoded again, the track joined from the first frame', commit: commitNow().commit, made: now(),
+      from: { file: relative(ROOT, source), sha256: sha256(readFileSync(source)), promptSeconds: at }, proof: trimmed.proof, ...trimmed.joined, picture: { ...trimmed.joined.picture, file: `the body of ${relative(ROOT, source)}` },
+    });
+  }
+  if (trimmed.red.length > 0) { say(`RED: ${trimmed.red.join('; ')}`); process.exitCode = 1; }
+}
+
+/**
+ * The body of a With Prompt picture as a file of its own: its packets copied from the body's first frame (a key
+ * frame, or it is red), every decoded frame proven the same as the With Prompt picture's, then the track joined.
+ * Returns what is red, the proof and what the join read.
+ */
+function bodyTrimmed(source, at, made, word) {
+  const video = streamOf(source, 'v');
+  const [rateUp, rateDown] = video.r_frame_rate.split('/').map(Number);
+  const rate = rateUp / (rateDown || 1);
+  const first = Math.round(at * rate);
   // The body's first frame must be a key frame: only then can its packets be copied from there.
   const packets = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', source]).trim().split('\n').map((line) => line.split(','));
   const start = packets.find(([time]) => Math.abs(Number(time) - at) < 0.5 / rate);
   if (!start || !start[1].startsWith('K')) {
     const keys = packets.filter(([, flags]) => flags.startsWith('K')).map(([time]) => Number(time));
     const before = keys.filter((time) => time < at).pop();
-    return fail(`the With Prompt picture has no key frame on the body's first frame (frame ${first}, ${at} s; the key frame before it is at ${before ?? 'none'} s), so the body cannot be trimmed from it without encoding it again. Make the With Prompt cut with this tool as it is now: it forces a key frame there.`);
+    return { red: [`the With Prompt picture has no key frame on the body's first frame (frame ${first}, ${at} s; the key frame before it is at ${before ?? 'none'} s), so the body cannot be trimmed from it without encoding it again. Make the With Prompt cut with this tool as it is now: it forces a key frame there.`] };
   }
   mkdirSync(resolve(made, '..'), { recursive: true });
   const silent = `${withoutExt(made)} - silent picture${extname(made)}`;
@@ -1453,19 +1631,22 @@ function withoutPrompt() {
   say(`trim: ${trimmed.length} frames copied from frame ${first} of ${relative(ROOT, source)} (${video.nb_read_packets} frames); ${differing === null ? `the With Prompt picture holds ${whole.length} from there` : `${differing} of ${whole.length} differ from the With Prompt picture's own`}`);
   if (differing !== 0) {
     rmSync(silent, { force: true });
-    return fail(differing === null ? `the trim holds ${trimmed.length} frames; the With Prompt picture holds ${whole.length} from frame ${first}` : `${differing} frames of the trim are not the With Prompt picture's own`);
+    return { red: [differing === null ? `the trim holds ${trimmed.length} frames; the With Prompt picture holds ${whole.length} from frame ${first}` : `${differing} frames of the trim are not the With Prompt picture's own`], proof };
   }
-  const joined = joinMusic(silent, made, 0, '--without-prompt');
+  const joined = joinMusic(silent, made, 0, word);
   rmSync(silent, { force: true });
-  writeJson(`${withoutExt(made)}.json`, {
-    what: 'the Without Prompt cut: trimmed from the With Prompt picture, never drawn or encoded again, the track joined from the first frame', commit: commitNow().commit, made: now(),
-    from: { file: relative(ROOT, source), sha256: sha256(readFileSync(source)), promptSeconds: at }, proof, ...joined, picture: { ...joined.picture, file: `the body of ${relative(ROOT, source)}` },
-  });
-  if (joined.red.length > 0) fail(joined.red.join('; '));
+  return { red: joined.red, proof, joined };
 }
 
 if (flag('loop')) {
   await loop();
+} else if (flag('cuts-only')) {
+  try {
+    finalCutsOnly();
+  } catch (error) {
+    say(`STOPPED: ${error.message}`);
+    process.exitCode = 1;
+  }
 } else if (arg('mix')) {
   mix();
 } else if (arg('without-prompt')) {
