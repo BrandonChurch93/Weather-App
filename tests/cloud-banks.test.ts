@@ -8,7 +8,7 @@ import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
 import { BANKS_FRAG, bankExposure, bankLight, bankLightAt, bankLights, bankSuns, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
 import { subsolarPoint } from '../src/data/astro';
-import { decodePng, parseFieldsMeta } from '../src/data/fields';
+import { decodePng, gridPosition, parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
 import { crossOf } from '../src/world/land/cross';
 import { MOTION } from '../src/world/shared/motion';
@@ -139,6 +139,28 @@ describe('map-cloud-banks', () => {
     expect(land.down).toBeCloseTo(1, 2);
     expect(BANKS_FRAG).toContain('texture2D(uLand, vUv * uLandUv)');
     expect(banksLandOf({}, { data: new Uint8Array(4), channels: 4, width: 1, height: 1 })).toBeNull();
+  });
+});
+
+// The lead's row of Dec 11, 2026, 7:09 PM MT: a Live Miami, 84% of the sky covered, stood with no bank. MEASURED: with the land
+// spread over 0.025 of the width Miami read 0.26, less than the sea 60 miles west of San Francisco (0.27), and the lowest sheet began at 0.42.
+describe('map-cloud-banks: a city at the end of a peninsula can stand under a bank', () => {
+  it('Miami and San Diego keep the lowest sheet; the sea 60 miles out, Canada past the border and Key West keep none', async () => {
+    const sheet = JSON.parse(readFileSync('public/land/land.json', 'utf8')), land = banksLandOf(sheet, await decodePng(new Uint8Array(readFileSync(`public/land/${sheet.first.file}`))))!;
+    const raw = JSON.parse(readFileSync('data/showcase/day/fields/forecast/2026061818/meta.json', 'utf8')) as { grid: { columns: number; rows: number } }, grid = parseFieldsMeta(raw).grid;
+    const reading = (latitude: number, longitude: number): number => {
+      const p = gridPosition(grid, latitude, longitude), u = p.x / raw.grid.columns, v = 1 - p.y / raw.grid.rows;
+      return land.data[Math.min(land.height - 1, Math.max(0, Math.floor((v * land.height) / land.down))) * land.width + Math.min(land.width - 1, Math.max(0, Math.floor((u * land.width) / land.across)))]! / 255;
+    };
+    expect(inlandOf(reading(25.76, -80.19), 0), 'Miami').toBeGreaterThan(0.8);
+    expect(inlandOf(reading(32.72, -117.16), 0), 'San Diego').toBeGreaterThan(0.6);
+    expect(inlandOf(reading(37.77, -123.6), 0), 'the sea 60 miles west of San Francisco').toBe(0);
+    expect(inlandOf(reading(25.76, -79.2), 0), 'the sea 60 miles east of Miami').toBe(0);
+    expect(inlandOf(reading(49.9, -100), 0), 'Canada, 60 miles past the border').toBe(0);
+    expect(inlandOf(reading(24.56, -81.78), 0), 'Key West').toBe(0);
+    // The highest sheet still keeps off every coast: none of it over Miami, all of it over Kansas.
+    expect(inlandOf(reading(25.76, -80.19), 1)).toBe(0);
+    expect(inlandOf(reading(38.5, -98), 1)).toBe(1);
   });
 });
 

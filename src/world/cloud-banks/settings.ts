@@ -45,8 +45,12 @@ export const BANKS = {
    * that is spread over `reach` of the field's width, so it reads one half at a straight coast and 1 that far inland. A
    * sheet begins at `from` and is whole at `to` of it, the lowest sheet first and the highest second: a higher sheet
    * stands further inland, so a bank slopes down to the coast and its top does not hang over the sea. Starting numbers.
+   * Reach 0.012 and the lowest sheet from 0.24 to 0.4 since Dec 11, 2026 (0.025, and 0.42 to 0.56 before): MEASURED,
+   * Miami at the end of its peninsula read 0.26, less than the sea 60 miles west of San Francisco (0.27), so a Live
+   * Miami under 84% of cloud stood with no bank. Now Miami reads 0.38 and that sea 0.10: the lowest sheet stands over
+   * the one and not over the other. The north coast is the lean's (below).
    */
-  inland: { reach: 0.025, from: [0.42, 0.56] as readonly [number, number], to: [0.56, 0.86] as readonly [number, number] },
+  inland: { reach: 0.012, from: [0.24, 0.56] as readonly [number, number], to: [0.4, 0.86] as readonly [number, number] },
   /**
    * A BANK'S TOP DOES NOT HANG PAST THE NORTH COAST (D583, item 3: Seattle's bank stood past the coast to the north-west).
    * A sheet has height and the Map is seen from the south, tilted: the highest sheet is seen over ground `lean` of the
