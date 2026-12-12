@@ -97,7 +97,40 @@ const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnr
 // tools/lib/three-parts.mjs). The build FAILS where a file of the app names what a stub stands for. Under the same
 // switch as the two steps above: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
 const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts(LEAN_TEXT) : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// The words of the app's own errors are shipped as a short code (D538 (3), row E; tools/lib/error-words.mjs says what
+// is changed and what never is; `npm run error-words -- <code>` finds the words again). Under the same switch as the
+// steps above, and BUILD_ERROR_WORDS=0 leaves this step alone out.
+const errorCodes = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_ERROR_WORDS !== '0' ? await (async () => {
+  const { errorWords } = await import('./lib/error-words.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return errorWords(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})() : null;
+// The shaders' own names are shipped as two letters (D538 (3), row F; tools/lib/shader-names.mjs says which names
+// and which never). Before the step that makes the text lean, on the files as written. Under the same switch as the
+// steps above, and BUILD_SHADER_NAMES=0 leaves this step alone out.
+const shortNames = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_SHADER_NAMES !== '0' ? await (async () => {
+  const names = await import('./lib/shader-names.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return names.shortNames(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})() : null;
+// config/showcase.json is data by the kit's own words (the kinds' days and the places of the showcase; the lead's
+// ruling D588 of Dec 11, 2026, 7:03 PM MT): like the zone index (vite.config.ts) it ships as a chunk of its own,
+// read with the program's first file as before, so it counts toward perf.firstPaintMb and perf.loadedMb and not
+// toward perf.codeKb. A visitor downloads the same text in two files. The rule here stands in the place of
+// vite.config.ts's (a build takes one), so it names the zone index again. BUILD_DATA_CHUNKS=0 keeps the file's own.
+const DATA_CHUNKS = [['/src/data/zoneIndex.json', 'zoneIndex'], ['/config/showcase.json', 'showcase']];
+const dataChunks = process.env.BUILD_DATA_CHUNKS === '0' ? {} : { build: { rollupOptions: { output: { manualChunks: (id) => {
+  const path = id.split('?')[0].replace(/\\/g, '/');
+  return DATA_CHUNKS.find(([end]) => path.endsWith(end))?.[1];
+} } } } };
+// The methods of three that nothing names (D588 row 2; tools/lib/three-methods.mjs): read from the tree at each build.
+// It stands last: the names that leave are decided on three as the disk holds it, and taken out of what the other
+// steps hand on (their cuts are pinned to three's own text and must meet it whole).
+const leanMethods = leanThree && process.env.BUILD_THREE_METHODS !== '0' ? await (async () => {
+  const { THREE_FILES, threeMethods } = await import('./lib/three-methods.mjs');
+  return threeMethods(ROOT, THREE_FILES.map((end) => join(ROOT, 'node_modules', end)));
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...dataChunks, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
@@ -115,6 +148,11 @@ if (leanRows) {
   }
   console.log(`lean: ${leanRows.totals.rows} rows of parts/PARTS.json shipped as name and state, ${(leanRows.totals.saved / 1024).toFixed(1)} kB of their words, files and stamps left in the repo`);
 } else if (lean) console.log('lean: the rows of parts/PARTS.json are shipped whole (BUILD_LEAN=shaders)');
+
+if (errorCodes) console.log(`lean: the words of ${errorCodes.totals.errors} errors in ${errorCodes.totals.files} files shipped as codes, ${(errorCodes.totals.saved / 1024).toFixed(1)} kB of words as written left in the repo (npm run error-words -- <code> finds them)`);
+else if (lean) console.log('lean: the errors\' words are shipped as written (BUILD_ERROR_WORDS=0 or BUILD_LEAN=shaders)');
+if (shortNames) console.log(`lean: ${shortNames.totals.names} names written in shader text alone shipped as two letters, in ${shortNames.totals.pieces} pieces of ${shortNames.totals.files} files, ${(shortNames.totals.saved / 1024).toFixed(1)} kB of letters as written`);
+else if (lean) console.log('lean: the shaders\' names are shipped as written (BUILD_SHADER_NAMES=0 or BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');

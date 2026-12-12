@@ -22,7 +22,7 @@ import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
 import { lightOf } from '../src/world/light/frame';
 import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, RING_PASSES, RING_SHARE, SMALL_PX } from '../src/world/small/settings';
-import { NIGHT_BODIES } from '../src/world/small/settings';
+import { NIGHT_BODIES, TUBE_BUBBLES } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -272,8 +272,10 @@ describe('the icon boxes at the door by name (the world\'s `partsOf` and `warmPa
     expect(without({ ...boxed(1), icons: [] })).toBe(false);
     expect(without({ ...boxed(1), icons: boxed(1).icons.map((icon) => ({ ...icon, code: 'no-such-code' })) })).toBe(false);
     expect(without(boxed(1, OFF_VIEW))).toBe(false);
-    // Only the boxes' part has the word: the others are named by a frame's objects.
-    expect([...words].filter(([, word]) => word).map(([name]) => name)).toEqual([ICON_BOX_PART]);
+    // Only the boxes' part and the tube's bubbles (./tube.ts: they read the stage's tube and have no object of their own) have the word: the others are named by a frame's objects.
+    expect([...words].filter(([, word]) => word).map(([name]) => name)).toEqual([ICON_BOX_PART, TUBE_BUBBLES.part]);
+    const tubed = words.get(TUBE_BUBBLES.part)!;
+    expect(tubed(boxed(1))).toBe(boxed(1).objects.some((object) => object.part === TUBE_BUBBLES.tube));
   });
 
   it('handed the frame that will be drawn, the door makes its boxes: the first frame makes nothing; at `fill` it is done at once', () => {
