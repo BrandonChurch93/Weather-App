@@ -136,6 +136,11 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
         if (route === 'now') return view({ ...say(copy.state.offline, 'hero'), bare: true });
         // The Map and Places: the same two lines where their headline goes, so no page a tab leads to is wordless (`nothingHeld`).
         if (route === 'map' || route === 'places') return view({ ...say(copy.state.offline, 'headline'), bare: true });
+        // Search: the first of the two lines where its rows go. SEEN Dec 12, 2026 on a phone with every outside call cut:
+        // the field, "Cancel", and nothing under them whatever was typed (no row is made while no weather is held). The
+        // second line is not said here: MEASURED on Desktop, it runs 50 px past the list's glass (300 px wide, one line to
+        // a string); it stands on the page behind, where the hero goes.
+        if (route === 'search') return view({ ...say(copy.state.offline.slice(0, 1), 'list'), bare: true });
         return view({ bare: true });
       }
       // The Map, with its weather held: the note alone, the last line of its headline block as a note of `source-down` is
