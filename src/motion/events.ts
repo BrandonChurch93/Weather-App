@@ -207,9 +207,14 @@ export function movesRemembered(moves: readonly EventMove[], motionBars: MotionB
  * is a kind the frame does not draw reaches no drawer (a cue of one kind still running when a cut brings another).
  * `kinds` are the kinds the frame draws: its own, and inside a move the two its air is between. An event with no
  * `on` (a cue that names none) reaches every kind.
+ *
+ * `screen` (a line of the small things' builder, Dec 12, 2026): the route of the screen the frame draws. A cue the cue
+ * sheet fires on a screen and its objects (`tonight, hour sculptures`: the first words before the comma are the route)
+ * reaches that screen's drawers, with its `on` as written, and the drawer of those objects reads it by that `on`.
+ * Without it such a cue reached no drawer at all.
  */
-export function eventsForDrawers<T extends { on: string | null }>(events: readonly T[], kinds: readonly unknown[]): T[] {
-  return events.filter((one) => one.on === null || kinds.includes(one.on));
+export function eventsForDrawers<T extends { on: string | null }>(events: readonly T[], kinds: readonly unknown[], screen: string | null = null): T[] {
+  return events.filter((one) => one.on === null || kinds.includes(one.on) || (screen !== null && one.on.includes(',') && one.on.split(',')[0].trim() === screen));
 }
 
 /**
