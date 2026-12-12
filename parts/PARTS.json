@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "0587bea3534eef619a99245e17fdbf066ae707d2c5cf75a078ad528c151c0527",
+      "sha256": "ada015d8350d5451987299f417e1ef2e7dca8e2d333ceb8c18b33223b4b6831f",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "6fbd5f8a5dd5c5e49e3ab5289f30f26666e4e6fbef11ac14ccd265465581184c",
+      "sha256": "03ff2392f34d633850e3528b1b619753aae2636264c972aca5c509b4b0eae6da",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "cde73fb7f7292403730aed3e7daeb9444a2500f4c9d0cdb943ae851bacb175f6",
+      "sha256": "5b93b0800d2dae6ed7059b119d23893d155e14d784fce4748181aab8d68b5637",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "fecc0d53816babca8288bb9ba63e7a7fdadbfcc7afd86c9f2e1cd65d794b3f2f",
+      "sha256": "533fefe910e2ebf3c1c7e029a3afa8dd29692691bb9eaf710c84b4596b8a1037",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "3bce5269f471239604f67ae65cdf9a68257484f4cd1368c9277b4a1a4f0cf9dd",
+      "sha256": "a9a065701db2236652e6f1e86a2bd907e3092d419599a85bc9c5dd359c42923e",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. Dust's lean falls with the height (Dec 9, 2026) so no level dark bar stands on its horizon, with its own mid and light on iPad and iPhone for the type's ground; its air low over the line is one even tan. Hot's evening air rides the same road as one row (Dec 9, 2026): the low sun's amber on the clear air, whole with the sun from 0 to 12 degrees up, gone by 20 degrees and by 6 under the horizon, so a hot noon and a hot night are the clear sky as it was; it lacks the picture's blown gold round the ball (the world's glare) reads a dusty mauve in the passage between its heights and reads red in the morning. Snow and Ice have a day (fault 349, Dec 9, 2026): their twilight row turns from the dawn's set to a day set over the sun's first 8 degrees and holds it, so no hour from sunrise to noon is darker than the dawn before it; Ice by day is an even steel sheet, not its picture's dark heaped overcast, and its warm line over the horizon stands at the picture's hour alone. In a change of size (faults 327 and 340, Dec 10, 2026) every set the sky keeps by a layout's name is the layout left, whole, up to a short soft cross that stands round the place where the layout's name flips (REFLOW_TURN), and the one arrived at after it, so the sky does not step there; at rest nothing is changed. It is live only where the frame gives the move (WorldFormat.reflow). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "76170d0dd1ae1bf82da9885a02f60f1e3d5e8632df44c1e166041cd254b2bd48",
+      "sha256": "5003b1592796da0673652ebd1c27855c347113f5fba3342f39a82355b355c264",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -334,7 +334,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "80181f539042cc0628397c5cd79d6edd571431eaed2e9d1133c9229e427ad1d0",
+      "sha256": "7ea28de39bbc08ee536b592c9bbd4b07c239dd56b51d96b6befd414c2bed93f4",
       "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24): the projection from a latitude and a longitude to CSS px of the frame, one function for the land, the fields, the dots and the cells, fitted to the approved pictures' dots. Built: it was a named stand-in (flagged STAND_IN_MAP_POINTS) until Dec 6, 2026, for two things. The land the dots stand on was not drawn: it is drawn now by the land's drawer (map-slab, src/world/land/), its lit towns with it. And the eleven anchors' points were a table until the values gave each city its place: the data now gives every other city its latitude and longitude and keeps an anchor on the stage's table by its own rule (src/data/load.ts), so the table is the stage's named setting (ANCHOR_POINTS_DEG) and stands in for nothing; a storm's point is the values' own. What it still lacks: nothing is drawn by this part (the interface draws a chip's dot and label by it); the dots are held to within 6 px of the approved pictures' dots by tests/map-cities.test.ts, not on them (kit/sheets/stage.md, section 41)."
     },
     {
@@ -374,7 +374,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "18600977dca5346e0c08c72d2c2cf289ab67078ba84da0821d75da6277c74cd9",
+      "sha256": "14800680885b5d00f2edd0a63be3f865444cb3ba7ef0208feb78d688dd39d5f6",
       "says": "The white wisp that climbs inside each of This week's seven pillars (MOTION 7.4: \"In each a white wisp climbs from foot to top; the pillar for TODAY leads, at full brightness, the others at 70% (start)\", \"Each wisp climbs its pillar once per loop\", \"Wisps and bubbles close every loop\"; approved 03). Built Dec 8, 2026, never a stand-in, as its first making (the lead's ruling of Dec 8, 2026, 7:10 AM MT, on the sixth sitting's form): drawn by its own drawer (`createWispSheetDrawer` in this file, registered with the world by `registerVapourParts`) with no object of its own. It reads the frame's pillars (the stage's, read and never written) and draws ONE upright card inside each under one shader material of the vapour's own: not the cloud's march. The card is built from the pillar's own box as handed (0.8 of its width, from its foot to half a width under its top, never under 0.55 of its height). Its text is one veil about a centre line that wanders and stands off the pillar's middle, two curling strands each spread into a feather and thinned where the frame's own noise tile is high; the cover is two to the power of minus a sum of falls, 0.33 at its densest, so the sky reads through all of it. Everything travels as one function of the height less the loop's share, by whole tiles and whole turns a loop, so the loop closes by construction. TODAY's stands at full brightness and the others at 70 %; under the reduced-motion word every wisp stands at half brightness and climbs at the same speed (MOTION 7.4, Reduced motion); it fades with its pillar's arrival (the glass's share times the opacity). Drawn after the glass (the pass `front`) WITH the depth test and writing no depth: each point is tested nearer the eye than it stands by 1.25 of the pillar's half depth along its own ray, so it lies on the eye's side of the near wall at the same place on the screen and whatever stands before that wall hides it; drawn in the sea's mirror too. Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, the glass's very uniforms, read and never written): no lamp and no tint of its own. Its one program is made behind the preloader (`warmBuffers`). STILL DIFFERENT from the picture, by the lead's eye and the builder's at 1 to 1 (at frame size it reads as smoke, rose-white): it is a winding band with smooth sides where the picture has feathered, see-through filaments; creases show where the two strands cross; a lump stands low in the fourth pillar and the foot spreads in the third; it is brighter and more solid than the picture's; the pillar's glass does not bend it (it is drawn after the glass); the sea holds no wisp's image at the pillars' feet (the sea reads its mirror as a blurred, dimmed column)."
     },
     {
@@ -414,7 +414,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "6f9110c83d1000455d7dbff2958a91cf54d9e971d30202c49e488cfa17c27bd2",
+      "sha256": "baf74dc7f5de2e509b44c9c6cc90dff69c6159f21358809559d1f640a8cf92c0",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse. BY THE LEVEL (SLAB_STEP in src/world/land/settings.ts, Dec 6, 2026): the same land on a wider lattice where the budget table binds: a lattice of 8 texels on Desktop at every level and on iPad and iPhone at `high`, 12 on iPad `low` and iPhone `medium`, 24 on iPhone `low`, where the Map's frame is 71,204 triangles in 64 calls against 150,000 and 90 (counted in a page at frame 600). Behind the preloader the door (`warmBuffers`) makes the body of every level of the layout, its pictures, the towns and the dresses' programs where the stage tells the layout's laying (`layingOf`, not filled yet), so a step of level makes nothing; tests/land-levels.test.ts, tests/land-door.test.ts."
     },
     {
@@ -630,7 +630,7 @@
       "unit": "blizzard",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "18600977dca5346e0c08c72d2c2cf289ab67078ba84da0821d75da6277c74cd9",
+      "sha256": "14800680885b5d00f2edd0a63be3f865444cb3ba7ef0208feb78d688dd39d5f6",
       "says": "The plume tearing off the lee side of the blizzard's cloud (MOTION 3.10: \"a plume tearing off the lee side\", \"the plume tears off the lee side in rags\", \"veils, eddy and plume are streams\"; picture Blizzard). Built Dec 8, 2026 (the lead's ruling of 5:20 PM MT: the sheet's drawer WITH the streaks' uniform, three draws, no mirror pass), in place of the stand-in's box: drawn by `createPlumeSheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text), on three cards laid along the wind in the box the stage hands (the wind is from screen left, so along the box's own width), with four numbers of the text handed as one uniform in place of the wisp's own (the tile's width across a card 4, the strands' width 0.28, two whole lengths of its read a loop, the sky's share of the frame's two lights 0.8; the wisp's stand at 1.15, 0.22, 1 and 0.3 as before). The three feet stand 0.3 of the box's width inside the sculpture, low on its lee lobe, where the text's foot comes in behind the glass (it is drawn after the glass WITH the depth test, at its own place, writing no depth); they fan from near the wind's line down toward the sea, the longest the widest and faintest and the shortest the steepest and densest, so the body is densest at the glass and thins downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop. The loop closes by construction (whole lengths, tiles and turns a loop); under the reduced-motion word it travels one length a loop, half the speed (MOTION 3.10). It comes with its object's arrival (the vapour's share times the opacity). Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, read and never written): no lamp and no tint of its own. Not drawn in the sea's mirror. By the level the frame names it draws three cards at high and in a capture, the two at the glass at medium and none at low (the lead's ruling of 6:11 PM MT, Dec 8: each card is a draw, and the frame's draws have a line by level). STILL DIFFERENT from the picture, by the builder's eye at 1 to 1: it is a torn rag of fine level streaks where the picture has a soft bright mist that breaks into scattered grains; its end is blunt, short of the picture's reach, because it gives way to the hours' column; it does not come down to the sea (the cloud stands higher over the sea than the picture's); its lower cards reach under the stage's box by about 0.4 of its height; it travels far slower than the wind's own speed; on iPhone and iPad it passes behind the hour ring."
     },
     {
@@ -686,8 +686,16 @@
       "unit": "fog",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "f856a21b47f68dee547e0b2fcdc392faafa595b6addbadddebbeae2d12451e86",
+      "sha256": "15f94bb9a2139cdd507c917a5f1b8775128c1493789b1d21c4a6b8dc72863767",
       "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Built, a first making, by the vapour's builder on Dec 7, 2026 (the lead's orders of 10:25 and 10:40 AM MT): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Eight reckoned masses in a row inside the box the stage hands (settings.ts, VAPOUR.bodies, `bank`), drawn at half their height, the march crossing the bank through its section; its read travels left to right through it by whole lengths of its tile a loop, one at 3 mph and up to three by the wind (the row's `travel`), so the loop closes. Its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Fog: it stands under the sculpture's foot where the picture's streak crosses its lower middle (the stage's box ends there; its top is the stage's number, src/scenes/fog/settings.ts); it is a soft streak with ends, where the picture's runs out of the frame on both sides; its top fringe is paler than the air; none of it is in front of the glass (MOTION's \"through\"); reduced motion's half speed is not made (whole lengths alone close the loop)."
+    },
+    {
+      "name": "fog-veil",
+      "unit": "fog",
+      "state": "built",
+      "file": "src/world/vapour/sheet.ts",
+      "sha256": "14800680885b5d00f2edd0a63be3f865444cb3ba7ef0208feb78d688dd39d5f6",
+      "says": "The grey mist lying BEFORE the glass's lower third where a fog bank stands (MOTION 3.12; picture Fog: the bank passes through the cloud). Built, a first form well below the picture, Dec 12, 2026 (order 278: on main the whole bank stood behind the glass), drawn by `createVeilSheetDrawer` in this file, registered with the world by `registerVapourParts` with a word of its own (it draws wherever the frame holds a `fog-bank`; no scene names it). It is the sheet's very text, the pillars' wisp's (no march, no new text, no lamp): two soft cards laid along the wind before the sculpture, giving back a grey share of the light the frame's horizon hands on, so it falls with the evening as the bank does, and coming in with the bank's arrival. One card at the medium level, none at low. Settings: `VEIL`. Still to come: lumps and billows (it is flat), an even weight across the cloud (it is heavy at the left), ragged wisps off its top."
     },
     {
       "name": "haze-rays",
@@ -734,7 +742,7 @@
       "unit": "smoke",
       "state": "built",
       "file": "src/world/smoke/index.ts",
-      "sha256": "ffd794469e047f2aeec4d502cfea46ac4496224e4dfa21143ea5f66eb834d003",
+      "sha256": "f19a4d426575e3df7fc48ff5d77671095e8a1395bae90576c20ebe9316b4562f",
       "says": "The brown and black billows of smoke (MOTION 3.14). Built Dec 11, 2026, a first form: drawn by its own drawer `createBillowsDrawer` (this file, given to the world by `registerSmokeParts`). Four upright cards in the box the scene hands (0 to 40 degrees over the horizon, 110 degrees wide), one behind another as the eye sees them, in the sea's image and behind the glass, and one thin card on the eye's side of the sculpture in the pass `front`. Each card reads the frame's own noise tile as a field of smoke that travels across with the frame's wind and turns over in the tile's depth, the near layers faster; pale where thin, brown, black at the core of the near layers; the light climbs each billow by a second read a step toward the light. The loop closes by two reads mixed by the loop's share. Levels draw 4, 3 or 2 of the cards behind; reduced motion halves the speed. The event `gust` stands the whole field higher for its 3 beats and thickens the card before the sculpture; the event `flare` thins that card to 15% of itself over 1 beat, holds 1 and closes over 2; where two of one name overlap the higher leads. `gust` is more smoke, not a faster stream, and embers do not streak. Under a low sun and after dark (Dec 11, 2026): its light's level falls as the frame's exposure rises (`billowNight`, from 7.5 degrees of sun down), so the pall is dim at night, and under 45 degrees of sun it keeps a falling share of the fill's hue and takes the rest as white light (`billowHue`), so it stays brown through the afternoon and dusk where it went pink, purple and then a strong blue; by day both are 1 and the picture is as it was, to the pixel. LACKS: it is cards and a field, not a march through a body, so no billow has a true volume and the layers do not part much as the eye moves; the orb's core dims and brightens by the two events alone (`coreLevel` here, read by the family's sun drawer: 20% up in a `flare`, half down at a `gust`'s height), not by a read of the smoke where the orb stands; the card before the orb is thin and soft; the masses do not stand as the approved Smoke's do (black upper left and behind the orb, pale haze low right) and their edges are softer than the picture's; the light's level is one number read by eye, not the frame's."
     },
     {
@@ -790,7 +798,7 @@
       "unit": "windy",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "18600977dca5346e0c08c72d2c2cf289ab67078ba84da0821d75da6277c74cd9",
+      "sha256": "14800680885b5d00f2edd0a63be3f865444cb3ba7ef0208feb78d688dd39d5f6",
       "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16; picture Windy). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278 of 1:13 PM MT: missing parts first, each as a first form that runs), in place of the stand-in's box: drawn by `createWindySheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text, no lamp, no tint), on one card a stream of the wind sculpture, laid from the stream's tail along its run and past where its curl begins, a little before the glass; the streams' places are the world's own (`STREAMS.three`, src/world/glass/streams.ts), read and not changed; the box the stage hands is not read. Since the second form of Dec 11, 2026 the cards take the glass's own rise and turn (the pipeline's, read: `MOTION.hoverShare`, `MOTION.turnDeg`), and a fainter card stands off each curl, downwind. Six cards at high and in a capture, two at medium, none at low. Lacks: it does not bend with the run and does not wind round the curls."
     },
     {
@@ -830,7 +838,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "f856a21b47f68dee547e0b2fcdc392faafa595b6addbadddebbeae2d12451e86",
+      "sha256": "15f94bb9a2139cdd507c917a5f1b8775128c1493789b1d21c4a6b8dc72863767",
       "says": "The haze rising off the water (MOTION 3.17). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the cold's sea smoke): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Hot: it is one soft pale streak lying on the near water under the orb, seen from above, where the picture's haze stands over the far water at the horizon across the whole frame (the stage's box is on the near water, src/scenes/hot/settings.ts); nothing rises: the slow leaning columns of 3.17 are not made (the read travels across, not up); the stage hands it no wind, so the wind neither leans it nor speeds it; it is pale and cool where the picture's is warm and lit from behind (the tone is the world's). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -862,7 +870,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "f856a21b47f68dee547e0b2fcdc392faafa595b6addbadddebbeae2d12451e86",
+      "sha256": "15f94bb9a2139cdd507c917a5f1b8775128c1493789b1d21c4a6b8dc72863767",
       "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the hot's haze): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Cold: it is one flat pale level bar with a strip of sky between its foot and the sea, where the picture's smoke stands on the sea itself, higher, soft and seen through, brightest in the middle, with tufts; nothing rises, leans or curls (the read travels across, not up; the stage hands it no wind); on iPhone it is a pale bar behind the ring and the crystal; its heaps reach past the box handed in depth (0.45 m each way of a box 1.2 m deep, src/scenes/cold/settings.ts). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -926,7 +934,7 @@
       "unit": "hurricane",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "18600977dca5346e0c08c72d2c2cf289ab67078ba84da0821d75da6277c74cd9",
+      "sha256": "14800680885b5d00f2edd0a63be3f865444cb3ba7ef0208feb78d688dd39d5f6",
       "says": "The white bands of cloud wound along the two glass arms (MOTION 3.20; picture Hurricane). Built, a first form well below the picture, Dec 11, 2026 (the lead's order of 3:05 PM MT: the hurricane has no cloud in it at all), drawn by `createBandsSheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text, no lamp, no tint), on cards laid chord by chord along each arm's middle line, a little before the glass, from the tip's side to the root's so the pattern runs in toward the eye; the arms' line is the world's own (`HURRICANE`, src/world/glass/hurricane.ts), read and not changed, and the cards take the glass's own turn. It has no object of its own: it draws in every `hurricane-spiral` object the frame holds, on Now and on the Map. Five cards an arm at high and in a capture, three at medium, none at low. Lacks: the picture's body (the bands are flat and stand on the arms alone, not between them and not inside the glass), the rags off the rim, the wisps in the eye, the curve of the run (each card is straight)."
     },
     {
@@ -942,7 +950,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "f856a21b47f68dee547e0b2fcdc392faafa595b6addbadddebbeae2d12451e86",
+      "sha256": "15f94bb9a2139cdd507c917a5f1b8775128c1493789b1d21c4a6b8dc72863767",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {

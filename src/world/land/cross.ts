@@ -177,6 +177,14 @@ export function slowThroughLowM(dropM: number, deepM: number, lowM: number, set:
   return -(second + (deepM - second) * x * x);
 }
 /**
+ * THE FALL UNDER A GLASS CLOUD AS THE HOUR'S PICTURE COMES. `near`: the rain the picture tells about the fall's place, 0 to 1,
+ * or null with no picture held yet; `cross`: how far the rain's own light on the land has crossed in, 0 to 1. None with no
+ * picture, so a live visitor is not shown a rain the picture then takes away in one frame; then with the rain's light.
+ */
+export function fallThere(near: number | null, cross: number): number {
+  return near === null ? 0 : near * Math.min(1, Math.max(0, cross));
+}
+/**
  * How much of the Map's chart light (the Rain layer's fall on the land's light) stands in a carry: whole to the first of
  * `CARRY.chart`, none from the second. The fall is a picture of the land's light, 320 texels across the country; the
  * camera falls toward the cell and a few of its texels came to fill a third of the frame as a pale patch with stepped

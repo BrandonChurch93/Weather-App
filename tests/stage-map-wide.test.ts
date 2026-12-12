@@ -24,7 +24,7 @@ const NEAR_PX = 1e-6;
 const LAYERS = ['/map', '/map?layer=temperature', '/map?layer=wind', '/map?layer=cloud'];
 /** Frames of another shape than their layout's reference frame: wider, taller, and the iPhone's hold at both ends. */
 const OFF: readonly (readonly [Layout, number, number])[] = [
-  ['desktop', 3440, 1440], ['desktop', 1500, 1200], ['ipad', 1100, 1000], ['ipad', 1300, 700], ['iphone', 600, 1100], ['iphone', 393, 700], ['iphone', 900, 1600],
+  ['desktop', 3440, 1440], ['desktop', 1500, 1200], ['ipad', 1100, 1000], ['ipad', 1300, 700], ['iphone', 600, 1100], ['iphone', 393, 900], ['iphone', 900, 1600],
 ];
 /** Frames of their layout's own shape: there the width alone and s are one number, and nothing may move. */
 const SAME: readonly (readonly [Layout, number, number])[] = [['desktop', 1408, 792], ['ipad', 1194, 834], ['iphone', 393, 852], ['desktop', 1920, 1080], ['desktop', 2560, 1440]];

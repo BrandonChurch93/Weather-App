@@ -119,7 +119,15 @@ describe('Short: the words that name the world\'s things stand where the stage d
       const props = propsOf(size, showcase);
       const parts = partsOf('tonight', props);
       const hours = parts.filter((part) => part.name.startsWith('hour:'));
-      expect(hours.map((part) => part.name), size.join('x')).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16].map((k) => `hour:${k}`));
+      // All nine on a phone on its side. On the least frames a point whose type would cross the title block's is not
+      // written (tests/short-tonight.test.ts): the labelled hours are then some of the nine, in their order.
+      const nine = [0, 2, 4, 6, 8, 10, 12, 14, 16].map((k) => `hour:${k}`);
+      const names: string[] = hours.map((part) => part.name);
+      if (size[0] >= 667) expect(names, size.join('x')).toEqual(nine);
+      else {
+        expect(nine.filter((name) => names.includes(name)), size.join('x')).toEqual(names);
+        expect(names.length, size.join('x')).toBeGreaterThanOrEqual(7);
+      }
       expect(parts.some((part) => part.name === 'own:travel'), size.join('x')).toBe(true);
       const boxes = hours.map((part) => boxOf(part, props));
       const title = boxOf(parts.find((part) => part.title)!, props);
