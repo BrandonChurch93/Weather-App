@@ -1354,6 +1354,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined;
     };
     const noPlaces = live && address.route === 'places' && slot.ids('place').every((id) => id === HERE);
+    // NOTHING SAVED AND NO CURRENT PLACE: no place is shown at all, so a reading grown old (`stale`) or a source of the
+    // place in view that is down has nothing on Places to be said of. SEEN on a Live iPad page, Dec 12, 2026, 2:21 AM MT:
+    // the reading of the place in view (Denver, not saved, not shown) was past its age, the state was `stale`, and Places
+    // read "Quiet everywhere." over one empty dome with no word of how to add a place. `no-places` stands before it.
+    const nothingShown = noPlaces && slot.ids('place').length === 0;
     return {
       get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
       count: slot.count,
@@ -1366,7 +1371,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
+      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
