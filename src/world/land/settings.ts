@@ -608,4 +608,16 @@ export const FIELD = {
     stops: [[0.0, 222, 232, 248], [0.083333, 170, 150, 224], [0.208333, 112, 84, 190], [0.333333, 58, 54, 160], [0.458333, 44, 78, 186], [0.583333, 63, 113, 213], [0.625, 65, 134, 211], [0.6875, 69, 169, 208], [0.75, 133, 194, 179], [0.791667, 195, 205, 148], [0.833333, 243, 209, 120], [0.895833, 240, 164, 85], [0.958333, 230, 116, 69], [1.0, 220, 84, 62]],
     gain: [0.7, 2.0, 3.73],
   },
+  /**
+   * THE RAIN OVER THE LAND BY THE HOUR (./field.ts, `rainLight`; kit/spec/MOTION.md 8.1: "The time shown decides where
+   * clouds, rain, storms, colours and the edge of night are"; approved 09: a pale blue light on the land where light
+   * rain falls, a violet one where it is heavy). A FIRST FORM of Dec 11, 2026, numbers by one look: a light ADDED to the
+   * land's own where the data's picture of the hour tells a rate. `fullAtMmHr`: the rate at which the light is 63 % of
+   * its most; `heavyAtMmHr`: the rate at which the colour is the heavy end's; `light` and `heavy`: the two ends, in the
+   * measure of the land's light (`NIGHT.day`); `least`: a rate under this, mm an hour, is no rain.
+   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there by the
+   * most rain the hour's picture tells within `nearTexels` texels of the land's light picture about the fall's place:
+   * whole from `wetAtMmHr`, none at none, so at an hour with no rain there the cloud throws no rain on the land.
+   */
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
 } as const;
