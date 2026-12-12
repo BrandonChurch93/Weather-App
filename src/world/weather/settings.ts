@@ -816,9 +816,11 @@ export const ICE = {
    * The fall in a box under the Map's cloud (the stage's gap): it runs from the box's top to its foot and is gone at
    * the land, the pellets again and again as the drops do. `size`: the eye stands about twice as far from the Map's
    * cloud as from the cloud over the plate, so each body is drawn this many times its own size (a starting number by
-   * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408).
+   * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408). `fromShare`: the share of the carry into the box
+   * from which the bodies come in, none there, whole at rest (READ on Ice, Now to the Map, Desktop: the stage first
+   * says the gap at beat 3 of the move, where its share is 0.84375, so the fall in the gap is not there whole in one frame).
    */
-  boxed: { size: 2 },
+  boxed: { size: 2, fromShare: 0.85 },
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the

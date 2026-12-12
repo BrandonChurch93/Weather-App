@@ -91,6 +91,16 @@ export function iceLeft(stoppedBeats: unknown): number {
 }
 
 /**
+ * How many times its own size a body of the fall in a box under the Map's cloud is drawn (ICE.boxed), by the share of
+ * the way into its box the stage says: none to `fromShare`, where the stage first says the box's gap, `size` at rest,
+ * so the fall in the gap comes in with the carry and is not there whole in one frame. No share to read: at rest.
+ */
+export function iceBoxedSize(share: unknown): number {
+  if (typeof share !== 'number') return ICE.boxed.size;
+  return ICE.boxed.size * smooth((share - ICE.boxed.fromShare) / (1 - ICE.boxed.fromShare));
+}
+
+/**
  * How much of what lies is left as its fall leaves with its page, by the unform's own share (ICE.leave): whole to
  * fromShare, none at the unform's end. No share to read: whole.
  */

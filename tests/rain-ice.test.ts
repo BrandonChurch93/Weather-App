@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, iceGoing, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceCount, iceGoing, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
 import { iceBox, iceCountMost, icePlateHere, icePlateOf, iceShown } from '../src/world/weather/parts';
 import { FALL_AFTER_BEATS } from '../src/motion/settings';
 import { FALL_HELD_BEATS } from '../src/scenes/settings';
@@ -203,7 +203,12 @@ describe('the ice fall', () => {
     // The loop still closes.
     for (const slot of slots.slice(0, ICE.fall.count)) expect(iceAt(slot, 0, LOOP_S, boxed, none, S)).toEqual(iceAt(slot, 1, LOOP_S, boxed, none, S));
     expect(readFileSync('src/world/weather/parts.ts', 'utf8')).toContain('const box = iceBox(object);');
-    expect(ICE.boxed.size).toBe(2);
+    // Its bodies come in with the carry: none where the stage first says the gap (share 0.84375 at beat 3 of Now to the Map), whole at rest, never whole in one frame.
+    expect(ICE.boxed.size).toBe(2); expect(ICE.boxed.fromShare).toBe(0.85);
+    expect(iceBoxedSize(0.84375)).toBe(0); expect(iceBoxedSize(1)).toBe(2); expect(iceBoxedSize(undefined)).toBe(2);
+    let was = 0;
+    for (let frame = 0; frame <= 60; frame += 1) { const now = iceBoxedSize(0.84375 + (1 - 0.84375) * (frame / 60)); expect(now).toBeGreaterThanOrEqual(was); expect(now - was).toBeLessThan(0.1); was = now; }
+    expect(readFileSync('src/world/weather/parts.ts', 'utf8')).toContain('iceBoxedSize(object.values[RAIN.box.share])');
   });
 
   it('takes no chance and no clock: the seeded stream alone', () => {

@@ -17,7 +17,7 @@ import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -269,8 +269,9 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
       // A fall the stage holds stopped melts out over the hold's last half beat (ICE.stop): what lies on the plate is not cut in one frame.
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
-      // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size.
-      const size = box.floor == null ? 1 : ICE.boxed.size;
+      // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size, coming in with the carry.
+      const size = box.floor == null ? 1 : iceBoxedSize(object.values[RAIN.box.share]);
+      if (!(size > 0)) continue;
       // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
       const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
