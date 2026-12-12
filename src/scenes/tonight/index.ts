@@ -3,13 +3,14 @@
 // over each hour. The tube is one round glass body (the stage's part `ribbon`);
 // the hours are the small icons' part `hour-sculptures`, handed each hour's own
 // code; the glow at the sunrise is gold light inside the tube. The tube runs where
-// the approved pictures have it and each hour hovers over it under its label,
-// not yet on the night's temperatures.
+// the approved pictures have it on the showcase night and by the hours' temperatures
+// on any other (./line.ts); each hour hovers over it under its label.
 
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
+import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
+import { tubeLine, tubeTempNames } from './line';
 
 const UNIT = 'tonight';
 
@@ -38,7 +39,9 @@ export default defineScene({
     // stands at the hover.
     const points = HOUR_POINTS[layout];
     const count = HOURS[layout];
-    const rows = TUBE_ROWS[layout];
+    // THE NIGHT'S OWN LINE (./line.ts, a line of the small things' builder, Dec 12, 2026): the rows follow the hours' temperatures; with
+    // one missing, and on the showcase night, they are the pictures' (`TUBE_ROWS`). An hour's label rides with its tube (`lift`).
+    const rows = tubeLine(layout, tubeTempNames(layout).map((name) => { const raw = input.values?.get(name)?.raw; return typeof raw === 'number' ? raw : null; }));
     const width = config.sizes[layout].width;
     const knots: (readonly [number, number])[] = [[0, rows.left], ...points.slice(0, count).map(([column], index) => [column, rows.under[index]] as const), [width, rows.right]];
     // THE LINE IS SMOOTH (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT: the ribbon's true body). It was straight
@@ -62,7 +65,7 @@ export default defineScene({
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
     // its label and the line over the tube.
     const centres = Array.from({ length: count }, (_, index) => {
-      const [column, labelTop] = points[index];
+      const [column, pictured] = points[index], labelTop = pictured - rows.lift[index];
       const x = xOf(column);
       return { x, y: (yOf(labelTop + TOP_UNDER_LABEL_PX[layout]) + tubeY(x) + tube / 2 + HOUR_OVER_TUBE_PX[layout] * mPerPx) / 2 };
     });

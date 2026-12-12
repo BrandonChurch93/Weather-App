@@ -22,6 +22,7 @@ import { linesKeptInFrame } from './reach';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
+import { shoreComes, shoreStands } from '../water/shore'; // the water's line (Dec 12, 2026): the sea's surf at the coast (src/world/water/shore.ts)
 import type { GridRectangle } from './projection';
 import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
@@ -118,6 +119,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       if (gone) { late = true; cameAt = null; }
       else if (built) scrap(built.body);
       built = { key, body };
+      shoreStands(body.piece.shoreLines, body.box.turnDeg, gone !== null); // the water's line (Dec 12, 2026): the coast's line handed to the sea, the one before kept as the land keeps it
       fillPicture(sheen, body.light);
     };
     // THE SHEEN'S PICTURE, kept for the drawer's life (./door.ts, emptyPicture): its storage is made behind the cover with
@@ -256,6 +258,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           const bars = pass.frame.motionBars;
           if (!built) { if (live) { late = true; cameAt = null; } share = 0; }
           else { if (live && late && cameAt === null) cameAt = bars; share = live ? cameShare(bars, cameAt, given.comeBars ?? 0) : 1; }
+          shoreComes(share); // the water's line (Dec 12, 2026): the sea's surf comes as the body does
           if (gone && share >= 1) { scrap(gone); gone = null; }
         }
         if (!built || !seat) return;

@@ -41,6 +41,7 @@ import { standTight } from './water/stand'; // the small things' line, apart so 
 import { slabEdge, standFoot, standSlab, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { rainField } from './water/field';
+import { seaShore } from './water/shore';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
@@ -634,6 +635,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
   const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
+  const shoreOwn = seaShore(); bgMat.uniforms.uShore = { value: shoreOwn.parts }; bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends }; bgMat.uniforms.uShoreAt = { value: shoreOwn.at }; bgMat.uniforms.uShoreBy = { value: shoreOwn.by }; // the water's line (Dec 12, 2026): the surf at the coast the storm's slab ends at (./water/shore.ts)
   ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
@@ -1119,10 +1121,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         funnel ??= dressGlass(r, card(object.box[0] * TORNADO.funnel.card[0], object.box[1] * TORNADO.funnel.card[1]), funnelDress(object.box[0], object.box[1]));
         const a = turn * (pass.frame.reducedMotion === true ? 1 : TORNADO.funnel.turns);
         const k = TORNADO.funnel.lean;
+        formed(funnel, object); // it comes and goes by its own arrival, as the streams do
         funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
       } else {
         const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
+        formed(spiral, object);
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
@@ -1363,6 +1367,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
+    shoreOwn.set(frame.objects, envU.uLoop.value, loopSec, frame.reducedMotion === true); // the water's line (Dec 12, 2026): the surf at the slab's coast, placed as the land places the body
     crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)
     { const cross = skyCross, ends = frame.skyEnds, loop = envU.uLoop.value;
       // The panorama of a cross-over: each end's holders and sun; the leaving end's kept picture is drawn at the loop of the move's first frame.
