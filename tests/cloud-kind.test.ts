@@ -162,7 +162,7 @@ describe('settings by kind: uniforms, one program', () => {
     for (const name of Object.keys(VAPOUR.kinds)) expect(kindSet(name).lamp > 0, name).toBe(name === 'partly_cloudy' || name === 'showers');
     expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_LAMP.*$/gm)).toEqual(['#ifdef VAPOUR_LAMP']);
     const a = VAPOUR_FRAG.indexOf('#ifdef VAPOUR_LAMP\n'), b = VAPOUR_FRAG.indexOf('#endif', a), block = VAPOUR_FRAG.slice(a, b), rest = VAPOUR_FRAG.slice(0, a) + VAPOUR_FRAG.slice(b);
-    expect(block).toContain('L = mix(L, uVLampCol.rgb * (1.0 + '); expect(block).toContain('min(uVLampCol.a * exp(-dl * dl'); expect(block).not.toMatch(/texture\(|vapourDensityL\(/); // the fibres by the density read above: no read of its own but the shade's coarse steps expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
+    expect(block).toContain('L = mix(L, uVLampCol.rgb * (1.0 + '); expect(block).toContain('min((uVLamp.w > 0.0 ? uVLampCol.a : 0.0) * exp(-dl * dl'); /* restated 3:37 PM MT, Dec 12, 2026 (old: 'min(uVLampCol.a * exp(-dl * dl'): no ball in the frame, no lamp */ expect(block).not.toMatch(/texture\(|vapourDensityL\(/); // the fibres by the density read above: no read of its own but the shade's coarse steps expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
     expect(rest.split('uVLampCol').length - 1).toBe(1); expect(rest.split('uVLamp.').length - 1).toBe(0); // outside the block: the one declaring line, and no read
     expect(LAMP_RGB[0]).toBeGreaterThan(LAMP_RGB[1]); expect(LAMP_RGB[1]).toBeGreaterThan(LAMP_RGB[2]); // warm: the family's sun through its amber
     const mats = [new THREE.ShaderMaterial(), new THREE.ShaderMaterial({ defines: { OTHER: 2 } })];
@@ -172,6 +172,19 @@ describe('settings by kind: uniforms, one program', () => {
     setVapourProgram(mats, { kind: 'cloudy', kinds: ['partly_cloudy', 'cloudy'] }); expect(mats.map((m) => m.version)).toEqual(held); // through a move: the block stays in
     setVapourProgram(mats, { kind: 'cloudy' }); expect(mats.map((m) => m.defines)).toEqual([{}, { OTHER: 2 }]);
     mats.forEach((m) => m.dispose());
+  });
+
+  // ITS PLACE (the lead's order of 3:13 PM MT, Dec 12, 2026, (1); written 3:37 PM MT): the frame's own sun ball, read from WORLD's vapourFrame.sunBall and not a number of the vapour's.
+  it('the lamp stands where the frame stands the sun ball, and gives nothing in a frame without one', () => {
+    const u = vapourUniforms({ seed: SEED, widthM: box.x1 - box.x0, lowM: box.y0, heightM: box.y1 - box.y0, kind: 'partly_cloudy' }); const at = () => (u.uVLamp.value as THREE.Vector4).toArray();
+    expect(at()[3]).toBeLessThan(0); // before any frame: no ball
+    updateVapourUniforms(u, { kind: 'partly_cloudy', sunBall: { centreM: [0.0731, 0.4879, -0.1638], radiusM: 0.1003 } });
+    expect(at()).toEqual([0.0731, 0.4879, -0.1638, 0.1003]);
+    updateVapourUniforms(u, { kind: 'partly_cloudy', sunBall: { centreM: [0.0731, 0.4845, -0.1638], radiusM: 0.1003 } }); expect(at()[1]).toBe(0.4845); // it goes with the hover
+    updateVapourUniforms(u, { kind: 'rain', sunBall: null }); expect(at()[3]).toBeLessThan(0);
+    updateVapourUniforms(u, { kind: 'rain' }); expect(at()[3]).toBeLessThan(0);
+    expect((VAPOUR.lamp as Record<string, unknown>).at).toBeUndefined(); // no place of the vapour's own stands
+    expect(VAPOUR_FRAG).toContain('vec3 cl = (uInvModel * vec4(uVLamp.xyz, 1.0)).xyz, el = (uInvModel * vec4(cameraPosition, 1.0)).xyz;');
   });
 
   it('the seam is two set lines in the pipeline: the door\'s with the kind, the frame\'s beside the uniforms\' own', () => {
