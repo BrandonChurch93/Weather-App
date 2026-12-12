@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField, TabPill } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, fieldText, SearchField, TabPill } from '../src/ui/controls/Controls';
 import { FIELD_PLACES, fieldLift } from '../src/ui/controls/places';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
@@ -167,6 +167,25 @@ describe('the field in use (approved 15)', () => {
     expect(CONTROL).toMatchObject({ searchHalo: 4, searchHaloWhite: 0.07, clearDisc: 18, clearInset: 13, clearWhite: 0.34 });
     // The disc's 44 px target is the field's right end: its centre lies half a target from the edge.
     expect(CONTROL.clearInset + CONTROL.clearDisc / 2).toBe(CONTROL.target / 2);
+  });
+  it('the letters typed before Search is in view stay in the field: each key goes on from the last', () => {
+    // SEEN live, Dec 12, 2026: the field was emptied after each key until the opening move had brought Search into view.
+    // In use: the address's text, whatever was typed here.
+    expect(fieldText(true, 'Reno', null)).toBe('Reno');
+    expect(fieldText(true, 'Reno', 'Re')).toBe('Reno');
+    // Not yet in use: the letters just typed, for as long as the address holds exactly them.
+    expect(fieldText(false, 'R', 'R')).toBe('R');
+    expect(fieldText(false, 'Re', 'Re')).toBe('Re');
+    // Never typed here (an address opened with a text, a move's first frames): nothing, as before.
+    expect(fieldText(false, 'Reno', null)).toBe('');
+    // Cleared, closed or left: the address holds no text, or another; the field shows none.
+    expect(fieldText(false, '', 'Re')).toBe('');
+    expect(fieldText(false, 'Den', 'Re')).toBe('');
+    expect(fieldText(false, '', '')).toBe('');
+    expect(fieldText(false, '', null)).toBe('');
+    // As drawn at rest with nothing typed here: the field holds no letters though the address has a text.
+    expect(field(false, 'Sea')).toContain('value=""');
+    expect(field(true, 'Sea')).toContain('value="Sea"');
   });
   it('the halo is worn only in use', () => {
     expect(field(false, '')).not.toContain('0 0 0 4px');
