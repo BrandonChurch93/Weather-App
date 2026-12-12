@@ -148,6 +148,17 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toContain('vec3 brown = mix(');
   });
 
+  it('the mass above goes from charcoal at the left to a rust red brown at the right', () => {
+    // Rust is a red brown: red leads by more than the ash's whole level, and it is darker than the pale smoke.
+    expect(BILLOWS.rust[0]).toBeGreaterThan(BILLOWS.rust[1] * 2);
+    expect(BILLOWS.rust[1]).toBeGreaterThan(BILLOWS.rust[2]);
+    for (let i = 0; i < 3; i++) expect(BILLOWS.rust[i]!).toBeLessThan(BILLOWS.pale[i]!);
+    expect(BILLOWS.rustU[0]).toBeGreaterThan(0);
+    expect(BILLOWS.rustU[1]).toBeGreaterThan(BILLOWS.rustU[0]);
+    expect(BILLOWS.rustU[1]).toBeLessThan(1);
+    expect(BILLOWS_FRAG).toMatch(/vec3 brown = mix\([^;]*smoothstep\([^;]*, u\)\), high\);/);
+  });
+
   it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
     for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
     for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
