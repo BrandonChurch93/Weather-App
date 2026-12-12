@@ -81,8 +81,8 @@ describe('settings by kind: uniforms, one program', () => {
     // Restated Dec 12, 2026, 1:02 PM MT (order 278, full soft bodies; old: only rainbow, thunderstorm, rain and heavy rain named a haze, and snow, ice and blizzard were rainbow's row but for slope and haze): cloudy, snow, ice and blizzard take three, and each of the four is a dense even body with the rays' grain.
     const full = ['cloudy', 'snow', 'ice', 'blizzard'];
     // Restated Dec 12, 2026, 1:24 PM MT (order 278: Fog's body full and even, Partly Cloudy and Showers with rows of their own; old: fog named no haze, the two had no row).
-    expect(kindSet('fog').haze).toBe(3); expect(kindSet('partly_cloudy').haze).toBe(2); expect(kindSet('showers').haze).toBe(2);
-    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', 'fog', 'partly_cloudy', 'showers', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    expect(kindSet('fog').haze).toBe(3); expect(kindSet('partly_cloudy').haze).toBe(0.6); expect(kindSet('showers').haze).toBe(0.6); expect(kindSet('partly_cloudy_night').haze).toBe(2); // restated 1:38 PM MT, Dec 12, 2026 (old: 2 and 2, the night's kind none)
+    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', 'fog', 'partly_cloudy', 'showers', 'partly_cloudy_night', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
     for (const name of full) { const k = kindSet(name); expect(k.haze).toBe(3); expect(k.dense).toBeGreaterThanOrEqual(2.5); expect(k.milk).toBe(0.8); expect(k.grain).toBe(0.4); }
     for (const name of Object.keys(VAPOUR.kinds)) { const g = kindSet(name).grain; expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); } // a share of one step
     // The model sees the number: rainbow's body with the whole haze and no slope's shade is not rainbow's; snow's, ice's and blizzard's are their own (restated Dec 12, 2026, 1:02 PM MT; old: snow's and ice's were that body to the bit).
