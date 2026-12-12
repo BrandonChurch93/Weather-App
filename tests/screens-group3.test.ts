@@ -64,7 +64,8 @@ describe('Storm', () => {
   it.each(REFERENCE)('%s: the heading, the four facts and the rod marks of the showcase day', (layout) => {
     const parts = partsOf(storm, layout, day);
     // Restated: the picture's name read aloud is a part of the page too (tests/pictures-named.test.ts).
-    expect(parts.map((p) => p.name)).toEqual(['title', 'fact:0', 'fact:1', 'fact:2', 'fact:3', 'own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000', 'own:picture']);
+    // Restated again: so is the polite status that says the place in view (tests/place-announced.test.ts).
+    expect(parts.map((p) => p.name)).toEqual(['title', 'fact:0', 'fact:1', 'fact:2', 'fact:3', 'own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000', 'own:picture', 'own:said-place']);
     expect(textOf(named(parts, 'title'))).toBe(`${day.get('storm.event')!.text}|${day.get('storm.place')!.text}, ${day.get('storm.state')!.text}|${day.get('storm.until')!.text}`);
     const short = layout === 'iphone';
     expect(textOf(named(parts, 'fact:0'))).toBe(`MOVING|NE 25|mph${day.get('storm.toward') ? `|${day.get('storm.toward')!.text}` : ''}`);
