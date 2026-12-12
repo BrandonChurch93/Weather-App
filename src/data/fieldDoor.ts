@@ -54,7 +54,9 @@ const RAD = Math.PI / 180;
  *     picture holds there, so the country keeps the made day's shape and the place's colour is its chip's number;
  *   - Wind: the made day's picture of the same step, turned and made stronger or weaker around the kind's place until
  *     it blows there as the place's chip says; `KIND_WIND_REACH_KM` away the made day's wind stands almost as it was.
- * The Rain layer and the cloud are not read this way: a kind's rain is its own and its cloud is the stage's.
+ *   - Cloud: the made day's picture of the same step, covered or cleared around the kind's place until the sky there
+ *     is covered as the place's chip says; `KIND_CLOUD_REACH_KM` away the made day's cloud stands almost as it was.
+ * The Rain layer is not read this way: a kind's rain is its own.
  * Null (the made day, a recorded day, Live): every read is as it was.
  */
 export interface KindCountry {
@@ -62,13 +64,16 @@ export interface KindCountry {
   kindMs: number;
   latitude: number;
   longitude: number;
-  /** What the kind's place reads at a step of the bar (0 is NOW): degrees Fahrenheit, mph and the way the wind comes from. Null with no hour for the step. */
-  at(step: number): { tempF: number | null; windMph: number | null; windFromDeg: number | null } | null;
+  /** What the kind's place reads at a step of the bar (0 is NOW): degrees Fahrenheit, mph, the way the wind comes from and the sky covered (0 to 100). Null with no hour for the step. */
+  at(step: number): { tempF: number | null; windMph: number | null; windFromDeg: number | null; cloud?: number | null } | null;
 }
 /** How far from the kind's place its wind reaches: at this distance the made day's wind is changed by about a third of the change at the place. A starting number. */
 export const KIND_WIND_REACH_KM = 900;
 /** The most a kind's wind is made stronger than the made day's. A starting number. */
 export const KIND_WIND_MOST = 12;
+
+/** How far from the kind's place its cloud reaches, as the wind's does. A starting number. */
+export const KIND_CLOUD_REACH_KM = 900;
 
 let kindCountry: KindCountry | null = null;
 export function tellKindCountry(next: KindCountry | null): void {
@@ -83,6 +88,29 @@ function movedTemp(read: LayerRead | null, kind: KindCountry, step: number): Lay
   if (holds === null) return null;
   // The hour the field is of is the made day's, not the kind's: it is left out.
   return { picture: read.picture, meta: { ...read.meta, layers: { ...read.meta.layers, temp: { ...layer, offset: layer.offset + (want - holds) } } } };
+}
+
+/** The made day's Cloud picture of a step, covered or cleared around the kind's place (above). The made day's own with no cover told for the step; null with no picture. */
+export function coveredCloud(read: LayerRead | null, kind: KindCountry, step: number): LayerRead | null {
+  const layer = read?.meta.layers.cloud, want = kind.at(step)?.cloud ?? null;
+  if (!read || !layer) return null;
+  // The hour the field is of is the made day's, not the kind's: it is left out.
+  const meta = read.meta;
+  if (want === null) return { picture: read.picture, meta };
+  const { width, height, channels } = read.picture, from0 = read.picture.data, data = new Uint8Array(from0);
+  const at = gridPosition(read.meta.grid, kind.latitude, kind.longitude);
+  const column0 = (at.x - layer.centreOfFirstCell) / layer.stride, row0 = layer.rows - 1 - (at.y - layer.centreOfFirstCell) / layer.stride;
+  const reach = KIND_CLOUD_REACH_KM / ((layer.stride * read.meta.grid.cellMetres) / 1000);
+  for (let row = 0; row < height; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const i = (row * width + column) * channels, byte = from0[i]!;
+      if (byte === layer.noData) continue;
+      const far = Math.hypot(column - column0, row - row0) / reach, share = Math.exp(-far * far);
+      const cover = layer.offset + layer.step * byte, next = cover + (want - cover) * share;
+      data[i] = Math.min(layer.noData - 1, Math.max(0, Math.round((next - layer.offset) / layer.step)));
+    }
+  }
+  return { picture: { width, height, channels, data }, meta };
 }
 
 /** The made day's Wind picture of a step, turned and scaled around the kind's place (above). Null with no wind told for the step or no picture there. */
@@ -174,7 +202,12 @@ const stepRead = async (layer: MapLayer | 'rain', hourMs: number, json: ReadFiel
  * hours): at step 0 the layer of NOW (`readLayerShown`); at a later step the forecast's picture of that hour, the
  * shipped day's, else the data repository's through the open door. Null with none.
  */
-export function readLayerAtStep(layer: MapLayer, instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+export async function readLayerAtStep(layer: MapLayer, instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  if (kindCountry !== null && layer === 'cloud') {
+    // Under a kind (above): the made day's cloud of the same step, covered or cleared around the kind's place.
+    const kind = kindCountry;
+    return coveredCloud(await layerAtStep('cloud', kind.madeMs + (own(instantMs) - kind.kindMs), step, shippedJson, shippedBytes), kind, Math.max(0, step));
+  }
   return layerAtStep(layer, own(instantMs), step, shippedJson, shippedBytes);
 }
 async function layerAtStep(layer: MapLayer, instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {

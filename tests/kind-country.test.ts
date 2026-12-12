@@ -3,7 +3,8 @@
 //   - at a step after NOW the place's chip shows its own hours (it had a name and no number);
 //   - the Temperature layer is the made day's picture of the same step, moved whole so the place reads its chip's number;
 //   - the Wind layer is the made day's picture turned and scaled around the place; far from it the made day's stands;
-//   - the made day itself, and the Rain layer and the cloud under a kind, are read as they were.
+//   - the cloud is the made day's picture covered or cleared around the place until its sky is covered as its chip says;
+//   - the made day itself, and the Rain layer under a kind, are read as they were.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -90,11 +91,32 @@ describe.skipIf(!existsSync(join(KINDS, 'blizzard', 'manifest.json')) || !exists
     expect(await readStepShown('temp', stepHourMs(kindMs, 2), json, bytes)).toBeNull();
   });
 
-  it('the rain and the cloud are not the made day\'s under a kind, and the made day is read as it was after', async () => {
+  it('the cloud is covered at the place as its chip says, and far from it is the made day\'s', async () => {
+    const coverAt = (read: { meta: FieldsMeta; picture: Picture }, at: { latitude: number; longitude: number }) => valueAt(read.meta, 'cloud', read.picture, at.latitude, at.longitude)!;
+    for (const step of [0, 5]) {
+      const made = (await readLayerAtStep('cloud', DAY_MS, step, json, bytes))!;
+      const kindMs = instantOf('blizzard');
+      const values = await mapOf(`&kind=blizzard&layer=cloud${step > 0 ? `&step=${step}` : ''}`);
+      const chip = Number(values.get('city[denver-co].cloud')?.raw);
+      expect(chip).toBeGreaterThan(90);
+      const under = (await readLayerAtStep('cloud', kindMs, step, json, bytes))!;
+      expect(under).not.toBeNull();
+      expect(Math.abs(coverAt(under, DENVER) - chip)).toBeLessThan(3);
+      // 2,750 km away the made day's cloud stands as it was, to a point.
+      expect(Math.abs(coverAt(under, MIAMI) - coverAt(made, MIAMI))).toBeLessThan(1);
+      expect(made.picture.data).not.toBe(under.picture.data);
+      await mapOf('&layer=cloud');
+    }
+    // A clear kind clears the sky over its place.
+    const sunny = await mapOf('&kind=sunny&layer=cloud');
+    const clear = (await readLayerAtStep('cloud', instantOf('sunny'), 0, json, bytes))!;
+    expect(Math.abs(coverAt(clear, DENVER) - Number(sunny.get('city[denver-co].cloud')?.raw))).toBeLessThan(3);
+  });
+
+  it('the rain is not the made day\'s under a kind, and the made day is read as it was after', async () => {
     const kindMs = instantOf('sunny');
     await mapOf('&kind=sunny&layer=rain');
     expect(await readRainAtStep(kindMs, 0, json, bytes)).toBeNull();
-    expect(await readLayerAtStep('cloud', kindMs, 0, json, bytes)).toBeNull();
     const under = (await readTempAtStep(kindMs, 0, json, bytes))!;
     await mapOf('&layer=temperature');
     expect(await readTempAtStep(kindMs, 0, json, bytes)).toBeNull();
