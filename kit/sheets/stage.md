@@ -2097,6 +2097,29 @@ stood as frosted grey balls with no light inside. kit/spec/MOTION.md 8.3 rules b
   round the core and not as frosted grey.
 - Reduced motion: no strike and no glow from the page; the core rests lit. 8.3's slow glow under reduced motion is NOT built.
 - NOT built: the light of a strike on the flat top and on the wet slab; the vapour climbing; glints on the balls.
+## Map to Places and back no longer cut at the half: a body rides the sea by its arrival (Dec 11, 2026, 5:20 PM MT; the lead's order of 2:25 PM MT)
+
+FOUND, MEASURED on main at the film's rate, Desktop: Map to Places, frame 67 to 68 changes 23.12 of 255 where the frames
+beside it change about 3.5. The mover says the land leaves (`unform`, share 0.99 at frame 67) and the jars arrive (`form`,
+share 0.01 at frame 68); the land's and the jars' drawers draw no forming, so the land stood whole and was gone, and the jars
+were whole from the half's first frame.
+
+- THE RULE (src/world/stage/ride.ts, `SEA_RIDE` in src/world/stage/settings.ts): the Map's slab, and everything of the Places
+  unit as one group, go under the sea and come out of it as rigid wholes by the share the mover gives them (9.4's own word
+  for the slab: "rises out of the sea as a rigid whole"). Laid on a pass's objects in src/world/index.ts, where they are
+  handed to their drawers: no drawer touched, no shader text new, no variant added.
+- NOT ridden: a body at rest; the slab of Now to Map (the mover poses it itself, with no arrival); a body faded or lifted
+  (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that holds the Storm's slab.
+- It also holds wherever else the mover forms or unforms those bodies whole: Places to Now and back (the jars not chosen).
+- HOW DEEP (read on the frames, second and third sitting): a box's top is not the body's. At the box's own depth the Rockies'
+  tops stood out of the sea at the half, and the jars, seen through the water, stood in the frame's lower third on their first
+  frame. So the slab starts `slabDeepShare` (2) times its depth down and the Places group `groupDeepShare` (1.6) times: 3 was
+  tried for both and brought the jars up too late (nothing of them before frame 84 of 120).
+- THE FRAME GOES WITH THE PASS: a drawer that reads the frame's objects itself (the jars' air, src/world/land/dome-inside.ts
+  line 138) is handed the frame with its riding bodies lowered the same way; before that the storm jar's and the night jar's
+  air stood whole in the sky over the sea from the half's first frame.
+- NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
+  glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
 
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
