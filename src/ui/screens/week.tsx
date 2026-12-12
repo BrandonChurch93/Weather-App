@@ -9,6 +9,8 @@ import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { dayItem, listParts, shownOf } from './shared/list';
 import { moved } from './shared/move';
 import { stagedOn } from './shared/staged';
+import { loadConfig } from '../../core/config';
+import { narrowShare, screenRest } from '../../scenes/camera';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -61,6 +63,11 @@ function laid(props: ScreenProps): ScreenPart[] {
   // words keep their distance from the frame's foot, as the tab pill under them does, and the world lays its pillars by the same
   // rule (`footFraming`, src/scenes/camera.ts). On every other frame they stand about the middle, as the fitted picture does.
   const down = layout === 'iphone' && frame.H < frame.reference.height * frame.s ? 'bottom' : 'middle';
+  // A narrow phone (the stage's line in this file, Dec 12, 2026; `narrowFraming`, src/scenes/camera.ts): on an iPhone frame narrower
+  // than its reference the world lays the row of pillars smaller about the frame's middle column, so each day's words close up
+  // toward that column by the same share and stand under their own pillar, inside the frame. Share 1 on every other frame.
+  const narrow = layout === 'iphone' ? narrowShare(loadConfig(), { layout, width: frame.W, height: frame.H }, screenRest(loadConfig(), 'week', layout).box) : 1;
+  const middle = frame.reference.width / 2;
   for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -68,7 +75,7 @@ function laid(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
+      at: { x: middle + (col.first + d * col.step - middle) * narrow - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
       block: { limit: limitUnder(...dayColumnInks(day)) },
       content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
     });
