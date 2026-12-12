@@ -176,6 +176,21 @@ export const WIND = {
   cover: 0.45,
   lineSteps: { medium: 10, small: 5 }, curlSteps: { medium: 22, small: 10 }, around: { medium: 8, small: 5 },
 } as const;
+/**
+ * THE LIGHT THAT RUNS ALONG THE RIBBONS (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `ribbons`: "Light and fine bubbles run through the rigid glass wind ribbons from tail to curled
+ * end. Passes per loop step with the forecast wind of that hour or day: 2 passes up to 7 mph, 4 from 8 to 18 mph, 8 from 19 mph", reduced motion "1 pass per loop"; `grains` (Dust): "As
+ * `ribbons`"; the icons' table: I21 "`ribbons`, 8 passes per loop", I25, I26 and I30 "Light runs along the ribbons"). Until then the ribbons of I21, I25, I26 and I30 stood dead on the week row
+ * and on Today, where the list's and the ring's (src/world/small, its GLEAM.wind) had the light. One band of light inside each ribbon on its middle line, tail to curl, lying the way the ribbon
+ * runs there; each ribbon `lag` of a pass behind the one before it; it swells in at the tail and out at the curl's end, so a pass's end is no cut. Its colour is the body's sun of light(), no
+ * number of its own (the glass's `inner` without `own`), as the small icons' is: where light() is dark it is dark. `passes`: the kit's steps by the wind; `noWind` where no wind is told (the
+ * middle step); `blizzard`: the kit's count for I21. `amount`, `radius` and `half` (half the band's length; shares of the span): the small icons' numbers (amount 1) to begin with; at 1 a band's middle stood a blown white patch on the pale ribbon of Today's I25 on Desktop (six stills, Dec 12, 2026, 10:24 AM MT), so 0.7.
+ * The wind read is the frame's, the hour's (the small icons read the same): a day's own wind is not handed to the drawer. No mesh, no draw and no dress is made by it.
+ * NOT YET: the fine bubbles in the ribbons, the grains of I30, the vapour of I26's cloud streaming the way the ribbons run.
+ */
+export const RIBBON_RUN = {
+  passes: [{ upToMph: 7, passes: 2 }, { upToMph: 18, passes: 4 }, { upToMph: Infinity, passes: 8 }],
+  noWind: 4, blizzard: 8, reduced: 1, lag: 0.17, amount: 0.7, radius: 0.045, half: 0.07,
+} as const;
 /** A set of ribbons as `ribbonsMesh` reads one (geometry.ts): `WIND`'s shape of row. */
 export interface RibbonSet {
   readonly ribbons: readonly { readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly curl: number; readonly sag: number }[];
