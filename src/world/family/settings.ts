@@ -1114,13 +1114,18 @@ export const KIND_SUNS = {
  * showers is the kind `showers` (src/data/codes.ts: the night's icon I15, the same kind), so a visitor at night saw the amber sun behind the cloud under a sky of stars, and its gold on the sea. The sun
  * of such a kind is whole while the true sun is up (`wholeDeg`), gone by the end of civil twilight (`goneDeg`) and eased between, so the hours' hand never cuts it. `kinds`: the kinds live data hands by
  * night with a sun in them; every other kind's night has its own kind (`partly_cloudy_night`) or is an address a visitor types (kind=sunny with a night hour), and is as it was. No height told: whole.
+ * HAZE AND SMOKE (told by the kinds' builder, Dec 12, 2026, 9:28 AM MT): src/data/codes.ts gives `haze` and `smoke` with no day test, so a hazy or a smoky night arrived as those kinds, and a visitor
+ * at 11:30 PM saw an amber or a red sun burning under the stars with its road on the sea. There the sun IS the sculpture, so it does not leave (`gone` names the kinds whose sun does: it stands behind
+ * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
+ * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
  */
-export const KIND_SUN_NIGHT = { kinds: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
 export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
   if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
   const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
   return t * t * (3 - 2 * t);
 }
+export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low

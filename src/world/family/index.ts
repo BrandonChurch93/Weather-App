@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunDay, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunDay, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -941,8 +941,9 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
-        // A kind's sun by night (settings: KIND_SUN_NIGHT): the body's opacity goes with the true sun's height, and nothing is drawn with it gone. The door makes the dress at any hour.
-        const day = way.open || own ? 1 : kindSunDay(kind, pass.shared.light?.sunAltitudeDeg);
+        // A kind's sun by night (settings: KIND_SUN_NIGHT): where its sun leaves (showers) the body's opacity goes with the true sun's height, and nothing is drawn with it gone; where the sun is the
+        // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`). The door makes the dress at any hour.
+        const sunDeg = pass.shared.light?.sunAltitudeDeg, day = way.open || own ? 1 : kindSunBody(kind, sunDeg), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : kindSunDay(kind, sunDeg);
         if (day <= 0) { if (pass.name === 'glass') last = { ...last, draws: 0 }; return; }
         for (const object of pass.objects) {
           if (!here(object)) continue;
@@ -952,7 +953,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
           const flare = kindFlare(kind, pass.frame.events, pass.frame.reducedMotion);
-          one.dress.fireLight((K_BREATH && !pass.frame.reducedMotion ? fire * coreBreath(loop, K_BREATH) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare));
+          one.dress.fireLight((K_BREATH && !pass.frame.reducedMotion ? fire * coreBreath(loop, K_BREATH) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire) * (1 + (K_FLARE?.more ?? 0) * flare) * lit);
           // The rays' bright lines with it (the glass's `rimTimes`: the lit lines' amount): all the rays are lit at the flare's height.
           one.dress.rimTimes(1 + (K_FLARE?.rays ?? 0) * flare);
           if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(object); one.dress.arrival(glass, vapour, opacity * day); } else if (!way.open && glassHere(object) <= 0) continue;
