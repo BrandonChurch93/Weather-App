@@ -116,3 +116,15 @@ export const CURTAIN_DEPTH_SHARE = 0.25;
  * sculpture's relative (MOTION 8.3): `kinds.thunderstorm.rateMmH`. It is not the kind in view's rate, which is Denver's air.
  */
 export const CURTAIN_RATE_KIND = 'thunderstorm';
+
+/**
+ * THE HURRICANE ON THE STORM PAGE, a first form (Dec 11, 2026; the lead's order of 4:12 PM MT, (5); Brandon's order of that day: the
+ * missing parts first, each as a first form that runs). With the kind `hurricane` in view the page said HURRICANE WARNING, Miami, and
+ * showed the thunderstorm's tower. Now the glass spiral of Now's hurricane (the part `hurricane-spiral`, src/world/glass/hurricane.ts,
+ * with the vapour's bands that ride it) stands upright on the sculpture's axis, facing the camera as on Now, in the place of the three
+ * boxes of the tower: `widthShare` of the sculpture's width wide, its height its width times Now's own share
+ * (src/scenes/hurricane/settings.ts, `SCULPTURE_HEIGHT_SHARE`) but no taller than the tower's whole height, its foot where the dish's
+ * is, `depthShare` of its width deep. The rod, the slab and the curtain of rain stay. Starting numbers set by eye on one still a
+ * layout; no approved picture shows a hurricane on Storm.
+ */
+export const STORM_HURRICANE = { kind: 'hurricane', id: 'storm.hurricane', part: 'hurricane-spiral', widthShare: 1, depthShare: 0.5 } as const;

@@ -60,7 +60,7 @@ describe('the dim behind Search', () => {
     const frame = read('src/ui/frame/Frame.tsx');
     expect(frame).toMatch(/const wide = frame\.layout === 'desktop' \|\| frame\.layout === 'ipad';/);
     expect(frame).toMatch(/const canvasGlass = glassByCanvasAt\(canvasGlassAsked, route, frame\.layout\);/);
-    expect(frame).toMatch(/<SearchDim key="dim" plain=\{!wide\} canvas=\{wide \? canvasGlass : canvasGlassAsked\} /);
+    expect(frame).toMatch(/<SearchDim key="dim" plain=\{!wide\} canvas=\{canvasGlass\} /);
     // The page: the switch by the drawer asked, and no canvas glass where the runtime could not be made (no WebGL2).
     const main = read('src/app/main.tsx');
     expect(main).toMatch(/let canvasGlass = glassByCanvas\(drawerOf\(window\.location\.href\) === 'standins' \? 'standins' : 'pipeline'\);/);

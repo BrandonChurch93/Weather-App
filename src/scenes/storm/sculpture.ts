@@ -7,7 +7,8 @@ import type { AppConfig, Layout } from '../../core/config';
 import type { Vec3, WorldObject } from '../../core/frame';
 import { cameraConfig, onLayout } from '../camera';
 import { box } from '../shared';
-import { ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SCULPTURE_ID, SLAB_TOP_M } from './settings';
+import { SCULPTURE_HEIGHT_SHARE as HURRICANE_HEIGHT_SHARE } from '../hurricane/settings';
+import { ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SCULPTURE_ID, SLAB_TOP_M, STORM_HURRICANE } from './settings';
 
 const UNIT = 'storm';
 
@@ -27,6 +28,17 @@ export function stormSculpture(config: AppConfig, layout: Layout): WorldObject[]
     top -= tall;
   }
   return objects;
+}
+
+/**
+ * The hurricane in the tower's place (settings.ts, `STORM_HURRICANE`): one box of Now's glass spiral, upright on the sculpture's
+ * axis, its foot at the tower's own, no wider than the sculpture and no taller than the tower's whole height.
+ */
+export function stormHurricane(config: AppConfig, layout: Layout): WorldObject {
+  const hero = cameraConfig(config).heroes.storm;
+  const wide = Math.min(onLayout(hero.widthM, layout) * STORM_HURRICANE.widthShare, hero.heightM / HURRICANE_HEIGHT_SHARE);
+  const tall = wide * HURRICANE_HEIGHT_SHARE;
+  return box(UNIT, STORM_HURRICANE.id, STORM_HURRICANE.part, [0, SLAB_TOP_M + hero.hoverM + tall / 2, 0], [wide, tall, wide * STORM_HURRICANE.depthShare], { phase: 0 });
 }
 
 /** The rod's box: one on the three layouts (rigid glass, SP35). */
