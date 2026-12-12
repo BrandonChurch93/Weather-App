@@ -120,4 +120,13 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(copy).toBeGreaterThan(cloud);
     expect(after).toBeGreaterThan(copy);
   });
+
+  it('a card does not bend the sight: both dresses name an index of 1 and the dress hands it to its own program alone', () => {
+    // By the glass's own index the flat card bent the picture behind it more toward its sides: in the close view the
+    // funnel's card stood as a box on the sea, and the spiral's pushed the cloud's wall lines out to its outline.
+    expect(TORNADO.cardIor).toBe(1);
+    expect(funnelDress(1, 1).ior).toBe(1);
+    expect(spiralDress(1).ior).toBe(1);
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.ior !== undefined) own.uIor = { value: opts.ior };');
+  });
 });
