@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, THERMO, TORNADO, WIND, type PlateTurn, type RibbonSet } from './settings';
+import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, CURTAIN, SPIRAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, THERMO, TORNADO, WIND, type PlateTurn, type RibbonSet } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -586,6 +586,32 @@ export function iconThermoMesh(spanM: number, scale: Scale, inner: boolean, leve
   if (!inner) return bulbTubeMesh(foot, top, bulb, tube, T.steps[scale], T.rings[scale]);
   const low = foot + wall + 2 * (bulb - wall), high = top - wall;
   return bulbTubeMesh(foot + wall, low + (high - low) * level, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
+}
+
+/** I34's and I35's body (`SPIRAL`): the eye's ring and two arms a half turn apart, each a tube along a spiral that swells and is drawn to a point; one mesh about the icon's middle. */
+export function spiralMesh(spanM: number, scale: Scale, code: 'I34' | 'I35'): FamilyMesh {
+  const S = SPIRAL, K = S[code], steps = S.steps[scale];
+  const arm = (turnDeg: number): FamilyMesh => {
+    const path: [number, number][] = [], radius: number[] = [];
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps, a = ((K.startDeg + turnDeg + K.sweepDeg * u) * Math.PI) / 180, r = (K.from + (K.to - K.from) * u) * spanM;
+      path.push([Math.cos(a) * r, Math.sin(a) * r]);
+      radius.push(spanM * K.thick * (u < K.peak ? S.root + (1 - S.root) * Math.sin((Math.PI / 2) * (u / K.peak)) : Math.max(S.tip, Math.cos((Math.PI / 2) * ((u - K.peak) / (1 - K.peak))))));
+    }
+    return tubeMesh(path, radius, S.around[scale], S.depth);
+  };
+  return merge([ringMesh(K.eye * spanM, K.tube * spanM, S.eyeSteps[scale], S.eyeAround[scale]), arm(0), arm(180)]);
+}
+
+/** I36's folds of one tint (`CURTAIN.folds`, `tint` their third number): each an upright tube that sways once along its height; one mesh about the icon's middle. */
+export function curtainMesh(spanM: number, scale: Scale, tint: number): FamilyMesh {
+  const C = CURTAIN, steps = C.steps[scale];
+  return merge(C.folds.flatMap(([x, half, which], n) => {
+    if (which !== tint) return [];
+    const path: [number, number][] = [];
+    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([(x + C.wave * Math.sin(TURN * (u + n * C.phase))) * spanM, (C.foot + half + (C.top - C.foot - 2 * half) * u) * spanM]); }
+    return [tubeMesh(path, path.map(() => half * spanM), C.around[scale], C.depth)];
+  }));
 }
 
 /** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, thin at its foot, to a hook at its top, [foot across, foot up, height, wave's reach, which way it first leans, hook's radius] in shares of the span; one mesh. */
