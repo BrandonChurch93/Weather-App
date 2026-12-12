@@ -19,7 +19,7 @@ import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
-import { isRainKind, type Kind } from './codes';
+import { isFallingKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
@@ -1281,11 +1281,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
           // AT NOW no field is read: the place's own air answers (./values.ts, `air.cover` and `air.rain`), so a Live page's
-          // first Map costs no call more and the stage's cloud over the place is the place's own sky. With no rate given
-          // the rain is none where the place's kind is not a rain kind, and not told where it is.
+          // first Map costs no call more and the stage's cloud over the place is the place's own sky. THE RATE (D603):
+          // under a kind in which something falls (`isFallingKind`: rain, snow, sleet, hail) it is the place's own where
+          // that is a number over 0, and else it is not told, so the stage keeps the kind's fall as the kind has it. A 0
+          // told there took the snow and the sleet out from under their cloud (SEEN on the Map at NOW under Snow and Ice,
+          // Dec 12, 2026). Under a kind in which nothing falls it is the place's own, else 0.
           if (address.route === 'map' && address.layer === 'rain' && address.step === 0) {
             const cover = base.get('air.cover')?.raw, rain = base.get('air.rain')?.raw, kind = base.get('now.kind')?.raw;
-            const now = name === 'map.cloud_share' ? (typeof cover === 'number' ? cover / 100 : null) : typeof rain === 'number' ? rain : typeof kind === 'string' && !isRainKind(kind as Kind) ? 0 : null;
+            const rate = typeof kind === 'string' && isFallingKind(kind as Kind) ? (typeof rain === 'number' && rain > 0 ? rain : null) : typeof rain === 'number' ? rain : typeof kind === 'string' ? 0 : null;
+            const now = name === 'map.cloud_share' ? (typeof cover === 'number' ? cover / 100 : null) : rate;
             return now === null ? undefined : { text: String(now), spoken: String(now), raw: now };
           }
           const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
