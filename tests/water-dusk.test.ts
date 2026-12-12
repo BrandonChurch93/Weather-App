@@ -30,7 +30,7 @@ describe('the warm kinds\' own colour at dusk (KINDS, Dec 11, 2026: Dust\'s sea 
     const dust = [...DUST_SEA.deepTimes, 0, 0, 0], smoke = [...SMOKE_SEA.deepTimes, ...SMOKE_SEA.deepFarTimes], sunny = [...SUNNY_SEA.deepTimes, 0, 0, 0];
     expect(seaOwnAtDusk('dust', dust, 1)).toBe(dust); // by day: the same numbers, to the bit
     expect(seaOwnAtDusk('dust', dust, 0)).toEqual([1, 1, 1, 0, 0, 0]);
-    expect(seaOwnAtDusk('smoke', smoke, 0)).toEqual([1, 1, 1, 0, 0, 0]);
+    seaOwnAtDusk('smoke', smoke, 0).forEach((t, i) => expect(t).toBeCloseTo(i < 3 ? 1 : 0, 12)); // Smoke's far lift is under nothing by day: nothing times it is a signed zero
     expect(seaOwnAtDusk('sunny', sunny, 0)).toBe(sunny); // not a warm kind: not moved at any hour
     expect(seaOwnAtDusk(null, sunny, 0)).toBe(sunny);
   });
