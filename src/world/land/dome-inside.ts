@@ -11,7 +11,7 @@
 import { Matrix4, Vector2 } from 'three';
 import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
-import { createIconsDrawer, makeOf } from '../family/index';
+import { createIconsDrawer, glassHere, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
 import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
@@ -58,7 +58,7 @@ const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter
 function jarLights(objects: readonly WorldObject[]): NearLight[] {
   return falls(objects).flatMap((one) => {
     const L = (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(one.values.kind)], [x, y, z] = one.at.position;
-    return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [...L.colour] }] : [];
+    return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [L.colour[0] * glassHere(one), L.colour[1] * glassHere(one), L.colour[2] * glassHere(one)] }] : [];
   });
 }
 /** How many places the jars' lights ask for this frame (the pipeline opens the book with it). */
@@ -118,7 +118,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (!bolt) bolts.set(one.id, (bolt = createBolt()));
     const [x, y, z] = one.at.position, h = one.box[1], B = JARS.bolt;
     drawnSize(context.renderer, size);
-    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share, grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
+    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share * glassHere(one), grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     return bolt;
   };
   const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
@@ -137,7 +137,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       const light = glassOfFrame(context.renderer)?.uHorizonLight?.value as ArrayLike<number> | undefined, eye = pass.camera.position;
       if (light) for (const jar of jars(pass.frame.objects)) {
         const [x, y, z] = jar.at.position, air = airOf(jar);
-        if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), 1, undefined, light); draws += 1; }
+        if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1; }
       }
       for (const one of struck(pass.objects)) { const bolt = boltOf(one); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
