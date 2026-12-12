@@ -58,7 +58,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_FLAGS, formatFor, openCapture, withApp } from './lib/browser.mjs';
 import { CAPTURE_PIXEL_RATIO, LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, captureFormat, endOf, gateOf, judge, provenWords, sameLinked, setOf, takeOf } from './lib/compile-set.mjs';
-import { readJson, sha256 } from './lib/facts.mjs';
+import { ROOT, readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
