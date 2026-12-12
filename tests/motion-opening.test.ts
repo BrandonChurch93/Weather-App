@@ -88,14 +88,18 @@ describe('what the opening does to a staged frame', () => {
   it('before the turn: the sky and the water stand, nothing is born, the sculpture and the screen things are not there', () => {
     const out = motion.openingObjects(staged, at(1.5)!);
     expect(out.map((one) => one.id)).toEqual(['world.sky', 'world.water', 'world.rain']);
-    expect(out[2].values).toEqual({ born: 0, phase: 0.3 });
+    // Restated by STAGE (D578): the fall also says its births began 0 beats ago, so its drawer holds nothing in the air (it was { born: 0, phase: 0.3 }).
+    expect(out[2].values).toEqual({ born: 0, phase: 0.3, bornStartedBeats: 0 });
     expect(out[0]).toBe(staged[0]);
   });
   it('in the turn they arrive by form; from beat 5 the frame is the staging itself, object for object', () => {
     const mid = motion.openingObjects(staged, at(3)!);
     expect(mid.find((one) => one.id === 'hero')!.arrival).toMatchObject({ way: 'form', share: 0.5, vapour: 1, glass: 0 });
     expect(mid.find((one) => one.id === 'world.rain')!.values.born).toBe(0);
-    expect(motion.openingObjects(staged, at(4)!)).toEqual(staged);
+    // Restated by STAGE (D578): from beat 5 every object is the staging's own but the fall, which carries the beats since its births began (it was `toEqual(staged)`).
+    const after = motion.openingObjects(staged, at(4.5)!);
+    expect(after.filter((one) => one.id !== 'world.rain')).toEqual(staged.filter((one) => one.id !== 'world.rain'));
+    expect(after.find((one) => one.id === 'world.rain')!.values).toEqual({ born: 1, phase: 0.3, bornStartedBeats: 0.5 });
   });
 });
 
