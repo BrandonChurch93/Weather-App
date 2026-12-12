@@ -41,6 +41,22 @@ export const CAMERA_FAR_M = 4000;
 export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 
 /**
+ * SHORT'S OWN STAGING, a first form (the lead's build row of Dec 11, 2026, 6:41 PM MT; kit/spec/SCREENS.md line 57: "The text
+ * of the screen sits in a left column 300 px wide ...; the screen's 3D object fills the rest"). FOUND, READ on stills of main at
+ * 704 by 396 and 852 by 393: a Short frame was staged as the nearest reference frame's whole picture, so Now's showcase stood
+ * over the hours' numbers and its week plates ran through the readings, and the instruments stood on their own words.
+ * THE RULE (`shortFraming` of ./camera.ts), where the page says the frame is Short (`format.short`): the reference picture is laid on the frame so the screen's hero box stands in the
+ * middle of the room right of the column, as large as the room takes. CSS px of the frame: `columnPx` the text column;
+ * `marginPx` the frame's margin; `topPx` and `footPx` what the tab pill and the foot row take; `nowTopPx` and `nowFootPx` the
+ * same on Now, whose hours row and days row stand there. `fill`: the share of the room the box takes. `mostOverFit`: the
+ * picture is never laid larger than this many times the fitted framing's scale (the sky and the sea grow with it).
+ * `wideShare`: a hero wider than this share of its reference frame (Tonight's ribbon, the Places row) has no room to stand in
+ * and keeps the fitted framing. NOT done: those two screens; the Map keeps its own framing;
+ * a change of size to or from Short is not glided.
+ */
+export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 108, nowFootPx: 70, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
+
+/**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a
  * frame only while no values of the place in view have come (the first frames of a page, a place with no reply):
  * once they have, `stageFrame` stands the place where its own values say (src/scenes/place.ts, the `place-at` part).
