@@ -501,7 +501,10 @@ export const VAPOUR = {
   // clearWay [from, to, up, rough] (Dec 12, 2026, 1:42 PM MT; the lead's order of 1:40 PM on bodies-2: the body stays out of
   // the lobe the sun stands behind, or thins there): a kind's own share `clear` of its bodies falls away as the place
   // goes right and up in the mass's box, graded from `from` to `to` of x + up * y + rough * (the body's own bumps), so its edge is billows and no ruled line. The lobe's haze is not touched.
-  clearWay: [-0.1, 0.3, 0.7, 0.35],
+  // HEADS ON THAT EDGE (Dec 12, 2026, 3:47 PM MT; the lead's row of 2:08 PM, the sun-side edge as cumulus heads): a fifth
+  // number, the share of the body's own heads (vHead) taken from the way, with a shorter grade (-0.1 to 0.3 before), so
+  // the edge turned to the sun is round heads and no straight soft cut. MEASURED on the close view: the disc's five boxes as before.
+  clearWay: [0.05, 0.2, 0.7, 0.35, 1.0],
   // THE VAPOUR'S OWN LAMP (Dec 12, 2026, 2:20 PM MT; the lead's ruling of 2:08 PM: the warm cream on the lit side is
   // built as the vapour's own lamp inside this folder, writing nothing outside it). The glass sun that stands behind
   // Partly Cloudy's and Showers' cloud is no light in light() on the large cloud's desk, so the body by it stood white
@@ -516,12 +519,12 @@ export const VAPOUR = {
   // kind's share at most. z stands 0: the ball in the mass's own middle plane (behind it by 0.4 no part of the body was within reach).
   // CELL 3 (the lead's order of 3:13 PM MT, Dec 12, 2026): `skin` the share of the sun's skin the colour is taken through
   // (0 none: butter yellow on the body; 1 all: pink; MEASURED at the edge with 0.5 and level 0.3: 230,202,169 against the
-  // picture's 235,199,168); `threads` [the share of the lamp taken from the thin air between the fibres, the hottest
+  // picture's 235,199,168; with the lamp at the real ball, cell 5, 0.7: 239,203,156); `threads` [the share of the lamp taken from the thin air between the fibres, the hottest
   // streaks' gain within a quarter of the reach]; `fibre` the densities between which a place counts as fibre (the body
   // at this edge is thin: 0.004 to 0.03; with 0.02 to 0.12 and with 0.2 to 0.7 the lamp fell on nothing).
   // ITS PLACE (cell 4): no named number; the frame's own sun ball (WORLD's vapourFrame.sunBall), brought along the
   // eye's line into the mass's middle plane in the text, so it follows the sun's hover and the eye.
-  lamp: { reach: 0.26, level: 0.3, skin: 0.5, threads: [0.9, 2.5] as readonly [number, number], fibre: [0.004, 0.03] as readonly [number, number], shade: [3, 0.015] as readonly [number, number] },
+  lamp: { reach: 0.26, level: 0.3, skin: 0.7, threads: [0.9, 2.5] as readonly [number, number], fibre: [0.004, 0.03] as readonly [number, number], shade: [3, 0.015] as readonly [number, number] },
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
