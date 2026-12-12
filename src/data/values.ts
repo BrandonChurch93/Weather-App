@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
@@ -470,7 +470,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
         const day = dayPeriod ? true : isDay(instantMs, code?.word ?? null);
         const strongest = intensityOfGrid((grid?.weather ?? []).filter((w) => w.start < iconPeriod.end && w.end > Math.max(iconPeriod.start, instantMs)).flatMap((w) => w.value)) ?? 'moderate';
         const t = fahrenheit(iconPeriod.temperature);
-        look = code ? hourLookOf({ code: code.code, day, intensity: strongest, moon: day ? null : moonAt(instantMs), tempF: t, feelsF: null }) : null;
+        // Rule 6 of 4.5 reads a day's high: every other day's daytime period holds it, and TODAY's high is today high (3.6, 3.4), which the
+        // first period no longer holds once the reply starts at Tonight (it holds the night's low). Rule 7 reads the period's own, as before.
+        const todayHot = d === 0 && highF !== null && highF >= HOT_FROM_F;
+        look = code ? hourLookOf({ code: code.code, day, intensity: strongest, moon: day ? null : moonAt(instantMs), tempF: todayHot ? highF : t, feelsF: null }) : null;
       }
       const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
       // After midnight the 14 periods end on the seventh day's daytime, so that day has no night period (the night kinds, at 1 AM):
