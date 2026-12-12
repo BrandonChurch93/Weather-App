@@ -6,6 +6,7 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
+import { echoSize } from './stage';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -133,6 +134,22 @@ async function start(): Promise<void> {
   let promptFrameNow: number | null = null;
   let ratioNow: number | null = null;
   let panesFrom: { base: string; frames: Record<string, number[]> } | null = null;
+  // The pane as it lies on the page in the frame last shown (through a size step the app's own frame gives its shape).
+  let paneShown: { x: number; y: number; width: number; height: number } | null = null;
+  // The frosted stage's echo: the app's own picture of the frame, taken small. One canvas, drawn again each frame.
+  const echo = document.createElement('canvas');
+  const takeEcho = (): HTMLCanvasElement | null => {
+    const from = appBox.querySelector('canvas');
+    const pen = echo.getContext('2d');
+    if (from === null || from.width === 0 || from.height === 0 || pen === null || appBox.style.visibility !== 'visible') return null;
+    const { width, height } = echoSize();
+    echo.width = width;
+    echo.height = height;
+    pen.imageSmoothingEnabled = true;
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(from, 0, 0, width, height);
+    return echo;
+  };
 
   const ready = appReady.then(() => {
     const app = window.drawn;
@@ -255,6 +272,7 @@ async function start(): Promise<void> {
     const showApp = async (state: ShotState, n: number) => {
       if (state.address === null || state.appFrame === null || state.camera.pane === null) {
         appBox.style.visibility = 'hidden';
+        paneShown = null;
         return;
       }
       const paneHeight = state.camera.pane.height;
@@ -290,6 +308,7 @@ async function start(): Promise<void> {
       }
       appBox.style.width = `${size.width}px`;
       appBox.style.height = `${size.height}px`;
+      paneShown = pane;
       let put = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
       if (stepping) {
         // Inside a size step the frame is no whole number of px and the pane's corner fell between two pixels, so the
@@ -297,7 +316,10 @@ async function start(): Promise<void> {
         // each pixel the app drew falls on one pixel of the film, about the same centre.
         const canvas = appBox.querySelector('canvas');
         const snap = canvas === null ? null : snappedPane(window.devicePixelRatio, pane, pane.height / size.height, { width: canvas.width, height: canvas.height }, { width: canvas.offsetWidth, height: canvas.offsetHeight });
-        if (snap) put = `translate(${snap.x}px,${snap.y}px) scale(${snap.scaleX},${snap.scaleY})`;
+        if (snap) {
+          put = `translate(${snap.x}px,${snap.y}px) scale(${snap.scaleX},${snap.scaleY})`;
+          paneShown = { x: snap.x, y: snap.y, width: size.width * snap.scaleX, height: size.height * snap.scaleY };
+        }
       }
       appBox.style.transform = put;
       // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
@@ -376,7 +398,9 @@ async function start(): Promise<void> {
           await picture.decode();
           pictures[device.name] = picture;
         }
-        layer.draw(state, pictures);
+        // The frosted stage shows the app's own colours of this frame and a line of light on the pane's edge.
+        const frosted = state.layer.stage !== null || (state.layer.frost ?? 0) > 0;
+        layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);
         // The ripple of a touch goes where the app says the touched control is (`info().touch`, the centre of the
         // part the screen marks); while the app marks none it stays where the film put it.
         const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null
