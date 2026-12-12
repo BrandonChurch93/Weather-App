@@ -65,14 +65,16 @@ describe('family-guests-4: the last six of the guest codes, each its own body', 
     expect(SPIRAL.I34.eye - SPIRAL.I34.tube).toBeGreaterThan(0);
   });
 
-  it('I36: five folds in two draws, violet at the sides and green between, coloured by what the glass takes of light() and by no light of its own', () => {
+  // RESTATED Dec 12, 2026 (the name ended "and by no light of its own"; line 75 read: expect(dress.inner).toBeUndefined()): each tint's dress now holds the fold of light that travels along the
+  // curtain (CURTAIN.pass; tests/family-curtain-pass.test.ts), the kit's leading motion of I36, in that tint's colour. The folds' body is still coloured by what the glass takes of light(); no fire.
+  it('I36: five folds in two draws, violet at the sides and green between, coloured by what the glass takes of light(); no fire; the one light inside is the travelling fold\'s', () => {
     for (const scale of SCALES) {
       const pieces = iconPieces('I36', SPAN, scale, 'one');
       expect(pieces.map((piece) => piece.name)).toEqual(['curtain0', 'curtain1']);
       for (const [n, piece] of pieces.entries()) {
         const dress = dressOf(piece, scale);
         expect(dress.absorbPerM).toEqual(CURTAIN.takes[n].map((v) => v / (2 * SPAN * CURTAIN.folds[1][1])));
-        expect(dress.fire).toBeUndefined(); expect(dress.inner).toBeUndefined();
+        expect(dress.fire).toBeUndefined(); expect(dress.inner).toEqual({ own: CURTAIN.pass.rgb[n] });
         const b = box(curtainMesh(SPAN, scale, n).positions);
         expect(b.y0).toBeGreaterThanOrEqual(CURTAIN.foot - 1e-6); expect(b.y1).toBeLessThanOrEqual(CURTAIN.top + 1e-6); expect(Math.max(-b.x0, b.x1)).toBeLessThanOrEqual(0.5);
       }
