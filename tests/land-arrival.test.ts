@@ -2,7 +2,7 @@
 // under the sea and one that arrives rises out of it, as a rigid whole, never whole in one frame and gone in the next.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { standsBy } from '../src/world/land/cross';
+import { TOP_OUT_FROM, linesBy, standsBy } from '../src/world/land/cross';
 import { comeDropM } from '../src/world/land/index';
 
 const arrival = (way: 'form' | 'unform' | 'cloud' | 'fade', share: number) => ({ way, share, vapour: 1, glass: 1, opacity: 1, weatherBorn: false });
@@ -41,6 +41,15 @@ describe('the land by its arrival', () => {
       expect(Math.abs(now - before)).toBeLessThan(whole / 20);
       before = now;
     }
+  });
+
+  it('a slab\'s lines are none until its top is out of the water, then grow to whole with no step', () => {
+    expect(linesBy(0)).toBe(0);
+    expect(linesBy(TOP_OUT_FROM)).toBe(0);
+    expect(linesBy(1)).toBe(1);
+    expect(linesBy((1 + TOP_OUT_FROM) / 2)).toBeCloseTo(0.5, 12);
+    expect(TOP_OUT_FROM).toBeGreaterThan(0.5);
+    expect(TOP_OUT_FROM).toBeLessThan(1);
   });
 
   it('both drawers of a slab read it: the Map\'s land and the Storm page\'s piece', () => {

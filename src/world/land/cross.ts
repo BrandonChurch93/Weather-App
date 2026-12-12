@@ -53,3 +53,16 @@ export function standsBy(arrival: { way: string; share: number } | undefined): n
   const share = Math.min(1, Math.max(0, arrival.share));
   return arrival.way === 'form' ? share : arrival.way === 'unform' ? 1 - share : 1;
 }
+
+/**
+ * The share of its rise from which the Storm page's top is whole over the water: MEASURED Dec 11, 2026, capture, Desktop,
+ * Map to Storm, the top comes out of the sea between 0.875 and 0.9375 bars of the move (the arrival's share 0.75 to 0.875).
+ */
+export const TOP_OUT_FROM = 0.875;
+/**
+ * The share of a slab's lines by how far it stands (`standsBy`): the valleys' lines lie on the top and are not cut at the
+ * water, so under it they would be threads over the sea. None until the top is out, then grown over what is left of the way.
+ */
+export function linesBy(stands: number): number {
+  return Math.min(1, Math.max(0, (stands - TOP_OUT_FROM) / (1 - TOP_OUT_FROM)));
+}

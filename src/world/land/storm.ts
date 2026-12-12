@@ -17,7 +17,7 @@ import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from 
 import { sliceBudget } from './budget';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
-import { standsBy } from './cross';
+import { linesBy, standsBy } from './cross';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
@@ -276,9 +276,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           }
         };
         // By the stage's word of the slab (./cross.ts, `standsBy`): one that leaves sinks, one that arrives rises, never in one frame.
-        const by = standsBy(object.arrival);
-        if (gone) carry(gone, by, 1 - share);
-        carry(built.body, share * by);
+        // Its lines are not cut at the water: they are drawn only while the top is over it (`linesBy`).
+        const by = standsBy(object.arrival), lines = linesBy(by);
+        if (gone) carry(gone, by, (1 - share) * lines);
+        carry(built.body, share * by, share * lines);
       },
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,
       // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
