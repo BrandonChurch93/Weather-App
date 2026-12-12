@@ -366,6 +366,12 @@ export const GLASS = {
   // under it; white: the most the ring's colour is after the exposure (1: the display's white); back: how far behind
   // the first draw a copy stands, in the depth's own slope and unit steps (one covers a move of a pixel).
   ring: { shifts: [[0.966, 0.259], [0.129, 0.483], [-0.707, 0.707], [-0.483, -0.129], [-0.259, -0.966], [0.354, -0.354]], share: 0.25, white: 1.0, back: 2.0 },
+  // THE NIGHT SHARE (uNight, the frame's; ../pipeline.ts writes it, a drawer reads it by glassOfFrame): a light of a fixed
+  // level was fit on a picture of the showcase's dusk (the sun 7.5 degrees up), and the exposure rises as the sun goes
+  // down (12 times by -18 degrees), so the same light came out blown white after dark. The share is the exposure at the
+  // fit's height over the exposure now, at most one, to the power `fall`: over one so a thing with no light of its own
+  // dims with the night instead of standing at its dusk brightness on a black sky. Starting numbers.
+  night: { fitSunDeg: 7.5, fall: 1.5 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:

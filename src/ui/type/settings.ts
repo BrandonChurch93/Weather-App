@@ -53,6 +53,16 @@ export const NEAR_VEIL = {
   upEm: 0.65,
   stops: [[0, 1], [0.42, 1], [0.52, 0.92], [0.62, 0.72], [0.72, 0.47], [0.82, 0.24], [0.92, 0.08], [1, 0]],
 } as const;
+/**
+ * The band behind the hero's line under the numeral ("Feels like 56° · High 60° · Low 50°") in those kinds. The line
+ * is long and its words stand apart, so between them a shadow by the word's size is weak; where the vapour's bank
+ * crosses it the line fell under 3 to 1 (MEASURED Dec 11, 2026 on main 9a6f5cf5, Fog at noon on iPad: 2.74, ground
+ * 0.333; four layers of the shadow in place of three gave 2.88). One band of the shadow's colour, `share` at its
+ * strongest, wider than the line by `sideEm` on each side and `upEm` above and below (of the line's em): it comes in
+ * over `sideEm` at each end and over the upper and lower `fade` of its height. No box and no edge (SCREENS 8).
+ * MEASURED with it: iPad Fog 0 words under 3 to 1, the lowest 3.29.
+ */
+export const NEAR_LINE_VEIL = { share: 0.15, sideEm: 1.5, upEm: 0.6, fade: 0.32 } as const;
 /** The kinds whose words wear the near ground. */
 export const NEAR_KINDS: readonly string[] = ['fog'];
 /** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
@@ -68,6 +78,20 @@ export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, cl
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
+
+/**
+ * The patch behind a word (fault 367): in a kind whose sky carries bright curtains that move behind the type, a word of
+ * the hours or of the readings on Now stands on a patch of the shadow's colour, `share` at its strongest: the word's own
+ * box and `outEm` of its em around it, over which it ends in nothing, its corners rounded by `roundEm`. No box and no
+ * edge (SCREENS 8). The ring's own shadow is not touched (`RING_NEAR_SHADOW` may not get heavier), and the shares of
+ * white keep their order. MEASURED under northern lights on the build before it, at five moments of the curtains
+ * (frames 0, 300, 600, 900 and 1500): on iPad the hour's "17°" at 2.42 to 1 at its worst (the ground 0.384) and
+ * under 3 at two of the five; on iPhone "mph" at 2.92. With a patch of 16% the same "17°" read 3.37, with 22% 3.86.
+ */
+export const NEAR_PATCH = { share: 0.2, outEm: 0.6, roundEm: 0.5 } as const;
+export const NEAR_PATCH_KINDS: readonly string[] = ['northern_lights'];
+/** The parts that wear it: the hours (the ring's and Desktop's list), NOW on the ring, and the readings. */
+export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
