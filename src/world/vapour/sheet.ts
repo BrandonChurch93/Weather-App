@@ -250,8 +250,7 @@ export const VEIL = {
   /** The cover of a card at its densest (the cards' shares stand over 1 because the text's cover runs low across a soft card; the text holds the sum at 1), how fast it thins to its edge, and how far before the sculpture's middle plane it is read, of the sculpture's width (the glass is half that deep to a side). */
   cover: 1, thin: 0.5, before: 0.35,
   /** The cards, each: its middle from the sculpture's (shares of its half width and half height), its length (of the sculpture's width) and width (of its height), its seed, its share of the cover, its grey (the share of the horizon's light it gives back: about the bank's). */
-  /* The upper card lowered and narrowed (Dec 12, 2026, 4:02 PM MT; middle -0.5, width 0.5 before): it reached the sculpture's middle and stood 25 of 255 pale over the body's heart (MEASURED with a black body); the picture's band lies from about 0.2 to 0.8 of the way down the lower half. */
-  cards: [[-0.1, -0.62, 2.0, 0.4, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
+  cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /**
@@ -264,7 +263,10 @@ export const VEIL = {
    * WRONG STILL: the frame's wind does not scale the speed; they do not part round the cloud nor cling to it; they
    * ride with the glass.
    */
-  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.3, 1.05, 1.4, 0.6], [-0.3, -0.35, 2.0, 0.24, 1.4, 1.2, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
+  /* THINNER (Dec 12, 2026, 4:07 PM MT; the lead's order of 3:08 PM, Fog's cause before a form). MEASURED on the close view with a
+   * black body of full cover: these two wisps, not the veil's cards, stood 25 to 50 of 255 pale over the body's heart (97 without
+   * them, 122 to 146 with), a wide band and no thin wisp. Their widths 0.3 and 0.24 to 0.2 and 0.18, their shares 1.4 and 1.2 to 0.6. */
+  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.2, 1.05, 0.6, 0.6], [-0.3, -0.35, 2.0, 0.18, 1.4, 0.6, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
