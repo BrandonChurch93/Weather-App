@@ -695,6 +695,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
   let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
   let bowMirrored = false; // the same for the 'mirror' pass: the bow's mark follows only a bow drawn there
+  let crownsMirrored = false; // the water's: the 'mirror' pass asked for the crowns; they are drawn after the mirror's smaller copies (see the frame's draw)
 
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
@@ -1060,8 +1061,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (left && part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? left.mirror : left.rain, c); // the list left, through a turn of layout: beside the rain's own draw, by the same coats
-    if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
-    if (left && part === 'water' && rainHere && pass.name !== 'stamp') r.render(left.crown, c); // the list left's crowns (its rings are not stamped: the water's)
+    if (part === 'water' && rainHere && pass.name === 'mirror') crownsMirrored = true; // the water's: the crowns' images wait for the mirror's copies (see the frame's draw)
+    else if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (left && part === 'water' && rainHere && pass.name !== 'stamp' && pass.name !== 'mirror') r.render(left.crown, c); // the list left's crowns (its rings are not stamped: the water's)
     if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c); // the water's: the feet's rings, with a rain or with none
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
@@ -1354,10 +1356,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
     setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
     ringsNow(); call('stamp', rtRings, true);
-    bowMirrored = false;
+    bowMirrored = false; crownsMirrored = false;
     call('mirror', rtMirror, true);
     if (bowMirrored) { r.setRenderTarget(rtMirror); r.render(sBowMark, camMirror); } // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
+    // The water's: the crowns' images are drawn into the mirror's full size only, after its copies. The sea's column
+    // reads the copies: with the crowns in them a rain's landings stood as one pale level bar with straight edges
+    // on the sea (Desktop, rainbow). The tight image and the close camera's streak read the full size and keep them.
+    if (crownsMirrored) { r.setRenderTarget(rtMirror); r.render(sCrown, camMirror); if (left) r.render(left.crown, camMirror); }
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
     const behind = inPass('behind');
     const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));
