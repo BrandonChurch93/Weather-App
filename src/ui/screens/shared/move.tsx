@@ -114,6 +114,13 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   const route = leaving ? move.from.route : move.to.route;
   const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
+  // Now's day words in a move to or from This Week: gone before the week's pillars rise through them (`FOOT_DAY_PARTS`).
+  // In a move to or from any other screen: gone before the row's own plates come over them (`nowWordsShown`).
+  if (routes && part !== undefined && FOOT_DAY_PARTS.test(part)) {
+    const foot = footHoursShown(move, drawn) ?? nowWordsShown(move, drawn);
+    if (foot !== null) return foot;
+  }
+
   const fade = traveller(move, 'fade');
   if (!routes && !places && kinds && route === 'map') {
     // One side at a time (see `MAP_KIND_DIP`): whoever asks with no part's name gets 1, so the frame draws no second side.
@@ -169,6 +176,14 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
  * `FOOT_HOURS_BEATS` of the leaving's two beats, and on the way back they come over the last as much of the coming's.
  */
 export const FOOT_HOURS_BEATS = 0.75;
+/**
+ * The words of Now's week row (a day's name, its high and its low) go and come as the ring's lowest hours do, in the
+ * same move: the week's pillars rise out of the row's own plates, and the words stood whole on the domes and on the
+ * pillars' glass until beat 1.75 (fault 364; MEASURED on stills of iPad under rain, `98f2a64b`: at beat 0.5 the domes
+ * stand behind all 21 words, at beat 1 the pillars' glass). So `partShown` gives them `footHoursShown`. The words of
+ * This Week's own days are not these: they stand under the pillars and come with the screen.
+ */
+export const FOOT_DAY_PARTS = /^day:\d+$/;
 export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
   const between = (move.from.route === 'now' && move.to.route === 'week') || (move.from.route === 'week' && move.to.route === 'now');
@@ -176,6 +191,28 @@ export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | n
   const whole = partShown(move, drawn);
   // The share of the screen's two beats the words take.
   const share = FOOT_HOURS_BEATS / 2;
+  return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
+}
+
+/**
+ * How much of the words of Now's hours and of its week row is there in a move between Now and any screen but This
+ * Week, 0 to 1; null in every other move and with none. The world's things start at once and the words stood in their
+ * way while they went over two beats. MEASURED on stills of iPad under rain, Now to Wind (a build of main `cd0ca149`):
+ * the week row's plates, coming to the eye, reach the days' names at beat 0.375, stand on them at 0.5 and on the
+ * highs and lows at 0.75, where the words were still 0.6 seen; the ring, on its way to the instrument's place, has its
+ * icons on "2 PM", "3 PM" and "4 PM" from beat 0.75. On the way back the plates are clear of the words at beat 3.625.
+ * So these words go over the first `NOW_WORDS_BEATS` of the leaving's two beats and come over the last as much of the
+ * coming's (the lead's ruling of Dec 9, 2026, about 4:53 PM MT: no icon over type that is still seen). A list or a
+ * sheet over Now moves nothing of the scene: there the screen's share is 1 and so is this. Reduced motion keeps its
+ * one fade.
+ */
+export const NOW_WORDS_BEATS = 0.375;
+export function nowWordsShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  const other = move.from.route === 'now' ? move.to.route : move.to.route === 'now' ? move.from.route : null;
+  if (other === null || other === 'now' || other === 'week' || drawn.route !== 'now' || traveller(move, 'fade')) return null;
+  const whole = partShown(move, drawn);
+  const share = NOW_WORDS_BEATS / 2;
   return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
 }
 

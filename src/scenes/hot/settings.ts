@@ -31,5 +31,8 @@ export const THERMOMETER: InShare = { x: 0.68, y: -0.14, z: 0, w: 0.07, h: 0.7, 
  * columns): at 2.2 the haze was a strip about 30 px high on Desktop; the picture's steam stands about 4 degrees over the line.
  * lowDeg -3 and highDeg 3 (were -0.28 and 5), Dec 11, 2026, 11:03 PM MT, the vapour's line under order 278: over the line the
  * steam was a ribbon in the sky; the picture's stands on the sea, its foot on the near water and its top a little over the line.
+ * lowDeg -4.5 and highDeg 1.8 (were -3 and 3), Dec 12, 2026, 3:27 AM MT, the vapour's line under order 278: at -3 to 3 the steam
+ * still read as a row of pale lumps lying across the line, half of each in the sky; here it lies on the water under the line and
+ * its foot ends over the day row on Desktop (at -6 to 1.5 it stood behind the day row's small figures). By stills, frame 240.
  */
-export const HAZE: FarBox = { bearingDeg: 0, lowDeg: -3, highDeg: 3, widthDeg: 100, distanceM: 20, depthShare: 0.06 };
+export const HAZE: FarBox = { bearingDeg: 0, lowDeg: -4.5, highDeg: 1.8, widthDeg: 100, distanceM: 20, depthShare: 0.06 };

@@ -14,6 +14,9 @@ import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
 import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
+import { deskFront, mirrorCss, mirrorSoft } from './mirror';
+import { carriedPoint, roomFlash, wallWash } from './wash';
+
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
 function box(parent: HTMLElement, rect: Rect, css: string, name: string): HTMLDivElement {
@@ -70,9 +73,17 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
         // It lies low and wide on the line where the desk begins, with a bluer heart (the approved desk scene).
         const { colour, strength, centre, radius, core } = DESK_ROOM.glow;
+        // Carried by the camera with the desk: its heart keeps its place on the desk's far edge through the push.
+        const k = layer.desk ? layer.desk.scale : 1;
+        const at = (point: { x: number; y: number }) => (layer.surface ? carriedPoint(point, layer.surface, k) : point);
         const round = (one: { colour: string; strength: number; centre: { x: number; y: number }; radius: { x: number; y: number } }) =>
-          `radial-gradient(ellipse ${one.radius.x}px ${one.radius.y}px at ${one.centre.x}px ${one.centre.y}px,rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
+          `radial-gradient(ellipse ${px(one.radius.x * k)} ${px(one.radius.y * k)} at ${px(at(one.centre).x)} ${px(at(one.centre).y)},rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
         box(under, WHOLE, `background:${round(core)},${round({ colour, strength, centre, radius })};`, 'violet-glow');
+        if (layer.surface) {
+          // The strip of cool light low on the wall, over the round glow and under the desk's top.
+          const wash = wallWash(layer.surface, k, layer.glow);
+          box(under, wash.rect, wash.css, 'wall-wash');
+        }
       }
       if (layer.surface) {
         // The desk's top takes the glow: a band of its light from the far edge toward the camera, and the edge a line of it.
@@ -87,27 +98,38 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           'desk-surface',
         );
       }
+      // The page y on which the desk's top ends toward the camera (`DESK_ROOM.front`); no mirror picture is seen below it.
+      const deskEnd = layer.surface ? layer.surface.y + DESK_ROOM.front.depth * (layer.desk ? layer.desk.scale : 1) : undefined;
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
-        const { flash, pools, stand } = DESK_ROOM;
-        if (layer.desk.flash > 0) box(under, WHOLE, `background:radial-gradient(circle 1500px at 960px 400px,rgba(${flash.colour},${(flash.strength * layer.desk.flash).toFixed(4)}) 0%,rgba(${flash.colour},${(flash.strength * layer.desk.flash * 0.35).toFixed(4)}) 100%);`, 'room-flash');
+        const { pools, stand } = DESK_ROOM;
+        // Lightning lights the room about the devices and leaves its corners dark (`roomFlash`).
+        if (layer.desk.flash > 0) box(under, WHOLE, roomFlash(layer.surface, layer.desk.scale, layer.desk.flash), 'room-flash');
         // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
         const k = layer.desk.scale;
+        // Each thing on the desk is seen again in its top, below the line on which it stands (`mirrorCss`).
+        const standLine = layer.desk.stand[1].y + layer.desk.stand[1].height;
         layer.desk.stand.forEach((part, i) =>
           box(
             under,
             part,
             i === 0
-              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);`
-              : `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
+              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);${mirrorCss(part, standLine, k, deskEnd)}`
+              : `${mirrorCss(part, standLine, k, deskEnd)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
             'monitor-stand',
           ),
         );
-        for (const part of layer.desk.feet) box(under, part, `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
+        for (const part of layer.desk.feet) box(under, part, `${mirrorCss(part, part.y + part.height, k, deskEnd)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
         for (const one of layer.desk.pools) {
           const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
           box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
         }
+      }
+      if (layer.surface) {
+        // The desk ends toward the camera: below its front edge the room is dark. Over the stand, the feet and the
+        // screens' light on the desk; under the devices, which may stand before it.
+        const front = deskFront(layer.surface, layer.desk ? layer.desk.scale : 1);
+        if (front) box(under, front.rect, front.css, 'desk-front');
       }
       if (layer.desk && state.camera.pane) {
         // The devices' bodies, behind their panes: a dark body with a thin line of the room's light on its edge. The
@@ -117,12 +139,14 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         for (const [name, pane] of [['monitor', state.camera.pane], ...layer.devices.map((device) => [device.name, device.rect] as const)] as const) {
           const { bezel, corner } = bodies[name];
           const rect = { x: pane.x - bezel * k, y: pane.y - bezel * k, width: pane.width + 2 * bezel * k, height: pane.height + 2 * bezel * k };
-          box(under, rect, `background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
+          const foot = name === 'monitor' ? null : layer.desk.feet[layer.devices.findIndex((device) => device.name === name)];
+          box(under, rect, `${foot ? mirrorCss(rect, foot.y + foot.height, k, deskEnd) : ''}background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
         }
       }
       for (const device of layer.devices) {
         const corner = layer.desk ? DESK_ROOM.bodies[device.name].pane * layer.desk.scale : 10;
-        const element = box(under, device.rect, `background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
+        const foot = layer.desk?.feet[layer.devices.indexOf(device)];
+        const element = box(under, device.rect, `${foot ? mirrorCss(device.rect, foot.y + foot.height, layer.desk!.scale, deskEnd) : ''}background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
         const picture = panes[device.name];
         if (picture) {
           // The pane's own pass, laid by frame number: the app's frame at the pane's size, fitted to the box.
@@ -132,6 +156,11 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         } else {
           words(element, DEVICE_LABELS[device.name], LABEL.replace('22px', `${Math.max(8, Math.min(22, device.rect.width / 14))}px`));
         }
+      }
+      if (layer.desk && layer.surface) {
+        // The desk's top is polished, not a mirror: what it shows of the devices is softened below the lowest foot.
+        const soft = mirrorSoft(layer.surface, [...layer.desk.feet, layer.desk.stand[1]], layer.desk.scale, deskEnd);
+        if (soft) box(under, soft.rect, soft.css, 'desk-mirror-soft');
       }
       if (layer.bodies) {
         // The film's own bodies, stand-in boxes with no words: the walker, then the hand behind the phone.

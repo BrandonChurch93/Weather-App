@@ -42,13 +42,13 @@ describe('settings by kind: uniforms, one program', () => {
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
       const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z };
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value };
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
-    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3 }, (name) => {
+    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3 }, (name) => {
       updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name));
-      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3 });
+      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
     // BETWEEN TWO KINDS (Dec 11, 2026): the air's words of a move. Each number stands between the two rows by the share: the old kind's row to the
@@ -74,18 +74,20 @@ describe('settings by kind: uniforms, one program', () => {
     expect(kindSet('snow').slope).toBe(0); expect(kindSet('ice').slope).toBe(0); expect(kindSet('blizzard').slope).toBe(4);
     expect(kindSet('thunderstorm').slope).toBe(0); expect(kindSet('storm-tower').slope).toBe(0);
     for (const name of Object.keys(VAPOUR.kinds)) if (!own.includes(name)) { expect(VAPOUR.kinds[name].slope).toBeUndefined(); expect(kindSet(name).slope).toBe(8); }
-    // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope.
-    for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade }).toEqual(kindSet('rainbow'));
-    // The model sees the number: snow's and ice's body is rainbow's with no slope's shade, to the bit; blizzard's is neither.
+    // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope, and for the right lobes' haze, of which rainbow keeps a share and the thunderstorm takes three (Dec 12, 2026).
+    expect(kindSet('rainbow').haze).toBe(0.27); expect(kindSet('thunderstorm').haze).toBe(3); // the storm's mass reaches the right wall
+    for (const name of Object.keys(VAPOUR.kinds)) if (name !== 'rainbow' && name !== 'thunderstorm') { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade, haze: kindSet('rainbow').haze }).toEqual(kindSet('rainbow'));
+    // The model sees the number: snow's and ice's body is rainbow's with the whole haze and no slope's shade, to the bit; blizzard's is neither.
     const w = VAPOUR as { slopeShade: number }; const kept = VAPOUR.slopeShade;
     const rainbow = sumOf('rainbow', L), blizzard = sumOf('blizzard', L);
-    w.slopeShade = 0; let none: number; try { none = sumOf('rainbow', L); } finally { w.slopeShade = kept; }
+    w.slopeShade = 0; let none: number; try { none = withKind({ ...VAPOUR.kinds.rainbow, haze: 1 }, (whole) => sumOf(whole, L)); } finally { w.slopeShade = kept; }
     expect(sumOf('snow', L)).toBe(none); expect(sumOf('ice', L)).toBe(none);
     expect(rainbow).not.toBe(none); expect(blizzard).not.toBe(none); expect(blizzard).not.toBe(rainbow);
   });
 
   it('the one program reads the kind\'s numbers as uniforms: its text holds the reads, and is one text for every kind', () => {
-    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
+    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
     expect(VAPOUR_FRAG).toContain('vec3 fill = Lt.zenith * fk.x * mix(0.6, 1.0, h) + Lt.horizon * fk.y + Lt.seaUp * fk.z * (1.0 - h);');
     expect(VAPOUR_FRAG).toContain('float tau = max(tau6 * sigma * fk.w +'); // never under 0: the slope toward the light may take shade away (cloud-lit)
     expect(VAPOUR_FRAG).toContain('vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);');
@@ -165,7 +167,7 @@ describe('settings by kind: uniforms, one program', () => {
   });
 
   it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.05, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
-    expect(VAPOUR.kinds.fog).toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05 });
+    expect(VAPOUR.kinds.fog).toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05, air: 0.45 });
     expect(kindSet('fog').near).toBe(0);
     const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
     expect(fog).toBeGreaterThan(0);

@@ -13,13 +13,30 @@ import { whiteAt } from '../type';
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
 const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
-/** The location row (R31): the `pin` glyph is the world's and stands in the first GLYPH px; the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
+/** The location row (R31): the `pin` glyph stands in the first GLYPH px (the page's flat one, `PinGlyph`, while the world's is held); the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
 const ASK = { glyph: 24, gap: 8 };
 /** For `screenIcons`: the `pin`'s side, and the left inset of a wide row's words, where the glyph starts. */
 export const ASK_GLYPH = ASK.glyph;
 export const WIDE_LEFT = WIDE.left;
 /** The letters not typed yet: quieter, at this share of white, at the name's own weight (Desktop 15: "ttle" of "Seattle" is as heavy as "Sea"). */
 const QUIET = 0.74;
+
+/**
+ * The location row's pin, a drawn shape in the glyph's 24 px box at the place `screenIcons` names for it. The world's
+ * `pin` is held out of the app (src/world/small/settings.ts, HELD_GLYPH_PLACES; the lead's ruling of Dec 6, 2026,
+ * 9:58 PM MT: where a glyph is held the interface draws its own flat one), and until this shape the row stood with
+ * an empty 24 px before its words (MEASURED live on iPhone and at 852 x 393, Dec 12, 2026). A first form: the
+ * world's pin by its own numbers (PIN: the head 0.155 of the span over the middle and 0.255 of it in radius, the
+ * tip 0.41 under, the hole 0.1), at 0.85 of its size, as a 1.5 px white line like the field's magnifier.
+ */
+function PinGlyph({ size, left, top }: { size: number; left: number; top: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" data-standin="glyph" data-pin="" style={{ position: 'absolute', left, top, display: 'block' }}>
+      <path d="M12 20.36 L16.64 11.19 A5.2 5.2 0 1 0 7.36 11.19 Z" fill="none" stroke="#fff" strokeWidth={1.5} strokeLinejoin="round" />
+      <circle cx={12} cy={8.84} r={2.04} fill="none" stroke="#fff" strokeWidth={1.5} />
+    </svg>
+  );
+}
 
 /** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
 function Name({ name, typed }: { name: string; typed: string }) {
@@ -199,6 +216,7 @@ function parts(props: ScreenProps): ScreenPart[] {
         spoken: copy.search.useMyLocation,
         content: (
           <Box fill>
+            <PinGlyph size={ASK.glyph * s} left={WIDE.left * s} top={(boxes.location!.height - ASK.glyph * s) / 2} />
             <Put frame={frame} x={WIDE.left + ASK.glyph + ASK.gap} y={WIDE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
           </Box>
         ),
@@ -258,6 +276,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       spoken: copy.search.useMyLocation,
       content: (
         <Box fill>
+          <PinGlyph size={ASK.glyph * s} left={0} top={(boxes.location!.height - ASK.glyph * s) / 2} />
           <Put frame={frame} x={ASK.glyph + ASK.gap} y={PHONE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
           {rows.length > 0 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
         </Box>

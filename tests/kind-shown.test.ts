@@ -66,7 +66,17 @@ describe('the kind a place shows', () => {
       const frame = frameOf(`/${route}?place=nampa-id`, values);
       expect(frame.unit, route).toBe(route);
       expect(frame.air.kind, route).toBe('sunny');
-      expect(frame.objects, route).toEqual(frameOf(`/${route}?place=nampa-id&kind=sunny`, null).objects);
+      const bare = frameOf(`/${route}?place=nampa-id&kind=sunny`, null).objects;
+      if (route === 'places') {
+        // RESTATED Dec 12, 2026 (DATA): these values hold no place in their list, and Places with nothing saved stands ONE
+        // dome (kit/spec/SCREENS.md 5, `no-places`), the first of the row. OLD: the frame equal to the one with no values
+        // at all, a row of five empty jars (22 objects). NEW: 6 objects, each one of that row's.
+        expect(frame.objects.length, route).toBe(6);
+        expect(bare.length, route).toBe(22);
+        for (const object of frame.objects) expect(bare, `${route} ${object.id}`).toContainEqual(object);
+        continue;
+      }
+      expect(frame.objects, route).toEqual(bare);
     }
     expect(frameOf('/search?place=nampa-id', values).unit).toBe('sunny');
   });

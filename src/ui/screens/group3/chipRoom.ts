@@ -54,6 +54,43 @@ export function linesIn(text: string, size: number, weight: MeasuredWeight, widt
 }
 
 /**
+ * The line under the headline where it wraps on a phone, as its sentences, each to stand whole: "Overcast north of Nampa." over
+ * "Clear southwest of Albuquerque.", not the last town alone on the second line. Null where the words are one sentence, where
+ * they fit one line as they are, where a sentence is wider than the measure by itself, or where the sentences kept whole would
+ * take more lines than the words as they come: then the line wraps as it always did. A full stop on a word of three letters or
+ * more ends a sentence, so "St. Louis" stays whole.
+ */
+export function sentenceLines(text: string, size: number, width: number): string[] | null {
+  const sentences: string[] = [];
+  let run: string[] = [];
+  for (const word of text.split(' ')) {
+    if (word.length === 0) continue;
+    run.push(word);
+    if (word.length >= 4 && word.endsWith('.')) {
+      sentences.push(run.join(' '));
+      run = [];
+    }
+  }
+  if (run.length > 0) sentences.push(run.join(' '));
+  const plain = linesIn(text, size, LINE_WEIGHT, width);
+  if (sentences.length < 2 || plain <= 1) return null;
+  const space = typeWidth(' ', size, LINE_WEIGHT);
+  let lines = 1;
+  let used = 0;
+  for (const sentence of sentences) {
+    if (linesIn(sentence, size, LINE_WEIGHT, width) > 1) return null;
+    const wide = typeWidth(sentence, size, LINE_WEIGHT);
+    if (used > 0 && used + space + wide > width - WRAP_SLACK) {
+      lines += 1;
+      used = wide;
+    } else {
+      used += (used > 0 ? space : 0) + wide;
+    }
+  }
+  return lines <= plain ? sentences : null;
+}
+
+/**
  * A run of words broken into the fewest lines that fit `width` px, the breaks set so that the longest line is as
  * short as it can be (the first of two equal ways): the iPhone pictures 09 to 12 break their headlines so
  * ("Heat in the" over "Southwest.", "Wind across" over "the Plains."). By the type's own widths, so the same

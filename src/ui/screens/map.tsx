@@ -3,6 +3,8 @@
 // block, the layer row, the legend, the headline block and the time bar.
 // The slab, the weather on it and the storm cells are the world's.
 
+import { Fragment } from 'react';
+
 import { loadConfig } from '../../core/config';
 import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
 import { copy } from '../copy';
@@ -12,7 +14,7 @@ import { LAYOUT_RULES, type FrameLayout } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
-import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
+import { balancedLines, sentenceLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
 import { mapStepAlone } from '../../motion/mover';
 import { CHIP_CROSS_BEATS, SLAB_TRAVELLER, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
@@ -72,11 +74,16 @@ const map: ScreenDefinition = {
     // The line under the headline measures as the `line` role on the pictures (15, 15 and 13 px, weight 500), at the share of white the pictures set it (HEADLINE_LINE_WHITE).
     const body = TYPE_ROLES.line.size[layout];
     const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
+    // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
+    const place = mapBlockPlaces(frame, { line, note });
+    // A line of two sentences that wraps on a phone breaks between them, so no town stands alone on the second line.
+    const lineRoom = phone && !short ? place.headline.width ?? at.headline.width : undefined;
+    const whole = line === undefined || lineRoom === undefined ? null : sentenceLines(line, body, lineRoom);
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
         {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: short ? column : px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{short || at.headline.measure === undefined ? headline : balancedLines(headline, TYPE_ROLES.headline.size[layout], HEADLINE_MEASURED, at.headline.measure).map((words, n, all) => <span key={n} style={{ display: 'block', whiteSpace: 'nowrap' }} data-map-words-line="">{n + 1 < all.length ? `${words} ` : words}</span>)}</p> : null}
-        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, ...lineWhite }} data-map-line="" {...marked}>{line}</p> : null}
+        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, ...lineWhite }} data-map-line="" {...marked}>{whole === null ? line : whole.map((sentence, n) => <Fragment key={n}>{n > 0 ? ' ' : null}<span style={{ display: 'inline-block' }} data-map-line-sentence="">{sentence}</span></Fragment>)}</p> : null}
         {note !== undefined ? <span className={typeClass('body')} style={{ marginTop: px(TYPE_ROLES.body.size[layout] * (LINE_PITCH - 1)), ...ONE }} data-state-note="">{note}</span> : null}
       </span>
     ) : (
@@ -87,8 +94,6 @@ const map: ScreenDefinition = {
         {note !== undefined && !phone ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(mapNoteTop(layout, { headline, line })), ...ONE }} data-state-note="">{note}</span> : null}
       </span>
     );
-    // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame, { line, note });
     const parts: ScreenPart[] = [
       {
         name: 'headline',

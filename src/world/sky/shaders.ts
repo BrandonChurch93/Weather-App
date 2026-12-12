@@ -172,7 +172,12 @@ const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
 // in frame the open hole stood as a white disc in a pale lamp where the approved pictures show cloud (fault 280).
 float skyBreakSeen = 1.0;
 float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
-float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
+float skyTwilight(){
+  float d = -min(uSunDir.y, 0.0);
+  // The twilight's linger (AIR.twilightLinger, air.ts twilightLinger): 1.0 by day, at every picture's hour and by night.
+  float linger = 1.0 + ${f(AIR.twilightLinger.gain - 1)} * smoothstep(${f(Math.sin(-AIR.twilightLinger.inDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.inDeg[1] * (Math.PI / 180)))}, d) * (1.0 - smoothstep(${f(Math.sin(-AIR.twilightLinger.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.outDeg[1] * (Math.PI / 180)))}, d));
+  return exp(-d * ${f(AIR.twilightFall)}) * linger;
+}
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
 // most of it a thin line on the horizon itself.
@@ -776,7 +781,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uDusk > 0.0){
     float low = max(up.y, 0.0);
     float toward = dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz));
-    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
+    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), min(uDusk * ${f(1 / DUSK.most)}, 1.0)) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
     night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).

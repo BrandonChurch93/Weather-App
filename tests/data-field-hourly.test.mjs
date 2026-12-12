@@ -39,12 +39,23 @@ test('the showcase day: the cloud of the 25 steps is 25 different pictures, and 
   for (const m of moved) assert.ok(m.share >= 0.02, `cloud step ${m.step} differs from step ${m.step - 1} in ${(m.share * 100).toFixed(2)} percent of the cells`);
 });
 
-test('the showcase day: the cloud at each saved place is what it was before the cloud moved (a city holds its own number)', () => {
-  // Denver's cloud is its GRID sky cover at each later step; New York 30, Seattle 100 and Nampa (Boise's) 30 are the table's.
+test('the showcase day: the cloud at each saved place begins at the table\'s number and moves from it slowly (a city\'s chip moves through the hours)', () => {
+  // RESTATED Dec 12, 2026. OLD: at every later step New York and Nampa (Boise's) read 30 and Seattle 100, the table's
+  // numbers of DATA 10.8 (a city held one number all day). The lead's D583, item 5 (Dec 11, 2026) moved the cities' cloud
+  // through the hours (pipeline/showcase/fields.mjs, CITY_CLOUD), and this line stayed red on main from then.
+  // NEW: step 0 is the table's number; at a later step a saved place is 4 points at the most from the hour before, 26
+  // points (the whole swing of CITY_CLOUD) at the most from the table's number, and a percent.
+  const table = { 'new-york-ny': 30, 'nampa-id': 30, 'seattle-wa': 100 };
   const rows = fieldAgainstHourly(day);
-  for (const r of rows.filter((x) => x.step > 0)) {
-    if (r.place === 'new-york-ny' || r.place === 'nampa-id') assert.equal(Math.round(r.cloud), 30, `${r.place} step ${r.step}`);
-    if (r.place === 'seattle-wa') assert.equal(Math.round(r.cloud), 100, `${r.place} step ${r.step}`);
+  for (const [place, first] of Object.entries(table)) {
+    const said = rows.filter((x) => x.place === place).sort((a, b) => a.step - b.step).map((x) => Math.round(x.cloud));
+    assert.equal(said.length, FIELD_HOURLY_STEPS, place);
+    assert.equal(said[0], first, `${place} step 0`);
+    for (let step = 1; step < said.length; step += 1) {
+      assert.ok(Math.abs(said[step] - said[step - 1]) <= 4, `${place} step ${step}: ${said[step - 1]} to ${said[step]}`);
+      assert.ok(Math.abs(said[step] - first) <= 26, `${place} step ${step}: ${said[step]}, the table's ${first}`);
+      assert.ok(said[step] >= 0 && said[step] <= 100, `${place} step ${step}: ${said[step]}`);
+    }
   }
 });
 

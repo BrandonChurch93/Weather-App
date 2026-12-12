@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { MOTION } from '../src/world/shared/motion';
-import { feetOf, footSpentS, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
+import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, HOLLOW, RINGS } from '../src/world/water/settings';
 
@@ -31,6 +31,51 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(feetOf([{ part: 'rain', at: at(0, 0), box: none }])).toEqual([]);
     expect(feetOf(Array.from({ length: 9 }, () => frame[1]!)).length).toBe(FEET.most);
     expect(FEET.most).toBe(7); // This Week's seven days
+  });
+
+  it('reads the detail pages\' sculptures: a ring\'s point aside of its box, a drop, and the two ends of the arch', () => {
+    const at = (x: number, z: number) => ({ position: [x, 0.4, z] as const, scale: [1, 1, 1] as const });
+    const ring = feetOf([{ part: 'instrument-ring', at: at(0.1, -0.2), box: [0.66, 0.7, 0.07] as const, values: { asideM: 0.05 } }]);
+    expect(ring).toEqual([{ x: 0.1 + 0.05, z: -0.2, r: FEET.rimM['instrument-ring'], far: true, hangs: true }]); // the point's rim, not half the ring's width
+    const drop = feetOf([{ part: 'drop', at: at(0, 0), box: [0.4, 0.73, 0.4] as const, values: {} }]);
+    expect(drop[0]!.r).toBe(FEET.rimM.drop); expect(drop[0]!.hangs).toBe(true);
+    const piece = (index: number, x: number) => ({ part: 'arch', at: at(x, 0), box: [0.05, 0.04, 0.04] as const, values: { index, of: 5 } });
+    const tick = { part: 'arch', at: at(0.3, 0), box: [0.01, 0.02, 0.01] as const, values: { tick: 0, of: 5 } };
+    const arch = feetOf([piece(0, 0.8), piece(1, 0.79), tick, piece(2, 0), piece(3, -0.79), piece(4, -0.8)]);
+    expect(arch.map((f) => f.x)).toEqual([0.8, -0.8]); // the legs' ends alone: no piece of the bow, no tick
+    expect(arch[0]!.r).toBeCloseTo(0.02, 9); // half the piece's depth: its length lies along the line
+    expect(arch.every((f) => f.far === true && f.hangs === false)).toBe(true); // it stands in the sea: the far packet and the dark
+    const pillar = feetOf([{ part: 'pillars', at: at(0, 0), box: [0.1, 0.3, 0.1] as const }])[0]!;
+    expect([pillar.far, pillar.hangs]).toEqual([false, false]);
+  });
+
+  it('gives a far foot its own packet: farther, longer, and no hollow under a point that hangs', () => {
+    const hang: Foot = { x: 0.25, z: 0, r: 0.012, far: true, hangs: true }, stand: Foot = { x: -0.25, z: 0, r: 0.02, far: true, hangs: false };
+    const reach = FEET.reachM.desktop * FEET.point.reachTimes;
+    expect(footSpentS(hang.r, reach, true)).toBeGreaterThan(footSpentS(hang.r, FEET.reachM.desktop)); // it outlives a pillar's
+    expect(footSpentS(hang.r, reach, true) / MOTION.S).toBeLessThan(loopS); // and still has one copy alive at most
+    for (let k = 0; k <= 96; k++) {
+      const stamps = stampsAt([hang, stand], k / 96);
+      expect(stamps.length).toBeLessThanOrEqual(footStampsMost());
+      const of = (f: Foot) => stamps.filter((s) => s[0] === Math.fround(f.x));
+      expect(of(hang).filter((s) => s[3] === 2).length).toBe(0); expect(of(stand).filter((s) => s[3] === 2).length).toBe(1);
+      for (const f of [hang, stand]) { expect(of(f).filter((s) => s[3] === 1.5).length).toBeGreaterThanOrEqual(1); expect(of(f).filter((s) => s[3] === 1).length).toBe(0); }
+    }
+    // The copy holds its own bold switch: the program is the rain's, and a size over RINGS.bold.fromMm would ring boldly with the rain's value.
+    expect(readFileSync('src/world/water/feet.ts', 'utf8')).toContain('uBold: { value: 0 }');
+  });
+
+  it('draws the feet in a square of their own where no rain stands: about the feet, wide enough for every reach', () => {
+    expect(footSquare([], FEET.reachM.desktop)).toEqual([0, 0, RINGS.squareM]);
+    expect(footSquare(seven, FEET.reachM.desktop)).toEqual([0, 0, RINGS.squareM]); // This Week's pillars: the rain's square, about the axis, as before
+    // The Sun's arch on Desktop: both feet stand outside the rain's square (1.04 m behind the axis).
+    const legs: Foot[] = [{ x: 0.801, z: -1.04, r: 0.051, far: true }, { x: -0.77, z: -1.04, r: 0.045, far: true }];
+    const [x, z, side] = footSquare(legs, FEET.reachM.desktop), reach = FEET.reachM.desktop * FEET.point.reachTimes;
+    expect([x, z]).toEqual([0.016, -1.04]); // the feet's middle, to the millimetre (0.0155 rounds up)
+    for (const f of legs) expect(Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) + reach).toBeLessThanOrEqual((side * FEET.squareEdge) / 2 + 1e-9);
+    expect(side).toBeGreaterThan(RINGS.squareM);
+    // The pipeline reads the feet's square for the sea only while no rain is in the frame.
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square);');
   });
 
   it('stamps every foot at every share of the loop: its hollow, and a packet always spreading', () => {
@@ -81,8 +126,8 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(FEET.lifeS / FEET.dark.fillS).toBeLessThan(0.001); // it does not fill
     const text = readFileSync('src/world/water/feet.ts', 'utf8');
     expect(text).toContain('ringMat.clone()'); // the rain's ring's own two texts, so its own program
-    expect(text).toContain('put(f, FEET.lifeS, 2);'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
-    expect(text).toContain('uLife: { value: new Vector3(FEET.lifeS, FEET.lifeS, FEET.lifeS) }');
+    expect(text).toContain('if (f.hangs !== true) put(f, FEET.lifeS, HOLLOW);'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
+    expect(text).toContain('uLife: { value: new Vector3(FEET.lifeS, P.lifeS, FEET.lifeS) }');
     expect(text).not.toMatch(/Material\(/); // no second material, no second mechanism (D88)
   });
 

@@ -109,3 +109,13 @@ export function tonightGlint(motionBars: number, phase: number, riseBeats: numbe
   if (reduced && Math.floor((motionBars - (after * MOTION.loopBars) / all) / MOTION.loopBars + 1e-9) % 2 !== 0) return 0;
   return after <= 0 ? Math.max(0, 1 + after / riseBeats) : Math.max(0, 1 - after / fadeBeats);
 }
+
+/**
+ * Tonight's glint under the film's cue (settings: TONIGHT_CUE): how much of the star of the hour at place `index` of the row is on, 0 to 1, at the frame's `motionBars`, the cue begun at
+ * `startBars`. The star starts `everyBeats` × index beats after the cue's start, rises over `riseBeats` and fades over `fadeBeats`. Pure: the two times in, the share out.
+ */
+export function tonightCuedGlint(motionBars: number, startBars: number, index: number, everyBeats: number, riseBeats: number, fadeBeats: number): number {
+  const after = (motionBars - startBars) * MOTION.beatsPerBar - index * everyBeats - riseBeats;
+  if (after < -riseBeats) return 0;
+  return after <= 0 ? Math.max(0, 1 + after / riseBeats) : Math.max(0, 1 - after / fadeBeats);
+}

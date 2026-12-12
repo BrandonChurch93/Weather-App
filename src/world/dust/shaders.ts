@@ -101,10 +101,19 @@ uniform vec4 uRunBank; // the bank alone (the rows past the cloud's): the row it
 uniform vec4 uRunVeil; // the veil and the plume: threads across, how thin a thread is, the share of the dust gone between threads, the least share of its cover a grain keeps
 uniform vec3 uRunGlint; // the specks: the share of them that are pale grains, and how many times the veil's light a pale grain returns; and the share of its thick brown the veil along a tail keeps
 uniform float uRunPale; // the plume alone: the share of its thick brown dust it keeps past its clump
+uniform vec3 uRunDarkSoft; // the dark plume: how soft its torn edge is at its end, the share of its dust from which its thick brown is full (from none, evenly: a dark core in a pale edge), and the share of that brown its palest grain lacks
+uniform vec4 uRunDark; // the dark plume: its row, the share of its thick brown dust it keeps past its clump, how far its small billows carry its dust across it (a share of its width), and how many of them lie in one of the first billow's cells
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
+uniform vec4 uRunWall; // the wall: the row it begins at, its place in the cycle, its pattern's length (frame heights), the whole patterns it travels a cycle
+uniform vec4 uRunWallLie; // the wall's line: where it crosses the box's middle height (frame heights right of the middle), its lean, how far the billows tear it, how soft it comes in (frame heights)
+uniform vec4 uRunWallLook; // the wall: the billows' cells a pattern, how far past the line its shade begins (frame heights), the least and the most it hides
+uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the height it is gone at (the foot's reach under the horizon; frame heights, in the glass's frame), the heights over which it comes in from there
+uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in widths of the box, its middle line's height over the box's middle (widths), and the step toward the light (frame heights, across and up)
+uniform vec3 uRunWallPale; // the wall's fringe: its matter
+uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
 varying vec3 vWide;
@@ -117,7 +126,26 @@ float runNoise(vec2 x, float period){
   float x0 = mod(i.x, period), x1 = mod(i.x + 1.0, period);
   return mix(mix(runHash(vec2(x0, i.y)), runHash(vec2(x1, i.y)), f.x), mix(runHash(vec2(x0, i.y + 1.0)), runHash(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
+// The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, and the finest billow there.
+vec2 wallPast(vec2 at){
+  float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w, wy = at.y / uRunWall.z, wc = uRunWallLook.x;
+  float w1 = runNoise(vec2(wx * wc, wy * wc + 31.0), wc);
+  float w2 = runNoise(vec2(wx * wc * 2.0 + w1, wy * wc * 2.0 + 7.0), wc * 2.0);
+  float w3 = runNoise(vec2(wx * wc * 4.0 + 1.5 * w2, wy * wc * 4.0 + 1.2 * w1), wc * 4.0);
+  return vec2(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3);
+}
 void main(){
+  // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
+  if (vRunAt.w > uRunWall.x) {
+    vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
+    vec2 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
+    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
+    float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
+    vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
+    vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
+    gl_FragColor = vec4(wLit * wCover, wCover);
+    return;
+  }
   // The way gone and the place across, read through the veil's width (see RunMesh.wide): no saw's edge where a veil widens.
   vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);
   // Three sizes of billow: the first travels with the stream, the second drifts through it slower, the third is bent by both.
@@ -127,6 +155,11 @@ void main(){
   float v = vRun.y * 0.5 + 0.5, cx = uRunLook.x, cy = mix(mix(uRunLook.y, uRunPlume.x, smoothstep(0.0, uRunPlume.y, vOff)), uRunCloud.x, cloud);
   // In the cloud the billows lean with the wind and are bent by the second billow: a cell's wall across the stream would stand as an upright line.
   float lean = cloud * uRunBend.x * vRun.y / cx;
+  // The dark plume is turned over by small billows: they carry its dust across it, so its streaks and its edge wind and do not run straight.
+  float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));
+  float turned = dark * uRunDark.z * smoothstep(0.0, uRunPlume.y, vOff) * (runNoise(vec2(a * cx * uRunDark.w, v * cy * 2.0 + 9.0), cx * uRunDark.w) - 0.5);
+  float across = vRun.y + 2.0 * turned;
+  v += turned;
   float n2 = runNoise(vec2((b + lean) * cx * 2.0, v * cy * 1.7 + vRun.w * 7.0 + 3.0), cx * 2.0);
   float ac = a + lean + cloud * uRunBend.y * (n2 - 0.5) / cx;
   float n1 = runNoise(vec2(ac * cx, v * cy + vRun.w * 13.0), cx);
@@ -134,10 +167,10 @@ void main(){
   float billow = clamp(0.5 + mix(uRunPlume.z, uRunBend.z, cloud) * (0.45 * n1 + 0.3 * n2 + 0.25 * n3 - 0.5), 0.0, 1.0);
   // How much dust is here before the billows tear it: all of it on the veil's middle line, none at its edges.
   // A gust brings more of it, so the torn edges fill and stay as soft as they were.
-  float dust = vRun.z * (1.0 - vRun.y * vRun.y) * (1.0 + uRunEnd.z);
+  float dust = vRun.z * max(1.0 - across * across, 0.0) * (1.0 + uRunEnd.z);
   float at = 1.0 - 1.1 * dust;
   float ends = smoothstep(0.0, uRunPlume.y, vOff);
-  float soft = mix(uRunMatter.a, uRunEnd.x, ends);
+  float soft = mix(uRunMatter.a, mix(uRunEnd.x, uRunDarkSoft.x, dark), ends);
   // The cloud is not torn: its billows thin it and thicken it, and it is as thick as its dust, so it comes from nothing with no front.
   // The cloud is threads: fine lines of dust long with the wind, bent by the billows, with thinner dust between them.
   float thread = 1.0 - abs(2.0 * runNoise(vec2(ac * cx + n2, v * mix(uRunVeil.x, uRunWisp.x, cloud) + uRunWisp.y * (n1 - 0.5) + vRun.w * 5.0), cx) - 1.0);
@@ -145,10 +178,16 @@ void main(){
   // The bank is a mass: the thin dust between its threads is filled in, and its under side is in its own shadow.
   float bank = step(uRunBank.x, vRun.w);
   wisp = mix(wisp, 1.0, bank * uRunBank.y);
+  // The grain: one value a small cell, travelling with the first billow; a few of the cells are dark specks.
+  vec2 gq = vec2(a * cx * uRunGrain.x, v * uRunLook.y * uRunGrain.y * mix(1.0, uRunClump.z, vOff) + vRun.w * 3.0);
+  // The cloud is too far and too fine for a grain to be told in it.
+  float grain = mix(runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y))), 1.0, cloud);
   // The cloud is thin dust alone: no thick brown in it and no dark specks.
   float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust) * (1.0 - cloud);
+  // The dark plume's brown comes in evenly from its edge to its core, and is not cut out of it by the billows.
+  thick = mix(thick, smoothstep(0.15, 0.65, billow) * smoothstep(0.0, uRunDarkSoft.y, dust) * mix(1.0 - uRunDarkSoft.z, 1.0, grain), dark * ends);
   // Past its clump the plume is pale: little of the thick brown is left in it.
-  thick *= mix(1.0, uRunPale, smoothstep(uRunClump.x, uRunClump.y, vOff));
+  thick *= mix(1.0, mix(uRunPale, uRunDark.y, dark), smoothstep(uRunClump.x, uRunClump.y, vOff));
   // Along a tail (the rows before the plumes') the veil keeps a share of it.
   thick *= mix(uRunGlint.z, 1.0, step(2.5, vRun.w));
   // The clump: thick brown dust where the plume leaves the curl, torn by the same billows.
@@ -156,10 +195,6 @@ void main(){
   // The veil is threads too where its dust is thin; its thick brown is a mass.
   float fine = mix(mix(1.0 - uRunVeil.z, 1.0, safePow(thread, uRunVeil.y)), 1.0, max(thick, clump));
   float torn = mix(smoothstep(at - soft, at + soft, billow) * fine, mix(uRunCloud.y, 1.0, billow) * wisp, cloud);
-  // The grain: one value a small cell, travelling with the first billow; a few of the cells are dark specks.
-  vec2 gq = vec2(a * cx * uRunGrain.x, v * uRunLook.y * uRunGrain.y * mix(1.0, uRunClump.z, vOff) + vRun.w * 3.0);
-  // The cloud is too far and too fine for a grain to be told in it.
-  float grain = mix(runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y))), 1.0, cloud);
   // A dark speck is round in its cell and of its own size, not the cell's square.
   vec2 inCell = fract(gq) - 0.5;
   float size = uRunSpeck.x + (uRunSpeck.y - uRunSpeck.x) * fract(grain * 57.0);

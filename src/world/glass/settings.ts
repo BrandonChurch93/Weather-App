@@ -19,7 +19,16 @@ export const GLASS = {
   // seamBehindCloud: the share of that measure the large cloud takes (0: none). MEASURED by trial on the close-up,
   // Dec 5, 2026: with the joins round (smoothK 0.045) the measure cut hard pieces at the dome's foot, at the left
   // join and round the mass's right side; with it off they are gone. The small bodies keep the measure whole.
-  seamBehindCloud: 0,
+  // Dec 12, 2026, 4:07 AM MT: 1 again. With the joins tight (smoothK 0.014) the front left lobe's edge at the notch
+  // under the dome counted as the free outline, and its wall stood as a hard dark piece of bare sky before the
+  // mass (MEASURED on Desktop Now, Rainbow, frame 240: about 45 by 35 px at 1087 to 1132, 493 to 528, the same with
+  // the mesh twice as fine and with the vapour off). With the measure on, the edge is a seam there and shows the
+  // mass behind it.
+  seamBehindCloud: 1,
+  // seamBehindSoft: a lobe behind counts from its own round outline inward, whole this share of the roundness of a
+  // join (smoothK) in, so the measure cuts no hard piece where the ray first meets it (the pieces of Dec 5: MEASURED
+  // on the same still, teeth along the lower left rim with a hard start, none with 0.5). A starting number, by eye.
+  seamBehindSoft: 0.5,
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
@@ -189,6 +198,17 @@ export const GLASS = {
   // and reaches the outline; the first form's was 80 px and stood 18 px inside the outline. at: its own place in the
   // wall (in walls; sunCore's is 0.6), nearer the outline; a wider heart (gain 35 to 50, tight 14 to 10).
   farHeart: { gain: 50, halfDeg: 14, lift: -0.45, tight: 10, at: 0.35, hue: [1.0, 0.8, 0.65] },
+  // cloudFar (Dec 12, 2026, 2:25 AM MT): the large cloud's own keeping of sunLine.far (the warm first line on the
+  // side of the outline turned from the sun). MEASURED on approved Desktop 01, blue over red of the outline along the
+  // right front lobe, from its top down: 1.71, 1.46, 1.32, 1.21, 1.12, 1.08, 0.99, 0.93, 0.84, 0.81 (rows 490 to 670,
+  // every 20): the sky's azure above, warm only low on the rim by the far flare. Ours with the shared farTight 3 stood
+  // 0.87, 1.19, 0.92, 0.94, 0.99, 0.96, 0.86, 0.78, 0.73, 0.73: warm all the way up. tight: the power the large cloud
+  // takes in place of farTight; lift: the share of the up direction the line's middle is moved by (under 0: lower,
+  // as farHeart's). The small bodies keep the shared numbers. A first form. MEASURED on Desktop Now, the same rows:
+  // tight 9, lift 0: 0.87, 1.59, 1.34, 1.13, 1.06, 0.99, 0.86, 0.78, 0.73, 0.74 (too dim and blue under row 700);
+  // tight 9, lift -0.3: 0.99, 1.59, 1.47, 1.36, 1.23, 1.13, 0.95, 0.80, 0.72, 0.75; tight 7, lift -0.3 (taken): 0.95,
+  // 1.59, 1.46, 1.32, 1.19, 1.10, 0.93, 0.80, 0.72, 0.75. The first row lies at the notch above the lobe, not on it.
+  cloudFar: { tight: 7, lift: -0.3 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
   // the ring's own half width as a share of that radius.
@@ -240,6 +260,14 @@ export const GLASS = {
   // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
   // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
   wallBehind: 1.3,
+  // wallUnder (Dec 12, 2026, 3:06 AM MT): under the large cloud the floor of wallBehind is a lower one. The floor
+  // (1.3 times the sky straight behind) stood under the body as a steel-blue band lighter than the sky below it, where
+  // the picture's underside is dark. MEASURED on Desktop Now down column 1470, rows 750, 754, 758: the picture
+  // 50,58,75, 40,48,68, 41,44,63; before 54,73,111, 59,75,111, 63,75,108; with wallBehind 0.5 everywhere 32,47,75,
+  // 38,50,76, 44,53,76 (a trial: that moved the wall all round the body, 28,412 px over 12). floor: the share of the
+  // sky under the body; facing: the downward part of the face's direction it comes in from and is whole by. On the
+  // large cloud's wall alone (the pipeline's cloudWallU); the sides and the top keep wallBehind. A first form.
+  wallUnder: { floor: 0.5, facing: [0.15, 0.6] },
   // hollowEdge: the switch from hollow to wall (the ray inside the wall can no longer leave into the hollow) is
   // decided whole for each pixel and stood as one-pixel stairs in runs of 4 to 12 px under a hard dark dashed line
   // along the vapour's lower edge (fault 97's last part; proved the shell's by a debug colour, Dec 6, 2026). px: over
@@ -353,7 +381,10 @@ export const GLASS = {
   lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6, hold: { most: 0.85, knee: 0.3 } },
   // The share of the bow's light the glass shows of the bow behind it (the picture's bow stands below and behind the
   // cloud and is not drawn through its body). A starting number, by eye against the approved picture.
-  bowThrough: 0.25,
+  // Dec 12, 2026, 3:04 AM MT: 0.25 to 0.08. The bow of main is richer and stands where the picture's does; a quarter
+  // of it read as a pink band across the lower right lobes (1620,700 on Desktop Now: 101,100,114, with this 91,90,113;
+  // the picture's body there shows none of it: 35,61,90).
+  bowThrough: 0.08,
   // A body of the glass pass counts as standing behind the sculpture when every object of it stands this share of
   // the frame's glass's width, or more, behind the glass's own middle (toward the far side). Such a body is drawn
   // before the cloud and the scene is copied into the picture behind, so the clear glass shows it (the lead's ruling

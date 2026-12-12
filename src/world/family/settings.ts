@@ -1256,6 +1256,35 @@ export const DROPS = {
  * Reduced motion (MOTION 3.4: "no `burst`; steady rain"): all lanes rain, as before.
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
+/**
+ * A KIND SUN'S BREATH (kit/spec/MOTION.md 3.1, Ambient of Sunny: "the core's glow breathes ±4%, 1 cycle per loop"; 3.17, Supporting of Hot: "the glare breathes ±6%"): the share either way of the level
+ * told to the kind's fire (the glass's `fireLight`), one cycle a loop, so the loop's end meets its start; no dress made by it, none under reduced motion. Until Dec 12, 2026 Sunny's alone was drawn and
+ * Hot's glare stood still. Hot's glare is read as the light of its fire, the core's and what runs out along the rays (the kit names no cycle for it: one a loop, as Sunny's). A kind not named: none.
+ */
+export const KIND_BREATH: Readonly<Record<string, number>> = { sunny: SUN.breath, hot: 0.06 };
+/**
+ * A KIND SUN'S FLARE (kit/spec/MOTION.md, Events of Sunny: "`flare`, the rays brighten in turn round the orb over 2 beats and fade over 2 beats"; of Haze: "the peach disc clears and brightens 15% over 1
+ * beat, holds 1 beat and dulls again over 2 beats"; of Hot: "`flare`, the glare swells 15% over 2 beats and eases over 2 beats"; the film's cue `closeups:sunny`, bar 34.1: "The sun flares through the
+ * glass; all its rays are lit by 34.3"). Until Dec 12, 2026 the event reached the sun's drawer and drew nothing. It is the level told to the body's fire (the glass's `fireLight`), which lights the core and
+ * runs out along the rays: `more` the share more at its height, `upShare` the share of the event's length it rises over, `heldShare` the share at which it begins to fall. `rays`: the share more of the
+ * rays' bright lines at its height (the glass's `rimTimes`, the lit lines' amount; 0: the lines as they are). Sunny's `more` and `rays` are starting numbers (the kit names none; by eye on the film's shot 8:
+ * 0.3 and 1 were tried first and read as no flare). Haze's and Hot's 15% are the kit's. All the rays brighten as one: "in turn round the orb" is not drawn (the glass has no light of a ray's own). Smoke's flare is the smoke's own
+ * (`coreLevel`, src/world/smoke). `still`: the kinds whose kit line reads "Reduced motion: ... no `flare`".
+ */
+export const KIND_FLARE = {
+  name: 'flare',
+  kinds: { sunny: { more: 0.5, rays: 2, upShare: 0.5, heldShare: 0.5 }, haze: { more: 0.15, rays: 0, upShare: 0.25, heldShare: 0.5 }, hot: { more: 0.15, rays: 0.15, upShare: 0.5, heldShare: 0.5 } } as Readonly<Record<string, { more: number; rays: number; upShare: number; heldShare: number }>>,
+  still: ['sunny', 'hot'] as readonly string[],
+} as const;
+
+/**
+ * THE FILM'S DRIP ON THIS WEEK (cut/CUTLIST.json, `tour:drip`, bar 22.1: "A drop falls from each rainy day's icon, the second on 22.3"; kit/spec/FILM.md: fires `drip` on "this week, rainy days", the instant its
+ * start. SMALL ICONS' find of Dec 12, 2026, 2:56 AM MT: the cue reached no drawer and nothing was drawn for it). Under that cue every rainy day's icon (`codes`: Drizzle, Rain, Heavy rain, the two Showers,
+ * Rain with a rainbow) lets `drops` drops go, the first at the cue's start and each next `everyBeats` after it. A cued drop is one more drop beside the icon's own, which go on in their own time: it comes out
+ * of the cloud's foot beside the first lane (`gapShare`: how far toward the lane next to it, to the right for the first and to the left for the second; `aloneShare` of the span where no lane stands on that
+ * side), whole by `outShare` of its fall, falls as long as a lane's own drop and sinks as one does. It is the first lane's drop drawn once more, so the cue makes no mesh and no program.
+ */
+export const DRIP_CUE = { name: 'drip', on: 'this week, rainy days', codes: ['I11', 'I12', 'I13', 'I14', 'I15', 'I16'] as readonly string[], drops: 2, everyBeats: 2, outShare: 0.3, gapShare: 0.5, aloneShare: 0.1 } as const;
 
 /**
  * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
@@ -1270,8 +1299,10 @@ export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8
  * row's as far here as the carry; the row's stays whole until this share of the carry and is gone at 1, so where both stand the sea behind shows through by no more than an eighth (at 0.75 of the way).
  * `overNearer`: the week's sun is drawn this share of the icon's span nearer the eye than the row's, so every point of it is before the row's (its rays are the thinner; a sun behind a cloud stands 0.12
  * of the span behind its cloud's middle, so the cloud stays before both).
+ * `rowRungs` (Dec 12, 2026; index.ts, `rungsAhead`): how many of the ladder's first steps from the plate the door makes the row's sun at too (the sun is the row's until one plate width away: the
+ * first step on iPad and iPhone, the first two on Desktop, by the lab's count of the frames).
  */
-export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03 } as const;
+export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03, rowRungs: 2 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */

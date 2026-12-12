@@ -10,6 +10,7 @@ import { hourShown, type HourShown } from './ring';
 import { Box, inksWithUnit, Noted, Put, StateWords, T, Unseen } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 import { FEELS_LINE_INK, inkStyle } from '../../type';
+import { controlPlaces } from '../../controls/places';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
@@ -17,6 +18,7 @@ import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
 import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
+import { SHORT_PILL_HALF } from '../reading/marks';
 import { ringSeen } from './ringSeen';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
@@ -323,6 +325,28 @@ function restAfter(whole: string, begins: string): string | null {
   return whole !== begins && begins !== '' && whole.startsWith(begins) ? whole.slice(begins.length) : null;
 }
 
+/** Short: the room the date line keeps from the tab pill beside it. START: no page of the kit gives it; the reading pages' marks keep the same 8 px from a control. */
+export const SHORT_LINE_CLEAR = 8;
+
+/**
+ * Short: the date line stands in the top row, left of the tab pill. With a data note after it (R49) it can be longer
+ * than the room there: "Thursday, June 18 · Showcase · No connection" ran under the pill at 852 x 393. The words
+ * then give way from the left until the line fits `room`, reference px at type `size`: the date first, then the
+ * day's mode; the note stands last, down to its first phrase, which is written even where it does not fit, since a
+ * visitor must be told. With no note the line is as it is.
+ */
+export function lineBesidePill(line: string, note: string | null, room: number, size: number): { line: string; note: string | null } {
+  if (note === null) return { line, note };
+  const wide = (before: string, after: string): number => lineWide(before === '' ? after : `${before}${SEPARATOR}${after}`, size);
+  let rest = line;
+  while (rest !== '' && wide(rest, note) > room) {
+    const cut = rest.indexOf(SEPARATOR);
+    rest = cut < 0 ? '' : rest.slice(cut + SEPARATOR.length);
+  }
+  if (wide(rest, note) <= room) return { line: rest, note };
+  return { line: '', note: note.split(SEPARATOR)[0] ?? note };
+}
+
 export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; form: 'canonical' | 'short'; lineY: number } = placeOn(props.frame)): ScreenPart[] {
   const { frame, values, address, state } = props;
   const date = state.bare ? undefined : values.get('place.date');
@@ -337,7 +361,11 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
-  const line = lineIn(form);
+  // Short: a line with a note ends before the tab pill (`lineBesidePill`).
+  const tabs = frame.layout === 'short' ? controlPlaces(frame, 'now', false).tabPill : null;
+  const fitted = tabs && at.space === 'frame' ? lineBesidePill(lineIn(form), state.note, (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  const line = fitted.line;
+  const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
   // longer form has (", Colorado", the clock time) comes in or goes; the "Add" pill follows the name's end.
   const flow = flowOf(props, 'place');
@@ -347,7 +375,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
   // name stands on its own glass and is none of it. Sizes only: nothing is placed by it.
   const unit = at.space === 'frame' ? frame.s : 1;
   const sizeOf = (role: 'title' | 'body'): number => roleSize(role, frame.layout);
-  const lineWords = line === '' && state.note === null ? '' : `${line}${state.note !== null ? `${SEPARATOR}${state.note}` : ''}`;
+  const lineWords = note === null ? line : line === '' ? note : `${line}${SEPARATOR}${note}`;
   const wide = Math.max(lineWide(place, sizeOf('title')), lineWide(lineWords, sizeOf('body')));
   // The pill after the name, at the seat the name's end gives it; its glass is handed to the canvas from the same seat (`addPanelBox`).
   const seat = address.place && !state.bare ? nameEnd(props, form) : null;
@@ -361,7 +389,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
       title: true,
       content:
         flow && old ? (
-          <PlaceInMove frame={frame} flow={flow} place={place} placeWas={placeWords(values, old.form)} line={line} lineWas={lineIn(old.form)} note={state.note} lineY={lineY} lineYWas={old.lineY}>
+          <PlaceInMove frame={frame} flow={flow} place={place} placeWas={placeWords(values, old.form)} line={line} lineWas={lineIn(old.form)} note={note} lineY={lineY} lineYWas={old.lineY}>
             {pill}
           </PlaceInMove>
         ) : (
@@ -374,7 +402,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
           )}
-          {line !== '' || state.note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={state.note} separator={SEPARATOR} /></T></Put> : null}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
         ),
     },

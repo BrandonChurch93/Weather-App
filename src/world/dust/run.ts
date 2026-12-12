@@ -105,6 +105,11 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
   };
   // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
   // (the wind is from screen left, MOTION 3.0) and gone by the run's end. Before them the bank: the cloud's own cards under the lowest stream.
+  // The wall first of all, behind every other card: one upright card far wider than the frame, a strip of two cuts as every card is.
+  {
+    const Wl = RUN.wall, half = ((Wl.y[1] - Wl.y[0]) / 2) * widthM, y = ((Wl.y[1] + Wl.y[0]) / 2) * widthM, z = widthM * (STREAMS.three[0]!.z - RUN.behind);
+    strip(Wl.x.map((x) => ({ x: x * widthM, y, z, nx: 0, ny: 1, half, s: x, here: 1 })), Wl.row);
+  }
   const n = STREAMS.three.length, lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
   for (let j = RUN.bank.cards; j >= 1; j--) card(lowest, 3 * n + j - 1, j * RUN.bank.apart * RUN.cloud.wide, RUN.bank.before, RUN.bank.dust ** j);
   STREAMS.three.forEach((_stream, index) => card(index, index + 2 * n, 0, 1, 1));
@@ -112,11 +117,13 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     const wayPoints = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(wayPoints, widthM), half = (p: WayPoint) => halves[wayPoints.indexOf(p)]!;
     strip(wayPoints.map((p, i) => ({ ...p, half: halves[i]! })), index);
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
-    const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * widthM, lean = RUN.plume.leanDeg * (Math.PI / 180);
+    // One plume is the dark one: longer, with all its dust, on its own lean; the other two are lesser.
+    const dark = index === RUN.dark.stream, by = dark ? RUN.dark : RUN.dark.lesser, full = RUN.plume.full * by.dust;
+    const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [];
     for (let k = 0; k <= nPlume; k++) {
-      const q = k / nPlume, d = q * long, sag = RUN.plume.sag * long * q * q;
-      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: half(from) + (RUN.plume.wide * widthM - half(from)) * q ** RUN.plume.open, s: from.s + d / widthM, here: RUN.plume.full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
+      const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : RUN.plume.sag) * long * q * q;
+      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: half(from) + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - half(from)) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
     }
     strip(points, index + STREAMS.three.length);
   });

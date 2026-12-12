@@ -34,8 +34,10 @@ describe('fog keeps a sky as the sun falls', () => {
     expect(ROW.tintDeg[0]).toBeLessThan(ROW.tintDeg[1]); expect(ROW.tintDeg[1]).toBeLessThan(ROW.holdDeg);
   });
 
-  it('adds nothing at the hold and higher, so the picture\'s hour stands to the bit, and nothing at the end and lower', () => {
-    for (const deg of [ROW.holdDeg, 60, PICTURE_DEG, 90, ROW.outDeg, -18, -40]) {
+  // Restated with the night share (AIR.fogLate.night, tests/sky-fog-night.test.ts): the fall no longer ends on
+  // nothing, so the end and the heights under it are held there and no longer here.
+  it('adds nothing at the hold and higher, so the picture\'s hour stands to the bit', () => {
+    for (const deg of [ROW.holdDeg, 60, PICTURE_DEG, 90]) {
       expect(fogLateLight(deg, H, FOG, 1)).toEqual([0, 0, 0]);
       expect(hazeLight(Math.sin(deg * RAD), H, FOG, 1)).toEqual(hazeOwnLight(Math.sin(deg * RAD), H, FOG, 1));
     }

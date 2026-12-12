@@ -172,6 +172,91 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
 
 /** LAB (row 444): the names that stand whole from the first frame of a cut (tree 36's). */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
+/**
+ * THE NAMES THAT CROSS. DECIDED by the frame's builder, Dec 12, 2026, 3:08 AM MT (LAND's find of 2:59 AM MT, MEASURED the same night on a
+ * visitor's own window, the Map, 393 by 852 set to 1408 by 792: the headline went down the page while the layer row came up it, and from
+ * about a sixth to a half of the move the headline lay on the legend and then on the layer row, all three across the land).
+ * Two parts both layouts have, whose order down the page is one way in the layout left and the other way in this one, and of which one is
+ * over the other across at the instant their tops are level, would be drawn on each other on the straight way. Neither travels: each
+ * stands at its place in this layout from the move's first frame, as the four readings do from iPhone (the head of this file).
+ * `was` and `here`: each part's top left in the layout left and in this one, in px of the frame drawn. `wideOf`: a part's own width, where
+ * it wears one; a part with none is taken as a quarter of the frame wide.
+ */
+export function crossers(was: ReadonlyMap<string, readonly [number, number]>, here: ReadonlyMap<string, readonly [number, number]>, wideOf: (name: string) => number | undefined, frameW: number, names: readonly string[]): Set<string> {
+  const cross = new Set<string>();
+  const both = names.filter((name) => was.has(name) && here.has(name));
+  for (let i = 0; i < both.length; i++) for (let j = i + 1; j < both.length; j++) {
+    const a0 = was.get(both[i])!, a1 = here.get(both[i])!, b0 = was.get(both[j])!, b1 = here.get(both[j])!;
+    const under0 = a0[1] - b0[1], under1 = a1[1] - b1[1];
+    if (under0 * under1 >= 0) continue;
+    // The instant their tops are level on the straight way, and how far the first's left stands right of the second's then.
+    const level = under0 / (under0 - under1), right0 = a0[0] - b0[0], right = right0 + (a1[0] - b1[0] - right0) * level;
+    if (Math.abs(right) < (wideOf(right >= 0 ? both[j] : both[i]) ?? frameW / 4)) { cross.add(both[i]); cross.add(both[j]); }
+  }
+  return cross;
+}
+/** Half the tab pill's width at rest, px of the layout's reference frame (MEASURED Dec 12, 2026: 244 px across on Desktop and on iPad; its box wears no width of its own, controls/places.ts). */
+const PILL_HALF = 122;
+/**
+ * THE PART THAT SETS OUT FROM UNDER THE PILL. DECIDED by the frame's builder, Dec 12, 2026, 3:50 AM MT (MEASURED the same night on a
+ * visitor's own window, the Map, 393 by 852 set to 1408 by 792: the place set out at 478,20 and its date line lay under the tab pill,
+ * which stands at 582,50 from the first frame, for about the first fifth of the move).
+ * Between foot and top the pill of the layout in view is at its rest from the move's first frame (its two parts, `pills`). A part whose
+ * way begins on that box would be drawn under the pill until it had left: it stands at its place in this layout from the first frame,
+ * as the names that cross do. `pill`: the pill's box in this layout, left and top, px of the frame drawn; null where it has none.
+ * A part with no width of its own is taken as a quarter of the frame wide, and every part as tall as the pill.
+ */
+export function underPill(was: ReadonlyMap<string, readonly [number, number]>, wideOf: (name: string) => number | undefined, frameW: number, names: readonly string[], pill: { x: number; y: number; width: number; height: number } | null): Set<string> {
+  const under = new Set<string>();
+  if (pill === null) return under;
+  for (const name of names) {
+    const at = was.get(name);
+    if (!at) continue;
+    const wide = wideOf(name) ?? frameW / 4;
+    if (at[0] < pill.x + pill.width && at[0] + wide > pill.x && at[1] < pill.y + pill.height && at[1] + pill.height > pill.y) under.add(name);
+  }
+  return under;
+}
+/**
+ * THE SCREEN'S TYPE GOES AS ONE. DECIDED by the frame's builder, Dec 12, 2026, 4:30 AM MT (MEASURED the same night on a visitor's own
+ * window, Wind, 393 by 852 set to 1408 by 792: the title, two of the three facts and the chart stood while the reading, its line, its
+ * sentence and the first fact travelled; the reading lay on its line to 0.63 of the move and the first fact on the second from 0.63 to 0.72).
+ * Where one of a screen's own parts stands (`crossers`, `underPill`), every part of it both layouts have stands with it, each at its
+ * place in this layout from the first frame: a column of which half stands and half travels is drawn on itself. The place is not one of
+ * them: it neither makes the others stand nor stands with them (its own way is ruled, `pose`). `both`: the names both layouts have.
+ */
+export function together(cross: ReadonlySet<string>, both: readonly string[]): Set<string> {
+  const all = new Set<string>(cross);
+  const own = both.filter((name) => name !== 'place');
+  if (own.some((name) => cross.has(name))) for (const name of own) all.add(name);
+  return all;
+}
+/** An instrument's mark (screens/reading/marks.tsx names each `own:mark-<id>`): it is set about the instrument, not in the type's column. */
+const MARK = 'own:mark-';
+/**
+ * THE NAMES THAT STAND THROUGH A STEP OF LAYOUT, each at its place in this layout from the first frame. DECIDED by the frame's builder,
+ * Dec 12, 2026, 4:45 AM MT. `under`: the names `underPill` gave. In this order:
+ * (1) the type (every name but an instrument's marks): the names of it that cross each other (`crossers`), and those `under`;
+ * (2) where a mark would cross a part of the type on the straight way, that part of the type;
+ * (3) the type as one (`together`);
+ * (4) the marks: a mark travels with its instrument unless its way, with the type that stands taken where it stands, crosses a part
+ *     of the type or another mark. (MEASURED the same night, Wind, 393 by 852 set to 1408 by 792, with every mark made to stand: north,
+ *     east and south stood a third of the window from the compass until it had grown to them.)
+ */
+export function standers(was: ReadonlyMap<string, readonly [number, number]>, here: ReadonlyMap<string, readonly [number, number]>, wideOf: (name: string) => number | undefined, frameW: number, names: readonly string[], under: ReadonlySet<string>): Set<string> {
+  const type = names.filter((name) => !name.startsWith(MARK));
+  const stand = crossers(was, here, wideOf, frameW, type);
+  for (const name of under) stand.add(name);
+  for (const name of crossers(was, here, wideOf, frameW, names)) if (!name.startsWith(MARK)) stand.add(name);
+  const all = together(stand, type.filter((name) => was.has(name) && here.has(name)));
+  const stood = new Map(was);
+  for (const name of all) { const at = here.get(name); if (at) stood.set(name, at); }
+  for (const name of crossers(stood, here, wideOf, frameW, names)) all.add(name);
+  return all;
+}
+/** The parts `crossers` is asked about: a screen's own type. Not Now's (each of its ways is ruled, the LAB lines below), not a control of the frame, not a chip (it rides the land). */
+const crossable = (route: string, parts: readonly ScreenPart[]): string[] => (route === 'now' ? [] : parts.map((part) => part.name as string).filter((name) => !name.startsWith('chip:') && !CONTROLS.some(([, control]) => control === name)));
+
 /** The slide of a step of layout, or null where none runs or the layout left is the one in view. */
 function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null): Slide | null {
   const { frame } = props;
@@ -183,6 +268,21 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const wideWas = new Map<string, number>();
   const roundWas = new Set<string>(), roundHere = new Set<string>();
   const was = anchors(from, left0, wideWas, roundWas), here = anchors(props, parts, wideHere, roundHere);
+  // The names that stand in this layout from the first frame (`standers`). First: a part that would set out from under the tab pill.
+  const names = crossable(props.address.route, parts), wider = (name: string): number | undefined => (wideHere.has(name) || wideWas.has(name) ? Math.max(wideHere.get(name) ?? 0, wideWas.get(name) ?? 0) : undefined);
+  const cross = new Set<string>();
+  // The pill goes between foot and top and so stands at its rest from the first frame (`underPill`).
+  const pillHere = controlPlaces(frame, props.address.route, (BACK_TREE[props.address.route] ?? null) !== null).tabPill, pillWas = was.get('tab-pill');
+  if (pillHere && pillWas && Math.abs(pillWas[1] - pillHere.y) > frame.H / 2) {
+    const half = PILL_HALF * frame.s;
+    // Where the place goes from rest to rest (the live road, not to or from Desktop: `pose`), its way begins at the layout left's own rest, not in that layout laid out in this window.
+    const leftRest = typeof now.scaleLeft === 'number' && typeof now.scaleTo === 'number' && !ringAndList(now.from, frame.layout) && now.restLeft ? { ...props, frame: now.restLeft } : null;
+    const placeRest = leftRest ? anchors(leftRest, partsOf(leftRest), new Map()).get('place') : undefined;
+    const starts = placeRest ? new Map(was).set('place', placeRest) : was;
+    for (const name of underPill(starts, (name) => wideWas.get(name), frame.W, names, { x: pillHere.centred ? pillHere.x - half : pillHere.x, y: pillHere.y, width: pillHere.width ?? 2 * half, height: pillHere.height })) cross.add(name);
+  }
+  // With them: the names that cross, the screen's type as one, and the instrument's marks where their own way is not clear (`standers`).
+  for (const name of standers(was, here, wider, frame.W, names, new Set(cross))) cross.add(name);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
@@ -216,7 +316,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
       const at = here.get(name), before = was.get(name);
       if (!at) return null;
       if (pills && name === 'tab-pill') return { x: 0, y: 0, k: 1, shown: 0, at };
-      return before && fits && !/^(tab-p|reading)/.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
+      return before && fits && !/^(tab-p|reading)/.test(name) && !cross.has(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
     };
     return Object.assign(pose, { cut: true, pills, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
   }
@@ -333,6 +433,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
+    if (cross.has(name)) return { x: 0, y: 0, k: 1, shown: 1, at };
     const a = restWas?.get(name), b = restHere?.get(name);
     if (a && b && before && (name === 'place' || (column && name === 'hero'))) {
       // The hero waits until the ring's hours are gone (clocks.ts, `HOURS_AWAY`) and is home with the search.
