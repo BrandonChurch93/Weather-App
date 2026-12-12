@@ -189,6 +189,6 @@ describe("the needle's tap when the reading changes", () => {
     expect(needleTurned(list, 0)).toBe(list);
     const text = readFileSync('src/capture/drawn.ts', 'utf8');
     expect(text).toContain("needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));");
-    expect(text).toContain('const objects = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(');
+    expect(text).toContain('const needled = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(');
   });
 });

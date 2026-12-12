@@ -142,9 +142,17 @@ export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop:
  * THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle; the stage's row wind-arrow said "no swing of its own".
  * `baseDeg` and `perMphDeg`: the kit's two numbers; `beats`: the beats of one swing there and back; `mostDeg`: the widest swing either way,
  * NOT the kit's (the kit names no end: a gale gusting 40 mph over its wind would swing ±22 degrees and the direction would no longer be
- * clear before the letter is read), a starting number. A `gust` doubles it (WIND_GUST below). NOT MADE: the 2 beats to a new hour's values.
+ * clear before the letter is read), a starting number. A `gust` doubles it (WIND_GUST below). The 2 beats to a new hour's heading: WIND_HOUR below.
  */
 export const ARROW_SWING = { baseDeg: 2, perMphDeg: 0.5, beats: 4, mostDeg: 12 } as const;
+/**
+ * Wind: a new hour's values are reached in 2 beats (kit/spec/MOTION.md 6.1, Numbers and data). A first form of the small things' builder, Dec 12, 2026
+ * (./wind/hour.ts; handed by the runtime, src/capture/drawn.ts), DECIDED BY THAT BUILDER: when the heading shown changes on the page (a new hour, new data),
+ * the arrow and the figure of streams turn from where they stand to the new heading the shorter way, slow off and slow in. `beats`: its length;
+ * `least`: the least change of the heading, in degrees, that is a change. Nothing in a still, while a move runs, or with reduced motion (the new heading at once).
+ * NOT MADE: the width of the swing and the streams' passes still take the new hour's values at once.
+ */
+export const WIND_HOUR = { beats: 2, least: 1 } as const;
 /**
  * THE WIND SCREEN'S `gust` (kit/spec/MOTION.md 6.1, Loop and events: "`gust`: 2 per schedule when gusts are at least 1.5 times the wind, else none; 2 beats;
  * the streams gain exactly one extra pass and the swing doubles"; Reduced motion: "No `gust`"). A FIRST FORM by the small things' builder, Dec 12, 2026

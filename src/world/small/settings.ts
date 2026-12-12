@@ -176,7 +176,7 @@ export const TICK_LIGHTS = { part: 'pressure-ticks', points: 4, radius: 2, amoun
  * stand ahead of the next stream's, a share of the way between two lights, so the three do not flash as one. `long`: a light's half length along the stream and `radius`: its soft radius,
  * shares of the ring's radius and of the tube's; `amount`: the light whole; `night`: the share of it kept by night (./ownlight.ts, `byNight`); `ends`: the shares of the stream at its tail and at its curl's end over which a light comes and goes; `rgb`: the
  * light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the light moving.
- * The fine bubbles are made since (WIND_BUBBLES), and `gust` (src/scenes/wind/gust.ts). NOT MADE: the quickening to a new hour's values in 2 beats (a new speed stands at once).
+ * The fine bubbles are made since (WIND_BUBBLES), and `gust` (src/scenes/wind/gust.ts). A new hour's HEADING is reached in 2 beats (src/scenes/wind/hour.ts). NOT MADE: the quickening to a new hour's speed in 2 beats (a new speed stands at once).
  */
 export const WIND_STREAM = {
   part: 'wind-figure',

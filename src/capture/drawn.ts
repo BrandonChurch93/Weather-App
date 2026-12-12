@@ -33,6 +33,7 @@ import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
 import { needleChangeDeg, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned, type NeedleHeld } from '../scenes/pressure/alive';
+import { windHeld, windTowardDeg, windTurnDeg, windTurned, type WindHeld } from '../scenes/wind/hour';
 import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
@@ -587,6 +588,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let openingTold: EventMove | null = null;
   /** Pressure's needle as last seen, for its tap when the reading changes (src/scenes/pressure/alive.ts, `needleHeld`). */
   let needleTold: NeedleHeld | null = null;
+  /** Wind's arrow as last seen, for its 2 beats to a new hour's heading (src/scenes/wind/hour.ts, `windHeld`). */
+  let windTold: WindHeld | null = null;
   const dataOnHand = (): boolean => address.state !== 'first-open' && (options.values ? options.values(address, worldMs) !== null : true);
   const openingRead = (): OpeningRead | null => {
     if (address.mode === 'capture') {
@@ -1059,7 +1062,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A change told while the arrival's tap runs takes its place. Nothing in a still (capture), while a move runs, or with reduced motion: the new mark at once.
     needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));
     const changeDeg = needleChangeDeg(needleTold, motionBars);
-    const objects = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
+    const needled = changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
+    // Wind: a new hour's heading is reached in 2 beats (MOTION 6.1; the same builder, the same day; src/scenes/wind/hour.ts): the arrow and the figure turn there the shorter way.
+    windTold = windHeld(windTold, address.route === 'wind' ? windTowardDeg(frame.objects) : null, motionBars, address.mode === 'capture' || mover.reducedMotion || !mover.legs.every((leg) => legState(leg, motionBars).done));
+    const objects = windTurned(needled, windTurnDeg(windTold, motionBars));
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
