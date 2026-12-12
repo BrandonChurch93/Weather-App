@@ -113,7 +113,17 @@ const shortNames = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.B
   const { sourceFiles } = await import('./lib/strict.mjs');
   return names.shortNames(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
 })() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// config/showcase.json is data by the kit's own words (the kinds' days and the places of the showcase; the lead's
+// ruling D588 of Dec 11, 2026, 7:03 PM MT): like the zone index (vite.config.ts) it ships as a chunk of its own,
+// read with the program's first file as before, so it counts toward perf.firstPaintMb and perf.loadedMb and not
+// toward perf.codeKb. A visitor downloads the same text in two files. The rule here stands in the place of
+// vite.config.ts's (a build takes one), so it names the zone index again. BUILD_DATA_CHUNKS=0 keeps the file's own.
+const DATA_CHUNKS = [['/src/data/zoneIndex.json', 'zoneIndex'], ['/config/showcase.json', 'showcase']];
+const dataChunks = process.env.BUILD_DATA_CHUNKS === '0' ? {} : { build: { rollupOptions: { output: { manualChunks: (id) => {
+  const path = id.split('?')[0].replace(/\\/g, '/');
+  return DATA_CHUNKS.find(([end]) => path.endsWith(end))?.[1];
+} } } } };
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...dataChunks, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
