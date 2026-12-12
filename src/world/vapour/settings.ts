@@ -29,6 +29,8 @@ export type VapourKind = {
   milk?: number;
   /** The share of a step by which this kind's rays are offset at their start, on top of VAPOUR.jitterShare (0 for the thin threaded kinds, where the offset shows as dots). A dense even body shows its steps as ruled rings round every lobe: this turns them to a fine grain. Left out: none. */
   grain?: number;
+  /** The share by which this kind's body thins away toward the lobe the sun stands behind (VAPOUR.clearWay), so the sun's disc and glow read through clear glass there. Left out: none. */
+  clear?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
 };
@@ -494,6 +496,10 @@ export const VAPOUR = {
   //     bodies join fuller), the ring of five 0.45 to 0.49 wide (its bodies stand to the left wall). veilSoft 0.3
   //     closed the wall whole but took the fine number to 1.60 (its fence 2.1): not used.
   //   TO HOLD THE THIRDS under that cover: the dome's body 0.28 to 0.25, lightFront 0.5 to 0.48.
+  // clearWay [from, to, up, rough] (Dec 12, 2026, 1:42 PM MT; the lead's order of 1:40 PM on bodies-2: the body stays out of
+  // the lobe the sun stands behind, or thins there): a kind's own share `clear` of its bodies falls away as the place
+  // goes right and up in the mass's box, graded from `from` to `to` of x + up * y + rough * (the body's own bumps), so its edge is billows and no ruled line. The lobe's haze is not touched.
+  clearWay: [-0.1, 0.3, 0.7, 0.35],
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
@@ -648,8 +654,16 @@ export const VAPOUR = {
     // no warm light of the sun on the mass's near side; no cauliflower heads.
     // haze 2 to 0.6 (1:38 PM MT, the same day): at 2 the mass filled the right lobes before the sun; the picture's glass
     // is clear there.
-    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.1, haze: 0.6, milk: 0.7, grain: 0.4 },
-    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1, haze: 0.6, milk: 0.7, grain: 0.4 },
+    // THE SUN READS THROUGH, THE SUN'S SIDE LIT (Dec 12, 2026, 1:50 PM MT; the lead's order of 1:40 PM on bodies-2:
+    // the glow through the right lobe, won under fault 312, is not given up). clear 0.95: the bodies thin away toward
+    // the lobe the sun stands behind (VAPOUR.clearWay), SEEN on the close view: the amber disc and its glow through
+    // clear glass as on main. skyGain 0.4 to 0.2 with bright up (1.1 to 1.9, 1 to 1.7) and shadeDepth 0.9 to 1.6: the
+    // sun's own light leads on the side turned to it and the sky's on the far side (MEASURED on the close view, frame
+    // 600: the lit top 222,225,230, the far foot 101,121,141; before, both stood near 190,200,212). sunGain as it was.
+    // WRONG STILL: the lit side is white, not the picture's warm cream by the amber sun: the glass sun is no light in
+    // light() on the large cloud's desk, and the vapour has no lamp of its own.
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
@@ -974,6 +988,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0,
   };
 }
