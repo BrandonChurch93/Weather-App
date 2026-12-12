@@ -75,7 +75,20 @@ export const RINGS = {
 // its middle sits toward the eye, as a share of its radius, `fillS` the seconds a landing's hollow of this depth
 // would take to fill (no foot leaves the sea, so long).
 export const FEET = {
-  parts: ['pillars'], most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,
+  // The detail pages' sculptures (approved Desktop 04 to 07: rings on the water round the Wind's and the Pressure's ring's
+  // lower point, under the Humidity's drop and at the two feet of the Sun's arch; Brandon, Dec 9: the water does not
+  // react). ends: a part made of pieces in a line stands on its first and last piece only. rimM: a part that hangs
+  // over the water on a point rings from that point's rim (m) and stands in no dark. far: the parts whose packet is
+  // the far one (point): it reaches reachTimes as far as a pillar's, lives lifeS, stands tallTimes as tall and fades
+  // over fadeS, read off approved 04 and 05 where the rings cross a third of the picture. First form: the rings are
+  // finer and more even than the picture's.
+  parts: ['pillars', 'instrument-ring', 'drop', 'arch'], ends: ['arch'], far: ['instrument-ring', 'drop', 'arch'], rimM: { 'instrument-ring': 0.012, drop: 0.012 } as Record<string, number>,
+  // tallTimes by the layout: the iPad's near packet is tall already (heightM), and twice it rings hard under the point.
+  point: { reachTimes: 5, lifeS: 3.9, crests: 2, tallTimes: { desktop: 2, ipad: 1.2, iphone: 2 }, fadeS: 2.2 },
+  // The share of the rings' square inside its soft edge (the sea's read fades the square's last 6 % on each side,
+  // ./shaders.ts): the feet's square is so wide that every foot's reach ends inside it (./feet.ts, footSquare).
+  squareEdge: 0.88,
+  most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,
   dark: { reachM: 0.06, depth: 0.6, soft: 0.5, toward: 0.2, fillS: 1e4 },
 };
 
