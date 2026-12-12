@@ -245,6 +245,11 @@ describe('the Map\'s city points', () => {
     expect(mapStagingOf({ layout: 'glance', width: 300, height: 600 }, config)).toBe('iphone');
     expect(mapStagingOf({ layout: 'ipad', width: 300, height: 600 }, config)).toBe('ipad');
     const wide = { layout: 'short' as const, width: 700, height: 380 };
-    expect(mapCityPoints({ config, format: wide, address: parseAddress('/map', config), values: null })).toEqual(mapCityPoints({ config, format: { ...wide, layout: 'desktop' }, address: parseAddress('/map', config), values: null }));
+    // The keeper's restatement, Dec 12, 2026: a Short frame's land stands right of the text's column (tests/stage-short-layout.test.ts), so
+    // its points are those of the staging's frame that says it is Short, and no longer those of the plain Desktop frame of that size.
+    const ofShort = mapCityPoints({ config, format: wide, address: parseAddress('/map', config), values: null });
+    expect(ofShort).toEqual(mapCityPoints({ config, format: { ...wide, layout: 'desktop', short: true }, address: parseAddress('/map', config), values: null }));
+    const plain = mapCityPoints({ config, format: { ...wide, layout: 'desktop' }, address: parseAddress('/map', config), values: null });
+    expect(ofShort.find((point) => point.id === 'denver-co')!.x).toBeGreaterThan(plain.find((point) => point.id === 'denver-co')!.x);
   });
 });

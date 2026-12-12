@@ -130,7 +130,9 @@ describe('the end of a size move: its panels, its icons and the cells of Places'
     // The fourth word is R04's `before` (the layout the frame had, with its give): an end has none. The fifth names the layout.
     // LAB (capture's road): the panels' frame is laid in the layout a move between two layouts arrives at while that move stands, and in the layout named otherwise.
     // The panels' frame alone names it by `faceLayoutOf(size)`: the layout named, or the frame's own where the stage has none for it (short, glance; tests/frame-short-face.test.ts).
-    for (const line of asked) expect(line).toMatch(/, null, (arrives\(instant\.move\) \?\? faceLayoutOf\(size\)|size\.layout)\)/);
+    // The cells' frame names Short where the frame's own layout is Short (the keeper's restatement, Dec 12, 2026: Short's cells are its own; tests/stage-short-layout.test.ts).
+    for (const line of asked) expect(line).toMatch(/, null, (arrives\(instant\.move\) \?\? faceLayoutOf\(size\)|size\.own === 'short' \? 'short' : size\.layout|size\.layout)\)/);
+    expect(asked.filter((line) => line.includes("size.own === 'short'"))).toHaveLength(1);
     expect(asked.filter((line) => line.includes('arrives(instant.move)'))).toHaveLength(1);
   });
 });
