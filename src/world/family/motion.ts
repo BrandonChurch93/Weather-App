@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
+import { BLIZZARD, CLOUD, COLD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -248,6 +248,15 @@ export function ribbonRun(M: MeasuredLine, loop: number, passes: number, lag: nu
 export function strandClimb(loop: number, n: number, reduced: boolean): { at: number; size: number } {
   const C = SMOKE.climb, at = fract((reduced ? C.reducedPerLoop : C.perLoop) * loop - n * C.lag);
   return { at, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * at))) };
+}
+
+/**
+ * The point of light that runs out along the arms of I32's flake at a share of the loop (settings: COLD.point): the arm it is on (0 the upright one, counting the way the mesh is made), how far out along
+ * it stands (0 the hub to 1 the tip, between the settings' `from` and `to`), and how much of it is there (in near the hub, out at the tip). One arm at a time; a whole number of runs a loop.
+ */
+export function armPoint(loop: number, reduced: boolean): { arm: number; at: number; size: number } {
+  const P = COLD.point, runs = reduced ? P.reducedPerLoop : P.perLoop, turn = fract(loop) * runs, run = Math.min(runs - 1, Math.floor(turn)), t = turn - run;
+  return { arm: (run * (FLAKE.arms / runs)) % FLAKE.arms, at: P.from + (P.to - P.from) * t, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * t))) };
 }
 
 /**

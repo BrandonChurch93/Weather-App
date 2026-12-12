@@ -317,8 +317,14 @@ export const THERMO = {
 // MEASURED on the approved cut (Dec 12, 2026, 11:55 AM MT; span 435 px from the left ray's tip to the bulb's right edge): the ball 227 px (0.52), the sun with its rays 380 px tall (0.874), its middle 0.086
 // left of the span's; the thermometer's middle 0.407 right. Ours stood at 0.74 (ball 0.44). Now the cut's (`PLACES.I31`).
 export const HOT = { sunShare: 0.86 } as const;
-/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026). NOT YET: the point of light along an arm. */
-export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
+/**
+ * I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026).
+ * `point` (Dec 12, 2026; kit/spec/MOTION.md, the icons' table, I32: "A point of light runs out along one arm at a time"): one round light inside the flake's glass, running from `from` to `to` of an arm's
+ * length, hub to tip, one arm after the next (`perLoop` runs a loop, each arm once; under reduced motion `reducedPerLoop`, every other arm, so each loop is the same); it swells in near the hub and out
+ * at the tip, so a run's end is no cut. Its colour is the body's sun of light(), no number of its own (as the ribbons' running light). `radius`: a share of the span; `amount`: the ribbons' to begin with.
+ * At the medium scale only: the small icon keeps one clear motion, the turn (4.1). It is given in the flake's own space, so it turns with the crystal. No mesh, no draw and no dress is made by it.
+ */
+export const COLD = { flakeShare: 0.74, cover: 0.5, point: { perLoop: 6, reducedPerLoop: 3, from: 0.12, to: 0.92, radius: 0.04, amount: 0.7 } } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
  * as a share of the mouth's), its wall cut in `rings` times `per` rows with a ridge winding round it (`step` the ridge's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
