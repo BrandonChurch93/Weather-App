@@ -130,18 +130,18 @@ export interface RibbonSet {
  * and three flakes where the picture has them, [across, up, height] in shares of the span. NOT YET: the flakes riding the ribbons, the running light.
  */
 export const BLIZZARD = {
-  cloudShare: 0.74,
+  cloudShare: 0.82,
   ribbons: {
     ribbons: [
       { from: [-0.3, 0.03], to: [0.06, -0.07], curl: 0.05, sag: -0.03 },
       { from: [-0.34, -0.03], to: [0.3, -0.2], curl: 0.06, sag: -0.05 },
       { from: [-0.3, -0.1], to: [0.08, -0.31], curl: -0.045, sag: -0.06 },
     ],
-    thickShare: 0.05, tailShare: 0.3, swellBy: 0.5, endShare: 0.55, turns: 0.8, curlIn: 0.5, depth: 0.7,
+    thickShare: 0.062, tailShare: 0.3, swellBy: 0.5, endShare: 0.55, turns: 0.8, curlIn: 0.5, depth: 0.7,
     // MEASURED (tests/family-guests-2.test.ts): at 6, 10 and 6 round the icon was 6,224 triangles for the table's 6,000.
     lineSteps: { medium: 4, small: 3 }, curlSteps: { medium: 7, small: 5 }, around: { medium: 5, small: 3 },
   } as RibbonSet,
-  flakes: [[0.17, -0.02, 0.13], [0.36, -0.1, 0.13], [-0.14, -0.22, 0.13]],
+  flakes: [[0.17, -0.02, 0.17], [0.37, -0.1, 0.17], [-0.14, -0.22, 0.17]],
   /** The ribbons' pale body, as a share of the bolt's cover (as I25's). */
   cover: 0.45,
 } as const;
@@ -150,21 +150,22 @@ export const BLIZZARD = {
  * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body. NOT YET: the bead that runs down the icicles in turn.
  */
 export const FREEZE = {
-  cloudShare: 0.86, bright: 0.6, top: 0.03,
-  icicles: [[-0.24, 0.17, 0.03], [-0.12, 0.25, 0.034], [0.0, 0.4, 0.042], [0.12, 0.21, 0.032], [0.24, 0.27, 0.036]],
-  taper: 0.85, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.35,
+  cloudShare: 0.86, bright: 0.6, top: 0.04,
+  // By eye on Desktop's row, Dec 11, 2026, 5:18 PM MT: at roots of 0.03 to 0.042 and a cover of 0.35 the icicles were thin dark lines beside the guest's; roots half as wide again, the body paler.
+  icicles: [[-0.25, 0.2, 0.045], [-0.125, 0.28, 0.05], [0.0, 0.44, 0.06], [0.125, 0.24, 0.048], [0.25, 0.3, 0.052]],
+  taper: 0.85, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.75,
 } as const;
 /** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. NOT YET: the bars' slide, the core at half strength. */
-export const HAZE = { sunShare: 0.8, bars: [[0.03, -0.075, 0.82], [0.2, -0.185, 0.3]], thickShare: 0.05, around: { medium: 10, small: 6 } } as const;
+export const HAZE = { sunShare: 0.92, bars: [[0.03, -0.085, 0.9], [0.22, -0.21, 0.34]], thickShare: 0.062, around: { medium: 10, small: 6 } } as const;
 /**
  * I29 Smoke: the sun with three strands of smoke rising across it, each [foot across, foot up, height, the wave's reach, which way it first leans, its hook's radius] in shares of the span; `waves` the
  * waves along a strand; its thickness, its foot's share of that (swelling to whole by `swellBy`), its hooked end's; the hook's share of a half turn. A grey pale body (`bright`, a share of the bolt's).
  * NOT YET: the light that climbs the strands, the sun's core dimming as each climb passes.
  */
 export const SMOKE = {
-  sunShare: 0.74,
-  strands: [[-0.17, -0.36, 0.56, 0.05, 1, 0.04], [0.0, -0.4, 0.72, 0.06, -1, 0.045], [0.17, -0.36, 0.6, 0.05, 1, 0.04]],
-  waves: 1, thickShare: 0.06, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
+  sunShare: 0.86,
+  strands: [[-0.19, -0.38, 0.6, 0.055, 1, 0.045], [0.0, -0.42, 0.76, 0.065, -1, 0.05], [0.19, -0.38, 0.64, 0.055, 1, 0.045]],
+  waves: 1, thickShare: 0.07, footShare: 0.25, swellBy: 0.45, endShare: 0.5, hookTurn: 0.9, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 12, small: 6 }, hookSteps: { medium: 6, small: 3 }, around: { medium: 8, small: 4 },
 } as const;
 /**
