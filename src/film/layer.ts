@@ -14,7 +14,7 @@ import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
 import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
-import { mirrorCss } from './mirror';
+import { mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, wallWash } from './wash';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
@@ -147,6 +147,11 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         } else {
           words(element, DEVICE_LABELS[device.name], LABEL.replace('22px', `${Math.max(8, Math.min(22, device.rect.width / 14))}px`));
         }
+      }
+      if (layer.desk && layer.surface) {
+        // The desk's top is polished, not a mirror: what it shows of the devices is softened below the lowest foot.
+        const soft = mirrorSoft(layer.surface, [...layer.desk.feet, layer.desk.stand[1]], layer.desk.scale);
+        if (soft) box(under, soft.rect, soft.css, 'desk-mirror-soft');
       }
       if (layer.bodies) {
         // The film's own bodies, stand-in boxes with no words: the walker, then the hand behind the phone.

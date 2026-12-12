@@ -363,7 +363,9 @@ export const DESK_ROOM = {
    * below that line it runs, in the film px of the desk at rest. The monitor's own picture would begin below the
    * desk seen at rest (its lower edge is 190 px above the line), so only its stand is seen.
    */
-  mirror: { strength: 0.34, reach: 170 },
+  // Dec 12, 2026: `soft`: the blur of the mirror pictures, in the film px of the desk at rest (they were sharp
+  // enough to read the phone's tabs upside down; the key's top shows a smear of light).
+  mirror: { strength: 0.42, reach: 170, soft: 4 },
   /**
    * The desk's top lit by the glow behind the devices: a pool from its far edge toward the camera, `reach` film px
    * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
