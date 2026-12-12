@@ -30,7 +30,7 @@ import { shadeShown, wordFades } from '../type/wordFade';
 import { GROUND_PANEL, coverShare } from './face';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
-import { SHEET_PART, sheetMove, sheetShift } from './sheet';
+import { SHEET_PART, sheetHeldIn, sheetMove, sheetPlace } from './sheet';
 import { rectIn, type Slide } from './slide';
 
 /** A rectangle in CSS px of the frame from its top left (`FrameRect` of src/core/frame.ts). */
@@ -200,7 +200,7 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
       const rest = partBlockRect(part, side.props.frame);
       if (rest === null) continue;
       const onSheet = sheet !== null && side.props.address.route === 'warning';
-      const carried = onSheet && part.name === SHEET_PART ? sheetShift(side.props.frame, rest, sheet.way) : null;
+      const carried = onSheet && part.name === SHEET_PART ? sheetPlace(side.props.frame, rest, sheet.way, sheetHeldIn(sheet)) : null;
       const box = carried ? { ...rest, x: rest.x + carried.x, y: rest.y + carried.y } : rest;
       const inSheet = sheet === null || onSheet ? 1 : side.stays && !side.stays.has(part.name) ? sheet.goes : 1;
       // LAB (row 358): in a step of layout's slide the block stands in the pose its type has and is seen as much as its type is

@@ -6,7 +6,7 @@ import { parseAddress } from '../src/app/address';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
 import { sheetLeaves } from '../src/ui/frame/face';
 import { frameLayout } from '../src/ui/layout/layout';
-import { SHEET_SHADOW_REACH, sheetDrag, sheetLetGo, sheetMove, sheetShift, sheetTop } from '../src/ui/frame/sheet';
+import { SHEET_SHADOW_REACH, holdSheet, sheetDrag, sheetHeld, sheetHeldIn, sheetLetGo, sheetMove, sheetPlace, sheetShift, sheetTop } from '../src/ui/frame/sheet';
 import { partShown } from '../src/ui/screens/shared/move';
 
 const iphone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
@@ -87,6 +87,26 @@ describe('the Warning sheet on its way (MOTION 8.4)', () => {
     const wide = { x: 44, y: 110, width: 520, height: 600 };
     expect(sheetShift(desktop, wide, 1)).toEqual({ x: 0, y: 0 });
     expect(sheetShift(desktop, wide, 0)).toEqual({ x: -(44 + 520 + SHEET_SHADOW_REACH), y: 0 });
+  });
+  it('a sheet a finger left lower leaves from there: no way back up to its rest first (8.4, Leaves)', () => {
+    const phone = { x: 0, y: 371, width: 393, height: 481 };
+    holdSheet(200);
+    expect(sheetHeld()).toBe(200);
+    // Leaving, the sheet drawn anew begins where it was held; arriving, at its rest.
+    expect(sheetHeldIn(sheetMove(moveAt('#/warning', '#/storm', 0)))).toBe(200);
+    expect(sheetHeldIn(sheetMove(moveAt('#/storm', '#/warning', 0)))).toBe(0);
+    expect(sheetHeldIn(null)).toBe(0);
+    // At the start of its way it is seen where the finger left it, at the end off the frame with its shadow, never above where it began.
+    expect(sheetPlace(iphone, phone, 1, 200)).toEqual({ x: 0, y: 200 });
+    expect(sheetPlace(iphone, phone, 0, 200)).toEqual({ x: 0, y: 852 - 371 + SHEET_SHADOW_REACH });
+    for (const way of [0.9, 0.5, 0.1]) expect(sheetPlace(iphone, phone, way, 200).y).toBeGreaterThan(200);
+    // A raised sheet (under 0) goes the longer way and ends at the same place.
+    expect(sheetPlace(iphone, phone, 1, -150)).toEqual({ x: 0, y: -150 });
+    expect(sheetPlace(iphone, phone, 0, -150)).toEqual({ x: 0, y: 852 - 371 + SHEET_SHADOW_REACH });
+    // Desktop and iPad drag nothing.
+    expect(sheetPlace(desktop, { x: 44, y: 110, width: 520, height: 600 }, 0.5, 200)).toEqual(sheetShift(desktop, { x: 44, y: 110, width: 520, height: 600 }, 0.5));
+    holdSheet(Number.NaN);
+    expect(sheetHeld()).toBe(0);
   });
   it('a phone\'s tab pill, which the Warning\'s side has not, goes with Storm\'s parts; Desktop\'s stays', () => {
     expect(sheetLeaves(moveAt('#/storm', '#/warning', 0.5), on('#/storm'), iphone)).toEqual({ tabPill: 0.5, bottomRow: 1 });

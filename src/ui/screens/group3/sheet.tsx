@@ -11,7 +11,7 @@ import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
-import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
 import { spring } from '../../../motion/ease';
@@ -120,7 +120,8 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const words = headingWords(props);
 
   // R30, iPhone: how far the sheet stands from its rest, px of the frame; under 0 it is raised.
-  const [drag, setDrag] = useState(0);
+  // A sheet drawn anew as it leaves begins where the finger left the one before it (the frame's `sheetHeld`, 0 at every other time).
+  const [drag, setDrag] = useState(sheetHeld);
   const held = useRef<{ pointer: number; from: number; start: number } | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   // The three tops of R30 are the frame's (`src/ui/frame/sheet.ts`), in px of this frame.
@@ -136,6 +137,10 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   useEffect(() => {
     if (back !== null && !springing) setBack(null);
   }, [back, springing]);
+  // The frame keeps where the sheet stands, so its way off the frame begins there (kit/spec/MOTION.md 8.4, Leaves).
+  useEffect(() => {
+    holdSheet(shown);
+  }, [shown]);
   /** The finger lifted with the sheet at `from`: it goes to `to`, at once with reduced motion. */
   const settle = (from: number, to: number): void => {
     setDrag(to);

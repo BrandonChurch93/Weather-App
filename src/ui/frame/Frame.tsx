@@ -28,7 +28,7 @@ import { OVER_ROUTES, controlShares, coverShare, dimShare, litMove, screenPropsO
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
-import { SHEET_PART, sheetMove, sheetShift } from './sheet';
+import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
@@ -406,12 +406,16 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const sheetParts = sheetNow && sheetProps && sheetProps.address.route === 'warning' && routeDrawn('warning', sheetProps.state.name) === 'warning' && !SCREENS.warning.not?.includes(frame.layout) ? SCREENS.warning.parts(sheetProps) : null;
   const sheetPart = sheetParts ? sheetParts.find((part) => part.name === SHEET_PART) ?? null : null;
   const sheetBox = sheetPart ? partBlockRect({ name: sheetPart.name, at: sheetPart.at }, frame) : null;
-  const sheetAt = sheetNow && sheetBox ? sheetShift(frame, sheetBox, sheetNow.way) : null;
+  const sheetAt = sheetNow && sheetBox ? sheetShift(frame, sheetBox, sheetNow.way, sheetHeldIn(sheetNow)) : null;
   const sheetPose = sheetAt ? (name: string): Slid | null => (name === SHEET_PART ? { x: sheetAt.x, y: sheetAt.y, k: 1, shown: 1, at: [0, 0] } : null) : null;
   const sheetOver = sheetNow !== null && sheetParts !== null && sheetPose !== null && route === 'storm';
   const sheetStays = sheetOver && sheetParts ? new Set<string>(sheetParts.map((part) => part.name)) : null;
   const stormShown = sheetNow && sheetStays ? (name: string): number => (sheetStays.has(name) ? 1 : sheetNow.goes) : null;
   const leaves = sheetOver ? sheetLeaves(moving, address, frame) : { tabPill: 1, bottomRow: 1 };
+  // Away from the Warning and from its sheet's way off, no finger holds a sheet: the next one begins at its rest.
+  useEffect(() => {
+    if (route !== 'warning' && !sheetOver) holdSheet(0);
+  }, [route, sheetOver]);
   const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
