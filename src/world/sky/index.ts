@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckGrey, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightOf, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckGrey, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -96,7 +96,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // Dust and smoke as the sun falls (FAR_AIR.swallow): their share of the many-times light stands where a kind of
   // ownLightKinds has 1, and the far wall's gains keep less of the blue. 0 and 1, 1, 1 by their pictures' hour.
   const swallow = swallowOf(state.kind, state.sunAltitudeDeg);
-  const ownLight = ownLightOf(state.kind) || swallow.own;
+  const ownLight = ownLightTinted(state.kind, visibilityKm) || swallow.own;
   // A clear kind (NIGHT.clearKinds) has no deck by day either: no cover over the fills and none before the sun.
   const kind = state.kind ?? BREAK_KIND_DEFAULT;
   const clear = NIGHT.clearKinds.includes(kind);

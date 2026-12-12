@@ -522,10 +522,13 @@ export function tubeMesh(path: readonly (readonly [number, number])[], radius: r
   return mesh;
 }
 
-/** Round-ended rods lying across, one mesh, about the icon's middle: each [its middle across, its height, its length] in shares of the span; `thickShare` a rod's thickness. (I27's bars, I28's.) */
+/**
+ * Round-ended rods lying across, one mesh, about the icon's middle: each [its middle across, its height, its length] in shares of the span; `thickShare` a rod's thickness. (I27's bars, I28's.)
+ * The mesh names each rod as a piece (`pieced`), each where it lies in the icon, so the drawer may slide each one by a shift of its own in the one draw (settings: GUEST_MOVES.bars).
+ */
 export function barsMesh(spanM: number, bars: readonly (readonly [number, number, number])[], thickShare: number, around: number): FamilyMesh {
   const r = (spanM * thickShare) / 2;
-  return merge(bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], around)));
+  return pieced(bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], around)));
 }
 
 /** I27's three bars (`FOG.bars`). */

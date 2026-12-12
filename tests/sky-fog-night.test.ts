@@ -3,7 +3,7 @@
 // of the held light and keeps it all night, as the frame shows it.
 import { describe, expect, it } from 'vitest';
 import { AIR } from '../src/world/sky/constants';
-import { airMass, depths, exposureOf, farVisibilityKm, fogLateLight, hazeLight, hazeOwnLight, twilight } from '../src/world/sky/air';
+import { airMass, depths, exposureOf, farVisibilityKm, fogLateLight, hazeLight, hazeOwnLight, ownLightTinted, twilight } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 
@@ -53,7 +53,7 @@ describe('fog keeps a sky by night', () => {
     for (const deg of [-13.6, -18, -40]) {
       const u = skyUniforms();
       setSky(u, { sunDirection: [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind: 'fog', visibilityMiles: null });
-      const want = hazeLight(Math.sin(deg * RAD), H, FOG, 1), got = Array.from(u.uHazeOwn.value as number[]);
+      const want = hazeLight(Math.sin(deg * RAD), H, FOG, ownLightTinted('fog', FOG)), got = Array.from(u.uHazeOwn.value as number[]);
       for (let i = 0; i < 3; i++) {
         expect(Number.isFinite(got[i]!) && got[i]! > 0).toBe(true);
         expect(Math.abs(got[i]! - want[i]!)).toBeLessThanOrEqual(1e-6 * want[i]!);

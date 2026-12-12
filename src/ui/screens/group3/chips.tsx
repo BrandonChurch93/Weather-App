@@ -518,6 +518,14 @@ export function chipsWithLand(slabPlace: number | undefined, arriving: boolean):
 /** MOTION 8.2, City chips: "While the time bar plays a number changes on the beat by a quarter-beat cross-fade; digits never roll." */
 export const CHIP_CROSS_BEATS = 0.25;
 
+/** The share of a move's time at which the face turns to the address the move goes to (src/app/settings.ts `MOVE_HALF`, src/capture/settings.ts `FACE_TURNS_AT_SHARE`; a test holds the three to one number). */
+export const CHIP_TURN_SHARE = 0.5;
+
+/** A change of the Map's layer and nothing else: the same screen, kind, place, time, step and view, another layer. */
+export function mapLayerAlone(a: { route: string; layer: string; step: number; kind: string | null; place: string; time: unknown; view: string | null }, b: typeof a): boolean {
+  return a.route === 'map' && b.route === 'map' && a.layer !== b.layer && a.step === b.step && a.kind === b.kind && a.place === b.place && a.time === b.time && a.view === b.view;
+}
+
 /** A step of the time bar in its first quarter beat: the chips that stood at the step left, and the share of the cross, 0 to 1. */
 export interface ChipCross {
   share: number;
@@ -529,17 +537,22 @@ export function tailDiffers(was: PlacedChip, now: PlacedChip): boolean {
   return was.words.value !== now.words.value || was.words.unit !== now.words.unit || was.note !== now.note;
 }
 
-/** The chip that stood on the same side of the same city, or undefined: its words cross inside the chip that stands now. */
+/** True where two chips are one chip whose words may cross inside it: the same city on the same side. */
+export function sameSeat(a: PlacedChip, b: PlacedChip): boolean {
+  return a.id === b.id && a.side === b.side;
+}
+
+/** The chip that stood in the same seat, or undefined: its words cross inside the chip that stands now. */
 export function crossedFrom(cross: ChipCross | undefined, chip: PlacedChip): PlacedChip | undefined {
-  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => old.id === chip.id && old.side === chip.side);
+  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => sameSeat(old, chip));
 }
 
 /** The chips a step brings and takes whole (a city that comes or goes, a label that changes its side): they fade as chips do after a rest, over the cross's quarter beat. */
 export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipFade {
   return {
     share: cross.share,
-    fresh: chips.filter((chip) => !cross.was.some((old) => old.id === chip.id && old.side === chip.side)).map((chip) => chip.id),
-    leaving: cross.was.filter((old) => !chips.some((chip) => chip.id === old.id && chip.side === old.side)),
+    fresh: chips.filter((chip) => !cross.was.some((old) => sameSeat(old, chip))).map((chip) => chip.id),
+    leaving: cross.was.filter((old) => !chips.some((chip) => sameSeat(old, chip))),
   };
 }
 
@@ -583,6 +596,15 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
   const cutWas = crossing ? cut(wider * crossing.share) : undefined;
   const cutNow = crossing ? cut(-wide) : undefined;
   const bare = words.value === undefined && words.unit === undefined && note === undefined;
+  // The storm's chip and a city's chip in one seat (Atlanta from Rain to another layer, and at the first step of the time bar):
+  // the storm's chip carries a leader, so its label starts further from the dot. Crossed with no word of it the label jumped
+  // by the leader's length in one frame (MEASURED Dec 12, 2026: 326 px to 309 px on the frame of the turn). The leader
+  // eases to its new length and fades, and the dot of the look left goes as the new one's comes, over the same quarter beat.
+  const turning = cross !== undefined && cross.share < 1 && (cross.was.kind === 'storm') !== storm ? cross : undefined;
+  const fromDot = (of: ChipKind): number => CHIP_FROM_DOT[of] * k - chip.slide - chip.dot.size / 2;
+  const lead = turning ? fromDot(turning.was.kind) + (fromDot(kind) - fromDot(turning.was.kind)) * turning.share : fromDot(kind);
+  const led = storm || turning !== undefined;
+  const dotLeft = turning ? `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? DOT_GLOW : STORM_GLOW}` : undefined;
   return (
     <span
       className={styles.chip}
@@ -594,11 +616,17 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
     >
       <span
         className={styles.chipDot}
-        style={{ width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
+        style={{ position: turning ? 'relative' : undefined, width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
         data-chip-dot=""
         data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
+      >
+        {turning ? <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: storm ? '#fff' : STORM_DOT, boxShadow: dotLeft, opacity: 1 - turning.share }} data-chip-dot-left="" /> : null}
+      </span>
+      <span
+        style={{ flex: 'none', width: lead, height: led ? Math.max(1, k) : 0, background: led ? LEADER : undefined, opacity: turning ? (storm ? turning.share : 1 - turning.share) : undefined }}
+        data-chip-leader={led ? '' : undefined}
+        data-chip-turn={turning ? Math.floor(turning.share * 1000 + 0.5) / 1000 : undefined}
       />
-      <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.slide - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
         style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE }}
