@@ -6,6 +6,7 @@ import { SLOT } from '../weather/shaders';
 import { CROWN, HOLLOW, RINGS, WATER } from './settings';
 import { f } from './num';
 import { DECK } from '../sky/constants';
+import { GLOW_ROAD_GLSL } from './glowRoad';
 import { shadeSceneLine } from '../shared/shade';
 import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from './ice';
 import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
@@ -257,6 +258,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       rSky = safeNormalize(vec3(rSky.x, rSky.y + uFarLift.x * (1.0 - smoothstep(uFarLift.y, uFarLift.z, underLine)), rSky.z));
     }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${f(WATER.underDark)} * under);
+    // The road of light under a kind's warm sky light (./glowRoad.ts); nothing read in a kind without one.${GLOW_ROAD_GLSL}
     if(slabHere > 0.0){ // the slab's own image under its near edge (see settings, slabFoot): where the mirrored ray meets the slab's near face the sea holds the face, dark glass, and not the sky
       float aheadS = dot(p.xz, uSlabEdge.xy) - uSlabEdge.z; // metres in front of the near edge
       float hitS = aheadS / max(-dot(r.xz, uSlabEdge.xy), 1e-4) * r.y; // the height the mirrored ray meets the near face at
