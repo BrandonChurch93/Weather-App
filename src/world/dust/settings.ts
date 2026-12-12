@@ -128,6 +128,8 @@ export const GRAINS = {
   /** The share of the run over which a grain comes from nothing at the tail, and the share of its flight over which it is seen whole before it thins. */
   tailIn: 0.18,
   flyWhole: 0.25,
+  /** The heap is fed and shed at the same rate (MOTION 3.15, Supporting): on the top stream each slot goes into the heap and the same slot leaves the heap's crest, so as many leave as come. The share of that slot's way that is on the glass (the rest is its flight off the crest); how high on the heap it leaves, as a share of the heap's greatest height; the flight's length downwind, its rise and its fall as shares of the box's width; and the share of the flight over which it comes out of the heap. */
+  shed: { onGlass: 0.7, from: 0.7, fly: 0.15, rise: 0.05, fall: 0.045, out: 0.12 },
   /** The hops a grain makes along a run (whole numbers, from and to), and a hop's greatest height as a share of the box's width; a hop keeps at least `hopLeast` of it. */
   hops: [3, 7],
   tall: 0.02,

@@ -1,6 +1,7 @@
 // The grains that hop along the glass (MOTION 3.15, Supporting: grains hop along the glass; Loop: grains are slots). A first
 // form: so many slots a stream; each goes from the tail along the top of the stream's run in a few hops and flies off the
-// run's end downwind, a whole number of ways a loop, so the loop closes. The top stream's grains end at the heap they feed.
+// run's end downwind, a whole number of ways a loop, so the loop closes. The top stream's grains go into the heap they feed
+// and the same slots leave the heap's crest downwind: the heap is fed and shed at the same rate.
 // Pure: numbers in, arrays out; the place of every grain is a function of the cycle alone.
 import { hashToUnit } from '../../core/random';
 import { STREAMS } from '../glass/streams';
@@ -54,8 +55,10 @@ export interface GrainRun {
   /** The run's points from the tail to where the grains leave it, and the length of that in metres. */
   points: WayPoint[];
   lengthM: number;
-  /** Whether the grains end in the heap (the top stream) and do not fly. */
+  /** Whether the grains go into the heap (the top stream) and leave it from its crest. */
   feeds: boolean;
+  /** Where the heap sheds them, on a stream that feeds it: a place on the heap's crest and the run's unit heading there. */
+  crest?: { x: number; y: number; z: number; tx: number; ty: number };
 }
 
 /** The part of each stream's run the grains hop along, for a box `widthM` wide: the whole run, or on the top stream the run as far as the heap's upwind end. */
@@ -65,7 +68,12 @@ export function grainRuns(widthM: number): GrainRun[] {
     const feeds = index === 0, way = streamWay(widthM, index, nRun, RUN.cut[1]);
     // The run's own points and the curl's first, which is where the run ends.
     const points = way.slice(0, feeds ? Math.max(2, Math.round(HEAP.along[0] * nRun) + 1) : nRun + 1);
-    return { points, lengthM: (points[points.length - 1].s - points[0].s) * widthM, feeds };
+    const lengthM = (points[points.length - 1].s - points[0].s) * widthM;
+    if (!feeds) return { points, lengthM, feeds };
+    // The heap's crest: where its outline is greatest along the run, at a share of its height over the glass's upper face.
+    const peak = HEAP.rise / (HEAP.rise + HEAP.fall), p = way[Math.min(nRun, Math.round((HEAP.along[0] + (HEAP.along[1] - HEAP.along[0]) * peak) * nRun))];
+    const up = p.r + GRAINS.shed.from * HEAP.tall * widthM;
+    return { points, lengthM, feeds, crest: { x: p.x + p.nx * up, y: p.y + p.ny * up, z: p.z, tx: p.ny, ty: -p.nx } };
   });
 }
 
@@ -73,7 +81,7 @@ export interface Grain { x: number; y: number; z: number; size: number; alpha: n
 
 /** One grain in the glass's own frame at a place in the cycle (0 to 1), for a slot going `laps` whole ways a cycle. */
 export function grainAt(run: GrainRun, slot: GrainSlot, cycle: number, laps: number, widthM: number, into: Grain = { x: 0, y: 0, z: 0, size: 0, alpha: 0, shade: 1 }): Grain {
-  const G = GRAINS, u = (((slot.phase + cycle * laps) % 1) + 1) % 1, onGlass = run.feeds ? 1 : G.onGlass, points = run.points, last = points.length - 1;
+  const G = GRAINS, u = (((slot.phase + cycle * laps) % 1) + 1) % 1, onGlass = run.crest ? G.shed.onGlass : G.onGlass, points = run.points, last = points.length - 1;
   into.size = slot.size * widthM; into.shade = slot.shade;
   if (u < onGlass) {
     // On the glass: along the run by its points, over the tube's upper face by the hop.
@@ -86,8 +94,16 @@ export function grainAt(run: GrainRun, slot: GrainSlot, cycle: number, laps: num
     into.alpha = Math.min(1, v / G.tailIn) * (run.feeds ? Math.min(1, (1 - v) * slot.hops) : 1);
     return into;
   }
+  const q = (u - onGlass) / (1 - onGlass);
+  if (run.crest) {
+    // Shed: out of the heap at its crest, up over the curl's foot and off downwind, thinning to nothing.
+    const S = G.shed, c = run.crest, d = q * S.fly * widthM;
+    into.x = c.x + c.tx * d; into.y = c.y + c.ty * d + widthM * (S.rise * q - S.fall * q * q); into.z = c.z + RUN.behind * widthM + slot.deep * G.deep * points[last].r;
+    into.alpha = Math.min(1, q / S.out) * (q < G.flyWhole ? 1 : (1 - q) / (1 - G.flyWhole));
+    return into;
+  }
   // Off the end: downwind along the run's last heading, falling, thinning to nothing.
-  const q = (u - onGlass) / (1 - onGlass), a = points[last - 1], b = points[last], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, tx = (b.x - a.x) / l, ty = (b.y - a.y) / l;
+  const a = points[last - 1], b = points[last], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, tx = (b.x - a.x) / l, ty = (b.y - a.y) / l;
   const up = b.r + 0.5 * into.size, d = q * G.fly * widthM;
   into.x = b.x + b.nx * up + tx * d; into.y = b.y + b.ny * up + ty * d - G.fall * widthM * q * q; into.z = b.z + RUN.behind * widthM + slot.deep * G.deep * b.r;
   into.alpha = q < G.flyWhole ? 1 : (1 - q) / (1 - G.flyWhole);

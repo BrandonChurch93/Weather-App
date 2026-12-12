@@ -758,8 +758,8 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "82af460c7414aa9e6f22e344898e653ed1da568eea4fac30db633d1332a14e96",
-      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: a stream that visibly feeds and sheds it (the run passes behind it and the top stream's grains end in it), its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
+      "sha256": "3026ab99527dcd58e3d23291aab9dbe069700a3d22359cd47d8ec9d418e05664",
+      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It is fed and shed at the same rate by the row `dust-grains`: each grain of the top stream goes into its upwind end and the same slot leaves its crest downwind. It lacks: a dust stream (not single grains) that pours into it and tears off it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
       "name": "dust-run",
@@ -774,8 +774,8 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/grains.ts",
-      "sha256": "8e81df4a3043cc50528679e3f17f1bc2737cf79659348ac5100d1c57f28fd92b",
-      "says": "The grains that hop along the glass (MOTION 3.15, Supporting; Loop: grains are slots). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): 40 slots a stream, each a round dark speck of the heap's own matter that comes from nothing at the tail, goes along the top of its stream's run in 3 to 7 hops and flies off the run's end downwind, falling and thinning; the top stream's grains end in the heap they feed. One mesh and one draw in the pass `front`, written anew every frame from the cycle alone, carried by the glass's own matrix (its hover and its turn). A grain goes a whole number of ways a loop by 6% of the wind at the sculpture (8 at most), half as fast under reduced motion. Drawn at every level. It lacks: a body (each is a flat round speck in the box's plane), grains round the curls, a shadow on the glass, the heap shed as fast as it is fed, a fewer count at the low level. Its events are the run's (src/world/dust/events.ts): faster in a gust, slower and thinner in a lull, each a whole number of ways."
+      "sha256": "b80b5c85a817cf6beb47d47838cc60528489f24f35c75d30a1140b33856cc0e2",
+      "says": "The grains that hop along the glass (MOTION 3.15, Supporting; Loop: grains are slots). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): 40 slots a stream, each a round dark speck of the heap's own matter that comes from nothing at the tail, goes along the top of its stream's run in 3 to 7 hops and flies off the run's end downwind, falling and thinning; the top stream's grains go into the heap's upwind end and the same slots come out of the heap's crest and fly off downwind over the curl's foot, so the heap is shed as fast as it is fed (MOTION 3.15, Supporting). One mesh and one draw in the pass `front`, written anew every frame from the cycle alone, carried by the glass's own matrix (its hover and its turn). A grain goes a whole number of ways a loop by 6% of the wind at the sculpture (8 at most), half as fast under reduced motion. Drawn at every level. It lacks: a body (each is a flat round speck in the box's plane), grains round the curls, a shadow on the glass, a fewer count at the low level. Its events are the run's (src/world/dust/events.ts): faster in a gust, slower and thinner in a lull, each a whole number of ways."
     },
     {
       "name": "windy-streams",

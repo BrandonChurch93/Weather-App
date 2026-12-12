@@ -212,7 +212,7 @@ export function createGrainsDrawer(context: PartContext): PartDrawer {
       const wide = glass.box[0] * glass.at.scale[0], wind = windOf(grains);
       fit(wide);
       // Each stream's grains go a whole number of ways a cycle (MOTION 3.15, Loop); the cycle is the heap's (half as fast under reduced motion).
-      const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.feeds ? 1 : G.onGlass), loopSeconds));
+      const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.crest ? G.shed.onGlass : G.onGlass), loopSeconds));
       const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), cycle = heapCycle(pass.frame);
       grainsInto(runs, slots, laps.map((ways) => cycle + events.ahead(ways) / ways), laps, wide, positions.array as Float32Array, look.array as Float32Array);
       positions.needsUpdate = true; look.needsUpdate = true; matter.w = Math.min(here, 1) * (1 - events.clear);
