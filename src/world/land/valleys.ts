@@ -16,6 +16,8 @@ export interface ValleySet {
   over?: boolean;
   /** With `over`: the most the light may be, in the frame's measure, where the body is lit by a light of the frame's (none: 1). Over 1 the body is laid by its cover: it hides what is behind it by as much as it is there, whatever its light, so a white body can stand white in a dim hour. */
   most?: number;
+  /** A light alone: the frame's height in pixels at and over which the line has its whole light; on a shorter frame it has as much less (`lightOnFrame`). None: the whole light on every frame. */
+  fullAtPx?: number;
   /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
   uneven?: readonly [number, number]; unevenM?: number;
   /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
@@ -102,6 +104,16 @@ export interface ValleysDrawn {
   dispose(): void;
 }
 
+/**
+ * How much of a line's light a frame `heightPx` pixels high shows, 0 to 1: the whole at `fullAtPx` and over, as much less
+ * under it; 1 where no height is named. A line judged on a tall frame is as many pixels narrower on a short one, where it
+ * is held at its least width and at half its light or more, so it stood there as a pale scratch (fault of Dec 12, 2026:
+ * the Storm's cracks' warm light at 667 x 375 and 740 x 360).
+ */
+export function lightOnFrame(fullAtPx: number | undefined, heightPx: number): number {
+  return fullAtPx !== undefined && fullAtPx > 0 ? Math.min(1, Math.max(0, heightPx / fullAtPx)) : 1;
+}
+
 /** The ribbons as one body, a light of their own added to the frame (or, a crack's, the frame's own light taken down), hidden where the land stands before them (held a little toward the eye in depth, so the top they lie on does not break them far off). */
 export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, set: ValleySet): ValleysDrawn {
   const geometry = new BufferGeometry();
@@ -133,9 +145,9 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
       // A body laid by its cover keeps its own hue: it takes the light's strength (its greatest of three) and not its colour,
       // and the whole of it is brought down to its limit, not each of the three alone (a white fog stays white at dusk).
       if (light && covers) { const lit = set.gain * Math.max(light[0]!, light[1]!, light[2]!), by = Math.min(lit, most / Math.max(set.colour[0], set.colour[1], set.colour[2])); colour.set(set.colour[0] * by, set.colour[1] * by, set.colour[2] * by, 0); }
-      colour.w = dark ? share * set.gain : share;
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
+      colour.w = dark ? share * set.gain : share * lightOnFrame(set.fullAtPx, size.y);
       least.set(set.leastPx / size.x, set.leastPx / size.y);
       body.matrix.copy(model); body.matrixWorld.copy(model);
       warmed = true;
