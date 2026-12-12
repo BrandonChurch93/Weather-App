@@ -2031,6 +2031,14 @@ What my own eye finds wrong first, on the stills of the page as it opens (Tonigh
 4. THE SUNRISE STAYS A NAMED STAND-IN (`tonight.sunrise`, part `sunrise-glow`), so `tests/stage.test.ts` 718 and 767 stand as written. No expectation is changed by this head. Its true body is the stage's next job.
 5. THE PARTS' LIST, by hand with its words: `ribbon` ends as a stand-in (state `built`, file `src/world/stage/index.ts`). Seven rows of `src/world/stage/index.ts` restamped by `node parts/restamp.mjs` (pillars, instrument-ring, rod, wind-arrow, pressure-needle, pressure-ticks, moon-stars): their file changed, their states did not. The row `hour-sculptures` is main's, untouched.
 
+## The whole world follows the hour the Map's time bar shows (Dec 11, 2026, first form; the lead's order of 4:17 PM MT)
+
+The kit, `kit/spec/MOTION.md` 8.1: "The time shown (the knob on the time bar) decides where clouds, rain, storms, colours and the edge of night are." The land followed the bar (the land's head, the slab's number `values.hours`); the sky and the sea stayed at NOW, so at 8 AM the land stood in morning light on a dusk sea.
+
+Now: `worldShownMs(frame)` of `src/scenes/map/shown.ts` is the frame's instant with the slab's hours added, and the pipeline's one call of `state` takes it (`src/world/pipeline.ts`: the frame's file, the stage's two lines in it). So the sun, the moon, the stars, the sky's colours and the sea's light stand at the hour shown, and glide through a step with the number. The frame's own `worldMs` is not moved: the land's reader (`mapShownMs`) adds the hours itself.
+
+Not yet: the rain's own light on the Map (`lightOf(frame)` in `src/world/weather/parts.ts`, the rain's), the two ends of a move whose sky crosses over while the bar is off NOW, and leaving the Map with the bar off NOW (the slab's number goes with the slab).
+
 ## 60. The gold at Tonight's sunrise end, a first form (Dec 11, 2026, 1:50 PM MT; the lead's order of 1:13 PM MT: missing parts first, each as a first form that runs)
 
 What my own eye finds wrong first, on the stills of the page as it opens (Tonight, frame 0, three sizes). The lit part of the tube is a flat tan with pale beads along it: the lights show as a row of blots and not as one even gold, and where they stand the glass loses its dark body and its bright rim, so the tube reads as paint there and not as lit glass. The picture's gold is deeper, redder at the turn and nearly white at the east end. Nothing of it reaches the sea yet (the water's seat does the tube's colours on the water).
@@ -2040,6 +2048,12 @@ What my own eye finds wrong first, on the stills of the page as it opens (Tonigh
 3. RESTATED: `tests/stage.test.ts` line 721, the list of parts built since: `'sunrise-glow'` added (old: the register was expected to list it as a stand-in).
 4. THE PARTS' LIST, by hand with its words: `sunrise-glow` ends as a stand-in (state `built`, file `src/world/stage/index.ts`); the stage's rows restamped.
 5. LEFT: the numbers are starting numbers read by eye (`RIBBON.glow`, `src/world/stage/settings.ts`); the stand-in's settings rows for `ribbon` and `sunrise-glow` still stand unused in `src/world/standin/settings.ts`.
+
+## The hurricane stands on the Storm page (Dec 11, 2026, first form; the lead's order of 4:12 PM MT, (5))
+
+Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida, and showed the thunderstorm's tower. Now the scene stages Now's glass spiral (`hurricane-spiral`, the world's body, with the vapour's bands that ride it) in the tower's place: one box on the sculpture's axis, upright, facing the camera, no wider than the sculpture and no taller than the tower's whole height, its foot at the dish's (`STORM_HURRICANE`, `stormHurricane`, `src/scenes/storm/`). The rod, the slab and the curtain of rain stay. No new body and no new shader text: the part is the world's. Any other kind: as it was.
+
+Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
 
 ## 61. Sun's arch, Humidity's drop and the sun on the arch, first makings on main (Dec 11, 2026, 2:08 PM MT; the lead's order of 1:13 PM MT: missing parts first)
 
@@ -2060,6 +2074,12 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
+
+## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
+
+Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.
+
+Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
 
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
