@@ -397,7 +397,7 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
         ))}
         <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px(((at.halo - at.knob) / 2) * (1 + KNOB_SWELL.by * swell))}px ${KNOB_HALO}` }} data-knob="" data-knob-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined} />
         {labels.map((label) => (
-          <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step}>{label.text}</span>
+          <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step} data-dip={label.step === 0 ? 'same' : undefined}>{label.text}</span>
         ))}
       </span>
     </span>
