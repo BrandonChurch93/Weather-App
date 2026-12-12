@@ -25,7 +25,7 @@ import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
-import { fieldDoor, openFieldDoor, readMapHourAtStep, type FieldDoor, type MapHour } from './fieldDoor';
+import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellMadeClock, type FieldDoor, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -720,7 +720,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     try {
       const instantMs = atMs ?? parseManifest(raw.manifest, raw.files).instantMs;
       if (instantMs === null) return null;
-      return (await readMapHourAtStep(instantMs, step, { ids: () => [], get: () => undefined }, place, (file) => readJson(`${base}${file}`).catch(() => null), (file) => readBytes(`${base}${file}`))).place;
+      return (await readMapHourAtStep(shownFor(instantMs), step, { ids: () => [], get: () => undefined }, place, (file) => readJson(`${base}${file}`).catch(() => null), (file) => readBytes(`${base}${file}`))).place;
     } catch {
       return null;
     }
@@ -1075,6 +1075,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
     if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
     const clock = clockOf(address, key, live);
+    // The world's drawers read the made day's fields at the set's own hour while the address moves the clock (./fieldDoor.ts).
+    const under = held.get(key);
+    tellMadeClock(clock !== null && isHeld(under) ? { setMs: under.values.instantMs, clockMs: clock } : null);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
     return live ? ease(made, worldMs, address.place) : made;
