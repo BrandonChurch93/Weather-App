@@ -102,7 +102,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       const deskEnd = layer.surface ? layer.surface.y + DESK_ROOM.front.depth * (layer.desk ? layer.desk.scale : 1) : undefined;
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
-        const { flash, pools, stand } = DESK_ROOM;
+        const { pools, stand } = DESK_ROOM;
         // Lightning lights the room about the devices and leaves its corners dark (`roomFlash`).
         if (layer.desk.flash > 0) box(under, WHOLE, roomFlash(layer.surface, layer.desk.scale, layer.desk.flash), 'room-flash');
         // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
