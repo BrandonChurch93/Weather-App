@@ -38,6 +38,10 @@ describe('each lobe\'s own rim is seen through the clear body', () => {
     expect(body).not.toMatch(/\b(light|lines|col) *-=/); // light only: no line of it darkens a pixel
     for (const i of rim.front) expect(body).toContain(`vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, fk);`);
     expect(body).toContain(`float fk = uLobeK * ${rim.frontJoin};`); // the front row's lobes meet in a crease
+    // the front row's wall is one broad soft band; a back lobe's rim the one thin line
+    expect(body).toContain(`float sb = -g / ${rim.band.widthM};`);
+    expect(body).toContain(`smoothstep(0.0, ${rim.band.rise}, sb) * (1.0 - smoothstep(${rim.band.fall}, 1.0, sb)), two);`);
+    expect(rim.band.widthM).toBeGreaterThan(rim.widthM);
     for (const i of rim.back) expect(body).toContain(`light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0) * keep;`); // a back lobe's rim is one line
     // each back lobe alone: its rim runs creaseM into a neighbour of its row and is gone
     expect(body).toContain(`{ vec3 cj = uLobe[1].xyz - ql; keep *= smoothstep(-${rim.creaseM}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[1].w); }`);
