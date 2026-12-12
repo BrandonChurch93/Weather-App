@@ -74,8 +74,9 @@ describe('settings by kind: uniforms, one program', () => {
     expect(kindSet('snow').slope).toBe(0); expect(kindSet('ice').slope).toBe(0); expect(kindSet('blizzard').slope).toBe(4);
     expect(kindSet('thunderstorm').slope).toBe(0); expect(kindSet('storm-tower').slope).toBe(0);
     for (const name of Object.keys(VAPOUR.kinds)) if (!own.includes(name)) { expect(VAPOUR.kinds[name].slope).toBeUndefined(); expect(kindSet(name).slope).toBe(8); }
-    // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope, and for the right lobes' haze, of which rainbow alone keeps a share (Dec 12, 2026).
-    expect(kindSet('rainbow').haze).toBe(0.27); for (const name of Object.keys(VAPOUR.kinds)) if (name !== 'rainbow') { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope, and for the right lobes' haze, of which rainbow keeps a share and the thunderstorm takes three (Dec 12, 2026).
+    expect(kindSet('rainbow').haze).toBe(0.27); expect(kindSet('thunderstorm').haze).toBe(3); // the storm's mass reaches the right wall
+    for (const name of Object.keys(VAPOUR.kinds)) if (name !== 'rainbow' && name !== 'thunderstorm') { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
     for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade, haze: kindSet('rainbow').haze }).toEqual(kindSet('rainbow'));
     // The model sees the number: snow's and ice's body is rainbow's with the whole haze and no slope's shade, to the bit; blizzard's is neither.
     const w = VAPOUR as { slopeShade: number }; const kept = VAPOUR.slopeShade;

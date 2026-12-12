@@ -639,7 +639,14 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // THE STORM'S BODY STANDS (Dec 12, 2026, 2:51 AM MT, order 278; picture Thunderstorm: a dark billowed mass fills the
+    // whole glass). SEEN on main, Desktop Now, frame 240: the body near black, the right lobes empty. bright 0.6 to
+    // 1.5, so the mounds read as violet-grey masses; near 0.2 to 0.08, so the flash's own light in the body is what it
+    // was (the product of the two, 0.12, stands: the frame's rise at the stroke is not raised; MEASURED, Desktop,
+    // the frame's mean grey at 1321 over 240: +6.7 in 100 before, +6.3 after); haze 3: the right lobes' even haze at
+    // three times its share, so the mass reaches the right wall. Still to come: the wide glow through the body at the
+    // strike, the billows' lit edges.
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 1.5, near: 0.08, slope: 0, haze: 3 },
     // THE SLOPE BY KIND (the lead's rulings of 2:14 and 3:09 PM MT, Dec 8, 2026). Snow, ice and blizzard had no row and
     // drew by rainbow's; each has rainbow's numbers and its own slope. At rainbow's 8 the thin pale bodies of snow and
     // ice carried a bright upright streak down their middle (MEASURED, Desktop Now, frame 240: the brightest column 17
@@ -864,6 +871,9 @@ export const VAPOUR = {
     // angle (sunFloor 0.25; sunGain not raised), bright 1.5 to 1.1 (at 1.5 it was written white). At tile 6 and
     // upright 5: one level band with rings. WRONG STILL: curls marbled inside the patches, no columns that stand
     // taller than wide, the patch under the sun no brighter than the others, cream where the picture's is gold.
+    // Dec 12, 2026, 3:27 AM MT: the box 4.5 degrees under the line to 1.8 over (src/scenes/hot/settings.ts): on the water, not
+    // across the line. Read on the way, frame 240: bright 0.55, grey-mauve lumps; skyGain 0 with sunFloor 0.4, and bright 1.6
+    // with sunFloor 0.05, the same cream (the sun's own light here is cream, 138,115,90 on a dense dim body): the row stands.
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
