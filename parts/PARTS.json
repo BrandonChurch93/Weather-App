@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "f902892543468336078e4daed35d24f96c97a90f3c932fb6ec58118b0789baa3",
+      "sha256": "edcb755e70a35155220f17e1d79c5aef2c04759d8ed088af112a66ba64b920fc",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
