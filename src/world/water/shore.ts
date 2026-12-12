@@ -29,6 +29,8 @@ export const SHORE = {
   patchM: 0.06,
   /** The surf's share on a sea that is no storm's. */
   calm: 0.45,
+  /** The surf dies away over this length toward an end of the coast's line, m (with none, the foam stood round the line's last point as a cap, in front of the slab's near edge on iPhone); the ends kept of one body. */
+  endM: 0.1, ends: 4,
   /** Under reduced motion the lines that run in keep this share (kit/spec/MOTION.md 2.2: half); the wash stays. */
   reduced: 0.5,
 } as const;
@@ -81,11 +83,8 @@ function straighter(run: readonly number[], by: number): number[] {
   return out;
 }
 
-/**
- * The coast in no more than `most` straight parts (four numbers each), on the piece's own metres: the runs made
- * straighter step by step until they are few enough; the shortest runs are let go if they are still too many.
- */
-export function shoreParts(lines: readonly number[], most: number = SHORE.most): number[] {
+/** The coast's runs made straighter step by step until they hold no more than `most` straight parts; the shortest runs are let go if they are still too many. */
+function shoreThin(lines: readonly number[], most: number): number[][] {
   let runs = shoreRuns(lines);
   const long = (run: readonly number[]): number => { let sum = 0; for (let i = 2; i + 1 < run.length; i += 2) sum += Math.hypot(run[i]! - run[i - 2]!, run[i + 1]! - run[i - 1]!); return sum; };
   runs.sort((a, b) => long(b) - long(a));
@@ -93,13 +92,31 @@ export function shoreParts(lines: readonly number[], most: number = SHORE.most):
   const count = (all: readonly number[][]): number => all.reduce((sum, run) => sum + run.length / 2 - 1, 0);
   let thin = runs;
   for (let by = 0.002; count(thin) > most && by < 100; by *= 1.5) thin = runs.map((run) => straighter(run, by));
+  return thin;
+}
+
+/** The coast in no more than `most` straight parts (four numbers each), on the piece's own metres. */
+export function shoreParts(lines: readonly number[], most: number = SHORE.most): number[] {
   const parts: number[] = [];
-  for (const run of thin) for (let i = 2; i + 1 < run.length && parts.length < most * 4; i += 2) parts.push(run[i - 2]!, run[i - 1]!, run[i]!, run[i + 1]!);
+  for (const run of shoreThin(lines, most)) for (let i = 2; i + 1 < run.length && parts.length < most * 4; i += 2) parts.push(run[i - 2]!, run[i - 1]!, run[i]!, run[i + 1]!);
   return parts;
 }
 
+/** The ends of the coast's runs (x, z each), the longest runs' first, no more than `ends` of them; a run that closes on itself has none. */
+export function shoreEnds(lines: readonly number[], most: number = SHORE.most, ends: number = SHORE.ends): number[] {
+  const out: number[] = [];
+  for (const run of shoreThin(lines, most)) {
+    const n = run.length;
+    if (Math.hypot(run[0]! - run[n - 2]!, run[1]! - run[n - 1]!) <= SHORE.joinM) continue;
+    if (out.length + 4 <= ends * 2) out.push(run[0]!, run[1]!, run[n - 2]!, run[n - 1]!);
+  }
+  return out;
+}
+
 /** A body's coast as the sea keeps it: its parts on the piece's own metres and the turn the piece was cut at, degrees. */
-interface Kept { parts: number[]; turnDeg: number }
+/** Where an end that is not there is put, m: far from any sea drawn. */
+const SHORE_FAR = 1e6;
+interface Kept { parts: number[]; ends: number[]; turnDeg: number }
 let standing: Kept | null = null, leaving: Kept | null = null, come = 1;
 
 /**
@@ -108,7 +125,7 @@ let standing: Kept | null = null, leaving: Kept | null = null, come = 1;
  */
 export function shoreStands(lines: readonly number[], turnDeg: number, keep = false): void {
   leaving = keep ? standing : null;
-  standing = { parts: shoreParts(lines), turnDeg };
+  standing = { parts: shoreParts(lines), ends: shoreEnds(lines), turnDeg };
   come = keep ? 0 : 1;
 }
 
@@ -131,10 +148,10 @@ export const shoreTurns = (loopSec: number): number => Math.max(1, Math.round(lo
  * middle, grown and moved by the stage's carry. The third number of `by` is the running lines' share: whole, or
  * SHORE.reduced under reduced motion.
  */
-export function shoreNow(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion = false): { parts: number[]; at: [number, number, number, number]; by: [number, number, number] } {
-  const parts = new Array<number>(SHORE.most * 8).fill(0);
+export function shoreNow(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion = false): { parts: number[]; ends: number[]; at: [number, number, number, number]; by: [number, number, number] } {
+  const parts = new Array<number>(SHORE.most * 8).fill(0), ends = new Array<number>(SHORE.ends * 4).fill(SHORE_FAR);
   const o = objects.find((one) => one.part === STAND.slabPart), here = standSlab(objects);
-  if (!o || !standing || !(here > 0)) return { parts, at: [0, 0, 1, 0], by: [0, 0, 0] };
+  if (!o || !standing || !(here > 0)) return { parts, ends, at: [0, 0, 1, 0], by: [0, 0, 0] };
   const [grow, x, z, fromX, fromZ] = STAND.slabCarry.map((key) => { const n = o.values?.[key]; return typeof n === 'number' && Number.isFinite(n) ? n : null; });
   const carried = grow !== null && grow! > 0 && x !== null && z !== null && fromX !== null && fromZ !== null;
   const g = carried ? grow! : 1, shift = carried ? [x! - g * fromX!, z! - g * fromZ!] : [0, 0];
@@ -142,22 +159,25 @@ export function shoreNow(objects: readonly Stood[], loop: number, loopSec: numbe
   const lay = (kept: Kept | null, from: number): boolean => {
     if (!kept || !kept.parts.length) return false;
     const turn = (((o.at.rotation?.[1] ?? 0) - kept.turnDeg) * Math.PI) / 180, c = Math.cos(turn), s = Math.sin(turn);
-    for (let i = 0; i + 1 < kept.parts.length; i += 2) {
-      const px = kept.parts[i]!, pz = kept.parts[i + 1]!;
-      parts[from + i] = g * (c * px + s * pz + cx) + shift[0]!;
-      parts[from + i + 1] = g * (-s * px + c * pz + cz) + shift[1]!;
-    }
+    const put = (of: readonly number[], into: number[], at: number): void => {
+      for (let i = 0; i + 1 < of.length; i += 2) {
+        const px = of[i]!, pz = of[i + 1]!;
+        into[at + i] = g * (c * px + s * pz + cx) + shift[0]!;
+        into[at + i + 1] = g * (-s * px + c * pz + cz) + shift[1]!;
+      }
+    };
+    put(kept.parts, parts, from); put(kept.ends, ends, (from / (SHORE.most * 4)) * SHORE.ends * 2);
     return true;
   };
   const one = lay(standing, 0), two = lay(leaving, SHORE.most * 4);
   const turn = shoreTurns(loopSec) * loop;
-  return { parts, at: [g * cx + shift[0]!, g * cz + shift[1]!, g, turn - Math.floor(turn)], by: [one ? here * come : 0, two ? here * (1 - come) : 0, !one && !two ? 0 : reducedMotion ? SHORE.reduced : 1] };
+  return { parts, ends, at: [g * cx + shift[0]!, g * cz + shift[1]!, g, turn - Math.floor(turn)], by: [one ? here * come : 0, two ? here * (1 - come) : 0, !one && !two ? 0 : reducedMotion ? SHORE.reduced : 1] };
 }
 
 /** The sea's holder of the surf (uShore, uShoreAt, uShoreBy) and its writer, called once a frame. */
-export function seaShore(): { parts: Vector4[]; at: Vector4; by: Vector3; set(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion?: boolean): void } {
-  const parts = Array.from({ length: SHORE.most * 2 }, () => new Vector4()), at = new Vector4(0, 0, 1, 0), by = new Vector3();
-  return { parts, at, by, set(objects, loop, loopSec, reducedMotion = false) { const now = shoreNow(objects, loop, loopSec, reducedMotion); parts.forEach((v, i) => v.fromArray(now.parts, i * 4)); at.fromArray(now.at); by.fromArray(now.by); } };
+export function seaShore(): { parts: Vector4[]; ends: Vector4[]; at: Vector4; by: Vector3; set(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion?: boolean): void } {
+  const parts = Array.from({ length: SHORE.most * 2 }, () => new Vector4()), ends = Array.from({ length: SHORE.ends }, () => new Vector4(SHORE_FAR, SHORE_FAR, SHORE_FAR, SHORE_FAR)), at = new Vector4(0, 0, 1, 0), by = new Vector3();
+  return { parts, ends, at, by, set(objects, loop, loopSec, reducedMotion = false) { const now = shoreNow(objects, loop, loopSec, reducedMotion); parts.forEach((v, i) => v.fromArray(now.parts, i * 4)); ends.forEach((v, i) => v.fromArray(now.ends, i * 4)); at.fromArray(now.at); by.fromArray(now.by); } };
 }
 
 const f = (v: number) => v.toFixed(4);
@@ -165,6 +185,7 @@ const f = (v: number) => v.toFixed(4);
 /** The sea's uniforms of the surf. */
 export const SHORE_UNIFORMS_GLSL = /* glsl */ `
 uniform vec4 uShore[${SHORE.most * 2}]; // the coast's straight parts on the water (./shore.ts): from (x, z) to (x, z), m; the standing body's, then the leaving one's
+uniform vec4 uShoreEnds[${SHORE.ends}]; // the ends of the coast's line, two points each (x, z, x, z): the standing body's, then the leaving one's; far away where there is none
 uniform vec4 uShoreAt;     // the slab's middle (x, z), its size under a carry, the lines' turn
 uniform vec3 uShoreBy;     // the share of the standing body's surf and of the leaving one's (both 0 with no coast on the slab), and the running lines' share
 `;
@@ -187,6 +208,9 @@ float shoreFine = textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM * SHORE.fine
           }
           float off = sd / uShoreAt.z - ${f(SHORE.wallM)}; // metres out from the slab's wall, at the slab's own size
           float seaSide = step(0.0, dot(p.xz - sq, sq - uShoreAt.xy));
+          float endAt = 1e3; // how far along the coast the place lies from an end of its line
+          for(int e = 0; e < ${SHORE.ends / 2}; e++){ vec4 two = uShoreEnds[body * ${SHORE.ends / 2} + e]; endAt = min(endAt, min(distance(sq, two.xy), distance(sq, two.zw))); }
+          seaSide *= smoothstep(0.0, ${f(SHORE.endM)}, endAt / uShoreAt.z);
           float wash = 1.0 - smoothstep(${f(SHORE.washM)}, ${f(SHORE.washM)} + ${f(SHORE.raggedM)} * shoreRag, off);
           wash *= smoothstep(0.3, 0.6, shoreFine + 0.5 * (1.0 - clamp(off / ${f(SHORE.washM + SHORE.raggedM)}, 0.0, 1.0)));
           float along = fract(off / ${f(SHORE.gapM)} + uShoreAt.w + 0.5 * shoreRag);

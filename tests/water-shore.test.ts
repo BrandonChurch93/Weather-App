@@ -1,7 +1,7 @@
 // The surf where the storm's slab ends at the country's coast (src/world/water/shore.ts).
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SHORE, SHORE_GLSL, shoreComes, shoreNone, shoreNow, shoreParts, shoreRuns, shoreStands, shoreTurns } from '../src/world/water/shore';
+import { SHORE, SHORE_GLSL, shoreComes, shoreEnds, shoreNone, shoreNow, shoreParts, shoreRuns, shoreStands, shoreTurns } from '../src/world/water/shore';
 
 /** A coast of `n` short parts along x = 0.5 from z = -0.4 to 0.4, with a bay `bay` deep in its middle, handed in a mixed order and with some parts turned round. */
 function coast(n: number, bay = 0): number[] {
@@ -77,6 +77,20 @@ describe('the surf at the coast the storm\'s slab ends at', () => {
   it('comes and goes with the slab\'s glass', () => {
     shoreStands(coast(60), 0);
     expect(shoreNow(slab(undefined, [0, 0, 0], { opacity: 1, glass: 0.4 }), 0, 32).by[0]).toBeCloseTo(0.4, 6);
+  });
+
+  it('dies away toward the ends of the coast\'s line: no cap of foam round its last point', () => {
+    const ends = shoreEnds(coast(60));
+    expect(ends.length).toBe(4);
+    expect([ends[1]!, ends[3]!].sort((a, b) => a - b).map((z) => Math.round(z * 1e6) / 1e6)).toEqual([-0.4, 0.4]);
+    shoreStands(coast(60), 0);
+    const now = shoreNow(slab(), 0, 32);
+    expect(now.ends.length).toBe(SHORE.ends * 4);
+    expect([now.ends[1]!, now.ends[3]!].sort((a, b) => a - b).map((z) => Math.round(z * 1e6) / 1e6)).toEqual([-0.7, 0.1]);
+    expect(now.ends.slice(4).every((v) => v > 1e5)).toBe(true); // the ends that are not there lie far from any sea drawn
+    expect(shoreNow([], 0, 32).ends.every((v) => v > 1e5)).toBe(true);
+    expect(SHORE_GLSL).toContain('seaSide *= smoothstep(0.0, ' + SHORE.endM.toFixed(4) + ', endAt / uShoreAt.z);');
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends };');
   });
 
   it('keeps the wash and half the running lines under reduced motion', () => {
