@@ -18,11 +18,19 @@ describe('the rings that leave the rain\'s field', () => {
     expect(bead).toBeGreaterThan(0);
     expect(field).toBeGreaterThan(bead);
     expect(src).toContain('uniform vec4 uRainField;');
-    expect(src.slice(field, field + 900)).toContain('sl += field; slow += field;');
-    expect(src.slice(field, field + 900)).toContain('(1.0 - uStorm)');
+    expect(src.slice(field, field + 1600)).toContain('sl += field; slow += field;');
+    expect(src.slice(field, field + 1600)).toContain('(1.0 - uStorm)');
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('bgMat.uniforms.uRainField = { value: rainFieldOwn.u };');
     expect(pipeline.indexOf('rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec);')).toBeGreaterThan(pipeline.indexOf('sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;'));
+  });
+
+  it('dies away toward each plate, so a plate\'s own image in the water is not pushed into a second rim', () => {
+    const src = backgroundFrag(WATER.trains), field = src.indexOf('if(uRainField.z > 0.0){'), text = src.slice(field, field + 1600);
+    expect(RAIN_FIELD.clearM).toBeGreaterThan(0);
+    expect(text).toContain(`for(int i = 0; i < ${WATER.platesMost}; i++){`);
+    expect(text).toContain(`fClear = min(fClear, smoothstep(0.0, ${RAIN_FIELD.clearM.toFixed(4)}, length(p.xz - uPlates[i].xy) - uPlates[i].z));`);
+    expect(text).toContain('* fIn * fPatch * fClear * sin(');
   });
 
   it('stands at the rim of the fall\'s own box and is whole under a whole rain', () => {

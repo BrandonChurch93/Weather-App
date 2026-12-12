@@ -14,6 +14,7 @@ import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
 import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
+import { SHORE_GLSL, SHORE_UNIFORMS_GLSL } from './shore';
 import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
@@ -44,7 +45,7 @@ uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; 
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform vec4 uBeadRing; // the ring where Humidity's bead lands (./bead.ts): x, z, age in real seconds, strength
 uniform vec4 uRainField; // the rings that leave the rain's field (./field.ts): the half width and half depth of the place they leave, m, their strength, their turn
-uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
+${SHORE_UNIFORMS_GLSL}uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform float uSeaCalm;    // the long set's slope is times this in the tile (see settings, reduced), so what it lost is times its square
@@ -482,7 +483,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, sharpSky)) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue, 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(hueBy, 2)}, 1.0));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
-    // The storm sea (./storm.ts): the white of a breaking crest; nothing read with no storm.${STORM_COLOUR_GLSL}    // Tonight's tube on the water (./tube.ts): the tube's own image by the sea's slope, pink, blue and gold along its run; nothing read with no tube.${TUBE_COLOUR_GLSL}    // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The storm sea (./storm.ts): the white of a breaking crest; nothing read with no storm.${STORM_COLOUR_GLSL}    // The surf at the coast the storm's slab ends at (./shore.ts): nothing read with no coast on the slab.${SHORE_GLSL}    // Tonight's tube on the water (./tube.ts): the tube's own image by the sea's slope, pink, blue and gold along its run; nothing read with no tube.${TUBE_COLOUR_GLSL}    // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
     // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
     float skyFoot = 1.0 - ${f(DECK.seaEdgeShade)} * uBreakShape.z;
