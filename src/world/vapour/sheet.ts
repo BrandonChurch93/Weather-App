@@ -142,6 +142,22 @@ export const WINDY = {
   ride: 0.13,
   /** Off the curls, a card a curl: where it begins (of the curl's half width past where the curl begins), its turn from the wind's line in degrees (up where the curl winds up, down where it winds down), its length and width (of the box's width), its seed past the stream's, its share of the stream's cover; the first a level draws (none at medium and low). */
   peel: { from: 0.6, turnDeg: 10, long: 0.28, wide: 0.085, seed: 0.31, share: 0.5, levelFrom: { final: 0, high: 0, medium: 3, low: 3 } },
+  /**
+   * THE WHIRLS OFF THE CURLS (Dec 12, 2026, 6:32 AM MT, order 278; MOTION 3.16: "each curl sheds two small whirls per
+   * loop, one after the other, which spin, drift downwind and are gone within 0.3 m"; on main none was drawn). A
+   * first form: the sheet's own text on a small square card a whirl, born where the curl's peel thins, turning about
+   * its own middle as it drifts down the wind, growing and thinning to nothing. How many a curl a loop; the share of
+   * the loop one lives (over half: the next is born before the last is gone, "one after the other"); how much later
+   * a curl's births are than the curl's before it; where along the peel it is born (a share of the peel's length);
+   * how far it drifts in its life, metres down the wind and across it (up off a curl that winds up, down off the
+   * others); the turns it spins in its life; its side at birth and at its end (of the box's width); its cover for
+   * the streams'; the share of its life its cover comes in over; the card's four as the text reads them and its own streaks' first two (the tile's width
+   * across and the strands' width: wide soft strands, so it reads as a puff and not as a thin curl; SEEN at the
+   * streams' own: a small letter S); its seed
+   * past the curl's own and the step a whirl; the first curl a level sheds from (medium keeps the stream along the
+   * glass alone, 3.16).
+   */
+  whirl: { per: 2, life: 0.62, stagger: 0.19, from: 0.7, driftM: [0.26, 0.03], spin: 1.25, side: [0.06, 0.13], cover: 0.75, rise: 0.15, card: [1, 1, 1, 0.38], streak: [2, 0.45], seed: 0.43, step: 0.23, levelFrom: { final: 0, high: 0, medium: 3, low: 3 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -272,6 +288,21 @@ export function funnelWispAt(loop: number, n: number): [number, number, number, 
   return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * s * s), s < 0 ? t * t * (3 - 2 * t) : 1];
 }
 
+/**
+ * A whirl off a curl at a share of the loop, in plain numbers for the drawer and the tests: whirl `j` of the curl of
+ * stream `n` in a box `widthM` wide. Its middle (box widths from the box's middle), the turn of its card in radians,
+ * its side (box widths) and the share of its cover that shows (none before it is born and after its life). It is the
+ * same whirl at the loop's end as at its start: its age is the loop's share past its birth, taken round.
+ */
+export function whirlAt(loop: number, n: number, j: number, widthM: number): [number, number, number, number, number] {
+  const H = WINDY.whirl, s = STREAMS.three[n]!, way = s.up ? 1 : -1, peel = way * WINDY.peel.turnDeg * Math.PI / 180;
+  const past = loop - j / H.per - n * H.stagger, age = (past - Math.floor(past)) / H.life;
+  const x = s.end[0] + WINDY.peel.from * s.narrow * s.r0 + H.from * WINDY.peel.long * Math.cos(peel) + age * H.driftM[0] / widthM;
+  const y = s.end[1] + way * s.r0 + H.from * WINDY.peel.long * Math.sin(peel) + way * age * H.driftM[1] / widthM;
+  const t = Math.min(1, age / H.rise), shown = age >= 1 ? 0 : t * t * (3 - 2 * t) * (1 - age) ** 1.5;
+  return [x, y, -way * 2 * Math.PI * H.spin * age, H.side[0] + (H.side[1] - H.side[0]) * Math.min(1, age), shown];
+}
+
 /** A point of an arm's middle line and the arm's half width there, in box widths from the box's middle: `u` 0 at its root to 1 at its tip, `way` 1 the upper arm and -1 the lower (the world's own arms: ../glass/hurricane.ts, `hurricaneMesh`). */
 export function armAt(u: number, way: 1 | -1): [number, number, number] {
   const H = HURRICANE, far = H.root + H.out * u ** H.power, a = (H.from + (H.to - H.from) * u) * Math.PI / 180;
@@ -386,6 +417,16 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
     STREAMS.three.forEach((s, n) => {
       if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
+    // THE WHIRLS OFF THE CURLS (W.whirl): each a square card about its own middle, where `whirlAt` says at the loop's share.
+    const H = W.whirl;
+    (u.uCard!.value as Vector4).set(...H.card); (u.uStreak!.value as Vector4).x = H.streak[0]; (u.uStreak!.value as Vector4).y = H.streak[1];
+    STREAMS.three.forEach((s, n) => {
+      for (let j = 0; n >= H.levelFrom[tier] && j < H.per; j += 1) {
+        const [x, y, turn, side, shown] = whirlAt(u.uLoop!.value as number, n, j, w);
+        if (shown > 0) lay(x - 0.5 * side * Math.cos(turn), y - 0.5 * side * Math.sin(turn), s.z, turn, side, side, W.seeds[n]! + H.seed + H.step * j, k * H.cover * W.shares[n]! * shown);
+      }
+    });
+    (u.uCard!.value as Vector4).set(...W.card); (u.uStreak!.value as Vector4).x = W.across; (u.uStreak!.value as Vector4).y = W.strand;
   }
 }, true);
 
