@@ -103,8 +103,8 @@ export const RUN = {
   dense: 0.95,
   thin: 0.4,
   soft: 0.16,
-  /** The grain: grains along and across one cell of the first billow, the share of them that are dark specks, how much a speck hides, how dark the darkest grain is against the palest, and how many times as many grains lie across the plume's end as across the veil (the plume is that much wider, so a grain stays as small as it is on the glass), and the share of the dark specks the plume keeps at its end. */
-  grain: { along: 70, across: 9, specks: 0.1, hides: 0.8, dark: 0.55, plume: 2.4, plumeSpecks: 0.3 },
+  /** The grain: grains along and across one cell of the first billow, the share of them that are dark specks, how much a speck hides, how dark the darkest grain is against the palest, and how many times as many grains lie across the plume's end as across the veil (the plume is that much wider, so a grain stays as small as it is on the glass), the share of the dark specks the plume keeps at its end, and a speck's width as a share of its cell's, the least and the most (it is round, not the cell's square). */
+  grain: { along: 70, across: 9, specks: 0.1, hides: 0.8, dark: 0.55, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
   /** The light on it: the fills' share and the sun's share. */
   fill: 1,
   key: 0.7,

@@ -91,4 +91,13 @@ describe("the dust's run along the glass", () => {
     // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
     expect(mesh.run[3]).toBe(2 * n);
   });
+
+  it('has dark specks that are round and smaller than their cells, fewer toward a plume\'s end', () => {
+    const [least, most] = RUN.grain.round;
+    expect(least).toBeGreaterThan(0);
+    expect(least).toBeLessThan(most);
+    expect(most).toBeLessThanOrEqual(1);
+    expect(RUN.grain.plumeSpecks).toBeLessThan(1);
+    expect(RUN.grain.specks).toBeLessThan(0.5);
+  });
 });

@@ -78,6 +78,7 @@ uniform vec4 uRunLight; // the tan's light (the fills' share), the brown's, the 
 uniform vec4 uRunGrain; // the grains along a cell, the grains across a cell, the share of them that are dark specks, how much a speck hides
 uniform vec4 uRunPlume; // the cells across the plume at its end, the share of it over which the billows grow round, how hard the billows tear, the clump's share of brown
 uniform vec4 uRunCloud; // the cloud (the rows past the plumes'): its billows' cells across, how soft its torn edge is, its share of the veil's cover, how many times the thin dust's light it returns
+uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRun;
@@ -115,7 +116,11 @@ void main(){
   vec2 gq = vec2(a * cx * uRunGrain.x, v * uRunLook.y * uRunGrain.y * mix(1.0, uRunClump.z, vOff) + vRun.w * 3.0);
   // The cloud is too far and too fine for a grain to be told in it.
   float grain = mix(runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y))), 1.0, cloud);
-  float speck = step(1.0 - uRunGrain.z * mix(1.0, uRunEnd.y, ends), grain) * torn * (1.0 - cloud);
+  // A dark speck is round in its cell and of its own size, not the cell's square.
+  vec2 inCell = fract(gq) - 0.5;
+  float size = uRunSpeck.x + (uRunSpeck.y - uRunSpeck.x) * fract(grain * 57.0);
+  float disc = 1.0 - smoothstep(size * 0.6, size, 2.0 * length(inCell));
+  float speck = step(1.0 - uRunGrain.z * mix(1.0, uRunEnd.y, ends), grain) * disc * torn * (1.0 - cloud);
   float cover = uRunLook.w * mix(1.0, uRunCloud.z, cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
   cover = clamp(max(cover, speck * uRunGrain.w) * uRunMove.w, 0.0, 1.0);
   float brown = max(max(thick, speck), clump);
