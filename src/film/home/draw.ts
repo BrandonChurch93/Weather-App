@@ -24,8 +24,14 @@ export const HOME_LOOK = {
   /** The app's icon at rest: the deep sky going to rose. Under it stands the blue the swell fills the pane with. */
   sky: 'linear-gradient(180deg,#16277a 0%,#3a3696 46%,#8f5ea8 80%,#dc8ea2 100%)',
   bow: ['#ff5a5a', '#ffa64d', '#ffe066', '#6fdc8c', '#5ab0ff', '#9a7bff'],
-  /** The cloud and the sky of the icon are gone by this share of the swell: the pane is then the one blue. */
-  cloudGone: 0.7,
+  /** The sky and the bow of the icon are gone by this share of the swell: the pane is then the one blue with the cloud on it. */
+  skyGone: 0.85,
+  /**
+   * The swelling icon's rim and the soft light round it (film px, colours as red, green, blue): none at rest and none
+   * where the icon is the pane, most halfway; `hold` under 1 keeps them up for more of the swell. Dec 12, 2026: with
+   * the app's own opening blue the swell was dark on dark.
+   */
+  swellRim: { width: 1.5, colour: '196,210,255', strength: 0.5, glow: '96,128,232', glowStrength: 0.55, glowBlur: 44, hold: 0.6 },
   /** The vapour in the cloud drifts this far each way (of the icon's 100 units), once in this many frames. */
   drift: 3,
   driftFrames: 548,
@@ -158,41 +164,63 @@ export function drawHomeFoot(screen: HTMLElement, pane: Rect, k: number, opacity
 
 /** The cloud's outline on the icon's 100 by 100 field: three lobes on a flat foot. The page's own icon (index.html) draws the same one. */
 export const APP_ICON_CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
+/** The box the cloud's outline fills in its 100 units (MEASURED from the path's three arcs, Dec 12, 2026). */
+export const APP_ICON_CLOUD_BOX = { x: 17.48, y: 27.6, width: 64.06, height: 40.4 } as const;
 
 /**
  * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
  * (0: none); `swell` 0 at rest to 1 where it is the pane; `corner`: the pane's own corner in film px, which the icon's
  * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour. The label is the layer's.
  */
-export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number }): void {
+export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null }): void {
   const { blue, glint, swell, opacity, frame, corner } = look;
   const round = rect.width * 0.24 * (1 - swell) + corner * swell;
-  const icon = div(parent, rect, `background:${blue};border-radius:${px(round)};overflow:hidden;opacity:${opacity};`, 'icon-app');
+  // While it swells the icon is dark blue on a dark wallpaper: a thin lit rim and a soft light round it, none at rest
+  // and none where it is the pane.
+  const lit = Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, swell)))) ** HOME_LOOK.swellRim.hold;
+  const rim = lit > 0.001 ? `box-shadow:0 0 0 ${px(HOME_LOOK.swellRim.width)} rgba(${HOME_LOOK.swellRim.colour},${(HOME_LOOK.swellRim.strength * lit).toFixed(4)}),0 0 ${px(HOME_LOOK.swellRim.glowBlur)} rgba(${HOME_LOOK.swellRim.glow},${(HOME_LOOK.swellRim.glowStrength * lit).toFixed(4)});` : '';
+  const icon = div(parent, rect, `background:${blue};border-radius:${px(round)};overflow:hidden;opacity:${opacity};${rim}`, 'icon-app');
   const whole = { x: 0, y: 0, width: rect.width, height: rect.height };
-  const shown = Math.max(0, 1 - swell / HOME_LOOK.cloudGone);
+  const shown = Math.max(0, 1 - swell / HOME_LOOK.skyGone);
+  if (shown > 0) div(icon, whole, `background:${HOME_LOOK.sky};opacity:${shown};`, 'icon-sky');
+  // The cloud's own square (100 units a side): at rest the icon's middle, as large as the icon is wide; by the end
+  // of the swell where the app's glass cloud stands on its first frame (`look.cloud`, film px), so the cloud holds
+  // through the join. With no place handed in it keeps the middle and grows with the icon.
+  const side = Math.min(rect.width, rect.height);
+  const rest = { x: (rect.width - side) / 2, y: (rect.height - side) / 2, side };
+  const box = APP_ICON_CLOUD_BOX;
+  const toSide = look.cloud ? (look.cloud.width * 100) / box.width : side;
+  const to = look.cloud
+    ? { x: look.cloud.x + look.cloud.width / 2 - rect.x - (toSide * (box.x + box.width / 2)) / 100, y: look.cloud.y + look.cloud.height / 2 - rect.y - (toSide * (box.y + box.height / 2)) / 100, side: toSide }
+    : rest;
+  const at = { x: rest.x + (to.x - rest.x) * swell, y: rest.y + (to.y - rest.y) * swell, side: rest.side + (to.side - rest.side) * swell };
+  const place = `left:${px(at.x)};top:${px(at.y)};width:${px(at.side)};height:${px(at.side)};`;
   if (shown > 0) {
-    div(icon, whole, `background:${HOME_LOOK.sky};opacity:${shown};`, 'icon-sky');
-    const art = picture(icon, '0 0 100 100', `left:0;top:0;width:100%;height:100%;opacity:${shown};`);
-    const defs = shape(art, 'defs', {});
-    const glass = shape(defs, 'radialGradient', { id: 'home-cloud-glass', cx: 0.34, cy: 0.26, r: 0.9 });
-    shape(glass, 'stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.95 });
-    shape(glass, 'stop', { offset: 0.5, 'stop-color': '#d5e2ff', 'stop-opacity': 0.62 });
-    shape(glass, 'stop', { offset: 1, 'stop-color': '#8ea6e6', 'stop-opacity': 0.4 });
-    shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: APP_ICON_CLOUD });
-    // The bow, behind the cloud: six bands falling from under its right lobe.
+    // The bow, behind the cloud: six bands falling from under its right lobe. It goes with the icon's sky.
+    const bow = picture(icon, '0 0 100 100', `${place}opacity:${shown};`);
+    bow.setAttribute('data-film', 'icon-bow');
     HOME_LOOK.bow.forEach((colour, i) => {
       const r = 28 - i * 1.6;
       const from = { x: 54 + r * Math.cos((80 * Math.PI) / 180), y: 92 - r * Math.sin((80 * Math.PI) / 180) };
-      shape(art, 'path', { d: `M${from.x.toFixed(2)} ${from.y.toFixed(2)}A${r} ${r} 0 0 1 ${54 + r} 92`, fill: 'none', stroke: colour, 'stroke-width': 1.7, opacity: 0.9 });
+      shape(bow, 'path', { d: `M${from.x.toFixed(2)} ${from.y.toFixed(2)}A${r} ${r} 0 0 1 ${54 + r} 92`, fill: 'none', stroke: colour, 'stroke-width': 1.7, opacity: 0.9 });
     });
-    shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'url(#home-cloud-glass)' });
-    // The vapour inside: two soft bodies that drift, one each way, and never leave the glass.
-    const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
-    const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
-    shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 });
-    shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 });
-    shape(inside, 'ellipse', { cx: 40, cy: 44, rx: 8, ry: 4, fill: '#ffffff', opacity: 0.55, transform: 'rotate(-28 40 44)' });
-    shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
   }
+  // The cloud holds through the whole swell (kit/spec/SCREENS.md line 897, R47: "the glass cloud holds where the icon was").
+  const art = picture(icon, '0 0 100 100', place);
+  art.setAttribute('data-film', 'icon-cloud');
+  const defs = shape(art, 'defs', {});
+  const glass = shape(defs, 'radialGradient', { id: 'home-cloud-glass', cx: 0.34, cy: 0.26, r: 0.9 });
+  shape(glass, 'stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.95 });
+  shape(glass, 'stop', { offset: 0.5, 'stop-color': '#d5e2ff', 'stop-opacity': 0.62 });
+  shape(glass, 'stop', { offset: 1, 'stop-color': '#8ea6e6', 'stop-opacity': 0.4 });
+  shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: APP_ICON_CLOUD });
+  shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'url(#home-cloud-glass)' });
+  // The vapour inside: two soft bodies that drift, one each way, and never leave the glass.
+  const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
+  const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
+  shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 });
+  shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 });
+  shape(inside, 'ellipse', { cx: 40, cy: 44, rx: 8, ry: 4, fill: '#ffffff', opacity: 0.55, transform: 'rotate(-28 40 44)' });
+  shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
   if (glint > 0) div(icon, whole, `background:linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%);`, 'icon-glint');
 }

@@ -12,7 +12,7 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
+import { APP_FRAMES, FILM_PAGE, HOME_MOTION, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
 import { layerTexts } from '../src/film/texts';
 import { SHOT_STATES, shotState, streetFrame } from '../src/film/shots';
 import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
@@ -112,8 +112,32 @@ describe('film-shots', () => {
     expect(tap.layer.icon!.swell).toBe(0);
     const last = shotState(cueFrame('opens:arrive') - 1);
     expect(last.layer.icon!.swell).toBeGreaterThan(0.99);
-    expect(shotState(cueFrame('opens:arrive')).layer.icon).toBeNull();
+    // On the app's first frames the swollen icon still lies over the pane and clears: the app comes up under it.
+    const arrive = shotState(cueFrame('opens:arrive'));
+    expect(arrive.layer.icon!.swell).toBe(1);
+    expect(arrive.layer.icon!.cover).toBe(1);
+    expect(arrive.layer.icon!.rect).toEqual(arrive.layer.phone!.pane);
+    let cover = 1.0001;
+    const clear = Math.ceil((137 / 4) * HOME_MOTION.clearBeats);
+    for (let frame = cueFrame('opens:arrive'); frame < cueFrame('opens:arrive') + clear; frame += 1) {
+      const now = shotState(frame).layer.icon!.cover!;
+      expect(now).toBeLessThan(cover);
+      cover = now;
+    }
+    expect(cover).toBeLessThan(0.05);
+    expect(shotState(cueFrame('opens:arrive') + clear).layer.icon).toBeNull();
+    expect(shotState(cueFrame('opens:rain')).layer.icon).toBeNull();
     expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
+  });
+
+  it('the ripple of the press runs for one beat from the tap and is gone before the swell ends', () => {
+    const tap = cueFrame('home:tap');
+    const beat = (cueFrame('opens:arrive') - tap) / 2;
+    expect(shotState(tap).layer.touch).toEqual({ kind: 'tap', share: 0 });
+    expect(shotState(tap + Math.floor(beat / 2)).layer.touch!.share).toBeGreaterThan(0.4);
+    // A beat is a quarter of a bar (34.25 frames); the two beats of the swell are 68 whole frames.
+    expect(shotState(tap + Math.ceil(beat) + 1).layer.touch).toBeNull();
+    expect(shotState(cueFrame('opens:arrive') - 1).layer.touch).toBeNull();
   });
 
   it('the desk room: the glow\'s heart stands on the desk\'s far edge and is stronger than the round glow about it', async () => {

@@ -58,7 +58,9 @@ export function shotState(frame: number): ShotState {
         };
   const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
   layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;
-  layer.touch = frame >= cueFrame('home:tap') ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')) } : null;
+  // The ripple of the press runs for one beat from the tap and is then gone: it no longer stands on the plain blue
+  // at the end of the swell (SEEN on the stills of Dec 12, 2026, frames 1082 to 1092).
+  layer.touch = frame >= cueFrame('home:tap') && frame < cueFrame('home:tap') + BEAT_FRAMES ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('home:tap') + BEAT_FRAMES) } : null;
   // The thumb: from rest to the icon over the beat before the tap, down through the press, back over the next beat.
   const tap = cueFrame('home:tap');
   const pressEnd = tap + BEAT_FRAMES * HOME_MOTION.pressBeats;

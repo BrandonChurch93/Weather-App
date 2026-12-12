@@ -62,6 +62,12 @@ export const HOME_SCREEN = {
    * frames 1096 and 1098, the pane fell from 31, 79, 143 to 12, 31, 74 on the join.
    */
   appBlue: `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`,
+  /**
+   * Where the app's glass cloud stands on the app's first frame, as shares of the pane (middle and size; `x` and
+   * `width` of the pane's width, `y` and `height` of its height). READ on a still of frame 1098 at 1920x1080 (the glass alone, its warm rim light left out), main
+   * d881decf, Dec 12, 2026. The icon's cloud is brought there through the swell, so the cloud holds through the join.
+   */
+  appCloud: { x: 0.494, y: 0.508, width: 0.483, height: 0.135 },
   darkIcon: '#23272e',
   wallpaper: '#0c0e12',
   asleep: '#050506',
@@ -316,6 +322,12 @@ export const HOME_MOTION = {
   /** As the icon swells the other icons slide away from it by this share of the pane's width, and are gone by `gone` of the swell. */
   slide: 0.6,
   gone: 0.6,
+  /**
+   * After the swell the icon, by then the pane's own blue with the cloud on it, stays over the app's first frames
+   * and clears in this many beats: the app's place, date and degrees come up under it and the icon's cloud gives
+   * way to the app's glass cloud where it stands. Dec 12, 2026: they stood whole at once on frame 1098, a cut.
+   */
+  clearBeats: 0.75,
 } as const;
 
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
