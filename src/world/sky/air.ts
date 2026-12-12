@@ -340,7 +340,9 @@ export function nightShare(sunAltitudeDeg: number): number {
 /** The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. */
 export function duskShare(sunAltitudeDeg: number): number {
   const step = (from: number, to: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from))); return t * t * (3 - 2 * t); };
-  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
+  // Over the hold the share is entered over the exposure's rise from there, so the ground is shown as at the hold.
+  const lift = sunAltitudeDeg > DUSK.holdDeg ? exposureOf(DUSK.holdDeg) / exposureOf(sunAltitudeDeg) : 1;
+  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */

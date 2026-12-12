@@ -206,7 +206,17 @@ export const NIGHT = {
  * behind the numbers.
  */
 export const DUSK = {
-  riseDeg: [-6, -8] as readonly [number, number],
+  // riseDeg was [-6, -8], the night's own start: between the sun about 2 and 6 degrees under, the day's air had
+  // fallen and no ground had come in, and the whole frame went near black, darker than with the sun 8 under
+  // (MEASURED by the map's seat on Now, built f94383b7: 4:42 AM, sun 7.95 under, sky low left 22, 29, 46, sea
+  // 8, 12, 25; 5:00 AM, sun 5.23 under, 19, 19, 20 and 2, 3, 10; and by the small icons' seat in the film, frame
+  // 1717, a black pane for a quarter second as the hour runs back through it). Civil twilight is the brightest of
+  // the three (STATED: https://en.wikipedia.org/wiki/Twilight#Civil_twilight). So the ground comes in from just
+  // under the Snow's and the Ice's own hour (1.78 under, which stands to the bit) and is whole by riseDeg[1]; over
+  // holdDeg it is shown as the frame shows it at holdDeg (the share over the exposure's rise from there), so the
+  // frame does not fall through a hole on the way to the dusk. From holdDeg down it is as it was. A first form
+  // FITTED on the page; no measurement of a real twilight is behind the two heights.
+  riseDeg: [-1.8, -5] as readonly [number, number], holdDeg: -8,
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
