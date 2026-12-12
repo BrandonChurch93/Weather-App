@@ -190,6 +190,16 @@ export const CROWN = {
   // 0.23 on iPhone: 6 in 100 of the stroke's rise, which this does not bring under the kit's 10 in 100 (law M10).
   // A flash with no strike on the water whitens no crown.
   nearFoot: { reach: [0.8, 1.6] as [number, number], far: 0 },
+  // Under reduced motion (kit/spec/MOTION.md, 2.2: "Reduced motion. Swell at half height; rings stay; crowns become
+  // low dimples; no spray."). Until Dec 12, 2026 a device that asks for reduced motion drew the same crowns as any
+  // other. A first form: the thrown beads and the fine spray are not drawn; the blobs of broken water stay at the
+  // hit, thrown up at `rise` of their speed and `tall` of their height, so a low mound stands where the crown
+  // stood. STATED numbers, by eye on the close view; not fitted to a picture (no approved picture is under
+  // reduced motion).
+  // `leastPx`: a mound's least half width and half height, in the least radii of a bead (burst.leastPx): at a
+  // screen's size a mound of its own size is under a pixel and the hit showed no mark of its own (SEEN Dec 12,
+  // 2026, 12:16 AM MT on a live Desktop page, 1408 x 792).
+  reduced: { rise: 0.25, tall: 0.4, leastPx: [1.5, 1] as [number, number] },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
