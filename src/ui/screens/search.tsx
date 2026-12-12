@@ -3,6 +3,7 @@
 // the rows are the world's. Desktop and iPad set the rows in a glass panel
 // under the field; iPhone sets them down the screen with a hairline between.
 import { controlPlaces } from '../controls/places';
+import { roleWide } from '../frame/typeBox';
 import { PAGE_FILLS_PANELS } from './contract';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
@@ -85,6 +86,45 @@ export interface RowBox {
   height: number;
 }
 
+/** The list's side on Desktop and iPad: the state's words begin 18 px in. */
+const SAID_SIDE = 18;
+
+/**
+ * The state's words as the list sets them, one string to a line. On Desktop and iPad a line that would pass the glass's
+ * far edge is broken: SEEN Dec 12, 2026 on a live Desktop page with `outside-us`, "No forecast for where you are.
+ * Search a city instead." ran past the glass and off the window (the list is the field's width: 300 px, 236 on iPad).
+ * After a sentence where each sentence fits, else at a space. The widths are the font's table at its heavier weight
+ * (`roleWide`: 600; the body is 450), a little over the type as drawn, and that margin is the far side's room: a line
+ * that stood inside the glass before stays one line ("Try a city in the United States." on iPad, 217.7 px by the table
+ * in 218).
+ */
+export function saidLines(props: Pick<ScreenProps, 'frame' | 'state'>): readonly string[] {
+  const { frame, state } = props;
+  if (state.slot !== 'list') return [];
+  if (frame.layout !== 'desktop' && frame.layout !== 'ipad') return state.words;
+  const field = controlPlaces(frame, 'search', false).searchField;
+  if (!field || field.width === null) return state.words;
+  const room = field.width / frame.s - SAID_SIDE;
+  const fits = (text: string): boolean => roleWide(text, 'body', frame.layout) <= room;
+  const packed = (pieces: readonly string[]): string[] => {
+    const out: string[] = [];
+    let now = '';
+    for (const piece of pieces) {
+      if (now !== '' && !fits(`${now} ${piece}`)) {
+        out.push(now);
+        now = piece;
+      } else now = now === '' ? piece : `${now} ${piece}`;
+    }
+    if (now !== '') out.push(now);
+    return out;
+  };
+  return state.words.flatMap((line) => {
+    if (fits(line)) return [line];
+    const sentences = line.split('. ').map((part, i, all) => (i < all.length - 1 ? `${part}.` : part));
+    return sentences.every(fits) ? packed(sentences) : packed(line.split(' '));
+  });
+}
+
 /**
  * Where the rows stand, px of the frame: the location row (null when it does not stand), then one box per result.
  * `parts` places its rows by it and `screenIcons` hangs the world's icons on it, so the two cannot part.
@@ -95,7 +135,7 @@ export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address'
   const wide = layout === 'desktop' || layout === 'ipad';
   if (layout === 'glance') return { wide, location: null, rows: [] };
   const s = frame.s;
-  const said = state.slot === 'list' ? state.words : [];
+  const said = saidLines(props);
   const count = state.name === 'no-match' ? 0 : resultRows(values).length;
   const typed = address.q ?? '';
   const recent = typed === '' && count > 0 && values.recent === true;
@@ -137,13 +177,13 @@ export const PAGE_DRAWS_GLASS: boolean = PAGE_FILLS_PANELS;
  * values alone (the row Return opens), so the plate follows from the props. `parts` and `screenPanels` both read it.
  */
 export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { list: RowBox; lit: RowBox | null } | null {
-  const { frame, values, address, state } = props;
+  const { frame, values, address } = props;
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad') return null;
   const field = controlPlaces(frame, 'search', false).searchField;
   if (!field || field.width === null) return null;
   const s = frame.s;
   const boxes = rowBoxes(props);
-  const said = state.slot === 'list' ? state.words : [];
+  const said = saidLines(props);
   const typed = address.q ?? '';
   const count = boxes.rows.length;
   const recent = typed === '' && count > 0 && values.recent === true;
@@ -168,7 +208,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (layout === 'glance') return [{ name: 'title', at: { x: frame.margin, y: frame.top, space: 'frame' }, title: true, content: <T role="title" heading>{copy.screen.search}</T> }];
   const wide = layout === 'desktop' || layout === 'ipad';
   const s = frame.s;
-  const said = state.slot === 'list' ? state.words : [];
+  const said = saidLines(props);
   const rows = state.name === 'no-match' ? [] : resultRows(values);
   const typed = address.q ?? '';
   const recent = typed === '' && rows.length > 0 && values.recent === true;
@@ -201,7 +241,7 @@ function parts(props: ScreenProps): ScreenPart[] {
             <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: LIST_GLASS.radius * s, background: LIST_GLASS.fill, border: `${Math.max(1, s)}px solid ${LIST_GLASS.edge}`, backdropFilter: `blur(${LIST_GLASS.blur * s}px)` }} />
           ) : null}
           {said.map((line, i) => (
-            <Put key={line} frame={frame} x={18} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
+            <Put key={line} frame={frame} x={SAID_SIDE} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
           ))}
           {recent ? <Put frame={frame} x={18} y={16 + said.length * 22 + asks * WIDE.step}><T role="label">{copy.search.recent}</T></Put> : null}
         </Box>

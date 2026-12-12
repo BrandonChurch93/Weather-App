@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "8c4fb8001913bef886d3ca19d65e32d274fe9016e3ab89a4f600511023198187",
+      "sha256": "9c36d57ada06dc8dfd8d355e11e4b092dac39f593f476b636a17fa8d075b646f",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
