@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
@@ -106,11 +106,11 @@ describe("smoke's billows", () => {
   });
 
   it('keeps its written level by day, to the bit, and after dark is darker on the screen than by day', () => {
-    for (const deg of [0, 7.5, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
+    for (const deg of [BILLOWS.fitSunDeg, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
     expect(billowNight(undefined)).toBe(1);
     expect(billowNight(Number.NaN)).toBe(1);
     let last = 1;
-    for (const deg of [-1, -3, -6, -12, -18, -40]) {
+    for (const deg of [4, 0, -3, -6, -12, -18, -40]) {
       const share = billowNight(deg);
       expect(share).toBeLessThan(1);
       expect(share).toBeLessThanOrEqual(last);
@@ -119,8 +119,8 @@ describe("smoke's billows", () => {
       last = share;
     }
     expect(BILLOWS.nightFall).toBeGreaterThan(1);
-    expect(BILLOWS_FRAG).toContain('uLevel * topOne(');
-    expect(text).toContain('uLevel!.value = B.level * billowNight(');
+    expect(BILLOWS_FRAG).toContain('uLevel * mix(vec3(1.0), topOne(');
+    expect(text).toContain('uLevel!.value = B.level * billowNight(sunDeg);');
   });
 
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {
@@ -128,5 +128,21 @@ describe("smoke's billows", () => {
     expect(world).toContain('registerSmokeParts(registerPart);');
     expect(text).not.toMatch(/Date\.now|performance\.now|Math\.random/);
     expect(text).toContain('glassOfFrame(renderer)');
+  });
+
+  it('keeps the fill\'s hue whole by day, to the bit, and less of it at dusk and after, never none', () => {
+    for (const deg of [BILLOWS.hueFitDeg, 60, 70, 90]) expect(billowHue(deg)).toBe(1);
+    expect(billowHue(undefined)).toBe(1);
+    expect(billowHue(Number.NaN)).toBe(1);
+    let last = 1;
+    for (const deg of [40, 35, 30, 25, 21]) { const keep = billowHue(deg); expect(keep).toBeLessThan(last); last = keep; }
+    for (const deg of [BILLOWS.hueFitDeg - BILLOWS.duskOverDeg, -6, -18, -60]) expect(billowHue(deg)).toBeCloseTo(BILLOWS.duskHue, 9);
+    expect(BILLOWS.duskHue).toBeGreaterThan(0);
+    expect(BILLOWS.duskHue).toBeLessThan(1);
+    expect(BILLOWS.duskOverDeg).toBeGreaterThan(0);
+    // White light where the hue is let go: at a share of 1 the mix is the fill's hue itself.
+    expect(BILLOWS_FRAG).toContain('uLevel * mix(vec3(1.0), topOne(');
+    expect(BILLOWS_FRAG).toContain(', uHue);');
+    expect(text).toContain('uHue!.value = billowHue(sunDeg);');
   });
 });
