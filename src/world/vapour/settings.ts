@@ -41,6 +41,8 @@ const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.fro
  */
 const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
 /** Hot's row of heaps: every second one low, so the row's top stands in mounds and, travelling, they go by (Dec 11, 2026). */
+/** The fog's bank: the reckoned row, each place then higher or lower and larger or smaller by turns, so its top and foot billow (Dec 11, 2026, 9:51 PM MT). */
+const BANK_FOG = bank(0.275, 0.4, 0.46, -0.03, 0.1, 0.055).map(([x, y, z, r], i) => [x, y + [0, 0.08, -0.12, 0.12, -0.1, 0.1, -0.1, 0][i]!, z, r * [1, 0.85, 1.1, 0.75, 1.1, 0.8, 1, 1][i]!] as const);
 /** Cold's row of heaps: tall and low by turns, so the smoke stands in tufts over one low band (Dec 11, 2026, 9:34 PM MT). */
 const HEAPS_COLD = heaps([0.5, 0.3, 0.46, 0.26, 0.5, 0.28, 0.38, 0.5]);
 const HEAPS_HOT = heaps([0.5, 0.3, 0.5, 0.26, 0.42, 0.28, 0.5, 0.5]);
@@ -672,7 +674,7 @@ export const VAPOUR = {
     // spent in a few pixels (steepest step 8.5 levels a row). One sitting, 2.5, 1.2, 0.6: 1.2 has no line (4.8) and
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
-    'fog-bank': { dense: 3, darkBase: 0.5, fill: 0.9, bright: 0.2 },
+    'fog-bank': { dense: 2, darkBase: 0.5, fill: 0.9, bright: 0.12 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -789,7 +791,15 @@ export const VAPOUR = {
     // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
     // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
     // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 4, travel: 0.14, even: 0.3, square: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+    // THE BANK BILLOWS (Dec 11, 2026, 9:51 PM MT; the lead's fault row: darker with no billows, its torn top paler than
+    // the air; SEEN on main: one level streak of threads with a ruled top). By stills on Desktop Now, frame 240: even
+    // 0.3 to 0.47 and dense 3 to 2 (a soft body, not threads), the places up and down and large and small by turns
+    // (BANK_FOG), flat 0.428 to 0.6 (a thicker bank; the row's middle 0.56 to 0.4 of the box's half height, so
+    // every mass still stands inside the box), bright 0.2 to 0.12 (at 0.2 with dense 1.2 the bank stood paler than
+    // the air). At flat 0.6 the reads stand 4 to a tile along the bank (were 5), so the travel is held to a quarter
+    // of a tile a loop; tile 4 to 3.2 keeps the speed (0.25 of 3.2 is 0.2 of 4). At flat 0.45 inside the box: one
+    // smooth level lens. WRONG STILL: paler than the picture's at its right end, its foot a firm line, no ragged wisps off its top.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.6, long: 2.25, section: 1.25, tile: 3.2, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
