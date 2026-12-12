@@ -195,6 +195,28 @@ export function crossers(was: ReadonlyMap<string, readonly [number, number]>, he
   }
   return cross;
 }
+/** Half the tab pill's width at rest, px of the layout's reference frame (MEASURED Dec 12, 2026: 244 px across on Desktop and on iPad; its box wears no width of its own, controls/places.ts). */
+const PILL_HALF = 122;
+/**
+ * THE PART THAT SETS OUT FROM UNDER THE PILL. DECIDED by the frame's builder, Dec 12, 2026, 3:50 AM MT (MEASURED the same night on a
+ * visitor's own window, the Map, 393 by 852 set to 1408 by 792: the place set out at 478,20 and its date line lay under the tab pill,
+ * which stands at 582,50 from the first frame, for about the first fifth of the move).
+ * Between foot and top the pill of the layout in view is at its rest from the move's first frame (its two parts, `pills`). A part whose
+ * way begins on that box would be drawn under the pill until it had left: it stands at its place in this layout from the first frame,
+ * as the names that cross do. `pill`: the pill's box in this layout, left and top, px of the frame drawn; null where it has none.
+ * A part with no width of its own is taken as a quarter of the frame wide, and every part as tall as the pill.
+ */
+export function underPill(was: ReadonlyMap<string, readonly [number, number]>, wideOf: (name: string) => number | undefined, frameW: number, names: readonly string[], pill: { x: number; y: number; width: number; height: number } | null): Set<string> {
+  const under = new Set<string>();
+  if (pill === null) return under;
+  for (const name of names) {
+    const at = was.get(name);
+    if (!at) continue;
+    const wide = wideOf(name) ?? frameW / 4;
+    if (at[0] < pill.x + pill.width && at[0] + wide > pill.x && at[1] < pill.y + pill.height && at[1] + pill.height > pill.y) under.add(name);
+  }
+  return under;
+}
 /** The parts `crossers` is asked about: a screen's own type. Not Now's (each of its ways is ruled, the LAB lines below), not a control of the frame, not a chip (it rides the land). */
 const crossable = (route: string, parts: readonly ScreenPart[]): string[] => (route === 'now' ? [] : parts.map((part) => part.name as string).filter((name) => !name.startsWith('chip:') && !CONTROLS.some(([, control]) => control === name)));
 
@@ -211,6 +233,16 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const was = anchors(from, left0, wideWas, roundWas), here = anchors(props, parts, wideHere, roundHere);
   // The names that cross on the straight way stand in this layout from the first frame (`crossers`).
   const cross = crossers(was, here, (name) => (wideHere.has(name) || wideWas.has(name) ? Math.max(wideHere.get(name) ?? 0, wideWas.get(name) ?? 0) : undefined), frame.W, crossable(props.address.route, parts));
+  // So does a part that would set out from under the tab pill, where the pill goes between foot and top and so stands at its rest from the first frame (`underPill`).
+  const pillHere = controlPlaces(frame, props.address.route, (BACK_TREE[props.address.route] ?? null) !== null).tabPill, pillWas = was.get('tab-pill');
+  if (pillHere && pillWas && Math.abs(pillWas[1] - pillHere.y) > frame.H / 2) {
+    const half = PILL_HALF * frame.s;
+    // Where the place goes from rest to rest (the live road, not to or from Desktop: `pose`), its way begins at the layout left's own rest, not in that layout laid out in this window.
+    const leftRest = typeof now.scaleLeft === 'number' && typeof now.scaleTo === 'number' && !ringAndList(now.from, frame.layout) && now.restLeft ? { ...props, frame: now.restLeft } : null;
+    const placeRest = leftRest ? anchors(leftRest, partsOf(leftRest), new Map()).get('place') : undefined;
+    const starts = placeRest ? new Map(was).set('place', placeRest) : was;
+    for (const name of underPill(starts, (name) => wideWas.get(name), frame.W, crossable(props.address.route, parts), { x: pillHere.centred ? pillHere.x - half : pillHere.x, y: pillHere.y, width: pillHere.width ?? 2 * half, height: pillHere.height })) cross.add(name);
+  }
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
