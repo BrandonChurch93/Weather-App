@@ -51,6 +51,21 @@ describe('settings by kind: uniforms, one program', () => {
       expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
+    // BETWEEN TWO KINDS (Dec 11, 2026): the air's words of a move. Each number stands between the two rows by the share: the old kind's row to the
+    // bit at 0, the new one's at 1, no step where the air's kind changes hands at the half; the same two kinds are no move, and none handed is the kind alone.
+    const from = kindSet('cloudy'), to = kindSet('thunderstorm'), keys = Object.keys(from) as (keyof typeof from)[];
+    updateVapourUniforms(u, { kind: 'cloudy', between: { from: 'cloudy', to: 'thunderstorm', share: 0 } }); expect(read()).toEqual(from);
+    updateVapourUniforms(u, { kind: 'thunderstorm', between: { from: 'cloudy', to: 'thunderstorm', share: 1 } });
+    for (const key of keys) expect(read()[key], key).toBeCloseTo(to[key], 5);
+    const before = (() => { updateVapourUniforms(u, { kind: 'cloudy', between: { from: 'cloudy', to: 'thunderstorm', share: 0.4999 } }); return read(); })();
+    const after = (() => { updateVapourUniforms(u, { kind: 'thunderstorm', between: { from: 'cloudy', to: 'thunderstorm', share: 0.5 } }); return read(); })();
+    for (const key of keys) {
+      expect(after[key], key).toBeCloseTo(from[key] + (to[key] - from[key]) * 0.5, 5);
+      expect(Math.abs(after[key] - before[key]), key).toBeLessThanOrEqual(Math.abs(to[key] - from[key]) * 0.001); // the air's kind changed hands between the two: no number stepped
+    }
+    updateVapourUniforms(u, { kind: 'fog', between: { from: 'fog', to: 'fog', share: 0.5 } }); expect(read()).toEqual(kindSet('fog'));
+    updateVapourUniforms(u, { kind: 'fog', between: { from: null, to: null } }); expect(read()).toEqual(kindSet('fog'));
+    updateVapourUniforms(u, { kind: 'rainbow', between: null }); expect(read()).toEqual(kindSet('rainbow'));
     (u.uVapourNoise.value as THREE.Texture).dispose(); (u.uVBlue.value as THREE.Texture).dispose();
   });
 
@@ -134,6 +149,8 @@ describe('settings by kind: uniforms, one program', () => {
     expect(text.split('setVapourProgram(').length - 1).toBe(2);
     expect(text).toContain('  function warm(kind?: string): boolean {\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });\n');
     expect(text).toContain('    updateVapourUniforms(vapOwn, vapourFrame);\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);\n');
+    // The frame's line hands the move's two kinds and its share (the air's own words), so the row glides and the program holds both kinds' needs through the move.
+    expect(text).toContain('kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }');
     expect(text.split('VAPOUR_NEAR').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
 
