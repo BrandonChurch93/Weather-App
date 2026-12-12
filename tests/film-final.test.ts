@@ -72,4 +72,30 @@ describe('film-final', () => {
     // A final without the skill's Part 0 stops; it has no fallback page.
     expect(tool).toContain('a final has no fallback page.');
   });
+
+  it('--check is the check that renders nothing: it goes with --final alone, measures places and keeps no frame', () => {
+    const help = run('--help');
+    expect(help.stdout).toContain('--check');
+    expect(help.stdout).toContain('the check that renders nothing');
+    const bare = run('--check');
+    expect(bare.status).toBe(2);
+    expect(bare.stderr).toContain('--check is the check before a final: it goes with --final WxH alone');
+    expect(run('--final', '1920x1080', '--check', '--shots', '8').status).toBe(2);
+    const few = run('--final', '1920x1080', '--check', '--points', '1');
+    expect(few.status).toBe(2);
+    expect(few.stderr).toContain('--points takes a whole number of places, 2 to 400');
+    const from = tool.indexOf('async function finalCheck(');
+    const body = tool.slice(from, tool.indexOf('\n}\n', from));
+    expect(from).toBeGreaterThan(-1);
+    // The frames it draws are taken as the final's are and thrown away; the film's own frames and turns are not touched.
+    expect(body).toContain('await body.page.screenshot({ path: part, ...FRAME.shot });');
+    expect(body).toContain('rmSync(scratch, { recursive: true, force: true });');
+    expect(body).not.toContain('frameFile(');
+    expect(body).not.toContain('saveTurns');
+    expect(body).not.toContain('libx264');
+    expect(tool).toContain('const refused = stillsWanted || checkWanted ? null : notThisRun(before, buildHash);');
+    expect(tool).toContain('const saveProgress = () => { if (!stillsWanted && !checkWanted) writeJson(PROGRESS, progress); };');
+    // The machine and the two answers the question of the final needs: hours and disk.
+    for (const word of ['webglDrawnBy', 'freeDiskGb', 'hoursEveryFrame', 'hoursEvenFramesFirst', 'diskWantedGb', 'diskIsEnough', 'drawnInSoftware']) expect(body).toContain(word);
+  });
 });

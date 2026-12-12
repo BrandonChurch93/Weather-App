@@ -6,7 +6,7 @@ import { parseAddress } from '../src/app/address';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
 import { sheetLeaves } from '../src/ui/frame/face';
 import { frameLayout } from '../src/ui/layout/layout';
-import { SHEET_SHADOW_REACH, holdSheet, sheetDrag, sheetHeld, sheetHeldIn, sheetLetGo, sheetMove, sheetPlace, sheetShift, sheetTop } from '../src/ui/frame/sheet';
+import { SHEET_SHADOW_REACH, SHORT_PANEL, holdSheet, sheetDrag, sheetFromLeft, sheetHeld, sheetHeldIn, sheetLetGo, sheetMove, sheetPlace, sheetShift, sheetTop, shortPanel } from '../src/ui/frame/sheet';
 import { partShown } from '../src/ui/screens/shared/move';
 
 const iphone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
@@ -88,6 +88,26 @@ describe('the Warning sheet on its way (MOTION 8.4)', () => {
     expect(sheetShift(desktop, wide, 1)).toEqual({ x: 0, y: 0 });
     expect(sheetShift(desktop, wide, 0)).toEqual({ x: -(44 + 520 + SHEET_SHADOW_REACH), y: 0 });
   });
+  it('on Short it is the panel at the left, from the left edge, and it leaves the storm\'s side of the frame open', () => {
+    for (const [W, H] of [[852, 393], [704, 396], [560, 320], [1100, 380]] as const) {
+      const frame = frameLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 });
+      expect(frame.layout).toBe('short');
+      expect(sheetFromLeft(frame.layout)).toBe(true);
+      const box = shortPanel(frame);
+      expect([box.x, box.y]).toEqual([frame.margin, SHORT_PANEL.top]);
+      expect(box.y + box.height).toBe(H - frame.margin);
+      expect(box.width).toBeGreaterThanOrEqual(SHORT_PANEL.least);
+      expect(box.width).toBeLessThanOrEqual(SHORT_PANEL.most);
+      // At least four tenths of the frame stay clear of the panel, at its right.
+      expect(W - (box.x + box.width)).toBeGreaterThanOrEqual(0.4 * W);
+      expect(sheetShift(frame, box, 1)).toEqual({ x: 0, y: 0 });
+      expect(sheetShift(frame, box, 0)).toEqual({ x: -(box.x + box.width + SHEET_SHADOW_REACH), y: 0 });
+      // No finger's hold on a panel: where a phone's sheet was left does not move it.
+      expect(sheetPlace(frame, box, 1, 200)).toEqual({ x: 0, y: 0 });
+    }
+    expect(sheetFromLeft('iphone')).toBe(false);
+    expect(sheetFromLeft('glance')).toBe(false);
+  });
   it('a sheet a finger left lower leaves from there: no way back up to its rest first (8.4, Leaves)', () => {
     const phone = { x: 0, y: 371, width: 393, height: 481 };
     holdSheet(200);
@@ -107,6 +127,25 @@ describe('the Warning sheet on its way (MOTION 8.4)', () => {
     expect(sheetPlace(desktop, { x: 44, y: 110, width: 520, height: 600 }, 0.5, 200)).toEqual(sheetShift(desktop, { x: 44, y: 110, width: 520, height: 600 }, 0.5));
     holdSheet(Number.NaN);
     expect(sheetHeld()).toBe(0);
+  });
+  it('a sheet let go below its rest goes on down fast at first: three quarters of what is left in the first beat', () => {
+    // Closed where it rests, it leaves as it came, run backwards: a quarter of the way in the first beat.
+    holdSheet(0);
+    expect(sheetMove(moveAt('#/warning', '#/storm', 1))!.way).toBeCloseTo(0.75, 9);
+    // Let go low, the same instant finds it three quarters gone, and it never turns back.
+    holdSheet(160);
+    const ways = [0, 0.25, 0.5, 1, 1.5, 1.99].map((beats) => sheetMove(moveAt('#/warning', '#/storm', beats))!.way);
+    expect(ways[0]).toBe(1);
+    expect(ways[3]).toBeCloseTo(0.25, 9);
+    for (let i = 1; i < ways.length; i++) expect(ways[i]).toBeLessThan(ways[i - 1]!);
+    expect(ways[ways.length - 1]).toBeLessThan(0.001);
+    // What only Storm's side has still comes back over the second beat, and an arriving sheet is not changed by a hold.
+    expect([0, 1, 1.5].map((beats) => sheetMove(moveAt('#/warning', '#/storm', beats))!.goes)).toEqual([0, 0, 0.5]);
+    expect(sheetMove(moveAt('#/storm', '#/warning', 1))!.way).toBeCloseTo(0.75, 9);
+    // A raised sheet (under 0) is closed by its cross, not let go: it leaves as it came.
+    holdSheet(-150);
+    expect(sheetMove(moveAt('#/warning', '#/storm', 1))!.way).toBeCloseTo(0.75, 9);
+    holdSheet(0);
   });
   it('a phone\'s tab pill, which the Warning\'s side has not, goes with Storm\'s parts; Desktop\'s stays', () => {
     expect(sheetLeaves(moveAt('#/storm', '#/warning', 0.5), on('#/storm'), iphone)).toEqual({ tabPill: 0.5, bottomRow: 1 });

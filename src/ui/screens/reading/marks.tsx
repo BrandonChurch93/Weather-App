@@ -8,11 +8,24 @@ import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import type { ReactNode } from 'react';
 import { loadConfig } from '../../../core/config';
+import { SHARED_CAMERA_SCREEN } from '../../../scenes/instruments';
+import { controlPlaces } from '../../controls/places';
 import { typeClass } from '../../type';
-import type { Across, ScreenPart, ScreenProps } from '../contract';
+import type { Across, FrameLayout, ScreenPart, ScreenProps } from '../contract';
+import { stagedOn, stagingNear } from '../shared/staged';
+import { SHORT_COLUMN } from './places';
 import styles from './reading.module.css';
 
 export type MarkLayout = 'desktop' | 'ipad' | 'iphone';
+
+/**
+ * The layout whose measured marks a frame takes: its own on the three reference layouts; on Short the reference
+ * frame the stage draws it as (src/ui/screens/shared/staged.ts); none on Glance.
+ */
+export function markLayoutOf(frame: FrameLayout): MarkLayout | undefined {
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') return frame.layout;
+  return frame.layout === 'short' ? stagingNear(frame.W, frame.H) : undefined;
+}
 
 /**
  * Where one mark stands, in px of the reference frame, measured on the
@@ -60,7 +73,8 @@ export interface Mark {
 /**
  * The marks of an instrument as parts. They are type on a picture that is
  * already described aloud as one thing (section 9), so they are not read
- * again. Short and Glance have no staged box and so no marks.
+ * again. Glance has no marks. Short takes the marks of the reference frame
+ * the stage draws it as (`shortMarkParts`).
  */
 /**
  * The room a mark keeps over the top of the tab pill on iPhone: the row of
@@ -71,7 +85,70 @@ export const MARKS_CLEAR_OF_TAB_PILL = 52;
 /** Half the height of a mark's line of type. */
 export const MARK_HALF_HEIGHT = 6;
 
-export function markParts({ frame }: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
+/**
+ * Short: a mark stands this many px of the frame further out from the instrument's middle than its measured
+ * place scaled down, since the picture is drawn smaller there and the type is not. START: no page of the kit
+ * gives it; chosen on live stills at 704 x 396, 852 x 393 and 667 x 375.
+ */
+export const SHORT_MARK_OUT = 4;
+/** Short: the room a mark keeps from a control, from the text column and from the frame's edge (section 9). */
+export const SHORT_MARK_CLEAR = 8;
+/** Short: half the tab pill's width, MEASURED on a live still at 704 x 396 (232 px wide, centred). */
+export const SHORT_PILL_HALF = 116;
+
+/** The box of a mark's ink on a Short frame, px of the frame. */
+export function shortMarkBox(frame: FrameLayout, screen: string, mark: Mark): { x: number; y: number; width: number; height: number } | null {
+  // The reading pages share one camera, framed on Short by the Wind ring's box (src/scenes/instruments.ts), so
+  // every instrument's reference picture lies on the frame by that one framing.
+  const staged = stagedOn(frame, SHARED_CAMERA_SCREEN);
+  const box = instrumentBox(screen, staged.as);
+  if (!box) return null;
+  const point = markPoint(box, mark.place);
+  const centre = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 };
+  // Pushed out along the side it stands on: a side mark sideways, a top or foot mark up or down.
+  const sideways = mark.place.edge !== 'centre';
+  const out = { x: sideways ? Math.sign(point.x - centre.x) * SHORT_MARK_OUT : 0, y: sideways ? 0 : Math.sign(point.y - centre.y) * SHORT_MARK_OUT };
+  const width = labelWide(mark.text, frame.layout);
+  const height = roleHigh('label', frame.layout);
+  const x = staged.x(point.x) + out.x - (mark.place.edge === 'centre' ? width / 2 : mark.place.edge === 'right' ? width : 0);
+  return { x, y: staged.y(point.y) + out.y - height / 2, width, height };
+}
+
+/** Short: true where every mark stands inside the frame, right of the text column and clear of the controls. */
+export function shortMarksFit(frame: FrameLayout, screen: string, marks: readonly Mark[]): boolean {
+  const controls = controlPlaces(frame, 'wind', true);
+  const clear = SHORT_MARK_CLEAR;
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  if (controls.tabPill) boxes.push({ x0: controls.tabPill.x - SHORT_PILL_HALF, x1: controls.tabPill.x + SHORT_PILL_HALF, y0: controls.tabPill.y, y1: controls.tabPill.y + controls.tabPill.height });
+  if (controls.searchButton) boxes.push({ x0: controls.searchButton.x, x1: controls.searchButton.x + (controls.searchButton.width ?? 0), y0: controls.searchButton.y, y1: controls.searchButton.y + controls.searchButton.height });
+  return marks.every((mark) => {
+    const at = shortMarkBox(frame, screen, mark);
+    if (at === null) return false;
+    if (at.x < frame.margin + SHORT_COLUMN + clear || at.x + at.width > frame.W - clear) return false;
+    if (at.y < clear || at.y + at.height > frame.H - clear) return false;
+    return boxes.every((box) => at.x + at.width + clear <= box.x0 || at.x - clear >= box.x1 || at.y + at.height + clear <= box.y0 || at.y - clear >= box.y1);
+  });
+}
+
+/** Short: the marks at the places the stage's framing gives them, all of them or none. */
+function shortMarkParts({ frame }: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
+  if (marks.length === 0 || !shortMarksFit(frame, screen, marks)) return [];
+  return marks.map((mark): ScreenPart => {
+    const at = shortMarkBox(frame, screen, mark)!;
+    // Hung as on the reference layouts: by the edge the picture was measured to, at the middle of its height.
+    const edge = mark.place.edge;
+    const content: ReactNode = (
+      <span className={`${styles.mark} ${typeClass('label', { lit: mark.lit === true })}`} aria-hidden="true" data-mark={mark.id} data-lit={mark.lit === true ? '' : undefined}>
+        {mark.text}
+      </span>
+    );
+    return { name: `own:mark-${mark.id}`, at: { x: at.x + (edge === 'centre' ? at.width / 2 : edge === 'right' ? at.width : 0), y: at.y + at.height / 2, space: 'frame', from: ['left', 'top'], hang: [edge, 'middle'] }, block: { width: at.width, height: at.height, limit: limitUnder(mark.lit === true ? 'label.lit' : 'label') }, content };
+  });
+}
+
+export function markParts(props: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
+  const { frame } = props;
+  if (frame.layout === 'short') return shortMarkParts(props, screen, marks);
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
   const box = instrumentBox(screen, frame.layout);
   if (!box) return [];

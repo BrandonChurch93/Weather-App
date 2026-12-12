@@ -94,6 +94,12 @@ export interface ValueInputs {
    * say; real weather (Live, a recorded day) is never carried.
    */
   carryPressure?: boolean;
+  /**
+   * A kind's set alone (10.1): it ships no picture of the country, so the Map's time bar found nothing to read under
+   * its one place and the place's chip stood with a name and no number at every step after NOW. With this the place's
+   * own hours are handed on (`PlaceValues.steps`). Never the made day, a recorded day or Live: their steps are the fields'.
+   */
+  ownSteps?: boolean;
   /** The zone of last resort (3.3): the device's own. */
   deviceZone?: string | null;
 }
@@ -112,6 +118,17 @@ export interface Written {
   /** True when the reading came from step 3 of the station ladder. */
   stale?: boolean;
 }
+/** One hour of a place's own forecast, for the Map's time bar under a kind (`ownSteps`): row k is the whole hour nearest the instant plus k hours (7.3). */
+export interface PlaceStep {
+  /** Degrees Fahrenheit: at row 0 the reading shown now, where there is one. */
+  tempF: number | null;
+  windMph: number | null;
+  /** Degrees, the way the wind comes from. */
+  windFromDeg: number | null;
+  /** Percent of the sky covered. */
+  cloud: number | null;
+}
+
 export interface PlaceValues {
   id: string;
   instantMs: number;
@@ -120,6 +137,8 @@ export interface PlaceValues {
   values: Record<string, Written>;
   /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
   hourCount: number;
+  /** Under a kind alone (`ownSteps`): the place's own hours by step of the Map's bar. */
+  steps?: PlaceStep[];
   dayCount: number;
   /** The k of the first hour of the hours list on Now: the first whole hour after the instant. */
   listFrom: number;
@@ -323,6 +342,19 @@ export function placeValues(input: ValueInputs): PlaceValues {
       humidity: k === 0 ? (humidity?.value ?? null) : (percent(period.relativeHumidity) ?? percent(layerAt(grid, 'relativeHumidity', start))),
     });
   }
+  // A kind's place by the step of the Map's bar (`ownSteps`): row 0 is what the place reads now, the rows after are its hours.
+  const steps: PlaceStep[] | undefined = input.ownSteps === true
+    ? hours.map((h, k): PlaceStep => {
+        const at = k === 0 ? instantMs : h.start;
+        const way = layerAt(grid, 'windDirection', at);
+        return {
+          tempF: k === 0 ? (temp?.value ?? h.tempF) : h.tempF,
+          windMph: h.windMph,
+          windFromDeg: k === 0 && windDir ? windDir.value : way ? u.toDegrees(way) : null,
+          cloud: percent(layerAt(grid, 'skyCover', at)),
+        };
+      })
+    : undefined;
   const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
     const whole = pop === null ? null : u.roundPercent(pop);
     return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
@@ -665,6 +697,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     zone,
     values,
     hourCount: hours.length === 0 ? 0 : hours.length + 1,
+    ...(steps && steps.length > 0 ? { steps } : {}),
     dayCount: days.length,
     listFrom: firstListed + 1,
     kind,

@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
-import { controlShares, coverShare, dimShare, faceOf, groundShare, onPanel, pressHeld, screenPropsOf, touchShares, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { controlShares, coverShare, dimShare, faceOf, fadePill, groundShare, onPanel, pressHeld, screenPropsOf, touchShares, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -417,5 +417,21 @@ describe('the shared controls\' glass in the opening', () => {
   it('holds on iPhone as on Desktop', () => {
     expect(phases(during(0, iphone)).every((phase) => phase === 0)).toBe(true);
     expect(phases(during(null, iphone)).every((phase) => phase === 1)).toBe(true);
+  });
+});
+
+describe('the tab pill in a reduced fade between a screen that has it and one that has not', () => {
+  it('goes with the side that has it and is drawn with the other side where only that one has it', () => {
+    // The page stands on Storm (it has the pill), the Warning's side has none: the pill is there as much as Storm's side is.
+    expect(fadePill({ own: 0.7, otherShare: 0.3 }, true, false)).toEqual({ own: 0.7, other: null });
+    // Past the half the page stands on the Warning: Storm's pill is drawn with Storm's side, at that side's share.
+    expect(fadePill({ own: 0.6, otherShare: 0.4 }, false, true)).toEqual({ own: 1, other: 0.4 });
+    // At the turn the two readings meet: nothing is whole on one frame and gone on the next.
+    expect(fadePill({ own: 0.5, otherShare: 0.5 }, true, false).own).toBe(fadePill({ own: 0.5, otherShare: 0.5 }, false, true).other);
+  });
+  it('stays whole, once, where both sides have it, neither has, or nothing fades', () => {
+    expect(fadePill({ own: 0.3, otherShare: 0.7 }, true, true)).toEqual({ own: 1, other: null });
+    expect(fadePill({ own: 0.3, otherShare: 0.7 }, false, false)).toEqual({ own: 1, other: null });
+    expect(fadePill(null, true, false)).toEqual({ own: 1, other: null });
   });
 });

@@ -172,7 +172,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-06-19T02:53:00+00:00",
-                "rawMessage": "KBJC 190253Z 27008KT 10SM 22/20 A2992 RMK AO2",
+                "rawMessage": "KBJC 190253Z 27008KT 10SM 22/20 A2993 RMK AO2",
                 "textDescription": "Thunderstorm",
                 "icon": "https://api.weather.gov/icons/land/night/tsra?size=medium",
                 "presentWeather": [],
@@ -203,12 +203,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101353.33333333333,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101353.33333333333,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -278,7 +278,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-06-19T01:53:00+00:00",
-                "rawMessage": "KBJC 190153Z 27008KT 10SM 22/20 A2992 RMK AO2",
+                "rawMessage": "KBJC 190153Z 27008KT 10SM 22/20 A2994 RMK AO2",
                 "textDescription": "Thunderstorm",
                 "icon": "https://api.weather.gov/icons/land/night/tsra?size=medium",
                 "presentWeather": [],
@@ -309,12 +309,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101386.66666666667,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101386.66666666667,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -384,7 +384,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-06-19T00:53:00+00:00",
-                "rawMessage": "KBJC 190053Z 27008KT 10SM 22/20 A2992 RMK AO2",
+                "rawMessage": "KBJC 190053Z 27008KT 10SM 22/20 A2995 RMK AO2",
                 "textDescription": "Thunderstorm",
                 "icon": "https://api.weather.gov/icons/land/night/tsra?size=medium",
                 "presentWeather": [],
@@ -415,12 +415,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101420,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101420,
                     "qualityControl": "V"
                 },
                 "visibility": {
