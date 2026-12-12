@@ -105,6 +105,13 @@ uniform float uRunBankShade; // the bank alone: how far from its middle line to 
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
 uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
+uniform vec4 uRunWall; // the wall: the row it begins at, its place in the cycle, its pattern's length (frame heights), the whole patterns it travels a cycle
+uniform vec4 uRunWallLie; // the wall's line: where it crosses the box's middle height (frame heights right of the middle), its lean, how far the billows tear it, how soft it comes in (frame heights)
+uniform vec4 uRunWallLook; // the wall: the billows' cells a pattern, how far past the line its shade begins (frame heights), the least and the most it hides
+uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the sea's level under the glass (frame heights, in the glass's frame), the heights over which it ends there
+uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in widths of the box, its middle line's height over the box's middle (widths), and the step toward the light (frame heights, across and up)
+uniform vec3 uRunWallPale; // the wall's fringe: its matter
+uniform vec2 uRunWallForm; // the wall: the shade's least and most light by the finest billow
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
 varying vec3 vWide;
@@ -117,7 +124,26 @@ float runNoise(vec2 x, float period){
   float x0 = mod(i.x, period), x1 = mod(i.x + 1.0, period);
   return mix(mix(runHash(vec2(x0, i.y)), runHash(vec2(x1, i.y)), f.x), mix(runHash(vec2(x0, i.y + 1.0)), runHash(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
+// The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, and the finest billow there.
+vec2 wallPast(vec2 at){
+  float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w, wy = at.y / uRunWall.z, wc = uRunWallLook.x;
+  float w1 = runNoise(vec2(wx * wc, wy * wc + 31.0), wc);
+  float w2 = runNoise(vec2(wx * wc * 2.0 + w1, wy * wc * 2.0 + 7.0), wc * 2.0);
+  float w3 = runNoise(vec2(wx * wc * 4.0 + 1.5 * w2, wy * wc * 4.0 + 1.2 * w1), wc * 4.0);
+  return vec2(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3);
+}
 void main(){
+  // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
+  if (vRunAt.w > uRunWall.x) {
+    vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
+    vec2 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
+    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
+    float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunMove.w;
+    vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
+    vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
+    gl_FragColor = vec4(wLit * wCover, wCover);
+    return;
+  }
   // The way gone and the place across, read through the veil's width (see RunMesh.wide): no saw's edge where a veil widens.
   vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);
   // Three sizes of billow: the first travels with the stream, the second drifts through it slower, the third is bent by both.
