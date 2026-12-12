@@ -297,7 +297,7 @@ export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
   const ballM = piece.name === 'top' ? piece.tallM * TOWER.anvil.ballTallShare : piece.wideM * TOWER.column.ballWideShare;
   return {
     body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: TOWER.core.rgb }, arrival: {},
-    milk: { lobes, sigmaPerM: set.depthAcross / (Math.sqrt(Math.PI) * most), tileM: piece.wideM * set.tileShare, noise: set.noise, bright: set.bright, cover: set.cover, sun: set.sun, fill: set.fill, rimSoft: set.rimSoft, facet: set.facet, billow: set.billow, shade: set.shade },
+    milk: { lobes, sigmaPerM: set.depthAcross / (Math.sqrt(Math.PI) * most), tileM: piece.wideM * set.tileShare, noise: set.noise, bright: set.bright, cover: set.cover, sun: set.sun, fill: set.fill, rimSoft: set.rimSoft, facet: set.facet, billow: set.billow, shade: set.shade, flow: piece.name === 'top' ? 'out' : 'up' },
   };
 }
 
@@ -312,6 +312,8 @@ export function crawlShare(events: readonly { name: string; share: number; waiti
   const one = (events ?? []).find((event) => event.name === LIGHTNING.glow && !event.waiting);
   return one ? Math.min(1, Math.max(0, one.share)) : null;
 }
+/** How far the cloud inside has moved at a motion time, in tiles of its noise (MOTION 8.3: it climbs the tower and spreads under the flat top; TOWER.inside.flow): a whole count a loop, so it closes; half as fast under reduced motion. The world's builder's line. */
+export const towerClimb = (motionBars: number, still: boolean): number => (motionBars / MOTION.loopBars) * (still ? TOWER.inside.flow.stillPerLoop : TOWER.inside.flow.perLoop);
 /** Reduced motion's glow (TOWER.core.slow): how much the core's rest is swollen at a motion time, 0 to `amount`, one rise and fall every `bars`. */
 export function slowGlow(motionBars: number): number {
   const { bars, amount } = TOWER.core.slow;
@@ -475,6 +477,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       for (const piece of pieces) {
         const one = made(piece, pieces, less, all);
         if (one.lit) one.dress.inner(glow);
+        one.dress.milkClimb?.(towerClimb(pass.frame.motionBars, pass.frame.reducedMotion)); // a dress stood in by a test has none
         // The piece's forming in a move, told anew for each draw: its own arrival, or whole.
         one.dress.arrival(piece.arrival ? piece.arrival.glass : 1, piece.arrival ? piece.arrival.vapour : 1, piece.arrival ? piece.arrival.opacity : 1);
         if (shown && one.dress.draw(pass, model)) last.draws += 1;

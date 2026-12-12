@@ -32,6 +32,7 @@
     "strict": "node tools/strict.mjs",
     "probe": "node tools/probe.mjs",
     "hostcheck": "node tools/hostcheck.mjs",
+    "error-words": "node tools/error-words.mjs",
     "framing": "node tools/framing.mjs",
     "drawn-box": "node tools/drawn-box.mjs",
     "week-wall": "node tools/week-wall.mjs",

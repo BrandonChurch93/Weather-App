@@ -106,6 +106,8 @@ export const TOWER = {
     anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
     depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 22, cover: 0.8, sun: 0.35, fill: [0.6, 2.2, 0.3], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+    // The cloud moves (MOTION 8.3; the world's builder's line): tiles of its noise a loop, a whole count so it closes; half under reduced motion.
+    flow: { perLoop: 2, stillPerLoop: 1 },
   },
   /**
    * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
@@ -304,12 +306,26 @@ export const RIBBON = {
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
    * inside the tube's own glass, by the dress's own lights (src/world/glass/dress.ts, `inner`): no body, no draw and no shader text
    * of its own. `part`: the stage's object that says where the sunrise falls (src/scenes/tonight/index.ts, `tonight.sunrise`).
-   * `bands`: the lights, end to end from there to the tube's east end (the dress takes 8 at most). `radius`: a light's soft radius
+   * `bands`: the lights, end to end from there to the tube's east end (the dress takes 8 at most; one is the bead's, below). `radius`: a light's soft radius
    * in times of the tube's. `amount`: the last band's; the first is `least` of it and the ones between rise evenly, so the gold
    * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
    * Starting numbers, read by eye on approved Desktop 02.
    */
-  glow: { part: 'sunrise-glow', bands: 8, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+  glow: { part: 'sunrise-glow', bands: 7, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+  /**
+   * THE TRAVELLING BEAD (kit/spec/MOTION.md 7.3, Leading: "A soft bead of light travels inside the tube from the left end to the right
+   * end, the way the night runs, once per loop. Each hour sculpture catches a `glint` as the bead passes under it"; Tests: "The bead
+   * passes sculpture number i of n at loop position i ÷ n within one frame"; Reduced motion: "The bead becomes a glow resting at the
+   * hour now, swelling once per loop"). A FIRST FORM, Dec 12, 2026, by the small things' builder in the stage's file (order 278: a
+   * part a visitor does not see is made first; the lead on hold, DECIDED BY SMALL; told to the stage's builder at 9:02 AM MT): ONE
+   * light more inside the tube's own glass, of the dress's own lights, so the gold's bands are 7 (they were 8: the dress takes 8 at
+   * most). `hours`: the part whose objects say where the hours stand (the small icons' hour sculptures, whose glint fires at i ÷ n).
+   * `radius`: its soft radius in times of the tube's; `long`: its half-length along the line, in times of the tube's radius;
+   * `amount`: its light; `reduced`: the resting glow's least share and its swell. Its colour is the dress's own (`glow.rgb`: one
+   * colour a dress), so it is gold, not yet a white light. Starting numbers, read by eye on Desktop 02's page; no approved picture
+   * shows the bead apart from the tube's warm lights.
+   */
+  bead: { hours: 'hour-sculptures', radius: 1.6, long: 0.5, amount: 1.5, reduced: { rest: 0.5, swell: 0.5 } },
 } as const;
 
 /**
