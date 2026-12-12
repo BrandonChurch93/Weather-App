@@ -888,13 +888,13 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 // farHeart: the heart of the sun on the far rim of the large cloud (GLASS.farHeart). The light of the low sun crosses the hollow
 // body and gathers in the wall on the side turned from it, below the middle of the lobe: the third flare of the picture.
 // The form of sunCore about the place straight across from the sun (lowered by a named share of the up direction),
-// with its own gain, half angle and tightness and the place and reach of sunCore in the wall. The ONE sun of light().
+// with its own gain, half angle, tightness and place in the wall (GLASS.farHeart.at) and the reach of sunCore. The ONE sun of light().
 // Its numbers stand at 0 on every body but the wall of the large cloud, so nothing is drawn there.
 uniform vec4 uFarHeart;
 float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
-  float q = max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uFarHeart.y + (place - uSunCoreAt.x) * (place - uSunCoreAt.x) * uSunCore.z;
+  float q = max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uFarHeart.y + (place - ${glslFloat(GLASS.farHeart.at)}) * (place - ${glslFloat(GLASS.farHeart.at)}) * uSunCore.z;
   return uFarHeart.x * max(dot(S, V), 0.0) * step(1e-6, dot(side, side)) * (1.0 / ((1.0 + uFarHeart.w * q) * (1.0 + uFarHeart.w * q))) * (1.0 - smoothstep(1.0 - uSunCoreAt.y, 1.0, sqrt(q)));
 }
 float sunCore(vec3 V, vec3 Ns, vec3 S, float place){

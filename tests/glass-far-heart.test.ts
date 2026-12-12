@@ -18,16 +18,16 @@ describe('the far rim\'s heart', () => {
   const sl = Math.hypot(S[0], S[1]), at = unit(-S[0] / sl, f.lift - S[1] / sl); // straight across from the sun, lowered
 
   it('is exactly zero when the body of light gives none, and when the sun stands behind the eye', () => {
-    expect(farHeart([0, 0, 0], V, at, S, c.at).map(Math.abs)).toEqual([0, 0, 0]);
-    expect(farHeart(SUN, V, at, [-S[0], S[1], -S[2]], c.at).map(Math.abs)).toEqual([0, 0, 0]);
+    expect(farHeart([0, 0, 0], V, at, S, f.at).map(Math.abs)).toEqual([0, 0, 0]);
+    expect(farHeart(SUN, V, at, [-S[0], S[1], -S[2]], f.at).map(Math.abs)).toEqual([0, 0, 0]);
   });
 
   it('stands on the side turned from the sun, below the lobe\'s middle, in its own hue', () => {
-    const here = farHeart(SUN, V, at, S, c.at), t = S[2] * V[2];
+    const here = farHeart(SUN, V, at, S, f.at), t = S[2] * V[2];
     expect(at[0]).toBeGreaterThan(0); expect(at[1]).toBeLessThan(0);
     for (let k = 0; k < 3; k++) expect(here[k]).toBeCloseTo(f.gain * t * SUN[k] * f.hue[k], 9);
-    expect(farHeart(SUN, V, unit(-at[0], at[1]), S, c.at)[0]).toBe(0); // nothing on the sun's own side
-    expect(farHeart(SUN, V, unit(at[0], -at[1]), S, c.at)[0]).toBeLessThan(here[0] * 0.02); // next to nothing above the middle
+    expect(farHeart(SUN, V, unit(-at[0], at[1]), S, f.at)[0]).toBe(0); // nothing on the sun's own side
+    expect(farHeart(SUN, V, unit(at[0], -at[1]), S, f.at)[0]).toBeLessThan(here[0] * 0.02); // next to nothing above the middle
     expect(f.hue[1]).toBeGreaterThan(c.hue[1]); expect(f.hue[2]).toBeGreaterThan(c.hue[2]); // paler than the near flares
   });
 

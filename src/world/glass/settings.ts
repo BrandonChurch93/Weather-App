@@ -174,7 +174,9 @@ export const GLASS = {
   // white (Dec 11, 2026, 11:30 PM MT; wall 15): the heart's middle stood cream (255, 222, 194 on Desktop rainbow) where
   // the picture's is white (246, 252, 240). From white[0] to white[1] of the gain the heart goes from its hue to the
   // sun's light whole, so the middle clips white and the glow round it keeps the hue.
-  sunCore: { gain: 60, halfDeg: 14, at: 0.6, reach: 0.7, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1], white: [0.3, 0.8] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
+  // at (Dec 12, 2026, 2:00 AM MT): 0.6 to 0.4 (0.35 drawn too; 0.4 keeps the tail past the second line). MEASURED on approved Desktop 01, the two near flares' cores touch the
+  // outline and their haze lies outside the glass; ours stood some 20 px inside the outline, as lamps within the wall.
+  sunCore: { gain: 60, halfDeg: 14, at: 0.4, reach: 0.7, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1], white: [0.3, 0.8] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
   sunGlint: { gain: 30, tight: 400.0 },
   // farHeart (Dec 12, 2026, 1:20 AM MT): the sun's heart on the large cloud's FAR rim. Approved Desktop 01 carries a
   // third flare low on the right front lobe's rim, straight across the body from the low sun: white at its middle
@@ -183,7 +185,10 @@ export const GLASS = {
   // direction its place is moved by (under 0: below the lobe's middle, where the picture's stands). It takes
   // its own hue of the sun's light (the picture's is pale cream where the near flares are red: 251, 230, 218 beside
   // the core), and stands on the large cloud's wall alone (the pipeline's cloudWallU). A first form.
-  farHeart: { gain: 35, halfDeg: 14, lift: -0.45, tight: 14, hue: [1.0, 0.8, 0.65] },
+  // Dec 12, 2026, 1:58 AM MT: MEASURED on approved Desktop 01, the far flare's white (every channel over 200) is 825 px
+  // and reaches the outline; the first form's was 80 px and stood 18 px inside the outline. at: its own place in the
+  // wall (in walls; sunCore's is 0.6), nearer the outline; a wider heart (gain 35 to 50, tight 14 to 10).
+  farHeart: { gain: 50, halfDeg: 14, lift: -0.45, tight: 10, at: 0.35, hue: [1.0, 0.8, 0.65] },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
   // the ring's own half width as a share of that radius.

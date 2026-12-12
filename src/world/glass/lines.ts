@@ -123,7 +123,7 @@ export function farHeart(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   if (dot(side, side) < 1e-6) return [0, 0, 0];
   const sn = norm(side), up = norm([-V[0] * V[1], 1 - V[1] * V[1], -V[2] * V[1]]);
   const at = norm([up[0] * f.lift - sn[0], up[1] * f.lift - sn[1], up[2] * f.lift - sn[2]]);
-  const half = (f.halfDeg * Math.PI) / 180, q = Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + ((place - c.at) * (place - c.at)) / (c.reach * c.reach);
+  const half = (f.halfDeg * Math.PI) / 180, q = Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + ((place - f.at) * (place - f.at)) / (c.reach * c.reach);
   const k = f.gain * Math.max(t, 0) * (1 / ((1 + f.tight * q) * (1 + f.tight * q))) * (1 - smooth(1 - c.end, 1, Math.sqrt(q)));
   return [sun[0] * k * f.hue[0], sun[1] * k * f.hue[1], sun[2] * k * f.hue[2]];
 }
