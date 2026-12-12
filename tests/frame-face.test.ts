@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
-import { controlShares, faceOf, onPanel, pressHeld, screenPropsOf, touchShares, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { controlShares, coverShare, dimShare, faceOf, groundShare, onPanel, pressHeld, screenPropsOf, touchShares, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -113,6 +113,73 @@ describe('the interface for the canvas', () => {
     // The panel for the canvas follows the pill.
     const face = faceOf({ ...props(at('#/wind')), move: moveAt('#/', '#/wind', 2) }, null, wide, null);
     expect(face.panels.find((panel) => panel.id === 'back-pill')?.phase).toBe(arriving.backPill);
+  });
+
+  it('to and from a Search that covers the canvas (a phone) each side goes and comes with its half of the move, and nothing is whole on either side of the half', () => {
+    const BEAT = 0.25;
+    const moveAt = (from: string, to: string, beats: number, layout: 'desktop' | 'iphone' = 'iphone', reducedMotion = false): MoveNow | null =>
+      moveNow(moverOfMove({ address: at(from), layout }, { address: at(to), layout }, 8, { reducedMotion }), 8 + beats * BEAT);
+    const open = (beats: number) => moveAt('#/', '#/search', beats)!, close = (beats: number) => moveAt('#/search', '#/', beats)!;
+    const length = open(0.1).move.lengthBeats, half = length / 2;
+    // No move, a move on Desktop, a move that does not touch Search, and the reduced fade: whole.
+    expect(coverShare(null, at('#/'), iphone)).toBe(1);
+    expect(coverShare(moveAt('#/', '#/search', half * 0.5, 'desktop'), at('#/'), desktop)).toBe(1);
+    expect(coverShare(moveAt('#/', '#/wind', 1), at('#/'), iphone)).toBe(1);
+    expect(coverShare(moveAt('#/', '#/search', 0.25, 'iphone', true), at('#/'), iphone)).toBe(1);
+    // Opening: Now goes over the first half and is gone at it; Search comes over the second from nothing.
+    expect(coverShare(open(half * 0.5), at('#/'), iphone)).toBeCloseTo(0.5, 6);
+    expect(coverShare(open(half * 0.98), at('#/'), iphone)).toBeLessThan(0.05);
+    expect(coverShare(open(half * 1.02), at('#/search'), iphone)).toBeLessThan(0.05);
+    expect(coverShare(open(half * 1.5), at('#/search'), iphone)).toBeCloseTo(0.5, 6);
+    // Closing: the same the other way.
+    expect(coverShare(close(half * 0.5), at('#/search'), iphone)).toBeCloseTo(0.5, 6);
+    expect(coverShare(close(half * 1.5), at('#/'), iphone)).toBeCloseTo(0.5, 6);
+    // Step by step no side changes by more than its even share of the half: no cut.
+    let before = 1;
+    for (let k = 1; k < 8; k += 1) {
+      const now = coverShare(open((half * k) / 8), at('#/'), iphone);
+      expect(before - now).toBeCloseTo(1 / 8, 6);
+      before = now;
+    }
+    // The canvas's panels and icons follow: the controls' glass of the side left, the ground and the field's pill of Search.
+    const ground: PanelsOf = () => [{ id: 'search-ground', rect: { x: 0, y: 0, width: 393, height: 852 }, radius: 0, kind: 'glass', brightness: 1, state: 'rest', phase: 1 }];
+    const leaving = faceOf({ ...props(at('#/'), iphone), move: open(half * 0.5) }, null, wide, iconsOf);
+    for (const panel of leaving.panels) expect(panel.phase, panel.id).toBeCloseTo(0.5, 6);
+    for (const icon of leaving.icons) expect(icon.phase, icon.id).toBeCloseTo(0.5, 6);
+    const arriving = faceOf({ ...props(at('#/search'), iphone), move: open(half * 1.25) }, null, wide, iconsOf, ground);
+    expect(arriving.panels[0]!.id).toBe('search-ground');
+    // The ground rises over the whole move, not with Search's half: by the move's own share on both sides.
+    for (const panel of arriving.panels) expect(panel.phase, panel.id).toBeCloseTo(panel.id === 'search-ground' ? 0.625 : 0.25, 6);
+    const searchGround: PanelsOf = (of) => (of.address.route === 'search' ? ground(of) : []);
+    const lent = faceOf({ ...props(at('#/'), iphone), move: open(half * 0.5) }, null, wide, iconsOf, searchGround);
+    expect(lent.panels[0]!.id).toBe('search-ground');
+    for (const panel of lent.panels) expect(panel.phase, panel.id).toBeCloseTo(panel.id === 'search-ground' ? 0.25 : 0.5, 6);
+    for (const icon of lent.icons) expect(icon.panel, icon.id).not.toBe('search-ground');
+    const going = faceOf({ ...props(at('#/'), iphone), move: close(half * 1.5) }, null, wide, iconsOf, searchGround);
+    expect(going.panels[0]!.id).toBe('search-ground');
+    expect(going.panels[0]!.phase).toBeCloseTo(0.25, 6);
+    expect(groundShare(null, iphone)).toBeNull();
+    expect(groundShare(open(half * 0.5), iphone)).toBeCloseTo(0.25, 6);
+    expect(groundShare(close(half * 0.5), iphone)).toBeCloseTo(0.75, 6);
+    expect(groundShare(moveAt('#/', '#/search', half * 0.5, 'desktop'), desktop)).toBeNull();
+    expect(groundShare(moveAt('#/', '#/wind', 1), iphone)).toBeNull();
+    expect(groundShare(moveAt('#/', '#/search', 0.25, 'iphone', true), iphone)).toBeNull();
+    expect(faceOf(props(at('#/'), iphone), null, wide, iconsOf, searchGround).panels.some((panel) => panel.id === 'search-ground')).toBe(false);
+    for (const icon of arriving.icons) expect(icon.phase, icon.id).toBeCloseTo(0.25, 6);
+    // Desktop: Search's dim comes over the second half opening and goes over the first closing; the panels beside it stand whole.
+    const openWide = (beats: number) => moveAt('#/', '#/search', beats, 'desktop')!, closeWide = (beats: number) => moveAt('#/search', '#/', beats, 'desktop')!;
+    expect(dimShare(null, at('#/search'))).toBe(1);
+    expect(dimShare(openWide(half * 0.5), at('#/'))).toBe(1);
+    expect(dimShare(openWide(half * 1.02), at('#/search'))).toBeLessThan(0.05);
+    expect(dimShare(openWide(half * 1.5), at('#/search'))).toBeCloseTo(0.5, 6);
+    expect(dimShare(closeWide(half * 0.5), at('#/search'))).toBeCloseTo(0.5, 6);
+    expect(dimShare(moveAt('#/', '#/search', 0.25, 'desktop', true), at('#/search'))).toBe(1);
+    const dimmed = faceOf({ ...props(at('#/search')), move: openWide(half * 1.5) }, at('#/'), wide, iconsOf);
+    expect(dimmed.panels.find((panel) => panel.id === 'search-dim')!.phase).toBeCloseTo(0.5, 6);
+    for (const panel of dimmed.panels) if (panel.id !== 'search-dim') expect(panel.phase, panel.id).toBe(1);
+    expect(faceOf(props(at('#/search')), at('#/'), wide, iconsOf).panels.find((panel) => panel.id === 'search-dim')!.phase).toBe(1);
+    // At rest on Search: whole.
+    for (const panel of faceOf(props(at('#/search'), iphone), null, wide, iconsOf, ground).panels) expect(panel.phase, panel.id).toBe(1);
   });
 });
 

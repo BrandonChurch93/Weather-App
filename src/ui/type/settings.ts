@@ -93,6 +93,19 @@ export const NEAR_PATCH_KINDS: readonly string[] = ['northern_lights'];
 /** The parts that wear it: the hours (the ring's and Desktop's list), NOW on the ring, and the readings. */
 export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
 
+/**
+ * The light patch behind an hour (the words a visitor reads, each at 3 to 1 or more): under an overcast sky the pale
+ * band of the horizon stands behind the hours at the ring's sides, and one hour's name read at the line itself or
+ * under it. An hour's words on Now stand on the same patch as `NEAR_PATCH` at `share` of the shadow's colour, light
+ * enough that the horizon behind it keeps its form. MEASURED on iPad under cloudy on the build before it, at frames
+ * 0, 300, 600, 900 and 1500: "8 PM" at 3.02, 2.85, 3.00, 2.95 and 3.03 to 1 (the ground 0.247 to 0.267), at the
+ * high and at the low level alike.
+ */
+export const NEAR_PATCH_LIGHT = { share: 0.1 } as const;
+export const NEAR_PATCH_LIGHT_KINDS: readonly string[] = ['cloudy'];
+/** The parts that wear it: the hours (the ring's and Desktop's list). */
+export const NEAR_PATCH_LIGHT_PARTS = /^hour:\d+$/;
+
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
 export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
