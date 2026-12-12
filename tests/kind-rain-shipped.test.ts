@@ -1,8 +1,8 @@
 // A KIND'S RAIN IS SHIPPED. Each kind's set holds its own rain pictures (data/showcase/kinds/<name>/fields/rain), and
-// the Map's rain over the land and its words of the rain are read from them. Before Dec 11, 2026 the built site held
-// the showcase day's two rain pictures alone, so a page of a rain kind had no rain on its Map and no headline of the
-// rain, though a test that reads the folders had both. Held here, through a reader that answers what the app ships and
-// nothing else: every rain picture a kind's set names is among the shipped, and the radar's rain of the kind is read.
+// the Map's words of the rain are judged on them. Before Dec 11, 2026 the built site held the showcase day's two rain
+// pictures alone, so a page of a rain kind had no headline of the rain on its Map, though a test that reads the
+// folders had one. Held here, through a reader that answers what the app ships and nothing else: every rain picture a
+// kind's set names is among the shipped, and the radar's rain of the kind is read.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
