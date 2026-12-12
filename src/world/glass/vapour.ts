@@ -504,7 +504,11 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
       // turned to it stands warm, the vapour before it glows, and the far side keeps the sky's cool.
       { vec3 tl = uVMassC + uVMassR * uVLamp.xyz - pl; float dl = length(tl), rl = uVLamp.w * uVMassR.x, sl2 = dl / ${f(V.lamp.shade[0])}, tk = 0.0; dl = max(dl - rl, 0.0) / (${f(V.lamp.reach)} * uVMassR.x);
         for(int j = 0; j < ${V.lamp.shade[0]}; j++){ tk += vapourCoarseL(pl + tl * ((float(j) + 0.5) / ${f(V.lamp.shade[0])})) * sl2; }
-        L = mix(L, uVLampCol.rgb, min(uVLampCol.a * exp(-dl * dl - tk * sigma * ${f(V.lamp.shade[1])}), 1.0));
+        // On the fibres (cell 3, the lead's order of 3:13 PM): the share goes by the body's own relief, the density
+        // read at this place above (no read of its own; the fold between the filaments is evened in these kinds and showed none), and the hottest streaks stand on the fibres
+        // within a quarter of the reach.
+        float fl = smoothstep(${f(V.lamp.fibre[0])}, ${f(V.lamp.fibre[1])}, dn);
+        L = mix(L, uVLampCol.rgb * (1.0 + ${f(V.lamp.threads[1])} * exp(-16.0 * dl * dl) * fl * fl), min(uVLampCol.a * exp(-dl * dl - tk * sigma * ${f(V.lamp.shade[1])}) * (1.0 - ${f(V.lamp.threads[0])} * (1.0 - fl)), 1.0));
       }
 #endif
       // A kind's air: the place's light in its shade does not stand under its share of the sky's behind it.

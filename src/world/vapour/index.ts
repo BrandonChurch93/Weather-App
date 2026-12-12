@@ -50,7 +50,7 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
  * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
  */
 /** The lamp's colour at its surface: the family's own sun's (../family/settings.ts SUN: the inner light through the amber half way out of the ball, before its denser skin; sunLights' formula less the skin, whose red left the lit side pink), read and not changed. */
-export const LAMP_RGB = SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)) as [number, number, number];
+export const LAMP_RGB = SUN.amberAcross.map((across) => SUN.glow * Math.exp(((-across * SUN.climb) / 2) * (1 + VAPOUR.lamp.skin * SUN.skinShare * (SUN.skinTimes - 1)))) as [number, number, number];
 /** A kind's row as the numbers its uniforms carry, in the uniforms' order (setKind). */
 const rowOf = (name: string | undefined): number[] => {
   const k: VapourKind = kindOf(name);

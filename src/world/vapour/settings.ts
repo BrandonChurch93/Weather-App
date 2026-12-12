@@ -514,9 +514,14 @@ export const VAPOUR = {
   // ball's face (a bell, `reach` of the half width wide), so the far lobes take none; where it falls the body's own light
   // gives way to the lamp's (`level` times the sun's colour: amber gold at the sun's edge, cream further in), by the
   // kind's share at most. z stands 0: the ball in the mass's own middle plane (behind it by 0.4 no part of the body was within reach).
+  // CELL 3 (the lead's order of 3:13 PM MT, Dec 12, 2026): `skin` the share of the sun's skin the colour is taken through
+  // (0 none: butter yellow on the body; 1 all: pink; MEASURED at the edge with 0.5 and level 0.3: 230,202,169 against the
+  // picture's 235,199,168); `threads` [the share of the lamp taken from the thin air between the fibres, the hottest
+  // streaks' gain within a quarter of the reach]; `fibre` the densities between which a place counts as fibre (the body
+  // at this edge is thin: 0.004 to 0.03; with 0.02 to 0.12 and with 0.2 to 0.7 the lamp fell on nothing).
   // A FIRST FORM: the place is a named number, not the sun's glass as the frame stands it (the vapour's frame holds
   // no objects), so it does not follow the sun's own hover.
-  lamp: { at: [0.5, 0.56, 0, 0.34] as readonly [number, number, number, number], reach: 0.26, level: 2.5, shade: [3, 0.035] as readonly [number, number] },
+  lamp: { at: [0.5, 0.56, 0, 0.34] as readonly [number, number, number, number], reach: 0.26, level: 0.3, skin: 0.5, threads: [0.9, 2.5] as readonly [number, number], fibre: [0.004, 0.03] as readonly [number, number], shade: [3, 0.015] as readonly [number, number] },
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
@@ -679,8 +684,8 @@ export const VAPOUR = {
     // 600: the lit top 222,225,230, the far foot 101,121,141; before, both stood near 190,200,212). sunGain as it was.
     // WRONG STILL: the lit side is white, not the picture's warm cream by the amber sun: the glass sun is no light in
     // light() on the large cloud's desk, and the vapour has no lamp of its own.
-    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1 },
-    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1 },
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 4 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 4 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
