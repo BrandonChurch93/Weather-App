@@ -37,6 +37,14 @@ export const LEVEL_WELL_OVER = 1.1;
 /** The rate is read over the frames of this many seconds before now: one slow frame among fast ones is not a slow card. */
 export const LEVEL_RATE_SECONDS = 1;
 
+/**
+ * "Far under": a rate under this share of the LOWEST floor. A card that slow at a heavier level is not helped by
+ * one step: it steps straight to the lowest level, in one step and one long frame, and not level by level with the
+ * rule's wait at each (read Dec 11, 2026: a page that drew 3 frames a second took the wait twice). A starting
+ * number of the frame's builder: 0.5, so under 15 frames a second with the floors of the config.
+ */
+export const LEVEL_FAR_UNDER = 0.5;
+
 /** A word of the address that forces a level: no probe is run and the level never steps (src/app/address.ts, `levelOf`). */
 export type LevelWord = Level;
 
@@ -151,9 +159,12 @@ export function createLevelRule(start: Level, floors: Record<Level, number>, by:
       if (down !== null && rate < floors[level]) underSince ??= now; else underSince = null;
       if (up !== null && rate >= floors[up] * LEVEL_WELL_OVER) overSince ??= now; else overSince = null;
       if (!steps) return null;
-      const to = underSince !== null && now - underSince >= LEVEL_DOWN_SECONDS ? down : overSince !== null && now - overSince >= LEVEL_UP_SECONDS && !(once && up !== null && left.has(up)) ? up : null;
+      // Far under the lowest floor the step down goes straight to the lowest level (`LEVEL_FAR_UNDER`).
+      const lowest = LEVELS[LEVELS.length - 1];
+      const fall = down !== null && rate < floors[lowest] * LEVEL_FAR_UNDER ? lowest : down;
+      const to = underSince !== null && now - underSince >= LEVEL_DOWN_SECONDS ? fall : overSince !== null && now - overSince >= LEVEL_UP_SECONDS && !(once && up !== null && left.has(up)) ? up : null;
       if (to === null) return null;
-      if (to === down) left.add(level);
+      if (to === fall) left.add(level);
       taken.push({ from: level, to, atSeconds: now, rate });
       level = to;
       // The frame after a step is a start of drawing: what the step itself cost is not counted against the new level.

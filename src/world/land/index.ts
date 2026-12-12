@@ -16,9 +16,9 @@ import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, typ
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
+import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
-import { fieldLight } from './field';
+import { fieldLight, rainLight, rainNear, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
@@ -79,6 +79,13 @@ export interface LandGiven {
   /** LAB (the layers' cell): the Temperature layer's picture and its scale for the frame's slab, the same object while it is the same field; null: none shown or not read yet. `tempRead`: the read in hand, which a capture waits for. */
   temp?(frame: WorldFrame, object: WorldObject): { picture: Picture; layer: FieldLayer } | null;
   tempRead?(): Promise<void> | null;
+  /**
+   * THE HOUR'S RAIN (./field.ts, `rainLight`): the Rain layer's picture of the hour the frame's slab shows and its scale, the
+   * same object while it is the same picture; null: the frame is not on the Rain layer, or its picture is not read yet.
+   * `rainRead`: the read in hand, which a capture waits for. Not given: no rain's light on the land.
+   */
+  rain?(frame: WorldFrame, object: WorldObject): { picture: Picture; layer: FieldLayer } | null;
+  rainRead?(): Promise<void> | null;
   /**
    * THE HOUR'S WIND (./flow.ts): the Wind layer's picture of the hour the frame's slab shows, over the fields' rectangle
    * (east, north and gust, mph, by `FLOW.bytes`). Null: the frame shows no wind, or its picture is not read yet. `windRead`:
@@ -290,7 +297,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     };
     const shown: (Built | null)[] = [];
     // The field's and the wind's reads last met and the one promise of them and the land's own (`settled`).
-    let tempMet: Promise<void> | null = null, windMet: Promise<void> | null = null, both: Promise<void> | null = null;
+    let tempMet: Promise<void> | null = null, windMet: Promise<void> | null = null, rainMet: Promise<void> | null = null, both: Promise<void> | null = null;
     // The layers' crosses (./cross.ts): the Temperature's colour, the Wind's marks, and one hour's marks to the next's.
     const tempCross = crossOf(FIELD.cross.bars), windCross = crossOf(FIELD.cross.bars), hourCross = crossOf(FIELD.cross.bars);
     let tempHeld: NonNullable<ReturnType<NonNullable<LandGiven['temp']>>> | null = null;
@@ -306,6 +313,21 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       for (let i = 0; i < data.length; i += 1) data[i] = a[i]! + (b[i]! - a[i]!) * share;
       tintMix = { lo, hi, share, of: {}, data };
       return tintMix;
+    };
+    // THE RAIN BY THE HOUR (./field.ts, `rainLight`): on the Rain layer the land holds the light of the hour's rain, crossed in
+    // and out with the layer and between two hours as the Temperature's picture is.
+    const rainCross = crossOf(FIELD.cross.bars);
+    let rainHeld: Temp | null = null;
+    const fallsOf = new WeakMap<object, { light: object; rates: Float32Array; data: Float32Array }>();
+    // How far a glass cloud's fall is there by the hour's rain (settings, THE FALL UNDER A CLOUD BY THE HOUR); 1 with no picture read.
+    let wetOf: (rider: WorldObject) => number = () => 1;
+    let fallMix: { lo: Temp; hi: Temp; share: number; of: object; data: Float32Array } | null = null;
+    const fallBetween = (lo: Temp, hi: Temp, share: number, make: (rain: Temp) => Float32Array): { of: object; data: Float32Array } => {
+      if (fallMix && fallMix.lo === lo && fallMix.hi === hi && fallMix.share === share) return fallMix;
+      const a = make(lo), b = make(hi), data = fallMix && fallMix.data.length === a.length ? fallMix.data : new Float32Array(a.length);
+      for (let i = 0; i < data.length; i += 1) data[i] = a[i]! + (b[i]! - a[i]!) * share;
+      fallMix = { lo, hi, share, of: {}, data };
+      return fallMix;
     };
     // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
     // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
@@ -514,12 +536,29 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
           if (one.night && given.temp) { const span = hourSpan(object), now = baked ? given.temp(pass.frame, atHour(object, span.hi)) : null, left = now && span.share > 0 ? given.temp(pass.frame, atHour(object, span.lo)) : null, part = partOf(object, 'temperature'); if (now) tempHeld = now; const far = tempCross(tempHeld && part > 0 ? part : 0, pass.frame.motionBars, pass.frame.format.capture); if (!now && !(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; const tintOf = (of: Temp): Float32Array => { const kept = tintsOf.get(of); if (kept && kept.light === light && kept.land === land) return kept.data; const made = fieldLight(of.picture, of.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null); tintsOf.set(of, { light, land, data: made }); return made; }; const mixed = now && left && left !== now ? tintBetween(left, now, span.share, tintOf) : null; light.field(mixed ? mixed.of : temp, () => (mixed ? mixed.data : tintOf(temp!)), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
+          if (one.night && given.rain) {
+            const span = hourSpan(object), on = object.values?.layer === 'rain', light = one.night.picture;
+            const now = baked && on ? given.rain(pass.frame, atHour(object, span.hi)) : null, left = now && span.share > 0 ? given.rain(pass.frame, atHour(object, span.lo)) : null;
+            if (now) rainHeld = now;
+            const far = rainCross(rainHeld !== null && on, pass.frame.motionBars, pass.frame.format.capture);
+            if (!now && !(far > 0)) rainHeld = null;
+            const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
+            const fallOf = (of: Temp): Float32Array => readOf(of).data;
+            const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
+            light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far);
+            const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
+            wetOf = (rider) => {
+              const at = held ? fallPlace(rider, uv, light.width, light.height, layout) : null;
+              if (!held || !at) return 1;
+              return now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at);
+            };
+          }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
           // the day of that hour at the frame's place, by the same sun the pipeline's light is worked out from, so the land is
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), heldNow, left)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -575,7 +614,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
             const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
             if (!field) continue;
-            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1) * hour * grow * grow * (3 - 2 * grow);
+            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : wetOf(body)) * hour * grow * grow * (3 - 2 * grow);
             if (light * come.glow <= 0) continue;
             const lit = { share: light * come.glow, cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : by, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
             if (cell) {
@@ -663,7 +702,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         for (const light of one.lighter.values()) if (light.front.warmBuffers() || light.under.warmBuffers()) return true;
         return false;
       },
-      settled: () => { const temp = given.tempRead?.() ?? null, wind = given.windRead?.() ?? null; if (temp !== tempMet || wind !== windMet) { tempMet = temp; windMet = wind; const more = [temp, wind].filter((read): read is Promise<void> => read !== null); both = more.length > 0 && reading ? Promise.all([reading, ...more]).then(() => undefined) : null; } return both ?? reading; }, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
+      settled: () => { const temp = given.tempRead?.() ?? null, wind = given.windRead?.() ?? null, rain = given.rainRead?.() ?? null; if (temp !== tempMet || wind !== windMet || rain !== rainMet) { tempMet = temp; windMet = wind; rainMet = rain; const more = [temp, wind, rain].filter((read): read is Promise<void> => read !== null); both = more.length > 0 && reading ? Promise.all([reading, ...more]).then(() => undefined) : null; } return both ?? reading; }, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
         return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, flow: one?.flow?.drawn.triangles ?? null, topM: one ? one.wallM : null, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, step: stepNow, drawn, lighter: one ? [...one.lighter.keys()] : [], towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };

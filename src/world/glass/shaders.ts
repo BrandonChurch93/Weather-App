@@ -739,6 +739,7 @@ const ARRIVAL_OUT = /* glsl */ `
   if(uArrival.x < 1.0 || uArrival.y < 1.0){
     float turn = abs(dot(N, V));
     float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);
+    shell *= mix(vapourAlone.a, 1.0, uArrival.x); // the vapour's builder's line, Dec 11, 2026 (the lead's order of 6:41 PM MT): where no vapour stands under it the bare shell comes with the glass's own share, so a lobe with no body in it (the cloud's lee lobe) does not stand alone on the sky before the rest
     col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;
     cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;
   }
