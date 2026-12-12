@@ -119,14 +119,33 @@ export function carryTop(uv: { elements: number[] } | null | undefined, carried:
 
 /**
  * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
- * and tells how far the move is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
- * whole; the Map's land, the country round it, stands whole to `sinksFrom` of the way and is all under the sea at
- * `goneAt`, as a rigid whole (kit/spec/MOTION.md 2.4), so the piece is what is left under the cell and nothing goes in
- * one frame. 1 where the stage tells no share.
+ * and tells how far the way is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
+ * whole from the frame it is in (a quarter of the way); it lies inside the Map's grown ground there, so it is not seen
+ * until the country round it goes. The Map's land stands whole to `sinksFrom` of the way and is all under the sea at
+ * `goneAt` (the way at which the stage takes it out of the frame), as a rigid whole (kit/spec/MOTION.md 2.4): the low ground about the piece goes under first and the piece is
+ * what is left under the cell (`carryDropM`). READ on stills of Dec 11, 2026: sunk from the half the country still filled
+ * the frame when the stage took it out, and the piece under it came in one frame; from a quarter it does not.
+ * 1 where the stage tells no share.
  */
-export const CARRY = { sinksFrom: 0.5, goneAt: 0.75 } as const;
+export const CARRY = { sinksFrom: 0.25, goneAt: 0.75, low: { underM: 0.004, overM: 0.012, from: 0.15, to: 0.8 } } as const;
 export function countryStands(object: { values?: Record<string, unknown> }): number {
   const s = object.values?.carryShare;
   if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
   return 1 - Math.min(1, Math.max(0, (s - CARRY.sinksFrom) / (CARRY.goneAt - CARRY.sinksFrom)));
+}
+/**
+ * How far under its place the country stands in a carry, metres at rest (0 or less), by `stands` (`countryStands`). The
+ * country is a wide low ground with its ranges on it: sunk evenly, the water crossed the low ground in two frames of 240
+ * a bar and the frame went from land to sea at once (MEASURED Dec 11, 2026: 20.05 of 255 between two frames, 3.8 beside
+ * them). So the water is brought quickly to just under the low ground (`lowM`, the top the body was built to, less
+ * `low.underM`) in the first `low.from` of the going, climbs slowly through the low ground to `low.overM` over it until
+ * `low.to`, and takes the ranges (to `highestM` and `underM` more) in what is left.
+ */
+export function carryDropM(stands: number, lowM: number, highestM: number, underM: number, set: typeof CARRY.low = CARRY.low): number {
+  const t = 1 - Math.min(1, Math.max(0, stands));
+  if (t <= 0) return 0;
+  const first = Math.max(0, lowM - set.underM), second = Math.min(highestM + underM, lowM + set.overM), last = highestM + underM;
+  if (t < set.from) return -first * (t / set.from);
+  if (t < set.to) return -(first + (second - first) * ((t - set.from) / (set.to - set.from)));
+  return -(second + (last - second) * ((t - set.to) / (1 - set.to)));
 }

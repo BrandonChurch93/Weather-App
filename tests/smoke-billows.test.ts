@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { exposureOf } from '../src/world/sky/air';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
 const text = readFileSync('src/world/smoke/index.ts', 'utf8');
@@ -102,6 +103,24 @@ describe("smoke's billows", () => {
     expect(coreLevel([event('gust', 0.5)])).toBeCloseTo(1 - BILLOWS.coreCoal, 9);
     expect(coreLevel([event('gust', 0.5)])).toBeLessThan(0.7);
     expect(coreLevel([event('flare', 1), event('gust', 0)])).toBeCloseTo(1, 9);
+  });
+
+  it('keeps its written level by day, to the bit, and after dark is darker on the screen than by day', () => {
+    for (const deg of [0, 7.5, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
+    expect(billowNight(undefined)).toBe(1);
+    expect(billowNight(Number.NaN)).toBe(1);
+    let last = 1;
+    for (const deg of [-1, -3, -6, -12, -18, -40]) {
+      const share = billowNight(deg);
+      expect(share).toBeLessThan(1);
+      expect(share).toBeLessThanOrEqual(last);
+      // On the screen: the level times the exposure now, against the same at the fit's height.
+      expect(share * exposureOf(deg)).toBeLessThan(exposureOf(BILLOWS.fitSunDeg));
+      last = share;
+    }
+    expect(BILLOWS.nightFall).toBeGreaterThan(1);
+    expect(BILLOWS_FRAG).toContain('uLevel * topOne(');
+    expect(text).toContain('uLevel!.value = B.level * billowNight(');
   });
 
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {

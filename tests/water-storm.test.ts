@@ -34,7 +34,7 @@ describe('the storm sea: in the sea\'s own pass', () => {
   });
 
   it('reads nothing where there is no storm: every read of it stands behind the share', () => {
-    expect(STORM_SLOPE_GLSL).toMatch(/float stormFoam = 0\.0, stormFace = 0\.0;\s*if\(uStorm > 0\.0\)\{/);
+    expect(STORM_SLOPE_GLSL).toMatch(/float stormFoam = 0\.0, stormFace = 0\.0, stormSteep = 1\.0;\s*if\(uStorm > 0\.0\)\{/); // restated Dec 11, 2026: one more name on the line (the Map's share, 1 with no storm); was /float stormFoam = 0\.0, stormFace = 0\.0;\s*if\(uStorm > 0\.0\)\{/
     expect(STORM_SLOPE_GLSL.split('if(uStorm > 0.0){')[0]).not.toContain('texture');
     for (const line of STORM_COLOUR_GLSL.split('\n').filter((l) => l.trim().length > 0 && !l.startsWith('      ') && !l.trim().startsWith('}'))) expect(line).toMatch(/^\s*if\((uStorm|stormFoam) > 0\.0\)/);
   });
@@ -120,5 +120,18 @@ describe('the storm sea: each storm kind has its own look', () => {
   it('dust has no white on its crests and a body warmer than it is blue', () => {
     expect(STORM.looks.dust.foam).toBe(0);
     expect(STORM.looks.dust.body[0]).toBeGreaterThan(STORM.looks.dust.body[2]);
+  });
+  it('is calmer under the Map\'s steep camera, by the steep sea\'s own gate, and whole under every level camera', () => {
+    // The lead, Dec 11, 2026, 3:03 PM MT: "on the Map under hurricane the storm's sea reads as large light and dark blotches at the Map's scale; a calmer first form there".
+    expect(STORM.steep).toBeGreaterThan(0);
+    expect(STORM.steep).toBeLessThan(1);
+    const sine = (deg: number) => Math.sin((deg * Math.PI) / 180).toFixed(5);
+    expect(STORM_SLOPE_GLSL).toContain(`stormSteep = mix(1.0, ${STORM.steep.toFixed(3)}, smoothstep(${sine(WATER.steepCam.fromDeg)}, ${sine(WATER.steepCam.byDeg)}, uCamWorld[2].y));`); // 1 exactly where the gate is shut: no pixel of a level camera moves
+    expect(STORM_SLOPE_GLSL).toContain('float stormFoam = 0.0, stormFace = 0.0, stormSteep = 1.0;');
+    expect(STORM_SLOPE_GLSL).toContain('float gainT = uStorm * stormSteep * '); // the swell
+    expect(STORM_SLOPE_GLSL).toContain('* (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT)'); // the steeper chop
+    expect(STORM_SLOPE_GLSL).toContain('stormFoam = uStormLook.a * stormSteep * smoothstep('); // the foam
+    expect(STORM_COLOUR_GLSL).toContain('col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep('); // the body's light
+    expect(STORM_SLOPE_GLSL.split('uStorm').length - 1 - (STORM_SLOPE_GLSL.split('uStormLook').length - 1)).toBe(3); // the gate, the swell, the chop: no bare share is left beside them
   });
 });
