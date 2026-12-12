@@ -102,15 +102,41 @@ describe('Now at a raised text size (R44)', () => {
     expect(shorter).toBeGreaterThan(0);
   });
 
-  it('the feels line goes down with the condition\'s height, by the gap between their rows times (f - 1)', () => {
-    for (const [size, gap] of [[[667, 375], 110 - 84], [[1440, 900], 208 - 168], [[1024, 768], 187.5 - 148], [[393, 852], 29.67]] as const) {
-      const props = propsOf(size);
-      const hero = SCREENS.now.parts(props).find((part) => part.name === 'hero')!;
-      const html = renderToStaticMarkup(hero.content as ReactElement);
-      const shift = /top:calc\(([\d.]+)px \* \(clamp\(1, var\(--f, 1\), 1\.3\) - 1\)\)/.exec(html);
-      expect(shift, size.join('x')).not.toBeNull();
-      expect(Number(shift![1]), size.join('x')).toBeCloseTo(props.frame.px(gap), 6);
-    }
+  it('iPhone and Short: the feels line goes down with the condition\'s height, by the gap between their rows times (f - 1)', () => {
+    const shiftOf = (size: readonly [number, number]): number | null => {
+      const hero = SCREENS.now.parts(propsOf(size)).find((part) => part.name === 'hero')!;
+      const found = /top:calc\(([\d.]+)px \* \(clamp\(1, var\(--f, 1\), 1\.3\) - 1\)\)/.exec(renderToStaticMarkup(hero.content as ReactElement));
+      return found ? Number(found[1]) : null;
+    };
+    expect(shiftOf([667, 375])).toBeCloseTo(propsOf([667, 375]).frame.px(110 - 84), 6);
+    expect(shiftOf([393, 852])).toBeCloseTo(propsOf([393, 852]).frame.px(29.67), 6);
+    // iPad and Desktop keep their rows: a feels line set lower ran into the ring's label of 9 PM on an iPad still.
+    expect(shiftOf([1024, 768])).toBeNull();
+    expect(shiftOf([1440, 900])).toBeNull();
+  });
+
+  it('the phones: a line of a state\'s words grows only as far as it ends on the page\'s margin', () => {
+    const words = ['No weather for this place right now.', 'Trying again.'];
+    const stated = (size: readonly [number, number]): string => {
+      const props = { ...propsOf(size), state: { name: 'source-down', words, slot: 'hero', note: null, bare: true } } as unknown as ScreenProps;
+      return renderToStaticMarkup(SCREENS.now.parts(props).find((part) => part.name === 'hero')!.content as ReactElement);
+    };
+    // At f 1 the page is written as it was.
+    expect(stated([393, 852])).not.toContain('data-held-f');
+    rootAt(1.3);
+    const html = stated([393, 852]);
+    const held = /data-held-f="" style="display:contents;--f:([\d.]+)"/.exec(html);
+    expect(held).not.toBeNull();
+    const frame = frameLayout(393, 852);
+    const room = (frame.W - 2 * frame.margin) / frame.s;
+    // By the type box's safe width (capitals' share, some tenth over the line as drawn) this line has no room to grow
+    // at all, and it is never set under 1: it stays the size it has at f 1, where it is whole (SEEN at 393 x 852).
+    expect(Number(held![1])).toBeCloseTo(Math.max(1, room / roleWide(words[0], 'condition', 'iphone')), 9);
+    expect(Number(held![1])).toBeLessThan(1.3);
+    // The short second line has room at 1.3 and is left alone: one held line, not two.
+    expect(html.match(/data-held-f/g)!.length).toBe(1);
+    // iPad places its block in reference px and has the room: nothing is held.
+    expect(stated([1024, 768])).not.toContain('data-held-f');
   });
 
   it('the date line\'s row goes down with the name\'s height', () => {
