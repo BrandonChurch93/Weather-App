@@ -354,4 +354,4 @@ export const DROP = {
  * as bytes), and `scene`: the light, at an exposure of 1, that the last pass shows as that colour (MEASURED, the stage's
  * sheet says how: the card drawn, the picture read, the light corrected until the picture is the colour).
  */
-export const OPENING_LAID = { part: 'opening-blue', pass: 'behind', colour: [0x0b, 0x1f, 0x4a], scene: [0.0033, 0.0137, 0.0685] } as const;
+export const OPENING_LAID = { part: 'opening-blue', pass: 'behind', colour: [0x0b, 0x1f, 0x4a], scene: [0.01082, 0.01567, 0.05691] } as const;
