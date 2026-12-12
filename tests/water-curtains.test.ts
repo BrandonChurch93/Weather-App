@@ -122,16 +122,16 @@ describe('the night\'s level streaks on the sea', () => {
     for (const kind of ['sunny', 'cloudy', 'fog', 'rainbow', 'hurricane', WATER.curtainsImage.kind]) expect(swellLow(kind)).toBe(0);
     expect(frag.split('if(uSwellLow > 0.0){').length - 1).toBe(1);
     expect(frag.indexOf('    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;')).toBeLessThan(frag.indexOf('if(uSwellLow > 0.0){')); // the old colour stands first, as it was
-    expect(pipeline.split('bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0];').length - 1).toBe(1);
+    expect(pipeline.split('bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0];').length - 1).toBe(1); // Dec 11, 2026: restated, the layout's share follows the air's read
   });
-  it('reads the marks round the eye with no seam, never to black, and leaves a mirrored thing\'s image as it is', () => {
+  it('reads the marks across the camera\'s view with no seam, never to black, and leaves a mirrored thing\'s image as it is', () => { // Dec 11, 2026: restated, was "round the eye"
     expect(Number.isInteger(night.across)).toBe(true); expect(night.across).toBeGreaterThan(0); // whole tiles round the bearing
     expect(night.down).toBeGreaterThan(night.across); // the marks lie level: longer across than down
     for (const share of Object.values(night.share)) { expect(share).toBeGreaterThan(0); expect(share * night.dark).toBeLessThan(1); }
     expect(night.lift).toBeGreaterThan(0); expect(night.light[1]).toBeGreaterThan(night.light[0]);
     const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
-    expect(block.split('col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(').length - 1).toBe(1);
-    expect(block).toContain('textureLod(uSea, vec2(safeAtan(d.x, -d.z) * '); // a named copy of the sea's own waves: it moves as they do
+    expect(block.split('col *= 1.0 + uSwellLow * smoothstep(').length - 1).toBe(1); // Dec 11, 2026: restated, was '... uSwellLow * (1.0 - m.a) * mix('
+    expect(block).toContain('textureLod(uSea, vec2(dot(d.xz, vec2(-fwdN.y, fwdN.x)) * '); // Dec 11, 2026: restated, was 'safeAtan(d.x, -d.z)' // a named copy of the sea's own waves: it moves as they do
   });
   it('keeps the glints to one band and the foot under the middle, calm elsewhere, weaker on the phone, and lets go under a steep camera', () => {
     // D574's terms, Dec 11, 2026: "iPhone's strength down; one glint band and a bright foot; the edge's bowing".
