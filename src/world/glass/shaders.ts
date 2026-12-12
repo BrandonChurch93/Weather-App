@@ -896,6 +896,7 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 // Its numbers stand at 0 on every body but the wall of the large cloud, so nothing is drawn there.
 uniform vec4 uFarHeart;
 uniform float uSunFarLift;
+uniform vec4 uWallUnder;
 float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
@@ -1340,7 +1341,11 @@ ${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', 
     // from the picture behind: that picture holds the rain and the bow, and they stood unbent and sharp in the wall
     // under the body (the lead's fault 98). Black when the sky is black.
     vec3 behindHere = texture2D(uBehind, suv).rgb;
+    vec3 seenBare = seen;
     seen = max(seen, env(V) * uWallBehind);
+    // Under the large cloud the floor is a lower one (uWallUnder: its share of the sky, whether it is on, the
+    // downward facing it comes in from and is whole by; all 0 on every other body, nothing changed there).
+    seen = mix(seen, max(seenBare, env(V) * uWallUnder.x), uWallUnder.y * clamp((dn - uWallUnder.z) / max(uWallUnder.w - uWallUnder.z, 1e-6), 0.0, 1.0));
     seen = mix(seen, behindHere, seamAt * uSeamThrough);
 #endif
 #if OWN_SHAPE == 1
@@ -1452,7 +1457,9 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #if ROUTE != 1
       vec2 uvw = proj(P2 + ri * t1 + ro * uReach);
       if(dot(ro, V) > 0.0 && inFrame(uvw)) wallSeen = texture2D(uBehind, uvw).rgb;
+      vec3 wallBare = wallSeen;
       wallSeen = max(wallSeen, env(V) * uWallBehind);
+      wallSeen = mix(wallSeen, max(wallBare, env(V) * uWallUnder.x), uWallUnder.y * clamp((dn - uWallUnder.z) / max(uWallUnder.w - uWallUnder.z, 1e-6), 0.0, 1.0)); // the lower floor under the large cloud
       wallSeen = mix(wallSeen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
 #endif
       refl2 = mix(refl2, wallSeen, wallOn); F2 = mix(F2, 1.0, wallOn); massCover *= 1.0 - wallOn;
