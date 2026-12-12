@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, hourSpan, slowThroughLowM, standsBy } from './cross';
+import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -321,7 +321,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const rainCross = crossOf(FIELD.cross.bars);
     let rainHeld: Temp | null = null;
     const fallsOf = new WeakMap<object, { light: object; rates: Float32Array; data: Float32Array }>();
-    // How far a glass cloud's fall is there by the hour's rain (settings, THE FALL UNDER A CLOUD BY THE HOUR); 1 with no picture read.
+    // How far a glass cloud's fall is there by the hour's rain (settings, THE FALL UNDER A CLOUD BY THE HOUR); 1 where no rain is given.
     let wetOf: (rider: WorldObject) => number = () => 1;
     let fallMix: { lo: Temp; hi: Temp; share: number; of: object; data: Float32Array } | null = null;
     const fallBetween = (lo: Temp, hi: Temp, share: number, make: (rain: Temp) => Float32Array): { of: object; data: Float32Array } => {
@@ -549,10 +549,13 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
             light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
             const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
+            // A glass cloud's fall comes with the hour's picture (fault of Dec 12, 2026: with no picture yet read a live visitor saw
+            // the whole fall under the cloud, gone in one frame as the picture came and told no rain there): none with no picture
+            // held, then by the rain's own cross as the land's light of it is. What is no glass cloud is left whole.
             wetOf = (rider) => {
-              const at = held ? fallPlace(rider, uv, light.width, light.height, layout) : null;
-              if (!held || !at) return 1;
-              return now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at);
+              const at = fallPlace(rider, uv, light.width, light.height, layout);
+              if (!at) return 1;
+              return fallThere(!held ? null : now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at), far);
             };
           }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then

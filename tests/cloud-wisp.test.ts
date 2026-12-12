@@ -68,9 +68,9 @@ describe("the pillars' wisp", () => {
     // No object of the stage's names it, on this screen or another.
     for (const frame of [week, frameOf('now')]) expect(frame.objects.filter((object) => object.part === 'pillar-wisp')).toEqual([]);
     // Every other part of the vapour's is registered as before, with no such word.
-    // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts).
-    expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands').every((one) => one.without === undefined)).toBe(true);
-    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands']);
+    // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts), and the fog's veil, which stands before the sculpture where a bank is (./cloud-veil.test.ts).
+    expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands' && one.name !== 'fog-veil').every((one) => one.without === undefined)).toBe(true);
+    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil']);
   });
 
   it('is drawn in the sea\'s mirror and after the glass, WITH the depth test and writing no depth, one ask a pillar', () => {
@@ -185,7 +185,7 @@ describe("the pillars' wisp", () => {
     expect(SHEET_VERT).toContain('vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));');
     expect(SHEET_VERT.match(/uniform /g)?.length).toBe(1);
     expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
-    expect(SHEET_FRAG).toContain(`a * uBright * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
+    expect(SHEET_FRAG).toContain(`min(a * uBright, 1.0) * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
     expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
     expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
