@@ -9,7 +9,7 @@
 import { BufferAttribute, BufferGeometry, Camera, ClampToEdgeWrapping, DataTexture, DoubleSide, Euler, LinearFilter, Matrix4, Mesh, NormalBlending, Quaternion, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector3, type WebGLRenderer } from 'three';
 import type { Layout } from '../../core/config';
 import type { WorldFrame } from '../../core/frame';
-import { type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { decodePng, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
 import { readLayerAtStep } from '../../data/fieldDoor';
 import { stepHourMs } from '../../data/fields';
 import { SHOWCASE_DAY, shippedPictureAddress, shippedReader } from '../../data/shipped';
@@ -18,6 +18,7 @@ import { mapLandLay, mapNumber, mapShownMs, slabTopOf } from '../../scenes/map/l
 import { SLAB_PART } from '../../scenes/map/settings';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { crossOf } from '../land/cross';
+import { LAND_FILES } from '../land/settings';
 import { MOTION } from '../shared/motion';
 import { BANKS } from './settings';
 
@@ -41,6 +42,49 @@ export function coverBytes(picture: Pick<Picture, 'data' | 'channels'>, layer: P
   }
   return out;
 }
+
+/**
+ * A picture of one byte a cell spread over `cells` cells each way (twice the mean of a square: a soft hill), its edge cells
+ * standing for what lies past them. The banks' soft edge and the land's inland reading are both made by it.
+ */
+export function spread(bytes: Uint8Array, width: number, height: number, cells: number): Uint8Array {
+  const r = Math.max(0, Math.round(cells / 2));
+  if (r === 0 || width < 2 || height < 2) return bytes;
+  let from = Float32Array.from(bytes), to = new Float32Array(bytes.length);
+  const line = (count: number, stride: number, start: number): void => {
+    let sum = 0;
+    for (let k = -r; k <= r; k += 1) sum += from[start + Math.min(Math.max(k, 0), count - 1) * stride]!;
+    for (let i = 0; i < count; i += 1) {
+      to[start + i * stride] = sum / (2 * r + 1);
+      sum += from[start + Math.min(i + r + 1, count - 1) * stride]! - from[start + Math.max(i - r, 0) * stride]!;
+    }
+  };
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let y = 0; y < height; y += 1) line(width, 1, y * width);
+    [from, to] = [to, from];
+    for (let x = 0; x < width; x += 1) line(height, width, x);
+    [from, to] = [to, from];
+  }
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < out.length; i += 1) out[i] = Math.round(from[i]!);
+  return out;
+}
+
+/** Where the land is, for the banks: one byte a cell, 255 well inside the outline, about 128 at a straight coast, 0 out at sea; and the share of the field's picture one of its cells is, across and down. */
+export interface BanksLand { data: Uint8Array; width: number; height: number; across: number; down: number }
+
+/** The land's first file's sheet and picture read as the banks' land: inside the outline or not, spread over `BANKS.inland.reach` of the width. Null where the sheet names no first file. */
+export function banksLandOf(sheet: unknown, picture: Pick<Picture, 'data' | 'channels' | 'width' | 'height'>): BanksLand | null {
+  const first = typeof sheet === 'object' && sheet !== null ? (sheet as { first?: { per?: unknown; coast?: { channel?: unknown; middle?: unknown } }; country?: { width?: unknown; height?: unknown } }) : null;
+  const channel = first?.first?.coast?.channel, middle = first?.first?.coast?.middle, per = first?.first?.per, wide = first?.country?.width, tall = first?.country?.height;
+  if (typeof channel !== 'number' || typeof middle !== 'number' || typeof per !== 'number' || typeof wide !== 'number' || typeof tall !== 'number' || channel >= picture.channels) return null;
+  const cells = picture.width * picture.height, inside = new Uint8Array(cells);
+  for (let i = 0; i < cells; i += 1) inside[i] = picture.data[i * picture.channels + channel]! > middle ? 255 : 0;
+  return { data: spread(inside, picture.width, picture.height, 2 * BANKS.inland.reach * picture.width), width: picture.width, height: picture.height, across: wide / (picture.width * per), down: tall / (picture.height * per) };
+}
+
+/** How much of a sheet the land lets stand (0 to 1) where the land's reading is `inland` (0 to 1): `height` 0 the lowest sheet, 1 the highest. */
+export const inlandOf = (inland: number, height: number): number => smooth(BANKS.inland.from[0] + (BANKS.inland.from[1] - BANKS.inland.from[0]) * height, BANKS.inland.to[0] + (BANKS.inland.to[1] - BANKS.inland.to[0]) * height, inland);
 
 // The grain, in plain numbers, line for line with the text.
 const hash = (x: number, y: number): number => { let a = fract(x * 0.1031), b = fract(y * 0.103); const d = a * (b + 33.33) + b * (a + 33.33); a += d; b += d; return fract((a + b) * b); };
@@ -89,7 +133,7 @@ void main(){ vUv = uv; vec4 world = vec4(position.x, uY, position.z, 1.0); vSlab
  * uBefore and uCross: the field shown before this one and how far this one has come over it (1: this one alone).
  */
 export const BANKS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform float uCross; uniform vec4 uNow;
+varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform sampler2D uLand; uniform vec2 uLandUv; uniform float uCross; uniform vec4 uNow;
 float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
 float cell(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3.0 - 2.0 * g);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), g.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), g.x), g.y); }
@@ -103,6 +147,8 @@ void main(){
   float sheet = smoothstep(height * ${f(BANKS.heap)}, height * ${f(BANKS.heap)} + ${f(BANKS.soft)}, bank * (1.0 - ${f(BANKS.lumps.share)} * (1.0 - smoothstep(${f(BANKS.lumps.from)}, ${f(BANKS.lumps.to)}, g))));
   vec2 edge = min(vUv, 1.0 - vUv), slab = ${f(0.5 + BANKS.beyond)} - abs(vSlab.xz);
   float fade = smoothstep(0.0, ${f(BANKS.edgeFade)}, min(edge.x, edge.y)) * smoothstep(0.0, ${f(BANKS.edgeFade)}, min(slab.x, slab.y));
+  float inland = texture2D(uLand, vUv * uLandUv).r;
+  fade *= smoothstep(mix(${f(BANKS.inland.from[0])}, ${f(BANKS.inland.from[1])}, height), mix(${f(BANKS.inland.to[0])}, ${f(BANKS.inland.to[1])}, height), inland);
   float a = ${f(BANKS.opacity)} * sheet * fade * uNow.z;
   if (a <= 0.002) discard;
   gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height), a);
@@ -126,6 +172,8 @@ export function sheetLattice(layer: FieldLayer, lay: (gridX: number, gridY: numb
 export interface BanksReaders {
   json(path: string): Promise<unknown>;
   picture(path: string): Promise<Uint8Array | null>;
+  /** Where the land is (`banksLandOf`); null or none where it is not to be had, and the banks then stand wherever the field has them. */
+  land?(): Promise<BanksLand | null>;
 }
 
 const ownReaders: BanksReaders = {
@@ -136,6 +184,15 @@ const ownReaders: BanksReaders = {
     const answer = await fetch(new URL(at, document.baseURI).href);
     return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
   },
+  // The land's own files, as the land reads them (public/land/): the sheet, then the small first picture it names.
+  land: async () => {
+    const folder = new URL(LAND_FILES.folder, document.baseURI).href, sheet = await fetch(new URL(LAND_FILES.sheet, document.baseURI).href);
+    if (!sheet.ok) return null;
+    const said = (await sheet.json()) as { first?: { file?: unknown } }, file = said.first?.file;
+    if (typeof file !== 'string') return null;
+    const answer = await fetch(new URL(file, folder).href);
+    return answer.ok ? banksLandOf(said, await decodePng(new Uint8Array(await answer.arrayBuffer()))) : null;
+  },
 };
 
 interface Held { hour: number; read: Promise<void>; texture: DataTexture | null; layer: FieldLayer | null; grid: FieldGrid | null; again: number | null }
@@ -144,7 +201,7 @@ interface Held { hour: number; read: Promise<void>; texture: DataTexture | null;
 export function createBanksDrawer(context: PartContext, readers: BanksReaders = ownReaders): PartDrawer {
   const { renderer, config } = context;
   const material = new ShaderMaterial({ vertexShader: BANKS_VERT, fragmentShader: BANKS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: NormalBlending,
-    uniforms: { uCover: { value: null }, uBefore: { value: null }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
+    uniforms: { uCover: { value: null }, uBefore: { value: null }, uLand: { value: null }, uLandUv: { value: [1, 1] }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
   const geometry = new BufferGeometry(), mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const held: Held[] = [], door = new Camera(), slab = new Matrix4();
@@ -154,6 +211,20 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
   const hourCross = crossOf(BANKS.cross.bars), firstCross = crossOf(BANKS.cross.bars);
   let was: Held | null = null;
   let laid: string | null = null, made = false, lastRead: Promise<void> | null = null, shown: Held | null = null, last = { banks: 0, draws: 0, hour: null as number | null };
+
+  // WHERE THE LAND IS: read once, with the first field. Until it is known no bank is drawn (a bank that stood over the sea
+  // for a frame and then went would be a jump); where it is not to be had the banks stand wherever the field has them.
+  const byte = (data: Uint8Array, width: number, height: number): DataTexture => {
+    const texture = new DataTexture(data, width, height, RedFormat, UnsignedByteType);
+    texture.minFilter = LinearFilter; texture.magFilter = LinearFilter; texture.wrapS = ClampToEdgeWrapping; texture.wrapT = ClampToEdgeWrapping; texture.unpackAlignment = 1; texture.needsUpdate = true;
+    return texture;
+  };
+  let land: DataTexture | null = null, landRead: Promise<void> | null = null;
+  const readLand = (): Promise<void> => (landRead ??= (readers.land ? readers.land().catch(() => null) : Promise.resolve(null)).then((got) => {
+    land = got ? byte(got.data, got.width, got.height) : byte(new Uint8Array([255]), 1, 1);
+    (material.uniforms.uLandUv!.value as number[]) = got ? [got.across, got.down] : [1, 1];
+    material.uniforms.uLand!.value = land;
+  }));
 
   const fields = `${SHOWCASE_DAY}/fields/`;
   // The field of the hour shown, read once an hour; the newest few are held.
@@ -171,12 +242,12 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
         const layer = got?.meta.layers.cloud;
         if (!got || !layer) { mine.again = ms + BANKS.againMs; return; }
         if (!held.some((h) => h === mine)) return;
-        const texture = new DataTexture(coverBytes(got.picture, layer), got.picture.width, got.picture.height, RedFormat, UnsignedByteType);
-        texture.minFilter = LinearFilter; texture.magFilter = LinearFilter; texture.wrapS = ClampToEdgeWrapping; texture.wrapT = ClampToEdgeWrapping; texture.unpackAlignment = 1; texture.needsUpdate = true;
-        mine.texture = texture; mine.layer = layer; mine.grid = got.meta.grid;
+        mine.texture = byte(spread(coverBytes(got.picture, layer), got.picture.width, got.picture.height, 2 * BANKS.spread * got.picture.width), got.picture.width, got.picture.height);
+        mine.layer = layer; mine.grid = got.meta.grid;
       })
       .catch(() => { mine.again = ms + BANKS.againMs; });
-    held.push(mine); lastRead = mine.read;
+    const both = Promise.all([mine.read, readLand()]).then(() => undefined);
+    held.push(mine); lastRead = both;
     while (held.length > BANKS.held) held.shift()?.texture?.dispose();
     return mine;
   };
@@ -204,8 +275,8 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
           const same = shown?.layer && one.layer && shown.layer.columns === one.layer.columns && shown.layer.rows === one.layer.rows;
           was = same && !atOnce ? shown : null; shown = one; hourCross(false, bars, true);
         }
-        const drawn = shown, first = firstCross(Boolean(drawn?.texture), bars, atOnce);
-        if (!drawn?.texture || !held.some((h) => h === drawn)) continue;
+        const drawn = shown, first = firstCross(Boolean(drawn?.texture) && land !== null, bars, atOnce);
+        if (!drawn?.texture || land === null || !held.some((h) => h === drawn)) continue;
         if (was && !(was.texture && held.some((h) => h === was))) was = null;
         const far = was ? hourCross(true, bars, atOnce) : 1;
         if (!(far < 1)) was = null;
@@ -240,7 +311,7 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
       return false;
     },
     info: () => ({ part: BANKS.part, ...last, held: held.length }),
-    dispose() { material.dispose(); geometry.dispose(); for (const one of held) one.texture?.dispose(); },
+    dispose() { material.dispose(); geometry.dispose(); land?.dispose(); for (const one of held) one.texture?.dispose(); },
   };
 }
 
