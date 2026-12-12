@@ -108,8 +108,8 @@ describe('the weather inside the jars of Places is each place\'s own', () => {
           for (const inView of [ids[0]!, ids[ids.length - 1]!]) {
             const frame = frameOf(set, inView, layout, page);
             const domes = frame.objects.filter((one) => one.part === 'domes');
-            // A slot past the list's last place stands no jar (SCREENS 5, `no-places`: the current place alone is one dome).
-            expect(domes, `${name} ${layout} ${page}`).toHaveLength(Math.min(held, ids.length - (page - 1) * held));
+            // A list of one page stands no jar past its last place (SCREENS 5, `no-places`); a list of more pages keeps every row whole (D79).
+            expect(domes, `${name} ${layout} ${page}`).toHaveLength(ids.length <= held ? ids.length : held);
             for (const dome of domes) {
               const at = `${name} ${layout} page ${page} ${dome.id} in view ${inView}`;
               const place = dome.values.place as string | null;
