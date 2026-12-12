@@ -130,6 +130,7 @@ const read = () => {
     under: face.querySelector('[data-under]')?.dataset.under ?? null,
     underInert: face.querySelector('[data-under]')?.hasAttribute('inert') ?? null,
     dim: face.querySelector('[data-standin="search-dim"]') ? getComputedStyle(face.querySelector('[data-standin="search-dim"]')).backgroundColor : null,
+    dimBy: face.querySelector('[data-standin="search-dim"]')?.getAttribute('data-dim-by') ?? null,
     dimBy: face.querySelector('[data-standin="search-dim"]')?.dataset.dimBy ?? null,
     panelsBy: face.dataset.panels ?? null,
     underFilter: face.querySelector('[data-under]') ? getComputedStyle(face.querySelector('[data-under]')).filter : null,
@@ -262,7 +263,9 @@ await withApp(async ({ browser, origin }) => {
       record.behind[size] = { loaded: loaded.under, fromWind: fromWind.under, dim: fromWind.dim };
       if (size === 'iphone') {
         if (loaded.under !== null || fromWind.under !== null) failures.push(`${size}: a screen is drawn behind Search`);
-        if (fromWind.dim !== 'rgb(11, 22, 38)') failures.push(`${size}: the ground behind Search is ${fromWind.dim}`);
+        // Restated Dec 11, 2026: where the canvas draws Search's ground on a phone (`data-dim-by="canvas"`, src/ui/frame/dim.tsx) the page's
+        // layer is clear by design; the plain navy is asked only where the page lays the ground itself. Before: the navy on every road.
+        if (fromWind.dimBy !== 'canvas' && fromWind.dim !== 'rgb(11, 22, 38)') failures.push(`${size}: the ground behind Search is laid by the page and is ${fromWind.dim}`);
       } else {
         if (loaded.under !== 'now') failures.push(`${size}: Search by its address stands over ${loaded.under}, wanted Now`);
         if (fromWind.under !== 'wind' || fromWind.underInert !== true) failures.push(`${size}: Search from Wind stands over ${fromWind.under} (inert ${fromWind.underInert})`);
