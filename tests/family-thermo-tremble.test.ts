@@ -121,7 +121,8 @@ describe('the liquid trembles: the icons I31 and I32', () => {
           // The glass round it is the next draw, at the icon's own place in this frame: the liquid is measured against it, so whatever carries the whole icon is left out.
           const glass = rows[n + 1];
           expect(isGlass(ends(glass.mesh.positions)), 'the glass follows its liquid').toBe(true);
-          expect(spanOf(e, word)).toBeCloseTo((ends(glass.mesh.positions).high - ends(glass.mesh.positions).low) / THERMO.tall, 9);
+          // Restated Dec 12, 2026 (was 9 places): both ends are 32-bit positions of a span near 0.115 m, good to 7 places; at the cut's sizes (`THERMO`) I32's two readings stand 2.2e-9 apart.
+          expect(spanOf(e, word)).toBeCloseTo((ends(glass.mesh.positions).high - ends(glass.mesh.positions).low) / THERMO.tall, 7);
           const up = world(glass.at, 1).sub(world(glass.at, 0)), size = up.length();
           // The foot stands where the glass holds it; the top is off its level by the share of the tube, along the icon's own up.
           expect(world(row.at, L.foot).distanceTo(world(glass.at, L.foot))).toBeLessThan(1e-9);

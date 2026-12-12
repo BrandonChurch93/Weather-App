@@ -545,6 +545,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   }
 
+  /**
+   * 12.2: what has answered is kept on the device for the next visit. In a first round each reply is kept as it lands
+   * (a visitor who leaves before the round is whole still finds the weather next time); a store that refuses keeps nothing.
+   */
+  function keepOnDevice(raw: RawSet, taken: readonly string[], worldMs: number): void {
+    const store = options.replies ?? null;
+    if (store === null) return;
+    const writes = deviceWrites(raw, taken, writtenMarks, worldMs);
+    if (Object.keys(writes).length > 0) void store.put(writes).catch(() => Object.keys(writes).forEach((file) => writtenMarks.delete(file)));
+  }
+
   async function readLive(key: string, worldMs: number): Promise<void> {
     const places = livePlaces();
     if (outside === null || options.wait === undefined || places.length === 0) {
@@ -572,6 +583,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       onReply: first
         ? (set) => {
             arriving = { raw: set, worldMs, values: null };
+            keepOnDevice(set, [], worldMs);
             tell();
           }
         : (set) => {
@@ -617,12 +629,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const mapSteps = isHeld(before) ? before.made?.mapSteps : undefined;
     const made: SetOptions = { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null, ...(mapRead ? { mapRead } : {}), ...(mapSteps ? { mapSteps } : {}) };
     held.set(key, { way: 'live', id: null, raw, values: remember(setValues(raw, 'live', made)), fetchedMs: worldMs, made });
-    // 12.2: what answered in this round is kept on the device for the next visit. A store that refuses keeps nothing.
-    const store = options.replies ?? null;
-    if (store !== null) {
-      const writes = deviceWrites(raw, heldOver, writtenMarks, worldMs);
-      if (Object.keys(writes).length > 0) void store.put(writes).catch(() => Object.keys(writes).forEach((file) => writtenMarks.delete(file)));
-    }
+    keepOnDevice(raw, heldOver, worldMs);
   }
 
   /** Live: the facts of each storm as last read, kept so that a storm that ends on screen keeps them (`storm-ended`, 12.1). */

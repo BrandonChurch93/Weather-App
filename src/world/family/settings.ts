@@ -116,6 +116,7 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * THE GUESTS' WEIGHT AT ROW SIZE (the lead's term of Dec 11, 2026, 6:10 PM MT, D543: "at row size they are thinner and paler than main's flat guests, clearly so on iPhone (I32 reads as a thin star and a
  * line)"). At the small scale (an icon 48 CSS px and under: iPhone's week row, the hours list) a guest's thin bodies (ribbons, strands, bars, icicles, a spiral's arms, the large flake's arms, the small
  * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
+ * Dec 12, 2026: Haze's two bars and the small thermometer stand at the approved cuts' own thickness at both scales (`HAZE`, `THERMO`), so `thick` is not laid on them; their bodies' `cover` is.
  */
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
 
@@ -249,7 +250,13 @@ export const FREEZE = {
 // MEASURED on the approved cut (5:40 PM MT, the lead's word of 5:35 PM: thick white capsules wider than the sun): the long bar 1.88 of the sun's width and 0.054 of its own length thick, 0.19 of the sun's width
 // under the ball's middle; the short one 0.355 of the long, 0.26 right and 0.38 under. So the span is the long bar's; the sun is kept larger than the cut's 0.53 for the row (0.66), the bars a little thicker,
 // and their body covers more (`cover`, times the bolt's), so they read white and not grey.
-export const HAZE = { sunShare: 0.66, bars: [[0, -0.045, 1], [0.17, -0.17, 0.36]], thickShare: 0.07, cover: 2.6, around: { medium: 10, small: 6 } } as const;
+// WRONG OF MINE in that reading (found Dec 12, 2026, 11:50 AM MT, the lead's fault row D543): 0.53 is the cut's BALL over its long bar and 0.66 was our WHOLE sun with its rays, so our ball stood at
+// 0.6 * 0.66 = 0.40 of the span, three quarters of the cut's, and the bars' 0.054 was half their thickness. MEASURED again on the cut's own alpha (512 px, the long bar 434 px): the ball 229 px across
+// (0.528), the sun with its rays 389 px tall (0.896), its middle on the long bar's middle; the long bar 46 px thick (0.105), its middle 31 px (0.071) under the sun's; the short one 193 px long (0.445),
+// 45 px thick, its middle 0.18 right and 0.31 under. Now the cut's: the sun 0.88 (its ball 0.528), the bars the cut's at both scales (`SMALL_WEIGHT.thick` is not laid on them: 0.07 times it was 0.10).
+// The ball is 0.264 of the span in radius, so the sun stands 0.2 behind and the bars 0.14 before (`PLACES.I28`; at 0.12 and 0.1 the larger ball came through the long bar, SEEN).
+// NOT YET: the cut's long bar leans 2.4 degrees down to the right; ours lies level.
+export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445]], thickShare: 0.105, cover: 2.6, glass: 0.75, around: { medium: 10, small: 6 } } as const;
 /**
  * I29 Smoke: the sun with three strands of smoke rising across it, each [foot across, foot up, height, the wave's reach, which way it first leans, its hook's radius] in shares of the span; `waves` the
  * waves along a strand; its thickness, its foot's share of that (swelling to whole by `swellBy`), its hooked end's; the hook's share of a half turn. A grey pale body (`bright`, a share of the bolt's).
@@ -292,8 +299,13 @@ export const DUST = {
  * `hot` and `cold`: the liquid's level in the tube and what it takes of the light across the bulb (red standing high, blue standing low: MOTION 4.x, I31 and I32). The liquid is drawn first, the clear glass over it.
  * Its top trembles (`THERMO_TREMBLE`, Dec 12, 2026). NOT YET on the icons: `mercury.set`, the level's move (the sculptures have it: `MERCURY`).
  */
+// THE CUT'S SIZES (Dec 12, 2026, 11:55 AM MT; the lead's fault row of Dec 11, 7:03 PM: TODAY's Hot at two thirds of the cut's size). MEASURED on the approved cuts' alpha (Hot's span 435 px, Cold's 432):
+// Hot's glass 357 px tall (0.82) from 0.437 under the middle, its bulb 84 px across (radius 0.097), its tube 54 px (0.062); Cold's 349 px (0.80) from 0.40 under, bulb 0.106, tube 0.07; in both a pale
+// inner tube of radius 0.032 with the liquid's column in it. Ours stood at 0.72 tall, bulb 0.07, tube 0.04 (times `SMALL_WEIGHT.thick` at the small scale: 0.10 and 0.058, near the cut's already).
+// Now one glass of the cut's size at both scales (the small weight is not laid on it), and the wall by scale: at the medium the liquid keeps the bulb it had (0.056) inside the thicker glass, at the
+// small it stays stout enough for 48 px (tube 0.042, was 0.044).
 export const THERMO = {
-  foot: -0.36, tall: 0.72, bulb: 0.07, tube: 0.04, wall: 0.014,
+  foot: -0.42, tall: 0.81, bulb: 0.093, tube: 0.062, wall: { medium: 0.037, small: 0.02 },
   steps: { medium: 14, small: 6 }, rings: { medium: 8, small: 4 },
   // SEEN on the lab's Hot at a cover of 1 and takes of [0.15, 2.2, 2.4] (7:07 PM MT): the column stood, but pink, washed by its own pale body. The body covers less, the liquid takes more.
   hot: { level: 0.85, takes: [0.1, 3.6, 3.9] }, cold: { level: 0.25, takes: [3.6, 1.5, 0.1] }, cover: 0.45,
@@ -302,7 +314,9 @@ export const THERMO = {
   glass: 0.45,
 } as const;
 /** I31 Hot: the sun (its width as a share of the span) left of the thermometer. Its rays turn as every sun's of the icons do (the drawer, `raysTurn`). NOT YET: the core's rise and fall on the row (the lead's ruling: no sun of the week row breathes). */
-export const HOT = { sunShare: 0.74 } as const;
+// MEASURED on the approved cut (Dec 12, 2026, 11:55 AM MT; span 435 px from the left ray's tip to the bulb's right edge): the ball 227 px (0.52), the sun with its rays 380 px tall (0.874), its middle 0.086
+// left of the span's; the thermometer's middle 0.407 right. Ours stood at 0.74 (ball 0.44). Now the cut's (`PLACES.I31`).
+export const HOT = { sunShare: 0.86 } as const;
 /** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026). NOT YET: the point of light along an arm. */
 export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
 /**
@@ -349,7 +363,7 @@ export const SPIRAL = {
 /**
  * I36 Northern lights (MOTION: `curtain`): a curtain of glass in folds: each fold an upright tube, [its middle across, its half width, which tint] in shares of the span, from `foot` to `top`, swaying `wave`
  * of the span to each side once along its height (each fold a `phase` of a turn on from the one before); `depth` its share toward the eye. Two tints (`takes`, as the bow's bands: what the glass takes of the
- * light across a fold), violet at the sides and green between, each a draw; a pale body lit by light() inside (`cover`, times the bolt's), so it reads on the night sky. NOT YET: the folds' sway, the light.
+ * light across a fold), violet at the sides and green between, each a draw; a pale body lit by light() inside (`cover`, times the bolt's), so it reads on the night sky. NOT YET: the folds' sway, the colour sliding upward.
  */
 export const CURTAIN = {
   // First cell (6:06 PM MT): five folds 0.125 apart stood as five rods side by side, grey more than green. Now 0.105 apart so they run into one sheet, the glass takes more, the pale body covers less.
@@ -357,6 +371,14 @@ export const CURTAIN = {
   foot: -0.25, top: 0.25, wave: 0.018, phase: 0.2, depth: 0.5, cover: 1,
   takes: [[1.1, 2.4, 0.1], [2.6, 0.1, 1.7]],
   steps: { medium: 10, small: 4 }, around: { medium: 8, small: 4 },
+  // THE FOLD OF LIGHT THAT TRAVELS ALONG THE CURTAIN (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `curtain`: "Folds of light travel along the rigid glass curtain, one fold pass per loop",
+  // small "A band of light slides along the curtain", reduced motion "Kept"; the icons' table, I36, leading motion "Light slides along the curtain"). Until now the curtain stood dead on the row and on
+  // Today. `pass`: one upright band of light inside the folds (as the strands' climb: the glass's `inner` with a colour of its own, each tint's own), `half` its
+  // half height and `radius` its reach in shares of the span, travelling from `past` of the span left of the first fold to as far right of the last, `perLoop` times a loop; it swells in at one end and
+  // out at the other, so a pass's end is no cut. `amount`: fit at deep night; the hour's share of it is the moon's (to `most` times), as the strands'. No mesh, no draw and no dress is made by it.
+  // TRIED FIRST with one pale white (0.85, 1, 0.9) at `amount` 0.5 and `radius` 0.09 (three stills, 12:38 PM MT): the folds it stood in went flat white, green and violet lost. Now a colour for each
+  // tint (`rgb`, in `takes`' order: violet, green), less of it, a narrower band.
+  pass: { perLoop: 1, rgb: [[0.6, 0.4, 1], [0.3, 1, 0.5]] as readonly (readonly [number, number, number])[], amount: 0.16, radius: 0.07, half: 0.17, past: 0.04, most: 64 },
 } as const;
 /**
  * I16's bow: bands of glass side by side on arcs about one middle (`at`, shares of the span about the icon's middle), the outermost at `radiusShare`, each `bandShare` thick and `stepShare` of that inside the
@@ -1522,11 +1544,11 @@ export const PLACES = {
   // The guest codes' own bodies, group 1: I20's cloud where I12's stands; I16's a little left, its bow behind (the bow's own middle is `BOW.at`); I27's cloud over its bars; I25's ribbons about the icon's middle.
   I20: { cloud: [0, 0.18, 0] }, I16: { cloud: [-0.14, 0.17, 0], bow: [0, 0, -0.12] }, I27: { cloud: [0, 0.15, 0], bars: [0, 0, 0] }, I25: { wind: [0, 0, 0] },
   // Group 2 of the guests: I21's cloud up and left, its ribbons and flakes about the icon's middle before it; I24's cloud where I12's stands, its icicles under it; I28's and I29's sun behind, the bars and the strands before it.
-  I21: { cloud: [-0.08, 0.2, 0], wind: [0, 0, 0.05], flakes: [0, 0, 0.1] }, I24: { cloud: [0, 0.18, 0], icicles: [0, 0, -0.02] }, I28: { sun: [0, 0.08, -0.12], bars: [0, 0, 0.1] }, I29: { sun: [0, 0.0, -0.12], strands: [0, 0, 0.1] },
+  I21: { cloud: [-0.08, 0.2, 0], wind: [0, 0, 0.05], flakes: [0, 0, 0.1] }, I24: { cloud: [0, 0.18, 0], icicles: [0, 0, -0.02] }, I28: { sun: [0, 0, -0.2], bars: [0, 0, 0.14] }, I29: { sun: [0, 0.0, -0.12], strands: [0, 0, 0.1] },
   // Group 3 of the guests: I30's ribbons about the icon's middle; I31's sun and I32's flake left of the thermometer; I33's dark cloud over its funnel.
   // The last six: I22's and I23's cloud where I12's stands; I26's cloud up and left over its ribbons; the spirals and the curtain about the icon's middle.
   I22: { cloud: [0, 0.18, 0] }, I23: { cloud: [0, 0.18, 0] }, I26: { cloud: [-0.05, 0.19, 0], wind: [0, 0, 0.05] }, I34: { spiral: [0, 0, 0] }, I35: { spiral: [0, 0, 0] }, I36: { curtain: [0, 0, 0] },
-  I30: { wind: [0, 0, 0] }, I31: { sun: [-0.13, 0.03, 0], thermo: [0.36, 0, 0] }, I32: { flakes: [-0.13, 0.0, 0], thermo: [0.36, 0, 0] }, I33: { cloud: [0, 0.2, 0], funnel: [0, 0, -0.02] },
+  I30: { wind: [0, 0, 0] }, I31: { sun: [-0.088, 0, 0], thermo: [0.405, 0, 0] }, I32: { flakes: [-0.13, 0.0, 0], thermo: [0.39, 0, 0] }, I33: { cloud: [0, 0.2, 0], funnel: [0, 0, -0.02] },
   // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
