@@ -913,8 +913,14 @@ function everyRingWear(grades: readonly Grade[] = [WHOLE, CLOUDED], only: (code:
 }
 
 export function createIconBoxDrawer(context: PartContext): PartDrawer {
-  const shop = workshop(context), base = new Matrix4(), at = new Vector3();
+  const shop = workshop(context), base = new Matrix4(), at = new Vector3(), grown = new Vector3();
   let last: Readout[] = [], undrawn: string[] = [], passes = boxPasses([]);
+  // A BOX IN A LIVE MOVE KEEPS THE METRES IT STOOD AT (STAGE's read of Dec 11, 2026, 10:12 PM MT: in Now to Storm the boxes made 2 bodies anew in every frame of the move's first half, 74 in all, none let go).
+  // A box's width in metres is its pixels over the eye's lens (boxInView), and the lens changes through a move: so the width did in every frame, and with it the key of the box's dresses.
+  // Live, while any box of the frame is part-way or the lens is not last frame's, a box wears what a box of its pixels wore when the page last stood (what it is first seen at where none stood), and its matrix carries the rest: its size on the screen is the frame's own.
+  // At rest it is made by the frame's own width, as ever. A capture draws each frame from the frame alone.
+  const rested = new Map<number, number>();
+  let lens = 0;
   // THE DOOR (./door.ts): the last frame this drawer was handed, and every dress an icon box can ever wear: each code this folder draws, at both sizes, and the Moon page's title glyphs mirrored.
   let handed: PartPass | null = null;
   const all = everyBoxWear();
@@ -930,16 +936,21 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
       if (pass.frame.format.diagnostic === OFF_VIEW) { last = []; return; }
       const boxes = boxesOf(pass.frame);
       if (!over) { passes = boxPasses(boxes); handed = { ...pass }; }
+      const focal = pass.frame.camera.focalPx, moving = !pass.frame.format.capture && (boxes.some((box) => box.phase < 1) || (lens !== 0 && focal !== lens));
       for (const box of boxes) {
         if ((box.over === true) !== over) continue;
-        const seen = boxInView(pass.frame, box.rect, box.code);
+        const seen = boxInView(pass.frame, box.rect, box.code), held = heldPx(seen.px), stood = moving ? rested.get(held) : undefined;
+        if (!pass.frame.format.capture && stood === undefined) rested.set(held, seen.spanM);
+        if (stood !== undefined) { const times = seen.spanM / stood; seen.spanM = stood; grown.set(times, times, times); }
         at.set(...seen.view).applyMatrix4(pass.camera.matrixWorld);
         base.copy(pass.camera.matrixWorld).setPosition(at);
+        if (stood !== undefined) base.scale(grown);
         // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
         // THE BOX IN A MOVE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how far it has clouded over and thinned (boxForm); under `least` of its opacity nothing of it is drawn.
         const forms = boxForm(box.phase);
         if (forms[2] >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, forms));
       }
+      if (over || !passes.includes(GLASS_OVER_PASS)) lens = focal; // the frame's last pass of the boxes: the lens the next frame is held against
       last = readout;
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },
