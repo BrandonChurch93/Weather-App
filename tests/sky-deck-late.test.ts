@@ -41,6 +41,8 @@ describe('an overcast keeps a sky as the sun falls', () => {
       const fall = ROW.own[kind]!.fall; if (fall !== undefined) { expect(fall).toBeGreaterThan(0); expect(fall).toBeLessThanOrEqual(1); }
     }
     expect(holdOf('tornado')).toBeLessThanOrEqual(TORNADO_DEG); expect(outOf('thunderstorm')).toBeGreaterThanOrEqual(THUNDERSTORM_DEG);
+    // Blizzard's own hour stands 28.15 degrees up (STATED by the set): its hold is under it, so its picture is as it was.
+    expect(KINDS).toContain('blizzard'); expect(holdOf('blizzard')).toBeLessThanOrEqual(28.15); expect(late('blizzard', 28.15)).toEqual([0, 0, 0]);
   });
 
   it('adds nothing at the hold and higher, so the picture\'s hour stands to the bit, and nothing at the end and lower', () => {
