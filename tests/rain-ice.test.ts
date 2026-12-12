@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
 import { iceCountMost, icePlateOf, iceShown } from '../src/world/weather/parts';
+import { FALL_AFTER_BEATS } from '../src/motion/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { ICE, RAIN } from '../src/world/weather/settings';
 import { ICE_PLATE } from '../src/world/water/ice';
@@ -51,7 +52,7 @@ describe('the ice fall', () => {
     }
   });
 
-  it('bounces a pellet 2 to 4 times, each lower, the first 30% of its fall, then skitters, lies 2 to 4 beats and melts; one bounce under reduced motion', () => {
+  it('bounces a pellet 2 to 4 times, each lower, the first 30% of its fall, then skitters, lies its share of the beats left and melts; one bounce under reduced motion', () => {
     const pellets = slots.filter((slot) => slot.pellet).slice(0, 16), fallM = box.top - plate.top;
     expect(new Set(pellets.map((slot) => slot.bounces)).size).toBeGreaterThan(1);
     for (const slot of pellets) {
@@ -60,7 +61,10 @@ describe('the ice fall', () => {
       expect(times.fallS).toBeCloseTo(fallM / (ICE.pellet.fallMS * S), 12);
       expect(times.heightM[0]).toBeCloseTo(0.3 * fallM, 12);
       for (let i = 1; i < times.heightM.length; i++) expect(times.heightM[i]!).toBeLessThan(times.heightM[i - 1]!);
-      expect(times.lieS).toBeGreaterThanOrEqual(2 * BEAT_S); expect(times.lieS).toBeLessThanOrEqual(4 * BEAT_S);
+      expect(times.lieS).toBeGreaterThan(0.8 * BEAT_S); expect(times.lieS).toBeLessThanOrEqual(slot.lieBeats * BEAT_S); // restated Dec 11, 2026 (the lead's order of 5:28 PM MT): was no less than 2 beats and no more than 4; its melt is done by ICE.pellet.lastBeats, so it lies 0.88 to 2.11 beats here
+      // Its melt is done by ICE.pellet.lastBeats from its birth, which is no more than the stage keeps a fall's words past a move's end.
+      expect(times.fallS + times.bounceS.reduce((a, b) => a + b, 0) + times.skitterS + times.lieS + times.meltS).toBeLessThan(ICE.pellet.lastBeats * BEAT_S);
+      expect(ICE.pellet.lastBeats).toBeLessThanOrEqual(FALL_AFTER_BEATS);
       expect(pelletTimes(slot, fallM, LOOP_S, BEAT_S, S, true).bounceS.length).toBe(1);
       // Walked through its round: the stages come in order, the peaks of the bounces fall, it does not move while it lies, and it is gone before the round ends.
       const order = ['fall', 'bounce', 'skitter', 'lie', 'melt', 'gone'], seen: string[] = [], lying: number[][] = [];

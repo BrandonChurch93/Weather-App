@@ -104,6 +104,51 @@ export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
  * the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
  */
 export const APP_PIXELS_CAP = 1;
+
+/**
+ * The pixel ratio the app is drawn at for a pane `paneHeight` film px high whose own frame is `frame` CSS px: the
+ * size it is shown at, never enlarged past the cap, to three places. `frame` is the app's frame OF THE INSTANT: in a
+ * size step the one the move gives, not the address's (Dec 11, 2026: the ratio was read from the address's height
+ * while the pane was scaled by the move's, so through a size step the picture was resampled and went soft).
+ */
+export function appPixelRatio(devicePixelRatio: number, paneHeight: number, frame: { width: number; height: number }, whole = false): number {
+  if (whole) {
+    // A size step, where the frame is no whole number of px. The app lays its canvas on whole CSS px and cuts the
+    // drawn pixels to a whole number (MEASURED Dec 11, 2026: 771.58 x 843.49 was laid 772 x 843 and drawn 1079 rows
+    // at 1.2804 for a pane of 1080). The ratio is taken on the whole height, a quarter of a pixel over, so the drawn
+    // rows are the pane's own count.
+    const height = Math.max(1, Math.round(frame.height));
+    return Math.min((devicePixelRatio * paneHeight + 0.25) / height, (devicePixelRatio * APP_PIXELS_CAP * FILM_PAGE.width) / frame.width);
+  }
+  return Math.round(devicePixelRatio * Math.min(paneHeight / frame.height, (APP_PIXELS_CAP * FILM_PAGE.width) / frame.width) * 1000) / 1000;
+}
+
+/**
+ * Where a pane is put so that each drawn pixel of the app falls on one pixel of the film: the scale across and down
+ * that shows `drawn` (the canvas's own pixels) on `css` (its size on the page) one to one, and the corner on a whole
+ * pixel about the same centre. Null when the plain scale is not that one within `SNAP_WITHIN` (the capped close-up,
+ * shown enlarged on purpose), and the pane then stands as it was.
+ */
+export const SNAP_WITHIN = 0.01;
+export function snappedPane(
+  devicePixelRatio: number,
+  pane: { x: number; y: number; width: number; height: number },
+  scale: number,
+  drawn: { width: number; height: number },
+  css: { width: number; height: number },
+): { x: number; y: number; scaleX: number; scaleY: number } | null {
+  if (css.width <= 0 || css.height <= 0) return null;
+  const scaleX = drawn.width / devicePixelRatio / css.width;
+  const scaleY = drawn.height / devicePixelRatio / css.height;
+  if (Math.abs(scaleX / scale - 1) > SNAP_WITHIN || Math.abs(scaleY / scale - 1) > SNAP_WITHIN) return null;
+  const whole = (v: number) => Math.round(v * devicePixelRatio) / devicePixelRatio;
+  return {
+    x: whole(pane.x + pane.width / 2 - (drawn.width / devicePixelRatio) / 2),
+    y: whole(pane.y + pane.height / 2 - (drawn.height / devicePixelRatio) / 2),
+    scaleX,
+    scaleY,
+  };
+}
 /** `desk:dive`: the share of the dive (0 to 1) by which the monitor's pane fills the frame (`desk:glow3`). */
 export const DIVE_FILLS_AT_CUE = 'desk:glow3';
 

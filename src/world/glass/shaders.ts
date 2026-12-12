@@ -771,7 +771,7 @@ uniform vec2 uNearLine;
 #endif
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uFloorM, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
-uniform vec4 uSkyLine, uLineWall, uLineFirst, uWallLayers; uniform vec3 uCurve, uLineShares; uniform vec2 uWallLayersAt; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
+uniform vec4 uSkyLine, uLineWall, uLineFirst, uWallLayers; uniform vec3 uCurve, uLineShares; uniform vec3 uWallCarve; uniform vec2 uWallLayersAt; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -1239,6 +1239,9 @@ ${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? 
   // The wall's own floor of sky light does not stop short where the hollow begins (it left a hard dark band between
   // there and the second line): it runs on and fades into the second line.
   float skyFloor = mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) * skyFace(Ns); // the wall's floor of sky light, by itself (a seam before the mass takes it off)
+  // The wall's band is carved into thin bright curves with the sky between them (GLASS.wallBy, carve: how many, how
+  // deep, how thin), not a filled ribbon. None under the body. Depth 0: the band as it was.
+  if(uWallCarve.y > 0.0) shp.y *= mix(1.0, safePow(0.5 - 0.5 * cos(6.2831853 * uWallCarve.x * clamp((place - uLineWall.x) / max(uLineWall.w - uLineWall.x, 1e-6), 0.0, 1.0)), uWallCarve.z), uWallCarve.y * (1.0 - dn));
   float skyShare = (mix(shp.x, shp.x * firstCrisp(place), dn) * step(place, 1.0) + mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The wall's layers (GLASS.wallBy, layers): thin bright curves across the wall, the sky between them. None under the
   // body and none at a seam.

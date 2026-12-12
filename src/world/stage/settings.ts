@@ -68,6 +68,14 @@ export const ROD = {
 } as const;
 
 /**
+ * A BODY THAT RIDES THE SEA BY ITS ARRIVAL (./ride.ts): the Map's slab (`slabPart`), never in a frame that holds the
+ * Storm's slab (`notWithPart`); everything of the Places unit as one group (`groupUnit`). `underM`: how far under the sea
+ * the group's highest top stands at the start of its way, metres (the mover's own number for a thing of the sea,
+ * src/motion/settings.ts `UNDER_SEA_M`, written again here so the stage's rule reads no file of the mover's).
+ * `slabDeepShare`, `groupDeepShare`: how many times that depth the body starts down (./ride.ts, `seaDepthM`).
+ */
+export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', groupUnit: 'places', underM: 0.02, slabDeepShare: 2, groupDeepShare: 1.6 };
+/**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
@@ -88,8 +96,17 @@ export const TOWER = {
   inside: {
     anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
-    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 27, cover: 0.94, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 8, cover: 0.35, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
+  /**
+   * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
+   * balls stood; kit/spec/MOTION.md 8.3: lit from inside). `restAmount`: the band of the lightning's own colour that stands
+   * up the tower's axis in every frame, between strikes too, as wide as the strike's (`bolt.glowWideShare`). `crawl`: the
+   * page's `lightning.glow`, a violet light climbing the tower with no stroke: a short band `longShare` of the channel's
+   * length, `amount` at the middle of its climb, none at its two ends. With it the cloud inside stands thinner and dimmer
+   * (`inside.cover` 0.35 for 0.94, `inside.bright` 8 for 27; read on four trial sets of stills, Desktop, 5:05 PM MT).
+   */
+  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 } },
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`

@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TABLE_ROLE_NAMES, TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { NEAR_KINDS, NEAR_ROUTES, NEAR_SHADOW, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { NEAR_KINDS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_ROW_SHADOW, NEAR_SHADOW, NEAR_VEIL, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -260,15 +260,34 @@ describe('the CSS the three layouts read', () => {
     expect(section8).toContain('1 px down, 14 px of blur, colour rgb(4, 6, 22) at 60%');
     expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
     expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));');
-    // Restated with the near ground (settings.ts, NEAR_SHADOW): the one soft shadow, and the near rule's own line, which begins with the same shadow.
-    expect(css.match(/text-shadow/g)!.length).toBe(2);
-    expect(NEAR_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
+    // Restated with the near ground (settings.ts): the one soft shadow, and the three near rules' own lines, each of which begins with the same shadow.
+    // Restated again Dec 11, 2026 (the lead's word of 5:09 PM MT, the numeral's dark smudge): 2 lines became 4; the fog words' shadow was 0.4em four times at 90% with 6 px twice at 90%, and is 0.7em three times at 55%.
+    expect(css.match(/text-shadow/g)!.length).toBe(4);
+    expect(NEAR_SHADOW).toEqual({ blurEm: 0.7, share: 0.55, times: 3 });
+    expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
+    expect(NEAR_VEIL.share).toBe(0.15);
     expect(NEAR_KINDS).toEqual(['fog']);
     expect(NEAR_ROUTES).toEqual(['now']);
+    // The week row's days under a rough sea wear the same shadows, and keep their shares of white.
+    expect(NEAR_ROW_KINDS).toEqual(['hurricane', 'windy', 'blizzard', 'tornado']);
+    expect(['day:0', 'day:6'].every((name) => NEAR_ROW_PARTS.test(name)) && !['hero', 'hour:2', 'day', 'day:x'].some((name) => NEAR_ROW_PARTS.test(name))).toBe(true);
+    expect(css).not.toMatch(/\.nearRow[^{]*\{\n {2}--type-white/);
+    const one = '0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)))';
     const nearRule = css.match(/\.near \.type \{\n {2}text-shadow: ([^;]+);/)![1]!;
-    expect(nearRule.startsWith('0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)))')).toBe(true);
-    expect(nearRule.match(/0 0 calc\(0\.4em \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(4);
-    expect(nearRule.match(/0 0 calc\(6px \* var\(--type-s\) \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(2);
+    expect(nearRule.startsWith(one)).toBe(true);
+    expect(nearRule.match(/0 0 calc\(0\.7em \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.55 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(3);
+    expect(nearRule.split('))), ')).toHaveLength(4);
+    expect(nearRule).not.toMatch(/px \* var\(--type-s\) \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9/);
+    const rowRule = css.match(/\.nearRow \.type \{\n {2}text-shadow: ([^;]+);/)![1]!;
+    expect(rowRule.startsWith(one)).toBe(true);
+    expect(rowRule.match(/0 0 calc\(0\.4em \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(4);
+    expect(rowRule.match(/0 0 calc\(6px \* var\(--type-s\) \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(2);
+    // The large numeral under the near ground: the one soft shadow alone, on a veil that ends in nothing (no box, no edge).
+    expect(css).toContain(`.near .heroNumeral {\n  position: relative;\n  isolation: isolate;\n  text-shadow: ${one};\n}`);
+    const veil = css.match(/\.near \.heroNumeral::before \{[^}]*background: radial-gradient\(closest-side, ([^;]+)\);/)![1]!;
+    expect(veil.startsWith('rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 0%')).toBe(true);
+    expect(veil.endsWith('rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))) 100%')).toBe(true);
+    expect(NEAR_VEIL.stops.every(([out, part], k, all) => k === 0 || (out > all[k - 1]![0] && part <= all[k - 1]![1]))).toBe(true);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
     // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
     expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });
