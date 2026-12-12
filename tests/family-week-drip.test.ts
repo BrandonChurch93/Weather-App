@@ -13,6 +13,8 @@ vi.mock('../src/world/glass/dress', async (original) => {
   return { ...real, dressGlass: (_r: unknown, mesh: { positions: ArrayLike<number> }) => { made += 1; return { draw: (_pass: unknown, _at: unknown, places?: Matrix4[]) => { if (places) draws.push({ n: mesh.positions.length, shown: places.slice(0, LANES).map((place, k) => (place.elements[0] !== 0 ? k : -1)).filter((k) => k >= 0) }); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers: () => false, dispose() {} }; } };
 });
 import { parseAddress } from '../src/app/address';
+import { cuesForTheApp, filmEventCues } from '../src/film/events';
+import { eventsForDrawers, eventsOfFrame } from '../src/motion/events';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldEvent, WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
@@ -120,4 +122,19 @@ describe('This Week under the film\'s drip', () => {
     });
   }
   it('the second drop falls two beats after the first, as the cue sheet says (22.1 and 22.3)', () => { expect(DRIP_CUE.everyBeats).toBe(2); expect(DRIP_CUE.drops).toBe(2); expect(FALL_BEATS + SINK_BEATS).toBeLessThan(DRIP_CUE.everyBeats); });
+  it('the cue sheet\'s cue reaches This Week\'s drawers through its whole bar, both drops inside it, and no other screen\'s', () => {
+    const sheet = filmEventCues().find((one) => one.on === DRIP_CUE.on)!, cues = cuesForTheApp();
+    expect(sheet.cue).toBe('tour:drip'); expect(sheet.name).toBe(DRIP_CUE.name);
+    // The second drop has fallen and sunk before the bar is out.
+    expect(DRIP_CUE.everyBeats + FALL_BEATS + SINK_BEATS).toBeLessThanOrEqual(MOTION.beatsPerBar);
+    for (const beats of [0, 0.4, 2, 2.4, 3.99]) {
+      const running = eventsOfFrame({ seed: 1, kind: 'partly_cloudy', motionBars: sheet.atBars + beats / MOTION.beatsPerBar, moves: [], cues, reducedMotion: false });
+      const mine = (screen: string | null) => eventsForDrawers(running, ['partly_cloudy', undefined, undefined], screen);
+      expect(cuedDripStart(mine('week')), `beat ${beats}`).toBeCloseTo(sheet.atBars, 9);
+      expect(cuedDripStart(mine('tonight'))).toBeNull(); expect(cuedDripStart(mine('now'))).toBeNull(); expect(cuedDripStart(mine(null))).toBeNull();
+    }
+    const at = (bars: number) => eventsForDrawers(eventsOfFrame({ seed: 1, kind: 'partly_cloudy', motionBars: bars, moves: [], cues, reducedMotion: false }), [], 'week');
+    expect(cuedDripStart(at(sheet.atBars - 0.01))).toBeNull();
+    expect(cuedDripStart(at(sheet.atBars + 1))).toBeNull();
+  });
 });

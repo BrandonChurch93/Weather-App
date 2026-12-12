@@ -77,7 +77,8 @@ describe('film-events', () => {
     expect(forTheApp).toHaveLength(29);
     forTheApp.forEach((cue, index) => {
       // RESTATED Dec 12, 2026 (the small things' builder; was: every length null): `tour:hours` runs its whole bar, "one on each half beat of the bar"; every other cue keeps the event's written length.
-      expect(cue.lengthBeats).toBe(cue.on === 'tonight, hour sculptures' ? 4 : null);
+      // RESTATED Dec 12, 2026 (the week icons' builder; was: 4 for `tonight, hour sculptures` alone): `tour:drip` runs its whole bar too, "the second on 22.3" falls and sinks inside it.
+      expect(cue.lengthBeats).toBe(cue.on === 'tonight, hour sculptures' || cue.on === 'this week, rainy days' ? 4 : null);
       expect(motion.cueFault(cue)).toBeNull();
       // The runtime's own pure function, with the whole list held: on the cue's bar the event runs, fired by the cue.
       const running = motion.eventsOfFrame({ seed: 1, kind: null, motionBars: cue.atBars, moves: [], cues: forTheApp, reducedMotion: false });
