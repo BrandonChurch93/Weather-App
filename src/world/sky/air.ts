@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -569,6 +569,21 @@ export function lowSunColour(kind: string | null | undefined, sunDirection: read
   // as it stands with the sun at levelDeg and lessened by the exposure's own rise under it.
   const level = share > 0 ? share * Math.min(1, exposureOf(LOW_SUN.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
   return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, share], ring: LOW_SUN_RING.map((v) => v * level) as Rgb };
+}
+
+/**
+ * The warm light in the middle of a kind's sky (SUN_GLOW): its wide bell's light by channel at this sun height and on
+ * this layout, held level under the exposure as the low sun's colour is, and its place as a direction in the frame's
+ * rest heading. Light 0, 0, 0 in a kind not named and at every sun height outside the kind's own.
+ */
+export function sunGlow(kind: string | null | undefined, sunAltitudeDeg: number, layout?: string | null): { light: Rgb; at: Rgb } {
+  const row = SUN_GLOW.byKind[kind ?? ''];
+  if (!row) return { light: [0, 0, 0], at: [0, 1, 0] };
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = step(row.sunDeg[0], row.sunDeg[1], sunAltitudeDeg) * (1 - step(row.sunDeg[2], row.sunDeg[3], sunAltitudeDeg)) * ((layout ? SUN_GLOW.byLayout[layout] : undefined) ?? 1);
+  const level = share > 0 ? share * Math.min(1, exposureOf(SUN_GLOW.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
+  const az = row.atDeg * RAD, el = row.upDeg * RAD;
+  return { light: row.light.map((v) => v * level) as Rgb, at: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)] };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */

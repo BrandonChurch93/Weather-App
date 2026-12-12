@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, SUN_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -106,6 +106,8 @@ uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uLowSun;
+// The warm light in the middle of a kind's sky and its place, a direction of the world (SUN_GLOW).
+uniform vec3 uSunGlow, uSunGlowAt;
 // The far wall's three gains by channel, its lean and its grain (DECK_WALL); a light gain of 0, 0, 0 is no wall.
 uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 // The wall's own many-times light as the sun falls (FAR_AIR.swallow): 0, 0, 0 by the pictures' hour and in a kind with none.
@@ -609,6 +611,15 @@ vec3 skyLowSunColour(vec3 d){
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_SUN.bellDeg[0] * LOW_SUN.bellDeg[0])} + el * el / vec3(${f(LOW_SUN.bellDeg[1] * LOW_SUN.bellDeg[1])}, ${f(LOW_SUN.bellDeg[2] * LOW_SUN.bellDeg[2])}, ${f(LOW_SUN.bellDeg[3] * LOW_SUN.bellDeg[3])})));
   return uLowSun.y * (vec3(${LOW_SUN.ring.map(f).join(', ')}) * exp(-el / ${f(LOW_SUN.ringUpDeg)}) + vec3(${LOW_SUN.bell.map(f).join(', ')}) * bell);
 }
+// The warm light in the middle of a kind's sky (SUN_GLOW): two bells round its place, a core and a wide one, each
+// measured in degrees along the line and in height, taller than wide. It only adds.
+vec3 skySunGlow(vec3 d){
+  float az = (safeAtan(d.x, -d.z) - safeAtan(uSunGlowAt.x, -uSunGlowAt.z)) * ${f(180 / Math.PI)};
+  az -= 360.0 * floor((az + 180.0) / 360.0); // the short way round
+  float el = (safeAtan(d.y, length(d.xz)) - safeAtan(uSunGlowAt.y, length(uSunGlowAt.xz))) * ${f(180 / Math.PI)};
+  vec2 q = vec2(az * az, el * el);
+  return uSunGlow * (vec3(${SUN_GLOW.core.map(f).join(', ')}) * exp(-dot(q, vec2(${f(1 / SUN_GLOW.coreDeg[0] ** 2)}, ${f(1 / SUN_GLOW.coreDeg[1] ** 2)}))) + exp(-dot(q, vec2(${f(1 / SUN_GLOW.wideDeg[0] ** 2)}, ${f(1 / SUN_GLOW.wideDeg[1] ** 2)}))));
+}
 // The low glow (D148): authored, a painted light of the approved pictures, given by layout. A band on the horizon
 // that only adds; its colour is the sun where it meets the low cloud, after the low air on the way.
 vec3 skyGlow(vec3 d){
@@ -789,7 +800,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
   // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
   if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSunColour(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);
-  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
+  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0)) + (uSunGlow.x > 0.0 ? skySunGlow(up) * (1.0 - ${f(SUN_GLOW.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
 }
 // The curtains together, read from their own map (AURORA_MAP; panorama.ts draws it once a frame at its own size, so a
 // pixel of the frame pays one read for them), through the whole air on the sight line.

@@ -282,6 +282,41 @@ export const LOW_SUN = {
 } as const;
 
 /**
+ * The warm light in the middle of a kind's sky (a FIRST FORM, Dec 12, 2026). Found on main 98f95558 beside the
+ * approved Showcase Hot: the picture's middle is a blown gold, a third of the frame wide, that falls to amber at the
+ * sides and to a dark brown at the top corners; ours was one even amber from side to side (the lack named in
+ * DECK_WALL's notes: "Hot's middle a dark amber for the picture's blown gold"). The picture paints the kind's sun
+ * where its sculpture stands, and round it the aureole: the air's larger grains throw the sun's light forward in a
+ * narrow lobe, so the sky is brightest next to the sun and falls away with the angle from it
+ * (https://en.wikipedia.org/wiki/Mie_scattering). AUTHORED, a painted light of the approved picture as LOW_GLOW is,
+ * not reckoned from a grain size and not at the model's own sun (which at Hot's hour stands outside the frame): two
+ * bells round its place, a core and a wide one, that only add. Each is taller than wide, as the picture's light is
+ * (a column from the sea's line to over the sculpture), and the page asks for it too: its soft shade begins beside
+ * the showcase, and a round light as tall as this one lay under the shade's rim, where the shade held the sky level
+ * and the light's flank ended on an arc the eye could follow (trials of Dec 12, 2026, read on the Desktop page).
+ * byKind: light, the wide bell's light by channel in the sky's own measure; atDeg and upDeg, its place in degrees
+ * right of the frame's rest heading and over the line (it stays in the world when the camera turns); sunDeg, the
+ * sun's four heights it stands between: none at or under the first, whole from the second to the third, none at or
+ * over the fourth (Hot's are its amber's own, DECK_WALL's row, so the two come and go as one). A kind not named has
+ * 0, 0, 0 and its sky is as it was to the bit.
+ * core: the core's light as a multiple of the wide bell's, by channel. coreDeg, wideDeg: each bell's two measures in
+ * degrees, along the line and up from it, at which it has fallen to 1/e (exp(-((az / across)^2 + (el / up)^2)), az
+ * and el the degrees from its place along the line and in height).
+ * levelDeg: the sun's height at which the light is what the frame shows; under it the frame's exposure rises
+ * (EXPOSURE_CURVE) and the light is lessened by as much, as LOW_SUN's is. hid: the share of it the sky's cloud on
+ * the line of sight hides. byLayout: a layout's own share of the whole, where the type's judge asks for it.
+ * It is in the seen sky alone: the panorama is not handed the uniforms, so no mirror and no light takes it (the
+ * sea's road of light is the water's own). The tight glare round the ball stays the world's.
+ */
+export const SUN_GLOW = {
+  byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [-6, 0, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
+  core: [1.2, 1.25, 1.2] as readonly [number, number, number],
+  coreDeg: [6, 7.5] as readonly [number, number], wideDeg: [10.5, 13] as readonly [number, number],
+  levelDeg: 11.9, hid: 0.5,
+  byLayout: { ipad: 0.3, iphone: 0.3 } as Readonly<Record<string, number>>,
+} as const;
+
+/**
  * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
  * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
