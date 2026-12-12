@@ -334,10 +334,11 @@ describe('the layout the five share', () => {
     for (const screen of [wind, pressure, sun]) for (const layout of ['short', 'glance'] as const) expect(names(partsOf(screen, layout, day)).filter((n) => n.startsWith('own:mark'))).toEqual([]);
   });
 
-  it('Short keeps the block in a 300 px column; Glance keeps the label and the reading', () => {
+  it('Short keeps the block in a 300 px column, the hour chart with it; Glance keeps the label and the reading', () => {
     expect(names(partsOf(wind, 'glance', day))).toEqual(['title', 'own:reading']);
     const short = partsOf(wind, 'short', day);
-    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    // Restated: a Short frame 740 x 360 has room for the chart over the row of pages (tests/short-charts.test.ts).
+    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
     expect(short.every((p) => p.at.space === 'frame')).toBe(true);
   });
 
