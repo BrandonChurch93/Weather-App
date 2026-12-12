@@ -42,6 +42,23 @@ describe('film-names', () => {
     expect(names.interfaceShown(timeline.cueFrame('closeups:first'))).toBe(0);
   });
 
+  it('in the dive the interface leaves by degrees and is gone when the monitor\'s picture fills the frame, never at once', () => {
+    const gone = timeline.cueFrame('desk:glow3');
+    const dive = timeline.cueFrame('desk:dive');
+    expect(names.interfaceShown(dive)).toBe(1);
+    expect(names.interfaceShown(gone - 1)).toBeGreaterThan(0);
+    expect(names.interfaceShown(gone - 1)).toBeLessThan(0.02);
+    for (let frame = dive; frame < timeline.cueFrame('closeups:first'); frame += 1) {
+      expect(names.interfaceShown(frame) - names.interfaceShown(frame + 1), `frame ${frame}`).toBeLessThan(0.06);
+      expect(names.interfaceShown(frame + 1)).toBeLessThanOrEqual(names.interfaceShown(frame));
+      if (frame >= gone) expect(names.interfaceShown(frame)).toBe(0);
+    }
+    // The app is told by its own word: a share while it leaves, `ui=0` once it is gone.
+    expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', gone - 10)).toMatch(/&ui=0\.\d+$/);
+    expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', gone)).toBe('/now?kind=thunderstorm&size=desktop&ui=0');
+    expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', dive)).toBe('/now?kind=thunderstorm&size=desktop');
+  });
+
   it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');

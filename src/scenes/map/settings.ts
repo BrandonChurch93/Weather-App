@@ -217,6 +217,16 @@ export const CELL_LAYERS: readonly string[] = ['rain'];
 
 /** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
 export const CLOUD_LAYERS: readonly string[] = ['rain'];
+
+/**
+ * THE CLOUD OVER THE PLACE BY THE HOUR (./hour.ts; the lead's ruling D577; the data's names of Dec 11, 2026): `share` and `rate`
+ * are the values read (the share of the sky covered, 0 to 1; the rate of rain, inches an hour). `clearUnder`: a share under it,
+ * with no rain, is a clear sky and no cloud is staged. `leastSize`: the cloud's size, a share of its full box, at no cover (it is
+ * the full box at a whole cover). `rainShare`: the cover an hour that rains has at least. `rain`: the rain staged where the
+ * kind in view holds none and the hour rains (the rain kind's own id, part and unit). Working numbers of a first form, no
+ * picture's: no approved picture shows the Map at another hour.
+ */
+export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.1, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;
@@ -243,6 +253,13 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
  * tests/map-seen.test.ts holds the number to the frame. A view half as wide stands the camera half as far along the same line of sight.
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 23.41 };
+/**
+ * The land's room on the iPhone reference frame (`shortPhone`, ./chips.ts; the keeper's line, Dec 12, 2026), rows of the 393 x 852
+ * frame: `topPx` the row of the land's far edge under the legend, `footPx` the row of its near tip over the layer row. MEASURED by
+ * eye on the head's own iPhone Map picture (1179 x 2556, the showcase's Denver): far edge 293, Texas' tip 678; approved iPhone 09
+ * holds the same land. `leastShare`: the land is never smaller than this share of its reference size (at 393 x 640 the share is 0.45).
+ */
+export const SHORT_PHONE_LAND = { topPx: 293, footPx: 678, leastShare: 0.4 } as const;
 /**
  * The opening view's seat (`mapViewAsked`, ./chips.ts). `SEAT_SAME_DEG`: a place this near Denver in latitude and in longitude is
  * Denver, and the camera is the rest camera as the pictures have it. `VIEW_TEXT_STEPS`: the steps to a degree in a view's text, the

@@ -20,13 +20,16 @@ import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
+import { NoPicture } from './noPicture';
 import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
-import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
+import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
-import { slideOf, slidStyle, type RingRun, type Slide, type SlideNow } from './slide';
+import { partBlockRect } from './shade';
+import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
+import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
@@ -55,6 +58,11 @@ export interface FrameProps {
    * Left out: the page's own fill.
    */
   canvasGlass?: boolean;
+  /**
+   * What the page says where the picture would stand when no picture can be drawn (no WebGL2): one line in the
+   * page's own type at the middle of the frame, on nothing. Left out or null: nothing is said.
+   */
+  noPicture?: string | null;
   /**
    * The layout the frame came from, for R04's give. Left out (a visitor's window): the layout the frame last had.
    * Given (capture): null for an address alone, so a frame is a function of its address; inside a move between
@@ -158,9 +166,13 @@ export function statusClock(worldMinutes: number): string {
  * `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole.
  * `land`: how much of what stands on the Map's land is drawn (land.ts); at 0 those parts are not on the page at all.
  * `slide`: the slide of a step of layout, where one runs: each part is drawn in its pose (slide.ts).
+ * `pose`: outside such a slide, a part's pose by its name (the Warning sheet on its way, sheet.ts); null for a part at its place.
+ * `shownOf`: how much of a part is there by its name, over the rest (what only Storm's side has, in the sheet's move); 1 or left out, whole.
+ * `only`: the one part drawn, by its name; left out, every part.
  */
-function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null }) {
-  const drawn = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
+function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose = null, shownOf = null, only = null }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null; pose?: ((name: string) => Slid | null) | null; shownOf?: ((name: string) => number) | null; only?: string | null }) {
+  const all = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
+  const drawn = only === null ? all : all.filter((one) => one.part.name === only);
   const parts = drawn.map((one) => one.part);
   const byLand = new Map(drawn.map((one) => [one.part.name, one.byLand]));
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
@@ -171,8 +183,8 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
-        const slid = slide ? slide(part.name) : null;
-        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
+        const slid = slide ? slide(part.name) : pose ? pose(part.name) : null;
+        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1) * (shownOf ? shownOf(part.name) : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
       {/* LAB A1b: the parts drawn in the form they left (slide.ts; ported by name from b8405dff). */}
       {/* LAB give-up 1: between iPad and Desktop a part of the layout left wears that layout's type at that layout's scale (as the pill's two parts do), so it leaves at the px it rested at. */}
@@ -197,7 +209,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -365,7 +377,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   };
 
   // The frame's own controls arrive last in the opening, with the tab pill (MOTION 9.3; src/ui/frame/opening.ts).
-  const controlsArrived = controlsShare(opening);
+  // To and from a Search that covers the canvas (iPhone) the screen and the controls go and come with their side of the move (face.ts, `coverShare`).
+  const cover = coverShare(moving, address, frame);
+  const controlsArrived = controlsShare(opening) * cover;
   const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
   // A reduced fade (fade.ts, Q41): both sides are drawn, each as it rests (the screens are handed no move), and the
@@ -382,6 +396,26 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame, fade ? fade.own : null);
+  // THE SHEET ARRIVES (sheet.ts; MOTION 8.4): through the whole of its move the Warning sheet is drawn, on its way from the
+  // frame's foot (a phone) or its left edge (Desktop, iPad). While the frame stands on Storm's side (the move's first
+  // half arriving, its second leaving; D120) the sheet is the Warning screen's own part, laid over Storm's and out of
+  // reach, and what only Storm's side has (its heading, its facts, a phone's tab pill) goes or comes by `goes`.
+  const sheetNow = fade || frame.layout === 'glance' ? null : sheetMove(moving);
+  const sheetProps: ScreenProps | null = sheetNow ? (route === 'warning' ? screenPropsRest : route === 'storm' ? screenPropsOf({ frame, address: sheetNow.warning, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null) : null;
+  // Under `no-storm` the Warning's address draws the Map (SCREENS.md 5): there is no sheet to carry.
+  const sheetParts = sheetNow && sheetProps && sheetProps.address.route === 'warning' && routeDrawn('warning', sheetProps.state.name) === 'warning' && !SCREENS.warning.not?.includes(frame.layout) ? SCREENS.warning.parts(sheetProps) : null;
+  const sheetPart = sheetParts ? sheetParts.find((part) => part.name === SHEET_PART) ?? null : null;
+  const sheetBox = sheetPart ? partBlockRect({ name: sheetPart.name, at: sheetPart.at }, frame) : null;
+  const sheetAt = sheetNow && sheetBox ? sheetShift(frame, sheetBox, sheetNow.way, sheetHeldIn(sheetNow)) : null;
+  const sheetPose = sheetAt ? (name: string): Slid | null => (name === SHEET_PART ? { x: sheetAt.x, y: sheetAt.y, k: 1, shown: 1, at: [0, 0] } : null) : null;
+  const sheetOver = sheetNow !== null && sheetParts !== null && sheetPose !== null && route === 'storm';
+  const sheetStays = sheetOver && sheetParts ? new Set<string>(sheetParts.map((part) => part.name)) : null;
+  const stormShown = sheetNow && sheetStays ? (name: string): number => (sheetStays.has(name) ? 1 : sheetNow.goes) : null;
+  const leaves = sheetOver ? sheetLeaves(moving, address, frame) : { tabPill: 1, bottomRow: 1 };
+  // Away from the Warning and from its sheet's way off, no finger holds a sheet: the next one begins at its rest.
+  useEffect(() => {
+    if (route !== 'warning' && !sheetOver) holdSheet(0);
+  }, [route, sheetOver]);
   const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
@@ -421,6 +455,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const otherBack = otherRoute ? BACK_TREE[otherRoute] ?? null : null;
   const otherPlaces = fade && otherRoute ? controlPlaces(frame, otherRoute, otherBack !== null) : null;
   const otherThrough = fade && otherProps ? controlShares(moving, otherProps.address, frame, fade.otherShare) : null;
+  // The tab pill where only one side of a reduced fade has it: it goes and comes with that side (face.ts, `fadePill`).
+  const pillFade = fadePill(fade && otherPlaces ? fade : null, places.tabPill !== null, otherPlaces !== null && otherPlaces.tabPill !== null);
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
@@ -441,7 +477,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <LooksWorn.Provider value={looks}>
     <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
-        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${1 - (1 - SEARCH_DIM_BRIGHTNESS) * dimShare(moving, address)})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
@@ -482,7 +518,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={`${styles.part}${near}`} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
+        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
@@ -515,7 +551,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.cancel ? (
-        <div key="cancel" className={styles.part} style={posed('own:cancel', boxStyle(places.cancel))} data-part="own:cancel">
+        <div key="cancel" className={styles.part} style={arriving(posed('own:cancel', boxStyle(places.cancel)))} data-part="own:cancel">
           <CancelWord word={copy.action.cancel} onCancel={store.nav.closeSearch} />
         </div>
       ) : null}
@@ -542,6 +578,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
             </div>
           ) : null}
           <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
+          {otherPlaces && otherRoute && otherPlaces.tabPill && pillFade.other !== null ? (
+            <div className={`${styles.part}${near}`} style={fading(boxStyle(otherPlaces.tabPill), pillFade.other)} data-other-part="tab-pill">
+              <TabPill s={frame.s} tabs={TABS} lit={otherRoute === 'search' ? store.tab() : tabOfRoute(otherRoute)} dimmed={false} onTab={() => undefined} />
+            </div>
+          ) : null}
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
             <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
@@ -549,10 +590,16 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} slide={slide} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} />
       {places.bottomRow ? (
-        <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow)} data-part="bottom-row">
+        <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
+        </div>
+      ) : null}
+      {/* The Warning sheet on its way while the frame stands on Storm's side (sheet.ts): over every part and control of Storm's, out of reach. */}
+      {sheetOver && sheetNow && sheetProps ? (
+        <div key="sheet-over" className={styles.under} data-sheet-over={sheetNow.way.toFixed(3)} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost key="sheet-over" definition={SCREENS.warning} props={sheetProps} only={SHEET_PART} pose={sheetPose} land={land} />
         </div>
       ) : null}
       {reviewing && menuShown ? (
@@ -565,6 +612,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           recordedDays={recordedDays}
           onChange={store.review}
         />
+      ) : null}
+      {noPicture !== null ? (
+        <NoPicture words={noPicture} left={frame.area.x + frame.margin} width={frame.area.width - 2 * frame.margin} top={frame.top} bottom={frame.margin} />
       ) : null}
       {deviceBarsNow && deviceBarsNow.statusTop !== null ? (
         <div className={styles.statusBar} style={{ top: deviceBarsNow.statusTop }} data-chrome="status-bar" aria-hidden="true">

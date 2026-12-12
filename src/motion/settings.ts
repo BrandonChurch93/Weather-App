@@ -202,6 +202,12 @@ export const CROWN_EVENT_BEATS = 1;
 export const FIRST_OPEN_SILENT_BEATS = 4;
 /** When data comes to a cloud that stayed a cloud, it turns into the showcase over 2 beats. kit/spec/SCREENS.md, section 11, after R47. */
 export const FIRST_OPEN_TURN_BEATS = 2;
+/**
+ * STAGE's line (the lead's ruling D578, OP01 (3): the leaving cloud was a torn rag): how far the opening's cloud keeps its glass as it
+ * leaves for a sculpture that is another thing. Its glass clouds over to this share in the unform's first beat and no further, so its
+ * outline holds, and the whole body thins away in the second (READ on lab frames: at 0.5 a soft cloud, at 0.25 and under the rag).
+ */
+export const OPENING_LEAVING_GLASS = 0.5;
 /** The icon's deep blue, the working ground colour until kit/04-LOOK.md names the sky's. kit/spec/SCREENS.md, R46. Red, green, blue as bytes. */
 export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;
 

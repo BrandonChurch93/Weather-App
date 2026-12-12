@@ -320,6 +320,18 @@ const cloudPattern = (x, y) => {
   }
   return sum / weight;
 };
+// THE CITIES' OWN CLOUD THROUGH THE HOURS (Dec 11, 2026; the lead's D583, item 5): every city but Denver and Atlanta
+// held its number of 10.8 at all 25 steps, so its Cloud chip said one percent from NOW to the last hour of the time
+// bar. The number of 10.8 still stands at step 0. At a later step a city's cloud moves with the same slow pattern that
+// travels east between the cities, read at the city's own place: at most `most` points for a whole swing of the
+// pattern, never under 0 or over 100. Denver's hours are its own GRID's and Atlanta's its storm's, as before. The
+// cloud lines of 10.8 (CLOUD_ONLY) hold, so the regions the headlines name stay where they are. A first form.
+const CITY_CLOUD = { most: 26 };
+const cityCloudAt = (a, step) => {
+  const m = gridMetres(a.at[0], a.at[1]);
+  const moved = CITY_CLOUD.most * (cloudPattern(m.x - mphToMetresPerMinute(CLOUD_DRIFT.mph) * 60 * step, m.y) - cloudPattern(m.x, m.y));
+  return Math.max(0, Math.min(100, Math.round(a.cloud + moved)));
+};
 const BAND_FADE = [1, 0.5, 0.3, 0.15]; // the Front Range band, by step; none after
 const STORM_FADE = [1, 0.6, 0.25]; // the Atlanta storm, by step; none after
 const dayShape = (h) => { const x = (((h - COLDEST_HOUR) % 24) + 24) % 24; return x <= WARMING_HOURS ? 0.5 - 0.5 * Math.cos((Math.PI * x) / WARMING_HOURS) : 0.5 + 0.5 * Math.cos((Math.PI * (x - WARMING_HOURS)) / (24 - WARMING_HOURS)); };
@@ -405,7 +417,7 @@ function anchorsAt(set, step, valid, first, change) {
     const temp = OWN_HOURLY[a.name] ? hourTemp(hourlyOf(set, OWN_HOURLY[a.name]), valid.getTime())
       : a.name === RIDER.on ? hourTemp(hourlyOf(set, RIDER.place), valid.getTime())
         : a.temp + DAY_SWING[a.name] * change(a, valid.getTime());
-    return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
+    return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : cityCloudAt(a, step), hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
   });
 }
 

@@ -100,6 +100,34 @@ describe("the vapour's body: its light is the frame's own", () => {
     const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: 0, heightM: 0.3 }, { noise, blue });
     expect(own.uVapourNoise).toBe(noise); expect(own.uVBlue).toBe(blue);
   });
+  it("one hull a renderer: every body of a renderer is drawn on the same box, so a body first drawn after another makes no buffer of its own (the frame's count of Dec 11, 2026: five buffers a body at its first draw); the box is freed with the last body alone, and another renderer has its own", () => {
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' };
+    const rendererOf = (hulls: THREE.BufferGeometry[]) => ({ extensions: { has: () => false }, render: (scene: THREE.Scene) => { hulls.push((scene.children[0] as THREE.Mesh).geometry); } }) as unknown as THREE.WebGLRenderer;
+    const pass = { name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'high', capture: true } }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as Parameters<ReturnType<typeof createVapourBody>['draw']>[0];
+    const of = shape(0.4, 0.1, 0.04), given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes }, model = new THREE.Matrix4();
+    const here: THREE.BufferGeometry[] = [], there: THREE.BufferGeometry[] = [];
+    const renderer = rendererOf(here), other = rendererOf(there);
+    publishGlass(renderer, frame); publishGlass(other, frame);
+    const puff = createVapourBody({ renderer, seed: 7 }, 'jar-puff'), thunder = createVapourBody({ renderer, seed: 8 }, 'jar-thunder'), mist = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+    const far = createVapourBody({ renderer: other, seed: 7 }, 'jar-puff');
+    for (const body of [puff, thunder, mist]) expect(body.draw(pass, model, given)).toBe(true);
+    expect(far.draw(pass, model, given)).toBe(true);
+    expect(here.length).toBe(3);
+    expect(new Set(here).size).toBe(1); // three bodies, two rows' kinds: one box
+    expect(there[0]).not.toBe(here[0]); // a renderer's own
+    expect(here[0].getAttribute('aRadius').count).toBe(here[0].getAttribute('position').count); // the glass's vertex text names it
+    const freed = vi.fn(); here[0].addEventListener('dispose', freed);
+    puff.dispose(); thunder.dispose();
+    expect(freed).toHaveBeenCalledTimes(0); // the mist still stands on it
+    expect(mist.draw(pass, model, given)).toBe(true); expect(here[3]).toBe(here[0]);
+    mist.dispose();
+    expect(freed).toHaveBeenCalledTimes(1);
+    // A body made after the last was freed stands on a new box, drawn as before.
+    const again = createVapourBody({ renderer, seed: 7 }, 'jar-puff');
+    expect(again.draw(pass, model, given)).toBe(true); expect(here[4]).not.toBe(here[0]);
+    again.dispose(); far.dispose();
+  });
   it('draws behind the glass and in the mirror, and nowhere else', () => {
     expect([...BODY_PASSES].sort()).toEqual(['behind', 'mirror']);
   });
@@ -393,7 +421,7 @@ describe("the vapour's bodies: the rows", () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
     // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands']);
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil']);
     expect(names).toContain('clear-night-mist');
   });
 });
@@ -642,7 +670,9 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
   });
   it('the travel is whole lengths of the still read\'s tile a loop, by the wind: 1 at 3 mph and under, never none, at most 3; a row with no travel has none', () => {
     // Restated Dec 11, 2026 (order 278; old: FOG.travel a whole number, 1): the bank's reads stand square, 5 times finer along it, so a fifth of a tile closes the loop and the drawer holds the travel to whole fifths.
-    expect(FOG.square).toBe(1); expect(Math.round(scene.long / scene.flat)).toBe(5); expect(Math.max(1, Math.round(FOG.travel! * 5)) / 5).toBe(0.2); expect(FOG.travel).toBeGreaterThan(0);
+    // Restated again Dec 11, 2026, 10:02 PM MT (order 278; old: 5 times finer, a fifth of a tile, 0.2): the bank is drawn at 0.6 of its height (was 0.428), so its reads stand 4 to a tile and the travel is held to a quarter; its tile is 3.2 (was 4), so the speed is the same (0.25 of 3.2 is 0.2 of 4).
+    // Restated Dec 12, 2026, 12:28 AM MT (order 278; old: 0.25 of the tile is 0.8, the tile 3.2 at grain 6): the bank's grain is 4.5 and its tile 2.4, so a tile is as long in metres as it was and the speed is the same: the line now holds the tile over the grain (0.25 * 2.4 / 4.5 is 0.2 * 4 / 6).
+    expect(FOG.square).toBe(1); expect(Math.round(scene.long / scene.flat)).toBe(4); expect(Math.max(1, Math.round(FOG.travel! * 4)) / 4).toBe(0.25); expect(0.25 * FOG.tile! / FOG.grain!).toBeCloseTo(0.2 * 4 / 6, 12); expect(FOG.travel).toBeGreaterThan(0);
     expect([0, 1, 3, 4.4, 4.6, 6, 9, 30].map((mph) => travelOf(FOG.travel, mph))).toEqual([1, 1, 1, 1, 2, 2, 3, 3].map((n) => n * FOG.travel!));
     for (const none of [null, undefined, 'calm', Number.NaN]) expect(travelOf(FOG.travel, none)).toBe(FOG.travel);
     expect(travelOf(MIST.travel, 30)).toBe(0);
@@ -687,7 +717,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
     // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
     const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
-    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(29); // Restated Dec 11, 2026 (order 278; old: 2, a length of the read a place of the row): the bank's tile is 4 for 0.275 (coarser, so a low level draws wisps and not speckle), so two whole tiles handed here are 29 places; the row's own travel (0.14, held to a fifth of a tile) is 3 places a loop
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(23); // Restated Dec 11, 2026, 10:02 PM MT (order 278; old: 29 at tile 4): the bank's tile is 3.2. Before: restated Dec 11, 2026 (order 278; old: 2, a length of the read a place of the row): the bank's tile is 4 for 0.275 (coarser, so a low level draws wisps and not speckle), so two whole tiles handed here are 29 places; the row's own travel (0.14, held to a fifth of a tile) is 3 places a loop
     for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
       const f = places * loop % 1;
       now.staged.forEach((at, i) => {
@@ -766,8 +796,10 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // under 0.3; with the thinner haze of the body's head they are 0.37 0.36 0.43 0.17, so the line holds them under 0.45.
     // Restated Dec 11, 2026 (order 278; old: every dip under 0.45): the bank's row is `even`, so the march draws none of this
     // form on it (its outline is its masses'); the model's dips at the row's new tile (4) and travel are 0.59 0.73 0.35 0.45 and are held under 0.75.
+    // Restated Dec 11, 2026, 10:02 PM MT (order 278; old: under 0.75): the row's places stand up and down and large and small by turns (BANK_FOG), and
+    // the model's dips are 0.04 0.11 0.86 0.75; held under 0.9. SEEN on Desktop Now at half the loop (frame 240): the drawn bank is whole.
     expect(FOG.even).toBeGreaterThan(0);
-    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.75).toFixed(2)).join(' '));
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.9).toFixed(2)).join(' '));
     // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
     expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
   });
@@ -807,7 +839,7 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
     }
   });
   it('a row follows any box: its read is as fine against the body\'s height and its heaps reach the same share of the width in a box of every form, and on the boxes first handed it is the row fitted by hand (3752aad1) within a hundredth', () => {
-    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 7], 'cold-sea-smoke': [40, 16] }; // `grain` and `long` as fitted by eye to the first boxes
+    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 5.39], 'cold-sea-smoke': [25, 16.38] }; // `grain` and `long` as fitted by eye to the first boxes; restated Dec 11, 2026 (order 278; old: hot [12, 7], then [12, 8]): Hot's heaps reach 0.21 of the width each way (was 0.27, then 0.31), so its steam stands in patches with thin air between; and again (old: cold [40, 16]): Cold's box is 0.22 m of the march high (was 0.35) and its heaps reach 0.3 of the width (was 0.235), so its top is soft and its tufts join; and again (old: cold [25, 20.4]): Cold's heaps reach 0.24 of the width (was 0.3), so its tufts stand with thin air between
     for (const name of names) {
       const row = VAPOUR.bodies[name], scenes = BOXES[name].map((box) => bodyScene(bodyShapeOf(object(box), row.masses!), row));
       expect(row.high, name).toBeGreaterThan(0); expect(row.across, name).toBeGreaterThan(0); expect(row.grain, name).toBeUndefined(); expect(row.long, name).toBeUndefined();

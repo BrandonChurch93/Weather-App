@@ -75,11 +75,11 @@ describe('the sea of sunny: the blue, by kind', () => {
     expect(seaDeepAfterDark([1, 1, 1, 0, 0, 0], 0.3)).toEqual([1, 1, 1, 0, 0, 0]); // a kind with no colour of its own is not moved
     const night = seaDeepAfterDark(day, stormBodyShare(-18)); // deep night: Dust's red under a fifth over the sea's own
     expect(night[0]).toBeLessThan(1.5); expect(night[0]).toBeGreaterThan(1); expect(stormBodyShare(STORM.body.fitSunDeg)).toBe(1);
-    expect(pipeline.split('{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value;').length - 1).toBe(1);
+    expect(pipeline.split('{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), deep = envU.uDeep.value;').length - 1).toBe(1);
   });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
-    const line = '{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
-    expect(pipeline.split(line).length - 1).toBe(1); // Dec 11, 2026: restated, the six numbers now pass through seaDeepAfterDark with the night's share
+    const line = '{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
+    expect(pipeline.split(line).length - 1).toBe(1); // Dec 11, 2026: restated, the six numbers now pass through seaDeepAfterDark with the night's share; restated again the same day, a warm kind's pass through seaOwnAtDusk first
     expect(pipeline.split('bgMat.uniforms.uDeep.').length - 1).toBe(1);
     expect(pipeline.split('seaDeepTimes').length - 1).toBe(2); // the import and this line
     // The sea's own object, named after the shared ones in the background material's uniforms, so it is not the sky's and the bodies'.

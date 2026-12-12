@@ -144,3 +144,20 @@ export const SHADOW = {
   /** The share of the scene's light it takes at the panel's edge. */
   dark: 0.13,
 } as const;
+
+/**
+ * THE GLASS HOLDS A BRIGHT GROUND DOWN (kit/spec/SCREENS.md 8, Legibility over any sky; built Dec 12, 2026). A panel
+ * keeps a share of the soft scene behind it, so over a pale sky the glass was as pale as the sky and the white type on
+ * it did not read: under Fog the search field's glass stood at 0.359 on a sky of 0.353 and its hint read 2.12 to 1
+ * (MEASURED Dec 12, 2026, CAPTURE, Desktop 1408 and iPad 1194, ratio 1; the type's seat MEASURED the same), where the
+ * sky's own shade gives Fog nothing. The scene kept under a panel, as light after the exposure and before the tone
+ * curve, is as it comes up to `from`, bends there and never passes `most`: with the look's own tint over it the glass
+ * then stands near 0.18 on the screen, white's row of the one table (src/ui/frame/ink.ts). MEASURED on the raw view
+ * (same day, same road): a body of 0.171 reads 0.183 on the screen. No scene whose kept light is under `from` is
+ * touched: at night, at dusk and under a blue sky the glass is what it was.
+ */
+export const HOLD = { from: 0.09, most: 0.15 } as const;
+/** The shader's own line (shaders.ts, PANEL_FRAG), for a test: the kept light `x` as the glass shows it. */
+export function holdOf(x: number): number {
+  return x > HOLD.from ? HOLD.from + (HOLD.most - HOLD.from) * (1 - Math.exp((HOLD.from - x) / (HOLD.most - HOLD.from))) : x;
+}

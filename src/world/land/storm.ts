@@ -17,12 +17,12 @@ import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from 
 import { sliceBudget } from './budget';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
-import { carriedBy, carryInto, linesBy, standsBy } from './cross';
+import { carriedBy, carryInto, carryTop, linesBy, pieceIn, slowThroughLowM, standsBy } from './cross';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
 import type { GridRectangle } from './projection';
-import { FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
 /** What the storm's slab is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface StormSlabGiven {
@@ -66,7 +66,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -154,7 +154,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes, footFan: set.footFan, lines: { bellTexels: TOP_PICTURE.bellTexels, shoreAtTexels: set.shoreAtTexels }, unlined: true });
       const pictures = yield* mesh.picturesSteps(), m = pictures.uvOfModel;
       // The face's small swells, laid over the top's own normals (./swell.ts).
-      yield* swellSteps(pictures.normal, pictures.width, pictures.height, m, set.swell);
+      yield* swellSteps(pictures.normal, pictures.width, pictures.height, m, { ...set.swell, ...(set.swellBy[layout] ?? {}) });
       yield;
       const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
@@ -173,7 +173,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         let times = 1;
         if (by && !edge) {
           const v = (y + 0.5) / lh;
-          const deep = v < footV ? by.far + (1 - by.far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
+          // Right of the foot the far edge has its own share (`farRight`; absent: the same as `far`), reached over the lean's reach.
+          const right = Math.min(1, Math.max(0, ((x + 0.5) / lw - footU) / by.leanReach)), far = by.far + ((by.farRight ?? by.far) - by.far) * right;
+          const deep = v < footV ? far + (1 - far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
           times = by.times * deep * (1 + by.lean * Math.min(1, Math.max(-1, (footU - (x + 0.5) / lw) / by.leanReach)));
         }
         for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (lightAt(of, u, c) * times) / lit.most) * 255);
@@ -214,7 +216,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), box, top, valleys, glints, runs, edgeLine, sparks };
+      return { wallM, light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, box, top, valleys, glints, runs, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -243,7 +245,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
                 mine = making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
               }
               let made = null as Built | null;
-              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
+              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.press(WARM.shownShare); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
               else made = whole(mine.steps);
               if (made) stand(key, made, live);
             }
@@ -263,9 +265,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         /** A body in the frame, `by` of it over the water and its lines come as far as `lines`: carried with the frame's slab as a rigid whole (kit/spec/MOTION.md 2.4: glass moves only as a whole), its place and its turn, its own size. */
         const carry = (one: Built, by: number, lines = by): void => {
           const come = lines * lines * (3 - 2 * lines);
-          model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], comeDropM(by, one.land.highest.y), at.centre[1]);
+          model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], slowThroughLowM(comeDropM(by, one.land.highest.y), one.land.highest.y + COME.underM, one.wallM), at.centre[1]);
           // Carried by the stage's ride (./cross.ts, THE CARRY): the body grown about the point the ride names.
           if (carried) carryInto(model.elements, carried);
+          carryTop(one.topUv, carried);
           if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
           // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
           if (eye) {
@@ -280,6 +283,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         // By the stage's word of the slab (./cross.ts, `standsBy`): one that leaves sinks, one that arrives rises, never in one frame.
         // Its lines are not cut at the water: they are drawn only while the top is over it (`linesBy`).
         const by = standsBy(object.arrival), lines = linesBy(by), carried = carriedBy(object);
+        // In a carry the piece is drawn only from the share it is more than a speck in the country (./cross.ts, `pieceIn`).
+        if (!pieceIn(object)) return;
         if (gone) carry(gone, by, (1 - share) * lines);
         carry(built.body, share * by, share * lines);
       },

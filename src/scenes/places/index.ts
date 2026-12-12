@@ -5,7 +5,7 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import type { WorldFormat, WorldPlaces } from '../../core/frame';
-import { cameraConfig, fitFraming, restCamera, screenRest } from '../camera';
+import { cameraConfig, fitFraming, footFraming, restCamera, screenRest } from '../camera';
 import { KIND_VALUE } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { JAR_PARTS, stageJarInside } from '../../world/land/dome-inside';
@@ -33,7 +33,8 @@ export default defineScene({
       // the row is the config's, to the bit.
       const cells = cellsOnFrame(format);
       // A px of the frame is taken back to the reference frame's through the fitted framing, as the camera lays it (MOTION 12.11).
-      const fit = fitFraming(config, format);
+      // On a short phone the picture lies with its foot on the frame's foot, as the cells do (`footFraming`): the jars keep their size.
+      const fit = footFraming(config, format) ?? fitFraming(config, format);
       const focalPx = cameraConfig(config).focalPx[layout];
       const topRow = cells ? (Math.min(...cells.map((cell) => cell.y)) - fit.shiftY) / fit.scale - BASE_OVER_CELL_PX : null;
       const z = topRow !== null && topRow > rest.horizonY ? Math.min(0, rest.distanceM - domes.plateWidthM / 2 - (focalPx * rest.heightM) / (topRow - rest.horizonY)) : 0;
@@ -41,6 +42,11 @@ export default defineScene({
         for (let column = 0; column < columns; column += 1) {
           const index = row * columns + column;
           const slot = (address.page - 1) * columns * ROWS[layout] + index;
+          // SCREENS 5, `no-places`: the current place alone is one dome. So where the values give a list that fits one page, a
+          // slot past its last place stands no jar (SEEN Dec 11, 2026, 10:05 PM MT under a kind, whose set holds one place: one
+          // jar filled and four empty, with no name under them). A list of more pages keeps every page's row whole, so the glass
+          // does not move from page to page (D79), and with no list given yet the row stands whole, as it did.
+          if (saved.length > 0 && saved.length <= columns * ROWS[layout] && !saved[slot]) continue;
           // The kind of the slot's own place, by its id, whichever place is in view; null with no place there or no values.
           const held = saved[slot] ? input.values?.get(`place[${saved[slot]}].${KIND_VALUE}`)?.raw : null;
           const kind = typeof held === 'string' ? held : null;
@@ -63,7 +69,7 @@ export default defineScene({
         }
       }
     }
-    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
+    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, footFraming(config, format)), air: airOf(address, config), objects };
   },
 });
 

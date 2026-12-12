@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
+import { VEIL_FRAG } from '../src/world/weather/shaders';
 import { rainUniforms, updateRainUniforms, updateRainWeather, veilByLevel, veilOut } from '../src/world/weather/setup';
 
 // The kinds' sweep of Dec 11, 2026, 3:41 PM MT: Hurricane at the low level and under reduced motion showed its veil
@@ -37,5 +38,27 @@ describe('the veil of a column leaned out from under its cloud', () => {
     expect(veil('low', gale).x / whole).toBeCloseTo(RAIN.levelCount.low, 12);
     expect(veil('high', gale, true).x / whole).toBeCloseTo(RAIN.reduced.countK, 12);
     expect(veil('low', gale, true).x / whole).toBeCloseTo(RAIN.levelCount.low * RAIN.reduced.countK, 12);
+  });
+
+  it('thicker than its most it is no flat band: its most is of its depth before the thinning, taken by the drops kept and thinned faster to its rim where it leans out', () => {
+    // The most is the most of the depth, so the thinning to the rim shapes a thick column as it shapes a thin one.
+    expect(VEIL_FRAG).toContain('float cover = 1.0 - exp(-min(uVeil.x * path, -log(1.0 - uVeil.w)) * thin);');
+    expect(VEIL_FRAG).not.toMatch(/min\(1\.0 - exp\(/);
+    const most = (-Math.log(1 - RAIN.veil.most)), cover = (depth: number, thin: number): number => 1 - Math.exp(-Math.min(depth, most) * thin);
+    expect(cover(50, 1)).toBeCloseTo(RAIN.veil.most, 12); // on its axis a thick column is at its most
+    expect(cover(50, 0.5)).toBeLessThan(RAIN.veil.most * 0.6); // and half thinned it is well under it: no flat top
+    expect(cover(0.2, 0.5)).toBe(1 - Math.exp(-0.1)); // a column under its most is drawn as it was
+    const read = (level: 'high' | 'low', air: typeof calm, reducedMotion = false): { most: number; side: number } => {
+      const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'desktop', level });
+      updateRainUniforms(u, air); updateRainWeather(u, undefined, { bars: 0, loopSeconds: 8, reducedMotion });
+      return { most: u.uVeil.value.w, side: u.uVeilSoft.value.x };
+    };
+    for (const level of ['high', 'low'] as const) expect(read(level, calm)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.side }); // under a breeze nothing is moved
+    expect(read('low', calm, true)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.side });
+    expect(read('high', gale)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.sideOut });
+    expect(read('low', gale).most).toBeCloseTo(RAIN.veil.most * RAIN.levelCount.low, 12);
+    expect(read('high', gale, true).most).toBeCloseTo(RAIN.veil.most * RAIN.reduced.countK, 12);
+    expect(read('low', gale, true).most).toBeCloseTo(RAIN.veil.most * RAIN.levelCount.low * RAIN.reduced.countK, 12);
+    expect(RAIN.veil.soft.sideOut).toBeGreaterThan(RAIN.veil.soft.side);
   });
 });

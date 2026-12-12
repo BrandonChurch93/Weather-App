@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DECK_RELIEF, DECK_WALL } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
+import { swallowOf } from '../src/world/sky/air';
 import { buildNoise } from '../src/world/shared/noise';
 import showcase from '../config/showcase.json';
 
@@ -186,7 +187,13 @@ describe('the far wall of dust and of smoke', () => {
     // Dust and smoke are matter in the air: no hour takes them away.
     for (const kind of ['dust', 'smoke']) {
       expect(DECK_WALL.byKind[kind]!.sun, kind).toBeUndefined();
-      for (const deg of [-30, 5, 40, 73]) expect(sky(kind, deg).uWallLight.value, kind).toEqual([...DECK_WALL.byKind[kind]!.light]);
+      // With the sun low the swallowing air keeps less of the blue of them (FAR_AIR.swallow, tests/sky-swallow.test.ts): the red whole at every hour.
+      for (const deg of [40, 73]) expect(sky(kind, deg).uWallLight.value, kind).toEqual([...DECK_WALL.byKind[kind]!.light]);
+      for (const deg of [-30, 5]) {
+        const light = sky(kind, deg).uWallLight.value as number[], keep = swallowOf(kind, deg).keep;
+        expect(light[0], kind).toBe(DECK_WALL.byKind[kind]!.light[0]);
+        light.forEach((v, i) => { expect(v, kind).toBeGreaterThan(0); expect(v, kind).toBeCloseTo(DECK_WALL.byKind[kind]!.light[i]! * keep[i]!, 12); });
+      }
     }
   });
 

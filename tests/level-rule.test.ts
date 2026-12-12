@@ -6,11 +6,11 @@ import { readJson } from './helpers';
 import { levelOf } from '../src/app/address';
 import { createFrameGate } from '../src/app/frameGate';
 import {
-  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, LEVEL_ONCE, LEVEL_STEPS,
+  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, LEVEL_ONCE, LEVEL_STEPS, LEVEL_FAR_UNDER,
   createLevelRule, createProbeCount, heavier, lighter, pickLevel, probeMostSeconds,
 } from '../src/app/level';
 import { FRAME_GATE_SLOW_SECONDS } from '../src/app/settings';
-import { runLevelProbe } from '../src/app/levelProbe';
+import { PROBE_PASSES, runLevelProbe } from '../src/app/levelProbe';
 import type { CoreRenderer } from '../src/core/renderer';
 import type { Level } from '../src/core/config';
 
@@ -105,16 +105,41 @@ describe('level: the rule', () => {
     expect(steps).toHaveLength(1);
     expect(rule.read().steps).toEqual([{ from: 'high', to: 'medium', atSeconds: steps[0].at, rate: expect.any(Number) }]);
   });
-  it('steps down twice on a card far under every floor, and stays at the lowest', () => {
+  it('steps straight to the lowest on a card far under every floor, and stays there', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
     const steps = run(rule, 0, 60, 10);
-    expect(steps.map((step) => step.to)).toEqual(['medium', 'low']);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
     expect(rule.read().level).toBe('low');
   });
   it('a frame that takes seconds (a card with no graphics chip) steps down too', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
     const steps = run(rule, 0, 60, 1 / 3);
-    expect(steps.map((step) => step.to)).toEqual(['medium', 'low']);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
+  });
+  it('far under the lowest floor the step goes straight to the lowest level, in one step', () => {
+    expect(LEVEL_FAR_UNDER).toBeGreaterThan(0);
+    expect(LEVEL_FAR_UNDER).toBeLessThan(1);
+    const far = floors.low * LEVEL_FAR_UNDER;
+    // A page that draws 3 frames a second (read Dec 11, 2026): one step, at the first time the rule may step.
+    const rule = createLevelRule('high', floors, 'probe', null);
+    const steps = run(rule, 0, 30, 3);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
+    expect(steps[0].at).toBeLessThanOrEqual(LEVEL_QUIET_SECONDS + LEVEL_RATE_SECONDS + LEVEL_DOWN_SECONDS + 1);
+    expect(rule.read().steps).toEqual([{ from: 'high', to: 'low', atSeconds: steps[0].at, rate: expect.any(Number) }]);
+    // From `medium` the same: one step, as before.
+    expect(run(createLevelRule('medium', floors, 'probe', null), 0, 30, 3).map((step) => step.to)).toEqual(['low']);
+    // Under the lowest floor and not far under it: level by level, as before.
+    const near = Math.ceil(far) + 2;
+    expect(near).toBeLessThan(floors.low);
+    expect(run(createLevelRule('high', floors, 'probe', null), 0, 60, near).map((step) => step.to)).toEqual(['medium', 'low']);
+    // At the lowest level nothing is left to step to.
+    expect(run(createLevelRule('low', floors, 'probe', null), 0, 30, 3)).toEqual([]);
+  });
+  it('once: a card that fell straight to the lowest may step up one level and never back to the one it fell from', () => {
+    const rule = createLevelRule('high', floors, 'probe', null, true, true);
+    expect(run(rule, 0, 10, 3).map((step) => step.to)).toEqual(['low']);
+    expect(run(rule, 10, 60, 60).map((step) => step.to)).toEqual(['medium']);
+    expect(rule.read().level).toBe('medium');
   });
   it('under its floor for less than 2 s is not a step: the count begins again when the rate holds the floor', () => {
     // The rate is read over a second, so 1 s of slow frames holds it under the floor for about 1.5 s, and 2 s of
@@ -160,10 +185,11 @@ describe('level: the rule', () => {
     expect(rule.read().rate).toBe(null);
     expect(run(rule, 71.9, 30, 60)).toEqual([]);
     expect(rule.read().level).toBe('high');
-    // Without the word of a start the same slow frames are counted: 2 s of them, read over a second, step down.
+    // Without the word of a start the same slow frames are counted: 2 s of them, read over a second, step down
+    // (5 a second is far under the lowest floor: straight to the lowest).
     const told = createLevelRule('high', floors, 'probe', null);
     run(told, 0, 10, 60);
-    expect(run(told, 10, 3.5, 5).map((step) => step.to)).toEqual(['medium']);
+    expect(run(told, 10, 3.5, 5).map((step) => step.to)).toEqual(['low']);
   });
   it('a step is a start of drawing: what the step cost is not counted against the new level', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
@@ -228,7 +254,8 @@ describe('level: the words of the address and the frames the rule counts', () =>
     }
     expect(gate.ended()).toBeGreaterThan(100);
     expect(gate.ended()).toBeLessThanOrEqual(120);
-    expect(steps).toEqual(['medium', 'low']);
+    // Ten a second is far under the lowest floor: one step, straight to the lowest.
+    expect(steps).toEqual(['low']);
     // Under `off` no fence is set: nothing is counted and the rule never steps.
     const off = createFrameGate<number>('off', FRAME_GATE_SLOW_SECONDS, { set: () => 0, ended: () => true, drop: () => undefined }, () => now);
     off.mayDraw(); off.drew(); off.mayDraw();
@@ -295,9 +322,16 @@ describe('level: the probe on a card', () => {
   it('a card that never ends a frame is cut at the probe\'s longest time and starts at low', async () => {
     const { found, rendered, now, left } = await probeOn(1000);
     expect(found).toMatchObject({ frames: 0, cut: true });
-    expect(rendered).toBe(1);
+    expect(rendered).toBe(PROBE_PASSES);
     expect(now).toBeLessThan(probeMostSeconds(90, floors) + 0.1);
     expect(pickLevel(found!, floors)).toBe('low');
+    expect(left).toBe(0);
+  });
+  it('a frame of the probe is the sheet drawn more than once, and one fence for them all', async () => {
+    expect(PROBE_PASSES).toBeGreaterThan(1);
+    const { found, rendered, left } = await probeOn(0);
+    expect(found).toMatchObject({ frames: 90, cut: false });
+    expect(rendered).toBe(90 * PROBE_PASSES);
     expect(left).toBe(0);
   });
   it('time out of sight is not read as a slow card: the probe begins again', async () => {

@@ -74,6 +74,33 @@ describe('the sky meets every program of its own at the door', () => {
     pano.dispose();
   });
 
+  it('binds every target of its own at the door, the kept picture of a move and the lights\' map with nothing drawn into them, so none is made inside a frame', () => {
+    const bound: THREE.WebGLRenderTarget[] = [], drawnInto: THREE.WebGLRenderTarget[] = [];
+    let into: THREE.WebGLRenderTarget | null = null;
+    const renderer = {
+      getRenderTarget: () => into,
+      setRenderTarget: (target: THREE.WebGLRenderTarget | null) => { into = target; if (target && !bound.includes(target)) bound.push(target); },
+      render: () => { if (into && !drawnInto.includes(into)) drawnInto.push(into); },
+      extensions: { has: () => false },
+    } as unknown as THREE.WebGLRenderer;
+    const pano = createPanorama({ halfFloat: false });
+    door(pano, renderer);
+    // Six in all: the sky, its blurred copy, the amount, the lights, the kept picture and the map.
+    expect(bound.length).toBe(6);
+    expect(bound.filter((one) => !drawnInto.includes(one)).map((one) => [one.width, one.height])).toEqual([[PANORAMA.width, PANORAMA.height], [AURORA_MAP.width, AURORA_MAP.height]]);
+    // A frame of a still sky with no lights and no shade binds none it had not: nothing is left to make there.
+    const before = bound.length;
+    pano.draw(renderer, {});
+    expect(bound.length).toBe(before);
+    // And a frame's own call, no door met, binds only what it draws.
+    const fresh = createPanorama({ halfFloat: false });
+    bound.length = 0; drawnInto.length = 0;
+    fresh.draw(renderer, {});
+    expect(bound.length).toBe(2);
+    expect(drawnInto.length).toBe(2);
+    pano.dispose(); fresh.dispose();
+  });
+
   it('draws neither in a frame that has no shade and no lights, the first frame as any later one, door met or not', () => {
     const { renderer, drawn } = written();
     const pano = createPanorama({ halfFloat: false });

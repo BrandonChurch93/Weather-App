@@ -1,6 +1,7 @@
 // THE CARRY (faults 360 and 362, a first form, Dec 11, 2026): a row's icon is one object through Now to This Week and back (the stage's pair carried, `now.plate.#.icon` and `week.pillar.#.icon`).
 // The family stood it over the plate whose name it bore, so it rode its sinking plate under the sea and stood whole in one frame where the move's words change hands. Now it goes from the plate's size
 // and height to the stage's box and height by how far it stands from its plate, and no frame steps its size. Held on real frames (`stageFrame`), folded by the mover's own `stageMove`.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
@@ -60,16 +61,24 @@ describe('family-carry: a row\'s icon between Now\'s plate and This Week\'s pill
         }
       }
     });
-    it(`${layout}, ${from} to ${to}: at both ends the mesh is the size's own (grow 1); between, it is never more than half a step of the ladder off, and a day's icon is made at fewer than 32 sizes in the move's 240 frames`, () => {
+    it(`${layout}, ${from} to ${to}: at both ends the mesh is the size's own (grow 1); between, it is never more than half a step of the ladder off, and a day's icon is made at fewer than 12 sizes in the move's 240 frames (19 to 26 at a ladder of 1.05: the late buffers of FRAME's count, D559)`, () => {
       for (let day = 0; day < DAYS; day += 1) {
         const all = frames.map((frame) => stoodIn(frame, day, 'I08')!), sizes = new Set(all.map((one) => Math.round(one.span * 1e6)));
         expect(all[0].grow).toBe(1);
         expect(all[all.length - 1].grow).toBe(1);
         for (const one of all) expect(Math.abs(Math.log(one.grow))).toBeLessThanOrEqual(Math.log(CARRY.ladder) / 2 + NEAR);
-        expect(sizes.size).toBeLessThan(32);
+        expect(sizes.size).toBeLessThan(12);
       }
     });
   }
+  it('a sun and a cloud drawn `grow` times as large keep the fire\'s ball and the vapour\'s masses in their meshes: the glass tells both radii by the model\'s scale for each draw, and leaves them to the bit where the model has no scale', () => {
+    const dress = readFileSync('src/world/glass/dress.ts', 'utf8');
+    expect(dress).toContain('if (opts.sized && (opts.fire || opts.milk)) {');
+    expect(dress).toContain('const e = object.matrix.elements, s = Math.hypot(e[0], e[1], e[2]), times = Math.abs(s - 1) < 1e-9 ? 1 : s;');
+    expect(readFileSync('src/world/family/index.ts', 'utf8')).toContain('const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });');
+    expect(dress).toContain('if (opts.fire) (own.uFire!.value as THREE.Vector4).w = opts.fire.radiusM * times;');
+    expect(dress).toContain('opts.milk.lobes.forEach((lobe, n) => { masses[n].w = lobe[3] * times; });');
+  });
   it('over its plate at Now\'s rest the icon is as it was: 0.68 of its plate, the lone sun its layout\'s share of that, no carry, grow 1', () => {
     for (const layout of LAYOUTS) {
       const frame = staged('/', START_BARS, layout), plates = frame.objects.filter((one) => one.part === 'platforms');

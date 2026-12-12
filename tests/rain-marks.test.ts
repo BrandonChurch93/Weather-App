@@ -230,7 +230,7 @@ describe('the rain\'s marks', () => {
     expect(RAIN.veil.hide).toBe(0); // it adds light only: no step of its own along the horizon
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     expect(u.uVeilSoft.value.w).toBe(RAIN.veil.hide);
-    expect(VEIL_FRAG).toContain('path * thin');
+    expect(VEIL_FRAG).toContain('path, -log(1.0 - uVeil.w)) * thin');
   });
 
   it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {

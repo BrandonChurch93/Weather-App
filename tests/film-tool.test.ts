@@ -98,7 +98,9 @@ describe('film-tool', () => {
     // them close views, and the plain Desktop frames recorded after them kept the close view.
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).not.toContain('await cueCheck(page, film)');
-    const opened = tool.indexOf('const cues = await openPage(SIZE.scale);');
+    // Restated Dec 11, 2026: the cue check's page is at a preview's scale whatever the film's (the final's outlasts a turn).
+    const opened = tool.indexOf('const cues = await openPage(CUE_CHECK_SCALE);');
+    expect(tool).toContain('const CUE_CHECK_SCALE = 0.5;');
     const checked = tool.indexOf('eventCues = await cueCheck(cues.page, film);');
     const closed = tool.indexOf('await cues.context.close();');
     expect(opened).toBeGreaterThan(-1);
@@ -119,7 +121,10 @@ describe('film-tool', () => {
     expect(tool).toContain('const fresh = await openPage(SIZE.scale);');
     expect(tool).toContain('await fresh.context.close();');
     // The same way the recording takes a frame: the panes laid in, JPG 92, the whole page.
-    expect(tool).toContain("await fresh.page.screenshot({ path: freshFile, type: 'jpeg', quality: 92 });");
+    // Restated Dec 11, 2026 (the final's frames are PNG): both are taken with the run's one frame form, JPG 92 in a preview.
+    expect(tool).toContain('await fresh.page.screenshot({ path: freshFile, ...FRAME.shot });');
+    expect(tool).toContain('await page.screenshot({ path: part, ...FRAME.shot });');
+    expect(tool).toContain("{ ext: 'jpg', shot: { type: 'jpeg', quality: 92 }, pane: { type: 'jpeg', quality: 92 } }");
     expect(tool).toContain("if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);");
     // By the bytes of the two files, and a difference is thrown: the run stops with exit 1.
     expect(tool).toContain('pin.same = pin.recorded === pin.fresh;');
@@ -162,7 +167,8 @@ describe('film-tool', () => {
     expect(tool).toContain("if (inTurns && !checkedBefore) endTurn('the cue check took this turn; the recording starts with the next one');");
     // A turn over is not a stop: exit 4, and the line says to run the same command again.
     expect(tool).toContain('TURN OVER (--turn ${turnSeconds}): ${error.message}. Run the same command again to go on.');
-    expect(tool.indexOf('process.exitCode = 4;')).toBeGreaterThan(tool.indexOf('if (error.turnOver) {'));
+    // (The last one in the file: the loop's own turn, `--loop --turn S`, ends with exit 4 too, and stands before it.)
+    expect(tool.lastIndexOf('process.exitCode = 4;')).toBeGreaterThan(tool.indexOf('if (error.turnOver) {'));
     // A turn that starts inside a shot comes to its first frame from the frame before it.
     expect(tool).toContain('if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);');
     // A pin that differed and was not noted is taken again; one that was the same stands.
@@ -207,8 +213,13 @@ describe('film-tool', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
     const ceiling = Number(/const MUSIC_PEAK_CEILING_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const rate = /const MUSIC_AAC = '(\d+k)';/.exec(tool)?.[1] as string;
     expect(gain).toBeLessThanOrEqual(0);
     expect(ceiling).toBeLessThanOrEqual(-1);
+    expect(rate).toMatch(/^\d+k$/);
+    // Every encode of the music is at the one rate.
+    expect(tool.match(/'-c:a', 'aac', '-b:a', MUSIC_AAC/g)?.length).toBe(3);
+    expect(tool).not.toMatch(/'-b:a', '\d+k'/);
     expect(tool).toContain("const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;");
     // No limiter, no compressor, no loudness filter anywhere in the tool: the music is not reshaped.
     expect(tool).not.toMatch(/alimiter|acompressor|loudnorm|dynaudnorm/);
@@ -221,7 +232,7 @@ describe('film-tool', () => {
     if (!existsSync(track) || ffmpeg.status !== 0) return;
     mkdirSync('out/work/check', { recursive: true });
     const made = 'out/work/check/film-music-peak.m4a';
-    const encode = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`, '-c:a', 'aac', '-b:a', '192k', made], { encoding: 'utf8', timeout: 60000 });
+    const encode = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`, '-c:a', 'aac', '-b:a', rate, made], { encoding: 'utf8', timeout: 60000 });
     expect(encode.status).toBe(0);
     const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', made, '-af', 'ebur128=peak=true,volumedetect', '-f', 'null', '-'], { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 28 });
     const truePeak = Number(/True peak:\s*Peak:\s*(-?[\d.]+) dBFS/.exec(read.stderr)?.[1]);
@@ -242,13 +253,14 @@ describe('film-tool', () => {
     // only where the track is, and the same with one second of it muted is red and names the second.
     const track = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).music.file as string;
     const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const rate = /const MUSIC_AAC = '(\d+k)';/.exec(tool)?.[1] as string;
     const ffmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
     if (!existsSync(track) || ffmpeg.status !== 0) return;
     mkdirSync('out/work/check', { recursive: true });
     const laid = `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`;
     const made = (name: string, filter: string) => {
       const file = `out/work/check/${name}`;
-      expect(spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', filter, '-c:a', 'aac', '-b:a', '192k', file], { encoding: 'utf8', timeout: 60000 }).status).toBe(0);
+      expect(spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', filter, '-c:a', 'aac', '-b:a', rate, file], { encoding: 'utf8', timeout: 60000 }).status).toBe(0);
       return file;
     };
     const plain = run('--sound', made('film-quiet-plain.m4a', laid));

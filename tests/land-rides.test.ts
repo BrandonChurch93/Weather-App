@@ -19,6 +19,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { mapLandGiven } from '../src/scenes/map/land';
 import { DENVER_DEG } from '../src/scenes/map/settings';
+import { slowThroughLowM } from '../src/world/land/cross';
 import { landPart, rideM, type LandGiven } from '../src/world/land/index';
 import { LAND_FILES } from '../src/world/land/settings';
 import { landTopM } from '../src/world/land/top';
@@ -34,6 +35,8 @@ const SHARES = [0.1, 0.3, 0.5, 0.7, 0.9] as const;
 /** The slab at a share of its way: at 1 its own place, to the bit (as the stage hands a slab that has arrived). */
 const slabAt = (way: number) => ({ at: { position: [0, way === 1 ? REST_Y : UNDER_Y + (REST_Y - UNDER_Y) * way, 0], scale: [1, 1, 1] }, box: [...BOX] });
 const topOf = (slab: ReturnType<typeof slabAt>) => slab.at.position[1]! + (slab.box[1]! * slab.at.scale[1]!) / 2;
+/** Where the body stands by the slab's lift: the slab's own, told slowly through the low ground (src/world/land/cross.ts, `slowThroughLowM`). */
+const stoodBy = (drawer: { info?: () => unknown }, slab: ReturnType<typeof slabAt>): number => slowThroughLowM(topOf(slab) - REST_TOP_M, (drawer.info!() as { highestM: number }).highestM, REST_TOP_M);
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(join(ROOT, 'public', path))));
 type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 type Drawer = ReturnType<ReturnType<typeof landPart>>;
@@ -75,10 +78,10 @@ describe('the land rides the stage\'s slab (fault 177)', () => {
         const slab = slabAt(way), lifts = frameOn(drawer, slab);
         expect(lifts.length).toBeGreaterThan(0);
         // The body's lift is the slab's: the frame's slab top less the top the body was built to.
-        for (const lift of lifts) expect(lift).toBeCloseTo(topOf(slab) - REST_TOP_M, 12);
+        for (const lift of lifts) expect(lift).toBeCloseTo(stoodBy(drawer, slab), 12);
         expect(lifts[0]!).toBeLessThan(0);
-        // The top the body was built to stands at the slab's top in the frame, not at the rest's height.
-        expect(REST_TOP_M + lifts[0]!).toBeCloseTo(topOf(slab), 12);
+        // The top the body was built to stands with the slab in the frame, not at the rest's height: at the slab's top while all the ground is under.
+        if (way <= 0.7) expect(REST_TOP_M + lifts[0]!).toBeCloseTo(topOf(slab), 12);
         // What rides the land rides with it.
         expect(landTopM('desktop', at![0], at![1])! - restTop).toBeCloseTo(lifts[0]!, 12);
       }
@@ -114,7 +117,7 @@ describe('the land rides the stage\'s slab (fault 177)', () => {
     for (let frames = 0; frames < 5000 && lifts.length === 0; frames += 1) lifts = frameOn(drawer, slab);
     expect(lifts.length).toBeGreaterThan(0);
     for (const lift of lifts) expect(REST_TOP_M + lift).toBeCloseTo(topOf(slab), 12);
-    for (const way of SHARES) for (const lift of frameOn(drawer, slabAt(way))) expect(REST_TOP_M + lift).toBeCloseTo(topOf(slabAt(way)), 12);
+    for (const way of SHARES) for (const lift of frameOn(drawer, slabAt(way))) expect(lift).toBeCloseTo(stoodBy(drawer, slabAt(way)), 12);
     for (const lift of frameOn(drawer, slabAt(1))) expect(lift).toBe(0);
     drawer.dispose();
   }, 120_000);

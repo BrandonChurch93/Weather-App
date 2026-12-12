@@ -11,8 +11,9 @@ import { SHEET, type Group3Layout } from './group3/places';
 import { Sheet, sheetLimit } from './group3/sheet';
 import { rodParts } from './group3/storm';
 import { moved } from './shared/move';
+import { shortPanel } from '../frame/sheet';
 
-/** The Short and Glance layouts: the sheet fills the frame under the top row, inside the margin. */
+/** The Glance layout: the sheet fills the frame under the top row. */
 const SHORT_TOP = 60;
 
 const warning: ScreenDefinition = {
@@ -22,7 +23,9 @@ const warning: ScreenDefinition = {
   parts(props) {
     const { frame, values } = props;
     const reference = frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone';
-    const layout: Group3Layout = reference ? (frame.layout as Group3Layout) : 'iphone';
+    // The frame's line (Dec 12, 2026; src/ui/frame/sheet.ts): on Short "Warning uses the iPad panel" (SCREENS, the Short layout), in px of the frame.
+    const panel = frame.layout === 'short' ? shortPanel(frame) : null;
+    const layout: Group3Layout = reference ? (frame.layout as Group3Layout) : panel ? 'ipad' : 'iphone';
     const box = SHEET[layout].box;
     const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
     const tornado = /tornado/i.test(values.get('storm.event')?.text ?? '');
@@ -34,7 +37,9 @@ const warning: ScreenDefinition = {
         role: 'dialog',
         spoken: tornado ? copy.readAloud.warning.tornado : /hurricane/i.test(String(props.values.get('storm.event')?.raw ?? '')) ? copy.readAloud.warning.hurricane : copy.readAloud.warning.severeThunderstorm,
         // On iPhone the sheet runs from its top to the foot of the frame, at the frame's own width.
-        at: !reference
+        at: panel
+          ? { ...panel, space: 'frame', from: ['left', 'top'] }
+          : !reference
           ? { x: 0, y: SHORT_TOP, width: frame.W, height: Math.max(0, frame.H - SHORT_TOP), space: 'frame', from: ['left', 'top'] }
           : layout === 'iphone'
             ? { x: 0, y: frame.y(box.top, 'top'), width: frame.W, height: Math.max(0, frame.H - frame.y(box.top, 'top')), space: 'frame', from: ['left', 'top'] }

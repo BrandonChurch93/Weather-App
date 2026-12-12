@@ -19,6 +19,7 @@
 // the temperature lay over it. The frame carries the part's corner so that the icon follows the hour's sculpture.
 
 import type { CSSProperties } from 'react';
+import { lineWide } from '../../frame/typeBox';
 import { typeScale } from '../../type/ease';
 import { TYPE_ROLES, type TypeLayout } from '../../type/roles';
 import type { FrameLayout, Value } from '../contract';
@@ -195,6 +196,46 @@ export function stackGap(flow: Flow, restPx: number): number {
   return ring(flow.from) && ring(flow.here) ? mix(HOUR_GAP[flow.from] * (flow.rests?.[0] ?? flow.was), rest, flow.arrange) : rest;
 }
 
+/** The hour of the clock face a written time stands at: "8 PM" gives 8, "7:42 PM" gives 7.7. */
+export function onFace(text: string): number | null {
+  const found = /^(\d{1,2})(?::(\d{2}))?/.exec(text);
+  return found ? (Number(found[1]) % 12) + (found[2] ? Number(found[2]) / 60 : 0) : null;
+}
+
+/**
+ * The faces of a ring whose chance of rain stands BESIDE the temperature, on its line, and not under it (fault 449).
+ * MEASURED on a page opened on iPad under rain (Dec 11, 2026, about 10:40 PM MT, 1194 x 834): the lowest hour's third
+ * line ends at y 643 and the top ray of a sun in the week row under it stands at y 640, so the percent lay on the ray;
+ * approved iPad 01 has two lines there, ending 13 px over the ray. The hours beside it end at y 622 and stand. On
+ * iPhone the lowest hour's third line stands 8 px clear of the row, so its list is empty.
+ */
+export const CHANCE_BESIDE: Record<'ipad' | 'iphone', readonly number[]> = { ipad: [6], iphone: [] };
+/** The gap from the temperature to a chance of rain beside it, a share of the temperature's size (6 px at 17). */
+export const CHANCE_BESIDE_GAP = 0.35;
+/** How far down a line of 1 Inter's baseline lies, a share of the size (ascender 0.969, descender 0.241 of the em). */
+const BASELINE = 0.864;
+
+/** Whether this layout's ring sets this hour's chance of rain beside its temperature. */
+export function chanceBeside(layout: string, label: string): boolean {
+  const face = onFace(label);
+  const faces = (CHANCE_BESIDE as Record<string, readonly number[] | undefined>)[layout];
+  return face !== null && faces !== undefined && faces.includes(face);
+}
+
+/**
+ * The seat of a chance of rain hung from the temperature's own box: at share 0 under its middle, where the stack's
+ * third line is; at share 1 beside its right end, on its baseline. Between the two rings' forms it goes from one to the other.
+ */
+export function chanceSeat(share: number, valuePx: number, chancePx: number, gapPx: number): CSSProperties {
+  return {
+    position: 'absolute',
+    left: `calc(${50 + 50 * share}% + ${Math.floor(CHANCE_BESIDE_GAP * valuePx * share * 1000 + 0.5) / 1000}px)`,
+    top: Math.floor(mix(valuePx + gapPx, (valuePx - chancePx) * BASELINE, share) * 1000 + 0.5) / 1000,
+    transform: share < 1 ? `translateX(${-50 * (1 - share)}%)` : undefined,
+    whiteSpace: 'nowrap',
+  };
+}
+
 /** The share of a move's size clock over which the chance of rain goes from, or comes to, the ring's stack. */
 export const CHANCE_ON_RING = 0.1;
 const seen = (shown: number): CSSProperties | undefined => (shown < 1 ? { opacity: shown } : undefined);
@@ -209,6 +250,11 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
   const tops = stackTops({ ...flow, size: 0 }, gap);
   // A seat of the stack, written in the reference px of the layout left so that `Seated` puts it at these px of the frame.
   const hung = (piece: HourPiece): Seat => ({ x: (HOUR_ROW.hang * flow.s) / flow.was, y: tops[piece] / flow.was, align: 'centre' });
+  // A chance of rain the ring had beside its temperature (`CHANCE_BESIDE`) goes out where it stood: right of the temperature, on its baseline.
+  const start: Flow = { ...flow, size: 0 };
+  const besideWas: Seat | null = chanceBeside(flow.from, label.text)
+    ? { x: (HOUR_ROW.hang * flow.s + (lineWide(value.text, 1) / 2 + CHANCE_BESIDE_GAP) * sizePx('value', start)) / flow.was, y: (tops.value + (sizePx('value', start) - sizePx('chance', start)) * BASELINE) / flow.was }
+    : null;
   const closed = flow.arrange < 0.5;
   // LAB, scratch ("near shadow carried"): a word still hung at the ring's seat stands on the open scene and wears the ring's shadow; the temperature loses the near layers as it rides to the row.
   const fromRing = ring(flow.from);
@@ -221,7 +267,7 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
         : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.label}><T role="label" lit={lit}>{label.text}</T></Seated>}
       {chance
         ? closed
-          ? <Seated frame={frame} flow={leaving} was={hung('chance')} here={null}><T role="chanceOfRain" style={fromRing ? RING_NEAR : undefined}>{chance.text}</T></Seated>
+          ? <Seated frame={frame} flow={leaving} was={besideWas ?? hung('chance')} here={null}><T role="chanceOfRain" style={fromRing ? RING_NEAR : undefined}>{chance.text}</T></Seated>
           : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.chance}><T role="chanceOfRain">{chance.text}</T></Seated>
         : null}
       <Seated frame={frame} flow={flow} was={hung('value')} here={HOUR_ROW.value}><T role="value" style={fromRing ? ringNear(1 - flow.arrange) : undefined}>{value.text}</T></Seated>
@@ -267,6 +313,12 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   };
   // LAB (the lead's ruling of 2:15 AM MT, Dec 10, 2026, road (iv)): an hour that gives way to a word passing over it fades where it stands, its letters by the
   // frame's share and their shadow by the type's curve (src/ui/type/wordFade.ts): the letters times 1.25, capped at 1, so no shadow stands with no letters.
+  // The chance of rain beside the temperature (`CHANCE_BESIDE`): as much as the layout drawn has it so, and the one left had it. From a row it stands at the row's seat while the row is open.
+  const besideHere = chanceBeside(flow.here, label.text);
+  const besideWas = chanceBeside(flow.from, label.text);
+  const beside = besideHere && besideWas ? 1 : besideHere ? (ring(flow.from) ? flow.arrange : 1) : besideWas ? 1 - flow.arrange : 0;
+  const hangs = (besideHere || besideWas) && !open;
+  const chanceStyle: CSSProperties = { ...RING_NEAR, ...crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING)) };
   const yielded: CSSProperties | undefined = shown < 1 ? { opacity: shown, [SHADE_GAIN_VARIABLE as string]: Math.floor(shadeGain(shown) * 10000 + 0.5) / 10000 } : undefined;
   return (
     <Sized flow={flow}>
@@ -286,8 +338,17 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
           </span>
         ) : null}
         <T role="label" lit={open && lit} style={{ ...RING_NEAR, ...crossed('label', comes(flow)) }}>{label.text}</T>
-        <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
-        {chance ? <T role="chanceOfRain" style={{ ...RING_NEAR, ...crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING)) }}>{chance.text}</T> : null}
+        {chance && hangs ? (
+          <span style={{ position: 'relative', display: 'flex' }}>
+            <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
+            <span data-beside={Math.floor(beside * 1000 + 0.5) / 1000} style={chanceSeat(beside, sizePx('value', flow), sizePx('chance', flow), gap)}><T role="chanceOfRain" style={chanceStyle}>{chance.text}</T></span>
+          </span>
+        ) : (
+          <>
+            <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
+            {chance ? <T role="chanceOfRain" style={chanceStyle}>{chance.text}</T> : null}
+          </>
+        )}
       </span>
     </Sized>
   );

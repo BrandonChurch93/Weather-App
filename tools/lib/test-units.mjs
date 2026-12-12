@@ -61,6 +61,34 @@ export function againstTree(units, treeFiles) {
   return { unlisted: treeFiles.filter((file) => !listed.has(file)), missing: [...listed].filter((file) => !tree.has(file)) };
 }
 
+/** How many typed test files the table does not name go into one unit made for them. */
+export const UNNAMED_TYPED = 8;
+
+/**
+ * Units MADE for the test files of the tree the table does not name yet (`unlisted` of `againstTree`), so that a
+ * seat's new test file is RUN from the day it lands and reads red only by its own failing, never for want of a
+ * line here (Dec 11, 2026: three such files on main made tests/tools-test-holds.test.mjs red for every seat). Typed
+ * files go `UNNAMED_TYPED` to a unit, `T-new-01` on; a plain file is a unit to itself, `P-new-01` on, since its
+ * seconds are not known. Each begins a hold. A unit's record is kept by its line, so one more file makes a new run
+ * of that unit alone. The table stays the place where a unit's floor is tuned: the run names these files each time.
+ */
+export function unnamedUnits(unlisted, taken = new Set()) {
+  const id = (stem, at) => { let n = at; let name; do { n += 1; name = `${stem}-${String(n).padStart(2, '0')}`; } while (taken.has(name)); taken.add(name); return name; };
+  const typed = unlisted.filter((file) => /\.test\.tsx?$/.test(file));
+  const plain = unlisted.filter((file) => /\.test\.mjs$/.test(file));
+  const units = [];
+  for (let at = 0; at < typed.length; at += UNNAMED_TYPED) {
+    const files = typed.slice(at, at + UNNAMED_TYPED);
+    const name = id('T-new', units.length);
+    units.push({ id: name, kind: 'typed', first: true, floor: 0, own: null, files, line: `${name}|typed|first|${files.join(' ')}`, made: true });
+  }
+  plain.forEach((file) => {
+    const name = id('P-new', 0);
+    units.push({ id: name, kind: 'plain', first: true, floor: 0, own: null, files: [file], line: `${name}|plain|first|${file}`, made: true });
+  });
+  return units;
+}
+
 /**
  * What a hold runs, of the units not yet done (`done`: ids with a record; `again`: ids cut once with less than a
  * whole hold). A unit of its own takes the hold alone, the first of them in the table's order. Else: `first`, those

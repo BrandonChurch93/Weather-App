@@ -124,6 +124,15 @@ export const MOVES: Readonly<Record<MoveName, MoveSpec>> = {
   },
 };
 
+/**
+ * Now to This Week, the lift's beats (the family's line, Dec 12, 2026; fault 364, ruling D406 d: "the lift waits until the place
+ * it rises through is empty"). The row's icons, their pillars and the sinking plates went from beat 0: on iPad and iPhone the
+ * icons crossed the hour ring's glass while it still stood (the ring leaves with Now's rest in beats 0 to 2, its glass gone at
+ * beat 1), and on every size the pillars' domes rose over the row's day words. They wait the first beat, all three together (an
+ * icon never hangs over a plate that has gone), and are at rest half a beat before the end, so a pillar's foot is past the
+ * week's day words as early as it was.
+ */
+export const WEEK_LIFT_BEATS = [1, 3.5] as const;
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
 const screen = (from: string, to: string, travels: Traveller[], source = S94): MoveSpec => ({
@@ -138,7 +147,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', 0, 4), t('pillars-rise', 'swell', 0, 4), t('plates-sink', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);

@@ -32,7 +32,7 @@ export const STREAMS = {
   // The dress: clear solid glass that takes next to nothing of the light on its way through, what is behind it read
   // close behind it (so the sky is seen through it hardly moved), a broad light on the side turned to the sun, and
   // its forming named (MOTION 9.1).
-  dress: { body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
+  dress: { name: 'streams', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
 } as const;
 
 /** The three streams as one mesh for a box `widthM` wide, cut for a level. */

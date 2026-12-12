@@ -18,10 +18,27 @@ describe('the pixel ratio of the app in the film', () => {
     expect(settings.appPixelRatio(1, 1080, { width: 393, height: 852 })).toBe(1.268);
   });
 
-  it('is never past the cap of the close-up', () => {
+  it('is never past the most pixels the app is drawn at', () => {
     const wide = { width: 1440, height: 900 };
-    const cap = (settings.APP_PIXELS_CAP * settings.FILM_PAGE.width) / wide.width;
+    const cap = settings.APP_PIXELS_MOST / wide.width;
     expect(settings.appPixelRatio(1, 100000, wide)).toBe(Math.round(cap * 1000) / 1000);
+    expect(settings.appPixelRatio(2, 100000, wide)).toBe(Math.round(cap * 1000) / 1000);
+  });
+
+  it('the two close parts that join the Desktop frame are drawn at the size shown at 960x540 and 1920x1080', () => {
+    const desktop = { width: settings.FILM_PAGE.width, height: settings.FILM_PAGE.height };
+    // The pane at its largest: 2.08 times the film frame (the end of the dive).
+    const pane = desktop.height * 2.08;
+    expect(settings.appPixelRatio(0.5, pane, desktop)).toBe(1.04);
+    expect(settings.appPixelRatio(1, pane, desktop)).toBe(2.08);
+    // At 3840x2160 the cap holds: 4096 px across, shown 1.95 times as large at the most.
+    expect(settings.appPixelRatio(2, pane, desktop)).toBe(Math.round((4096 / 1920) * 1000) / 1000);
+  });
+
+  it('a slow push of a close view stays the frame\'s own pixels, enlarged by the layer', () => {
+    const desktop = { width: settings.FILM_PAGE.width, height: settings.FILM_PAGE.height };
+    for (const push of [1, 1.01, 1.04, settings.PUSH_BY_THE_LAYER]) expect(settings.appPixelRatio(1, desktop.height * push, desktop)).toBe(1);
+    expect(settings.appPixelRatio(1, desktop.height * 1.06, desktop)).toBe(1.06);
   });
 
   it('inside a size step follows the frame the move gives and draws the pane\'s own count of rows, cut or rounded', () => {

@@ -206,6 +206,29 @@ function smallsFreed(renderer: object, user: object): void {
   SMALLS.delete(renderer);
 }
 
+/**
+ * The hull of a renderer: the unit box every body is drawn on, ONE for all its bodies (the frame's count of things made
+ * late, Dec 11, 2026: a box a body was five buffers at each body's first draw, and the door behind the cover had made
+ * only its own). The door's one draw makes its buffers; a body first drawn after it makes none. Freed with the last body.
+ */
+const HULLS = new WeakMap<object, { box: THREE.BoxGeometry; users: Set<object> }>();
+function hullOf(renderer: object, user: object): THREE.BoxGeometry {
+  let held = HULLS.get(renderer);
+  if (!held) {
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
+    HULLS.set(renderer, (held = { box, users: new Set() }));
+  }
+  held.users.add(user);
+  return held.box;
+}
+function hullFreed(renderer: object, user: object): void {
+  const held = HULLS.get(renderer);
+  if (!held || !held.users.delete(user) || held.users.size > 0) return;
+  held.box.dispose();
+  HULLS.delete(renderer);
+}
+
 const smallOf = (w: number, h: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
 /** The march's material: ONE way of making it, so the door's and a draw's are the same program to three.js (same texts, same defines, same words). */
 const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean, free = false): THREE.ShaderMaterial => {
@@ -231,9 +254,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   const { renderer, seed } = context;
   const row = VAPOUR.bodies[name];
   if (!row) throw new Error(`vapour body: no row '${name}' in VAPOUR.bodies`);
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
-  const mesh = new THREE.Mesh(box); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
+  const hullUser = {};
+  const mesh = new THREE.Mesh(hullOf(renderer, hullUser)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(mesh);
   let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number; ls: THREE.Vector4[] } | null = null;
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
@@ -269,7 +291,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);
     // The march's length is the hull's own diagonal, in the stage's metres, and a metre of it takes the light a body
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
-    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1); own.uVEven.value = row.even ?? 0; own.uVWide.value = row.square ? Math.max(1, Math.round(scene.long / scene.flat)) : 1;
+    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1); own.uVEven.value = row.even ?? 0; own.uVWide.value = row.square ? Math.max(1, Math.round(scene.long / scene.flat * (row.upright ?? 1))) : 1;
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
@@ -309,6 +331,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         t = bodyTravel(travel, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
+      (made.own.uVUp.value as THREE.Vector2).set(row.lean ?? 0, (row.rise ?? 0) * loop); // the read's lean, and how far it has climbed: whole tiles a loop (./settings.ts, lean, rise)
       made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
       // THE STEPPING MASSES (the lead's order of 11:51 AM MT, Dec 7: no bank whose outline stands). A body that travels
       // has its masses in a row: each goes to the next one's place and takes its size, a whole number of places a loop
@@ -419,6 +442,6 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!small) own.dispose();
       return more;
     },
-    dispose() { doorMarch?.dispose(); doorMarch = null; spent?.dispose(); spent = null; box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
+    dispose() { doorMarch?.dispose(); doorMarch = null; spent?.dispose(); spent = null; hullFreed(renderer, hullUser); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
   };
 }

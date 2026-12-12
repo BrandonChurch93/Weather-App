@@ -45,8 +45,10 @@ describe('the shipped pictures\' lists', () => {
   it('every line names a file that is there, under the name it is asked by', () => {
     for (const list of lists) expect(faults(textOf(list.file)), list.file).toEqual([]);
     expect(Object.keys(pictures).length).toBe(108);
-    // 75 since Dec 11, 2026 (50 before): the forecast's rain of steps 8 to 32 is among them.
-    expect(Object.keys(steps).length).toBe(75);
+    // 111 since Dec 11, 2026 (75 before, 50 before that): the forecast's rain of steps 8 to 32 is among them, and each
+    // kind's own rain pictures (36).
+    expect(Object.keys(steps).length).toBe(111);
+    expect(Object.keys(steps).filter((name) => /\/kinds\/[^/]+\/fields\/rain\//.test(name)).length).toBe(36);
     expect(Object.keys(steps).filter((name) => /\/rain-f\d+\.png$/.test(name)).length).toBe(25);
     expect(Object.keys(steps).filter((name) => name in pictures)).toEqual([]);
   });

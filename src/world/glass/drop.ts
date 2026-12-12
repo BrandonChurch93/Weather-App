@@ -23,7 +23,7 @@ export const DROP = {
   cut: { high: [56, 10, 8, 72], medium: [36, 8, 6, 48], low: [22, 6, 4, 28] },
   // The dress: clear solid glass that takes next to nothing of the light on its way through, what is behind it read
   // close behind it, a broad light on the side turned to the sun, its forming named (the wind sculpture's own).
-  dress: { body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
 } as const;
 
 /** The drop and its bead as one closed mesh for a box `widthM` wide and `heightM` tall, its middle the origin, cut for a level. */

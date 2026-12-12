@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { Press } from '../controls/Press';
+import { controlPlaces } from '../controls/places';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
@@ -12,6 +13,8 @@ import type { InterfacePanel } from '../frame/panels';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { stagingNear, type Staging } from './shared/staged';
+import { frameLayout } from '../layout/layout';
 import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
 import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
@@ -44,6 +47,26 @@ const FOOT: Record<Size, number> = { desktop: 768, ipad: 812, iphone: 765 };
 const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 2 };
 
 /**
+ * A cell on the Short layout. The stage draws a Short frame as the nearest of the three (five domes to a page, or
+ * two), and stands each dome on the middle of the cell that staging's layout would draw on the frame (the cells the
+ * app hands it, src/app/main.tsx `placesFor`). So Short's cells are that staging's: as many to a page, each with its
+ * middle on that cell's middle, under its own dome. Before, Short laid three cells of its own 187 px apart under
+ * five domes, and a name stood under another place's weather. The type keeps Short's size, so a cell is as wide as
+ * the domes stand apart less `room`, at most `width`, and is held inside the frame's margin; the name has its row to
+ * itself and the temperature leads the third. START: no picture gives Short's cells (SCREENS 21).
+ */
+const SHORT_CELL = { width: 166, room: 12, over: 100 };
+function shortCell(frame: ScreenProps['frame'], as: Staging, i: number): { x: number; y: number; width: number; space: 'frame' } {
+  const staged = frameLayout(frame.W, frame.H, frame.insets, null, as);
+  const edges = CELLS[as].edges;
+  const edge = edges[i % edges.length]!;
+  const apart = (edges[1]![0] - edges[0]![0]) * staged.s;
+  const width = Math.max(1, Math.min(SHORT_CELL.width * frame.s, apart - SHORT_CELL.room * frame.s));
+  const left = staged.x((edge[0] + edge[1]) / 2) - width / 2;
+  return { x: Math.min(Math.max(frame.margin, left), Math.max(frame.margin, frame.W - frame.margin - width)), y: frame.H - SHORT_CELL.over, width: width / frame.s, space: 'frame' };
+}
+
+/**
  * How far over the cells' tops a finger's swipe is taken, reference px: the band the near domes stand in.
  * START: no page of the kit gives the band; on iPhone it reaches up to y 416, where the far row stood before D79.
  */
@@ -58,6 +81,8 @@ const SWIPE_OVER_SHORT = 80;
 const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
 /** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
 const EDIT_ROOM = 52;
+/** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
+const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
 const REMOVE = { size: 44, in: 22, over: 8 };
 /** How far a pointer may travel on a cell and still not drag it, px. START. */
@@ -294,6 +319,22 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   );
 }
 
+/**
+ * A cell of the iPhone layout, px of the frame (its width in reference px, as Short's is). R03: "Each block stays fixed to the
+ * corner or edge it is nearest in the reference". The cells are nearest the foot: they keep their distance from it, as the tab
+ * pill under them does, so on a frame lower than the reference they stand over the pill and not under the frame's foot (MEASURED
+ * Dec 11, 2026, at 360 x 640: their first line at y 647). The left cell keeps the left margin and the right cell the right one;
+ * on a frame narrower than the reference the two share the width the margins leave, the 21 px between them kept. On the
+ * reference frame these are the kit's own numbers: (20, 685) and (207, 685), 166 px wide.
+ */
+export function phoneCell(frame: ScreenProps['frame'], i: number): { x: number; y: number; width: number; space: 'frame' } {
+  const [left, right] = CELLS.iphone.edges as [readonly [number, number], readonly [number, number]];
+  const gap = right[0] - left[1];
+  const width = Math.min(left[1] - left[0], (frame.area.width - 2 * frame.margin) / frame.s / 2 - gap / 2);
+  const x = i % 2 === 0 ? frame.area.x + frame.margin : frame.area.x + frame.area.width - frame.margin - width * frame.s;
+  return { x, y: frame.y(CELLS.iphone.y, 'bottom'), width, space: 'frame' };
+}
+
 function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size): ScreenPart | null {
   const { frame, nav } = props;
   const name = own.get('place.name');
@@ -306,7 +347,32 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
   const current = own.get('place.is_current')?.raw === true && props.state.name !== 'location-off' && props.state.name !== 'outside-us';
   const rows = ROWS[size];
   const width = at.width;
-  const type = (
+  // Short: a cell is as narrow as the domes stand apart, so the name keeps its row and the temperature leads the third.
+  const narrow = frame.layout === 'short';
+  const type = narrow ? (
+    <Box fill>
+      {time ? (
+        <Put frame={frame} y={rows.time}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
+            <T role="label">{time.text}</T>
+            {current ? <Arrow size={frame.px(9)} /> : null}
+          </span>
+        </Put>
+      ) : null}
+      <Put frame={frame} y={rows.name}>
+        <T role="title" style={{ display: 'block', maxWidth: frame.px(width), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name.text}</T>
+      </Put>
+      {temp || condition ? (
+        <Put frame={frame} y={rows.third}>
+          <T role="secondLine" style={{ display: 'block', maxWidth: frame.px(width), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {temp ? <span data-temp="" className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{temp.text}</span> : null}
+            {temp && condition ? ' ' : null}
+            {condition ? condition.text : null}
+          </T>
+        </Put>
+      ) : null}
+    </Box>
+  ) : (
     <Box fill>
       {time ? (
         <Put frame={frame} y={rows.time}>
@@ -349,6 +415,10 @@ function parts(props: ScreenProps): ScreenPart[] {
   const lines = written ? (size === 'iphone' ? sentences(written.text) : [written.text]) : [];
   const storms = values.count('storm') > 0 && state.name !== 'no-storm' ? values.ids('storm') : [];
   const unit = inFrame ? s : 1;
+  // The word "Edit", its right edge from the headline block's left edge, reference px. On an iPhone frame narrower than the
+  // reference it keeps the reference's 16 px before the search button (MEASURED Dec 11, 2026, at 360 x 640: the word under the button).
+  const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
+  const editX = button ? Math.min(EDIT.iphone.x, (button.x - frame.area.x) / s - EDIT_BEFORE_BUTTON - head.x) : EDIT[size].x;
   const headUnder = Math.max(under.length, lines.length);
   const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
@@ -379,7 +449,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (headline && storms.length > 0) {
     out.push({
       name: 'own:storm',
-      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: (EDIT.iphone.x - EDIT_ROOM) * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: EDIT[size].x - EDIT_ROOM, height: 44 },
+      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: (EDIT.iphone.x - EDIT_ROOM) * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: editX - EDIT_ROOM, height: 44 },
       // A touch area over the headline: it holds no type of its own.
       block: false,
       press: () => nav.go('storm', { storm: storms[0] }),
@@ -390,7 +460,9 @@ function parts(props: ScreenProps): ScreenPart[] {
 
   // The cells: the saved places in saved order, a page at a time (R33).
   const ids = state.bare ? [] : values.ids('place');
-  const per = layout === 'short' ? Math.max(1, Math.floor((frame.W - 2 * frame.margin + 21) / 187)) : PER_PAGE[size];
+  // Short: the stage's own page (the nearest of the three's), so a cell and its dome are one place's.
+  const staged = layout === 'short' ? stagingNear(frame.W, frame.H) : null;
+  const per = staged ? PER_PAGE[staged] : PER_PAGE[size];
   const pages = Math.max(1, Math.ceil(ids.length / per));
   const page = Math.min(Math.max(1, address.page ?? 1), pages);
   const shown = ids.slice((page - 1) * per, page * per);
@@ -403,8 +475,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:pages',
       at: inFrame
-        ? { x: frame.area.x, y: frame.H - 100 - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
-        : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
+        ? { x: frame.area.x, y: frame.H - SHORT_CELL.over - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
+        : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size], layout === 'iphone' ? 'bottom' : 'top'), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
       content: <Swipe turn={turn} props={props} />,
     });
   }
@@ -415,7 +487,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     // R35: the word "Edit" at the right end of the headline block's first line.
     out.push({
       name: 'own:edit',
-      at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + EDIT[size].x, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
+      at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + editX, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
       // One word of the row word's type, the longer of its two words.
       block: { width: Math.max(roleWide(copy.action.edit, 'rowWord', layout), roleWide(copy.action.done, 'rowWord', layout)) * unit, height: roleHigh('rowWord', layout) * unit },
       content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
@@ -425,10 +497,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     const own = valuesOf(id);
     if (!own) return;
     const edge = grid.edges[i % grid.edges.length]!;
-    const at =
-      layout === 'short'
-        ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
-        : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
+    const at: { x: number; y: number; width: number; space?: 'frame' } = staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
     const made = cell(props, id, own, at, size);
     if (!made) return;
     out.push(made);

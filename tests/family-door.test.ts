@@ -155,9 +155,10 @@ describe("the family's door behind the preloader: the week row's icons", () => {
       drawIcons(one, frame);
       expect(dressed.length).toBe(made);
       // Every dress the door made is one the frame draws, or one of THE OTHER WEARS a move asks of the row's icons (the lean door, the lead's order of Dec 10, 2026, 3:18 AM MT, and ruling of 7:35 AM MT): of
-      // those never more than 11, the count on tree 37 (8 on iPhone at low and high, 11 on iPad, Desktop and at final), where the door refused that morning made 27. None else is made for nothing.
+      // those never more than 13 (restated Dec 11, 2026, with the sun's carry: 9 on iPhone at low and high, 13 on iPad, Desktop and at final; it was 11, the count on tree 37, 8 and 11: each code of a
+      // resting sun now has the week's sun made ahead at the size the move first asks it at, where the door made one wear of that shape for all), where the door refused that morning made 27. None else is made for nothing.
       const own = dressed.filter((dress) => dress.draws > 0), others = dressed.filter((dress) => dress.draws === 0);
-      expect(own.length).toBeGreaterThan(0); expect(others.length).toBeGreaterThan(0); expect(others.length).toBeLessThanOrEqual(11);
+      expect(own.length).toBeGreaterThan(0); expect(others.length).toBeGreaterThan(0); expect(others.length).toBeLessThanOrEqual(13);
       // A PROGRAM THE FRAME NEVER DRAWS IS NOT LINKED (the lead's condition 4 of Dec 7, 2026, 8:32 AM MT), but for the other wears: the door asked each dress the frame draws for the passes the frame draws it
       // in, and for no other; and an other wear for passes the frame draws its icons in alone (at iPhone's low and high the glass's one pass).
       for (const dress of own) expect([...dress.asked].sort()).toEqual([...dress.drawnIn].sort());

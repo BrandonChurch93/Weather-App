@@ -112,7 +112,9 @@ describe('the small icons of a screen', () => {
   });
 
   it('iPad and iPhone Now show no list icon and no glyph; a bare state shows none on Desktop', () => {
-    for (const layout of ['ipad', 'iphone', 'short', 'glance'] as const) expect(screenIcons(propsOf('#/', layout, showcase))).toEqual([]);
+    // Restated Dec 11, 2026 (the screens' builder): before, Short stood in this list. Short's hours row carries a 24 px
+    // icon to each hour (SCREENS 2, Short layout); tests/now-short-hours.test.ts holds them.
+    for (const layout of ['ipad', 'iphone', 'glance'] as const) expect(screenIcons(propsOf('#/', layout, showcase))).toEqual([]);
     const bare = { name: 'offline-none', words: ['x'], slot: 'condition', note: null, bare: true } as unknown as ScreenProps['state'];
     expect(screenIcons(propsOf('#/', 'desktop', showcase, { state: bare }))).toEqual([]);
   });

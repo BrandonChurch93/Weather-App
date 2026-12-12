@@ -159,6 +159,17 @@ describe('The Map', () => {
     expect(bar).toContain('role="slider"');
     expect(bar).toContain(`aria-label="${copy.readAloud.timeBar}"`);
     expect(bar).toContain(`aria-valuetext="${copy.readAloud.timeBarNow}"`);
+    // The track is two: the night's blue under the whole of it, and over it the gradient with the day's amber, which alone goes out in a change of kind (fault 452).
+    expect(bar.match(/data-track-night=""/g)).toHaveLength(1);
+    expect(bar.match(/data-track=""/g)).toHaveLength(1);
+    expect(bar.indexOf('data-track-night=""')).toBeLessThan(bar.indexOf('data-track=""'));
+    expect(bar).toMatch(/background:rgb\(68 82 154\)"[^>]*data-track-night=""/);
+    expect(bar).toMatch(/background:linear-gradient\([^"]*"[^>]*data-track=""/);
+    // An hour past the last step with data stands at 0.4 of itself times its share in a change of kind, so it dips with the others.
+    const short = html(named(map.parts(props(FRAMES.iphone, day, {}, [], { bare: true })), 'time-bar'));
+    expect(short.match(/opacity:calc\(0\.4 \* var\(--dip-value, 1\)\)[^>]*data-bar-label=/g)).toHaveLength(4);
+    expect(short).not.toMatch(/opacity:[^;"]*[;"][^>]*data-bar-label="0"/);
+    expect(bar).not.toContain('opacity:calc');
   });
 
   it('writes the stamp and the spoken value of a step', () => {

@@ -137,4 +137,43 @@ describe('the land\'s slices by a budget of time', () => {
     budget.spend(() => { clock.set(clock.seconds() + 0.0021); return false; });
     expect(budget.info().slices).toBe(2);
   });
+
+  it('a frame that shows a body not made yet has half the last frame\'s time, and a clockless one is as before', () => {
+    expect(WARM.shownShare).toBe(0.5);
+    const clock = createManualClock(), budget = sliceBudget(clock);
+    const pressed = (frameMs: number, sliceMs: number): ReturnType<typeof budget.info> => {
+      clock.set(clock.seconds() + frameMs / 1000);
+      budget.begin(); budget.allow(WARM.shownSlices); budget.press(WARM.shownShare);
+      const from = clock.seconds();
+      budget.spend(() => { clock.set(clock.seconds() + sliceMs / 1000); return false; });
+      clock.set(from);
+      return budget.info();
+    };
+    pressed(0, 1);
+    // 60 frames a second, slices of 1 ms: 8.35 ms of the 16.7, so nine slices where the count gave two.
+    const fast = pressed(16.7, 1);
+    expect(fast.budgetMs).toBeCloseTo(8.35, 6);
+    expect(fast.slices).toBe(9);
+    // A frame of 2.4 s (a machine that draws in software): 250 ms are counted after a short frame, then the whole.
+    pressed(2400, 130);
+    const slow = pressed(2400, 130);
+    expect(slow.budgetMs).toBeCloseTo(1200, 6);
+    expect(slow.slices).toBe(10);
+    // Pressed with less than it has: nothing changes.
+    clock.set(clock.seconds() + 2.4); budget.begin(); budget.press(0.05);
+    expect(budget.info().budgetMs).toBeCloseTo(240, 6);
+    // No clock: the count rules, pressed or not.
+    const plain = sliceBudget(null); let done = 0;
+    plain.begin(); plain.allow(2); plain.press(WARM.shownShare); plain.spend(() => { done += 1; return false; });
+    expect(done).toBe(2);
+  });
+
+  it('on the Map the Storm\'s slab is filled first behind the page; elsewhere the slabs are last', async () => {
+    const { warmPlans } = await import('../src/app/warm');
+    const registered = ['pipeline', 'sky', 'map-slab', 'rain', 'storm-slab', 'tower'];
+    const onMap = warmPlans(registered, ['pipeline', 'sky', 'map-slab'], 'live').after.map((item) => item.part);
+    expect(onMap).toEqual(['storm-slab', 'rain', 'tower']);
+    const onNow = warmPlans(registered, ['pipeline', 'sky'], 'live').after.map((item) => item.part);
+    expect(onNow).toEqual(['rain', 'tower', 'map-slab', 'storm-slab']);
+  });
 });

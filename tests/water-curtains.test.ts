@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { acrossKinds, closeOf, curtainsAcross, curtainsRead, swellLow } from '../src/world/water/curtains';
 import { FOOT_SEA } from '../src/world/water/sunny';
-import { AURORA } from '../src/world/sky/constants';
+import { AURORA, PANORAMA } from '../src/world/sky/constants';
 
 describe('the curtains\' image on the sea', () => {
   const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
@@ -126,7 +126,25 @@ describe('the curtains\' image on the sea', () => {
     expect(block.split('float lowNear = 0.0, lowWide = 0.0;').length - 1).toBe(1);
     expect(block.split('(uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));').length - 1).toBe(1);
     expect(frag.split('lowNear').length - 1).toBe(block.split('lowNear').length - 1); // nowhere outside the curtains' read
-    expect(block.indexOf('lowNear / max(lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
+    expect(block.indexOf('(lowNear - lowWide) / max(lowNear + lowWide, 1e-5)')).toBeGreaterThan(0);
+    expect(block.indexOf('(lowNear - lowWide) / max(lowNear + lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
+  });
+  // SKY, Dec 11, 2026, 8:27 PM MT: "the sea right of the last small sculpture has a hard upright edge, dark left of
+  // it and bright green right". The ratio of near to wide crossed its span in a pixel beside a dark gap in the
+  // curtains; the measure is bounded, and the near read is wide enough to cross more than one texel of the copy.
+  it('measures the columns by a bounded contrast, so a dark gap beside a bright curtain gives no hard side', () => {
+    const columns = WATER.curtainsImage.columns;
+    expect(columns.over[0]).toBeGreaterThanOrEqual(-1); expect(columns.over[0]).toBeLessThan(0); // the measure runs from -1 to 1
+    expect(columns.over[1]).toBeGreaterThan(0); expect(columns.over[1]).toBeLessThanOrEqual(1);
+    expect(columns.soft * PANORAMA.softWidth).toBeGreaterThanOrEqual(1); // the near read spans a texel of the blurred copy or more to each side
+    const at = frag.indexOf('if(uSkyAcross > 0.0){'); const end = frag.indexOf('\n    }\n', at);
+    const block = frag.slice(at, end);
+    expect(block.split('(lowNear - lowWide) / max(lowNear + lowWide, 1e-5)').length - 1).toBe(1);
+    expect(block.indexOf('/ max(lowWide, 1e-5)')).toBe(-1); // no unbounded ratio
+    // The measure itself: nought on even curtains, bounded at a gap's side.
+    const measure = (near: number, wide: number) => (near - wide) / Math.max(near + wide, 1e-5);
+    expect(measure(0.2, 0.2)).toBe(0); expect(measure(0, 0)).toBe(0);
+    expect(measure(1, 1e-4)).toBeLessThanOrEqual(1); expect(measure(0, 0.3)).toBe(-1);
   });
 });
 

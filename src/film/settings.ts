@@ -99,11 +99,21 @@ export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
 // the main object, whose box on desktop Now stands from 0.167 to 0.507, was cut by the top edge. At 2.0 about 0.37 the
 // frame shows 0.12 to 0.62: the object keeps about 9% of the frame above it at a shot's start and 6% after two bars of push.
 /**
- * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The two close parts that join
- * the Desktop frame (the end of the dive, the last shot's close part and pull back) are the desktop frame enlarged by
- * the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
+ * The most the app is drawn at, in drawn pixels across. The two close parts that join the Desktop frame (the end of
+ * the dive, the last shot's close part and pull back) are the desktop frame enlarged by the film's layer, a stand-in
+ * for the app's own camera: the pane grows to 2.08 times the film frame. Up to this many pixels the app is drawn at
+ * the size it is shown, so nothing is enlarged at 960x540 or 1920x1080 (1920 x 2.08 = 3994); past it, at 3840x2160,
+ * the pixels are enlarged, by 1.95 at the most. Until Dec 12, 2026 the cap was the film frame's own width, and both
+ * close parts were the frame's pixels shown twice as large, stair-stepped on every edge.
  */
-export const APP_PIXELS_CAP = 1;
+export const APP_PIXELS_MOST = 4096;
+/**
+ * How far a pane may pass the film frame and still be the frame's own pixels, enlarged by the film's layer: the slow
+ * push of a close view (1.04 at the most). A push that slow moves by less than a pixel a frame, and a picture drawn
+ * again at each size and put on whole pixels would step; the layer's enlargement moves evenly. Past this the pane
+ * is in a fast move (the dive, the pull back) and is drawn at the size it is shown.
+ */
+export const PUSH_BY_THE_LAYER = 1.05;
 
 /**
  * The pixel ratio the app is drawn at for a pane `paneHeight` film px high whose own frame is `frame` CSS px: the
@@ -118,9 +128,12 @@ export function appPixelRatio(devicePixelRatio: number, paneHeight: number, fram
     // at 1.2804 for a pane of 1080). The ratio is taken on the whole height, a quarter of a pixel over, so the drawn
     // rows are the pane's own count.
     const height = Math.max(1, Math.round(frame.height));
-    return Math.min((devicePixelRatio * paneHeight + 0.25) / height, (devicePixelRatio * APP_PIXELS_CAP * FILM_PAGE.width) / frame.width);
+    return Math.min((devicePixelRatio * paneHeight + 0.25) / height, (devicePixelRatio * FILM_PAGE.width) / frame.width);
   }
-  return Math.round(devicePixelRatio * Math.min(paneHeight / frame.height, (APP_PIXELS_CAP * FILM_PAGE.width) / frame.width) * 1000) / 1000;
+  const shown = paneHeight / frame.height;
+  const own = FILM_PAGE.width / frame.width;
+  if (shown <= own * PUSH_BY_THE_LAYER) return Math.round(devicePixelRatio * Math.min(shown, own) * 1000) / 1000;
+  return Math.round(Math.min(devicePixelRatio * shown, APP_PIXELS_MOST / frame.width) * 1000) / 1000;
 }
 
 /**
@@ -233,6 +246,14 @@ export const ADDRESS_NAMES_IN_THE_APP = true;
  * The whole mend is the app's: the canvas's panels and icons carrying the share (`WorldPanel.phase`).
  */
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
+
+/**
+ * In the dive the interface leaves before the monitor's picture fills the frame: it is gone on the frame of this cue,
+ * having left over these beats, by the app's own `unform` (`ui=<share>`). Until Dec 12, 2026 it stood whole to
+ * `closeups:first`: for 102 frames the frame's edge cut through the words and the glass as the pane grew, and on the
+ * cue it was gone between two frames. The cue sheet's "No interface from here" at `closeups:first` holds as before.
+ */
+export const INTERFACE_LEAVES = { cue: 'desk:glow3', beats: 1 } as const;
 
 /**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so

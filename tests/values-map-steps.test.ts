@@ -170,12 +170,15 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     for (const step of STEPS) for (const id of ['denver-co', 'atlanta-ga', 'omaha-ne']) expect([read(at(site, 'temperature', step), id, 'temp'), read(at(site, 'cloud', step), id, 'cloud')]).toEqual([read(at(whole, 'temperature', step), id, 'temp'), read(at(whole, 'cloud', step), id, 'cloud')]);
   });
 
-  it('a kind\'s set holds no forecast family: at a step its city keeps its name and shows no value', async () => {
+  it('a kind\'s set holds no forecast family: at a step its city shows its own hours (it showed no value before Dec 12, 2026)', async () => {
     const address = parseAddress('/map?mode=capture&kind=thunderstorm&layer=wind&step=4', config);
     await site.load(address);
     const values = site.values(address, SHOWN_AT);
     const id = String(values.get('place.id' as never)?.raw ?? 'denver-co');
-    expect(read(values, id, 'wind')).toBeUndefined();
+    // RESTATED: was `toBeUndefined()`. The chip is the place's own hour of the step (tests/kind-country.test.ts).
+    expect(read(values, id, 'wind')).toBe(9);
+    expect(values.get(`city[${id}].wind` as never)?.text).toBe('9 mph');
+    expect(Math.round(Number(values.get('hour[5].wind' as never)?.raw))).toBe(9);
   });
 
   it('the time bar\'s labels (7.3): `bar[k].label` for the 25 steps, in the hours of the place in view with no zone letters', () => {
@@ -235,7 +238,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     // At a step off NOW (SCREENS section 4: "each chip shows its forecast value for that step or no value"): no
     // "Feels like", no storm word; the gust and the sky word are the step's own.
     expect(note('/map?mode=capture&layer=temperature&step=3', 'denver-co')).toBeUndefined();
-    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')).toBeUndefined();
+    // Restated Dec 11, 2026 (the note at a step, src/data/load.ts): was `toBeUndefined()`. On the rain layer a place of
+    // the set now keeps the words of its own forecast for the step's hour; the warning's words ("until 11 PM EDT") are NOW's alone.
+    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')?.text).toBe(whole.values(parseAddress('/map?mode=capture&layer=rain&step=3', config), SHOWN_AT).of('atlanta-ga')?.get('hour[4].icon' as never)?.short);
+    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')?.text).not.toMatch(/until/);
     const windy = whole.values(parseAddress('/map?mode=capture&layer=wind&step=3', config), SHOWN_AT);
     const gust = windy.get('city[atlanta-ga].gust' as never);
     expect(windy.get('city[atlanta-ga].condition' as never)?.text).toBe(gust === undefined ? undefined : `Gusts ${gust.short}`);

@@ -18,7 +18,7 @@ import type { CameraConfig } from '../src/scenes/camera';
 import { standInMove, daylightShare } from '../src/world/standin';
 import { LOOP_BARS } from '../src/world/standin/settings';
 import { readJson } from './helpers';
-import { FALLS_ON } from '../src/scenes/settings';
+import { FALLS_ON, KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { WORLD_FALLING } from '../src/scenes/now/world';
 
 const RAIN_ID = 'world.rain';
@@ -535,6 +535,8 @@ describe('the small icons carry their code (the plates, the pillars and the ring
       if (day) return DAYS[Number(day[1])] === undefined ? undefined : { raw: DAYS[Number(day[1])] };
       const hour = /^hour\[(\d+)\]\.icon$/.exec(name);
       if (hour) return { raw: `H${hour[1]}` };
+      // The kind the values hold: a page on Live data whose values give none has no weather known and stages no plate and no ring (D591; tests/stage-no-weather.test.ts).
+      if (name === KIND_VALUE) return { raw: SHOWCASE_KIND };
       return undefined;
     },
     count: () => 0,

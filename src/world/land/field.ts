@@ -106,3 +106,44 @@ export function fieldLight(picture: Picture, layer: FieldLayer, width: number, h
   if (lab & 384) for (let j = 0; j < count; j++) for (let c = 0; c < 3; c++) out[j * 3 + c] = lab & 256 ? 0 : 3;
   return out;
 }
+
+/**
+ * THE RAIN'S RATE ON THE LAND (settings, `FIELD.rain`): one number a texel of the land's light picture, mm an hour, 0 where
+ * the data's picture tells none. `picture` holds the rate in its first byte a cell (`layer.offset` + `layer.step` x byte;
+ * `layer.noData`: no word), north row first, over the land's rectangle as the Temperature's picture is.
+ */
+export function rainRates(picture: Picture, layer: FieldLayer, width: number, height: number): Float32Array {
+  const out = new Float32Array(width * height);
+  const columns = Math.min(layer.columns, picture.width), rows = Math.min(layer.rows, picture.height);
+  for (let v = 0; v < height; v++) for (let u = 0; u < width; u++) {
+    const x0 = Math.floor((u * columns) / width), x1 = Math.max(x0 + 1, Math.floor(((u + 1) * columns) / width));
+    const y0 = Math.floor((v * rows) / height), y1 = Math.max(y0 + 1, Math.floor(((v + 1) * rows) / height));
+    let sum = 0, cells = 0;
+    for (let y = y0; y < y1 && y < rows; y++) for (let x = x0; x < x1 && x < columns; x++) {
+      const byte = picture.data[(y * picture.width + x) * picture.channels]!;
+      if (byte !== layer.noData) { sum += layer.offset + layer.step * byte; cells += 1; }
+    }
+    if (cells > 0) out[v * width + u] = Math.max(0, sum / cells);
+  }
+  return out;
+}
+
+/** THE RAIN'S LIGHT ON THE LAND (settings, `FIELD.rain`): three numbers a texel, the light the rain of the hour adds there; none under `least`. */
+export function rainLight(rates: Float32Array, set: typeof FIELD.rain = FIELD.rain): Float32Array {
+  const out = new Float32Array(rates.length * 3);
+  for (let at = 0; at < rates.length; at++) {
+    const rate = rates[at]!;
+    if (!(rate >= set.least)) continue;
+    const much = 1 - Math.exp(-rate / set.fullAtMmHr), heavy = Math.min(1, rate / set.heavyAtMmHr);
+    for (let c = 0; c < 3; c++) out[at * 3 + c] = much * (set.light[c]! + (set.heavy[c]! - set.light[c]!) * heavy);
+  }
+  return out;
+}
+
+/** How far a cloud's fall is there at a texel (u, v) of the rates' picture, 0 to 1: by the most rain within `nearTexels` of it (settings, THE FALL UNDER A CLOUD BY THE HOUR). */
+export function rainNear(rates: Float32Array, width: number, height: number, u: number, v: number, set: typeof FIELD.rain = FIELD.rain): number {
+  let most = 0;
+  const u0 = Math.max(0, Math.floor(u - set.nearTexels)), u1 = Math.min(width - 1, Math.ceil(u + set.nearTexels)), v0 = Math.max(0, Math.floor(v - set.nearTexels)), v1 = Math.min(height - 1, Math.ceil(v + set.nearTexels));
+  for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) most = Math.max(most, rates[y * width + x]!);
+  return Math.min(1, most / set.wetAtMmHr);
+}

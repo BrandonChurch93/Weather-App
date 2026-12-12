@@ -257,7 +257,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     return seenIn.x0 >= 0 && seenIn.x1 <= format.width && seenIn.y0 >= 0 && seenIn.y1 <= format.height;
   };
   const turns = close ? { insideFrom: bodies.map((body) => wholeInsideFrom(whole, close, (seenFrom) => holds(seenFrom, body))), reducedMotion: input.reducedMotion ?? false } : null;
-  if (!alone) bodies.forEach(({ plate, icon }, index) => {
+  if (!alone && format.week?.bare !== true) bodies.forEach(({ plate, icon }, index) => {
     const body = smallBodyAt(share, index, count, turns);
     if (!body.staged) return;
     objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));

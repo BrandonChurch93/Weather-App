@@ -21,6 +21,7 @@ import { LIGHTNING, strokesOf } from '../light/lightning';
 import { lightningTimetable } from '../../motion/clock';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { burstHour } from './burst';
+import { carriedBy, carryInto } from './cross';
 import { drawnSize, warmScene } from './door';
 
 const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom, VAPOUR = MAP_CLOUDS.arrival.vapour;
@@ -208,6 +209,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           if (stand < 1) turned.makeRotationX(-mix(A.leanFromDeg, MAP_CLOUDS[kind].leanDeg, stand) * RAD).multiply(move.makeScale(1, mix(heightM / one.tallM, 1, stand), 1));
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
+          // Under a carry (./cross.ts, THE CARRY) it rides the country it stands over: grown and put as the land is, by the
+          // numbers the stage hands every object of a carried slab's unit (src/world/stage/ride.ts, `groundRiders`).
+          const carried = carriedBy(object);
+          if (carried) carryInto(model.elements, carried);
           // A body whose box lies wholly off the frame is not drawn (`offFrame`): the corners of its box, as it stands.
           for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
           if (offFrame(pass.camera, corners)) continue;
@@ -279,6 +284,14 @@ export function cellStrike(seed: number, beatS: number, motionBars: number, redu
   return { light: CELL_STRIKE.rest, swell: 0, share: 0, grown: 0, shape: 0 };
 }
 const indexOf = (object: WorldObject): [number, number] => [typeof object.values.index === 'number' ? object.values.index : 0, typeof object.values.of === 'number' ? object.values.of : 1];
+
+/** Where a glass cloud's fall lies on the land's light picture, texels (the middle of its thrown light, `cloudGlows`); null for what is no glass cloud. */
+export function fallPlace(object: WorldObject, uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): { u: number; v: number } | null {
+  if (object.part !== 'map-clouds') return null;
+  const own = MAP_CLOUDS.cloud.glow, G = { ...own, ...own.by?.[layout] };
+  const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
+  return { u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height };
+}
 
 export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {
   const glows: NightGlow[] = [];

@@ -96,15 +96,124 @@ export function carryInto(elements: number[], carried: Carried): void {
 }
 
 /**
- * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
- * and tells how far the move is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
- * whole; the Map's land, the country round it, stands whole to `sinksFrom` of the way and is all under the sea at
- * `goneAt`, as a rigid whole (kit/spec/MOTION.md 2.4), so the piece is what is left under the cell and nothing goes in
- * one frame. 1 where the stage tells no share.
+ * THE TOP'S PICTURES UNDER A CARRY. The glass reads a slab's top (its relief, its lines, its light) by the stage's metres
+ * (`uSlabTopUv`: a stage point's x and z to u and v), so a body grown and moved by `carryInto` alone kept its pictures
+ * where they lay at rest: the body grew and the country's lines stood still under it (READ on the move's frames, Dec 11,
+ * 2026). The matrix's nine numbers (column-major, as three's `Matrix3.elements`) are therefore the rest's with the carry
+ * undone first: a stage point is taken back to where it stood at rest, then read. With no carry they are the rest's own.
+ * The rest's numbers are kept the first time a matrix is seen (it is built once, with its body).
  */
-export const CARRY = { sinksFrom: 0.5, goneAt: 0.75 } as const;
+const restOfTop = new WeakMap<object, readonly number[]>();
+export function carryTop(uv: { elements: number[] } | null | undefined, carried: Carried | null): void {
+  if (!uv) return;
+  let rest = restOfTop.get(uv);
+  if (!rest) { if (!carried) return; rest = [...uv.elements]; restOfTop.set(uv, rest); }
+  for (let i = 0; i < 9; i++) uv.elements[i] = rest[i]!;
+  if (!carried) return;
+  const g = carried.grow, shiftX = carried.to[0] - g * carried.from[0], shiftZ = carried.to[1] - g * carried.from[1];
+  for (let row = 0; row < 2; row++) {
+    const byX = rest[row]! / g, byZ = rest[3 + row]! / g;
+    uv.elements[row] = byX; uv.elements[3 + row] = byZ; uv.elements[6 + row] = rest[6 + row]! - byX * shiftX - byZ * shiftZ;
+  }
+}
+
+/**
+ * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
+ * and tells how far the way is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
+ * whole from the frame it is in (a quarter of the way); it lies inside the Map's grown ground there, so it is not seen
+ * until the country round it goes. The Map's land stands whole to `sinksFrom` of the way and is all under the sea at
+ * `goneAt` (the way at which the stage takes it out of the frame), as a rigid whole (kit/spec/MOTION.md 2.4): the low ground about the piece goes under first and the piece is
+ * what is left under the cell (`carryDropM`). READ on stills of Dec 11, 2026: sunk from the half the country still filled
+ * the frame when the stage took it out, and the piece under it came in one frame; from a quarter it does not.
+ * 1 where the stage tells no share.
+ * READ again the same day on stills of Map to Storm, Desktop: the share is the traveller's eased way, so the quarter is
+ * bars 0.38 of the move and `goneAt` about bars 0.62. Going from the quarter with the low ground in the middle of it the
+ * country was sea by bars 0.48 and the piece stood alone on an empty sea to the move's end. So it stands whole to
+ * `sinksFrom`, comes down to the level its body was built to by the half, and the water climbs the low ground (the first
+ * `low.overM` over that level: MEASURED, the plain round the piece floods between 0.001 and 0.003 over it) from the half
+ * to bars 0.59; the ranges go in what is left. MEASURED at 240 frames a bar, bars 0.60 to 0.654: 2.9 of 255 or less
+ * between two frames (a trial with the water held 0.004 under that level to the band: 10.4 in one frame at the flood).
+ * THE WHOLE WAY (the same day, 10:24 PM MT, with the stage's builder): the stage took the country out at share 0.75, bars
+ * 0.62, and the piece stood alone on the Storm's dark sea to bars 0.76. Both slabs are now in the frame all the way and
+ * these numbers alone say what stands: the country whole to `sinksFrom` (bars 0.52), at its built level by share 0.69
+ * (bars 0.59), the low ground flooded by 0.9 (bars 0.71), the ranges gone at `goneAt` (bars 0.76, where the horizon
+ * comes into the frame). MEASURED at 100 stills a bar, bars 0.70 to 0.83: 8.5 of 255 or less between two stills.
+ */
+export const CARRY = { sinksFrom: 0.55, goneAt: 0.95, pieceFrom: 0.25, chart: [0.1, 0.4], low: { underM: 0, overM: 0.004, from: 0.35, to: 0.875 } } as const;
+/**
+ * Whether the Storm's piece is drawn in a carry. Both slabs are in the frame all the way of the move (the stage's door,
+ * src/motion/travellers.ts, `GROUND_CARRIED`); under `pieceFrom` of the share the piece is a speck inside the Map's
+ * country and is not drawn. True where the stage tells no share.
+ */
+export function pieceIn(object: { values?: Record<string, unknown> }): boolean {
+  const s = object.values?.carryShare;
+  return typeof s !== 'number' || !Number.isFinite(s) || s > CARRY.pieceFrom;
+}
+/**
+ * THE LOW GROUND COMES AND GOES SLOWLY. The country rises out of the sea and sinks into it as a rigid whole (kit/spec/
+ * MOTION.md 12, Now to Map), and it is a wide plain with its ranges on it: by a drop that runs evenly the water crosses
+ * the plain in two or three frames of 240 a bar, and half the country is there or gone at once (SEEN Dec 11, 2026: Map to
+ * Places, bars 0.262 to 0.274, the east of the country gone in three frames; Now to Map, bars 0.455 to 0.4675, the same
+ * coming). `RISE.low` is `CARRY.low`'s reading on any drop told to the land (the stage's ride of its slab, an arrival's
+ * share, the land's own late rise): the wall under by `from` of the drop's way, the plain crossed slowly to `overM` over
+ * it by `to`, the ranges in what is left. The body stays rigid; only when it is how deep changes.
+ * READ on stills of Map to Places the same day, with the band to 0.8 and the rest run evenly: the east went slowly (bars
+ * 0.17 to 0.29) and the high ground of the west, a second wide level a little over the plain, went in five frames (bars
+ * 0.355 to 0.38). So the band ends at 0.7 and what is left runs by its square: slowly over the high ground just over the
+ * plain, quickly over the few peaks.
+ */
+export const RISE = { low: { underM: 0, overM: 0.004, from: 0.3, to: 0.7 } } as const;
+/**
+ * A drop told to the land (metres, 0 or less; `deepM`: the drop at which all of it is under), slow through the low
+ * ground (`lowM`: the top the body was built to). A drop of `deepM` or more, and a body with no ground over its plain,
+ * is as told.
+ */
+export function slowThroughLowM(dropM: number, deepM: number, lowM: number, set: { underM: number; overM: number; from: number; to: number } = RISE.low): number {
+  if (!(dropM < 0) || -dropM >= deepM || !(deepM > lowM + set.overM) || !(lowM > 0)) return dropM;
+  const t = -dropM / deepM, first = Math.max(0, lowM - set.underM), second = lowM + set.overM;
+  if (t < set.from) return -first * (t / set.from);
+  if (t < set.to) return -(first + (second - first) * ((t - set.from) / (set.to - set.from)));
+  const x = (t - set.to) / (1 - set.to);
+  return -(second + (deepM - second) * x * x);
+}
+/**
+ * THE FALL UNDER A GLASS CLOUD AS THE HOUR'S PICTURE COMES. `near`: the rain the picture tells about the fall's place, 0 to 1,
+ * or null with no picture held yet; `cross`: how far the rain's own light on the land has crossed in, 0 to 1. None with no
+ * picture, so a live visitor is not shown a rain the picture then takes away in one frame; then with the rain's light.
+ */
+export function fallThere(near: number | null, cross: number): number {
+  return near === null ? 0 : near * Math.min(1, Math.max(0, cross));
+}
+/**
+ * How much of the Map's chart light (the Rain layer's fall on the land's light) stands in a carry: whole to the first of
+ * `CARRY.chart`, none from the second. The fall is a picture of the land's light, 320 texels across the country; the
+ * camera falls toward the cell and a few of its texels came to fill a third of the frame as a pale patch with stepped
+ * edges (SEEN Dec 11, 2026, bars 0.44 to 0.62 of Map to Storm). It goes with the cell's own glass, before it is that near.
+ */
+export function chartStands(object: { values?: Record<string, unknown> }): number {
+  const s = object.values?.carryShare;
+  if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
+  const t = Math.min(1, Math.max(0, (s - CARRY.chart[0]) / (CARRY.chart[1] - CARRY.chart[0])));
+  return 1 - t * t * (3 - 2 * t);
+}
 export function countryStands(object: { values?: Record<string, unknown> }): number {
   const s = object.values?.carryShare;
   if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
   return 1 - Math.min(1, Math.max(0, (s - CARRY.sinksFrom) / (CARRY.goneAt - CARRY.sinksFrom)));
+}
+/**
+ * How far under its place the country stands in a carry, metres at rest (0 or less), by `stands` (`countryStands`). The
+ * country is a wide low ground with its ranges on it: sunk evenly, the water crossed the low ground in two frames of 240
+ * a bar and the frame went from land to sea at once (MEASURED Dec 11, 2026: 20.05 of 255 between two frames, 3.8 beside
+ * them). So the water is brought quickly to just under the low ground (`lowM`, the top the body was built to, less
+ * `low.underM`) in the first `low.from` of the going, climbs slowly through the low ground to `low.overM` over it until
+ * `low.to`, and takes the ranges (to `highestM` and `underM` more) in what is left.
+ */
+export function carryDropM(stands: number, lowM: number, highestM: number, underM: number, set: typeof CARRY.low = CARRY.low): number {
+  const t = 1 - Math.min(1, Math.max(0, stands));
+  if (t <= 0) return 0;
+  const first = Math.max(0, lowM - set.underM), second = Math.min(highestM + underM, lowM + set.overM), last = highestM + underM;
+  if (t < set.from) return -first * (t / set.from);
+  if (t < set.to) return -(first + (second - first) * ((t - set.from) / (set.to - set.from)));
+  return -(second + (last - second) * ((t - set.to) / (1 - set.to)));
 }

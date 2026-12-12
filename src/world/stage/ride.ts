@@ -12,9 +12,19 @@
 // NOT ridden: a body with no arrival (at rest, and the slab of Now to Map, which the mover already poses under the sea);
 // a body the mover fades (opacity under 1: the reduced fade); the slab in a frame that holds the Storm's slab (9.4, Map
 // to Storm: "The slab under the cell becomes the Storm page's slab").
+// THE CARRY'S DOOR, a first form (the lead's rulings of Dec 11, 2026, 6:00 and 6:41 PM MT; agreed with the land's builder):
+// in Map to Storm and back the mover keeps both slabs in the frame with no arrival and says how far the way is
+// (`GROUND_CARRIED` of src/motion/travellers.ts). Here that word becomes five numbers on each slab (`GROUND_CARRY`): the
+// body drawn `carryGrow` times its rest size about its rest point under the storm's place (`carryFromX`, `carryFromZ`), that
+// point put at (`carryX`, `carryZ`). The Storm's laying is the Map's grown `times` about that place, so the Map's slab grows
+// by `times` to the power of the way and the Storm's by `times` to the power of the way less 1: their ratio is `times` in
+// every frame and the two lie on each other; the point goes straight from its place on the Map to the origin. Where the
+// layings are not in yet no number is written and the land draws its bodies at rest.
+import { carriedBy, carryInto, type Carried } from '../land/cross';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { OVER_BOX_KEY } from '../../motion/settings';
-import { SEA_RIDE } from './settings';
+import { GROUND_CARRIED } from '../../motion/travellers';
+import { GROUND_CARRY, SEA_RIDE } from './settings';
 
 const unit = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -49,3 +59,52 @@ export function seaRidden(object: WorldObject, frame: Pick<WorldFrame, 'objects'
   if (down === 0) return object;
   return { ...object, at: { ...object.at, position: [object.at.position[0], object.at.position[1] + down, object.at.position[2]] } };
 }
+
+/** The two layings as one ground, for a storm's place (src/scenes/storm/land.ts, `groundCarry`); null while the land's grid is not in. */
+export type GroundOf = (latDeg: number, lonDeg: number) => { times: number; map: readonly [number, number]; storm: readonly [number, number] } | null;
+
+/** The slab as the carry hands it to the land's drawer: the five numbers of `GROUND_CARRY` on its values, or itself where the mover says no way (or the ground is not in). */
+export function groundCarried(object: WorldObject, ground: GroundOf): WorldObject {
+  const way = object.values[GROUND_CARRIED.shareKey], lat = object.values[GROUND_CARRIED.latKey], lon = object.values[GROUND_CARRIED.lonKey];
+  if (typeof way !== 'number' || typeof lat !== 'number' || typeof lon !== 'number') return object;
+  const one = ground(lat, lon);
+  if (!one || !(one.times > 0)) return object;
+  const s = unit(way), storm = object.part === GROUND_CARRY.stormPart, from = storm ? one.storm : one.map;
+  return {
+    ...object,
+    values: {
+      ...object.values,
+      [GROUND_CARRY.growKey]: Math.pow(one.times, storm ? s - 1 : s),
+      [GROUND_CARRY.xKey]: one.map[0] + (one.storm[0] - one.map[0]) * s,
+      [GROUND_CARRY.zKey]: one.map[1] + (one.storm[1] - one.map[1]) * s,
+      [GROUND_CARRY.fromXKey]: from[0],
+      [GROUND_CARRY.fromZKey]: from[1],
+    },
+  };
+}
+
+/**
+ * WHAT STANDS ON A CARRIED SLAB RIDES IT. A slab's own page stands its bodies on the slab's ground (the Storm's tower and
+ * rod at the cell's point; the Map's clouds over their places), so each object of a carried slab's unit is handed the
+ * slab's five numbers as the slab has them in this frame: its drawer lays its body by them and it stays on its ground.
+ * READ on the first frames of this door (Dec 11, 2026): the tower stood whole at the stage's origin on a country still
+ * falling toward it. One working out a pass: the frame's carried slabs are laid once, then each object is looked up by unit.
+ */
+export function groundRiders(frame: Pick<WorldFrame, 'objects'>, ground: GroundOf): (object: WorldObject) => WorldObject {
+  const keys = [GROUND_CARRY.growKey, GROUND_CARRY.xKey, GROUND_CARRY.zKey, GROUND_CARRY.fromXKey, GROUND_CARRY.fromZKey];
+  const slabs = frame.objects.filter((one) => typeof one.values[GROUND_CARRIED.shareKey] === 'number').map((one) => groundCarried(one, ground)).filter((one) => typeof one.values[GROUND_CARRY.growKey] === 'number');
+  if (slabs.length === 0) return (object) => object;
+  return (object) => {
+    if (typeof object.values[GROUND_CARRIED.shareKey] === 'number') return groundCarried(object, ground);
+    const slab = slabs.find((one) => one.unit === object.unit);
+    return slab ? { ...object, values: { ...object.values, ...Object.fromEntries(keys.map((key) => [key, slab.values[key]])) } } : object;
+  };
+}
+
+/** A body's sixteen numbers (column-major, as three's `Matrix4.elements`) laid by the five numbers an object rides by; untouched where it rides none. The land's own laying (../land/cross.ts), so the slab and what stands on it go by one sum. */
+export function laidOnGround(elements: number[], object: WorldObject | undefined): Carried | null {
+  const carried = object ? carriedBy(object) : null;
+  if (carried) carryInto(elements, carried);
+  return carried;
+}
+

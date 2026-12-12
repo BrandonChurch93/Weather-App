@@ -117,7 +117,7 @@ describe('the rain through a turn of layout', () => {
     expect(pipeline).toContain("if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);");
     expect(pipeline).toContain("if (left && part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? left.mirror : left.rain, c);");
     expect(pipeline).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);");
-    expect(pipeline).toContain("if (left && part === 'water' && rainHere && pass.name !== 'stamp') r.render(left.crown, c);");
+    expect(pipeline).toContain("if (left && part === 'water' && rainHere && pass.name !== 'stamp' && pass.name !== 'mirror') r.render(left.crown, c);"); // restated by the water, Dec 11, 2026 (rainbow-bar c7016159: the crowns stay out of the mirror's pass); it stood without "&& pass.name !== 'mirror'"
     expect(pipeline).toContain('if (sinceS < 0 || sinceS > hold) drop();');
   });
 });

@@ -60,15 +60,15 @@ export const SHEET = {
  * the box the stage hands (`blizzard-plume`), with the streaks' numbers in place of the wisp's: no march, no new text.
  */
 export const PLUME = {
-  /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (half of it under the reduced-motion word, 3.10: "at half the speed"). */
-  across: 6, strand: 0.5, travel: 2,
+  /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (under the reduced-motion word the loop's share handed runs at half rate, 3.10: "at half the speed"). */
+  across: 12, strand: 0.35, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 2, 1, 0.5],
+  card: [0.15, 2, 0, 0.38],
   /** The cover of a card at its densest, and how fast it thins along the card: the cover halves this many times from the foot to the end (spray thins as it travels; the wisp's and the other rows' cards do not thin: 0). */
-  cover: 0.28, thin: 3.5,
-  /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). */
+  cover: 0.48, thin: 2.5,
+  /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). THE SHARE IS THE WHOLE WAY'S (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other, so the cover rises over both beats of the way and not over the vapour's alone (by the vapour's alone it went 0.51 to 1 in a tenth of a second of a change of kind, six frames, and fell as fast on leaving). */
   ramp: 3,
   /**
    * The cards, each: its foot from the box's middle (shares of the box's half width and half height), its turn up from
@@ -82,6 +82,14 @@ export const PLUME = {
    * film's close view the fan read as a white lump of cotton on the cloud's right edge): the fan is narrower and nearer
    * the wind's line (turns -18, -7 and 4 degrees, widths 0.75 to 0.65), its cover lower and thinning along each card
    * (cover, thin), its streaks finer (across), so it leaves the lobe as a streaked veil of spray that thins as it goes.
+   * THE FIFTH FORM (Dec 12, 2026, 12:47 AM MT, order 278; SEEN on Desktop Now: a small grey patch with a hole in it
+   * beside the lobe, no streaks): the cards stand as they did; the text's numbers are the streaks' now. across 6 to
+   * 12 and the tile's stretch 0.3 to 0.15 (fine long streaks along the wind), the turns 1 to 0 (a straight centre
+   * line, as the bands': with one turn and thin strands the two strands crossed as a loop), strand 0.5 to 0.35, the
+   * veil's half width 0.5 to 0.38 (the top fades before the card's side), cover 0.28 to 0.48 and thin 3.5 to 2.5
+   * (whiter at the lobe, reaching further). Drawn and not taken: strand 0.25 at across 6 (two curled ribbons).
+   * WRONG STILL: three blades with air between more than one torn fan; no lit top and shaded underside; it ends
+   * short of the picture's, which runs out of the frame.
    */
   cards: [[-2.4, -0.5, -18, 1.68, 0.75, 0.85, 0.8, 0.5], [-2.4, -0.3, -7, 1.6, 0.7, 0.48, 0.9, 0.75], [-2.4, -0.1, 4, 1.58, 0.65, 0.11, 1, 1]],
   /**
@@ -90,6 +98,17 @@ export const PLUME = {
    * plane, and a card with less than `least` of its length left is not drawn.
    */
   ring: { part: 'hour-ring', value: 'hour', clear: 0.5, least: 0.2 },
+  /**
+   * THE FAN IN THE RING (Dec 12, 2026, 1:04 AM MT, order 278; SEEN on iPad and iPhone: no plume at all). Along the
+   * wind's line the ring leaves a card 0.07 of the sculpture's width past the lee lobe, which is inside the card's own
+   * fade, so where the frame holds the ring the row is these cards (the same eight numbers a card): short, their feet
+   * at the lobe's lower edge, turned 30 to 60 degrees down the wind, where the ring leaves two to three times the
+   * room; wide enough to join as one fan; their share of the cover twice the open row's (the sky behind them there is
+   * pale). A short card reads half a tile and travels four of its lengths a loop (their product whole, so the loop
+   * closes), so its streaks stay long and fast. WRONG STILL: it reads as a fringe hung under the lobe more than
+   * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
+   */
+  inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
   /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
   levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -106,7 +125,7 @@ export const PLUME = {
 export const WINDY = {
   /** The part whose objects it lies along. */
   of: 'windy-streams',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. */
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate. */
   across: 3, strand: 0.3, travel: 2, skyShare: 0.5,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
   card: [0.25, 2, 1, 0.6],
@@ -134,24 +153,56 @@ export const WINDY = {
  * own (`HURRICANE`, ../glass/hurricane.ts), read and not changed, and the cards take the glass's own turn. It lacks the
  * picture's body (the bands are flat and stand on the arms alone, not between them), its rags off the rim and the wisps
  * in the eye.
+ * TORN, NOT CHALK (Dec 11, 2026, 10:25 PM MT; SEEN on main, Desktop Now, frame 240: two chalk-white slabs with dark
+ * flecks, cut at the glass's edge). By stills there: strands 0.3 to 0.2 of 4 tiles across (were 3) and cover 0.7 to
+ * 0.65 (at 0.12 and 0.5 the bands stood mottled, more holes than cloud); the tile drawn out along the run 0.25 to
+ * 0.18 (at 0.12 the rags stood as square dashes), so they streak the way the arm winds; the cards 1.5 to 2.2 arm
+ * widths wide, so the cloud stands past the glass's rim and fades there in rags. WRONG STILL: no body between the
+ * arms, no shade in the cloud, dark flecks in it.
  */
 export const BANDS = {
   /** The part whose objects it lies along. */
   of: 'hurricane-spiral',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. A storm's cloud is lit by its sky. */
-  across: 3, strand: 0.3, travel: 1, skyShare: 0.8,
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate. A storm's cloud is lit by its sky. */
+  across: 4, strand: 0.2, travel: 1, skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. No turn: a card is a short chord, wider than it is long, and a strand that swayed across it stood as a tooth across the arm; the strands run straight along the run and the tile's curl alone moves them. */
-  card: [0.25, 1, 0, 0.7],
+  card: [0.18, 1, 0, 0.7],
   /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
-  cover: 0.7, thin: 0.45,
+  cover: 0.65, thin: 0.45,
   /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. */
   run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 0 },
   /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
-  over: 1.8, wide: 1.5, before: 0.05,
+  over: 1.8, wide: 2.2, before: 0.05,
   /** A card's seed: the first, the step a card and the step an arm. */
   seed: [0.13, 0.17, 0.41],
   /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
   ride: 0.13,
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/**
+ * THE FOG'S VEIL BEFORE THE GLASS (kit/spec/MOTION.md 3.12; picture Fog: the bank passes THROUGH the cloud, grey mist
+ * lying before the glass's lower third and thinning to the right). A first form (Dec 12, 2026, 1:35 AM MT, order 278;
+ * SEEN on main: the whole bank stands behind the glass, a stroke on the wall behind it): the sheet's own text on two
+ * soft cards laid along the wind before the lower third of the sculpture, wherever the frame holds a fog bank. No
+ * march, no new text, no object of its own, no light of its own: it lies by the frame's sculpture (the part `on`),
+ * comes in with the bank (the part `of`) and gives back a grey share of the light the frame's horizon hands it, so it
+ * falls with the evening as the bank does (SEEN Dec 12, 2026, 1:56 AM MT at 1 PM, 8:30 PM and 11 PM).
+ */
+export const VEIL = {
+  /** The part that asks for it (its arrival is the veil's) and the part whose box it lies before. */
+  of: 'fog-bank', on: 'glass',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`): one tile across and wide strands, so it reads as soft long lumps and not as streaks; coloured by its sky alone. */
+  across: 1, strand: 1.5, travel: 1, skyShare: 1,
+  /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [1, 1, 0, 0.7],
+  /** The cover of a card at its densest (the cards' shares stand over 1 because the text's cover runs low across a soft card; the text holds the sum at 1), how fast it thins to its edge, and how far before the sculpture's middle plane it is read, of the sculpture's width (the glass is half that deep to a side). */
+  cover: 1, thin: 0.5, before: 0.35,
+  /** The cards, each: its middle from the sculpture's (shares of its half width and half height), its length (of the sculpture's width) and width (of its height), its seed, its share of the cover, its grey (the share of the horizon's light it gives back: about the bank's). */
+  cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
+  /** The first card of the row a level draws, as the plume's: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -163,7 +214,7 @@ export function armAt(u: number, way: 1 | -1): [number, number, number] {
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -175,7 +226,7 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -188,7 +239,7 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * uTone * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), min(a * uBright, 1.0) * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
@@ -212,17 +263,18 @@ const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = 
 
 /** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? P.travel / 2 : P.travel;
-  (u.uCard!.value as Vector4).set(...P.card); u.uThin!.value = P.thin;
   // THE HOURS' RING, where the frame holds one: its hours stand nearer the eye than the sculpture, so each is carried along its line of sight onto a plume's plane.
   const hours = pass.frame.objects.filter((one) => one.part === P.ring.part && typeof one.values[P.ring.value] === 'number'), count = hours.length, eye = pass.frame.camera.position;
+  const cards = count > 0 ? P.inRing.cards : P.cards;
+  (u.uStreak!.value as Vector4).z = count > 0 ? P.inRing.travel : P.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
+  (u.uCard!.value as Vector4).set(P.card[0]!, count > 0 ? P.inRing.tiles : P.card[1]!, P.card[2]!, P.card[3]!); u.uThin!.value = P.thin;
   for (const o of pass.objects) {
     let cx = 0, cy = 0, reach = 0;
     const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (o.arrival.vapour * o.arrival.opacity) ** P.ramp : 1);
-    for (const [x, y, turn, long, wide, seed, share, tone] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1);
+    for (const [x, y, turn, long, wide, seed, share, tone] of cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
       if (part < P.ring.least) continue;
@@ -231,11 +283,11 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
   }
-});
+}, true);
 
 /** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run, and one off each curl; they ride with the glass. */
 export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? W.travel / 2 : W.travel;
+  (u.uStreak!.value as Vector4).z = W.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...W.card);
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
@@ -257,11 +309,31 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
       if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
   }
-});
+}, true);
+
+/** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
+export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, V.passes, [V.across, V.strand, V.travel, V.skyShare], (pass, u, matrix, draw) => {
+  const bank = pass.frame.objects.find((one) => one.part === V.of);
+  if (!bank) return;
+  (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
+  const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1);
+  // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
+  const light = u.uHorizonLight!.value as ArrayLike<number>, sky = Math.max(light[0]!, light[1]!, light[2]!) / (S.level * ((u.uNight!.value as number) || 1));
+  for (const o of pass.frame.objects) {
+    if (o.part !== V.on) continue;
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
+    u.uNear!.value = V.before * w;
+    for (const [x, y, long, wide, seed, share, grey] of V.cards.slice(V.levelFrom[pass.frame.format.tier])) {
+      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
+      draw();
+    }
+  }
+}, true);
 
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
 export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? B.travel / 2 : B.travel;
+  (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...B.card);
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
@@ -278,7 +350,7 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
   }
-});
+}, true);
 
 /** The wisp's drawer: one card a pillar of the frame. */
 export function createWispSheetDrawer(context: PartContext): PartDrawer {
@@ -297,7 +369,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 }
 
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
-function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row): PartDrawer {
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
@@ -306,9 +378,14 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   let made = false, camera: Camera = door;
   const draw = (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
+  // THE LOOP'S SHARE of a row that says `own` (the plume, Windy's vapour, the bands) is the vapour's own (uVLoop,
+  // ../pipeline.ts: the loop's at full motion; under the reduced-motion word half rate, closing over two loops), as
+  // the bodies read it. Its travel and ride stay whole numbers a loop, so the read closes under the word too. The
+  // pillars' wisp keeps the frame's own loop (MOTION 7.4: under the word it climbs at the same speed, at half brightness). Before Dec 11, 2026 the travel was halved against the full loop: the bands'
+  // one length became a half, and their read jumped half a length in one frame at every loop's end.
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; }
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
     return !!frame;
   };
   return {

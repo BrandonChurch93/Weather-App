@@ -89,7 +89,8 @@ const inCameraWindow = (move: motion.MoveSpec, beatWas: number, beat: number): b
 
 interface Run { frames: number; first: Staged; last: Staged; end: motion.Mover; endBars: number; move: motion.MoveSpec }
 /** A film leg (`moverOfMove`, as src/capture/drawn.ts makes it): the length handed in, if any, and the motion bars of each frame after the start. */
-interface FilmLeg { lengthBeats?: number; barsAt: (frame: number) => number }
+/** `fit` (FILM's seam D537, `FilmMove.fit`): the film's size step is made in the length written, its parts set for it. */
+interface FilmLeg { lengthBeats?: number; fit?: boolean; barsAt: (frame: number) => number }
 /**
  * Runs one move through the mover at 60 frames a second, from the frame it
  * starts on to the frame after it ends, and asserts M11 on every frame.
@@ -100,7 +101,7 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
   const start = options.start ?? 1.3;
   const film = options.film;
   let mover = film
-    ? motion.moverOfMove(from, to, start, { lengthBeats: film.lengthBeats, reducedMotion: options.reducedMotion ?? false })
+    ? motion.moverOfMove(from, to, start, { lengthBeats: film.lengthBeats, reducedMotion: options.reducedMotion ?? false, fit: film.fit ?? false })
     : motion.moverFollow(motion.moverAt(from, options.reducedMotion ?? false), to, start);
   expect(mover.legs, 'a move starts').toHaveLength(1);
   // A made move in the place of the table's (the camera's own window, below): the mover runs it as it runs its own.
@@ -489,19 +490,20 @@ describe('a film leg (moverOfMove): the move the film hands the app, on the film
   /**
    * The film's moves as the cut list and the motion table have them today, by cue; a new cut or a new table restates these lines.
    * `tour:play` (the Map's step) has no move in the motion table: the app is at the new address at once.
-   * KNOWN DIFFERENCE, Dec 11, 2026: on Now a step between iPad and Desktop is the ring's move, never under `SIZE_RING.beats`
-   * (6), and the film writes 2 beats for `sizes:ipad` and `closeups:desktop` (the beats between their cues, src/film/moves.ts):
-   * the app's move is 4 beats longer than the film's count and runs on past the next cue. Whose number gives way is not this
-   * test's to say; the line names both until one does.
+   * THE FILM'S SIZE STEPS ARE FITTED (FILM's seam D537, on main since dbc5aff8, Dec 11, 2026): on Now a step between iPad and Desktop
+   * is the ring's move, never under `SIZE_RING.beats` (6) on a visitor's page; the film writes 2 beats for `sizes:ipad` and
+   * `closeups:desktop` (the beats between their cues, src/film/moves.ts) and hands `fit` with them (`FilmMove.fit`), so the app
+   * makes each in the 2 beats written. The walk hands `one.fit` as the film does. Before: both rows read
+   * 'size-to-size 6 beats, the film writes 2'.
    */
   const WALKED = [
     'sizes:phone: size-to-size 2 beats',
-    'sizes:ipad: size-to-size 6 beats, the film writes 2',
+    'sizes:ipad: size-to-size 2 beats',
     'tour:play: hour-to-hour 1 beats',
     'tour:steps: hour-to-hour 1 beats',
     'desk:lights: kind-to-kind 4 beats',
     'desk:gather: kind-to-kind 4 beats',
-    'closeups:desktop: size-to-size 6 beats, the film writes 2',
+    'closeups:desktop: size-to-size 2 beats',
     'closeups:ipad: size-to-size 2 beats',
   ];
   /** One of each move of the table, as the mover names it. */
@@ -569,7 +571,7 @@ describe('a film leg (moverOfMove): the move the film hands the app, on the film
         continue;
       }
       for (const every of [1, 2]) {
-        const done = run(from, to, madeUp, WEATHER, { start: one.startedAtBars, film: { lengthBeats: one.lengthBeats ?? undefined, barsAt: (f) => moves.motionBars(one.startedAtFrame + f * every) } });
+        const done = run(from, to, madeUp, WEATHER, { start: one.startedAtBars, film: { lengthBeats: one.lengthBeats ?? undefined, fit: one.fit, barsAt: (f) => moves.motionBars(one.startedAtFrame + f * every) } });
         // The leg ends where the mover's own move says. Where the film wrote the same length, that is the film's end too.
         const end = moves.moveEndBars(one);
         const same = one.lengthBeats === null || one.lengthBeats === done.move.lengthBeats;

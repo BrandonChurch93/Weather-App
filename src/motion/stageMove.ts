@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -354,6 +354,20 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
   const moves = firstNamed(state.travels, KIND_BODIES.beats);
+  // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
+  // each end stages one. `toward` is the way to the Storm's rest, whichever way the move runs.
+  const groundWay = wayOf(GROUND_CARRIED.traveller);
+  const groundEnds = (() => {
+    if (groundWay === null) return null;
+    const there = (staged: Staged, id: string): MovedObject | undefined => (staged.objects as MovedObject[]).find((object) => object.id === id);
+    const toStorm = there(from, GROUND_CARRIED.map) !== undefined;
+    const map = there(toStorm ? from : to, GROUND_CARRIED.map), storm = there(toStorm ? to : from, GROUND_CARRIED.storm);
+    return map && storm ? { old: toStorm ? map : storm, next: toStorm ? storm : map, storm, toward: toStorm ? groundWay : 1 - groundWay } : null;
+  })();
+  const grounded = (object: MovedObject): MovedObject => withArrival({
+    ...object,
+    values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
+  }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
   const pairs = new Map<string, { next: MovedObject; way: Share }>();
   const carriedTo = new Set<string>();
@@ -452,6 +466,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
 
   for (const old of from.objects as MovedObject[]) {
+    // The ground carried: the leaving slab stands whole, with no arrival, until the arriving one has taken its place under it.
+    if (groundEnds && old === groundEnds.old) { if (groundWay! < GROUND_CARRIED.bothTo) objects.push(grounded(old)); continue; }
     const next = toById.get(old.id);
     const far = next ? undefined : pairs.get(old.id);
     if (far) {
@@ -550,6 +566,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   }
   for (const next of to.objects as MovedObject[]) {
     if (fromIds.has(next.id) || carriedTo.has(next.id) || madeTo.has(next.id)) continue;
+    if (groundEnds && next === groundEnds.next) { if (groundWay! > GROUND_CARRIED.bothFrom) objects.push(grounded(next)); continue; }
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       if (lands > 0) objects.push(liftedBy(next, 1 - lands, 'form'));

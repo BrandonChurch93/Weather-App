@@ -1,8 +1,9 @@
 // The dust's run along the glass (MOTION 3.15, Leading; src/world/dust/run.ts): what is pure of it.
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
-import { plumeLong, runDrift, runMesh, runPatterns, streamWay } from '../src/world/dust/run';
+import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
 import { RUN } from '../src/world/dust/settings';
+import { RUN_FRAG } from '../src/world/dust/shaders';
 
 describe("the dust's run along the glass", () => {
   it('travels a whole number of pattern lengths a loop, never none, and more in a stronger wind', () => {
@@ -108,11 +109,72 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.reach).toBeGreaterThan(0);
     expect(RUN.cloud.lean).toBeGreaterThan(0);
     expect(RUN.cloud.turn).toBeGreaterThan(0);
+    // Its dust is threads finer than its streaks, with some dust left between them, and warmer than the veil's tan (sunlit gold: less green and less blue for its red).
+    expect(RUN.cloud.threads).toBeGreaterThan(RUN.cloud.streaks);
+    expect(RUN.cloud.fine).toBeGreaterThanOrEqual(1);
+    expect(RUN.cloud.between).toBeGreaterThan(0);
+    expect(RUN.cloud.between).toBeLessThan(1);
+    expect(RUN.cloud.gold[1] / RUN.cloud.gold[0]).toBeLessThan(RUN.albedo[1] / RUN.albedo[0]);
+    expect(RUN.cloud.gold[2] / RUN.cloud.gold[0]).toBeLessThan(RUN.albedo[2] / RUN.albedo[0]);
     expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
-    // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
-    expect(mesh.run[3]).toBe(2 * n);
+    // The mesh's first points are the bank's lowest card, then the clouds: drawn first, under the veils and the plumes.
+    expect(mesh.run[3]).toBe(3 * n + RUN.bank.cards - 1);
+  });
+
+  it('has a bank under the lowest stream: the cloud\'s own cards, each lower and thinner than the one before, begun further upwind, back on the stream\'s line by the run\'s end, drawn first', () => {
+    const mesh = runMesh(2, 30), points = mesh.positions.length / 3, n = STREAMS.three.length, B = RUN.bank, C = RUN.cloud;
+    const lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
+    const of = (row: number): { first: number; last: number; count: number; most: number } => {
+      let first = -1, last = -1, count = 0, most = 0;
+      for (let i = 0; i < points; i++) if (mesh.run[4 * i + 3] === row) { if (first < 0) first = i; last = i; count++; most = Math.max(most, mesh.run[4 * i + 2]!); }
+      return { first, last, count, most };
+    };
+    const mid = (i: number): [number, number] => [(mesh.positions[3 * i]! + mesh.positions[3 * (i + 1)]!) / 2, (mesh.positions[3 * i + 1]! + mesh.positions[3 * (i + 1) + 1]!) / 2];
+    const own = of(lowest + 2 * n);
+    expect(B.cards).toBeGreaterThanOrEqual(1);
+    expect(B.apart).toBeGreaterThan(0);
+    expect(B.before).toBeGreaterThanOrEqual(1);
+    expect(B.dust).toBeGreaterThan(0);
+    expect(B.dust).toBeLessThanOrEqual(1);
+    let before = own.first;
+    for (let j = 1; j <= B.cards; j++) {
+      const card = of(3 * n + j - 1);
+      expect(card.count).toBe(2 * (C.steps + RUN.cut[0]));
+      expect(card.most).toBeCloseTo(C.full * B.dust ** j, 5);
+      expect(mesh.run[4 * card.first + 2]).toBe(0);
+      expect(mesh.run[4 * card.first]).toBeCloseTo(-B.before * C.before, 5);
+      // At the tail it lies so far under the stream's own cloud; at the run's end it is on the stream's own line.
+      const atTail = mid(card.first + 2 * C.steps), ownTail = mid(own.first + 2 * C.steps);
+      expect(atTail[0]).toBeCloseTo(ownTail[0], 5);
+      expect(ownTail[1] - atTail[1]).toBeCloseTo(j * B.apart * C.wide * 2, 5);
+      const atEnd = mid(card.last - 1), ownEnd = mid(own.last - 1);
+      expect(atEnd[0]).toBeCloseTo(ownEnd[0], 5);
+      expect(atEnd[1]).toBeCloseTo(ownEnd[1], 5);
+      // Drawn before the clouds, the lowest card first of all.
+      expect(card.first).toBeLessThan(before);
+      before = card.first;
+    }
+    expect(before).toBe(0);
+    // The shader takes every row past the plumes' as cloud (`step(5.5, vRun.w)` for three streams).
+    expect(RUN_FRAG).toContain('float cloud = step(5.5, vRun.w);');
+  });
+
+  it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {
+    const B = RUN.bank;
+    expect(B.body).toBeGreaterThan(0);
+    expect(B.body).toBeLessThanOrEqual(1);
+    expect(B.weight).toBeGreaterThanOrEqual(1);
+    expect(B.shade).toBeGreaterThan(0);
+    expect(B.shade).toBeLessThan(1);
+    expect(B.shadeFrom).toBeGreaterThanOrEqual(0);
+    expect(B.shadeFrom).toBeLessThan(1);
+    // The bank's rows are told from the cloud's by the row a uniform names, never by a number in the text.
+    expect(RUN_FRAG).toContain('float bank = step(uRunBank.x, vRun.w);');
+    expect(RUN_FRAG).toContain('wisp = mix(wisp, 1.0, bank * uRunBank.y);');
+    expect(RUN_FRAG).toContain('uRunCloud.z * share * mix(1.0, uRunBank.w, bank)');
+    expect(RUN_FRAG).toContain('lit *= mix(1.0, uRunBank.z, bank * smoothstep(uRunBankShade, 1.0, vRun.y));');
   });
 
   it('has dark specks that are round and smaller than their cells, fewer toward a plume\'s end', () => {
@@ -122,5 +184,52 @@ describe("the dust's run along the glass", () => {
     expect(most).toBeLessThanOrEqual(1);
     expect(RUN.grain.plumeSpecks).toBeLessThan(1);
     expect(RUN.grain.specks).toBeLessThan(0.5);
+  });
+
+  it('has a veil that never folds over itself round a curl and never steps in width', () => {
+    const [nRun, nCurl] = RUN.cut, widthM = 1;
+    STREAMS.three.forEach((stream, index) => {
+      const way = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(way, widthM);
+      for (let i = nRun + 1; i < way.length - 1; i++) {
+        // The bend's radius here, by the circle through three points of the way.
+        const a = way[i - 1]!, b = way[i]!, c = way[i + 1]!;
+        const ab = Math.hypot(b.x - a.x, b.y - a.y), bc = Math.hypot(c.x - b.x, c.y - b.y), ca = Math.hypot(a.x - c.x, a.y - c.y);
+        const twice = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+        expect(halves[i]!, `stream ${index} (narrow ${stream.narrow}) at ${i}`).toBeLessThan((ab * bc * ca) / (2 * twice));
+      }
+      for (let i = 1; i < way.length; i++) expect(Math.abs(halves[i]! - halves[i - 1]!)).toBeLessThanOrEqual(RUN.narrowBy * (way[i]!.s - way[i - 1]!.s) * widthM + 1e-9);
+      // Along the run, far from the curl, it is as wide as it was.
+      expect(halves[Math.round(nRun / 2)]).toBeCloseTo(Math.max(RUN.wideTubes * way[Math.round(nRun / 2)]!.r, RUN.wideLeast * widthM), 9);
+    });
+  });
+
+  it('hands each point its half width, so a streak runs straight where a veil widens', () => {
+    const mesh = runMesh(1.6, 30), points = mesh.positions.length / 3;
+    expect(mesh.wide).toHaveLength(points);
+    for (let i = 0; i < points; i += 2) {
+      expect(mesh.wide[i]).toBeGreaterThan(0);
+      expect(mesh.wide[i + 1]).toBe(mesh.wide[i]);
+      // The two points of a cut stand that half width from its middle, each way.
+      const dx = mesh.positions[3 * i]! - mesh.positions[3 * i + 3]!, dy = mesh.positions[3 * i + 1]! - mesh.positions[3 * i + 4]!;
+      expect(Math.hypot(dx, dy) / (2 * 1.6)).toBeCloseTo(mesh.wide[i]!, 5);
+    }
+    expect(RUN_FRAG).toContain('vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);');
+  });
+
+  it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
+    expect(RUN.speck.pale).toBeGreaterThan(0.5);
+    expect(RUN.speck.pale).toBeLessThan(1);
+    expect(RUN.speck.glint).toBeGreaterThan(1);
+    expect(RUN.veil.between).toBeGreaterThan(0);
+    expect(RUN.veil.between).toBeLessThan(1);
+    expect(RUN.veil.grain).toBeLessThanOrEqual(1);
+    expect(RUN.veil.brown).toBeLessThan(1);
+    // A pale grain is never in the thick brown, and only a dark one takes the brown's colour.
+    expect(RUN_FRAG).toContain('float pale = step(fract(grain * 131.0), uRunGlint.x) * (1.0 - max(thick, clump));');
+    expect(RUN_FRAG).toContain('float brown = max(max(thick, speck * (1.0 - pale)), clump);');
+    expect(RUN_FRAG).toContain('lit *= mix(1.0, uRunGlint.y, speck * pale);');
+    // The veil's threads thin its thin dust alone; its thick brown is a mass; the cloud keeps its own threads.
+    expect(RUN_FRAG).toContain('float fine = mix(mix(1.0 - uRunVeil.z, 1.0, safePow(thread, uRunVeil.y)), 1.0, max(thick, clump));');
+    expect(RUN_FRAG).toContain('thick *= mix(uRunGlint.z, 1.0, step(2.5, vRun.w));');
   });
 });

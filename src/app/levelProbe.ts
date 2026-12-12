@@ -10,6 +10,14 @@ import { createProbeCount, probeMostSeconds, type LevelProbe } from './level';
 /** The test scene: a sheet of this many squares a side over the whole frame (two triangles a square), each pixel marched this many steps. */
 export const PROBE_SQUARES = 64;
 export const PROBE_STEPS = 24;
+/**
+ * The sheet is drawn this many times a frame. One sheet was far lighter than a frame of the page: read Dec 11, 2026
+ * on software drawing (LIVE WINDOW), the probe drew 13 to 28 a second where the page drew 0.1 to 0.6, and a frame
+ * of Now at rest held 69 to 93 draws, 48 to 57 of them into a picture of the whole frame's size. A starting number
+ * of the frame's builder, held well under the page's own weight on purpose: the probe may start a card too heavy
+ * (the rule then steps it down), and must never start a card lighter than the page it can hold.
+ */
+export const PROBE_PASSES = 8;
 
 const PROBE_VERTEX = /* glsl */ `
   varying vec2 vAt;
@@ -61,10 +69,12 @@ export function runLevelProbe(
   let fence: WebGLSync | null = null;
   let drawn = 0;
   const draw = () => {
-    material.uniforms.uFrame.value = drawn;
     const before = three.getRenderTarget();
     three.setRenderTarget(target);
-    three.render(scene, camera);
+    for (let pass = 0; pass < PROBE_PASSES; pass += 1) {
+      material.uniforms.uFrame.value = drawn + pass / PROBE_PASSES;
+      three.render(scene, camera);
+    }
     three.setRenderTarget(before);
     drawn += 1;
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);

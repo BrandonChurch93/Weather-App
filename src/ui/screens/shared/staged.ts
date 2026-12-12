@@ -1,0 +1,55 @@
+// Where the world's things stand in a frame that has no reference picture of its own. A short or a very small frame
+// is drawn by the stage as the nearest of the three reference frames (src/scenes/staging.ts, `stagingOf`), laid by
+// the fitted framing or, on a Short frame, by Short's own (src/scenes/camera.ts, `shortFraming`: the screen's hero
+// in the room right of the text column). A word that names a thing of the world is laid by that same framing, so
+// it stands with the thing. One place: a change of the stage's rule changes this file and no screen.
+import { loadConfig } from '../../../core/config';
+import { fitFraming, screenRest, shortFraming, type Framing } from '../../../scenes/camera';
+import { REFERENCES, type FrameLayout } from '../../layout/layout';
+
+export type Staging = 'desktop' | 'ipad' | 'iphone';
+const STAGINGS: readonly Staging[] = ['desktop', 'ipad', 'iphone'];
+
+/** The reference frame whose shape is nearest the frame's: the stage's own rule, the first of equals. */
+export function stagingNear(W: number, H: number): Staging {
+  let best: Staging = 'desktop';
+  let least = Infinity;
+  for (const name of STAGINGS) {
+    const off = Math.abs(Math.log(W / H / (REFERENCES[name].width / REFERENCES[name].height)));
+    if (off < least) {
+      least = off;
+      best = name;
+    }
+  }
+  return best;
+}
+
+/** How a screen's reference picture lies on a frame: the staging, its scale, and a place of that picture in px of the frame. */
+export interface Staged {
+  as: Staging;
+  scale: number;
+  x(referenceX: number): number;
+  y(referenceY: number): number;
+}
+
+/**
+ * The picture of `screen` on the frame. On one of the three layouts it is the layout's own, from the centre and the
+ * middle. On a Short or a Glance frame it is the stage's framing of the nearest reference frame: Short's own where
+ * the stage gives the screen one, else the fitted.
+ */
+export function stagedOn(frame: FrameLayout, screen: string): Staged {
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') {
+    return { as: frame.layout, scale: frame.s, x: (n) => frame.x(n, 'centre'), y: (n) => frame.y(n, 'middle') };
+  }
+  const config = loadConfig();
+  const as = stagingNear(frame.W, frame.H);
+  const format = { layout: as, width: frame.W, height: frame.H, ...(frame.layout === 'short' ? { short: true } : {}) };
+  let own: Framing | null = null;
+  try {
+    own = shortFraming(config, format, screenRest(config, screen, as).box, screen === 'now');
+  } catch {
+    own = null; // A screen with no level rest value keeps the fitted framing.
+  }
+  const { scale, shiftX, shiftY } = own ?? fitFraming(config, format);
+  return { as, scale, x: (n) => n * scale + shiftX, y: (n) => n * scale + shiftY };
+}

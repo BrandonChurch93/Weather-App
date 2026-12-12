@@ -26,7 +26,7 @@ import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { parseFieldsMeta, stepHourMs, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
-import { readStepShown, readTempAtStep } from '../../data/fieldDoor';
+import { readRainAtStep, readStepShown, readTempAtStep } from '../../data/fieldDoor';
 import { SHOWCASE_DAY } from '../../data/shipped';
 import { form } from '../../motion/ease';
 import { LATE_OBJECTS_BEATS } from '../../motion/settings';
@@ -91,7 +91,7 @@ export function slabTopOf(slab: { position: readonly [number, number, number]; b
   return 'at' in slab ? slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 : slab.position[1] + slab.box[1] / 2;
 }
 
-export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock' | 'temp' | 'tempRead' | 'wind' | 'windRead'>> {
+export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock' | 'temp' | 'tempRead' | 'wind' | 'windRead' | 'rain' | 'rainRead'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
   /** The leaving end of a cross-over of the sky and its part of the land's light (`mapLeftMs`); null outside one and once the arriving end stands alone. */
@@ -267,6 +267,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let tempRead: Promise<void> | null = null;
   const winds = new Map<number, Picture | null>();
   let windRead: Promise<void> | null = null;
+  const rains = new Map<number, { picture: Picture; layer: FieldLayer } | null>();
+  let rainRead: Promise<void> | null = null;
   const hourOf = (frame: WorldFrame, object: WorldObject): number => Math.round(mapShownMs(frame, object) / HOUR_MS) * HOUR_MS;
   return {
     read,
@@ -298,6 +300,22 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       return winds.get(hourMs) ?? null;
     },
     windRead: () => windRead,
+    // THE RAIN BY THE HOUR (the land's, Dec 11, 2026; the data's door `readRainAtStep`): on the Rain layer, the rate of rain
+    // over the land at the hour the slab shows: the radar's newest picture at NOW, the forecast's of the hour at a step.
+    rain(frame, object) {
+      if (object.values?.layer !== 'rain' || !readers.picture) return null;
+      const hourMs = hourOf(frame, object), shownMs = mapShownMs(frame, object), nowMs = shownMs - mapNumber(object, 'hours') * HOUR_MS;
+      const step = Math.max(0, Math.round((hourMs - stepHourMs(nowMs, 0)) / HOUR_MS)), key = hourMs + step;
+      if (!rains.has(key)) {
+        rains.set(key, null);
+        const fields = `${SHOWCASE_DAY}/fields/`;
+        rainRead = readRainAtStep(nowMs, step, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.rain; if (got && layer) rains.set(key, { picture: got.picture, layer }); })
+          .catch(() => undefined);
+      }
+      return rains.get(key) ?? null;
+    },
+    rainRead: () => rainRead,
     clock: { seconds: () => (live ??= createLiveClock()).seconds() },
     ahead(frame) {
       // The frame is drawn. The share the land said stays while the slab is in the frames: the frame after is staged by it

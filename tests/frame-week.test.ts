@@ -98,4 +98,28 @@ describe('the week row as the layout places it', () => {
     for (const week of [rest, early, late]) expect(week.widthPx).toBeLessThanOrEqual(pitch(week));
     expect(early.widthPx).toBeCloseTo(rest.widthPx, 6);
   });
+
+  it('a short phone whose week row has lost its platform icons (R03, the third step) hands the stage a bare row, and Now is staged with no platform and no icon over one; a tall phone keeps all seven', () => {
+    const plates = platesOf('iphone');
+    const staged = (W: number, H: number, insets: Insets) => {
+      const week = weekSeen(frameLayout(W, H, insets), plates)!;
+      const frame = stageFrame({ address: parseAddress('/now', config), format: { layout: 'iphone', width: W, height: H, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null, week }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: null, config });
+      return { week, plates: frame.objects.filter((object) => object.id.startsWith('now.plate.')).length, ring: frame.objects.filter((object) => object.id.startsWith('now.ring')).length };
+    };
+    // 360 x 640 (the smallest frame with the full app) and 375 x 667 under a 20 px inset take all three steps.
+    for (const [W, H, top] of [[360, 640, 0], [375, 667, 20]] as const) {
+      expect(frameLayout(W, H, { ...NONE, top }).bands!.weekIcons, `${W} x ${H}`).toBe(false);
+      const short = staged(W, H, { ...NONE, top });
+      expect(short.week.bare, `${W} x ${H}`).toBe(true);
+      expect(short.week.xs, `${W} x ${H}`).toHaveLength(WEEK_DAYS);
+      expect(short.plates, `${W} x ${H}`).toBe(0);
+    }
+    const tall = staged(393, 852, config.sizes.iphone.insets), wide = staged(360, 800, NONE);
+    for (const whole of [tall, wide]) {
+      expect(whole.week.bare).toBeUndefined();
+      expect(whole.plates).toBe(2 * WEEK_DAYS);
+    }
+    // The hour ring stays on a short phone: the row alone is lost.
+    expect(staged(360, 640, NONE).ring).toBe(tall.ring);
+  });
 });

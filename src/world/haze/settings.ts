@@ -29,10 +29,12 @@ export const HAZE = {
   /** The share of the card's half width and half height over which the cover goes to none at the card's own edges. */
   endFade: 0.16, edgeFade: 0.3,
   /**
-   * What the thickest haze leaves of the light behind it, red, green and blue: a dark, slightly warm grey (the
-   * picture's band is the sky's olive taken down and greyed, a little warmer than the sky).
+   * What the thickest haze leaves of the light behind it, red, green and blue: a slightly warm grey (the picture's
+   * band is the sky's olive taken down and greyed, a little warmer than the sky). READ off the approved picture (Dec 11,
+   * 2026): its band at its darkest is a little over half the sky's light beside it, so both layers at their thickest
+   * leave 0.52 here. It was [0.13, 0.12, 0.1], which left under a fifth: one dark bar across the frame (KINDS' sweep).
    */
-  left: [0.13, 0.12, 0.1],
+  left: [0.49, 0.47, 0.43],
   /** The two layers (MOTION 3.13: \"creeps sideways in two layers\"): the near, dark body and the far, wide veil. */
   layers: [
     { cover: 0.9, creep: 0.01, middle: -0.05, sway: [[0.3, 0.43, 0.13], [0.14, 1.27, 0.61]], half: 0.5, swell: [[0.34, 0.61, 0.37], [0.2, 1.73, 0.82]], lumps: [[0.2, 2.9, 0.21], [0.11, 5.3, 0.57]], fallUp: 1.5, fallDown: 2.6, thin: [0.5, 0.37, 0.7] },

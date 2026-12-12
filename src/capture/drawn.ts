@@ -27,7 +27,7 @@ import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, t
 import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
 import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -37,7 +37,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
-import { addressStaged, formatSeams, type FormatSeams } from './seams';
+import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { EVENT_SCREEN_ROUTE, OPENING_BLUE } from '../motion/settings';
@@ -341,8 +341,10 @@ export interface Runtime {
   /**
    * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
    * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
-   * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
-   * is set. `level()` reads what was set last (`high` as made).
+   * on pixel ratio at once. Capture is forced as ever while no level is set: there `info().tier` is `final`. A level
+   * set in a capture (a builder's word, `level=low` in the capture's address; the film names none) is the tier the
+   * world is handed, so a still at that level is the same bytes every time; no cap applies to a capture's pixel
+   * ratio either way. `level()` reads what was set last (`high` as made).
    */
   setLevel(next: Level): void;
   level(): Level;
@@ -391,6 +393,12 @@ export interface FaceInstant {
 
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
+/**
+ * The parts whose door is handed another screen's rest where no frame in hand stands them (`warmElsewhere`, in the runtime), each with its screens in the order they are tried: the week's row of Now
+ * (its plates and the icons over them) and the icons over This Week's pillars. A part is added by its owner, one word here; a part not named is handed the frame in hand, as before.
+ */
+export const WARM_ELSEWHERE: Readonly<Record<string, readonly Address['route'][]>> = { 'small-icons': ['now', 'week'], platforms: ['now'] };
+
 /** What the canvas shows: the stage drawn through the world, the heavy test scene of Phase 0, or no world at all. */
 type View = 'stage' | typeof HEAVY_VIEW | typeof INTERFACE_VIEW;
 
@@ -429,12 +437,29 @@ export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, st
   return worldMs - startNow + startOf(hand);
 }
 
+/**
+ * THE HOURS TURNED: THE RING KEEPS THE HOURS OF THE TIME NOW (kit/spec/MOTION.md 9.5: "The ring's glass does not turn and the hours
+ * keep their clock positions"; "The word NOW stays at the clock position of the time now"). While the hand turns the hours, holds them
+ * ahead or the sky still trails back, the frame's instant is the sky's, `skyHours` on from now, and the stage read the ring's twelve
+ * hours from it: each hour's sculpture stood `skyHours` hours round the clock from its own label (MEASURED Dec 12, 2026, iPhone Now,
+ * `ahead=3`, and the film's cue `hand:turn`, frame 1577: the two morning suns stood at 9 PM and 10 PM, the 8 PM rain at 11 PM). So
+ * the ring's own instant (the seam `SceneInput.ring`) is the time now: the instant a move gives it (`moved`), else the frame's, less
+ * the hand's hours. Null with no move and no hours turned: a page at rest is asked nothing more, as before.
+ * DECIDED BY the small icons' builder, Dec 12, 2026, 1:40 AM MT (the lead on hold): one line to undo, `ringOf` below.
+ */
+export function ringTurnedBack(moved: number | null, worldMs: number, skyHours: number): number | null {
+  if (skyHours === 0) return moved;
+  return (moved ?? worldMs) - skyHours * 3600000;
+}
+
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { config, canvas, clock } = options;
   let address = options.address;
   let css = { width: options.width, height: options.height };
   let devicePixelRatio = options.devicePixelRatio;
   let level: Level = 'high';
+  /** Whether `setLevel` was called: in a capture the tier is `final` until it is. */
+  let levelSet = false;
   let diagnostic: string | null = address.diag;
   let frameNumber: number | null = null;
   let motionBars = 0;
@@ -638,7 +663,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   buildWorld();
 
-  const tier = (): 'final' | Level => (address.mode === 'capture' ? 'final' : level);
+  const tier = (): 'final' | Level => (address.mode === 'capture' && !levelSet ? 'final' : level);
 
   /** One state staged at this frame's two times. */
   /** The hand as this frame reads it: the film's script, else the hand under the finger or let go, else the hours the address holds ahead. */
@@ -723,7 +748,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
   /** The hour ring's word in a move (`ringInstantOf`): the instant, the place's offset at it and the state's values at it; nothing at rest. */
   const ringOf = (shown: Shown): Pick<Parameters<typeof stageFrame>[0], 'ring'> => {
-    const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
+    const ms = ringTurnedBack(ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address)), worldMs, handNow()?.skyHoursFromNow ?? 0);
     return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
   };
   /**
@@ -754,11 +779,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(frameLayoutOf(css.width, css.height, before) === 'glance' ? { glance: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
+      // The stage's word (src/scenes/contract.ts, `fromSource`; D591): these values are a source's, so none on a Live address is no weather known.
+      fromSource: options.values !== undefined,
       config,
       // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
       reducedMotion: mover.reducedMotion,
@@ -1034,7 +1061,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
-  let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
+  let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[]; elsewhere: Map<string, WorldFrame | null> } | null = null;
   const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
     // A live page: the WHOLE address the page follows (kind and screen with the layout), which the mover is told at the next drawn frame.
     // A move's start and a step of layout walk the arriving state's doors before that frame (faults 288 i, 290 b).
@@ -1044,8 +1071,32 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
     const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
     const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];
-    warmHeld = { key, frames: [rest, ...opened].map((frame) => ({ frame, parts: world!.partsOf(frame) })) };
+    warmHeld = { key, frames: [rest, ...opened].map((frame) => ({ frame, parts: world!.partsOf(frame) })), elsewhere: new Map() };
     return warmHeld.frames;
+  };
+  /**
+   * ELSEWHERE (the family's builder, Dec 11, 2026; STAGE's read of 10:05 PM MT). A door makes what the frame it is handed stands (src/world/index.ts, `PartDrawer.warmBuffers`), and a part the frames in
+   * hand stand none of was handed the first of them all the same: on a short frame Now stands no row, and the Map and Places stand none on any frame, so the row's doors made nothing behind the cover and
+   * their programs were linked inside the first move that showed the row. MEASURED on a visitor's live page (the gate on, its own clock, kind rain, 704x396, Now to This Week): 6 programs linked after
+   * the tap, 5 of them the week's icons'; with this, 1 (the pillars'), and the icons' door links its 11 behind the cover. Stepped (gate off, warm whole), iPhone, the Map to Now: 3 programs at the half
+   * before, none after. A part named in `WARM_ELSEWHERE` is handed, where no frame in hand stands it, the rest of the first of its screens that does, at the address in hand (kind, place, layout and all):
+   * what is one tap away. Staged once and held with the frames in hand; null where none of its screens stands it either, and then the first frame in hand is handed, as before. `partsOf` is the frames'
+   * in hand alone, so the lists and the bar are as they were. Its limit: the values must be on hand when the door is met (a stepped page with a held clock meets it before them and makes the plates alone).
+   */
+  const warmElsewhere = (part: string): WorldFrame | null => {
+    const routes = WARM_ELSEWHERE[part];
+    if (!routes || !warmHeld) return null;
+    const held = warmHeld.elsewhere.get(part);
+    if (held !== undefined) return held;
+    const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+    let found: WorldFrame | null = null;
+    for (const route of routes) {
+      if (route === shown.address.route) continue;
+      const frame: WorldFrame = { ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route } })), reducedMotion: mover.reducedMotion };
+      if (frame.objects.some((object) => object.part === part)) { found = frame; break; }
+    }
+    warmHeld.elsewhere.set(part, found);
+    return found;
   };
   /**
    * Whether the world laid the icon's blue itself on the frame it drew last, behind the glass, so that the opening's
@@ -1540,10 +1591,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
       if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
-      liveFramesDrawn += 1;
-      // A change of the address or of the layout starts its move at this frame's motion time.
+      // A change of the address or of the layout starts its move at this frame's motion time; the window's first frame
+      // stages the state as it stands, at rest (`moverOfLiveFrame`, src/capture/seams.ts).
       // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
-      mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
+      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
+      liveFramesDrawn += 1;
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
       meetLate();
@@ -1635,7 +1687,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     setLevel(next) {
-      if (next === level) return;
+      const first = !levelSet;
+      levelSet = true;
+      if (next === level && !(first && address.mode === 'capture')) return;
       level = next;
       fit();
     },
@@ -1647,7 +1701,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
       // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
       if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
-      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+      const frames = warmFrames(), held = frames.find((one) => one.parts.includes(part));
+      // A part the page's own frames do not draw, whose bodies are told by its screen's staged objects (src/scenes/warm.ts, `warmHome`;
+      // FRAME's count D559): its door is handed that screen's frame at rest, for the state the page follows, so it makes them behind the cover.
+      // A part with no home but named in `WARM_ELSEWHERE` (the family's row) is handed the rest of the first of its screens that stands it (`warmElsewhere`).
+      const home = held ? null : warmHome(part);
+      const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+      const frame = held ? held.frame : home === null ? warmElsewhere(part) ?? frames[0]!.frame : { ...stageFrame(inputOf({ ...shown, address: { ...shown.address, route: home } })), reducedMotion: mover.reducedMotion };
+      return world.warmPart(part, frame, step);
     },
   };
 }

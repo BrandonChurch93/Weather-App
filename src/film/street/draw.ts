@@ -350,7 +350,8 @@ function withAlpha(hex: string, alpha: number): string {
  * The bow as light, on a canvas of the frame's own size: the whole half circle, with no head and no end that travels
  * (kit/spec/FILM.md line 215: the real bow does not shoot; it comes up). Its colours run into each other across its
  * width and its two edges fade over `BOW.soft` px, so it has no drawn line in it at any size. `light` (0 to 1) is
- * the brightness of the whole of it.
+ * the brightness of the whole of it. The sky inside it is a little lighter (`BOW.inside`) and its top a little weaker
+ * than its low parts (`BOW.top`), as in a real bow.
  */
 function bowPicture(light: number): HTMLCanvasElement {
   const picture = document.createElement('canvas');
@@ -360,19 +361,58 @@ function bowPicture(light: number): HTMLCanvasElement {
   const cx = BOW.centre.x * FILM_PAGE.width;
   const cy = BOW.centre.y * FILM_PAGE.height;
   const bands = BOW.colours.length;
+  const radius = BOW.radius * FILM_PAGE.width;
   // The first colour's band is centred on the radius, as it was drawn before; the others lie inside it.
-  const outer = BOW.radius * FILM_PAGE.width + BOW.bandPx / 2 + BOW.soft;
+  const outer = radius + BOW.bandPx / 2 + BOW.soft;
   const inner = outer - bands * BOW.bandPx - 2 * BOW.soft;
+  const first = radius;
+  const last = radius - (bands - 1) * BOW.bandPx;
+  // Each edge fades by a curve with no corner in it (a straight fade shows a line where it starts and where it ends).
+  const fade = (t: number) => t * t * (3 - 2 * t);
+  // The lighter sky inside the bow, under the band: at its most under the innermost colour, gone `inside.reach`
+  // inward, and gone outward by the band's outer edge with no edge of its own (an edge there reads as a second arc).
+  const gone = Math.max(last - BOW.inside.reach * radius, 0);
+  const within = ctx.createRadialGradient(cx, cy, gone, cx, cy, outer);
+  const share = (r: number) => (r - gone) / (outer - gone);
+  for (let step = 0; step < 8; step += 1) {
+    const t = step / 8;
+    within.addColorStop(share(gone + t * (last - gone)), withAlpha(BOW.inside.colour, BOW.inside.strength * light * t * t));
+  }
+  for (let step = 0; step <= 4; step += 1) {
+    const t = step / 4;
+    within.addColorStop(share(last + t * (outer - last)), withAlpha(BOW.inside.colour, BOW.inside.strength * light * fade(1 - t)));
+  }
+  ctx.fillStyle = within;
+  ctx.beginPath();
+  ctx.arc(cx, cy, outer, Math.PI, 2 * Math.PI);
+  ctx.fill();
   const across = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer);
   const at = (r: number) => (r - inner) / (outer - inner);
-  across.addColorStop(0, withAlpha(BOW.colours[bands - 1]!, 0));
-  BOW.colours.forEach((colour, i) => across.addColorStop(at(BOW.radius * FILM_PAGE.width - i * BOW.bandPx), withAlpha(colour, BOW.strength * light)));
-  across.addColorStop(1, withAlpha(BOW.colours[0]!, 0));
+  const alpha = (i: number) => BOW.strength * light * BOW.shares[i]!;
+  for (let step = 0; step < 4; step += 1) {
+    const t = step / 4;
+    across.addColorStop(at(inner + t * (last - inner)), withAlpha(BOW.colours[bands - 1]!, alpha(bands - 1) * fade(t)));
+  }
+  for (let i = bands - 1; i >= 0; i -= 1) across.addColorStop(at(radius - i * BOW.bandPx), withAlpha(BOW.colours[i]!, alpha(i)));
+  for (let step = 1; step <= 4; step += 1) {
+    const t = step / 4;
+    across.addColorStop(at(first + t * (outer - first)), withAlpha(BOW.colours[0]!, alpha(0) * fade(1 - t)));
+  }
   ctx.strokeStyle = across;
   ctx.lineWidth = outer - inner;
   ctx.beginPath();
   ctx.arc(cx, cy, (outer + inner) / 2, Math.PI, 2 * Math.PI);
   ctx.stroke();
+  // Not one brightness all the way round: the top of the arc has `top.least` of the light, the low parts all of it.
+  const down = ctx.createLinearGradient(0, cy - outer, 0, cy - outer + BOW.top.reach * radius);
+  for (let step = 0; step <= 4; step += 1) {
+    const t = step / 4;
+    down.addColorStop(t, `rgba(0,0,0,${BOW.top.least + (1 - BOW.top.least) * fade(t)})`);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = down;
+  ctx.fillRect(0, 0, picture.width, picture.height);
+  ctx.globalCompositeOperation = 'source-over';
   return picture;
 }
 

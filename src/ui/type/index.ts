@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_KINDS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS } from './settings';
+import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SKY_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -23,12 +23,24 @@ export function layoutClass(layout: TypeLayout): string {
 /**
  * The class of a box whose words wear the near ground (settings.ts, `NEAR_SHADOW`), on a screen of `NEAR_ROUTES`: every
  * box where the kind in view is one of `NEAR_KINDS`; a day of the week row (`part`, one of `NEAR_ROW_PARTS`) where the
- * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept. None on every other screen, part and kind.
+ * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
+ * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
+ * `NEAR_PATCH_LIGHT_KINDS`, each word on the light patch. On a screen named in `NEAR_SKY_PARTS` (Places) the first is
+ * for those parts and the frame's own words alone, and a part of `NEAR_KEPT_PARTS` wears the close shadow (`NEAR_CELL_SHADOW`). None on every
+ * other screen, part and kind.
  */
 export function nearClass(route: string, kind: string | null | undefined, part?: string): string | undefined {
   if (kind == null || !NEAR_ROUTES.includes(route)) return undefined;
-  if (NEAR_KINDS.includes(kind)) return styles.near;
-  return part !== undefined && NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind) ? styles.nearRow : undefined;
+  if (NEAR_KINDS.includes(kind)) {
+    // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the close shadow, its whites kept.
+    const sky = NEAR_SKY_PARTS[route];
+    if (sky === undefined || part === undefined || sky.test(part)) return styles.near;
+    return NEAR_KEPT_PARTS[route]?.test(part) ? styles.nearCell : undefined;
+  }
+  if (part === undefined) return undefined;
+  if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;
+  if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
+  return NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_LIGHT_KINDS.includes(kind) ? styles.nearPatchLight : undefined;
 }
 
 export interface TypeOptions {
@@ -74,7 +86,9 @@ export function inkStyle(ink: { weight?: number; white?: number }): Record<strin
  * The classes of a box some of whose words keep the cross in a change of kind while its values dip (src/ui/screens/shared/move.tsx,
  * `partSame`). `label`: every piece of type inside stands at `--dip-value` of the box, the role label at `--dip-same`.
  * `date`: every piece of type inside stands at `--dip-same`, the role body (the line under a name) at `--dip-value`.
+ * `bar` (the Map's time bar): every piece of type at `--dip-value`, the one marked `data-dip="same"` at `--dip-same`.
+ * `chip` (a town on the Map): its degrees, unit and note at `--dip-value`; its name is not touched.
  */
-export function dipClass(words: 'label' | 'date'): string {
-  return words === 'label' ? styles.dipLabel! : styles.dipDate!;
+export function dipClass(words: 'label' | 'date' | 'bar' | 'chip'): string {
+  return { label: styles.dipLabel!, date: styles.dipDate!, bar: styles.dipBar!, chip: styles.dipChip! }[words];
 }

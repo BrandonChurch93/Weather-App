@@ -74,12 +74,12 @@ describe('the cap of snow', () => {
     expect(pipeline).toContain("'snow-cap': ['mirror', 'glass-back', 'glass'],");
     expect(pipeline).toContain("if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {");
     expect(pipeline).toContain('snowCap.draw({ name: pass.name, camera: c }, capModel);');
-    expect(pipeline).toMatch(/snowCap = mesh \? dressGlass\(r, mesh, \{ body: 'solid', grade: 'light'/);
+    expect(pipeline).toMatch(/snowCap = mesh \? dressGlass\(r, mesh, \{ name: 'snow-cap', body: 'solid', grade: 'light'/);
   });
 
   // Fault 283 (the lead's order of Dec 8, 2026, 8:46 PM MT): the forming cap stood crisp white and stepped down to the pale cap.
   it('forms by its own numbers, with less light in its vapour than the glass\'s own start gives a small body', () => {
-    expect(pipeline).toContain("{ body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim,");
+    expect(pipeline).toContain("{ name: 'snow-cap', body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim,");
     const start = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     expect(CAP.arrival.fill[0]).toBeLessThan(GLASS.milkFill.zenith * start);
     for (const i of [0, 1, 2]) expect(CAP.arrival.fill[i]).toBeLessThanOrEqual(CAP.fill[i]); // never more than the resting snow's own

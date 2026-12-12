@@ -75,7 +75,7 @@ export function fallShare(own: number, n: number): number {
 }
 
 /** The box the snow falls in: its middle across and in depth, its width and depth, and its top over the resting water, metres. */
-export interface SnowBox { x: number; z: number; w: number; d: number; top: number; /** Its height, metres, where it stands in the air (a driven snow in a box falls from the box's top to its floor): with none, down to the resting water. */ h?: number }
+export interface SnowBox { x: number; z: number; w: number; d: number; top: number; /** Its height, metres, where it stands in the air (a driven snow in a box falls from the box's top to its floor): with none, down to the resting water. */ h?: number; /** The height of the box's foot where it stands under a cloud on the land (the Map): the plain fall runs from the top to there. None said: the resting water, 0. */ floor?: number }
 /**
  * The air as the snow reads it: the across-screen share of the wind (signed, positive to screen right), the wind in
  * mph, and whether the snow drives. `eye`: where the eye stands, metres (x, y, z), for the driving snow's layers; with
@@ -212,12 +212,14 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
     low = smooth(u / set.ends) * smooth((1 - u) / set.ends) * smooth(y / (set.ends * top)) * smooth((top - y) / (set.ends * top));
     return { x, y: y + sway, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: ((wide * falls) / loopS) * gustK, pathRad: Math.atan2(-tanDrop, side), layer };
   }
-  const fall = flakeFalls(flake, loopS, box.top, air.windMph);
+  // Under a cloud that stands on a box (the Map) the fall runs from the box's top to its foot, the land; else to the water.
+  const foot = Math.min(Math.max(box.floor ?? 0, 0), box.top), high = box.top - foot;
+  const fall = flakeFalls(flake, loopS, high, air.windMph);
   falls = fall.falls;
   const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total);
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
-  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / SNOW.tempo, S) * u * box.top + sway;
-  y = box.top * (1 - u);
+  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / SNOW.tempo, S) * u * high + sway;
+  y = foot + high * (1 - u);
   z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
   low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
   return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: fall.speedMS, pathRad: -Math.PI / 2, layer: -1 };

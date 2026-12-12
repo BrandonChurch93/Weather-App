@@ -9,6 +9,7 @@ import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Peri
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
 import * as u from './units';
+import { zoneOfPlace } from './zones';
 
 // ---- named settings of this module (numbers the kit gives with no config key) ----
 
@@ -86,6 +87,19 @@ export interface ValueInputs {
   auroraA?: number | null;
   /** FIELDS layer `pres` at the place: S(k) in hPa for k = 0 and the whole hours after h0 (3.5, D5). */
   pressureSteps?: readonly (number | null)[] | null;
+  /**
+   * A kind's set alone (10.1): it ships no `pres` picture, so its Pressure page had no chart, no "Next 6 hours" and
+   * nothing where they stand. A first form (Dec 11, 2026): an hour with no step of the field reads the pressure of
+   * now with the change of the past 3 hours carried on at the same rate. An authored set says what its own readings
+   * say; real weather (Live, a recorded day) is never carried.
+   */
+  carryPressure?: boolean;
+  /**
+   * A kind's set alone (10.1): it ships no picture of the country, so the Map's time bar found nothing to read under
+   * its one place and the place's chip stood with a name and no number at every step after NOW. With this the place's
+   * own hours are handed on (`PlaceValues.steps`). Never the made day, a recorded day or Live: their steps are the fields'.
+   */
+  ownSteps?: boolean;
   /** The zone of last resort (3.3): the device's own. */
   deviceZone?: string | null;
 }
@@ -104,6 +118,17 @@ export interface Written {
   /** True when the reading came from step 3 of the station ladder. */
   stale?: boolean;
 }
+/** One hour of a place's own forecast, for the Map's time bar under a kind (`ownSteps`): row k is the whole hour nearest the instant plus k hours (7.3). */
+export interface PlaceStep {
+  /** Degrees Fahrenheit: at row 0 the reading shown now, where there is one. */
+  tempF: number | null;
+  windMph: number | null;
+  /** Degrees, the way the wind comes from. */
+  windFromDeg: number | null;
+  /** Percent of the sky covered. */
+  cloud: number | null;
+}
+
 export interface PlaceValues {
   id: string;
   instantMs: number;
@@ -112,6 +137,8 @@ export interface PlaceValues {
   values: Record<string, Written>;
   /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
   hourCount: number;
+  /** Under a kind alone (`ownSteps`): the place's own hours by step of the Map's bar. */
+  steps?: PlaceStep[];
   dayCount: number;
   /** The k of the first hour of the hours list on Now: the first whole hour after the instant. */
   listFrom: number;
@@ -176,7 +203,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the frame values (3.3) --
   const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
-  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
+  // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
+  // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
+  // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
+  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? zoneOfPlace(place.id) ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);
@@ -185,6 +215,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   put('place.date', u.writeDate(clockMs, zone), u.localDateKey(clockMs, zone));
   put('place.time', u.writeClock(clockMs, zone), u.cutToMinute(clockMs), null, { short: u.writeClockBare(clockMs, zone) });
   put('place.is_current', place.isCurrent ? 'true' : 'false', place.isCurrent);
+  // The place whose numbers these are, by its id: a set that does not hold the address's place answers with its own
+  // (./source.ts), and the page can tell by this that the place asked for is not the one that stands.
+  put('place.id', place.id, place.id);
 
   // -- the forecast replies: none is given when over 24 hours old (12.1) --
   const young = <T extends { updateTime: number | null }>(reply: T | null): T | null => (reply && (reply.updateTime === null || instantMs - reply.updateTime <= FORECAST_OLD_MS) ? reply : null);
@@ -309,6 +342,19 @@ export function placeValues(input: ValueInputs): PlaceValues {
       humidity: k === 0 ? (humidity?.value ?? null) : (percent(period.relativeHumidity) ?? percent(layerAt(grid, 'relativeHumidity', start))),
     });
   }
+  // A kind's place by the step of the Map's bar (`ownSteps`): row 0 is what the place reads now, the rows after are its hours.
+  const steps: PlaceStep[] | undefined = input.ownSteps === true
+    ? hours.map((h, k): PlaceStep => {
+        const at = k === 0 ? instantMs : h.start;
+        const way = layerAt(grid, 'windDirection', at);
+        return {
+          tempF: k === 0 ? (temp?.value ?? h.tempF) : h.tempF,
+          windMph: h.windMph,
+          windFromDeg: k === 0 && windDir ? windDir.value : way ? u.toDegrees(way) : null,
+          cloud: percent(layerAt(grid, 'skyCover', at)),
+        };
+      })
+    : undefined;
   const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
     const whole = pop === null ? null : u.roundPercent(pop);
     return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
@@ -385,11 +431,24 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the hour values by name (3.5) --
   const pressureSteps = input.pressureSteps ?? null;
   const s0 = pressureSteps?.[0] ?? null;
+  // The change of the past 3 hours at the station of the pressure shown, in its own field (3.7): `pres.past3` below.
+  const past3 = ((): number | null => {
+    if (!pressure) return null;
+    const record = [replies.obs[pressure.station] ?? null, ...(replies.obsList[pressure.station] ?? [])].find((o) => o !== null && o.time === pressure.time) ?? null;
+    const field = record && inHg(record.barometricPressure) === null ? 'seaLevelPressure' : 'barometricPressure';
+    const earlier = (replies.obsList[pressure.station] ?? [])
+      .map((o) => ({ value: inHg(o[field]), gap: pressure.time - o.time }))
+      .filter((r): r is { value: number; gap: number } => r.value !== null && Math.abs(r.gap - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS)
+      .sort((a, b) => Math.abs(a.gap - PAST3_NEAREST_MS) - Math.abs(b.gap - PAST3_NEAREST_MS))[0];
+    return earlier ? pressure.value - earlier.value : null;
+  })();
   const hourPressure = (k: number): number | null => {
     if (!pressure) return null;
     if (k === 0) return pressure.value;
     const sk = pressureSteps?.[k] ?? null;
-    return s0 === null || sk === null ? null : within(pressure.value + u.hpaToInHg(sk - s0), BOUNDS.inHg);
+    if (s0 !== null && sk !== null) return within(pressure.value + u.hpaToInHg(sk - s0), BOUNDS.inHg);
+    // A kind's set (`carryPressure`): no step of the field; the past 3 hours' change carried on, hour by hour.
+    return input.carryPressure === true && past3 !== null ? within(pressure.value + (past3 * k * HOUR_MS) / PAST3_NEAREST_MS, BOUNDS.inHg) : null;
   };
   // The names (SCREENS.md, Now and the hour charts): hour[0] is NOW itself, the
   // readings; hour[1] is h0 and hour[k] the whole hour k - 1 after it. NOW stands
@@ -562,15 +621,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- pressure (3.7) --
   if (pressure) {
     put('pres.value', u.writePressure(pressure.value), pressure.value, u.speakPressure(pressure.value), { short: u.writePressureNumber(pressure.value), ...from(pressure) });
-    // The same station and the same field as the pressure shown.
-    const record = [replies.obs[pressure.station] ?? null, ...(replies.obsList[pressure.station] ?? [])].find((o) => o !== null && o.time === pressure.time) ?? null;
-    const field = record && inHg(record.barometricPressure) === null ? 'seaLevelPressure' : 'barometricPressure';
-    const earlier = (replies.obsList[pressure.station] ?? [])
-      .map((o) => ({ value: inHg(o[field]), gap: pressure.time - o.time }))
-      .filter((r): r is { value: number; gap: number } => r.value !== null && Math.abs(r.gap - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS)
-      .sort((a, b) => Math.abs(a.gap - PAST3_NEAREST_MS) - Math.abs(b.gap - PAST3_NEAREST_MS))[0];
-    if (earlier) {
-      const change = pressure.value - earlier.value;
+    // The same station and the same field as the pressure shown (`past3`, above).
+    if (past3 !== null) {
+      const change = past3;
       put('pres.past3', u.writePressureChange(change), change, u.speakPressureChange(change));
       put('pres.trend', u.trendWord(change), u.roundInHg(change), lower(u.trendWord(change)));
     }
@@ -644,6 +697,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     zone,
     values,
     hourCount: hours.length === 0 ? 0 : hours.length + 1,
+    ...(steps && steps.length > 0 ? { steps } : {}),
     dayCount: days.length,
     listFrom: firstListed + 1,
     kind,

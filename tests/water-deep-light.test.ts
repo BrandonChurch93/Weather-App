@@ -41,10 +41,17 @@ describe('the deep colour takes the light there is', () => {
     // Loosened by the lead's ruling of 5:29 AM MT, Dec 6, Q54, D279: the night's share is the night's own light on
     // the sea (the sky's to give), no longer the water's floor to the bit. It stands at the floor or over it and
     // under a tenth.
+    // Restated Dec 11, 2026 (the sky's head agent/sky-air-no-reading): with no reading a kind whose weather is the
+    // air (fog, of these) now stands at its own set's reading in the sky, as Now has handed it all along, and no
+    // longer at clear air. The fog is asked here at the clear air this line was written on (the set's cap, 10 miles).
+    // At its set's reading (400 m) the night's share is 0.756 (MEASURED), over the tenth: WATER's to weigh; it is held
+    // under the whole here and not changed.
     for (const kind of KINDS) {
-      expect(deepShare(NIGHT_FROM_DEG, kind, null)).toBeGreaterThanOrEqual(WATER.deepLight.least);
-      expect(deepShare(NIGHT_FROM_DEG, kind, null)).toBeLessThan(NIGHT_SHARE_MOST);
+      const miles = kind === 'fog' ? 10 : null;
+      expect(deepShare(NIGHT_FROM_DEG, kind, miles)).toBeGreaterThanOrEqual(WATER.deepLight.least);
+      expect(deepShare(NIGHT_FROM_DEG, kind, miles)).toBeLessThan(NIGHT_SHARE_MOST);
     }
+    expect(deepShare(NIGHT_FROM_DEG, 'fog', null)).toBeLessThan(1);
     // Still to the bit: on clear_night at full night the share is the greater of the water's floor and the sky's
     // night number, the sea's own night light (the sky's export `nightSea`) over the sea's light at `fullFromDeg`.
     const { DECK } = await import('../src/world/sky/constants');

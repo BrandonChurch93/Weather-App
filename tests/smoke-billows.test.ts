@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowGlow, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { exposureOf } from '../src/world/sky/air';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
 const text = readFileSync('src/world/smoke/index.ts', 'utf8');
@@ -104,10 +105,61 @@ describe("smoke's billows", () => {
     expect(coreLevel([event('flare', 1), event('gust', 0)])).toBeCloseTo(1, 9);
   });
 
+  it('keeps its written level by day, to the bit, and after dark is darker on the screen than by day', () => {
+    for (const deg of [BILLOWS.fitSunDeg, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
+    expect(billowNight(undefined)).toBe(1);
+    expect(billowNight(Number.NaN)).toBe(1);
+    let last = 1;
+    for (const deg of [4, 0, -3, -6, -12, -18, -40]) {
+      const share = billowNight(deg);
+      expect(share).toBeLessThan(1);
+      expect(share).toBeLessThanOrEqual(last);
+      // On the screen: the level times the exposure now, against the same at the fit's height.
+      expect(share * exposureOf(deg)).toBeLessThan(exposureOf(BILLOWS.fitSunDeg));
+      last = share;
+    }
+    expect(BILLOWS.nightFall).toBeGreaterThan(1);
+    expect(BILLOWS_FRAG).toContain('uLevel * mix(vec3(1.0), topOne(');
+    expect(text).toContain('uLevel!.value = B.level * billowNight(sunDeg);');
+  });
+
+  it('stands dark above and pale low: the light on it falls with height, and the nearer layers go further to black', () => {
+    expect(BILLOWS.glow[0]).toBeGreaterThan(1);
+    expect(BILLOWS.glow[1]).toBeLessThan(1);
+    expect(BILLOWS.glow[1]).toBeGreaterThan(0);
+    expect(BILLOWS.glowV[0]).toBeLessThan(BILLOWS.glowV[1]);
+    expect(BILLOWS.top).toBeGreaterThan(0);
+    for (let i = 1; i < BILLOWS.layers.length; i++) expect(BILLOWS.layers[i]!.dark).toBeGreaterThanOrEqual(BILLOWS.layers[i - 1]!.dark);
+  });
+
+  it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
+    for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
+    for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
+    const mid = billowGlow((BILLOWS.glowSunDeg[0] + BILLOWS.glowSunDeg[1]) / 2);
+    expect(mid).toBeGreaterThan(1);
+    expect(mid).toBeLessThan(BILLOWS.glow[0]);
+  });
+
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {
     expect(world).toContain("import { registerSmokeParts } from './smoke'");
     expect(world).toContain('registerSmokeParts(registerPart);');
     expect(text).not.toMatch(/Date\.now|performance\.now|Math\.random/);
     expect(text).toContain('glassOfFrame(renderer)');
+  });
+
+  it('keeps the fill\'s hue whole by day, to the bit, and less of it at dusk and after, never none', () => {
+    for (const deg of [BILLOWS.hueFitDeg, 60, 70, 90]) expect(billowHue(deg)).toBe(1);
+    expect(billowHue(undefined)).toBe(1);
+    expect(billowHue(Number.NaN)).toBe(1);
+    let last = 1;
+    for (const deg of [40, 35, 30, 25, 21]) { const keep = billowHue(deg); expect(keep).toBeLessThan(last); last = keep; }
+    for (const deg of [BILLOWS.hueFitDeg - BILLOWS.duskOverDeg, -6, -18, -60]) expect(billowHue(deg)).toBeCloseTo(BILLOWS.duskHue, 9);
+    expect(BILLOWS.duskHue).toBeGreaterThan(0);
+    expect(BILLOWS.duskHue).toBeLessThan(1);
+    expect(BILLOWS.duskOverDeg).toBeGreaterThan(0);
+    // White light where the hue is let go: at a share of 1 the mix is the fill's hue itself.
+    expect(BILLOWS_FRAG).toContain('uLevel * mix(vec3(1.0), topOne(');
+    expect(BILLOWS_FRAG).toContain(', uHue);');
+    expect(text).toContain('uHue!.value = billowHue(sunDeg);');
   });
 });

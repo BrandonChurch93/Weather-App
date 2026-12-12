@@ -297,6 +297,33 @@ describe('the stage behind the preloader: the rod', () => {
     }
   });
 
+  it('handed the Storm frame that will be drawn, the door makes the rod with its marks too, behind the cover alone; its first frame then makes none (D559)', () => {
+    const values = new Map([['storm.top', { text: '50,000 ft', spoken: '', raw: 50000 }]]);
+    type Named = { warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: unknown, step?: WarmStep): boolean | 'wait' | void };
+    for (const layout of LAYOUTS) {
+      const first = staged(layout, 'high', values);
+      const rod = first.objects.find((object) => object.part === 'rod');
+      if (!rod) continue;
+      dressed.length = 0;
+      const bare = createRodDrawer({ renderer, config, seed: 1 });
+      warmAll(bare, layout);
+      const bareMade = dressed.length;
+      bare.dispose();
+      dressed.length = 0;
+      const drawer = createRodDrawer({ renderer, config, seed: 1 });
+      // At the step after the cover the frame's rods are not made: the door owes nothing new there.
+      for (let calls = 0; (drawer as Named).warmBuffers!(renderer, layout, first, 'fill') === true; calls += 1) if (calls > 400) throw new Error('The door never ends.');
+      expect(dressed.length, layout).toBe(bareMade);
+      for (let calls = 0; (drawer as Named).warmBuffers!(renderer, layout, first, 'empty') === true; calls += 1) if (calls > 400) throw new Error('The door never ends.');
+      const shapes = new Set(rodWarmed(layout).map((shape) => rodKept(rod, shape)));
+      expect(dressed.length - bareMade, layout).toBe(shapes.size);
+      const made = dressed.length;
+      for (const tier of LEVELS) drawAll(drawer, staged(layout, tier, values), 'rod');
+      expect(dressed.length, layout).toBe(made);
+      drawer.dispose();
+    }
+  });
+
   it('a capture makes its own rod alone', () => {
     dressed.length = 0;
     const drawer = createRodDrawer({ renderer, config, seed: 1 });

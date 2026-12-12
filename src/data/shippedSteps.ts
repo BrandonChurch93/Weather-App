@@ -77,6 +77,42 @@ import p71 from '../../data/showcase/day/fields/forecast/2026061818/temp-f31.png
 import p72 from '../../data/showcase/day/fields/forecast/2026061818/temp-f32.png?url';
 import p73 from '../../data/showcase/day/fields/rain/20260619-004500.png?url&no-inline';
 import p74 from '../../data/showcase/day/fields/rain/20260619-014000.png?url&no-inline';
+import p75 from '../../data/showcase/kinds/blizzard/fields/rain/20260115-195500.png?url&no-inline';
+import p76 from '../../data/showcase/kinds/clear_night/fields/rain/20260619-035500.png?url&no-inline';
+import p77 from '../../data/showcase/kinds/cloudy/fields/rain/20260618-185500.png?url&no-inline';
+import p78 from '../../data/showcase/kinds/cold/fields/rain/20260115-195500.png?url&no-inline';
+import p79 from '../../data/showcase/kinds/dust/fields/rain/20260618-185500.png?url&no-inline';
+import p80 from '../../data/showcase/kinds/fog/fields/rain/20260618-185500.png?url&no-inline';
+import p81 from '../../data/showcase/kinds/full_moon/fields/rain/20260630-045500.png?url&no-inline';
+import p82 from '../../data/showcase/kinds/haze/fields/rain/20260618-185500.png?url&no-inline';
+import p83 from '../../data/showcase/kinds/heavy_rain/fields/rain/20260618-185500.png?url&no-inline';
+import p84 from '../../data/showcase/kinds/hot/fields/rain/20260716-011000.png?url&no-inline';
+import p85 from '../../data/showcase/kinds/hurricane/fields/rain/20260910-165500.png?url&no-inline';
+import p86 from '../../data/showcase/kinds/ice/fields/rain/20260115-140500.png?url&no-inline';
+import p87 from '../../data/showcase/kinds/northern_lights/fields/rain/20260119-045500.png?url&no-inline';
+import p88 from '../../data/showcase/kinds/partly_cloudy/fields/rain/20260618-185500.png?url&no-inline';
+import p89 from '../../data/showcase/kinds/partly_cloudy_night/fields/rain/20260619-035500.png?url&no-inline';
+import p90 from '../../data/showcase/kinds/rain/fields/rain/20260618-185500.png?url&no-inline';
+import p91 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-004500.png?url&no-inline';
+import p92 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-005000.png?url&no-inline';
+import p93 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-005500.png?url&no-inline';
+import p94 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-010000.png?url&no-inline';
+import p95 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-010500.png?url&no-inline';
+import p96 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-011000.png?url&no-inline';
+import p97 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-011500.png?url&no-inline';
+import p98 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-012000.png?url&no-inline';
+import p99 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-012500.png?url&no-inline';
+import p100 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-013000.png?url&no-inline';
+import p101 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-013500.png?url&no-inline';
+import p102 from '../../data/showcase/kinds/rainbow/fields/rain/20260619-014000.png?url&no-inline';
+import p103 from '../../data/showcase/kinds/showers/fields/rain/20260618-185500.png?url&no-inline';
+import p104 from '../../data/showcase/kinds/smoke/fields/rain/20260618-185500.png?url&no-inline';
+import p105 from '../../data/showcase/kinds/snow/fields/rain/20260115-140500.png?url&no-inline';
+import p106 from '../../data/showcase/kinds/stars/fields/rain/20260619-065500.png?url&no-inline';
+import p107 from '../../data/showcase/kinds/sunny/fields/rain/20260618-185500.png?url&no-inline';
+import p108 from '../../data/showcase/kinds/thunderstorm/fields/rain/20260619-035500.png?url&no-inline';
+import p109 from '../../data/showcase/kinds/tornado/fields/rain/20260618-225500.png?url&no-inline';
+import p110 from '../../data/showcase/kinds/windy/fields/rain/20260618-185500.png?url&no-inline';
 
 const LIST: Record<string, string> = {
   'data/showcase/day/fields/forecast/2026061818/cloud-f09.png': p0,
@@ -154,5 +190,41 @@ const LIST: Record<string, string> = {
   'data/showcase/day/fields/forecast/2026061818/temp-f32.png': p72,
   'data/showcase/day/fields/rain/20260619-004500.png': p73,
   'data/showcase/day/fields/rain/20260619-014000.png': p74,
+  'data/showcase/kinds/blizzard/fields/rain/20260115-195500.png': p75,
+  'data/showcase/kinds/clear_night/fields/rain/20260619-035500.png': p76,
+  'data/showcase/kinds/cloudy/fields/rain/20260618-185500.png': p77,
+  'data/showcase/kinds/cold/fields/rain/20260115-195500.png': p78,
+  'data/showcase/kinds/dust/fields/rain/20260618-185500.png': p79,
+  'data/showcase/kinds/fog/fields/rain/20260618-185500.png': p80,
+  'data/showcase/kinds/full_moon/fields/rain/20260630-045500.png': p81,
+  'data/showcase/kinds/haze/fields/rain/20260618-185500.png': p82,
+  'data/showcase/kinds/heavy_rain/fields/rain/20260618-185500.png': p83,
+  'data/showcase/kinds/hot/fields/rain/20260716-011000.png': p84,
+  'data/showcase/kinds/hurricane/fields/rain/20260910-165500.png': p85,
+  'data/showcase/kinds/ice/fields/rain/20260115-140500.png': p86,
+  'data/showcase/kinds/northern_lights/fields/rain/20260119-045500.png': p87,
+  'data/showcase/kinds/partly_cloudy/fields/rain/20260618-185500.png': p88,
+  'data/showcase/kinds/partly_cloudy_night/fields/rain/20260619-035500.png': p89,
+  'data/showcase/kinds/rain/fields/rain/20260618-185500.png': p90,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-004500.png': p91,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-005000.png': p92,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-005500.png': p93,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-010000.png': p94,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-010500.png': p95,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-011000.png': p96,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-011500.png': p97,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-012000.png': p98,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-012500.png': p99,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-013000.png': p100,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-013500.png': p101,
+  'data/showcase/kinds/rainbow/fields/rain/20260619-014000.png': p102,
+  'data/showcase/kinds/showers/fields/rain/20260618-185500.png': p103,
+  'data/showcase/kinds/smoke/fields/rain/20260618-185500.png': p104,
+  'data/showcase/kinds/snow/fields/rain/20260115-140500.png': p105,
+  'data/showcase/kinds/stars/fields/rain/20260619-065500.png': p106,
+  'data/showcase/kinds/sunny/fields/rain/20260618-185500.png': p107,
+  'data/showcase/kinds/thunderstorm/fields/rain/20260619-035500.png': p108,
+  'data/showcase/kinds/tornado/fields/rain/20260618-225500.png': p109,
+  'data/showcase/kinds/windy/fields/rain/20260618-185500.png': p110,
 };
 export default LIST;

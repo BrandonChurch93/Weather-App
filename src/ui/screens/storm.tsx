@@ -8,7 +8,7 @@ import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
-import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
+import { FactBlock, Heading, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
 import { factPieces } from './reading/parts';
 import { moved } from './shared/move';
 
@@ -93,7 +93,8 @@ const storm: ScreenDefinition = {
       });
     });
 
-    return [...parts, ...rodParts(props)];
+    // The rod's marks: at their measured places on the three layouts, by the stage's framing on Short.
+    return [...parts, ...rodParts(props), ...shortRodParts(props)];
   },
 };
 

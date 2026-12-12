@@ -106,6 +106,8 @@ export interface WorldWeek {
   xs: number[];
   y: number;
   widthPx: number;
+  /** True where the row has lost its platform icons (kit/spec/SCREENS.md R03, a short phone's third step): Now's stage stands no platform and no icon over it. The page fills it. */
+  bare?: boolean;
 }
 
 /** A ring on the frame, CSS px of the frame. */
@@ -329,6 +331,12 @@ export interface WorldFrame {
    * form. False in `capture` unless the page was told (`window.drawn.setReducedMotion(true)`).
    */
   reducedMotion: boolean;
+  /**
+   * The opening's blue in this frame (the runtime's, src/capture/drawn.ts; kit/spec/MOTION.md 9.3): how much of the icon's
+   * deep blue stands (1 the whole frame, 0 none) and the colour as bytes. Absent or null where no opening runs. The stage's
+   * drawer lays it behind the glass (src/world/stage/opening.ts), so the opening's cloud stands on it.
+   */
+  opening?: { blue: number; colour: readonly [number, number, number] } | null;
   /** The events running in this frame (the runtime's, `src/motion/events.ts`); absent where the runtime gives none. No drawer has to read it. */
   events?: readonly WorldEvent[];
   /**

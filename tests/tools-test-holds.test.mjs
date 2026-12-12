@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../tools/lib/facts.mjs';
-import { HOLD_SECONDS, WHOLE_HOLD_SECONDS, againstTree, countLine, holdPlan, mayBegin, outcomeOf, parseUnits } from '../tools/lib/test-units.mjs';
+import { HOLD_SECONDS, WHOLE_HOLD_SECONDS, againstTree, countLine, holdPlan, mayBegin, outcomeOf, parseUnits, unnamedUnits } from '../tools/lib/test-units.mjs';
 
 const TABLE = readFileSync(join(ROOT, 'tools', 'test-units.txt'), 'utf8');
 
@@ -19,10 +19,19 @@ test('the tree\'s table reads without a problem, and twice-same is a unit of its
   assert.ok(HOLD_SECONDS < 170, 'a hold is under 170 s');
 });
 
-test('every test file of the tree is in one unit of the table, and the table names no file the tree lacks', () => {
+test('every test file of the tree is run, in a unit of the table or in one made for those it does not name yet, and the table names no file the tree lacks', () => {
   const list = spawnSync(process.execPath, ['tools/test-holds.mjs', '--list'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(list.status, 0, list.stdout.trim().split('\n').pop());
-  assert.match(list.stdout.trim().split('\n').pop(), /^test-holds: \d+ units of \d+ files; 0 test files of the tree in no unit; 0 files of the table the tree does not hold$/);
+  assert.match(list.stdout.trim().split('\n').pop(), /^test-holds: \d+ units of \d+ files(?: \(\d+ units? made for \d+ files? the table does not name yet: [^)]+\))?; 0 test files of the tree in no unit; 0 files of the table the tree does not hold$/);
+});
+
+test('files the table does not name are given units: typed files eight to a unit, a plain file a unit to itself, each beginning a hold, no id taken twice', () => {
+  const typed = Array.from({ length: 10 }, (_, at) => `tests/n${at}.test.ts`);
+  const made = unnamedUnits([...typed, 'tests/p.test.mjs', 'tests/notes.txt'], new Set(['T-new-01']));
+  assert.deepEqual(made.map((unit) => [unit.id, unit.kind, unit.first, unit.own, unit.files.length]), [['T-new-02', 'typed', true, null, 8], ['T-new-03', 'typed', true, null, 2], ['P-new-01', 'plain', true, null, 1]]);
+  assert.equal(made[1].line, 'T-new-03|typed|first|tests/n8.test.ts tests/n9.test.ts');
+  assert.deepEqual(parseUnits(made.map((unit) => unit.line).join('\n')).problems, []);
+  assert.deepEqual(unnamedUnits([]), []);
 });
 
 test('a table that does not read says each problem by its line', () => {
@@ -86,7 +95,7 @@ test('the last line counts each unit once, and its exit code is 0 only where all
   assert.match(left.line, /1 test files of the tree in no unit \(tests\/new\.test\.mjs\)$/);
 });
 
-test('the tool over a small made tree: holds one after another, a red stays red and is not run again, a unit of its own has its named limit, a file in no unit is NOT RUN', () => {
+test('the tool over a small made tree: holds one after another, a red stays red and is not run again, a unit of its own has its named limit, a file the table does not name is RUN in a unit made for it', () => {
   const work = join(ROOT, 'out', 'work', 'test-holds-fixture');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(join(work, 'tests'), { recursive: true });
@@ -96,28 +105,29 @@ test('the tool over a small made tree: holds one after another, a red stays red 
   const green = file('green.test.mjs', `const NAME = 'green';\n${tally}\ntest('holds', () => assert.equal(1, 1));`);
   const red = file('red.test.mjs', `const NAME = 'red';\n${tally}\ntest('does not hold', () => assert.equal(1, 2));`);
   const slow = file('slow.test.mjs', `const NAME = 'slow';\n${tally}\ntest('never ends in its limit', async () => { await new Promise((done) => setTimeout(done, 20000)); });`);
-  file('left.test.mjs', `test('in no unit', () => assert.equal(1, 1));`);
+  file('left.test.mjs', `const NAME = 'left';\n${tally}\ntest('in no unit', () => assert.equal(1, 1));`);
   const table = join(work, 'units.txt');
   writeFileSync(table, [`G|plain|first|${green}`, `R|plain|1|${red}`, `S|plain|own:2|${slow}`].join('\n'));
   const run = () => spawnSync(process.execPath, ['tools/test-holds.mjs', '--units', table, '--tests', join(work, 'tests'), '--work', join(work, 'work'), '--no-lock'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEST_HOLD_SECONDS: '30' } });
   const first = run();
   const lines = first.stdout.trim().split('\n');
   assert.equal(first.status, 1, first.stdout + first.stderr);
-  assert.match(lines.at(-1), /^test-holds: 3 units of 3 files, 2 holds now: 1 ended 0, 1 red \(R\), 1 ran out \(S\), 0 not run; 1 test files of the tree in no unit \(.*left\.test\.mjs\)$/);
+  assert.match(lines.at(-1), /^test-holds: 4 units of 4 files, 2 holds now: 2 ended 0, 1 red \(R\), 1 ran out \(S\), 0 not run; 0 test files of the tree in no unit$/);
   assert.ok(lines.some((line) => /LONGER HOLDS, each a unit's own with the table's named limit: S 2 s/.test(line)), 'the longer hold is announced before the first hold');
   assert.ok(lines.some((line) => /^ {2}HOLD 1 is the unit S's own: NAMED limit 2 s/.test(line)));
   assert.ok(lines.some((line) => /^ {2}UNIT S RAN OUT of its own hold's named limit of 2 s, 1 files: red, no second run/.test(line)));
   assert.ok(lines.some((line) => /^ {2}UNIT G EXIT 0 .*\| # tests 1; # pass 1; # fail 0/.test(line)), lines.join('\n'));
   assert.ok(lines.some((line) => /^ {2}UNIT R EXIT 1 .*# fail 1/.test(line)));
-  assert.ok(lines.some((line) => /NOT RUN, in no unit of .*units\.txt: .*left\.test\.mjs/.test(line)));
+  assert.ok(lines.some((line) => /NOT NAMED in .*units\.txt, and RUN in units made for them: P-new-01: .*left\.test\.mjs/.test(line)));
+  assert.ok(lines.some((line) => /^ {2}UNIT P-new-01 EXIT 0 .*# pass 1; # fail 0/.test(line)), lines.join('\n'));
   // The whole output of each unit is kept as it runs.
   assert.match(readFileSync(join(work, 'work', 'logs', 'R.log'), 'utf8'), /does not hold/);
   assert.ok(existsSync(join(work, 'work', 'holds.log')));
   // No retry: a second run on the same head runs no unit again and says the same.
   const second = run();
   assert.equal(second.status, 1);
-  assert.match(second.stdout.trim().split('\n').at(-1), /^test-holds: 3 units of 3 files, 0 holds now: 1 ended 0, 1 red \(R\), 1 ran out \(S\), 0 not run/);
-  assert.deepEqual(readFileSync(count, 'utf8').trim().split('\n').sort(), ['green', 'red', 'slow']);
+  assert.match(second.stdout.trim().split('\n').at(-1), /^test-holds: 4 units of 4 files, 0 holds now: 2 ended 0, 1 red \(R\), 1 ran out \(S\), 0 not run/);
+  assert.deepEqual(readFileSync(count, 'utf8').trim().split('\n').sort(), ['green', 'left', 'red', 'slow']);
   rmSync(work, { recursive: true, force: true });
 });
 

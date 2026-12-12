@@ -22,6 +22,8 @@ const FRAMES = LENGTH * FRAMES_A_BEAT;
 const DAYS = 7;
 const { UNDER_SEA_M, UNDER_SEA_SHARE } = motion.motionSettings;
 const PILLAR = /^week\.pillar\.\d+$/;
+/** The first frame on which the pillars are staged: the one after the lift begins (`WEEK_LIFT_BEATS`, src/motion/moves.ts; it was frame 1 while the lift began at beat 0). */
+const FIRST = motion.WEEK_LIFT_BEATS[0] * FRAMES_A_BEAT + 1;
 
 const address = (path: string): Address => parseAddress(`${path}?mode=capture`, config);
 const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
@@ -66,7 +68,7 @@ describe('This week\'s pillars rise out of the sea and sink into it together', (
     expect(rest).toHaveLength(DAYS);
     expect(Math.max(...rest.map(tall)) * UNDER_SEA_SHARE).toBeCloseTo(UNDER_SEA_M, 9);
     // The first frame on which the pillars are staged: each a share of its own height under the sea.
-    const early = pillarsAt('/now', '/week', layout, 1);
+    const early = pillarsAt('/now', '/week', layout, FIRST);
     expect(early).toHaveLength(DAYS);
     for (const one of early) expect(-top(one) / tall(one), one.id).toBeGreaterThan(UNDER_SEA_SHARE * 0.9);
     for (const one of early) expect(-top(one), one.id).toBeLessThanOrEqual(UNDER_SEA_M + 1e-9);
@@ -76,8 +78,8 @@ describe('This week\'s pillars rise out of the sea and sink into it together', (
     const breaks = firstFrames('/now', '/week', layout, true);
     expect(breaks).toHaveLength(DAYS);
     expect(Math.max(...breaks) - Math.min(...breaks), `frames ${breaks.join(', ')}`).toBe(0);
-    let before = pillarsAt('/now', '/week', layout, 1);
-    for (let frame = 2; frame <= FRAMES; frame += 1) {
+    let before = pillarsAt('/now', '/week', layout, FIRST);
+    for (let frame = FIRST + 1; frame <= FRAMES; frame += 1) {
       const here = pillarsAt('/now', '/week', layout, frame);
       here.forEach((one, i) => expect(top(one), `${one.id}, frame ${frame}`).toBeGreaterThanOrEqual(top(before[i])));
       before = here;
@@ -92,7 +94,7 @@ describe('This week\'s pillars rise out of the sea and sink into it together', (
 
   it.each(LAYOUTS)('%s: the glass is rigid through the move: no pillar\'s box or scale changes while it rises', (layout) => {
     const rest = new Map(staged(shown('/week', layout), START_BARS).objects.filter((one) => PILLAR.test(one.id)).map((one) => [one.id, one]));
-    for (const frame of [1, 30, 55, 60, 90, 119]) {
+    for (const frame of [FIRST, 55, 60, 90, 119]) {
       for (const one of pillarsAt('/now', '/week', layout, frame)) {
         expect(one.box, `${one.id}, frame ${frame}`).toEqual(rest.get(one.id)?.box);
         expect(one.at.scale, `${one.id}, frame ${frame}`).toEqual(rest.get(one.id)?.at.scale);

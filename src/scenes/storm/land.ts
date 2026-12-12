@@ -41,11 +41,26 @@ export interface StormSlabGivenAhead extends StormSlabGiven {
   layingOf(layout: Layout): { key: string; lay: LandLay; fields: LandFields; box: PieceBox; wallM: number } | null;
 }
 
+/** The stage's metres to a metre of the ground on the Storm page: the rod as tall as its top mark is high. */
+const groundScale = (config: AppConfig): number => cameraConfig(config).heroes.rod.heightM / (ROD_TOP_FT * METRES_A_FOOT);
+
+/** How many times the Map's own laying is grown for the Storm's piece (see the head of this file). */
+const grownTimes = (config: AppConfig, base: LandLay, fields: LandFields): number => groundScale(config) / (layStretch(base, fields.rectangle) / fields.grid.cellMetres);
+
+/**
+ * THE TWO LAYINGS AS ONE GROUND (kit/spec/MOTION.md 9.4, Map to Storm: "The slab under the cell becomes the Storm page's
+ * slab"; the carry's door, src/world/stage/ride.ts): the Storm's laying is the Map's own grown `times` about the storm's
+ * place and that place put on the stage's origin. `map`: where that place lies on the Map's laying, stage metres (x, z);
+ * `storm`: where it lies on the Storm's, the origin.
+ */
+export function groundCarry(config: AppConfig, layout: Layout, fields: LandFields, lat: number, lon: number): { times: number; map: readonly [number, number]; storm: readonly [number, number] } {
+  const base = mapLandLay(config, layout, fields.grid), cell = landGrid(fields.grid, lat, lon), at = base(cell.x, cell.y);
+  return { times: grownTimes(config, base, fields), map: [at[0], at[1]], storm: [0, 0] };
+}
+
 /** What the stage gives the drawer of the storm's slab (see the head of this file). One for a world: it holds the grid once read. */
 export function stormSlabGiven(config: AppConfig, readers: MapLandReaders): StormSlabGivenAhead {
   const map = mapLandGiven(config, readers);
-  // The stage's metres to a metre of the ground: the rod as tall as its top mark is high.
-  const scale = cameraConfig(config).heroes.rod.heightM / (ROD_TOP_FT * METRES_A_FOOT);
   let held: { key: string; lay: ReturnType<typeof grownLay> } | null = null;
   // The laying last worked out for the work ahead (`layingOf`): its own slot, so a frame's laying is never thrown out by it.
   let ahead: { key: string; lay: ReturnType<typeof grownLay> } | null = null;
@@ -56,8 +71,7 @@ export function stormSlabGiven(config: AppConfig, readers: MapLandReaders): Stor
     if (held?.key === key) return held;
     if (ahead?.key === key) return ahead;
     const base = mapLandLay(config, layout, fields.grid);
-    const times = scale / (layStretch(base, fields.rectangle) / fields.grid.cellMetres);
-    return { key, lay: grownLay(base, landGrid(fields.grid, lat, lon), times) };
+    return { key, lay: grownLay(base, landGrid(fields.grid, lat, lon), grownTimes(config, base, fields)) };
   };
   return {
     read: map.read,

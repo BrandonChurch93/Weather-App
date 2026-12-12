@@ -77,6 +77,14 @@ export const ROD: Record<Group3Layout, RodPlaces> = {
   iphone: { out: 3, rule: 8, ruleGap: 5, topDrop: 0.85, footLift: 14.9 },
 };
 
+/**
+ * Short: the rod's marks keep the type's own size while the picture is drawn smaller, so the rule and its gaps are
+ * given in px of the frame. START: no page of the kit gives them; chosen on live stills at 852 x 393 and 932 x 430.
+ */
+export const SHORT_ROD = { out: 3, rule: 6, ruleGap: 4 } as const;
+/** Short: the room a rod mark keeps from the frame's edge and from a control (section 9). */
+export const SHORT_ROD_CLEAR = 8;
+
 /** Section 4: rod marks stand every 10,000 ft from 10,000 up. */
 export const ROD_STEP_FT = 10000;
 /** R28: a round mark closer than this to the top mark is left out. */

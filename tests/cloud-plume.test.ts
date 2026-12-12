@@ -100,7 +100,7 @@ describe("the blizzard's plume", () => {
     expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z,');
-    expect(SHEET_FRAG).toContain(' * uTone * topOne(');
+    expect(SHEET_FRAG).toContain(' * uTone * uNight * topOne('); // Restated Dec 11, 2026 (WORLD, the night fault): was ' * uTone * topOne('; the level falls by the glass's night share
     expect(P.cards.map((one) => one[7])).toEqual([...P.cards.map((one) => one[7])].sort((x, y) => x - y)); expect(P.cards.at(-1)![7]).toBe(1);
     expect(SHEET_FRAG).toContain('p.x * uCard.x * uStreak.x + uSeed * 1.7');
     expect(SHEET_FRAG).toContain('/ (uStreak.y * (1.0 + ');
@@ -117,13 +117,16 @@ describe("the blizzard's plume", () => {
       const frame = frameOf('blizzard', size), object = plumesOf(frame)[0]!, { w, h } = sized(object), { asks, draw } = stand();
       expect(object.at.rotation).toEqual([0, 0, 0]);
       draw(frame);
-      P.cards.forEach(([x, y, turn, long, wide, seed, share, tone], i) => {
+      // Restated Dec 12, 2026, 1:14 AM MT (order 278; old: the one row P.cards at every size, cut short by the ring on iPad and iPhone, where no plume was seen): where the frame holds the hours' ring the row is the ring's own (P.inRing.cards), short and turned down the wind under the lee lobe.
+      const row = size === 'desktop' ? P.cards : P.inRing.cards;
+      expect(asks.length).toBe(row.length);
+      row.forEach(([x, y, turn, long, wide, seed, share, tone], i) => {
         const e = asks[i]!.matrix, c = Math.cos(turn * RAD), s = Math.sin(turn * RAD);
         // The card's own width (its first column) and length (its second), in metres.
         expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(wide * h, 9);
         // Its whole length on Desktop; where the hours' ring stands (iPad, iPhone) it ends short of the hours, with `least` of it or more left (second form, Dec 11, 2026).
         const part = Math.hypot(e[4]!, e[5]!, e[6]!) / (long * w);
-        if (size === 'desktop') expect(part).toBeCloseTo(1, 9); else { expect(part).toBeLessThan(1); expect(part).toBeGreaterThanOrEqual(P.ring.least); }
+        if (size === 'desktop') expect(part).toBeCloseTo(1, 9); else { expect(part).toBeLessThanOrEqual(1 + 1e-9); expect(part).toBeGreaterThanOrEqual(P.ring.least); } // Restated (the same hour; old: under 1 in the ring): the ring's own cards may stand whole inside it
         // Its length runs downwind (the box's own width, toward screen right), turned up by its turn.
         expect(e[4]! / (part * long * w)).toBeCloseTo(c, 9); expect(e[5]! / (part * long * w)).toBeCloseTo(s, 9);
         // Its foot (the card's v = 0) and its far end (v = 1), from the box's middle.
@@ -132,14 +135,18 @@ describe("the blizzard's plume", () => {
         expect(e[14]).toBeCloseTo(object.at.position[2], 9);
         // THE TYPE (the lead's term b): every card ends at 0.9 of the box's width or before, and its foot stands inside the sculpture by the share over which the text's foot comes in.
         expect(end[0]! / w + 0.5).toBeLessThanOrEqual(0.9 + 1e-9);
-        expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.7, 9); expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
+        // Restated (the same hour; old: 0.7 at every size): the open row's feet stand 0.7 inside; the ring's stand at the lobe's lower edge, each inside the sculpture still.
+        if (size === 'desktop') expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.7, 9); else expect(-(foot[0]! / w + 0.5)).toBeGreaterThan(0);
+        if (size === 'desktop') expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
         expect(asks[i]!.seed).toBe(seed); expect(asks[i]!.bright).toBeCloseTo(P.cover * share, 12);
+        // The ring's cards read half a tile and travel four lengths: the text's other numbers are the row's.
+        expect(asks[i]!.card).toEqual(size === 'desktop' ? [...P.card] : [P.card[0], P.inRing.tiles, P.card[2], P.card[3]]); expect(asks[i]!.streak[2]).toBe(size === 'desktop' ? P.travel : P.inRing.travel);
         // Its tone, the share of the sheet's level its light stands at: the underside in shade, the top card whole; every card falls from the wind's line (third form).
-        expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); expect(turn).toBeLessThan(10); expect(turn).toBeGreaterThan(-45); // Restated Dec 11, 2026 (order 278; old: every turn under 0, the third form's fan DOWN the wind's line): the fourth form's top card lies 4 degrees over the wind's line, the fan within 45 under it and 10 over
+        expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); if (size === 'desktop') { expect(turn).toBeLessThan(10); expect(turn).toBeGreaterThan(-45); } else { expect(turn).toBeLessThanOrEqual(-30); expect(turn).toBeGreaterThanOrEqual(-60); } // In the ring (restated Dec 12, 2026, 1:14 AM MT): 30 to 60 degrees down the wind. On Desktop: restated Restated Dec 11, 2026 (order 278; old: every turn under 0, the third form's fan DOWN the wind's line): the fourth form's top card lies 4 degrees over the wind's line, the fan within 45 under it and 10 over
       });
       expect(new Set(asks.map((ask) => ask.seed)).size).toBe(3);
       // Densest at the glass, thinner downwind: the longer a card the fainter and the wider.
-      P.cards.forEach(([, , , long, wide, , share], i) => { if (i > 0) { const [, , , l0, w0, , s0] = P.cards[i - 1]!; expect(long).toBeLessThan(l0); expect(wide).toBeLessThan(w0); expect(share).toBeGreaterThan(s0); } });
+      row.forEach(([, , , long, wide, , share], i) => { if (i > 0) { const [, , , l0, w0, , s0] = row[i - 1]!; expect(long).toBeLessThan(l0); expect(wide).toBeLessThan(w0); expect(share).toBeGreaterThanOrEqual(s0); if (size === 'desktop') expect(share).toBeGreaterThan(s0); } });
     }
     // Another box, another plume: a box twice as wide and half as high, by its box or by its scale.
     const object = plumesOf(blizzard)[0]!, { w, h } = sized(object);
@@ -150,14 +157,20 @@ describe("the blizzard's plume", () => {
     }
   });
 
+  // Restated Dec 11, 2026 (order 278). Old: under the word streak[2] was P.travel / 2 against the frame's full loop.
+  // New: the travel stays whole; the half speed is the loop's share handed (the vapour's own, ../src/world/vapour/sheet.ts, lit).
   it('closes the loop by construction and travels at half the speed under the reduced-motion word (MOTION 3.10)', () => {
     // Whole lengths, whole tiles and whole turns a loop (the text's law: ./cloud-wisp.test.ts).
-    for (const n of [P.travel, P.travel / 2, P.card[1], P.card[2]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    // Restated Dec 12, 2026, 12:48 AM MT (order 278; old: the turns whole and 1 or more): the plume's centre line is straight, no turn (as the bands' card), so its turns are whole and none: the loop closes by that too. The travel and the tiles stay whole and 1 or more.
+    for (const n of [P.travel, P.card[1]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    expect(Number.isInteger(P.card[2])).toBe(true); expect(P.card[2]).toBeGreaterThanOrEqual(0);
+    // The ring's row: its travel whole, and its tiles times its travel whole (the pattern is a tile's period along the card), so its loop closes too.
+    expect(Number.isInteger(P.inRing.travel)).toBe(true); expect(P.inRing.travel).toBeGreaterThanOrEqual(1); expect(Number.isInteger(P.inRing.tiles * P.inRing.travel)).toBe(true); expect(P.inRing.tiles * P.inRing.travel).toBeGreaterThanOrEqual(1);
     const full = stand(), less = stand();
     full.draw(blizzard); less.draw({ ...blizzard, reducedMotion: true });
     expect(less.asks.length).toBe(3);
     full.asks.forEach((ask, i) => {
-      expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel / 2);
+      expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel);
       // The same cards, the same streaks, the same light: nothing else reads the word.
       expect([less.asks[i]!.streak[0], less.asks[i]!.streak[1], less.asks[i]!.streak[3]]).toEqual([ask.streak[0], ask.streak[1], ask.streak[3]]); expect(less.asks[i]!.card).toEqual(ask.card); expect(less.asks[i]!.matrix).toEqual(ask.matrix); expect(less.asks[i]!.bright).toBe(ask.bright); expect(less.asks[i]!.seed).toBe(ask.seed);
     });
@@ -166,17 +179,23 @@ describe("the blizzard's plume", () => {
     expect(less.asks[3]!.streak[2]).toBe(P.travel);
   });
 
-  it('comes with its object: no plume where the vapour has not come, a share of it in a fade', () => {
+  it('comes with its object over the whole of its way: no plume where nothing of it has come, a share of it in a fade', () => {
     const object = plumesOf(blizzard)[0]!;
-    const arrived = (vapour: number, opacity: number): WorldObject[] => [{ ...object, arrival: { way: 'form', share: vapour, vapour, glass: 1, opacity, weatherBorn: false } } as WorldObject];
-    const none = stand(), half = stand(), fade = stand(), plain = stand();
-    plain.draw(blizzard); none.draw(blizzard, arrived(0, 1)); half.draw(blizzard, arrived(0.5, 1)); fade.draw(blizzard, arrived(1, 0.25));
+    const arrived = (vapour: number, glass: number, opacity: number): WorldObject[] => [{ ...object, arrival: { way: 'form', share: (vapour + glass) / 2, vapour, glass, opacity, weatherBorn: false } } as WorldObject];
+    const none = stand(), vapourHalf = stand(), vapourAll = stand(), glassHalf = stand(), whole = stand(), fade = stand(), plain = stand();
+    plain.draw(blizzard); none.draw(blizzard, arrived(0, 0, 1)); vapourHalf.draw(blizzard, arrived(0.5, 0, 1)); vapourAll.draw(blizzard, arrived(1, 0, 1)); glassHalf.draw(blizzard, arrived(1, 0.5, 1)); whole.draw(blizzard, arrived(1, 1, 1)); fade.draw(blizzard, arrived(1, 1, 0.25));
     plain.asks.forEach((ask, i) => {
       expect(none.asks[i]!.bright).toBe(0);
       // By the share to the row's power (third form, Dec 11, 2026: the sheet's light is many times the sky's, so by the share alone the plume read whole at a quarter of its ramp).
+      // The share is the whole way's (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other.
       expect(P.ramp).toBe(3);
-      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(vapourHalf.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
+      expect(vapourAll.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(glassHalf.asks[i]!.bright).toBeCloseTo(ask.bright * 0.75 ** P.ramp, 12);
+      expect(whole.asks[i]!.bright).toBeCloseTo(ask.bright, 12);
       expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
+      // No frame of the way's 60 (a change of kind on a live page: half a beat of vapour, half a beat of glass, a beat a second) lifts the cover by more than a twentieth of its whole.
+      for (let n = 1; n <= 60; n++) expect((n / 60) ** P.ramp - ((n - 1) / 60) ** P.ramp).toBeLessThanOrEqual(0.05);
     });
   });
 

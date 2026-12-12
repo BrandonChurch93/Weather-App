@@ -19,6 +19,7 @@ import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/
 import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
+import { sheetMove } from '../ui/frame/sheet';
 import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
@@ -32,6 +33,7 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
+import { holdFieldZoom } from './fieldZoom';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -253,6 +255,8 @@ function start(): void {
   // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
   writeTextSize(document.documentElement, address.mode === 'capture');
   if (address.mode !== 'capture') window.addEventListener('resize', () => writeTextSize(document.documentElement, false));
+  // A phone's field (src/app/fieldZoom.ts): on iOS the browser does not draw the page larger when Search takes the keyboard. Never in capture.
+  holdFieldZoom(document, navigator, address.mode === 'capture');
   // The device's reduced motion setting: read once, and again when it changes. Never in capture.
   const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedQuery !== null && reducedQuery.matches;
@@ -307,6 +311,7 @@ function start(): void {
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
+  let noPicture: string | null = null;
 
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
@@ -580,7 +585,10 @@ function start(): void {
    * screen drawn and of the other side of a cross, against the panels handed with them.
    */
   const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
-    const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
+    // The Warning sheet's move (src/ui/frame/sheet.ts): on Storm's side the shade is told which parts the Warning's side has too.
+    const sheet = sheetMove(moving);
+    const stays = sheet ? new Set(SCREENS.warning.parts(facePropsOf(frame, sheet.warning, values, motionBars, minutes, moving, openingRead)).map((part) => part.name)) : null;
+    const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props), ...(stays && props.address.route === 'storm' ? { stays } : {}) });
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
     // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.
@@ -668,7 +676,7 @@ function start(): void {
 
   const render = () => {
     root.render(
-      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
+      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
         {address.mode === 'probe' || !store.address().ui ? null : (
           <Frame
             W={frameWidth()}
@@ -680,6 +688,7 @@ function start(): void {
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
             canvasGlass={canvasGlass && !skyStands}
+            noPicture={noPicture}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
@@ -776,7 +785,10 @@ function start(): void {
         ...(capture && drawerOf(window.location.href) === 'standins' ? { drawer: 'standins' as const } : {}),
       });
     } catch (error) {
-      note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
+      // No WebGL2: the page says so where the picture would stand, in its own type (Frame's `noPicture`); the plain
+      // block is for any other fault and for the probe's report.
+      if (error instanceof NoWebGL2Error) noPicture = 'This browser cannot draw the picture.';
+      else note = String((error as Error).message);
       canvasGlass = false;
       rejectReady(error);
       preloader.end(0);

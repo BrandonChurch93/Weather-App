@@ -29,7 +29,7 @@ uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The last float of this line is the vapour's own share of the loop, the one word its text reads the loop by: the
 // drawer sets it as the loop's own share at full motion and, under the reduced word (law M10), at half rate, closing
 // over two loops (../pipeline.ts, state() and the frame; the lead's ruling of Dec 7, 2026, 2:24 PM MT).
-uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel, uVLoop, uVEven, uVWide; uniform vec4 uVKind;
+uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel, uVLoop, uVEven, uVWide; uniform vec2 uVUp; uniform vec4 uVKind;
 // The kind's own light numbers (settings.ts, VapourKind): uVFill the fill's shares of the zenith, the horizon and the
 // sea, and .w how deep the six steps' shade counts; uVLit .x the light's turn toward the eye, .y the share taken of
 // light()'s nearby lights along the ray (0: none). The read is compiled only where the material carries the define
@@ -62,7 +62,9 @@ vec3 vLitK(){ return uVOwn > 0.5 ? uVLit : vec3(${f(V.lightFront)}, 0.0, ${f(V.s
 // had every read drawn out with it, so a bank's reads stood as level streaks and its top as a ruled line. The reads of
 // such a row are taken this many times finer along the length, a whole number (the nearest to the drawing out), so they
 // stand square on the picture and the travelling read still closes its loop. 1: as it stood, to the bit.
-vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, vec3(p.x * uVWide, p.yz)); return texture(uNoise, p).rggr; }
+// uVUp (a row's own words, ../vapour/settings.ts, lean and rise; Dec 11, 2026): the read sheared along the length by its
+// height (x) and climbed by this share of a tile (y: whole tiles a loop, so the loop closes). (0, 0): as it stood, to the bit.
+vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, vec3(p.x * uVWide + uVUp.x * p.y, p.y - uVUp.y, p.z)); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
 // Its lobes are joined hollowJoin times rounder than the glass's own (the roundness as handed, uLobeK): the balls are
 // smaller than the glass's, so at the glass's own roundness the hollow's joins lay deeper than the glass's and the

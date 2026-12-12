@@ -67,8 +67,15 @@ const EVERY_OTHER = [0, 2, 4, 6] as const;
 /** The Short layout: a left column 300 px wide at the iPhone sizes, under the top controls. */
 export const SHORT_COLUMN = 300;
 export const SHORT_TOP = 68;
-/** The least frame height at which the Short layout keeps its hour chart. */
-export const SHORT_CHART_LEAST = 400;
+/**
+ * Short keeps its hour chart wherever the chart's foot (its hour labels and their 17 px line) stands this far over
+ * the row of pages, which lies along the frame's foot. MEASURED by the numbers of this file and of the controls:
+ * the foot is at y 315, the row's top at H - 30.2, so a frame 354 px high or more keeps it (a phone on its side at
+ * 667 x 375 and 852 x 393, Desktop at 200% zoom at 704 x 396) and a lower one leaves it out whole.
+ */
+export const SHORT_CHART_CLEAR = 8;
+/** Under the chart's hour labels: the line of their type, as the chart's own box states it. */
+export const CHART_LABEL_LINE = 17;
 
 /**
  * The share of a layout's `hang` the large value takes by its first figure: a figure with less empty space on its

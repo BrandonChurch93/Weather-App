@@ -108,6 +108,21 @@ export function fitFraming(config: AppConfig, format: FitFrame): Framing {
 }
 
 /**
+ * The framing of a short phone for a screen whose objects stand over type at the frame's foot (This week's pillars over the days'
+ * words): on an iPhone frame lower than its scaled reference the reference picture lies with its foot on the frame's foot, the whole
+ * of the missing height taken at the top, as the tab pill and the type over it keep their distance from the foot (SCREENS R03, line
+ * 53: "Each block stays fixed to the corner or edge it is nearest in the reference"). The fitted framing would take half at the foot
+ * and the objects would stand in the type (MEASURED Dec 11, 2026, at 360 x 640: the days' words under the tab pill and under the
+ * frame's foot). Null on every other frame: the caller keeps the fitted framing, to the bit.
+ */
+export function footFraming(config: AppConfig, format: FitFrame): Framing | null {
+  if (format.layout !== 'iphone') return null;
+  const fit = fitFraming(config, format);
+  const lack = format.height - config.sizes.iphone.height * fit.scale;
+  return lack < 0 ? { scale: fit.scale, shiftX: fit.shiftX, shiftY: lack } : null;
+}
+
+/**
  * Short's own framing (settings.ts, `SHORT_ROOM`): the reference picture laid so the hero's box stands in the middle of the
  * room right of the text column, as large as the room takes and no larger than `mostOverFit` times the fitted scale. Null
  * where the page does not say the frame is Short (`format.short`), where the rest value names no box, and where the box is wider

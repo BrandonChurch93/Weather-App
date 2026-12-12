@@ -23,6 +23,11 @@ export interface SliceBudget {
   begin(): void;
   /** `count` more slices may be done in this frame where the count rules (a fast frame, or no clock). */
   allow(count: number): void;
+  /**
+   * The frame in hand SHOWS a body that is not made yet (a visitor looks at bare water where the land belongs): this
+   * frame's budget of time is `share` of the last frame's time where that is more than it had. No clock: nothing changes.
+   */
+  press(share: number): void;
   /** Does slices of `step` (true: nothing is left of it) while the frame's budget lasts. */
   spend(step: () => boolean): void;
   /** The frame in hand: the last frame's time as counted, its budget, the slices done and the time they took (ms). */
@@ -44,6 +49,7 @@ export function sliceBudget(clock: InjectedClock | null, set: SliceBudgetSet = W
       budgetMs = Math.max(set.budgetFloorMs, set.budgetShare * frameMs);
     },
     allow(count) { allowed += count; },
+    press(share) { if (clock) budgetMs = Math.max(budgetMs, share * frameMs); },
     spend(step) {
       for (;;) {
         const byCount = !clock || budgetMs <= set.budgetFloorMs;

@@ -4,6 +4,7 @@
 // bottom row is the frame's and the instrument is the world's.
 
 import type { ReactNode } from 'react';
+import { controlPlaces } from '../../controls/places';
 import { copy } from '../../copy';
 import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import { limitUnder } from '../../frame/ink';
@@ -11,7 +12,7 @@ import { labelWide, lineWide, roleHigh, roleSize, roleWide } from '../../frame/t
 import { TYPE_ROLES } from '../../type/roles';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { splitUnit } from '../shared/words';
-import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, hangShare, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, CHART_LABEL_LINE, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_CLEAR, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** A large value with its unit beside it. */
@@ -243,6 +244,14 @@ export function StateNote({ note, after }: { note: string; after: boolean }): Re
   );
 }
 
+/** Short: true where the hour chart's foot stands clear of the row of pages along the frame's foot (`SHORT_CHART_CLEAR`). */
+export function shortChartFits(frame: FrameLayout): boolean {
+  const chart = READING_PLACES.short.chart;
+  const row = controlPlaces(frame, 'wind', true).bottomRow;
+  if (chart === null || row === null) return false;
+  return chart.labels + CHART_LABEL_LINE + SHORT_CHART_CLEAR <= row.y;
+}
+
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
   const places = placesOf(frame);
@@ -323,7 +332,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     place += 1;
   });
 
-  if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || frame.H >= SHORT_CHART_LEAST)) {
+  if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || shortChartFits(frame))) {
     const columns = chartColumns(values, spec.chart);
     if (columns.length >= 2) {
       const chart = frame.layout === 'iphone' ? { ...places.chart, step: Math.min(places.chart.step, (room - 2 * places.chart.x) / CHART_COLUMNS) } : places.chart;
@@ -332,7 +341,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
-        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + 17, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
+        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
         content: <HourChart columns={columns} places={chart} px={px} />,
       });
     }

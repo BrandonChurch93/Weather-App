@@ -183,8 +183,11 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
-  const byLevel = VEIL_BY_LEVEL.get(u) ?? 1;
-  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + ((VEIL_KEPT.get(u) ?? 1) - byLevel) * veilOut(u.uVeilLean.value.x));
+  const byLevel = VEIL_BY_LEVEL.get(u) ?? 1, kept = VEIL_KEPT.get(u) ?? 1, out = veilOut(u.uVeilLean.value.x);
+  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out);
+  // Leaned out, a column thicker than its most is taken by the drops kept too (its most), and thins faster to its rim (RAIN.veil.soft.sideOut).
+  u.uVeil.value.w = RAIN.veil.most * (1 + (kept - 1) * out);
+  u.uVeilSoft.value.x = RAIN.veil.soft.side + (RAIN.veil.soft.sideOut - RAIN.veil.soft.side) * out;
   const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
   u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
   u.uSpeck.value.z = speck[0]; u.uSpeck.value.w = speck[1]; u.uFoot.value.y = foot[0]; u.uFoot.value.z = foot[1];
@@ -251,7 +254,8 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   const top = gustNow(at.events, at), gust = gustNow(at.events, at, RAIN.gust.lagBeats);
   u.uLeanTop.value = top / gust - 1;
   if (top !== 1) { const still = u.uLeanK.value.y; u.uLeanK.value.y = still * gust; u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, [u.uLeanK.value.x, (still * (top + gust)) / 2], MOTION.g); }
-  u.uVeil.value.x *= veilShare(births) * (births.reduced ? 1 + (RAIN.reduced.countK - 1) * veilOut(u.uVeilLean.value.x) : 1);
+  const still = births.reduced ? 1 + (RAIN.reduced.countK - 1) * veilOut(u.uVeilLean.value.x) : 1;
+  u.uVeil.value.x *= veilShare(births) * still; u.uVeil.value.w *= still;
   return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
 

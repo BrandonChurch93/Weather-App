@@ -71,6 +71,15 @@
   border-radius: 3px;
   background: #fff;
 }
+/* No picture can be drawn (no WebGL2): the line stands where the picture would, at the middle of the frame, on nothing. */
+.noPicture {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  pointer-events: none;
+  user-select: text;
+}
 .homeBar {
   position: absolute;
   left: 50%;

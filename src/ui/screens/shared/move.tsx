@@ -24,17 +24,35 @@ const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humid
 const KIND_DIP = /^(hero|place|headline|hour:|day:|reading:|fact:|own:(now-mark|reading|line|sentence|warning))/;
 /**
  * Inside a part that dips, the words that are the same on both sides of a change of kind and so keep the cross (the
- * lead's fault rows of Dec 11, 2026, 6:10 PM MT: "only a value that changes should dip"), by the class of the type's
- * sheet that names them (src/ui/type/css.ts, `.dipLabel`, `.dipDate`):
+ * lead's fault rows of Dec 11, 2026, 6:10 PM MT, "only a value that changes should dip", and the ruling of 7:01 PM MT,
+ * "a word whose text is the same before and after stands; only changed words dip"), by the class of the type's sheet
+ * that names them (src/ui/type/css.ts, `.dipLabel`, `.dipDate`):
  * - a reading's and a fact's label (WIND, HUMIDITY): always;
- * - a day's name: where the two kinds stand at one moment (`sameMoment`); else the day is another day and the whole part dips;
+ * - a day's name and an hour's word (2 PM; Desktop's list and the ring), where the two kinds stand at one moment
+ *   (`sameMoment`); else the day is another day, the hour another hour, and the whole part dips;
  * - the place's part: all of it but the line under the name (the date, the hour, a note of the kind), which dips; where
- *   the two kinds stand at one moment the date is the same too and the whole part crosses.
- * The hours (the ring's type and Desktop's list, with the word NOW) dip whole, by the lead's ruling of Dec 8, 2026, 7:14 PM MT.
+ *   the two kinds stand at one moment the date is the same too and the whole part crosses;
+ * - the word NOW on the ring: where the two kinds stand at one moment it stands at one place of the face and crosses;
+ *   else it dips, so it never stands at the new end's place while the icons stand at the old end's (the ruling of Dec 8, 2026, 7:14 PM MT).
+ * A mark in such a part that is not type says which it is by `data-dip`: `value` (an hour's dot, set by its degrees) or `same` (a row's rule).
  */
 const SAME_LABEL = /^(reading:|fact:)/;
-const SAME_LABEL_AT_ONE_MOMENT = /^day:/;
+const SAME_LABEL_AT_ONE_MOMENT = /^(day:|hour:)/;
 const SAME_BUT_DATE = /^place$/;
+const SAME_AT_ONE_MOMENT = /^(place|own:now-mark)$/;
+
+/**
+ * The Map in a change of kind (fault 452: every word of the Map changed in one frame at the move's half, the date, the
+ * stamp's hour, the bar's hours and a town's degrees and note). The Map's numbers are not the place's, so the frame
+ * draws one side at a time (the one left until the half, the one arrived at from there) and nothing crosses; the parts
+ * whose words change with the kind dip by the same curve as on Now: out over the second half of the vapour's beat,
+ * which ends at the half, in over the first half of the beat the new glass clears. Inside such a part what is the same
+ * on both sides stands whole (`partSame`): the view's name, the bar's glass, track and the word NOW, a town's name and
+ * dot; where the two kinds stand at one moment the date and the bar's hours are the same too and those parts stand, and
+ * the stamp stands while the headline under it dips. Every other part (the layers, the legend) stands.
+ */
+const MAP_KIND_DIP = /^(headline|place|time-bar|chip:)/;
+const MAP_SAME_AT_ONE_MOMENT = /^(place|time-bar)$/;
 
 /** True where the two kinds of a change of kind stand at one moment (config.kinds, `testTime`): the date, the hour and the days' names are then the same on both sides. */
 function sameMoment(move: MoveNow): boolean {
@@ -97,6 +115,15 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
   const fade = traveller(move, 'fade');
+  if (!routes && !places && kinds && route === 'map') {
+    // One side at a time (see `MAP_KIND_DIP`): whoever asks with no part's name gets 1, so the frame draws no second side.
+    if (part === undefined || !MAP_KIND_DIP.test(part) || (MAP_SAME_AT_ONE_MOMENT.test(part) && sameMoment(move))) return 1;
+    if (fade) return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
+    const goes = traveller(move, 'vapour-moves');
+    const comes = traveller(move, 'new-glass-clears');
+    if (!goes || !comes) return 1;
+    return leaving ? 1 - clamp01(2 * goes.share - 1) : clamp01(2 * comes.share);
+  }
   if (fade) {
     if (!routes && !ofThePlace) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
@@ -112,7 +139,9 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     const list = traveller(move, 'search-list');
     if (list) return route === 'search' ? list.clearing : 1;
     const sheet = traveller(move, 'warning-sheet');
-    if (sheet) return route !== 'warning' ? 1 : leaving ? 1 - clamp01(2 * sheet.share) : clamp01(2 * sheet.share - 1);
+    // The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts): a part of the Warning's side asked by its name is whole: the rod
+    // stays (8.4: "nothing in the scene changes place") and the sheet's glass travels whole. The sheet's type asks with no name.
+    if (sheet) return route !== 'warning' || part !== undefined ? 1 : leaving ? 1 - clamp01(2 * sheet.share) : clamp01(2 * sheet.share - 1);
     // Instrument to instrument.
     const goes = traveller(move, 'old-clouds-over');
     const comes = traveller(move, 'new-clears');
@@ -123,7 +152,7 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_BUT_DATE.test(part) && sameMoment(move));
+    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move));
     const clears = dips ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
@@ -131,8 +160,27 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   return 1;
 }
 
-/** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name. */
-export type SameWords = 'label' | 'date';
+/**
+ * How much of the ring's lowest hours' words is there in a move between Now and This Week, 0 to 1; null in every other
+ * move and with none. The week's pillars and their icons rise through the place under the ring (fault 372; the lead's
+ * ruling of Dec 9, 2026, about 4:53 PM MT: no icon over type that is still seen; on iPad and iPhone the ring's lowest
+ * hours leave in the move's first beat). MEASURED on iPad under rain (main `40d14587`): the icons reach those words
+ * at beat 0.75 and stand on them at beat 1, where the words were 0.62 and 0.5 seen. So they go over the first
+ * `FOOT_HOURS_BEATS` of the leaving's two beats, and on the way back they come over the last as much of the coming's.
+ */
+export const FOOT_HOURS_BEATS = 0.75;
+export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  const between = (move.from.route === 'now' && move.to.route === 'week') || (move.from.route === 'week' && move.to.route === 'now');
+  if (!between || drawn.route !== 'now' || traveller(move, 'fade')) return null;
+  const whole = partShown(move, drawn);
+  // The share of the screen's two beats the words take.
+  const share = FOOT_HOURS_BEATS / 2;
+  return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
+}
+
+/** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name; on the Map `bar`, all of the time bar but its hours, and `chip`, a town's name and dot. */
+export type SameWords = 'label' | 'date' | 'bar' | 'chip';
 
 /**
  * The words of a part that are the same on both sides of a change of kind: which they are (`words`, a class of the
@@ -142,7 +190,10 @@ export type SameWords = 'label' | 'date';
 export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | undefined, part: string): { words: SameWords; shown: number } | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
   if (move.from.route !== move.to.route || move.from.place !== move.to.place || move.from.kind === move.to.kind) return null;
-  const words = SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
+  const words: SameWords | null =
+    drawn.route === 'map'
+      ? part.startsWith('chip:') ? 'chip' : part === 'time-bar' ? 'bar' : part === 'place' ? 'date' : part === 'headline' && sameMoment(move) ? 'label' : null
+      : SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
   if (words === null) return null;
   const values = partShown(move, drawn, part);
   const whole = partShown(move, drawn);

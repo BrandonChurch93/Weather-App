@@ -27,8 +27,10 @@ import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '.
 import { partShown } from '../screens/shared/move';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
 import { shadeShown, wordFades } from '../type/wordFade';
+import { GROUND_PANEL, coverShare } from './face';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
+import { SHEET_PART, sheetHeldIn, sheetMove, sheetPlace } from './sheet';
 import { rectIn, type Slide } from './slide';
 
 /** A rectangle in CSS px of the frame from its top left (`FrameRect` of src/core/frame.ts). */
@@ -167,6 +169,8 @@ function within(list: readonly Entry[], most: number): Entry[] {
 /** One side of the frame: the screen's parts as the screen gives them, with the props they were asked with. */
 export interface ShadeSide {
   props: Pick<ScreenProps, 'address' | 'frame'> & { move?: MoveNow | null; opening?: OpeningView | null };
+  /** In the Warning sheet's move (sheet.ts), on Storm's side: the names of the parts the Warning's side has too; every other part's block goes and comes with its type. Left out: every block stands. */
+  stays?: ReadonlySet<string>;
   parts: readonly (BlockPart & { group?: string; arrives?: ScreenPart['arrives'] })[];
 }
 
@@ -178,7 +182,8 @@ export interface ShadeSide {
 export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null): ShadeBlock[] {
   const { address, frame } = own.props;
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
-  const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => panel.rect);
+  // Search's ground (the whole frame, lent to the side left in a move to a Search that covers the canvas) is no glass a part stands on.
+  const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0 && panel.id !== GROUND_PANEL).map((panel) => panel.rect);
   const entries: Entry[] = [];
   const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
@@ -186,10 +191,18 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;
-    const shown = partShown(side.props.move ?? null, side.props.address);
+    // To and from a Search that covers the canvas the type goes and comes with its side's half of the move (face.ts, `coverShare`), and its shade with it.
+    const shown = partShown(side.props.move ?? null, side.props.address) * coverShare(side.props.move ?? null, side.props.address, side.props.frame);
+    // The Warning sheet's move (sheet.ts): on the Warning's side the rod's blocks stand whole and the sheet's own block travels with its glass;
+    // on Storm's side the block of a part only that side has goes and comes with the part.
+    const sheet = index === 0 ? sheetMove(side.props.move ?? null) : null;
     for (const part of side.parts) {
-      const box = partBlockRect(part, side.props.frame);
-      if (box === null) continue;
+      const rest = partBlockRect(part, side.props.frame);
+      if (rest === null) continue;
+      const onSheet = sheet !== null && side.props.address.route === 'warning';
+      const carried = onSheet && part.name === SHEET_PART ? sheetPlace(side.props.frame, rest, sheet.way, sheetHeldIn(sheet)) : null;
+      const box = carried ? { ...rest, x: rest.x + carried.x, y: rest.y + carried.y } : rest;
+      const inSheet = sheet === null || onSheet ? 1 : side.stays && !side.stays.has(part.name) ? sheet.goes : 1;
       // LAB (row 358): in a step of layout's slide the block stands in the pose its type has and is seen as much as its type is
       // (slide.ts); an hour's part of the layout left is that layout's block, below (`olds`).
       const slid = index === 0 && slide ? slide(part.name) : null;
@@ -205,7 +218,7 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
         width: mix(was.width, box.width), height: mix(was.height, box.height),
       };
       // The four readings stay one block while their pairs travel apart (else the block parts in two and closes again, each in one frame).
-      add(rect, part, arrivedShare(part, side.props.opening ?? null) * shown * seen, index, slid !== null && part.name.startsWith('reading:'), slid !== null && part.name.startsWith('hour:'));
+      add(rect, part, arrivedShare(part, side.props.opening ?? null) * (onSheet && part.name !== SHEET_PART ? 1 : shown * inSheet) * seen, index, slid !== null && part.name.startsWith('reading:'), slid !== null && part.name.startsWith('hour:'));
     }
   });
   // The layout left: the parts it had alone and its hours (give-up 1: an hour is the row of the one layout and the stack of the other), in their poses.

@@ -140,8 +140,8 @@
                 },
                 "windChill": {
                     "unitCode": "wmoUnit:degC",
-                    "value": null,
-                    "qualityControl": "Z"
+                    "value": -18.33,
+                    "qualityControl": "V"
                 },
                 "heatIndex": {
                     "unitCode": "wmoUnit:degC",
@@ -246,8 +246,8 @@
                 },
                 "windChill": {
                     "unitCode": "wmoUnit:degC",
-                    "value": null,
-                    "qualityControl": "Z"
+                    "value": -18.33,
+                    "qualityControl": "V"
                 },
                 "heatIndex": {
                     "unitCode": "wmoUnit:degC",
@@ -352,8 +352,8 @@
                 },
                 "windChill": {
                     "unitCode": "wmoUnit:degC",
-                    "value": null,
-                    "qualityControl": "Z"
+                    "value": -18.33,
+                    "qualityControl": "V"
                 },
                 "heatIndex": {
                     "unitCode": "wmoUnit:degC",
@@ -458,8 +458,8 @@
                 },
                 "windChill": {
                     "unitCode": "wmoUnit:degC",
-                    "value": null,
-                    "qualityControl": "Z"
+                    "value": -18.33,
+                    "qualityControl": "V"
                 },
                 "heatIndex": {
                     "unitCode": "wmoUnit:degC",

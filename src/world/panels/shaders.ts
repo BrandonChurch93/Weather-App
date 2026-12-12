@@ -2,7 +2,7 @@
 // Guarded maths only (kit/03-METHOD.md part 16); the light is the one light() of ../light/env.
 import { ENV_PANO } from '../light/env';
 import { GUARD } from '../shared/glsl';
-import { SOFT } from './settings';
+import { HOLD, SOFT } from './settings';
 
 /** A smaller copy: the mean of `uTaps` by `uTaps` reads two source texels apart, each the mean of four texels. */
 export const SMALLER_FRAG = /* glsl */ `
@@ -84,7 +84,11 @@ void main(){
   // The body: the soft scene under the tint, a sheen under the upper edge and a fainter glow inside the whole rim.
   float down = max(p.y - uRect.y, 0.0) / max(uBody.y * uScale, 1e-3);
   float glow = exp(-safePow(down, uBody.z)) + uBody.w * exp(d / max(uArc.w * uScale, 1e-3));
-  vec3 body = soft * uBody.x + (uTint + uSheen * glow) / uExposure;
+  // A bright ground is held down under the glass (settings.ts, HOLD): the kept scene's light bends at its from and never passes its most.
+  vec3 kept = soft * uBody.x;
+  float held = lum(kept) * uExposure;
+  if(held > ${HOLD.from.toFixed(3)}) kept *= (${HOLD.from.toFixed(3)} + ${(HOLD.most - HOLD.from).toFixed(3)} * (1.0 - exp((${HOLD.from.toFixed(3)} - held) / ${(HOLD.most - HOLD.from).toFixed(3)}))) / held;
+  vec3 body = kept + (uTint + uSheen * glow) / uExposure;
   // The ring of light of a press (MOTION 9.6): a band at its radius about the point touched, on the body, under the lit line. No ring: it adds nothing.
   float band = (length(p - uRing.xy) - uRing.z) / max(uRingWide, 1e-3);
   body += uRingCol * (uRing.w * exp(-band * band)) / uExposure;

@@ -10,6 +10,8 @@ export interface RunMesh {
   positions: Float32Array;
   /** For each point: how far along the dust's way it lies (in widths of the box, from the tail), how far across the veil (-1 to 1), how much of the dust is here (0 to 1), and the veil's own row (so no two veils wear one pattern). */
   run: Float32Array;
+  /** For each point: the veil's half width there, in widths of the box. The picture reads the way gone and the place across through it, so a streak in a veil that widens or narrows runs straight to the next cut and does not zigzag from cut to cut (SEEN Dec 11, 2026, 11:20 PM MT: a saw's edge on every dark streak of a plume, one tooth a cut). */
+  wide: Float32Array;
   /** For each point of a plume: how far it lies from where its plume leaves the curl, in metres across and up; nothing for a veil's. A gust carries each point so much further by its share (`DUST_EVENTS.gust.plume`). */
   plume: Float32Array;
   /** For each point: how far along its plume it lies, as a share of the plume's length (0 where it leaves the curl, 1 at its end); nothing for a veil's. The billows grow rounder and the clump stands by it. */
@@ -32,7 +34,7 @@ export function streamWay(widthM: number, index: number, nRun: number, nCurl: nu
     const gone = Math.min(1, Math.max(0, (u - RUN.leave) / (1 - RUN.leave)));
     at.push({
       x: widthM * s.end[0] + s.narrow * (r * Math.cos(turn) - way * widthM * s.r0 * Math.sin(lean)), y: widthM * s.end[1] + way * widthM * s.r0 * Math.cos(lean) + r * Math.sin(turn),
-      r: widthM * s.tube * (1 + STREAMS.swell * Math.sin(Math.PI * u)) * (1 - (1 - STREAMS.tip) * u ** 3), here: 1 - (1 - RUN.pastLeave) * gone * gone * (3 - 2 * gone), most: RUN.curlMost * s.narrow * r,
+      r: widthM * s.tube * (1 + STREAMS.swell * Math.sin(Math.PI * u)) * (1 - (1 - STREAMS.tip) * u ** 3), here: 1 - (1 - RUN.pastLeave) * gone * gone * (3 - 2 * gone), most: RUN.curlMost * s.narrow * s.narrow * r,
     });
   }
   let gone = 0;
@@ -41,6 +43,14 @@ export function streamWay(widthM: number, index: number, nRun: number, nCurl: nu
     if (i > 0) gone += Math.hypot(p.x - at[i - 1].x, p.y - at[i - 1].y) / widthM;
     return { x: p.x, y: p.y, z: widthM * (s.z - RUN.behind), nx: -(b.y - a.y) / l, ny: (b.x - a.x) / l, r: p.r, s: gone, here: p.here, most: p.most };
   });
+}
+
+/** The veil's half width at each point of a stream's way, in metres: so many radii of the tube and never less than a share of the box's width, never more than the curl lets it be, and changing no faster along the way than `RUN.narrowBy`. */
+export function veilHalves(way: WayPoint[], widthM: number): number[] {
+  const halves = way.map((p) => Math.min(p.most, Math.max(RUN.wideTubes * p.r, RUN.wideLeast * widthM)));
+  for (let i = 1; i < way.length; i++) halves[i] = Math.min(halves[i]!, halves[i - 1]! + RUN.narrowBy * (way[i]!.s - way[i - 1]!.s) * widthM);
+  for (let i = way.length - 2; i >= 0; i--) halves[i] = Math.min(halves[i]!, halves[i + 1]! + RUN.narrowBy * (way[i + 1]!.s - way[i]!.s) * widthM);
+  return halves;
 }
 
 /** How long the plume is for a wind, as a share of the box's width: the setting's own at `RUN.plume.atMph`, longer and shorter with the wind, held between its two ends. */
@@ -63,7 +73,7 @@ export function runDrift(patterns: number): number {
 
 /** The three veils and the three plumes as one mesh for a box `widthM` wide in a wind. */
 export function runMesh(widthM: number, windMph: number): RunMesh {
-  const [nRun, nCurl, nPlume] = RUN.cut, P: number[] = [], A: number[] = [], L: number[] = [], O: number[] = [], I: number[] = [];
+  const [nRun, nCurl, nPlume] = RUN.cut, P: number[] = [], A: number[] = [], L: number[] = [], O: number[] = [], W: number[] = [], I: number[] = [];
   const strip = (points: { x: number; y: number; z: number; nx: number; ny: number; half: number; s: number; here: number; px?: number; py?: number; q?: number }[], row: number): void => {
     const first = P.length / 3;
     for (const p of points) {
@@ -71,30 +81,36 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
       A.push(p.s, 1, p.here, row, p.s, -1, p.here, row);
       L.push(p.px ?? 0, p.py ?? 0, p.px ?? 0, p.py ?? 0);
       O.push(p.q ?? 0, p.q ?? 0);
+      W.push(p.half / widthM, p.half / widthM);
     }
     for (let i = 0; i < points.length - 1; i++) { const a = first + 2 * i; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   };
-  // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
-  // (the wind is from screen left, MOTION 3.0) and gone by the run's end.
-  STREAMS.three.forEach((_stream, index) => {
+  // One cloud card: along the stream `index`, on the row `row`, `under` of the box's width under the stream's own line upwind of its tail
+  // (back on the line by the run's end, so it sweeps up to the curl), begun `beforeBy` times as far upwind, with `dustBy` of the cloud's dust.
+  const card = (index: number, row: number, under: number, beforeBy: number, dustBy: number): void => {
     const C = RUN.cloud, wayPoints = streamWay(widthM, index, nRun, nCurl).slice(0, nRun), tail = wayPoints[0]!, next = wayPoints[1]!;
     const l = Math.hypot(next.x - tail.x, next.y - tail.y) || 1, ux = (next.x - tail.x) / l, uy = (next.y - tail.y) / l, long = wayPoints[wayPoints.length - 1]!.s;
     // Upwind of the tail the card turns from the tail's own slant to the wind's level way (from screen left) over `turn` of its reach,
     // so the dust blows in level and bends onto the glass: walked from the tail upwind, step by step.
-    const points = [], slant = Math.atan2(uy, ux), side = Math.sign(tail.nx * -uy + tail.ny * ux) || 1, step = (C.before * widthM) / C.steps;
-    let x = tail.x, y = tail.y;
+    const points = [], slant = Math.atan2(uy, ux), side = Math.sign(tail.nx * -uy + tail.ny * ux) || 1, step = (beforeBy * C.before * widthM) / C.steps, drop = under * widthM;
+    let x = tail.x, y = tail.y - drop;
     for (let k = 1; k <= C.steps; k++) {
       const turned = Math.min(1, (k - 0.5) / C.steps / C.turn), angle = slant * (1 - turned * turned * (3 - 2 * turned));
       x -= Math.cos(angle) * step; y -= Math.sin(angle) * step;
       const q = 1 - k / C.steps, rise = q * q * (3 - 2 * q);
-      points.unshift({ x, y, z: tail.z, nx: -Math.sin(angle) * side, ny: Math.cos(angle) * side, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: (-k * step) / widthM, here: C.full * q });
+      points.unshift({ x, y, z: tail.z, nx: -Math.sin(angle) * side, ny: Math.cos(angle) * side, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: (-k * step) / widthM, here: dustBy * C.full * q });
     }
-    for (const p of wayPoints) points.push({ ...p, half: C.wide * widthM, here: C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
-    strip(points, index + 2 * STREAMS.three.length);
-  });
+    for (const p of wayPoints) points.push({ ...p, y: p.y - drop * (1 - p.s / long), half: C.wide * widthM, here: dustBy * C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
+    strip(points, row);
+  };
+  // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
+  // (the wind is from screen left, MOTION 3.0) and gone by the run's end. Before them the bank: the cloud's own cards under the lowest stream.
+  const n = STREAMS.three.length, lowest = STREAMS.three.reduce((least, stream, index) => (stream.tail[1] < STREAMS.three[least]!.tail[1] ? index : least), 0);
+  for (let j = RUN.bank.cards; j >= 1; j--) card(lowest, 3 * n + j - 1, j * RUN.bank.apart * RUN.cloud.wide, RUN.bank.before, RUN.bank.dust ** j);
+  STREAMS.three.forEach((_stream, index) => card(index, index + 2 * n, 0, 1, 1));
   STREAMS.three.forEach((stream, index) => {
-    const wayPoints = streamWay(widthM, index, nRun, nCurl), half = (p: WayPoint) => Math.min(p.most, Math.max(RUN.wideTubes * p.r, RUN.wideLeast * widthM));
-    strip(wayPoints.map((p) => ({ ...p, half: half(p) })), index);
+    const wayPoints = streamWay(widthM, index, nRun, nCurl), halves = veilHalves(wayPoints, widthM), half = (p: WayPoint) => halves[wayPoints.indexOf(p)]!;
+    strip(wayPoints.map((p, i) => ({ ...p, half: halves[i]! })), index);
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
     const from = wayPoints[nRun + Math.round(RUN.leave * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * widthM, lean = RUN.plume.leanDeg * (Math.PI / 180);
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [];
@@ -104,5 +120,5 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     }
     strip(points, index + STREAMS.three.length);
   });
-  return { positions: new Float32Array(P), run: new Float32Array(A), plume: new Float32Array(L), off: new Float32Array(O), indices: new Uint16Array(I) };
+  return { positions: new Float32Array(P), run: new Float32Array(A), plume: new Float32Array(L), off: new Float32Array(O), wide: new Float32Array(W), indices: new Uint16Array(I) };
 }

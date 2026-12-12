@@ -11,7 +11,6 @@ import { loadConfig } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
-import { LIGHTNING } from '../src/world/light/lightning';
 import { TOWER } from '../src/world/stage/settings';
 import { towerBody, towerDress, towerFill, towerKey, towerLess, towerLobes, towerMesh, towerPieces, towerStrikeEnds, type TowerPiece } from '../src/world/stage/tower';
 
@@ -254,7 +253,7 @@ describe('the tower: the cloud inside and the dress', () => {
       expect(dress.grade).toBe('full');
       expect(dress.milk?.lobes).toEqual(towerFill(named(pieces, name), pieces));
       expect(dress.milk?.bright).toBe(TOWER.inside.bright);
-      expect(dress.inner).toEqual({ own: LIGHTNING.rgb });
+      expect(dress.inner).toEqual({ own: TOWER.core.rgb });
       expect(dress.arrival).toEqual({});
       expect(dress.absorbPerM).toEqual(TOWER.glass.absorbPerM);
       expect(dress.rimTint).toEqual([TOWER.linesLevel, TOWER.linesLevel, TOWER.linesLevel]);

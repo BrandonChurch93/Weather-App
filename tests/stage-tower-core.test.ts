@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import * as motion from '../src/motion';
+import { LIGHTNING } from '../src/world/light/lightning';
 import { TOWER } from '../src/world/stage/settings';
 import { crawlShare, slowGlow, towerCore } from '../src/world/stage/tower';
 
@@ -70,9 +71,16 @@ describe("the tower's own lights (TOWER.core)", () => {
     expect(crawlShare([{ name: 'lightning.glow', share: 0.4, waiting: true }])).toBeNull();
     expect(crawlShare([{ name: 'lightning.glow', share: 0.4 }])).toBe(0.4);
   });
-  it('the cloud inside stands thinner and dimmer than the frosted one (cover under a half)', () => {
-    expect(TOWER.inside.cover).toBeLessThan(0.5);
+  it('the cloud inside stands thinner and dimmer than the frosted one (cover and bright under its 0.94 and 27), and paler than the dark marbles (cover over a half)', () => {
+    expect(TOWER.inside.cover).toBeLessThan(0.94);
+    expect(TOWER.inside.cover).toBeGreaterThan(0.5);
     expect(TOWER.inside.bright).toBeLessThan(27);
+  });
+  it("the core's colour is the tower's own: bluer than the world's lightning colour, blue its most", () => {
+    const [r, g, b] = TOWER.core.rgb;
+    expect(b).toBeGreaterThan(r);
+    expect(r).toBeGreaterThan(g);
+    expect(r / b).toBeLessThan(LIGHTNING.rgb[0] / LIGHTNING.rgb[2]);
   });
   it("reduced motion's glow (8.3): one rise and fall every 2 bars, the whole core and no climbing band", () => {
     const { bars, amount } = TOWER.core.slow;

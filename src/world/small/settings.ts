@@ -174,6 +174,13 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * that holds it (a row: the code and that draw's key; tests/small-shapes.test.ts holds each row to the make). At 6 on every draw the cloud's outline went white and the moon did not move: refused.
  * Not the picture's: a pale cold hairline on both limbs of a navy shape, where the cut's moon is clear glass with a fat warm rim; the night clouds stay dark on dark.
  */
+/**
+ * THE MOON AND CLOUD HOUR BY NIGHT (I09; FAMILY's finding of Dec 11, 2026, 7:26 PM MT and KINDS' of 3:41 PM MT: on the ring its cloud and its moon stood dark on dark, near unseen, and in the list its
+ * moon was not seen behind the cloud: a part a visitor does not see). A FIRST FORM, by the same means as MOON_LINE (the glass's own line times a number by night, exactly 1 from the horizon up; no lamp,
+ * no light added, no shader text): its moon takes the night moon's own number at either place, and its cloud `cloud` at that place (the list's cloud reads as it stands: 1). At 6 a cloud's outline
+ * went white (refused Dec 8, 2026, 10:08 AM MT), so the ring's cloud stands under that. Not the picture's: a pale cold line round a navy body, where the cut's are clear glass with a warm rim.
+ */
+export const NIGHT_HOUR = { code: 'I09', cloud: { ring: 3, box: 1 }, /** By night the list's moon behind the cloud holds the list moon's own still glows (GLEAM.listMoonGlow), times this; by day none (its line reads on the day's sky). */ listGlow: 1, /** Only the glows up to here along the crescent: past it the cloud stands before the moon and a glow there read as a smear at the tip. */ glowUpTo: 0.6 } as const;
 export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
@@ -985,8 +992,8 @@ export const RING_FORM = { /** LAB cell 3: the mist comes by growing from the ho
  * bar, the tube's px of luma 200 or over in the ring's band: 2,168 at frame 32, then 2,099, 2,078, 1,990, 1,730, 1,391, 1,064 by fours, 744, 361 and 0 at frames 57 to 59: a stair every fourth
  * frame; each thinned hour also laid the scene behind it over the tube, which stood cut into arcs from frame 30 on; and a program was linked at frames 1 and 16 of the move. A FIRST FORM:
  * every hour takes the glass's own forming inside its own outline, by its dresses at rest with the forming named (the lab's way B of Dec 9, 2026, WITHOUT its mist: the mist is a mesh and a
- * program more, linked in the move and in the ways in; it stands for the lab alone, `__labRoad` 'B'), handed the stage's three shares as they are; the stars keep the eighths (the lead's
- * ruling of Dec 9, 6:22 PM MT). The tube and the core wear ONE dress each, at rest and in a move, with the forming named, so no program is added behind the preloader (MEASURED Dec 11, 2026,
+ * program more, linked in the move and in the ways in; it stands for the lab alone, `__labRoad` 'B'), handed the stage's three shares as they are; the stars kept the eighths (the lead's
+ * ruling of Dec 9, 6:22 PM MT) until Dec 12, 2026, when they took the same forming (./index.ts: STEPPED_HOUR). The tube and the core wear ONE dress each, at rest and in a move, with the forming named, so no program is added behind the preloader (MEASURED Dec 11, 2026,
  * 5:30 PM MT: 114 at ready on the iPad window, as main; the frame at rest the same bytes as main's), and take the fullest of their hours' shares. `tube`: its vapour is the hours' own (the
  * family's ARRIVAL: fill, sun, no spread, so it thins with theirs to the last frame) at a cover under theirs, so the hours read on it; by eye on one strip of three, NOT fitted (at the
  * glass's own numbers the tube stood a fat white band at frames 24 to 40; at a fill of 3 a dim band darker than the sky, gone eight frames before its hours). The core's lines go with the
