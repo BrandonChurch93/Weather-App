@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -212,6 +212,14 @@ export function dropMiddleY(state: { fall: number; size: number }, cloudFootY: n
   const hung = cloudFootY - h / 2, landed = plateTopY + h / 2;
   return hung + (landed - hung) * state.fall;
 }
+
+/**
+ * How far the liquid's top stands off its level at a share of the loop, as a share of the tube (`THERMO_TREMBLE`): a sine, `perLoop` whole trembles a loop, so the loop's end meets its start;
+ * `most` the icon's or the kind's share; nothing where `still` (reduced motion, or an icon at the small size).
+ */
+export const thermoTremble = (loop: number, most: number, still: boolean): number => (still ? 0 : most * Math.sin(2 * Math.PI * THERMO_TREMBLE.perLoop * loop));
+/** How much taller the liquid is drawn about its foot so that its top stands `by` of the tube off its level: 1 with no tremble, and 1 for a liquid of no height. */
+export const liquidStretch = (footM: number, topM: number, tubeM: number, by: number): number => (topM > footM ? 1 + (by * tubeM) / (topM - footM) : 1);
 
 /**
  * The thermometer's level under the event `mercury.set` (`MERCURY`): with no such event in the frame, the level as it stands; held off by a cue, the bulb (0); running, the climb from the bulb

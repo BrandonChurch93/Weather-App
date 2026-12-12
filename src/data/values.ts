@@ -35,6 +35,9 @@ export const DRIER_MOST = 15;
 export const PRESSURE_OUTLOOK_FROM = 0.02;
 export const PRESSURE_SLOWLY_MOST = 0.05;
 export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
+/** The wind outlook says "overnight" from this local hour until `WIND_OVERNIGHT_TO_HOUR`; at other hours it names the hour. */
+export const WIND_OVERNIGHT_FROM_HOUR = PRESSURE_OUTLOOK_AFTER_HOUR;
+export const WIND_OVERNIGHT_TO_HOUR = 4;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
 /** The steps of the Map's time bar after NOW (DATA 7.3: 25 steps, NOW and the next 24 whole hours). */
@@ -251,8 +254,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the station ladder (3.2, D4) --
   const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
   const staleness: { any: boolean; oldest: number | null } = { any: false, oldest: null };
-  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean } = {}): Reading | null {
+  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string } = {}): Reading | null {
     for (const station of stations) {
+      if (how.only !== undefined && station.id !== how.only) continue;
       const latest = replies.obs[station.id] ?? null;
       const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
       for (const record of records.sort((a, b) => b.time - a.time)) {
@@ -288,7 +292,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const temp = shown(ladder((o) => fahrenheit(o.temperature)));
   const windSpeed = shown(ladder((o) => mph(o.windSpeed)));
   const windDir = shown(ladder((o) => (o.windDirection ? u.toDegrees(o.windDirection) : null)));
-  const gust = ladder((o) => mph(o.windGust, BOUNDS.gustMph), { steps12: true });
+  // A GUST BELONGS TO ITS OWN SPEED. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: the nearest
+  // station (KSNT) sent a wind of 0 and no gust, and the ladder, walking for the gust alone, took 30 mph from a
+  // station of another valley, so Now read "Calm, Gusts 30". A station that sends a speed and no gust has measured
+  // no gust; the gust is read from the station whose speed is shown, in a reading under 90 minutes old, or not at all.
+  // With no speed from any station the gust walks the ladder as before (it then only helps to name the kind).
+  const gust = ladder((o) => mph(o.windGust, BOUNDS.gustMph), { steps12: true, ...(windSpeed ? { only: windSpeed.station } : {}) });
   // A DEW POINT SENSOR THAT HAS FAILED. SEEN on a Live page, Dec 12, 2026, 2:48 AM MT, San Juan, Puerto Rico: the
   // three nearest stations sent no values and the fourth (TJPS, Ponce) sent 26/M35, a dew point of -35 °C beside
   // 26 °C, and a humidity worked from it of 0.94 %. Both are inside the bounds of trap 3, so Now read "Humidity 1%,
@@ -306,7 +315,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
   const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true }));
   const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true });
-  const feelsReading = ladder((o) => fahrenheit(o.heatIndex), { steps12: true }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true });
+  // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
+  // wind chill of the next station stood under a temperature it was not worked from (Stanley: 12° at a calm station,
+  // "Feels like 8°" from a windy one). A station that sends neither leaves it to the forecast's grid (3.4).
+  const own = temp ? { only: temp.station } : {};
+  const feelsReading = ladder((o) => fahrenheit(o.heatIndex), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
   const feelsF = feelsReading?.value ?? fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
 
   // -- the hours (3.5): h0 is the whole hour nearest the instant --
@@ -588,13 +601,17 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (gust && u.roundMph(gust.value) >= u.roundMph(windSpeed.value) + GUST_OVER_SPEED_MPH) {
       put('wind.gust', u.writeSpeed(gust.value), gust.value, u.speakSpeed(gust.value), { short: u.writeSpeedNumber(gust.value), ...from(gust) });
     }
-    const later = hours.slice(1, CHART_COLUMNS).map((h) => h.windMph).filter((x): x is number => x !== null);
+    const later = hours.slice(1, CHART_COLUMNS).flatMap((h) => (h.windMph === null ? [] : [{ mph: h.windMph, start: h.start }]));
     if (later.length > 0) {
       const now = u.roundMph(windSpeed.value);
-      const lowest = later.reduce((a, b) => (u.roundMph(b) < u.roundMph(a) ? b : a));
-      const highest = later.reduce((a, b) => (u.roundMph(b) > u.roundMph(a) ? b : a));
-      if (u.roundMph(lowest) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest)} overnight.`, lowest);
-      else if (u.roundMph(highest) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest)} overnight.`, highest);
+      const lowest = later.reduce((a, b) => (u.roundMph(b.mph) < u.roundMph(a.mph) ? b : a));
+      const highest = later.reduce((a, b) => (u.roundMph(b.mph) > u.roundMph(a.mph) ? b : a));
+      // WHEN. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: "Rising to 6 mph overnight." over hours
+      // that ran to 4 PM. The seven hours are the night's only from late afternoon (the hour of the pressure outlook,
+      // 3.11) until 4 AM; at any other time the sentence names the hour of the figure it gives.
+      const when = (hour: { start: number }): string => (today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
+      if (u.roundMph(lowest.mph) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest.mph)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest.mph)} ${when(lowest)}.`, lowest.mph);
+      else if (u.roundMph(highest.mph) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest.mph)} ${when(highest)}.`, highest.mph);
     }
   }
 
