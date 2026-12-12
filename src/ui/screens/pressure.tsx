@@ -3,7 +3,7 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
-import { markParts, type MarkLayout } from './reading/marks';
+import { markLayoutOf, markParts } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { PRESSURE_MARKS } from './reading/places';
 import { moved } from './shared/move';
@@ -14,7 +14,8 @@ const pressure: ScreenDefinition = {
   standIn: false,
   parts(props) {
     const { values } = props;
-    const places = PRESSURE_MARKS[props.frame.layout as MarkLayout];
+    const layout = markLayoutOf(props.frame);
+    const places = layout === undefined ? undefined : PRESSURE_MARKS[layout];
     const marks = places === undefined ? [] : (['low', 'high'] as const).map((end) => ({ id: end, text: copy.pressureMark[end], place: places[end] }));
     const parts = readingParts(props, {
       page: 'pressure',

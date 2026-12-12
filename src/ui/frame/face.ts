@@ -94,6 +94,20 @@ export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route'
 }
 
 /**
+ * The tab pill in a reduced fade (fade.ts) between a screen that has it and one that has not (a phone's Storm and its
+ * Warning sheet, which covers the frame's foot). The page stands on one side and turns at the fade's half (D120), so
+ * before this the pill's words stood whole to the half and were gone in the next frame, and came back the same way
+ * (MEASURED Dec 11, 2026, LIVE WINDOW, iPhone 393, reduced motion: the pill at 1 with the sheet at 0.45, absent with
+ * the sheet at 0.51). Now it goes with the side that has it: `own` is how much of the pill of the side drawn is
+ * there; `other`, where only the other side has one, how much of that one is drawn with the other side, else null.
+ * No fade, or a pill on both sides or on neither: whole, once.
+ */
+export function fadePill(fade: { own: number; otherShare: number } | null, here: boolean, there: boolean): { own: number; other: number | null } {
+  if (fade === null || here === there) return { own: 1, other: null };
+  return here ? { own: fade.own, other: null } : { own: 1, other: fade.otherShare };
+}
+
+/**
  * Search where it is a screen of its own (off Desktop and iPad it covers the whole canvas; SCREENS, screen 15): how much
  * of the side drawn stands in a move to or from it. The page draws one side at a time and turns at the move's half (D120),
  * and the screens' own rule fades the list's type alone (`partShown`: "a list or a sheet over a screen"), which is right
