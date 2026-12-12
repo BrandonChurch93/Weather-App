@@ -42,6 +42,18 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'showcase', 'day', 'manifest.json
     }
   });
 
+  it('the note stands beside the step\'s number and never alone: a source that has read no picture of a later step gives no note there', async () => {
+    const fresh = createSource(config, parseAddress('/map?mode=capture&layer=rain', config), {
+      shipped: async (file) => (existsSync(join(ROOT, file)) ? JSON.parse(readFileSync(join(ROOT, file), 'utf8')) : null),
+      shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+    });
+    await fresh.load(parseAddress('/map?mode=capture&layer=rain', config));
+    const later = fresh.values(parseAddress('/map?mode=capture&layer=rain', config), DAY_MS).step?.(1);
+    expect(later).toBeDefined();
+    expect(later!.get('city[denver-co].temp')).toBeUndefined();
+    expect(later!.get('city[denver-co].condition')).toBeUndefined();
+  });
+
   it('a warning\'s note is given at NOW alone, and the other layers keep their own notes at a step', () => {
     const now = at(0), later = at(3);
     const warned = now.ids('city').find((id) => /until/.test(now.get(`city[${id}].condition`)?.text ?? ''));

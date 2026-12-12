@@ -1058,8 +1058,10 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
         // word "Snow" when the bar left NOW). On the rain layer a place of the set keeps a note at every step: the words
         // of its own forecast for the step's hour, the hour the Hourly screen shows (`hour[1]` is the bar's first hour,
         // src/data/values.ts). A warning's note stays NOW's alone: a warning is of this hour. A first form: a city that
-        // is no place of the set has no note at a step, as it has none at NOW.
+        // is no place of the set has no note at a step, as it has none at NOW. The note stands beside the step's number
+        // and never alone: where the step's temperature is not read (yet, or not kept by the set) the chip is its name.
         if (step !== 0) {
+          if (of('temp') === undefined) return undefined;
           const look = set.places.find((p) => p.id === id)?.values[`hour[${step + 1}].icon`];
           return look?.short ? { text: look.short, spoken: look.spoken, raw: look.raw } : undefined;
         }
