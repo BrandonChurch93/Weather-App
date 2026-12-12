@@ -313,7 +313,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // one length became a half, and their read jumped half a length in one frame at every loop's end.
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame.uNight!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
     return !!frame;
   };
   return {
