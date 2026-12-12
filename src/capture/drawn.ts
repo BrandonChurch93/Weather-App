@@ -341,8 +341,10 @@ export interface Runtime {
   /**
    * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
    * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
-   * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
-   * is set. `level()` reads what was set last (`high` as made).
+   * on pixel ratio at once. Capture is forced as ever while no level is set: there `info().tier` is `final`. A level
+   * set in a capture (a builder's word, `level=low` in the capture's address; the film names none) is the tier the
+   * world is handed, so a still at that level is the same bytes every time; no cap applies to a capture's pixel
+   * ratio either way. `level()` reads what was set last (`high` as made).
    */
   setLevel(next: Level): void;
   level(): Level;
@@ -435,6 +437,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let css = { width: options.width, height: options.height };
   let devicePixelRatio = options.devicePixelRatio;
   let level: Level = 'high';
+  /** Whether `setLevel` was called: in a capture the tier is `final` until it is. */
+  let levelSet = false;
   let diagnostic: string | null = address.diag;
   let frameNumber: number | null = null;
   let motionBars = 0;
@@ -638,7 +642,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   buildWorld();
 
-  const tier = (): 'final' | Level => (address.mode === 'capture' ? 'final' : level);
+  const tier = (): 'final' | Level => (address.mode === 'capture' && !levelSet ? 'final' : level);
 
   /** One state staged at this frame's two times. */
   /** The hand as this frame reads it: the film's script, else the hand under the finger or let go, else the hours the address holds ahead. */
@@ -1635,7 +1639,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     setLevel(next) {
-      if (next === level) return;
+      const first = !levelSet;
+      levelSet = true;
+      if (next === level && !(first && address.mode === 'capture')) return;
       level = next;
       fit();
     },

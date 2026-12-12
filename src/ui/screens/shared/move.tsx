@@ -41,6 +41,19 @@ const SAME_LABEL_AT_ONE_MOMENT = /^(day:|hour:)/;
 const SAME_BUT_DATE = /^place$/;
 const SAME_AT_ONE_MOMENT = /^(place|own:now-mark)$/;
 
+/**
+ * The Map in a change of kind (fault 452: every word of the Map changed in one frame at the move's half, the date, the
+ * stamp's hour, the bar's hours and a town's degrees and note). The Map's numbers are not the place's, so the frame
+ * draws one side at a time (the one left until the half, the one arrived at from there) and nothing crosses; the parts
+ * whose words change with the kind dip by the same curve as on Now: out over the second half of the vapour's beat,
+ * which ends at the half, in over the first half of the beat the new glass clears. Inside such a part what is the same
+ * on both sides stands whole (`partSame`): the view's name, the bar's glass, track and the word NOW, a town's name and
+ * dot; where the two kinds stand at one moment the date and the bar's hours are the same too and those parts stand, and
+ * the stamp stands while the headline under it dips. Every other part (the layers, the legend) stands.
+ */
+const MAP_KIND_DIP = /^(headline|place|time-bar|chip:)/;
+const MAP_SAME_AT_ONE_MOMENT = /^(place|time-bar)$/;
+
 /** True where the two kinds of a change of kind stand at one moment (config.kinds, `testTime`): the date, the hour and the days' names are then the same on both sides. */
 function sameMoment(move: MoveNow): boolean {
   const kinds = loadConfig().kinds;
@@ -102,6 +115,15 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
   const fade = traveller(move, 'fade');
+  if (!routes && !places && kinds && route === 'map') {
+    // One side at a time (see `MAP_KIND_DIP`): whoever asks with no part's name gets 1, so the frame draws no second side.
+    if (part === undefined || !MAP_KIND_DIP.test(part) || (MAP_SAME_AT_ONE_MOMENT.test(part) && sameMoment(move))) return 1;
+    if (fade) return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
+    const goes = traveller(move, 'vapour-moves');
+    const comes = traveller(move, 'new-glass-clears');
+    if (!goes || !comes) return 1;
+    return leaving ? 1 - clamp01(2 * goes.share - 1) : clamp01(2 * comes.share);
+  }
   if (fade) {
     if (!routes && !ofThePlace) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
@@ -136,8 +158,8 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   return 1;
 }
 
-/** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name. */
-export type SameWords = 'label' | 'date';
+/** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name; on the Map `bar`, all of the time bar but its hours, and `chip`, a town's name and dot. */
+export type SameWords = 'label' | 'date' | 'bar' | 'chip';
 
 /**
  * The words of a part that are the same on both sides of a change of kind: which they are (`words`, a class of the
@@ -147,7 +169,10 @@ export type SameWords = 'label' | 'date';
 export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | undefined, part: string): { words: SameWords; shown: number } | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
   if (move.from.route !== move.to.route || move.from.place !== move.to.place || move.from.kind === move.to.kind) return null;
-  const words = SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
+  const words: SameWords | null =
+    drawn.route === 'map'
+      ? part.startsWith('chip:') ? 'chip' : part === 'time-bar' ? 'bar' : part === 'place' ? 'date' : part === 'headline' && sameMoment(move) ? 'label' : null
+      : SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
   if (words === null) return null;
   const values = partShown(move, drawn, part);
   const whole = partShown(move, drawn);
