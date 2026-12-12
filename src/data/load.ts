@@ -954,6 +954,32 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   return set;
 }
 
+/**
+ * THE REPLY OF THE ROUND BEFORE STANDS IN FOR A CALL THAT FAILED (12.2: "The newest good reply for each address is
+ * kept ... It is shown only under the limits of 12.1"). FOUND by FRAME, Dec 12, 2026: a later round of Live in which
+ * api.weather.gov alone failed (the data repo answered, so the round was not `offline`) put its empty replies in
+ * the place of the set on screen, and the temperature, the hours and the week a visitor was reading went out.
+ * A place's readings and its forecast are taken from the round before when this round has no reply for the same
+ * file: its call failed, or it was never made because the place's POINT or STATIONS call failed first (those two
+ * are taken too: they say where the place's grid and stations are, and are kept 7 days on the device in any case).
+ * The limits stay where they were: a reading walks the ladder by its own time (3.2: fresh under 90 minutes, then
+ * `stale` with its time, gone at 12 hours) and a forecast is dropped at 24 hours by its `updateTime` (values.ts,
+ * `FORECAST_OLD_MS`). Never the warnings: a failed ALERTS call shows no storm (8.6). Not the data repo's files,
+ * which keep their own (6.5). A first form: held for the visit, not on the device. Gives the files taken.
+ */
+const HELD_OVER = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
+export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined): string[] {
+  const taken: string[] = [];
+  if (!before) return taken;
+  for (const [file, held] of Object.entries(before.files)) {
+    if (!HELD_OVER.test(file) || held === null || held === undefined) continue;
+    if (fresh.files[file] !== null && fresh.files[file] !== undefined) continue;
+    fresh.files[file] = held;
+    taken.push(file);
+  }
+  return taken;
+}
+
 // ---- The slot the screens read through ----
 
 export interface ScreenValues {
