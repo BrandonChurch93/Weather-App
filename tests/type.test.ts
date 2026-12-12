@@ -302,6 +302,11 @@ describe('the CSS the three layouts read', () => {
     expect(css).toContain('.nearPatch .type {\n  background-color: rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  border-radius: 0.5em;\n}');
     expect(css).toContain('.nearPatch .type .type {\n  background-color: transparent;\n  box-shadow: none;\n}');
     expect(css).not.toMatch(/\.nearPatch[^{]*\{[^}]*(text-shadow|--type-white)/);
+    // The Map in a change of kind (fault 452): the time bar's hours dip and the word marked as the same stands; a town's degrees, unit and note dip and its name is not touched.
+    expect(css).toContain('.dipBar .type {\n  opacity: var(--dip-value, 1);\n}');
+    expect(css).toContain('.dipBar .type[data-dip="same"] {\n  opacity: var(--dip-same, 1);\n}');
+    expect(css).toContain('.dipChip [data-chip-value],\n.dipChip [data-chip-unit],\n.dipChip [data-chip-note] {\n  opacity: var(--dip-value, 1);\n}');
+    expect(css).not.toMatch(/\.dipChip[^{]*data-chip-name/);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
     // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
     expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });

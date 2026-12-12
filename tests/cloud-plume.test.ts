@@ -150,14 +150,16 @@ describe("the blizzard's plume", () => {
     }
   });
 
+  // Restated Dec 11, 2026 (order 278). Old: under the word streak[2] was P.travel / 2 against the frame's full loop.
+  // New: the travel stays whole; the half speed is the loop's share handed (the vapour's own, ../src/world/vapour/sheet.ts, lit).
   it('closes the loop by construction and travels at half the speed under the reduced-motion word (MOTION 3.10)', () => {
     // Whole lengths, whole tiles and whole turns a loop (the text's law: ./cloud-wisp.test.ts).
-    for (const n of [P.travel, P.travel / 2, P.card[1], P.card[2]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    for (const n of [P.travel, P.card[1], P.card[2]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
     const full = stand(), less = stand();
     full.draw(blizzard); less.draw({ ...blizzard, reducedMotion: true });
     expect(less.asks.length).toBe(3);
     full.asks.forEach((ask, i) => {
-      expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel / 2);
+      expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel);
       // The same cards, the same streaks, the same light: nothing else reads the word.
       expect([less.asks[i]!.streak[0], less.asks[i]!.streak[1], less.asks[i]!.streak[3]]).toEqual([ask.streak[0], ask.streak[1], ask.streak[3]]); expect(less.asks[i]!.card).toEqual(ask.card); expect(less.asks[i]!.matrix).toEqual(ask.matrix); expect(less.asks[i]!.bright).toBe(ask.bright); expect(less.asks[i]!.seed).toBe(ask.seed);
     });
