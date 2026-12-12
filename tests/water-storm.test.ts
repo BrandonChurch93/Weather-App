@@ -34,7 +34,7 @@ describe('the storm sea: in the sea\'s own pass', () => {
   });
 
   it('reads nothing where there is no storm: every read of it stands behind the share', () => {
-    expect(STORM_SLOPE_GLSL).toMatch(/float stormFoam = 0\.0, stormFace = 0\.0;\s*if\(uStorm > 0\.0\)\{/);
+    expect(STORM_SLOPE_GLSL).toMatch(/float stormFoam = 0\.0, stormFace = 0\.0, stormSteep = 1\.0;\s*if\(uStorm > 0\.0\)\{/); // restated Dec 11, 2026: one more name on the line (the Map's share, 1 with no storm); was /float stormFoam = 0\.0, stormFace = 0\.0;\s*if\(uStorm > 0\.0\)\{/
     expect(STORM_SLOPE_GLSL.split('if(uStorm > 0.0){')[0]).not.toContain('texture');
     for (const line of STORM_COLOUR_GLSL.split('\n').filter((l) => l.trim().length > 0 && !l.startsWith('      ') && !l.trim().startsWith('}'))) expect(line).toMatch(/^\s*if\((uStorm|stormFoam) > 0\.0\)/);
   });
