@@ -2221,7 +2221,7 @@ Wrong still, by my own eye: no bright highlights on the lip; no drips under it (
 2. THE RULE (`mapViewAsked`, `SEAT_NARROW` in `src/scenes/map/settings.ts`): on the narrow view the seat goes north of the place by 0.35 of the land north of it, and the view is 0.8 degrees wider for each degree it went. Miami: view `34.03,-80.19,30.02`; Miami at row 521 of 852, Maine (the land's highest point in frame) at row 278, the legend's foot near row 256. A place with little land north of it (Seattle) stays within 8 px of the middle row at 23.91 degrees. Denver's opening is as it was.
 3. NOT YET: the rule knows the land's north side, not the type's own foot (a longer headline goes lower); the storm's south arm comes near the layer tabs; the place stands up to 30 px to a side of the middle (the land's map is a cone's).
 
-## The Map's cloud over the place follows the hour (Dec 11, 2026, 9:36 PM MT; the lead's ruling D577, DATA's words of 5:25 PM MT)
+## The Map's cloud over the place follows the hour (Dec 11, 2026, 9:34 PM MT; the lead's ruling D577, DATA's words of 5:25 PM MT)
 
 1. WHAT WAS WRONG, DATA's wrong-first 1: on the Rain layer the cloud over the place in view stood whole at every step of the time bar, and the kind's rain fell under it at every step. READ on main 7e79ed1d, Desktop: at step 2 (10 PM) the cloud whole with its rain; at step 6 (2 AM) the cloud whole over a dry night.
 2. THE RULE (`src/scenes/map/hour.ts`, numbers in `CLOUD_BY_HOUR` of `src/scenes/map/settings.ts`): the values tell `map.cloud_share` (0 to 1) and `map.rain_rate` (inches an hour) at the address's step.
