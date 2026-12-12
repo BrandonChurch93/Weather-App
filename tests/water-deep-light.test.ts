@@ -67,6 +67,34 @@ describe('the deep colour takes the light there is', () => {
     deepShare(-40, 'rain', 3);
     expect(NIGHT_DEG.map((d) => deepShare(d, 'clear_night', null))).toEqual(first);
   });
+  it('an overcast that keeps its grey as the sun falls lights the deep with it, and the night stands as it was', async () => {
+    // The sky's sheet (DECK_SHEET.late, the sky's own row) holds a grey over Cloudy and Rain after sunset and hands the sea its share
+    // (setSky, fillsWithLate): the deep colour takes that light too. Measured against the sunset WITHOUT it, so it only ever adds.
+    const { fills, farVisibilityKm, ownLightOf, deckLateLight } = await import('../src/world/sky/air');
+    const { DECK, DECK_SHEET } = await import('../src/world/sky/constants');
+    const { SHOWCASE_PLACE } = await import('../src/world/light/settings');
+    const w = WATER.deepLight.luma, luma = (c: readonly number[]) => c[0]! * w[0] + c[1]! * w[1] + c[2]! * w[2];
+    const alone = (deg: number, kind: string | null) => {
+      const of = (d: number) => luma(fills(d, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm(kind, null), ownLightOf(kind)).seaUp);
+      return Math.min(1, Math.max(WATER.deepLight.least, of(deg) / of(WATER.deepLight.fullFromDeg)));
+    };
+    const lit = (deg: number, kind: string | null) => {
+      const km = farVisibilityKm(kind, null), day = fills(deg, SHOWCASE_PLACE.heightM, DECK.cover, km, ownLightOf(kind));
+      return deckLateLight(kind, deg, SHOWCASE_PLACE.heightM, km, day.zenith).some((v) => v > 0);
+    };
+    let raised = 0;
+    for (const kind of [null, 'clear', 'windy', 'haze', 'fog', ...Object.keys(DECK_SHEET.late.byKind)]) for (const d of NIGHT_DEG) {
+      const share = deepShare(d, kind, null), was = alone(d, kind);
+      // Where the sheet adds no light (a kind its row does not name, and the night under its end) the share is the old one to the bit.
+      if (!lit(d, kind)) expect(share).toBe(was);
+      else { expect(share).toBeGreaterThanOrEqual(was); if (share > was) raised++; }
+    }
+    // The row is the sky's and may change; while it names a kind, some height under the line is raised.
+    if (Object.values(DECK_SHEET.late.byKind).some((v) => v > 0)) expect(raised).toBeGreaterThan(0);
+    const src = readFileSync(new URL('../src/world/water/deepLight.ts', import.meta.url), 'utf8');
+    expect(src).toContain('ref = seaLight(WATER.deepLight.fullFromDeg, kind, visibilityMiles, false)');
+    expect(src).toContain('seaLight(sunAltitudeDeg, kind, visibilityMiles, true) / ref');
+  });
   it('the frame sets the deep colour by it, once, from the named colour', () => {
     const src = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     // Once, from the named colour, by the share: the frame's own, or in a sky's cross-over the two ends' shares mixed by the leaving part.
