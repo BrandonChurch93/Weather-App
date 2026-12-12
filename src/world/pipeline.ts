@@ -55,7 +55,7 @@ import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FR
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
 import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
-import { COLD_HALO, HALO_VERT, HALO_FRAG } from './light/halo';
+import { COLD_HALO, HALO_VERT, HALO_FRAG, haloShare } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
@@ -1052,7 +1052,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const at = object.at.position, arrival = object.arrival;
         haloU.uHalo.value.set(at[0], at[1], COLD_HALO.radiusShare * object.box[0] * object.at.scale[0], at[2]);
         haloU.uHaloLight.value.w = still ? 0 : COLD_HALO.shimmer;
-        haloU.uHaloState.value.set(arrival ? arrival.opacity : 1, still ? COLD_HALO.reducedDust : 1);
+        haloU.uHaloState.value.set((arrival ? arrival.opacity : 1) * haloShare(exposureOf(COLD_HALO.fitSunDeg), postMat.uniforms.uExposure.value), still ? COLD_HALO.reducedDust : 1); // by the exposure of the hour: the ring reads as at its own hour (COLD_HALO.fitSunDeg)
         r.render(sHalo, c);
       }
     }

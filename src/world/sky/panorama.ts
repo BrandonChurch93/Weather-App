@@ -255,6 +255,12 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
     // One end's sky into `into`, after the passes it reads, for the holders as they stand. `part` given, the amount is
     // laid over the one that stands by that part and no sky is drawn (the leaving end's is the kept picture).
+    // The two targets no scene of the door draws into, the leaving end's kept picture and the northern lights' map, are
+    // bound at the door, one a call, and nothing is drawn: the card makes each there and not inside the first frame of
+    // a move or the first with lights. MEASURED Dec 11, 2026, 8:38 PM MT on a visitor's page at iPhone, thunder then
+    // northern lights: both were asked of the card inside the first frame of the move. Each is drawn whole before it is read.
+    if (door === 1) renderer.setRenderTarget(held);
+    if (door === 2) renderer.setRenderTarget(aurora);
     const sky = (into: THREE.WebGLRenderTarget, part?: number) => {
       // The northern lights' map first, in a frame that has them: the lights' pass below reads the sky with its curtains
       // from it, as the sky does (drawn after the lights, the need was reckoned on a sky without them).
