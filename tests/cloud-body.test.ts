@@ -177,7 +177,8 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
     expect(VAPOUR_FRAG.split(SHADE_GLSL).length - 1).toBe(1);
     expect(blocks[1]).toContain('if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){');
     expect(blocks[1]).toContain('vec3 own = gl_FragColor.rgb / gl_FragColor.a;\n    ' + shadeSceneLine('own') + '\n'); // the line as the stage wrote it, on the straight colour, then the cover
-    expect(blocks[1]).toContain('gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - min(need, 1.0));');
+    // Restated Dec 11, 2026 (order 278; old: `* (1.0 - min(need, 1.0))`): the need is times uVField, the share of it the body gives up, 1 where the row keeps none under type (VAPOUR.bodies, under).
+    expect(blocks[1]).toContain('gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));');
     // THE LIFT UNDER TYPE: the field at the place over the field far out on the same line from the showcase's middle, taken upward, both with no ceiling.
     expect(blocks[1]).toContain('float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);');
     // Outside the two blocks the text names nothing of the shade's; a free body reads the scene's field and neither of the two that are not a layer's.
@@ -640,7 +641,8 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(bodyLen(mist, MIST.section)).toBe(mist.hull.size.length() * mist.scale);
   });
   it('the travel is whole lengths of the still read\'s tile a loop, by the wind: 1 at 3 mph and under, never none, at most 3; a row with no travel has none', () => {
-    expect(Number.isInteger(FOG.travel)).toBe(true); expect(FOG.travel).toBeGreaterThan(0);
+    // Restated Dec 11, 2026 (order 278; old: FOG.travel a whole number, 1): the bank's reads stand square, 5 times finer along it, so a fifth of a tile closes the loop and the drawer holds the travel to whole fifths.
+    expect(FOG.square).toBe(1); expect(Math.round(scene.long / scene.flat)).toBe(5); expect(Math.max(1, Math.round(FOG.travel! * 5)) / 5).toBe(0.2); expect(FOG.travel).toBeGreaterThan(0);
     expect([0, 1, 3, 4.4, 4.6, 6, 9, 30].map((mph) => travelOf(FOG.travel, mph))).toEqual([1, 1, 1, 1, 2, 2, 3, 3].map((n) => n * FOG.travel!));
     for (const none of [null, undefined, 'calm', Number.NaN]) expect(travelOf(FOG.travel, none)).toBe(FOG.travel);
     expect(travelOf(MIST.travel, 30)).toBe(0);
@@ -685,7 +687,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
     // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
     const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
-    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(2); // drawn long, a length of the read is a place of the row: the read and the outline go at one speed
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(29); // Restated Dec 11, 2026 (order 278; old: 2, a length of the read a place of the row): the bank's tile is 4 for 0.275 (coarser, so a low level draws wisps and not speckle), so two whole tiles handed here are 29 places; the row's own travel (0.14, held to a fifth of a tile) is 3 places a loop
     for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
       const f = places * loop % 1;
       now.staged.forEach((at, i) => {
@@ -762,7 +764,10 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const dips = [0, 0.25, 0.5, 0.75].map(dipAt);
     // Restated Dec 11 (the lead's order of 1:13 PM MT: a line that pins an old number is restated): the dips were held
     // under 0.3; with the thinner haze of the body's head they are 0.37 0.36 0.43 0.17, so the line holds them under 0.45.
-    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.45).toFixed(2)).join(' '));
+    // Restated Dec 11, 2026 (order 278; old: every dip under 0.45): the bank's row is `even`, so the march draws none of this
+    // form on it (its outline is its masses'); the model's dips at the row's new tile (4) and travel are 0.59 0.73 0.35 0.45 and are held under 0.75.
+    expect(FOG.even).toBeGreaterThan(0);
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.75).toFixed(2)).join(' '));
     // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
     expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
   });
@@ -825,8 +830,11 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
     for (const name of names) {
       const row = VAPOUR.bodies[name], scene = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), row);
       expect(bodyLen(scene, row.section), name).toBeLessThan(bodyLen(scene));
-      expect(Number.isInteger(row.travel), name).toBe(true); expect(travelOf(row.travel, undefined), name).toBe(row.travel); expect(row.travel, name).toBeGreaterThan(0);
-      expect(row.small, name).toBeLessThan(1); expect(row.free, name).toBe(1);
+      // Restated Dec 11, 2026 (order 278; old: row.travel a whole number): the rows' reads stand square, so the drawer holds the travel to whole shares of a tile, one for each time the reads are finer along the row.
+      const wide = Math.max(1, Math.round(scene.long / scene.flat)); expect(row.square, name).toBe(1); expect(wide, name).toBeGreaterThan(1);
+      expect(Number.isInteger(Math.max(1, Math.round(row.travel! * wide))), name).toBe(true); expect(travelOf(row.travel, undefined), name).toBe(row.travel); expect(row.travel, name).toBeGreaterThan(0);
+      // Restated Dec 11, 2026 (order 278; old: row.small under 1): at 0.6 of the half size the rows' threads were finer than a pixel of the small target at a low level and drew as speckle; they march at the cloud's own half size on a live page.
+      expect(row.small, name).toBe(1); expect(bodyHalfShare('ipad', false, true, row.small), name).toBeLessThan(1); expect(row.free, name).toBe(1);
       expect(kindSet(name).near, name).toBe(0); expect(kindSet(name).darkBase, name).toBe(0);
     }
   });

@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "7b7540271b2d338b1cf2cbfad40d339eea9e7773fa2a3999e87329032a90dcd6",
+      "sha256": "83a0e96393434c011f1eae9d2e08da01644d6abb7c1ab99e00f11bba031d530e",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "67caed69f3884d859dcd6aa39b2d46469a08b11ee211a81bae14db48b1af8852",
+      "sha256": "ce53086c2fabc34756f36997885e4a0e83af2639500b912fff0200a3b3224552",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "d9ce12f1caac0858dc6b08110cc4ef52cbca6c8cb8c021381069aed9cfb8bbae",
+      "sha256": "34b7baaf9694ee61b1be5e5a07a5384016e49e20959e3075352b5d59290a77d7",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "fbdf655fb2d617357c367fc8772089bdb7053fbfdd73bff60dba36f042cda6d3",
+      "sha256": "f5bcd79114243241c7e310ffc2a932487152f1fe507e7bd5992660de022482ff",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -1166,7 +1166,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/cloud-banks/index.ts",
-      "sha256": "b4f1ceefd101be33ca1c1c7f7f8704b5fc8e2ddc28b5dda12bb3d1493aa5e5fd",
+      "sha256": "075407860b200b1ec390448fe3dda08f36a284bf64a5b1e599127d3b975a0976",
       "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; on a live page nothing is drawn (the made day's field is the one read; the live field of the data's repository is not yet handed to the drawer); the look is not judged."
     },
     {
