@@ -95,6 +95,18 @@ export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats
  */
 export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
 /**
+ * THE RINGS OF LIGHT ON PRESSURE'S HUB (./hublights.ts; kit/spec/MOTION.md 6.3, Supporting: "Rings of light travel across the ribs of the centre disc: outward when pressure is rising,
+ * inward when it is falling, standing and gently swelling when it is steady. The glass disc itself does not move"; Numbers and data: "Rings on the disc: 4 per loop when rising or
+ * falling"; Reduced motion: "Rings swell in place"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): ONE ring of light
+ * of the hub's own inside the stage's ribbed disc, made of the glass's eight lights laid end to end round the disc (eight sides, each a soft band), since the glass holds eight lights
+ * and no ring. `rings`: the rings a loop when the pressure rises or falls (one after another: one is seen at a time); `from`, `to`: the shares of the disc's radius a ring travels
+ * between; `stand`: where it stands when steady; `swell`: the share of its light and `breathe`: the share of its radius it swells by, once a loop; `ends`: the share of its way over
+ * which it comes and goes; `radius`: a side's soft radius, a share of the disc's; `amount`: the light whole; `night`: the share of it kept by night; `rgb`: its own colour (linear),
+ * held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the rings.
+ * NOT MADE: several rings at once across the ribs; the ribs themselves catching the ring one by one.
+ */
+export const HUB_RINGS = { part: 'pressure-hub', rings: 4, from: 0.2, to: 0.9, stand: 0.55, swell: 0.5, breathe: 0.06, ends: 0.2, radius: 0.075, amount: 0.24, night: 0.5, rgb: [1.5, 1.45, 1.35] } as const;
+/**
  * THE POINTS OF LIGHT ROUND THE RING'S MARKS (./ticklights.ts; kit/spec/MOTION.md 6.1 and 6.3, Ambient: "Points of light slide round the tick marks, once per loop"). A FIRST FORM,
  * Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row pressure-ticks said the points "are not made"): lights of the marks' own
  * inside the stage's one body of hair marks (Wind's and Pressure's ring), each going once round the ring a loop, the way a clock's hand goes, from mark to mark, so the marks near a point

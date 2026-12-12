@@ -150,6 +150,13 @@ export const ARROW_SWING = { baseDeg: 2, perMphDeg: 0.5, beats: 4, mostDeg: 12 }
 export const NEEDLE_UP_INHG = 29.92;
 export const NEEDLE_DEG_PER_INHG = 60;
 export const NEEDLE_STOP_DEG = 75;
+/**
+ * Pressure: the needle's quiver (kit/spec/MOTION.md 6.3, Leading: "The needle. It rests on its mark and is never dead still"; Numbers and data: "The needle
+ * quivers ±0.4 degree (start), once per 2 beats"; Reduced motion: "Needle steady"). A line of the small things' builder, Dec 12, 2026 (./pressure/alive.ts),
+ * DECIDED BY THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle; the stage's row pressure-needle said "no swing or settle of its own".
+ * `deg`: how far either way; `beats`: the beats of one quiver there and back. NOT MADE: `needle.tap`; the tip's glow once a loop with reduced motion.
+ */
+export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
