@@ -70,11 +70,13 @@ describe('the hours list by night', () => {
     expect(byNight(0)).toBe(0); expect(byNight(NIGHT_LINE.fullDeg)).toBe(1);
   });
 
-  it('the ring\'s stars and the ring\'s moon are left as they stood', () => {
+  // RESTATED Dec 12, 2026 (the ring by night, RING_NIGHT; before: 'the ring\'s stars and the ring\'s moon are left as they stood', by day and by night alike): the list's lift is not
+  // the ring's; by day the ring stands as it stood, by night it is lit by its own numbers (tests/small-ring-night.test.ts).
+  it('the list\'s lift does not reach the ring: by day the ring\'s stars and moon stand as they stood', () => {
     const ring = piecesOf('I07', SPAN, 'medium', 96, 'ring')![0]!;
     expect(ring.dress.inner).toEqual({ own: GLEAM.ringStar.own });
-    for (const sunDeg of [10, -30]) ring.lights!(at(sunDeg)).forEach((light, i) => expect(light.amount).toBeCloseTo(GLEAM.ringStar.amount * starSwell(i, 0.3) * ownShareOf(sunDeg)));
-    const ringMoon = piecesOf('I06', SPAN, 'medium', 96, 'ring')![0]!;
-    expect(ringMoon.lights!(at(10))).toEqual(ringMoon.lights!(at(-30)));
+    for (const sunDeg of [10, 0]) ring.lights!(at(sunDeg)).forEach((light, i) => expect(light.amount).toBeCloseTo(GLEAM.ringStar.amount * starSwell(i, 0.3) * ownShareOf(sunDeg)));
+    const ringMoon = piecesOf('I06', SPAN, 'medium', 96, 'ring')![0]!, day = ringMoon.lights!(at(10));
+    expect(day[0]!.amount).toBeCloseTo(GLEAM.ringMoon.amount * ownShareOf(10)); day.slice(1).forEach((light) => expect(light.amount).toBe(0));
   });
 });
