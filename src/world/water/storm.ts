@@ -42,6 +42,19 @@ export const STORM = {
   // `peakM`: the swell is read not where the pixel lies but this far down its own slope (metres for a slope of one),
   // as a wave's water is carried toward its crest: the crests stand narrow and peaked, the troughs broad.
   swell: { timesLonger: 2.5, gain: 22, turnDeg: 41, offsetM: [0.9, 2.3] as [number, number], peakM: 0.35 },
+  // `closeLonger` (the film's shots 13, 16, 18 and 19, the close view; the lead, Dec 11, 2026, 3:03 PM MT, "the
+  // film's shots of the sea"). The close camera stands by the glass with a long lens, and the sea it shows lies far
+  // behind the sculpture: the storm's swell, fitted to Now's foot, stood there as a level sea under a fine net of
+  // ripples where the approved Showcase Blizzard, Dust, Tornado and Hurricane have a rough sea of waves a third of
+  // the frame long. With the camera close (the sea's own `close`) the swell is read this many times longer, its
+  // slope kept, so its waves stand that much higher and longer; its peak and its foam's step follow. 1 times with
+  // the camera at rest: no pixel of Now moves. A starting number, by eye on one still.
+  // `closeFrom`: the camera's nearness (1 less its distance from the axis over the screen's own stand) where the
+  // longer swell begins and where it is whole. The sea's own close share is whole at nearness 0.3, half way through
+  // the film's dive, where the water at the foot is still near: with the longer swell by that share the dive's
+  // middle stood in flat white and blue sheets as wide as the frame (my still of Dec 11, 2026). MEASURED by a lab
+  // build on Desktop: the nearness is 0.45 to 0.65 with the dive whole and under 0.45 at three quarters of it.
+  closeLonger: 4, closeFrom: [0.3, 0.45] as [number, number],
   // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
   // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
   // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
@@ -115,7 +128,9 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
     if(uStorm > 0.0){
       stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
       mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
-      float longerT = ${f(STORM.swell.timesLonger, 3)};
+      float nearT = 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0);
+      float closeT = mix(1.0, ${f(STORM.closeLonger, 3)}, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
+      float longerT = ${f(STORM.swell.timesLonger, 3)} * closeT;
       float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
       vec2 qT = turnT * p.xz + vec2(${f(STORM.swell.offsetM[0], 3)}, ${f(STORM.swell.offsetM[1], 3)});
       vec2 alongT = turnT * along;
@@ -123,14 +138,14 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       vec2 slT = vec2(0.0);
       float gainT = uStorm * stormSteep * ${f(STORM.swell.gain, 3)};
       // The peak: one read where the pixel lies gives the slope it is carried down by.
-      qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * gainT / TILE_GAIN_T);
+      qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * closeT * gainT / TILE_GAIN_T);
       for(int j = 0; j < FOOTA; j++) slT += textureLod(uSea, (qT + alongT * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileT, lodT).rg - 0.5;
       sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
       // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
       // The crest: the swell's slope falling across the water, by two differences either way.
-      float eT = ${f(STORM.foam.stepM, 4)}; float lodF = max(lodT, 1.0);
+      float eT = ${f(STORM.foam.stepM, 4)} * closeT; float lodF = max(lodT, 1.0);
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
