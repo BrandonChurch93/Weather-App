@@ -11,6 +11,7 @@ import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from
 import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
 import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
+import { PAW_GLSL } from './paw';
 import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
@@ -76,6 +77,7 @@ uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radi
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uOwnTall;   // the share by which a plate's own column is held to the stand's height, this layout's (see settings, columnOwn.tall)
 uniform float uSkyAcross; // the half width the sky given back is read softly over across the bearing, in turns of the panorama (see settings, curtainsImage.across); 0 under every kind but the curtains'
+uniform vec2 uPaw;         // the cat's paw of a gust: where its middle stands across the frame and its share; the share is 0 with no gust (see ./paw.ts)
 uniform float uSwellLow; // the share of the night's level streaks on the sea's colour (see settings, nightSwell); 0 under a kind not named
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
@@ -406,7 +408,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float spotN = exp(-midN * midN) * max(exp(-bandN * bandN), smoothstep(${f(WATER.nightSwell.foot[0])}, ${f(WATER.nightSwell.foot[1])}, depthN)); // one band and the foot, under the middle; the rest calm
       col *= 1.0 + uSwellLow * smoothstep(${f(WATER.nightSwell.flat[0])}, ${f(WATER.nightSwell.flat[1])}, length(uCamWorld[2].xz)) * smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (${f(WATER.nightSwell.calm)} * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.lift)}, markN) + spotN * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.glint)}, smoothstep(${f(WATER.nightSwell.glintAt[0])}, ${f(WATER.nightSwell.glintAt[1])}, seaN)));
     }
-    // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
+    // The cat's paw of a gust (./paw.ts); nothing read with no gust.${PAW_GLSL}    // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
     // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
     float steepCam = smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y);
