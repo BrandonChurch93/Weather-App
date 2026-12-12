@@ -642,6 +642,12 @@ export const VAPOUR = {
     // other kinds keep the whole haze: the dark ones' right lobes read emptier without it (SEEN, thunderstorm).
     rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, haze: 0.27 },
     fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
+    // Partly Cloudy's and Showers' cloud (Dec 12, 2026, 1:23 PM MT, order 278, the quality queue; decided by the vapour's
+    // builder): each had no row and drew by rainbow's, thin white swirls round a grey thread, where the pictures hold
+    // a full white cumulus. Their own rows: a dense soft white mass, Showers' a little darker at its foot. WRONG STILL:
+    // no warm light of the sun on the mass's near side; no cauliflower heads.
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.1, haze: 2, milk: 0.7, grain: 0.4 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1, haze: 2, milk: 0.7, grain: 0.4 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
@@ -704,7 +710,12 @@ export const VAPOUR = {
     // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
     // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
     // where the picture is blue-grey is the frame's own light: no tint here.
-    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 },
+    // A FULL EVEN BODY (Dec 12, 2026, 1:23 PM MT, order 278, the quality queue; decided by the vapour's builder): dense
+    // 2.2 to 3.5, haze 3, milk 0.85, grain 0.4, as the rain's rows: the cloud holds one even grey mass where it was
+    // near empty with the bank's strip seen through it. MEASURED on the close view (the body's box against the air
+    // beside it, mean grey): 0.86 with this row; halving bright (0.025) gave 0.85 and air 0.25 gave 0.86, so neither
+    // is what holds the body pale (the glass's own pale and the veil before it do): both left as they were.
+    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45, haze: 3, milk: 0.85, grain: 0.4 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
