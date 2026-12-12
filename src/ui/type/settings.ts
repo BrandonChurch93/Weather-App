@@ -65,8 +65,25 @@ export const NEAR_VEIL = {
 export const NEAR_LINE_VEIL = { share: 0.15, sideEm: 1.5, upEm: 0.6, fade: 0.32 } as const;
 /** The kinds whose words wear the near ground. */
 export const NEAR_KINDS: readonly string[] = ['fog'];
-/** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
-export const NEAR_ROUTES: readonly string[] = ['now'];
+/**
+ * The screens whose words wear it in those kinds: Now, and Places. Under fog the reading pages and the Week stand on a
+ * dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. Places
+ * stood on clear air under fog until the sky gave it the kind's own (Dec 11, 2026): on that pale sky the top line
+ * fell under 3 to 1 (MEASURED by the judge on the sky's head db66a910: "Quiet everywhere." 2.77, "Edit" 2.83, the tab
+ * pill's words 2.61 to 2.91 on Desktop and iPad).
+ */
+export const NEAR_ROUTES: readonly string[] = ['now', 'places'];
+/**
+ * A screen of `NEAR_ROUTES` named here wears the near ground on these parts alone (and on the frame's own words, which
+ * name no part): on Places the top line, which stands on the sky. A screen not named wears it on every part.
+ */
+export const NEAR_SKY_PARTS: Readonly<Record<string, RegExp>> = { places: /^(headline|own:edit)$/ };
+/**
+ * The other parts of such a screen that wear the row's shadow in those kinds, their shares of white kept
+ * (`NEAR_ROW_SHADOW`): a place's words on Places, which stand on the water under the plate, where the plate's own
+ * mirror image runs pale (MEASURED on db66a910, Desktop: "1:00 PM" 1.55 on a ground of 0.579).
+ */
+export const NEAR_KEPT_PARTS: Readonly<Record<string, RegExp>> = { places: /^cell:/ };
 /**
  * The week row's near ground: in a kind whose sea runs rough, a white crest or the light's path on the water passes
  * behind a day's words (MEASURED on Desktop: the third day's name at 1.36 to 1 under hurricane, 1.63 under windy, 2.67
