@@ -13,7 +13,7 @@ import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipOver, chipParts, chipWords, isTornado, placeChips, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
+import { chipOver, chipParts, chipWords, citiesNamed, isTornado, placeChips, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -188,11 +188,12 @@ const map: ScreenDefinition = {
         const warnedNow = (id: string): boolean => (named !== null ? id === named : anchored.includes(id) || id === fallback);
         const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
         const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: values.get('map.headline')?.text, line: values.get('map.line')?.text });
-        first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow }).map((chip) => chip.id);
+        first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [values.get('map.headline')?.text, values.get('map.line')?.text]) }).map((chip) => chip.id);
       }
       const now = chipsNow(
         HELD.get(nav) ?? null,
-        { layout, scale, points, words, kind, ...room, first },
+        // A city the headline or the line names gets its chip (the lead's order of 5:09 PM MT, Dec 11, 2026): at NOW, where those words stand.
+        { layout, scale, points, words, kind, ...room, first, named: step === 0 ? citiesNamed(values, [headline, line]) : undefined },
         [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '),
         address.view ?? '',
         time.motionBars,
