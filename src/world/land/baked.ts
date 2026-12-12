@@ -228,10 +228,13 @@ export interface LandReading {
    * `near`, where given: a crest is judged against the ground near it. How far the ground stands from its own wide mean, taken
    * under a bell `texels` wide, over `wholeM` metres gives the share of `floorM`, `least` and `full` that holds there, never
    * under `leastShare`: a low country's long ridges are found as a high country's are.
+   * `noneM`, where given: where that standing is under this many metres the ground is a plain and holds no crest's line at all
+   * (SEEN Dec 12, 2026 beside approved Desktop 09: the plains about Chicago carried short raised squiggles, each a lip found
+   * in near flat ground, where the picture's plain is smooth).
    */
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
-    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number } };
+    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number; noneM?: number } };
   };
 }
 
@@ -269,7 +272,8 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
       const share = near && spread ? yield* field((i) => Math.min(1, Math.max(near.leastShare, spread[i]! / near.wholeM))) : undefined;
       const plainRows = Math.max(1, Math.floor(WARM.plainTexels / width));
       const found = yield* crestLinesSteps(over, width, height, c.least, c.full, share, plainRows);
-      yield* eachSteps(count, (i) => { if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0; });
+      const none = near?.noneM ?? 0;
+      yield* eachSteps(count, (i) => { if (!(over[i]! > c.floorM * (share ? share[i]! : 1)) || (spread && spread[i]! < none)) found[i] = 0; });
       const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? yield* withoutShortSteps(found, width, height, c.shorterTexels, c.strong ?? 0, plainRows) : found;
       // A line a texel wide keeps its own height under a bell.
       const under = function* (texels: number, metres: number): Steps<Float32Array> { const soft = yield* softenedSteps(kept, width, height, texels), all = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return yield* field((i) => soft[i]! * all); };
