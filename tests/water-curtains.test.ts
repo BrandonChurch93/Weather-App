@@ -126,7 +126,8 @@ describe('the curtains\' image on the sea', () => {
     expect(block.split('float lowNear = 0.0, lowWide = 0.0;').length - 1).toBe(1);
     expect(block.split('(uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));').length - 1).toBe(1);
     expect(frag.split('lowNear').length - 1).toBe(block.split('lowNear').length - 1); // nowhere outside the curtains' read
-    expect(block.indexOf('lowNear / max(lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
+    expect(block.indexOf('(lowNear - lowWide) / max(lowNear + lowWide, 1e-5)')).toBeGreaterThan(0);
+    expect(block.indexOf('(lowNear - lowWide) / max(lowNear + lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
   });
   // SKY, Dec 11, 2026, 8:27 PM MT: "the sea right of the last small sculpture has a hard upright edge, dark left of
   // it and bright green right". The ratio of near to wide crossed its span in a pixel beside a dark gap in the
