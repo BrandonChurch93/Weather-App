@@ -7,6 +7,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
+import { createShimmerDrawer, shimmerStands } from './shimmer';
 import { BANDS, VEIL, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
@@ -91,4 +92,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('hurricane-bands', createBandsSheetDrawer, (frame) => frame.objects.some((one) => one.part === BANDS.of));
   // The fog's veil before the glass: the sheet's text on two cards before the sculpture's lower third; no object of its own, so its word is yes where a fog bank stands.
   register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
+  // Hot's heat shimmer (MOTION 3.17): rings of bent light round the orb, the picture behind read at a bent place (./shimmer.ts); no object of its own, so its word is yes where an orb of Hot stands.
+  register('hot-shimmer', createShimmerDrawer, shimmerStands);
 }
