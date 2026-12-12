@@ -133,8 +133,39 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   if (box.x1 - box.x0 > config.sizes[format.layout].width * SHORT_ROOM.wideShare) return null;
   const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: now ? SHORT_ROOM.nowTopPx : SHORT_ROOM.topPx, y1: format.height - (now ? SHORT_ROOM.nowFootPx : SHORT_ROOM.footPx) };
   if (room.x1 <= room.x0 || room.y1 <= room.y0) return null;
-  const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (room.y1 - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
-  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
+  const laid = (foot: number): Framing => {
+    const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (foot - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
+    return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + foot) * HALF - (box.y0 + box.y1) * HALF * scale };
+  };
+  const whole = laid(room.y1);
+  if (!now) return whole;
+  // Now: what falls from the showcase ends over the days (`nowFallY`; lines written by the screens' builder, Dec 12, 2026).
+  // Where the whole room's picture lets it fall into the days, the picture is laid with that row on its limit and no larger than
+  // keeps the box under the hours row; where the days stand in one line the horizon is kept under the readings too, as far as
+  // the showcase keeps `nowLeastShare` of its size (settings.ts, `SHORT_ROOM`).
+  const rest = cameraConfig(config).now[format.layout];
+  const fall = nowFallY(config, format.layout);
+  const line = format.height >= SHORT_ROOM.nowLineFromPx;
+  const most = format.height - (line ? SHORT_ROOM.nowLinePx : SHORT_ROOM.nowDaysPx) - SHORT_ROOM.nowFallClearPx;
+  if (fall * whole.scale + whole.shiftY <= most) return whole;
+  const underHours = (most - room.y0 - SHORT_ROOM.nowFallClearPx) / (fall - box.y0);
+  const underReadings = line ? Math.max((most - SHORT_ROOM.nowSkyPx) / (fall - rest.horizonY), whole.scale * SHORT_ROOM.nowLeastShare) : whole.scale;
+  const scale = Math.min(whole.scale, underHours, underReadings);
+  // A frame so low that nothing clears the days keeps the whole room: the showcase is not laid at nothing.
+  if (!(scale > 0)) return whole;
+  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: most - fall * scale };
+}
+
+/**
+ * Where what falls from Now's showcase meets the sea, a row of the reference frame, CSS px: the sea's point right under the
+ * showcase, which stands `distanceM` before the level camera, the camera `heightM` over the sea (`restCamera`). Desktop: row
+ * 564.7. MEASURED on a still of main b85928e4 at 852 by 393 under Showers (Dec 12, 2026): the rain's splashes lie from y 349 to
+ * y 360 of the frame, rows 544 to 567 of the reference; this row is their near end.
+ */
+export function nowFallY(config: AppConfig, layout: Layout): number {
+  const camera = cameraConfig(config);
+  const rest = camera.now[layout];
+  return rest.horizonY + (camera.focalPx[layout] * rest.heightM) / rest.distanceM;
 }
 
 /**

@@ -204,9 +204,14 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const high = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.sunDeg[0]) / (CLEAR_DAY.sunDeg[1] - CLEAR_DAY.sunDeg[0])));
   // A kind of broken cloud shows the same clear air between its cloud, so it takes the same blue there.
   const deep = deck < 1 ? high * high * (3 - 2 * high) : 0;
-  u.uClearDay.value = CLEAR_DAY.deepen.map((v) => v * deep + (1 - deep));
+  // A kind with its own row (CLEAR_DAY.byKind) takes its own gains between its own sun heights.
+  const ownDay = CLEAR_DAY.byKind[kind ?? ''];
+  const ownHigh = ownDay ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - ownDay.sunDeg[0]) / (ownDay.sunDeg[1] - ownDay.sunDeg[0]))) : high;
+  const dayShare = ownDay ? (deck < 1 ? ownHigh * ownHigh * (3 - 2 * ownHigh) : 0) : deep;
+  const dayGain = ownDay?.deepen ?? CLEAR_DAY.deepen, dayLow = ownDay?.deepenLow ?? CLEAR_DAY.deepenLow;
+  u.uClearDay.value = dayGain.map((v) => v * dayShare + (1 - dayShare));
   const band = (state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1;
-  u.uClearDayLow.value = CLEAR_DAY.deepenLow.map((v, i) => (CLEAR_DAY.deepen[i]! + (v - CLEAR_DAY.deepen[i]!) * band) * deep + (1 - deep));
+  u.uClearDayLow.value = dayLow.map((v, i) => (dayGain[i]! + (v - dayGain[i]!) * band) * dayShare + (1 - dayShare));
   // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
   const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
   put(u.uHeaps, [(DAY_HEAPS.byKind[kind ?? ''] ?? 0) * deep, heaps[0]!, heaps[1]!]);
