@@ -422,9 +422,44 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
-  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * 0.75 + horizonDay[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
+  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
   const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
+}
+
+/** The share of the sea's light that comes from overhead (the rest from the horizon's ring), as fills() weighs them. */
+const SEA_FROM_OVERHEAD = 0.75;
+
+const heldSheets = new Map<string, Rgb>();
+/**
+ * The sheet's late light (DECK_SHEET.late), by channel, in the fills' own measure: what the sheet's fill from overhead
+ * lacks, with the sun under the row's hold, of the row's gain times what it was at the hold, as the frame shows it (so
+ * over the exposure's rise) and going out to the row's end. `present`: the kind's fill from overhead now
+ * (fills().zenith). 0, 0, 0 in a kind the row does not name, with the sun at the hold and higher and at the row's end
+ * and lower, and in a channel that already stands over it.
+ */
+export function deckLateLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number, present: readonly number[]): Rgb {
+  const row = DECK_SHEET.late, share = (kind ? row.byKind[kind] : undefined) ?? 0;
+  if (!(share > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  const key = kind + '|' + heightM + '|' + visibilityKm;
+  let held = heldSheets.get(key);
+  if (held === undefined) {
+    held = fills(row.holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightOf(kind), deckThrough(kind, Math.sin(row.holdDeg * RAD)), deckDusk(kind, row.holdDeg)).zenith;
+    heldSheets.set(key, held);
+  }
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - row.outDeg) / (row.fullDeg - row.outDeg)));
+  const dim = share * row.gain * Math.pow(t * t * (3 - 2 * t), row.fall) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  return [0, 1, 2].map((i) => Math.max(0, held![i]! * dim - present[i]!)) as Rgb;
+}
+
+/** The fills with the sheet's late light in them: it stands in the light from overhead by the cover, and the sea throws its share of that back. */
+export function fillsWithLate(whole: { zenith: Rgb; horizon: Rgb; seaUp: Rgb }, late: Rgb, cover: number): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+  if (!(late[0] > 0 || late[1] > 0 || late[2] > 0)) return whole;
+  return {
+    zenith: whole.zenith.map((v, i) => v + late[i]! * cover) as Rgb,
+    horizon: whole.horizon,
+    seaUp: whole.seaUp.map((v, i) => v + FILL.seaAlbedo * SEA_FROM_OVERHEAD * late[i]! * cover) as Rgb,
+  };
 }
 
 /** Exposure: a fixed curve of the sun's height, never read back from the frame (LOOK 5). */
