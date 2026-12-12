@@ -21,6 +21,8 @@ export interface VapourContext {
 export type VapourUniforms = Record<string, THREE.IUniform>;
 /** The sculpture's arrival, the three numbers of `WorldArrival` (src/core/frame.ts): how far the glass is clear, how far the vapour stands, the object's opacity. Each 0 to 1; all 1 at rest. */
 export interface VapourArrival { glass: number; vapour: number; opacity: number }
+/** The two kinds a move's air stands between and its share of the way (WorldAir kindFrom, kindTo, kindShare; the mover's). */
+export interface VapourBetween { from?: string | null; to?: string | null; share?: number }
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1);
 
 export function buildVapourNoise(seed: number): THREE.Data3DTexture {
@@ -46,13 +48,26 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
  * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near).
  * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
  */
-const setKind = (name: string | undefined, u: VapourUniforms): void => {
+/** A kind's row as the numbers its uniforms carry, in the uniforms' order (setKind). */
+const rowOf = (name: string | undefined): number[] => {
   const k: VapourKind = kindOf(name);
-  (u.uVKind.value as THREE.Vector4).set(k.dense, k.darkBase, k.fill, k.bright);
-  (u.uVGain.value as THREE.Vector3).set(k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain);
-  u.uVShade.value = k.skyShade ?? VAPOUR.skyShade;
-  (u.uVFill.value as THREE.Vector4).set(k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth);
-  (u.uVLit.value as THREE.Vector3).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade);
+  return [k.dense, k.darkBase, k.fill, k.bright, k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain, k.skyShade ?? VAPOUR.skyShade,
+    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade];
+};
+/**
+ * BETWEEN TWO KINDS (Dec 11, 2026; the lead's order of 6:41 PM MT, MOTION 11.1 M11): `to` and `share` are the air's own
+ * words of a move (WorldAir kindFrom, kindTo, kindShare), and each number stands between the two rows by the share. With
+ * the frame's one kind alone the whole row changed in the one frame the air's kind changes hands (MEASURED: snow to
+ * blizzard and cloudy to blizzard at the move's half, the body paler from one frame to the next). At share 0 and with
+ * no `to` the row is the kind's own, to the bit.
+ */
+const setKind = (name: string | undefined, u: VapourUniforms, to?: string, share = 0): void => {
+  const a = rowOf(name), t = to === undefined ? 0 : clamp01(share), b = t > 0 ? rowOf(to) : a, n = a.map((x, i) => (t > 0 ? x + (b[i]! - x) * t : x));
+  (u.uVKind.value as THREE.Vector4).set(n[0]!, n[1]!, n[2]!, n[3]!);
+  (u.uVGain.value as THREE.Vector3).set(n[4]!, n[5]!, n[6]!);
+  u.uVShade.value = n[7]!;
+  (u.uVFill.value as THREE.Vector4).set(n[8]!, n[9]!, n[10]!, n[11]!);
+  (u.uVLit.value as THREE.Vector3).set(n[12]!, n[13]!, n[14]!);
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -80,8 +95,10 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
-export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
-  setKind(frame.kind, u);
+export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; between?: VapourBetween | null; loopSeconds?: number; arrival?: VapourArrival | null }): void {
+  const m = frame.between;
+  if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
+  else setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
   const a = frame.arrival;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);

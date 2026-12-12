@@ -68,11 +68,11 @@ export const shippedStateLines = async (): Promise<unknown | null> => {
 };
 
 // FIELDS: the `pres` and the `wind` pictures of the shipped sets and the `temp` and `cloud` pictures of step 0 (`shippedPictures.ts`), and the
-// pictures the Map alone reads (`shippedSteps.ts`): two lists of addresses, each a piece of the site of its own that is literals alone (so the
+// pictures the Map alone reads (`shippedSteps.ts`: the later steps' `temp`, `cloud` and forecast `rain`, and the radar's rain): two lists of addresses, each a piece of the site of its own that is literals alone (so the
 // build counts it as data, tools/lib/chunks.mjs), fetched the first time one of its pictures is asked for. The first load carries neither the
 // Map's own pictures nor their names. Both are written from the folders by scripts/values/shipped-pictures.mjs.
-/** A picture that may be among the Map's own: a `temp` or `cloud` picture of a later step, or a rain picture. */
-const LATER = /\/fields\/(forecast\/.*\/(temp|cloud)-f\d+|rain\/[^/]+)\.png$/;
+/** A picture that may be among the Map's own: a `temp`, `cloud` or `rain` picture of the forecast (a step's hour), or a rain picture of the radar. */
+const LATER = /\/fields\/(forecast\/.*\/(temp|cloud|rain)-f\d+|rain\/[^/]+)\.png$/;
 
 /** The address, on the app's own origin, of a shipped picture of a field; null when it is not shipped. */
 export const shippedPictureAddress = async (address: string): Promise<string | null> => {

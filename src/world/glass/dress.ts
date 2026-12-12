@@ -65,6 +65,10 @@ export interface GlassInnerLight { at: readonly [number, number, number]; radius
 export interface GlassDressOptions {
   body: GlassBody;
   grade: GlassGrade;
+  /** The maker's name for the count of programs (the dress's materials are named `dress-<name>-<body>-<grade>`, so each program
+   *  carries a SHADER_NAME and a late-made one names its maker: FRAME's ME04 of Dec 11, 2026). It reaches no pixel and is no part
+   *  of a program's key: two dresses of one text still share one program, named by the first made. 'glass' where none is given. */
+  name?: string;
   /** A shell's wall as a share of the radius; GLASS.wallShare where none is given. Never more than GLASS.wallM. */
   wall?: number;
   /** The glass's own colour as what it takes of red, green and blue per metre of path; GLASS.absorbPerM where none is given. */
@@ -471,7 +475,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const cut: Uniforms | null = opts.waterCut ? { uWaterCut: { value: new THREE.Vector2(opts.waterCut.levelM, opts.waterCut.softPx) } } : null;
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
-  const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; if (opts.noDepth) m.depthWrite = false; if (opts.inside) m.depthFunc = THREE.GreaterDepth; all.push(m); return m; };
+  const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.name = `dress-${opts.name ?? 'glass'}-${opts.body}-${opts.grade}`; m.toneMapped = false; if (opts.noDepth) m.depthWrite = false; if (opts.inside) m.depthFunc = THREE.GreaterDepth; all.push(m); return m; };
   const materials = (u: Uniforms) => {
     let m = made.get(u);
     if (!m) {

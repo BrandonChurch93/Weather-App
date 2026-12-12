@@ -36,7 +36,7 @@ export function backMesh(positions: ArrayLike<number>, normals: ArrayLike<number
 /** How the body is dressed, for a cloud `heightM` high whose middle stands `middleY` up in its own frame. */
 export function backDress(heightM: number, middleY: number): GlassDressOptions {
   return {
-    body: 'solid', grade: 'light', rim: BACK.rim, blur: BACK.blur,
+    name: 'cloud-back', body: 'solid', grade: 'light', rim: BACK.rim, blur: BACK.blur,
     milk: { lobes: BACK.masses.map(([x, y, z, soft]) => [x * heightM, middleY + y * heightM, z * heightM, soft * heightM] as const), sigmaPerM: BACK.perM, tileM: BACK.tileM, noise: BACK.noise, bright: BACK.bright, cover: BACK.cover, sun: BACK.sun, fill: BACK.fill },
   };
 }
