@@ -847,7 +847,8 @@ export interface LiveOptions {
   nowMs?: number;
   /**
    * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
-   * each station of the ladder in turn until one holds a temperature and an icon. No warnings, no forecast.
+   * each station of the ladder in turn until one holds a temperature and an icon. No warnings; the hours only when
+   * no station of the ladder holds both (the condition now is then the hour's, 3.4).
    */
   readingsAlone?: boolean;
 }
@@ -910,10 +911,16 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        let whole = false;
         for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
           await take(path.obs(station.id), obsAddress(station.id));
-          if (holds(files[path.obs(station.id)])) break;
+          if ((whole = holds(files[path.obs(station.id)]))) break;
         }
+        // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
+        // are asked for this row, and for no other. SEEN on a Live page, Dec 12, 2026, 4:30 AM MT, typed "sea": Seal
+        // Beach and Seagoville stood with a temperature and no icon (at night many stations send no sky), a blank in
+        // the row where four rows had theirs. A first form: one call more for such a row.
+        if (!whole) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
       }),
     );
     return set;

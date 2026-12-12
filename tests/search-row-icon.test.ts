@@ -1,0 +1,65 @@
+// A ROW OF SEARCH WHOSE STATIONS SAY NO SKY (kit/spec/DATA.md 3.10: "as condition now and temperature now").
+// SEEN on a Live page, Dec 12, 2026, 4:30 AM MT, typed "sea": Seal Beach and Seagoville stood with a temperature and
+// no icon, a blank in the row. At night many stations send no icon. The condition now is then the hour's own (3.4),
+// as on Now: the hours are asked for that row alone. A row whose station says both asks for no forecast, as before.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { liveSet, screenValues, setValues, type RawSet } from '../src/data/load';
+import { RECORDED, diskSet } from './dataSet';
+
+const INSTANT = Date.parse('2026-12-05T06:39:00Z');
+const SEATTLE = { id: 'seattle-wa', name: 'Seattle', state: 'WA', latitude: 47.6062, longitude: -122.3321 };
+let byAddress: Map<string, string>;
+
+beforeAll(async () => {
+  const recorded: RawSet = await diskSet(RECORDED);
+  byAddress = new Map((recorded.manifest as { files: { path: string; address: string }[] }).files.map((f) => [f.address, f.path]));
+});
+
+/** The recorded replies; `change` rewrites a station's newest record before it is given. */
+const asker = (called: string[], change: (properties: Record<string, unknown>) => void = () => undefined) => async (address: string): Promise<unknown | null> => {
+  called.push(address);
+  const file = byAddress.get(address);
+  if (!file) return null;
+  const reply = JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) as { properties?: Record<string, unknown> };
+  if (address.endsWith('/observations/latest') && reply.properties) change(reply.properties);
+  return reply;
+};
+const kindOfCall = (a: string): string => (a.includes('/points/') ? 'point' : a.endsWith('/stations') ? 'stations' : a.endsWith('/observations/latest') ? 'reading' : a.endsWith('/forecast/hourly') ? 'hours' : 'other');
+const row = async (ask: (address: string) => Promise<unknown | null>) => screenValues(setValues(await liveSet([SEATTLE], ask, async () => undefined, { readingsAlone: true }), 'live', { instantMs: INSTANT, currentPlace: null }), SEATTLE.id);
+
+describe('a row of Search, by its readings alone', () => {
+  it('a station that says both: point, stations, one reading, and no forecast', async () => {
+    const called: string[] = [];
+    const values = await row(asker(called));
+    expect(called.map(kindOfCall)).toEqual(['point', 'stations', 'reading']);
+    expect(values.get('now.temp')?.text).toMatch(/^-?\d+°$/);
+    expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
+  });
+
+  it('no station of the ladder says the sky: each is asked in turn, then the hours once, and the row has its icon from the hour and its temperature from the reading', async () => {
+    const called: string[] = [];
+    const whole = await row(asker([]));
+    const values = await row(asker(called, (properties) => { properties.icon = null; properties.textDescription = ''; }));
+    const kinds = called.map(kindOfCall);
+    expect(kinds.slice(0, 2)).toEqual(['point', 'stations']);
+    expect(kinds.filter((k) => k === 'reading').length).toBeGreaterThan(1);
+    expect(kinds.filter((k) => k === 'reading').length).toBeLessThanOrEqual(4);
+    expect(kinds[kinds.length - 1]).toBe('hours');
+    expect(kinds.filter((k) => k === 'hours')).toHaveLength(1);
+    expect(kinds).not.toContain('other');
+    // The icon is the hour's; the temperature is still the nearest station's reading, the one the whole row shows.
+    expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
+    expect(values.get('now.temp')?.text).toBe(whole.get('now.temp')?.text);
+  });
+
+  it('no station answers at all: the hours give the icon, and no forecast number stands in for the temperature', async () => {
+    const called: string[] = [];
+    const ask = asker(called);
+    const values = await row(async (address) => (address.endsWith('/observations/latest') ? (called.push(address), null) : ask(address)));
+    expect(called.map(kindOfCall).filter((k) => k === 'hours')).toHaveLength(1);
+    expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
+    expect(values.get('now.temp')).toBeUndefined();
+  });
+});
