@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, crossOf, hourSpan, standsBy } from './cross';
+import { atHour, carriedBy, carryInto, countryStands, crossOf, hourSpan, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -199,7 +199,7 @@ export function rideM(slab: WorldObject, builtToM: number): number {
  * share (./cross.ts, `standsBy`). Each alone sinks the land whole; with both in one frame the land is not sunk twice.
  */
 export function standM(slab: WorldObject, builtToM: number, share: number, highestM: number): number {
-  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival), highestM);
+  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival) * countryStands(slab), highestM);
   return comeDropM(share, highestM) + (ride < 0 ? Math.min(ride, told) : ride + told);
 }
 
@@ -524,8 +524,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
           // slab is under its own rest, so a body made early in the slab's rise comes out of the sea with it.
           // And it goes and comes by the stage's word of it (./cross.ts, `standsBy`): a slab that leaves sinks, one that arrives rises.
-          const ride = rideM(object, one.wallM), by = share * standsBy(object.arrival);
+          const ride = rideM(object, one.wallM), by = share * standsBy(object.arrival) * countryStands(object);
           model.makeTranslation(one.middle[0], standM(object, one.wallM, share, one.land.highest.y), one.middle[1]);
+          // Carried by the stage's ride (./cross.ts, THE CARRY): the body grown about the point the ride names.
+          const carried = carriedBy(object);
+          if (carried) carryInto(model.elements, carried);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
