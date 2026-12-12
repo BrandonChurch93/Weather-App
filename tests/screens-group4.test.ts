@@ -138,8 +138,12 @@ describe('Search', () => {
       const refused: StateView = { name: 'location-off', words: ['Location is off. Search a city instead.'], slot: 'list', note: null, bare: false };
       const told = search.parts(props(size, 'search', values({}, { locationOn: false }), refused));
       expect(told.some((p) => p.name === 'own:location')).toBe(false);
-      // On Desktop and iPad the line is broken after its first sentence where it would pass the list's glass (`saidLines`, Dec 12, 2026): the words are the same, on one line or two.
-      expect(text(told).replace(/\|/g, ' ')).toContain('Location is off. Search a city instead.');
+      // Restated Dec 12, 2026 (Frame seat). It pinned the words as one string. Since 827b26b2 a state's line that would
+      // pass the glass on Desktop and iPad is broken after a sentence, so there the words stand on two lines. What a
+      // visitor reads and a reader hears is held: the same words in the same order, on one line or two; on iPhone and
+      // Short, where nothing is broken, one line as before.
+      expect(text(told).split('|').join(' '), size).toContain('Location is off. Search a city instead.');
+      if (size === 'iphone' || size === 'short') expect(text(told), size).toContain('Location is off. Search a city instead.');
     }
     // With no place opened before, the location row is the whole list.
     expect(search.parts(props('iphone', 'search', values({}, { locationOn: false }))).filter((p) => p.group === 'rows').map((p) => p.name)).toEqual(['own:location']);
