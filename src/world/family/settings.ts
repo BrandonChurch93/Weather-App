@@ -363,7 +363,7 @@ export const SPIRAL = {
 /**
  * I36 Northern lights (MOTION: `curtain`): a curtain of glass in folds: each fold an upright tube, [its middle across, its half width, which tint] in shares of the span, from `foot` to `top`, swaying `wave`
  * of the span to each side once along its height (each fold a `phase` of a turn on from the one before); `depth` its share toward the eye. Two tints (`takes`, as the bow's bands: what the glass takes of the
- * light across a fold), violet at the sides and green between, each a draw; a pale body lit by light() inside (`cover`, times the bolt's), so it reads on the night sky. NOT YET: the folds' sway, the light.
+ * light across a fold), violet at the sides and green between, each a draw; a pale body lit by light() inside (`cover`, times the bolt's), so it reads on the night sky. NOT YET: the folds' sway, the colour sliding upward.
  */
 export const CURTAIN = {
   // First cell (6:06 PM MT): five folds 0.125 apart stood as five rods side by side, grey more than green. Now 0.105 apart so they run into one sheet, the glass takes more, the pale body covers less.
@@ -371,6 +371,14 @@ export const CURTAIN = {
   foot: -0.25, top: 0.25, wave: 0.018, phase: 0.2, depth: 0.5, cover: 1,
   takes: [[1.1, 2.4, 0.1], [2.6, 0.1, 1.7]],
   steps: { medium: 10, small: 4 }, around: { medium: 8, small: 4 },
+  // THE FOLD OF LIGHT THAT TRAVELS ALONG THE CURTAIN (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `curtain`: "Folds of light travel along the rigid glass curtain, one fold pass per loop",
+  // small "A band of light slides along the curtain", reduced motion "Kept"; the icons' table, I36, leading motion "Light slides along the curtain"). Until now the curtain stood dead on the row and on
+  // Today. `pass`: one upright band of light inside the folds (as the strands' climb: the glass's `inner` with a colour of its own, each tint's own), `half` its
+  // half height and `radius` its reach in shares of the span, travelling from `past` of the span left of the first fold to as far right of the last, `perLoop` times a loop; it swells in at one end and
+  // out at the other, so a pass's end is no cut. `amount`: fit at deep night; the hour's share of it is the moon's (to `most` times), as the strands'. No mesh, no draw and no dress is made by it.
+  // TRIED FIRST with one pale white (0.85, 1, 0.9) at `amount` 0.5 and `radius` 0.09 (three stills, 12:38 PM MT): the folds it stood in went flat white, green and violet lost. Now a colour for each
+  // tint (`rgb`, in `takes`' order: violet, green), less of it, a narrower band.
+  pass: { perLoop: 1, rgb: [[0.6, 0.4, 1], [0.3, 1, 0.5]] as readonly (readonly [number, number, number])[], amount: 0.16, radius: 0.07, half: 0.17, past: 0.04, most: 64 },
 } as const;
 /**
  * I16's bow: bands of glass side by side on arcs about one middle (`at`, shares of the span about the icon's middle), the outermost at `radiusShare`, each `bandShare` thick and `stepShare` of that inside the
