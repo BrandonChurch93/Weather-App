@@ -61,15 +61,16 @@ describe("Windy's vapour", () => {
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('windy', 'desktop', tier));
-      expect(asks.length).toBe(count + peel);
-      for (const ask of asks) {
+      // Restated Dec 12, 2026 (the whirls off the curls stand after these, read in their own test below; old: asks.length toBe count + peel, every ask and every seed read).
+      expect(asks.length).toBeGreaterThanOrEqual(count + peel); if (peel === 0) expect(asks.length).toBe(count);
+      for (const ask of asks.slice(0, count + peel)) {
         expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
         expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
         expect(ask.streak).toEqual([W.across, W.strand, W.travel, W.skyShare]);
         expect(ask.near).toBeGreaterThan(0);
         expect(ask.bright).toBeGreaterThan(0); expect(ask.bright).toBeLessThanOrEqual(W.cover);
       }
-      expect(asks.map((ask) => ask.seed)).toEqual([...W.seeds.slice(3 - count), ...W.seeds.slice(3 - peel).map((seed) => seed + W.peel.seed)]);
+      expect(asks.slice(0, count + peel).map((ask) => ask.seed)).toEqual([...W.seeds.slice(3 - count), ...W.seeds.slice(3 - peel).map((seed) => seed + W.peel.seed)]);
     }
     // The travel is a whole number of the read's lengths a loop; under the reduced-motion word it stays whole and the loop's share handed runs at half rate (restated Dec 11, 2026; old: half of it, whole still).
     expect(Number.isInteger(W.travel)).toBe(true); expect(W.travel).toBeGreaterThanOrEqual(1);
@@ -86,7 +87,8 @@ describe("Windy's vapour", () => {
       expect(Math.hypot(ask.matrix[4]!, ask.matrix[5]!, ask.matrix[6]!)).toBeCloseTo(long * w, 6);
       expect(Math.hypot(ask.matrix[0]!, ask.matrix[1]!, ask.matrix[2]!)).toBeCloseTo(W.wide * w, 6);
     });
-    asks.slice(3).forEach((ask) => { expect(Math.hypot(ask.matrix[4]!, ask.matrix[5]!, ask.matrix[6]!)).toBeCloseTo(W.peel.long * w, 6); expect(Math.hypot(ask.matrix[0]!, ask.matrix[1]!, ask.matrix[2]!)).toBeCloseTo(W.peel.wide * w, 6); });
+    // Restated Dec 12, 2026 (old: asks.slice(3), the cards past the third were the curls' alone; the whirls stand after them now).
+    asks.slice(3, 6).forEach((ask) => { expect(Math.hypot(ask.matrix[4]!, ask.matrix[5]!, ask.matrix[6]!)).toBeCloseTo(W.peel.long * w, 6); expect(Math.hypot(ask.matrix[0]!, ask.matrix[1]!, ask.matrix[2]!)).toBeCloseTo(W.peel.wide * w, 6); });
     const none = stand();
     none.draw(frameOf('clear'));
     expect(none.asks).toEqual([]);
