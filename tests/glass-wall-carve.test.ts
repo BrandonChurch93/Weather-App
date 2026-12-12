@@ -41,6 +41,18 @@ describe('the large cloud\'s wall is carved, dark between its lines', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(GLASS.wallBy[layout].sky!.second).toBeLessThan(GLASS.wallBy[layout].sky!.wall);
   });
 
+  it('the large cloud takes its own sun line where its layout names one: a thin bright line, not a broad cream stroke (wall 13)', () => {
+    // On the cloud's own materials after the published set, so the small bodies keep GLASS.sunLine.
+    expect(pipeline).toContain('uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain ?? GLASS.sunLine.gain, wallBy.sun?.tight ?? GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(wallBy.sun?.first ?? GLASS.sunLine.first, wallBy.sun?.wall ?? GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) },');
+    expect(pipeline.indexOf('uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain')).toBeGreaterThan(pipeline.indexOf('const cloudWallU = {'));
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const sun = GLASS.wallBy[layout].sun!;
+      expect(sun.wall).toBeLessThan(GLASS.sunLine.wall); // less of the sun in the wall's broad band
+      expect(sun.first).toBeGreaterThan(GLASS.sunLine.first); // more of it in the crisp first line
+      expect(sun.gain).toBeGreaterThan(0);
+    }
+  });
+
   it('Desktop\'s wall is dark between its lines: the carve whole, a floor of sky light of at most 0.05', () => {
     const wall = GLASS.wallBy.desktop;
     expect(wall.carve?.depth).toBe(1);
