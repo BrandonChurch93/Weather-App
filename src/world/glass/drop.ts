@@ -56,12 +56,13 @@ export const DROP = {
   // The bubbles (kit/spec/MOTION.md 6.2: a bubble crosses the water's height in 3 beats). Four slots, each born
   // `perLoop` times a loop of `loopBeats` beats at its own seeded place in it (`born`), rising for `beats` beats from
   // the floor of the water to its top and gone for the rest. `across` and `deep`: where it stands, shares of the half
-  // width, along x and along z; `radius`: shares of the box's height (the picture's are near 0.003; a first form a
-  // little larger so they are seen at every size); `grow` and `end`: the shares of its rise over which it swells from
+  // width, along x and along z; `radius`: shares of the box's height (the picture's are near 0.003; the first form's
+  // were near 0.007 and stood as rings, Dec 12, 2026: now the picture's size); `grow` and `end`: the shares of its rise over which it swells from
   // nothing and is taken by the top. `floor`: the lowest water, a share of the box's height from its lowest point
   // (the stage's 0% mark). The look is the dress's `bubbles` below (a tenth of the family's seed bubbles' gain: at
-  // theirs, 400, each stood as a lamp in the water on the first trial).
-  bubbles: { loopBeats: 8, perLoop: 2, beats: 3, born: [0, 0.31, 0.57, 0.83], across: [-0.22, 0.12, 0.3, -0.05], deep: [0.1, -0.15, 0.05, 0.2], radius: [0.008, 0.006, 0.009, 0.005], grow: 0.1, end: 0.04, floor: 0.044 },
+  // theirs, 400, each stood as a lamp in the water on the first trial; the face nearly as bright as the outline, so
+  // a bubble this small is a speck and not a ring).
+  bubbles: { loopBeats: 8, perLoop: 2, beats: 3, born: [0, 0.31, 0.57, 0.83], across: [-0.22, 0.12, 0.3, -0.05], deep: [0.1, -0.15, 0.05, 0.2], radius: [0.0035, 0.0025, 0.004, 0.002], grow: 0.1, end: 0.04, floor: 0.044 },
   // The mist (kit/spec/MOTION.md 6.2). `amount`: where the staged drop carries none (its value `mist`), the picture's own:
   // 1 minus (64 minus 54 degrees) / `spanF`, 0.67. It travels `perLoop` times round its noise a loop, once under reduced
   // motion (half speed): the noise repeats over `period` cells of `cellM`, 0.2 m, so a loop of 8 s carries it 0.4 m,
@@ -73,7 +74,10 @@ export const DROP = {
   // 40%, 4 from 60% (one every 2 bars: one a loop) and 8 from 80%; a count under one a loop cannot be told by the
   // loop's place alone, so from 40% to 59% one falls a loop here too. `rings`, `steps`: the ball's cut.
   drip: { at: 0.3, swellBeats: 1, loopBeats: 8, one: 0.4, two: 0.8, rings: 12, steps: 24 },
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75 }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.1, rim: 0.9, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
+  // The water is lit (`level.lit`, `level.gather`): it takes `share` of the mist's own light (one body of air and water)
+  // and gathers the sun at the side the bent sight leaves toward it, a soft warm fan and no disc. Of light() alone:
+  // dark at night. Starting numbers by eye on Desktop 05 beside the picture, whose water is paler still.
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 8, sun: 0.14, share: 0.3 }, gather: { gain: 0.6, tight: 30 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */

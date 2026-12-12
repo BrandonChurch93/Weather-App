@@ -72,7 +72,24 @@ describe('the water in the drop', () => {
     expect(own).not.toMatch(/vec3\(\s*[0-9.]+\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*\)/); // no colour written into it: the sky and the picture behind alone
     expect(water).toContain('col *= 1.0 - lvLine;'); // the line is taken off the whole colour: it runs to the outline
     expect(plain).not.toContain('lvLine');
-    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75 });
+    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 8, sun: 0.14, share: 0.3 }, gather: { gain: 0.6, tight: 30 } });
+  });
+
+  it('is lit by light() alone: a share of the overhead light and the sun, and the sun gathered where the bent sight leaves toward it', () => {
+    const water = glassFrag(0, false, 'solid', true, { small: true, level: true });
+    expect(water).toContain('uniform vec3 uLevelLit; uniform vec2 uLevelSun;');
+    expect(water).toContain('trans = mix(trans, L.zenith * uLevelLit.x + sunNow * uLevelLit.y, uLevelLit.z * lvWet);');
+    expect(water).toContain('trans += sunNow * (uLevelSun.x * lvWet * safePow(max(dot(dout, L.sunDir), 0.0), uLevelSun.y));');
+    expect(glassFrag(0, false, 'solid', true, { small: true })).not.toContain('uLevelLit');
+    // The water's own share is the mist's light (one body of air and water), under a half so the picture behind still shows.
+    const lit = DROP.dress.level!.lit!, gather = DROP.dress.level!.gather!, mist = DROP.dress.mist!;
+    expect([lit.sky, lit.sun]).toEqual([mist.sky, mist.sun]);
+    expect(lit.share).toBeGreaterThan(0); expect(lit.share).toBeLessThan(0.5);
+    expect(gather.gain).toBeGreaterThan(0); expect(gather.tight).toBeGreaterThanOrEqual(1);
+    // A dress that names no light for its water has none: both shares fall to 0.
+    const dress = read('src/world/glass/dress.ts');
+    expect(dress).toContain('own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };');
+    expect(dress).toContain('own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };');
   });
 
   it('is handed to the dress by the pipeline from the value the staged drop carries', () => {
