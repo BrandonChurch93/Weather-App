@@ -44,6 +44,9 @@ const AIR_RAIN_SPAN_MOST_H = 6;
 const isMm = (unit: string | null): boolean => unit !== null && /(^|:)mm$/.test(unit);
 const BOUNDS = { tempF: [-80, 135], windMph: [0, 200], gustMph: [0, 250], percent: [0, 100], inHg: [25, 32], miles: [0, 100] } as const;
 const within = (x: number | null, [low, high]: readonly [number, number]): number | null => (x !== null && x >= low && x <= high ? x : null);
+/** How far a station's dew point may stand from the forecast's for the same hour before the record is held to be a
+ * failed sensor, in °F. Wide on purpose: a dry line can pass an hour before or after its forecast. */
+export const DEW_FAULT_F = 45;
 
 // ---- what goes in ----
 
@@ -284,8 +287,20 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const windSpeed = shown(ladder((o) => mph(o.windSpeed)));
   const windDir = shown(ladder((o) => (o.windDirection ? u.toDegrees(o.windDirection) : null)));
   const gust = ladder((o) => mph(o.windGust, BOUNDS.gustMph), { steps12: true });
-  const humidity = shown(ladder((o) => percent(o.relativeHumidity)));
-  const dew = shown(ladder((o) => fahrenheit(o.dewpoint)));
+  // A DEW POINT SENSOR THAT HAS FAILED. SEEN on a Live page, Dec 12, 2026, 2:48 AM MT, San Juan, Puerto Rico: the
+  // three nearest stations sent no values and the fourth (TJPS, Ponce) sent 26/M35, a dew point of -35 °C beside
+  // 26 °C, and a humidity worked from it of 0.94 %. Both are inside the bounds of trap 3, so Now read "Humidity 1%,
+  // Dew point -31°" on a morning the forecast gave a dew point of 73° for. A record whose dew point stands more than
+  // `DEW_FAULT_F` from the forecast's for this hour is held to have no humidity and no dew point, and the ladder
+  // (3.2) goes on to the next station, then to an older record, then hides the value. The forecast only judges the
+  // reading: it never stands in for it. With no forecast to hand every record is taken as it was. A first form.
+  const dewAhead = fahrenheit(hourly?.periods.find((p) => p.start <= instantMs && instantMs < p.end)?.dewpoint ?? null) ?? fahrenheit(layerAt(grid, 'dewpoint', instantMs));
+  const dewSound = (o: Observation): boolean => {
+    const here = fahrenheit(o.dewpoint);
+    return dewAhead === null || here === null || Math.abs(here - dewAhead) <= DEW_FAULT_F;
+  };
+  const humidity = shown(ladder((o) => (dewSound(o) ? percent(o.relativeHumidity) : null)));
+  const dew = shown(ladder((o) => (dewSound(o) ? fahrenheit(o.dewpoint) : null)));
   const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
   const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true }));
   const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true });

@@ -176,10 +176,14 @@ describe('what stands inside the jars of Places', () => {
     for (const name of ['createIconsDrawer', 'createDomeWeatherDrawer', 'createBolt', 'setNear', 'drawValleys']) expect(text, name).toContain(name);
   });
 
-  it('the air a jar holds: the fog\'s, the storm\'s and the moon\'s own, a wet one for a kind that rains, none for the sun or any other kind', () => {
+  it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
     const A = JARS.air;
-    expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night']);
-    for (const kind of ['sunny', 'partly_cloudy', 'cloudy', 'snow', 'windy', 'stars', null, undefined]) expect(airOfKind(kind, config.kinds), String(kind)).toBeUndefined();
+    expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night', 'sunny']);
+    // The sun's jar holds a thin haze (a first form, Dec 12, 2026): lower than the fog, thinner at the plate.
+    expect(airOfKind('sunny', config.kinds)).toEqual({ ...A.mist, ...A.kinds.sunny });
+    expect(A.kinds.sunny.top).toBeLessThan(A.kinds.fog.top);
+    expect(A.kinds.sunny.cover[0]).toBeLessThan(A.kinds.fog.cover[0]);
+    for (const kind of ['partly_cloudy', 'cloudy', 'snow', 'windy', 'stars', null, undefined]) expect(airOfKind(kind, config.kinds), String(kind)).toBeUndefined();
     for (const kind of ['rain', 'showers', 'rainbow', 'heavy_rain']) expect(airOfKind(kind, config.kinds), kind).toEqual({ ...A.mist, ...A.wet });
     // A kind's own words stand in place of the mist's, and only those.
     expect(airOfKind('thunderstorm', config.kinds)).toEqual({ ...A.mist, ...A.kinds.thunderstorm });
@@ -187,11 +191,16 @@ describe('what stands inside the jars of Places', () => {
     const fog: { top: number } = A.kinds.fog;
     if (fog.top) expect(airOfKind('fog', config.kinds)).toEqual({ ...A.mist, ...A.kinds.fog }); else expect(airOfKind('fog', config.kinds)).toBeUndefined();
     expect(A.kinds.fog.lump).toBe(0);
+    // The fog's jar holds fog (a first form, Dec 12, 2026): to the jar's middle, its sides thinning toward the glass; no other kind has an edge.
+    expect(fog.top).toBeGreaterThan(0.4);
+    expect(fog.top).toBeLessThan(0.7);
+    expect(A.kinds.fog.edge).toBeGreaterThan(0);
+    expect(A.mist.edge).toBe(0);
     // Every colour is a light's own three numbers, none under 0.
     for (const of of [A.wet, ...Object.values(A.kinds)]) { expect(of.colour).toHaveLength(3); for (const c of of.colour) expect(c).toBeGreaterThan(0); }
   });
 
-  it('the air\'s body: three half walls inside the jar, under its straight wall, nothing at the top; a mist is a mound, the fog\'s sides are the walls and its top has no lumps', () => {
+  it('the air\'s body: three half walls inside the jar, under its straight wall, nothing at the top; a mist is a mound, the fog\'s sides thin toward the glass and its top has no lumps', () => {
     const A = JARS.air, n = A.steps, rows = A.rows, columns = n + 1, perWall = columns * (rows + 1);
     expect(A.rings).toHaveLength(3);
     for (const [widthM, heightM] of [[0.84, 0.84 * 1.655], [0.84, 0.83]] as const) {
@@ -220,14 +229,18 @@ describe('what stands inside the jars of Places', () => {
         // The outer wall's two ends: a mound's top is nothing there; with no `round` it stands at the wall.
         const endTop = at(rows)[1], middleTop = at((n / 2) * (rows + 1) + rows)[1];
         if (of.round) expect(endTop, kind).toBe(0); else expect(endTop, kind).toBeGreaterThan(0.5 * middleTop);
-        // The outer wall at the plate covers what the form says, from side to side; an inner wall nothing at its two ends.
-        for (let i = 0; i <= n; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]!, 5);
+        // The outer wall at the plate covers what the form says, from side to side, less toward its two ends by the form's edge (the fog's); an inner wall nothing at its two ends.
+        const side = (i: number): number => Math.sin((Math.PI * i) / n) ** of.edge;
+        for (let i = 0; i <= n; i++) expect((1 - mesh.across[i * (rows + 1)]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(of.cover[0]! * side(i), 5);
+        if (of.edge) expect(mesh.across[0]!, kind).toBe(1); else expect(side(0), kind).toBe(1);
         expect(mesh.across[perWall]!, kind).toBe(1);
-        // No lumps: along a row the outer wall's cover is one number. Lumps: it is not.
+        // No lumps: along a row the outer wall's cover is one number, times the edge's share of the place. Lumps: it is not.
         const row1 = Array.from({ length: columns }, (_, i) => mesh.across[i * (rows + 1) + 1]!);
-        if (of.lump) expect(Math.max(...row1) - Math.min(...row1), kind).toBeGreaterThan(0.01); else expect(Math.max(...row1) - Math.min(...row1), kind).toBeLessThan(1e-6);
+        const told = (1 - row1[n / 2]! ** 2) ** 2;
+        if (of.lump) expect(Math.max(...row1) - Math.min(...row1), kind).toBeGreaterThan(0.01);
+        else for (let i = 0; i <= n; i++) expect((1 - row1[i]! ** 2) ** 2, `${kind} ${i}`).toBeCloseTo(told * side(i), 5);
         // Over the height: with no lumps the outer wall a row up covers what the form's fall and rise say of its cover at the plate.
-        if (!of.lump) expect((1 - mesh.across[1]! ** 2) ** 2, kind).toBeCloseTo(of.cover[0]! * (1 - 1 / rows) ** of.fall * (1 + of.rise / rows), 5);
+        if (!of.lump) expect(told, kind).toBeCloseTo(of.cover[0]! * (1 - 1 / rows) ** of.fall * (1 + of.rise / rows), 5);
       }
     }
   });

@@ -212,9 +212,14 @@ export function movesRemembered(moves: readonly EventMove[], motionBars: MotionB
  * sheet fires on a screen and its objects (`tonight, hour sculptures`: the first words before the comma are the route)
  * reaches that screen's drawers, with its `on` as written, and the drawer of those objects reads it by that `on`.
  * Without it such a cue reached no drawer at all.
+ *
+ * `SCREEN_WORDS` (a line of the week icons' builder, Dec 12, 2026): where the cue sheet names a screen by its title and
+ * not by its route (`this week, rainy days`: the route is `week`), the title's route.
  */
+export const SCREEN_WORDS: Readonly<Record<string, string>> = { 'this week': 'week' };
 export function eventsForDrawers<T extends { on: string | null }>(events: readonly T[], kinds: readonly unknown[], screen: string | null = null): T[] {
-  return events.filter((one) => one.on === null || kinds.includes(one.on) || (screen !== null && one.on.includes(',') && one.on.split(',')[0].trim() === screen));
+  const routeOf = (on: string): string => { const words = on.split(',')[0].trim(); return SCREEN_WORDS[words] ?? words; };
+  return events.filter((one) => one.on === null || kinds.includes(one.on) || (screen !== null && one.on.includes(',') && routeOf(one.on) === screen));
 }
 
 /**

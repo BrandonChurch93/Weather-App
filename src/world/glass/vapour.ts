@@ -36,7 +36,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // VAPOUR_NEAR (setVapourProgram sets it for a kind whose share is over 0): this machine's renderer pays for a branch on
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
-uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze;
+uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk;
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
@@ -228,6 +228,9 @@ float vapourDensityL(vec3 pl){
   // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
   // its own mean, so the milk is as dense and as shaded as the threaded mass was.
   float even = ${V.litEven > 0 ? `max(${f(V.formEven)} * vGone(), max(vLit, ${f(V.allEven)}))` : `max(${f(V.formEven)} * vGone(), ${f(V.allEven)})`};
+  // A kind's own milk (uVMilk): a soft mist evens out the same way all through, at rest too, its thin edge with it
+  // (the share stands over the edge's lift below).
+  if(uVOwn > 0.5) even = max(even, uVMilk);
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
     vec3 q = vBack(pw, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
@@ -259,7 +262,7 @@ float vapourDensityL(vec3 pl){
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
     ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `// The haze is even (formHaze); a body's thin edge keeps its threads (formEdgeWisp: the evening is lifted by this
     // share where the body is between the two thin shares named, so the wisps stand at the edges, not in the cores).
-    { float ev = max(even, vHzS) * (1.0 - ${f(V.formEdgeWisp[0])} * smoothstep(${f(V.formEdgeWisp[1])}, ${f(V.formEdgeWisp[2])}, thinS) * (1.0 - vHzS)); hzKeep = max(hzKeep, vHzS);
+    { float ev = max(max(even, vHzS) * (1.0 - ${f(V.formEdgeWisp[0])} * smoothstep(${f(V.formEdgeWisp[1])}, ${f(V.formEdgeWisp[2])}, thinS) * (1.0 - vHzS)), uVOwn > 0.5 ? uVMilk : 0.0); hzKeep = max(hzKeep, vHzS);
       if(ev > 0.0){ eat = mix(eat, ${f(V.formGap)}, ev); fil = mix(fil, ${f(V.formMilk)}, ev); } }` : `if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }`}
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
