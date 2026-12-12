@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COLD_HALO, HALO_FRAG, HALO_VERT } from '../src/world/light/halo';
+import { COLD_HALO, HALO_FRAG, HALO_VERT, haloShare } from '../src/world/light/halo';
+import { sunPosition } from '../src/data/astro';
+import { exposureOf } from '../src/world/sky';
 import { BUILT_PARTS } from '../src/world/pipeline';
 import { ROOT } from './helpers';
 
@@ -34,5 +36,21 @@ describe('the ring of light of Cold', () => {
     const source = readFileSync(join(ROOT, 'src/world/light/halo.ts'), 'utf8');
     for (const word of ['Math.random', 'Date.now', 'performance.now']) expect(source.includes(word), word).toBe(false);
     expect(HALO_VERT).toMatch(/uHaloReach/);
+  });
+
+  it('reads on the screen as at its own hour: its light goes by the exposure of the hour', () => {
+    // The fit's sun height is the sun of Cold's own hour in Denver (config/showcase.json, kinds.cold.testTime).
+    const config = JSON.parse(readFileSync(join(ROOT, 'config/showcase.json'), 'utf8')) as { kinds: { cold: { testTime: string } } };
+    const sun = sunPosition(Date.parse(config.kinds.cold.testTime), { latDeg: 39.7392, lonDeg: -104.9903 });
+    expect(Math.abs(sun.altitudeDeg - COLD_HALO.fitSunDeg)).toBeLessThan(1);
+    const fit = exposureOf(COLD_HALO.fitSunDeg);
+    expect(haloShare(fit, fit)).toBe(1);
+    // The light times the exposure is the same at night as at the fit: no white band at night.
+    for (const deg of [-30, -18, -6, 0]) expect(haloShare(fit, exposureOf(deg)) * exposureOf(deg)).toBeCloseTo(fit, 9);
+    expect(haloShare(fit, exposureOf(-18))).toBeLessThan(0.1);
+    // Never more than `most` of the fitted light, whatever the exposure.
+    expect(haloShare(fit, 1e-12)).toBe(COLD_HALO.most);
+    const pipeline = readFileSync(join(ROOT, 'src/world/pipeline.ts'), 'utf8');
+    expect(pipeline).toMatch(/haloShare\(exposureOf\(COLD_HALO\.fitSunDeg\), postMat\.uniforms\.uExposure\.value\)/);
   });
 });
