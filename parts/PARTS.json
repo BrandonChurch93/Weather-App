@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "efff26325986a7d6b779419abcd74f3abdcdd61df0cf94f981fb290f91a59ad7",
+      "sha256": "6ff67b4371493e5c830a5320eb77813be95476682d889ad2fa72ceeacae5eaf1",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
