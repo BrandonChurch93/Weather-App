@@ -7,6 +7,8 @@ import { markLayoutOf, markParts, type Mark } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { SUN_MARKS } from './reading/places';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { instrumentName } from './shared/pictureNames';
 
 const sun: ScreenDefinition = {
   route: 'sun',
@@ -48,7 +50,7 @@ const sun: ScreenDefinition = {
             { label: copy.factLabel.lastLight, values: [values.get('sun.last_light')] },
           ],
     });
-    return [...parts, ...markParts(props, 'sun', marks)];
+    return [...parts, ...markParts(props, 'sun', marks), ...pictureParts(props.frame, 'sun', props.state.bare ? undefined : instrumentName('sun', values), true)];
   },
 };
 
