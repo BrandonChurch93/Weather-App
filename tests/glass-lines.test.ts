@@ -374,7 +374,13 @@ describe('the pale frame: the far side\'s colour, the lens held, the large cloud
     // The lead's ruling of 5:46 AM MT: no filled band; until the layered lines, iPad and iPhone keep the shared wall's
     // place, peak, gains and bend. MEASURED: with nothing named (and the hoop's numbers as before) Desktop, iPad and
     // iPhone at frame 600 are the pushed head d80902d8 to the bit.
-    for (const size of ['ipad', 'iphone'] as const) for (const key of ['lineWall', 'linePeak', 'sky', 'lookBend'] as const) expect(GLASS.wallBy[size][key]).toBeUndefined();
+    // RESTATED Dec 11, 2026, 5:38 PM MT (the lead's order of 4:41 PM MT, then iPad and iPhone): the layered lines are
+    // here, so iPad and iPhone take Desktop's place, sky, layers, carve and floor; peak and bend stay the shared ones.
+    // Until then: lineWall, linePeak, sky and lookBend were all undefined on iPad and iPhone.
+    for (const size of ['ipad', 'iphone'] as const) {
+      for (const key of ['linePeak', 'lookBend'] as const) expect(GLASS.wallBy[size][key]).toBeUndefined();
+      for (const key of ['lineWall', 'sky', 'layers', 'carve', 'floor'] as const) expect(GLASS.wallBy[size][key]).toEqual(GLASS.wallBy.desktop[key]);
+    }
     for (const size of ['desktop', 'ipad', 'iphone'] as const) {
       const facing = GLASS.wallBy[size].facing;
       if (facing) { expect(facing[0]).toBeGreaterThan(0); expect(facing[0]).toBeLessThanOrEqual(1); expect(facing[1]).toBeGreaterThan(0); expect(facing[1]).toBeLessThan(1); }

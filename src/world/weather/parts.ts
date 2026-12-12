@@ -491,6 +491,30 @@ export function embersShown(tier: 'final' | keyof typeof EMBERS.count, bornK: nu
 }
 
 /**
+ * How far the frame's gust stands for the embers (EMBERS.gust; MOTION 3.14: "embers streak"): 0 with none, 1 at its
+ * height. None under reduced motion ("no gust") and none while the event waits.
+ */
+export function embersGust(events: readonly { name: string; share: number; waiting?: boolean }[] | undefined, reduced: boolean): number {
+  let stands = 0;
+  if (reduced) return stands;
+  for (const event of events ?? []) {
+    if (event.waiting || event.name !== EMBERS.gust.name) continue;
+    const share = Math.min(Math.max(event.share, 0), 1);
+    stands = Math.max(stands, smooth(share / EMBERS.gust.rise) * smooth((1 - share) / EMBERS.gust.fall));
+  }
+  return stands;
+}
+
+/**
+ * An ember's streak in a gust standing `stands` (EMBERS.gust): how many of its own widths long it is drawn, and the
+ * turn of its length from across the screen, in radians: its own way through the air, the rise by its seed over the
+ * wind's drift as the gust drives it.
+ */
+export function emberStreak(slot: SlotAlone, across: number, stands: number): { long: number; turn: number } {
+  return { long: 1 + (EMBERS.gust.long - 1) * stands, turn: Math.atan2(mix(EMBERS.riseMS, slot.seedB), across * EMBERS.driftMS * EMBERS.gust.speedK) };
+}
+
+/**
  * The drawer of smoke's embers (`smoke-embers`): each a crumb of the smoke sun's own coal, a small glass ball through
  * the family's own dress of that sun (kindSunDress; its colour and its light are the sun's, nothing is laid over them
  * but a small body's own edge cover). The dress reckons its coal from the mesh's own origin, so a grain is a draw of
@@ -498,7 +522,7 @@ export function embersShown(tier: 'final' | keyof typeof EMBERS.count, bornK: nu
  */
 export function createEmbersDrawer(context: PartContext): PartDrawer {
   const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
-  const slots = slotsAlone(context.seed, EMBERS.count.high, EMBERS.slots, undefined, 'smoke.embers'), model = new Matrix4();
+  const slots = slotsAlone(context.seed, EMBERS.count.high, EMBERS.slots, undefined, 'smoke.embers'), model = new Matrix4(), long = new Vector3();
   const dresses = new Map<number, { dress: GlassDress; wideM: number }>();
   const dressOf = (sunDeg: unknown) => {
     const fire = fireShare(sunDeg);
@@ -517,10 +541,15 @@ export function createEmbersDrawer(context: PartContext): PartDrawer {
       for (const object of pass.objects) {
         const box = snowBox(object), across = snowAir(frame.air, frame.camera.headingDeg, null).across;
         shown = embersShown(tier, rainBirths(object, { loopSeconds: loopS }).countK, frame.reducedMotion);
+        const gust = embersGust(frame.events, frame.reducedMotion === true);
         slots.forEach((slot, id) => {
           if (!slotInUse(id, shown, slots.length)) return;
           const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1);
-          if (k > 0) one.dress.draw(pass, model.makeScale(k, k, k).setPosition(now.x, now.y, now.z));
+          if (!(k > 0)) return;
+          if (gust > 0) { // in a gust the crumb is drawn long along its own way (EMBERS.gust)
+            const streak = emberStreak(slot, across, gust);
+            one.dress.draw(pass, model.makeRotationZ(streak.turn).scale(long.set(k * streak.long, k, k)).setPosition(now.x, now.y, now.z));
+          } else one.dress.draw(pass, model.makeScale(k, k, k).setPosition(now.x, now.y, now.z));
         });
       }
     },

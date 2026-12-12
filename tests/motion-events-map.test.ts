@@ -16,7 +16,7 @@ const at = (bars: number, more: Partial<motion.EventsInput> = {}) => motion.even
 
 describe("the Map's `twinkle` (8.2)", () => {
   it('the screens stand in a table of their own: the kinds table holds the 25 kinds and no screen', () => {
-    expect(Object.keys(motion.SCREEN_EVENT_LINES)).toEqual(['map']);
+    expect(Object.keys(motion.SCREEN_EVENT_LINES)).toEqual(['map', 'storm']);
     expect(Object.keys(motion.KIND_EVENT_LINES).sort()).toEqual([...kinds].sort());
     expect(motion.SCREEN_EVENT_LINES.map.map((line) => [line.name, line.timesPerSchedule])).toEqual([['twinkle', 8]]);
   });

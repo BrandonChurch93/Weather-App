@@ -306,6 +306,25 @@ export const towerKey = (pieces: readonly TowerPiece[]): string => pieces.map((p
 /** The tower's key at a level's divisions: what its kept meshes are named by. */
 export const towerAll = (pieces: readonly TowerPiece[], less: TowerLess): string => `${towerKey(pieces)}/${less.top}${less.tower}`;
 
+/** How far the page's `lightning.glow` has climbed (0 to 1 of its own length), or null where none runs in the frame. */
+export function crawlShare(events: readonly { name: string; share: number; waiting?: boolean }[] | undefined): number | null {
+  const one = (events ?? []).find((event) => event.name === LIGHTNING.glow && !event.waiting);
+  return one ? Math.min(1, Math.max(0, one.share)) : null;
+}
+/**
+ * THE TOWER'S OWN LIGHTS of a frame (TOWER.core), in the pieces' frame (the axis at x 0, z 0): the core's band from the
+ * channel's foot to its top, at the strike's amount `lit` or the rest's, whichever is more; and, while a glow climbs
+ * (`crawl`, 0 to 1), a short band at that share of the channel, brightest at the middle of its climb.
+ */
+export function towerCore(ends: { topY: number; footY: number }, wideM: number, lit: number, crawl: number | null): GlassInnerLight[] {
+  const long = ends.topY - ends.footY, radiusM = wideM * TOWER.bolt.glowWideShare;
+  const lights: GlassInnerLight[] = [];
+  const amount = Math.max(lit, TOWER.core.restAmount);
+  if (amount > 0) lights.push({ at: [0, (ends.topY + ends.footY) / 2, 0], radiusM, amount, along: [0, long / 2, 0] });
+  const rise = crawl === null || crawl <= 0 || crawl >= 1 ? 0 : TOWER.core.crawl.amount * Math.sin(Math.PI * crawl);
+  if (crawl !== null && rise > 0) lights.push({ at: [0, ends.footY + long * crawl, 0], radiusM, amount: rise, along: [0, (long * TOWER.core.crawl.longShare) / 2, 0] });
+  return lights;
+}
 /**
  * Every tower the door makes: each layout's pieces (the scene's own boxes) at each level's divisions, one entry a key;
  * `only`: the layout in hand's alone (the world's door hands it, part 16: the warm-up list of the size in hand).
@@ -413,9 +432,12 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
       const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
       if (pass.name === GLASS_PASSES[0]) {
-        const strike = over && under ? flashesOf(pass.frame, context.seed, MOTION.beatsPerBar, context.config.motion.liveBeatSeconds).find((flash) => flash.name === LIGHTNING.strike) : undefined;
+        // The page's glow has no stroke (MOTION 8.3), so it does not stand in a strike's way: the guard is asked of the strikes alone.
+        const strikes = { ...pass.frame, events: (pass.frame.events ?? []).filter((event) => event.name === LIGHTNING.strike) };
+        const strike = over && under ? flashesOf(strikes, context.seed, MOTION.beatsPerBar, context.config.motion.liveBeatSeconds).find((flash) => flash.name === LIGHTNING.strike) : undefined;
         const sunDeg = (pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg;
         glow = [];
+        let lit = 0;
         if (strike && over && under && typeof sunDeg === 'number') {
           const target = context.renderer.getRenderTarget();
           if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
@@ -423,8 +445,12 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           const { topY, footY } = towerStrikeEnds(pieces)!;
           bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
           // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
-          if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];
+          lit = share * TOWER.bolt.glowAmount;
         } else bolt.set(null);
+        // THE LIT CORE (TOWER.core): the band stands up the axis in every frame, as bright as the strike makes it or as it rests;
+        // the page's `lightning.glow` is a second, short band that climbs the channel and has no stroke.
+        const ends = over && under ? towerStrikeEnds(pieces) : null;
+        if (ends && over) glow = towerCore(ends, over.wideM, lit, crawlShare(pass.frame.events));
       }
       // Out of the sea's image at the levels the row says (fault 144, item 1): the cloud, the glass and the bolt alike.
       // The meshes are made and counted as ever; nothing of the sculpture is drawn there.
