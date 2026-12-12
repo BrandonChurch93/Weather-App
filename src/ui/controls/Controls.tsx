@@ -2,10 +2,11 @@
 // round search button and the bottom row of the reading pages. Each takes
 // its words as props; the frame hands them the words of src/ui/copy.ts.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { CONTROL, FIELD_PLACES, fieldLift } from './places';
 import { arrowKeys, Press } from './Press';
+import { ringNow, watchActs } from './ring';
 import { typeClass } from '../type';
 import { TYPE_WHITE_VARIABLE } from '../type/settings';
 import { FLAT } from './standIn';
@@ -193,6 +194,9 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
   // The text of the last key typed here (`fieldText`): the field's own, so the letters stand before the frame is drawn again.
   const [typed, setTyped] = useState<string | null>(null);
   const text = fieldText(inUse, value, typed);
+  // The keyboard's ring, worn where a key brought the focus here (ring.ts): read once, as the field takes the focus.
+  const [ring, setRing] = useState(false);
+  useEffect(() => watchActs(typeof window === 'undefined' ? null : window), []);
   // With nothing typed the placeholder stands where the letters will: the bar then stands BEFORE it, as far before
   // the letters' start as it stands after a word's end, clear of the first letter (the lead's eye, Dec 6, 2026:
   // the bar crossed the "S" of the placeholder, where the approved bar stands clear after its word).
@@ -225,6 +229,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
         }}
         data-control="search-field"
         data-in-use={inUse ? '' : undefined}
+        data-key-focus={ring ? '' : undefined}
       >
         <SearchGlyph size={18 * s} />
         <input
@@ -242,7 +247,8 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           value={text}
           autoComplete="off"
           spellCheck={false}
-          onFocus={onOpen}
+          onFocus={() => { setRing(ringNow()); onOpen(); }}
+          onBlur={() => setRing(false)}
           onChange={(event) => {
             setTyped(event.target.value);
             onType(event.target.value);
