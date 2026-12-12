@@ -825,6 +825,13 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+  // The gust. kit/spec/MOTION.md 3.14, Events: "`gust`, smoke × 1.5 for 3 beats and embers streak, 2 per schedule."
+  // Reduced motion: "smoke at half speed; half the embers; no `gust`." A FIRST FORM, on the lead's order of Dec 11, 2026,
+  // 1:13 PM MT: while the event runs each ember is drawn longer along its own way through the air (its rise and the
+  // wind's drift, the drift `speedK` times its own as the smoke's is), and nothing of its path, its count or its light
+  // changes. `name`: the event's name on the frame. `long`: the streak's length in the ember's own widths at the
+  // gust's height. `rise`, `fall`: the shares of the event the streak grows over and shortens over.
+  gust: { name: 'gust', long: 4, speedK: 1.5, rise: 0.25, fall: 0.35 },
 };
 
 /**
