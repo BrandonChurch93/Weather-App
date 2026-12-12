@@ -476,7 +476,7 @@ describe('iPhone 09 to 12: the headline\'s break', () => {
     expect(sentenceLines('95° in Phoenix. Cooler in Denver.', 15, room)).toBeNull();
     expect(sentenceLines('Overcast in Colorado Springs and Salt Lake City and Oklahoma City. Clear in Reno.', 15, room)).toBeNull();
     // On the page: each sentence a block of its own, a space between, the words read whole; one sentence is set as before.
-    const at = (line: string, frame = FRAMES.iphone) => html(named(map.parts(props(frame, withValues(day, { 'map.headline': value('Cloud over the Northwest.'), 'map.line': value(line) }), { layer: 'cloud' })), 'headline'));
+    const at = (line: string, frame: readonly [number, number] = FRAMES.iphone) => html(named(map.parts(props(frame, withValues(day, { 'map.headline': value('Cloud over the Northwest.'), 'map.line': value(line) }), { layer: 'cloud' })), 'headline'));
     expect([...at(cloud).matchAll(/data-map-line-sentence="">([^<]*)</g)].map((m) => m[1])).toEqual(['Overcast north of Nampa.', 'Clear southwest of Albuquerque.']);
     expect(at(cloud).replace(/<[^>]*>/g, '')).toContain(cloud);
     expect(at('Overcast in Seattle.')).not.toContain('data-map-line-sentence');
