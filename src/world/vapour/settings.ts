@@ -642,7 +642,7 @@ export const VAPOUR = {
     // other kinds keep the whole haze: the dark ones' right lobes read emptier without it (SEEN, thunderstorm).
     rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, haze: 0.27 },
     fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
-    cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
+    cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
     // white swirls with the pale sky showing between them. MEASURED there, the middle of the body at 960 by 540 (a box
@@ -671,15 +671,24 @@ export const VAPOUR = {
     // the frame's mean grey at 1321 over 240: +6.7 in 100 before, +6.3 after); haze 3: the right lobes' even haze at
     // three times its share, so the mass reaches the right wall. Still to come: the wide glow through the body at the
     // strike, the billows' lit edges.
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 1.5, near: 0.08, slope: 0, haze: 3 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 1.5, near: 0.08, slope: 0, haze: 3, milk: 0.6, grain: 0.4 },
     // THE SLOPE BY KIND (the lead's rulings of 2:14 and 3:09 PM MT, Dec 8, 2026). Snow, ice and blizzard had no row and
     // drew by rainbow's; each has rainbow's numbers and its own slope. At rainbow's 8 the thin pale bodies of snow and
     // ice carried a bright upright streak down their middle (MEASURED, Desktop Now, frame 240: the brightest column 17
     // levels over the tree's; 9 at 4, 4 at 2, still a streak): 0, they draw as the tree drew. Blizzard's dense grey
     // body keeps its relief at 4 with no streak (3 levels). Thunderstorm and the tower: 0, so their bodies rest.
-    snow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
-    ice: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
-    blizzard: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 4 },
+    // FULL SOFT BODIES (Dec 12, 2026, 1:01 PM MT, order 278, the quality queue; decided by the vapour's builder; as
+    // the rain's rows above). SEEN on the film's close view beside the pictures Cloudy, Thunderstorm, Snow, Blizzard
+    // and Freezing Rain: each picture's glass is filled by one soft billowed mass, where ours held thin wound threads
+    // with the sky between them (Snow and Ice: a few blue wisps; Cloudy: white swirls round a grey thread;
+    // Thunderstorm and Blizzard: marbled paper). Each row now is dense (2.5 or 3), its right lobes' haze 3, milk 0.8
+    // (the storm's 0.6, so its dark mass keeps some form) and grain 0.4. Old rows: cloudy 1.4, 0.35, 1.15, 0.9;
+    // snow and ice 1, 0.25, 1, 1; blizzard the same with slope 4; thunderstorm with no milk. WRONG STILL: the masses
+    // have little form of their own (no large lit billow against a shaded one); Snow's body takes the sky's blue
+    // where the picture's is near white.
+    snow: { dense: 2.5, darkBase: 0.4, fill: 1.4, bright: 1.6, slope: 0, haze: 3, milk: 0.8, grain: 0.4 },
+    ice: { dense: 2.5, darkBase: 0.5, fill: 1.4, bright: 0.9, slope: 0, haze: 3, milk: 0.8, grain: 0.4 },
+    blizzard: { dense: 2.5, darkBase: 0.5, fill: 1.4, bright: 0.8, slope: 4, haze: 3, milk: 0.8, grain: 0.4 },
     // Tornado's cloud (the lead's word of 8:31 PM MT, Dec 7: its OWN row; with none it took rainbow's pale body, and
     // approved Tornado's is dark). Thunderstorm's body with no share of the small lights, and `bright` set by one
     // sheet on Desktop Now, frame 240, against the picture's rings about its heart (the lead's measure, medians sRGB:
