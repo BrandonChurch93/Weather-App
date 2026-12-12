@@ -126,8 +126,8 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(FEET.lifeS / FEET.dark.fillS).toBeLessThan(0.001); // it does not fill
     const text = readFileSync('src/world/water/feet.ts', 'utf8');
     expect(text).toContain('ringMat.clone()'); // the rain's ring's own two texts, so its own program
-    expect(text).toContain('put(f, FEET.lifeS, 2);'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
-    expect(text).toContain('uLife: { value: new Vector3(FEET.lifeS, FEET.lifeS, FEET.lifeS) }');
+    expect(text).toContain('if (f.hangs !== true) put(f, FEET.lifeS, HOLLOW);'); // the hollow's stamp: at the end of its class's life, its ring draws nothing
+    expect(text).toContain('uLife: { value: new Vector3(FEET.lifeS, P.lifeS, FEET.lifeS) }');
     expect(text).not.toMatch(/Material\(/); // no second material, no second mechanism (D88)
   });
 
