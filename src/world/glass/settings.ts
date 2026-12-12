@@ -133,9 +133,12 @@ export const GLASS = {
     // iPad and iPhone take Desktop's numbers whole and keep their own facing (untuned on their own pictures).
     // first: the large cloud's own crisp first line (from, soft, in walls; GLASS.lineFirst's where none): the
     // picture's outline line is 3 to 8 px of full light, mine was 2 px and then grey.
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
-    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
-    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    // Dec 11, 2026, 9:00 PM MT (wall 10): the second line's share of the sky's line 2.0 to 0.9. MEASURED on Desktop 01
+    // down the dome's top: the picture's broad inner line stands at about 105 of 255, mine stood at 150 and reads in
+    // the film's close shots as a thick white arc; at 0.9 it stands at 113. The first line (143) is the picture's (137 to 149).
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
   } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; second?: { at: number; width: number }; first?: { from: number; soft: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
