@@ -374,7 +374,11 @@ export const GLASS = {
   // down (12 times by -18 degrees), so the same light came out blown white after dark. The share is the exposure at the
   // fit's height over the exposure now, at most one, to the power `fall`: over one so a thing with no light of its own
   // dims with the night instead of standing at its dusk brightness on a black sky. Starting numbers.
-  night: { fitSunDeg: 7.5, fall: 1.5 },
+  // wisp (Dec 11, 2026, 9:40 PM MT; FAMILY's word of 9:20 PM MT, the wisps in the seven pillars on Northern lights This
+  // Week much dimmer after the night share landed): the pillar's wisp falls by its own power (uNightWisp). MEASURED on
+  // that page, the brightest 200 px of Tuesday's wisp: no share 245,250,255 (blown); fall 1.5 118,137,159; 0.75
+  // 199,213,235. Windy's vapour at 22:00 keeps fall (at 0.75 it stood as a white slab again).
+  night: { fitSunDeg: 7.5, fall: 1.5, wisp: 0.75 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
