@@ -1071,8 +1071,13 @@ const LAB_TIP = (): { deg?: number; wave?: number } | undefined => (globalThis a
 /** LAB (the seats' stills, not for a tree): an hour's arrival by hand, by its place in the staged row: [glass, vapour], each 0 to 1. */
 const LAB_FORM = (): Readonly<Record<number, readonly [number, number]>> | undefined => (globalThis as { __labForm?: Readonly<Record<number, readonly [number, number]>> }).__labForm;
 /** LAB (the stills, not for a tree): 'B': a forming hour of the ring comes by way B (its mist and its glass, unstepped). Unset or 'none': the tree's road. */
-/** The hours that still form by the stage's eighths, in their dresses at rest and clouded: the stars (the lead's ruling of Dec 9, 2026, 6:22 PM MT). Every other hour forms inside its own outline, unstepped, in ONE dress. */
-const STEPPED_HOUR = (code: string): boolean => code === 'I07';
+/**
+ * The hours that still form by the stage's eighths, in their dresses at rest and clouded: NONE (DECIDED BY the small icons' builder, Dec 12, 2026, 12:10 AM MT, the lead on hold; the lead's D544 names
+ * "stars I07 by eighths" a fault, and its ruling of Dec 9, 2026, 6:22 PM MT had kept them). MEASURED on main f51c0441 in capture, iPad window 1408 by 852, clear night, Now to This Week at 120
+ * frames a bar, the px over luma 70 in a box of 140 px round the 3 AM stars, frames 20 to 56: by eighths 677 then 373 in ONE frame (frame 31 to 32), then 334 to 191 (35 to 36); unstepped the
+ * largest fall in a frame is 56, at the move's start, and 20 after it. The frame at rest is the same bytes (88004ca9e4). The stars now form inside their own outline as every other hour does.
+ */
+const STEPPED_HOUR = (_code: string): boolean => false;
 const LAB_ROAD = (): 'B' | 'none' | undefined => (globalThis as { __labRoad?: 'B' | 'none' }).__labRoad;
 /** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
 /** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
@@ -1125,7 +1130,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
   let handed: PartPass | null = null;
   // THE RING MAKES NOTHING IN A MOVE (FRAME's count D559 on the walk; MEASURED Dec 11, 2026, iPad, Now to This Week: the eye nears the ring, an hour grows from 50 to 61 px, and at each half px its four dresses were made anew, the core's mesh at each step of the eye): on a live page, while any hour is partly here, the tube's width, the eye's step and each hour's width stand as they stood when the ring last was whole (none yet: as the move's first frame finds them). A capture draws each frame from the frame alone, as before.
   const stood = new Map<string, unknown>(); let stoodAt = '';
-  // ONE DRESS AN HOUR (the lead's D565: why iPad and iPhone stood at 114 programs): an hour wears its forming dress at rest and in a move, so the door makes that one alone; only the stars, which still go by the eighths, are made whole and clouded.
+  // ONE DRESS AN HOUR (the lead's D565: why iPad and iPhone stood at 114 programs): an hour wears its forming dress at rest and in a move, so the door makes that one alone (the stars too, since Dec 12, 2026: STEPPED_HOUR).
   const all = [...everyRingBody(), ...everyRingWear([WHOLE, CLOUDED], STEPPED_HOUR), ...everyRingForm()];
   /** Draws the ring in one pass. `rest` (the door's walk, in which nothing is drawn): every staged thing as it stands when it has arrived, the mark at every level of its swell, and no light entered. */
   const walk = (pass: PartPass, rest: boolean): void => {

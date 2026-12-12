@@ -2,9 +2,18 @@
 
 export const BOW = {
   planeBehindM: 0.15, bandShare: 0.18, // METHOD 8
-  noRing: { radiusShare: 0.6, liftM: 0 }, ring: { radiusM: 0.26, liftM: 0.12 }, // MOTION 3.6
+  // `asideShare` (Dec 12, 2026): without the ring the circle's centre stands this share of the sculpture's width aside of its
+  // middle, toward the bow's own side. MEASURED on approved Desktop 01 by a circle through the red band's middle on rows
+  // 790 to 990: centre 1386, 1210 px, radius 498; ours on main 23ec4c16 centre 1323, 1203, radius 492: the same circle 63 px
+  // to the left, which is 0.077 of the width (492 px are its 0.6). So the bow lands beside Monday's icon, not on it.
+  noRing: { radiusShare: 0.6, liftM: 0, asideShare: 0.077 }, ring: { radiusM: 0.26, liftM: 0.12 }, // MOTION 3.6
   bowAngleDeg: 42, edgeAngleRad: 0.62, // edge: starting number, from where the limb's shares are counted for its faded end; the launch's own place is found (`edge`)
-  strength: 0.42, landBoost: 0.25, shimmer: 0.08, // MOTION 3.6
+  strength: 0.6, landBoost: 0.25, shimmer: 0.08, // MOTION 3.6; strength 0.42 until Dec 12, 2026 (see bands)
+  // The bands' own shares of that light (Dec 12, 2026, 12:30 AM MT; MEASURED on approved Desktop 01 at row 900 beside
+  // main f51c0441, over the sky beside the bow: the picture's red stands 114 levels over its sky and ours 54, its
+  // yellow 90 and ours 73, its green 50 and ours 67): the cool side (violet to green) takes `cool` of the strength and
+  // the warm side (orange, red) `warm`, crossing between the shares `from` and `to` of the band's width from inside.
+  bands: { cool: 0.7, warm: 2.0, from: 0.5, to: 0.8, redAt: 0.8 },
   // `bow.shoot` (MOTION 3.6, Events), in shares of the event's own length: it lands at `landShare` (the launch on one
   // beat, the landing on the next, at rest on the third: the half of 2 beats); the head is gone `headGoneShare` of the
   // rest after the landing.
