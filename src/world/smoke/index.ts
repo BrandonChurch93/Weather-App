@@ -99,6 +99,14 @@ export const BILLOWS = {
   /** And the ash is not one grey (SEEN Dec 12, 2026, 7:56 AM MT, the same close-up: ours grey beige from side to side; the picture's mass is charcoal at the upper left and a rust red brown at the upper right, where the low light comes through it): from `rustU[0]` to `rustU[1]` across the card the ash goes to `rust`. By eye. */
   rust: [0.5, 0.2, 0.11], rustU: [0.42, 0.8],
   /**
+   * The mass round the orb (SEEN Dec 12, 2026, 8:12 AM MT, the same close-up: ours a dark band along the top and thin
+   * pale smoke round the orb; the picture's dark mass comes down from the upper left, stands behind the orb and falls
+   * to the right of it): inside a leaning oval of the card the field stands higher by `mass`. The oval's middle on the
+   * card, its half lengths across and up, how far it falls for each card's width to the right, and the share of its
+   * half length inside which it is whole; and it is lit as the mass above is, not as the glow, by `massDark` of the way. By eye.
+   */
+  mass: 0.12, massAt: [0.52, 0.36], massR: [0.26, 0.3], massFall: 0.6, massWhole: 0.35, massDark: 0.9,
+  /**
    * The glow is not level (SEEN Dec 12, 2026, 5:55 AM MT, the close-up beside the approved picture: ours a row of pale
    * lumps along the horizon under one flat dark top; the picture's dark mass stands to the left and over the orb, and to
    * the right the pale lit smoke climbs to over half the frame's height): from `glowU[0]` to `glowU[1]` across the card
@@ -176,10 +184,14 @@ void main(){
   float u = vUv.x, v = vUv.y;
   vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
   float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
+  vec2 o = vec2((u - ${f(B.massAt[0])}) / ${f(B.massR[0])}, (v - ${f(B.massAt[1])} + ${f(B.massFall)} * (u - ${f(B.massAt[0])})) / ${f(B.massR[1])});
+  float inMass = 1.0 - smoothstep(${f(B.massWhole)}, 1.0, length(o));
+  stands += ${f(B.mass)} * inMass;
   float d = smoke(q), x = d + stands + uMore;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   float high = smoothstep(${f(B.glowV[0])}, mix(${f(B.glowV[1])}, ${f(B.glowRight)}, smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u)), v);
+  high = max(high, ${f(B.massDark)} * inMass);
   vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);
   vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
   vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
