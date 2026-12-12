@@ -115,8 +115,9 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
   // Now's day words in a move to or from This Week: gone before the week's pillars rise through them (`FOOT_DAY_PARTS`).
+  // In a move to or from any other screen: gone before the row's own plates come over them (`nowWordsShown`).
   if (routes && part !== undefined && FOOT_DAY_PARTS.test(part)) {
-    const foot = footHoursShown(move, drawn);
+    const foot = footHoursShown(move, drawn) ?? nowWordsShown(move, drawn);
     if (foot !== null) return foot;
   }
 
@@ -190,6 +191,28 @@ export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | n
   const whole = partShown(move, drawn);
   // The share of the screen's two beats the words take.
   const share = FOOT_HOURS_BEATS / 2;
+  return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
+}
+
+/**
+ * How much of the words of Now's hours and of its week row is there in a move between Now and any screen but This
+ * Week, 0 to 1; null in every other move and with none. The world's things start at once and the words stood in their
+ * way while they went over two beats. MEASURED on stills of iPad under rain, Now to Wind (a build of main `cd0ca149`):
+ * the week row's plates, coming to the eye, reach the days' names at beat 0.375, stand on them at 0.5 and on the
+ * highs and lows at 0.75, where the words were still 0.6 seen; the ring, on its way to the instrument's place, has its
+ * icons on "2 PM", "3 PM" and "4 PM" from beat 0.75. On the way back the plates are clear of the words at beat 3.625.
+ * So these words go over the first `NOW_WORDS_BEATS` of the leaving's two beats and come over the last as much of the
+ * coming's (the lead's ruling of Dec 9, 2026, about 4:53 PM MT: no icon over type that is still seen). A list or a
+ * sheet over Now moves nothing of the scene: there the screen's share is 1 and so is this. Reduced motion keeps its
+ * one fade.
+ */
+export const NOW_WORDS_BEATS = 0.375;
+export function nowWordsShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  const other = move.from.route === 'now' ? move.to.route : move.to.route === 'now' ? move.from.route : null;
+  if (other === null || other === 'now' || other === 'week' || drawn.route !== 'now' || traveller(move, 'fade')) return null;
+  const whole = partShown(move, drawn);
+  const share = NOW_WORDS_BEATS / 2;
   return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
 }
 
