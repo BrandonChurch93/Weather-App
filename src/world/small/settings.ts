@@ -60,7 +60,7 @@ export const RING_PART_NAME = 'hour-ring';
 /**
  * Tonight's hour sculptures (part `hour-sculptures`, unit `tonight`; MOTION 7.3: "The hour sculptures, as icons at medium size"; the lead's order of Dec 11, 2026, 12:49 PM MT: a part a visitor
  * still sees as a flat box is built first). The stage's box an hour is drawn as the icon of its code (`values.code`), the make of an hour of the ring. An hour whose code is no made code draws
- * nothing. NOT MADE HERE: the glint as the tube's bead passes (MOTION 7.3, Loop and events), the hour now at full strength and the others at half (Supporting), the picture's image in the water.
+ * nothing. The glint: TONIGHT_GLINT; the hour now and the others: TONIGHT_NOW. NOT MADE HERE: the tube's travelling bead (the stage's).
  */
 export const TONIGHT_HOURS_PART = 'hour-sculptures';
 /**
@@ -69,6 +69,15 @@ export const TONIGHT_HOURS_PART = 'hour-sculptures';
  * the picture's (not cut), and each icon's own place in its box.
  */
 export const TONIGHT_HOURS_SHARE = 0.65;
+/**
+ * THE HOUR NOW of Tonight and the others (MOTION 7.3, Supporting: "The sculpture for the hour now is at full strength; the others at half the `hover` and half the event rate"; `hover`, MOTION
+ * 2.4: the whole sculpture rises and sinks 1% of its height either way, 1 cycle a loop; 4.4: "In a row of icons each starts one row-step later in the loop, so a slow wave crosses the row";
+ * off at small size and with reduced motion). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold): `index`: the place in the row of the hour now (the stage's
+ * first hour, `hour[1]`, the whole hour nearest the instant); `others`: the others' share of the `hover` (MOTION.hoverShare of the icon's width, the box an icon is drawn in). The others'
+ * events at half rate (Moment.half): the falling things' lane period doubles and the bolt's glow swells half as often; the glint stays one a loop for every hour (7.3, Loop and events).
+ * NOT MADE: the falling things' real speed at the doubled period (they fall as under the reduced-motion word, slower); the hover of the hour's image in the water (the water's stand).
+ */
+export const TONIGHT_NOW = { index: 0, others: 0.5 } as const;
 /**
  * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
  * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
