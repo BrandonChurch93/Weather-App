@@ -15,7 +15,7 @@ import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../con
 import { factPieces, StateNote } from '../reading/parts';
 import { stagedOn } from '../shared/staged';
 import styles from './group3.module.css';
-import { HEADING, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
 const ONE = { lineHeight: 1 } as const;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
@@ -161,13 +161,22 @@ export function rodY(box: Box, layout: Group3Layout, topFt: number, ft: number):
 export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
   const layout = frame.layout;
-  // A phone narrower than the reference frame has no room at the right of the rod for its marks: there they are left out.
-  if (layout === 'iphone' && frame.area.width / frame.s < frame.reference.width) return [];
   const box = rodBox(layout);
-  const marks = state.bare ? [] : rodMarks(values.get('storm.top'));
-  const first = marks[0];
+  const given = state.bare ? [] : rodMarks(values.get('storm.top'));
+  const first = given[0];
   if (!box || first === undefined) return [];
   const at = ROD[layout];
+  let marks = given;
+  if (layout === 'iphone') {
+    // A phone narrower than the reference frame has less room at the right of the rod: the marks stand as written
+    // where each ends clear of the frame's edge, else the top mark is its number alone, as the marks under it are
+    // written (the unit stands in the CLOUD TOP fact), else none stand (Short's own rule, `shortRodMarks`). The
+    // width is the type box's safe one (capitals), some 10 px over the mark as drawn.
+    const room = (frame.W - frame.insets.right - PHONE_ROD_CLEAR - frame.x(box.x1 + at.out, 'centre')) / frame.s - at.rule - at.ruleGap;
+    const wide = (list: readonly RodMark[]): number => Math.max(...list.map((mark) => labelWide(mark.text, layout)));
+    if (wide(marks) > room) marks = given.map((mark) => (mark.top ? { ...mark, text: writeHeightNumber(mark.ft) } : mark));
+    if (wide(marks) > room) return [];
+  }
   return marks.map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
     at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
