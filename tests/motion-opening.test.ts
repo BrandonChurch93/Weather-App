@@ -163,7 +163,12 @@ describe('the opening\'s glass cloud as a staged object (9.3; SCREENS R47 and fi
         else {
           const share = (b - 2) / 2;
           const gone = motion.unform(share * 2);
-          expect(leaving.arrival).toMatchObject({ way: 'unform', opacity: 1, weatherBorn: false, vapour: gone.vapour, glass: gone.glass });
+          // Restated by STAGE (D578, OP01 (3)): the glass clouds over to OPENING_LEAVING_GLASS and the whole body thins by its opacity
+          // (it was { opacity: 1, vapour: gone.vapour, glass: gone.glass }: at the half the vapour stood alone, a torn rag).
+          expect(leaving.arrival).toMatchObject({ way: 'unform', weatherBorn: false, vapour: 1 });
+          expect(leaving.arrival!.opacity).toBeCloseTo(gone.vapour, 12);
+          expect(leaving.arrival!.glass).toBeCloseTo(motion.motionSettings.OPENING_LEAVING_GLASS + (1 - motion.motionSettings.OPENING_LEAVING_GLASS) * gone.glass, 12);
+          expect(leaving.arrival!.glass).toBeGreaterThanOrEqual(motion.motionSettings.OPENING_LEAVING_GLASS);
           expect(leaving.arrival!.share).toBeCloseTo(share, 9);
           expect(leaving.at).toEqual(cloud.at);
           expect(leaving.box).toEqual(cloud.box);
