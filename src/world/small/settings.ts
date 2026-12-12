@@ -78,6 +78,13 @@ export const TONIGHT_HOURS_SHARE = 0.65;
  * NOT FITTED to a picture (no approved picture shows the event) and not yet tied to the stage's bead, which is not made: the time is the kit's i ÷ n.
  */
 export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats: 0.5, amount: 8, radius: 0.08 } as const;
+/**
+ * THE FILM'S CUE for Tonight's glint (cut/CUTLIST.json, `tour:hours`, bar 20.1: "The hour sculptures glint in order from now, one on each half beat of the bar"; MOTION line 285: "The film can cue
+ * it"). A FIRST FORM, Dec 12, 2026: while the runtime hands the event `name` fired by a cue `on` these objects, the hour at place i of the row starts its star `everyBeats` × i beats after the
+ * cue's start (the star's rise and fall are TONIGHT_GLINT's), and the loop's own glint is off. The time is the frame's motion bars and the cue's start alone, so a frame drawn twice is the same.
+ * DECIDED BY THE SMALL THINGS' BUILDER: the star STARTS on the half beat (the cue names no instant, which is the event's start), so its peak stands a quarter beat after it.
+ */
+export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
 
 /** How far in front of the camera an icon box stands, metres: nearer than every staged thing, so the interface's icons lie over the scene. */
 export const BOX_DISTANCE_M = 1;
