@@ -245,7 +245,7 @@ async function start(): Promise<void> {
       }
       const paneHeight = state.camera.pane.height;
       const base = state.appFrame;
-      // The app is drawn at the size it is shown, never enlarged, up to the cap of the close-up stand-in. The size is
+      // The app is drawn at the size it is shown, up to the most pixels it is drawn at (APP_PIXELS_MOST). The size is
       // the app's frame of the instant: the address's own, or inside a size step the one the move gives.
       const fit = async (size: { width: number; height: number } | null) => {
         const frame = size ?? base;
@@ -291,7 +291,8 @@ async function start(): Promise<void> {
         ? `0 0 0 ${perK}px ${STAGE.edge},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
         : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
-      // On the way back the interface is let through by degrees (INTERFACE_RETURNS), a stand-in for the app's `form`.
+      // In the dive the interface leaves by degrees (INTERFACE_LEAVES) and on the way back it is let through by
+      // degrees (INTERFACE_RETURNS), a stand-in for the app's `unform` and `form`.
       appBox.style.setProperty('--film-interface', String(interfaceShown(n)));
       appBox.style.visibility = 'visible';
     };

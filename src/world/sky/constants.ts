@@ -396,7 +396,26 @@ export const DECK_SHEET = {
   // in. Each channel takes only what it lacks of that, so the dusk's blue is not raised and the sheet keeps the hue
   // it had by day. byKind: the kinds that take it and how much; every other kind's is 0, 0, 0 and its sky is as it
   // was. A first form (order 278): Thunderstorm's and Heavy rain's own step at sunset is not mended by it.
-  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1 },
+  // own: a kind's own hold, end and fall where they are not the row's (a first form, Dec 12, 2026). A storm's sheet is
+  // dark by day and its night is lit from the ground, brighter than its dusk was: Thunderstorm stood 22, 36, 54 at
+  // 6:40 PM, 4, 8, 16 at 9:10 PM and 14, 24, 37 at its own hour, 10:00 PM (MEASURED on 4d7de691, Desktop Now with
+  // the page off, sky rows 8 to 45 %), a dip between the dusk and the night. So a storm's late light goes out more
+  // slowly (fall) and ends before the kind's own hour (Thunderstorm's sun stands 13.6 degrees under, so its picture
+  // is as it was to the bit); Tornado's hold stands under its own hour's sun (38 degrees up) for the same reason.
+  late: { byKind: { cloudy: 1, rain: 1, heavy_rain: 1, thunderstorm: 1, tornado: 1 } as Readonly<Record<string, number>>, holdDeg: 60, fullDeg: 60, outDeg: -16, fall: 0.5, gain: 1,
+    own: { thunderstorm: { outDeg: -12, fall: 0.25 }, heavy_rain: { fall: 0.25 }, tornado: { holdDeg: 30, outDeg: -12, fall: 0.25 } } as Readonly<Record<string, { readonly holdDeg?: number; readonly outDeg?: number; readonly fall?: number }>> },
+  // The sheet at sunset loses its blue (air.ts deckGrey, uDeckGrey), a first form FITTED on the page; no measurement
+  // is claimed. The closed air's light from overhead and from the horizon's ring turns to blue alone as the sun
+  // comes to the horizon (the fill from overhead stood 0.0043, 0.0076, 0.0704 with the sun on the horizon under
+  // every deck kind, MEASURED by air.ts), and the exposure rises there; under a thick sheet that was an electric
+  // blue box: Thunderstorm 9, 32, 87 at 8:10 PM, Tornado 2, 6, 43 at 8:40 PM, Heavy rain 5, 13, 38 at 8:40 PM
+  // (MEASURED on 4d7de691, Desktop Now with the page off, sky rows 8 to 45 %). A thick sheet throws the light about
+  // many times and what comes out under it at dusk is a dim grey (STATED: https://en.wikipedia.org/wiki/Overcast ).
+  // So between the sun heights of inDeg (none at the first, whole at the second) and outDeg (whole at the second,
+  // none at the first) the sheet's colour and the light from overhead are drawn toward their own luminance
+  // (Rec. 709, https://www.itu.int/rec/R-REC-BT.709 ) by the kind's share. A kind not named has none; outDeg ends
+  // over Thunderstorm's own hour and inDeg begins under Tornado's, so every picture's hour is as it was to the bit.
+  grey: { byKind: { thunderstorm: 0.65, heavy_rain: 0.8, tornado: 0.8, rain: 0.5, cloudy: 0.4 } as Readonly<Record<string, number>>, inDeg: [16, 7] as readonly [number, number], outDeg: [-12, -7] as readonly [number, number] },
 } as const;
 
 /**
@@ -482,6 +501,13 @@ export const DECK_SHEET = {
  * and a band alone, the storm's white low haze of blown snow, toward the approved Showcase Blizzard, whose sky reads
  * 163, 169, 184 at its left, 194, 195, 206 in its middle and 131, 151, 175 at its right at 10 px over its line and
  * is still 172, 191, 209 at its right at 120 px (half size, MEASURED), where ours stood at 32, 66, 93 right across.
+ * thunderstorm (a FIRST FORM, Dec 12, 2026; by day its sky was one plain navy fall with no mass: 24, 41, 62 at
+ * 5:00 PM and 22, 36, 54 at 6:40 PM from the top to the sea, MEASURED on 4d7de691, Desktop Now with the page off):
+ * the storm's sheet with dark hollows and masses by day, Tornado's shares, and no band (the storm is shut all
+ * round, DECK_SHUT). day: the sun heights between which a row's hollows and masses come in (none at the first and
+ * under, whole from the second up); the storm's own relief by night (DECK_SHUT) is fitted to its picture at
+ * 10:00 PM, the sun 13.6 degrees under, where this row is nothing and the sky is as it was to the bit. LACKS: the
+ * masses are Tornado's small puffs, not a storm's shelf, and nothing in them is lit by the lightning.
  * lean, a row's own share kept at the right where it names one (the rows' shared lean where it does not): the
  * picture's haze stands right across the frame.
  */
@@ -498,10 +524,11 @@ export const DECK_RELIEF = {
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
+    thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
