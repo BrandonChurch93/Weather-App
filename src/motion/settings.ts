@@ -64,6 +64,12 @@ export const SIZE_REFLOW_BEATS = 2;
  * `RING_ENTRANCE`: 2, 1, 1.5 and 2; tests/stage-ring-cascade.test.ts holds the sum).
  */
 export const SIZE_RING = { beats: 6, room: 2, ringless: 'desktop', route: 'now' } as const;
+/**
+ * A FITTED size move (FILM's seam, D537, Dec 11, 2026; a first form): a move the film hands with `fit` lasts the beats between its
+ * cues even under `SIZE_RING.beats`. `roomShare`: the room's share of the whole (last where the ring leaves, first where it arrives);
+ * the ring's own parts share the rest in the lengths they have unfitted (src/motion/moves.ts, `ringClock`). Unfitted nothing reads this.
+ */
+export const SIZE_FIT = { roomShare: 0.5 } as const;
 export const HOUR_MOVE_MIN_BEATS = 4;
 /** A step of the Map's time bar: one beat, the bar's own pace of an hour a beat (kit/spec/MOTION.md 8.2). src/motion/mover.ts, `moveBetween`. */
 export const MAP_STEP_BEATS = 1;
