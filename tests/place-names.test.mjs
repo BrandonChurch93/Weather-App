@@ -14,16 +14,17 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { columns } = JSON.parse(readFileSync(join(ROOT, 'data', 'places', 'places.json'), 'utf8'));
 const has = (name, state) => columns.name.some((n, i) => n === name && columns.state[i] === state);
 
-test('no name ends in half a kind: "and", "township", or a kind word in lower case', () => {
-  const left = columns.name.filter((n) => / (and|township|city|town|village|borough|municipality|CDP)$/.test(n));
+test('no name ends in a kind or half a kind: "and", "township", "government", or a kind word in lower case', () => {
+  const left = columns.name.filter((n) => / (and|township|city|town|village|borough|municipality|CDP|government|corporation)$/.test(n));
   assert.deepEqual(left, []);
 });
 
-test('the eight named by hand stand under their own names, with the ids a visitor would guess', () => {
+test('the thirteen named by hand stand under their own names, with the ids a visitor would guess', () => {
   for (const [name, state] of [['Juneau', 'AK'], ['Sitka', 'AK'], ['Wrangell', 'AK'], ['Kearns', 'UT'], ['Magna', 'UT'], ['White City', 'UT'], ['Emigration Canyon', 'UT'], ['Copperton', 'UT']]) {
     assert.ok(has(name, state), `${name}, ${state}`);
   }
   assert.equal(placeId('Juneau', 'AK'), 'juneau-ak');
+  for (const [name, state] of [['Ranson', 'WV'], ['Echols County', 'GA'], ['Georgetown-Quitman County', 'GA'], ['Webster County', 'GA'], ['Greeley County', 'KS']]) assert.ok(has(name, state), `${name}, ${state}`);
   assert.ok(!columns.name.some((n) => n.startsWith('Juneau city')));
 });
 

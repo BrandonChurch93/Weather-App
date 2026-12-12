@@ -58,6 +58,13 @@ const ALIASES = {
   'UT|White City metro township': 'White City',
   'UT|Emigration Canyon metro township': 'Emigration Canyon',
   'UT|Copperton metro township': 'Copperton',
+  // The same in five more, all small: a kind the list of kinds does not hold. The four counties are one government with
+  // their county, and are named as the county is (Georgia has another Georgetown, of 11,823 people).
+  'WV|Ranson corporation': 'Ranson',
+  'GA|Echols County consolidated government': 'Echols County',
+  'GA|Georgetown-Quitman County unified government': 'Georgetown-Quitman County',
+  'GA|Webster County unified government': 'Webster County',
+  'KS|Greeley County unified government (balance)': 'Greeley County',
 };
 // Names that hold "County" as a word of their own and are right as they stand.
 const PLAIN = ['AL|County Line town', 'VA|County Center CDP'];
