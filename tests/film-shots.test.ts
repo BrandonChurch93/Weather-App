@@ -127,7 +127,9 @@ describe('film-shots', () => {
     expect(top.strength).toBeGreaterThanOrEqual(0.5);
     expect(top.edge).toBeGreaterThan(top.strength);
     expect(top.edge).toBeLessThanOrEqual(1);
-    // And the desk is dark again before the picture's lower edge at rest.
-    expect(top.reach).toBeLessThan(1080 - surface.y);
+    // And the desk is dark again before the picture's lower edge at rest. Restated Dec 12, 2026: by its front edge
+    // (`DESK_ROOM.front`, the key's), not by the light's own reach, which now runs past that edge.
+    expect(DESK_ROOM.front.depth).toBeLessThan(1080 - surface.y);
+    expect(top.reach).toBeGreaterThan(DESK_ROOM.front.depth);
   });
 });
