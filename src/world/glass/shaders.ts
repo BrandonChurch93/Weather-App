@@ -961,6 +961,20 @@ vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
     vec3 c = uSeed[i].xyz - ql; float d = length(c - vl * dot(c, vl)); float r = max(uSeed[i].w, 0.75 * px);
     sum += clamp((r - d) / px + 0.5, 0.0, 1.0) * (uSeed[i].w * uSeed[i].w / (r * r)) * mix(uSeedLook.y, 1.0, min(1.0, smoothstep(0.6, 1.0, d / r) + step(r, 1.5 * px)));
   }
+  // The dust (GLASS.seeds.dust): fine seeds in flat layers of the dome, one to a cell of the body's own frame.
+  vec3 c0 = uLobe[0].xyz; float r0 = uLobe[0].w; float cell = r0 * ${glslFloat(GLASS.seeds.dust.cell)}; float dust = 0.0;
+  vec2 dc = c0.xy + r0 * vec2(${glslFloat(GLASS.seeds.dust.at * Math.cos((GLASS.seeds.lean.turnDeg * Math.PI) / 180))}, ${glslFloat(GLASS.seeds.dust.at * Math.sin((GLASS.seeds.lean.turnDeg * Math.PI) / 180))});
+  float vz = abs(vl.z) > 1e-3 ? vl.z : 1e-3;
+  for(int k = 0; k < ${GLASS.seeds.dust.layers}; k++){
+    vec3 p = ql + vl * ((c0.z + r0 * (${glslFloat(GLASS.seeds.dust.depth[0])} + ${glslFloat(GLASS.seeds.dust.depth[1])} * float(k)) - ql.z) / vz);
+    vec2 g = p.xy / cell + 37.0 * float(k + 1); vec2 id = floor(g);
+    vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(113.5, 271.9)))) * 43758.5453);
+    vec2 off = p.xy - dc; float dens = exp(-dot(off, off) / (r0 * r0 * ${glslFloat(GLASS.seeds.dust.spread * GLASS.seeds.dust.spread)})) * step(length(p - c0), r0 * ${glslFloat(GLASS.seeds.dust.inside)});
+    float rt = r0 * (${glslFloat(GLASS.seeds.dust.sizeR[0])} + ${glslFloat(GLASS.seeds.dust.sizeR[1])} * h.z * h.z); float r = max(rt, 0.75 * px);
+    float d = length(g - id - (0.2 + 0.6 * h.xy)) * cell;
+    dust += step(fract(h.z * 7.31 + h.x), ${glslFloat(GLASS.seeds.dust.keep)} * dens) * clamp((r - d) / px + 0.5, 0.0, 1.0) * (rt * rt / (r * r));
+  }
+  sum += ${glslFloat(GLASS.seeds.dust.gain)} * dust;
   vec3 up = safeNormalize(vec3(0.0, 1.0, 0.0) - V);
   // Where the sight runs toward the sun (the span of the warm lines) a seed takes the sun's own light too.
   // The sun's hue at the sky line's own brightness, never the sun's own strength.
@@ -1426,7 +1440,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   // A dress may swell its lit rim on the side turned to light()'s sun (uRimLit: its share, the facing it grows over, the part of the lines' power it gives up; GLASS.rimLit where it names none: share 0, nothing changed).
   float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
-  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);
+  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})) + skyCol * (uSkyLine.x * skyShare);
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
