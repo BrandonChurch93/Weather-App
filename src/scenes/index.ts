@@ -18,6 +18,7 @@ import { shadeDepth, shadeOf } from './shade';
 import { withHover } from './hover';
 import { seeStormPlace } from './storm/place';
 export { shadeInMove, shadeWithBlocks } from './shade';
+export { WARM_HOMES, warmHome } from './warm';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
