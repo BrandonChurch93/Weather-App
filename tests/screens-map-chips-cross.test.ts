@@ -1,0 +1,156 @@
+// The Map's chips at a step of the time bar (kit/spec/MOTION.md 8.2, City chips): "While the time bar plays a number
+// changes on the beat by a quarter-beat cross-fade; digits never roll." Before, a town's value changed whole on the
+// first frame of the step's move (the land's seat's line of 4:35 PM MT, Dec 11, 2026). Now, in the first quarter beat
+// of that move, what stood after the name stands under what stands now and the two cross; a chip that comes or goes
+// fades whole; from a quarter beat on, and with no move, the chips are as they were.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { createSource } from '../src/data/source';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenProps, Values } from '../src/ui/screens/contract';
+import { CHIP_CROSS_BEATS, crossFade, crossedFrom, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
+import map from '../src/ui/screens/map';
+import { fromDisk } from './dataSet';
+
+const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852] } as const;
+const SIZES = ['desktop', 'ipad', 'iphone'] as const;
+const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
+const never = () => undefined;
+const ROOT = join(__dirname, '..');
+const json = (file: string) => fromDisk(join(ROOT, file));
+const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+
+const address = (layer: string, step: number) => ({ route: 'map', place: 'denver-co', layer, view: null, step, recorded: null, kind: null, time: null });
+
+/** The Map at `step`; with `from` and `beat` it is that far into the move of a step from `from`. */
+function props(values: Values, size: readonly [number, number], layer: string, step: number, from?: number, beat = 0): ScreenProps {
+  return {
+    frame: frameLayout(size[0], size[1]),
+    address: address(layer, step),
+    nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' },
+    values,
+    state: { name: null, words: [], slot: null, note: null, bare: false },
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+    move: from === undefined ? null : { from: address(layer, from), to: address(layer, step), move: { name: 'hour-to-hour' }, state: { beat, share: beat } },
+  } as unknown as ScreenProps;
+}
+
+async function valuesAt(layer: string, step: number): Promise<Values> {
+  const config = loadConfig();
+  const at = parseAddress(`/map?mode=capture&place=denver-co&layer=${layer}&step=${step}`, config);
+  const source = createSource(config, at, { places: () => json('data/places/places.json'), shipped: json, sameOrigin: json, sameOriginBytes: bytes, shippedBytes: bytes } as never);
+  await source.load(at);
+  return source.values(at, Date.parse(config.showcase.moment)) as unknown as Values;
+}
+
+/** The chips of a drawing: a city's markup by its id, the ones leaving apart. */
+function drawn(given: ScreenProps) {
+  const parts = map.parts(given);
+  const chips = new Map(parts.filter((part) => part.name.startsWith('chip:')).map((part) => [part.name.slice(5), renderToStaticMarkup(part.content as never)]));
+  const leaving = new Map(parts.filter((part) => part.name.startsWith('own:chip-leaving:')).map((part) => [part.name.slice(17), renderToStaticMarkup(part.content as never)]));
+  return { chips, leaving };
+}
+const text = (markup: string): string => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const crossOf = (markup: string): number | null => { const m = /data-chip-cross="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
+const fadeOf = (markup: string): number | null => { const m = /data-chip-fade="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
+const was = (markup: string): string => { const m = /data-chip-tail="was"[^>]*>(.*?)<\/span><\/span>/.exec(markup); return m ? text(m[1]!) : ''; };
+
+const chip = (id: string, side: 'right' | 'left', value: string | undefined, note?: string): PlacedChip =>
+  ({ id, kind: 'plain', side, dot: { x: 0, y: 0, size: 6 }, label: { x: 0, y: 0, width: 10, height: 10 }, body: { x: 0, y: 0, width: 10, height: 10 }, words: { name: id, value, notes: [], spoken: id, opensStorm: false }, note, slide: 0 }) as PlacedChip;
+
+describe('the parts of a cross', () => {
+  it('a quarter beat, as MOTION 8.2 writes it', () => {
+    expect(CHIP_CROSS_BEATS).toBe(0.25);
+  });
+  it('what stands after the name differs by the value, the unit or the note, and by nothing else', () => {
+    expect(tailDiffers(chip('a', 'right', '9'), chip('a', 'right', '9'))).toBe(false);
+    expect(tailDiffers(chip('a', 'right', '9'), chip('a', 'right', '12'))).toBe(true);
+    expect(tailDiffers(chip('a', 'right', '9', 'south'), chip('a', 'right', '9', 'west'))).toBe(true);
+    expect(tailDiffers(chip('a', 'right', '9'), chip('a', 'left', '9'))).toBe(false);
+  });
+  it('a chip crosses from the chip that stood on its side of its city; another side or no chip before is a whole fade', () => {
+    const before = [chip('a', 'right', '9'), chip('b', 'right', '5'), chip('c', 'left', '7')];
+    const after = [chip('a', 'right', '12'), chip('b', 'left', '5'), chip('d', 'right', '3')];
+    const cross = { share: 0.4, was: before };
+    expect(crossedFrom(cross, after[0]!)?.words.value).toBe('9');
+    expect(crossedFrom(cross, after[1]!)).toBeUndefined();
+    expect(crossedFrom({ share: 1, was: before }, after[0]!)).toBeUndefined();
+    expect(crossedFrom(undefined, after[0]!)).toBeUndefined();
+    const fade = crossFade(cross, after);
+    expect(fade.share).toBe(0.4);
+    expect(fade.fresh).toEqual(['b', 'd']);
+    expect(fade.leaving.map((one) => `${one.id} ${one.side}`)).toEqual(['b right', 'c left']);
+  });
+});
+
+describe('a step of the time bar on the showcase day', () => {
+  const values = new Map<string, Values>();
+  beforeAll(async () => {
+    for (const layer of LAYERS) for (const step of [0, 1, 2]) values.set(`${layer} ${step}`, await valuesAt(layer, step));
+  });
+
+  it('on its first frame every chip reads what it read at the step left, and nothing of the new step is seen yet', () => {
+    let crossed = 0;
+    for (const size of SIZES) for (const layer of LAYERS) for (const [from, to] of [[0, 1], [1, 2], [2, 1], [1, 0]] as const) {
+      const here = values.get(`${layer} ${to}`)!;
+      const before = drawn(props(values.get(`${layer} ${from}`)!, FRAMES[size], layer, from));
+      const rest = drawn(props(here, FRAMES[size], layer, to));
+      const first = drawn(props(here, FRAMES[size], layer, to, from, 0));
+      const where = `${size} ${layer} ${from} to ${to}`;
+      // The chips that stand are the new step's, in its order: nothing of the placing waits.
+      expect([...first.chips.keys()], where).toEqual([...rest.chips.keys()]);
+      for (const [id, markup] of first.chips) {
+        const old = before.chips.get(id);
+        if (crossOf(markup) !== null) {
+          crossed += 1;
+          expect(crossOf(markup), `${where} ${id}`).toBe(0);
+          // What leaves is what the chip read at the step left.
+          expect(old, `${where} ${id}`).toBeDefined();
+          expect(text(old!), `${where} ${id}`).toContain(was(markup));
+          expect(markup, `${where} ${id}`).toMatch(/opacity:0[;"][^>]*data-chip-tail="now"/);
+        } else if (fadeOf(markup) !== null) {
+          // A chip that comes, or whose label changed its side, comes whole.
+          expect(fadeOf(markup), `${where} ${id}`).toBe(0);
+        } else {
+          // A chip with no cross and no fade reads at the new step what it read at the old one.
+          expect(markup, `${where} ${id}`).toBe(rest.chips.get(id));
+          expect(text(markup), `${where} ${id}`).toBe(text(old ?? ''));
+        }
+      }
+      // A chip of the step left that does not stand now leaves whole, at full strength on the first frame.
+      for (const id of before.chips.keys()) if (!first.chips.has(id)) expect(first.leaving.has(id), `${where} ${id} leaves`).toBe(true);
+    }
+    // The showcase day's hours differ: the cross is seen.
+    expect(crossed).toBeGreaterThan(20);
+  });
+
+  it('half way through the quarter beat the two stand at a half each; from a quarter beat on the chips are the step\'s own', () => {
+    for (const size of SIZES) for (const layer of LAYERS) {
+      const here = values.get(`${layer} 1`)!;
+      const rest = drawn(props(here, FRAMES[size], layer, 1));
+      const half = drawn(props(here, FRAMES[size], layer, 1, 0, CHIP_CROSS_BEATS / 2));
+      for (const markup of half.chips.values()) {
+        if (crossOf(markup) !== null) expect(crossOf(markup)).toBe(0.5);
+        if (fadeOf(markup) !== null) expect(fadeOf(markup)).toBe(0.5);
+      }
+      for (const beat of [CHIP_CROSS_BEATS, 0.5, 1]) {
+        const after = drawn(props(here, FRAMES[size], layer, 1, 0, beat));
+        expect([...after.chips.entries()], `${size} ${layer} beat ${beat}`).toEqual([...rest.chips.entries()]);
+        expect(after.leaving.size, `${size} ${layer} beat ${beat}`).toBe(0);
+      }
+    }
+  });
+
+  it('a move that is no step of the time bar alone crosses nothing', () => {
+    const here = values.get('wind 1')!;
+    const given = props(here, FRAMES.iphone, 'wind', 1, 0, 0);
+    (given.move as unknown as { from: { layer: string } }).from.layer = 'rain';
+    const other = drawn(given);
+    expect([...other.chips.entries()]).toEqual([...drawn(props(here, FRAMES.iphone, 'wind', 1)).chips.entries()]);
+  });
+});

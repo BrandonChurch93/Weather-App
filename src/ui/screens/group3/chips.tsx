@@ -469,7 +469,35 @@ export function chipOver(touch: { rimBrightness: number } | null | undefined): n
  * closes as the chip goes back to rest, the glass growing and shrinking with it, so no frame gains or loses a
  * note whole (M11).
  */
-function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number }): ReactNode {
+/** MOTION 8.2, City chips: "While the time bar plays a number changes on the beat by a quarter-beat cross-fade; digits never roll." */
+export const CHIP_CROSS_BEATS = 0.25;
+
+/** A step of the time bar in its first quarter beat: the chips that stood at the step left, and the share of the cross, 0 to 1. */
+export interface ChipCross {
+  share: number;
+  was: readonly PlacedChip[];
+}
+
+/** True where what stands after the name differs: the value, its unit or the note. */
+export function tailDiffers(was: PlacedChip, now: PlacedChip): boolean {
+  return was.words.value !== now.words.value || was.words.unit !== now.words.unit || was.note !== now.note;
+}
+
+/** The chip that stood on the same side of the same city, or undefined: its words cross inside the chip that stands now. */
+export function crossedFrom(cross: ChipCross | undefined, chip: PlacedChip): PlacedChip | undefined {
+  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => old.id === chip.id && old.side === chip.side);
+}
+
+/** The chips a step brings and takes whole (a city that comes or goes, a label that changes its side): they fade as chips do after a rest, over the cross's quarter beat. */
+export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipFade {
+  return {
+    share: cross.share,
+    fresh: chips.filter((chip) => !cross.was.some((old) => old.id === chip.id && old.side === chip.side)).map((chip) => chip.id),
+    leaving: cross.was.filter((old) => !chips.some((chip) => chip.id === old.id && chip.side === old.side)),
+  };
+}
+
+function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number } }): ReactNode {
   const look = CHIP_LABEL[layout];
   const k = scale;
   const { words, kind } = chip;
@@ -483,6 +511,25 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip
   const dotShadow = selected
     ? `0 0 0 ${CHIP_DOT.selectedRing * k}px ${DOT_RING}, 0 0 0 ${CHIP_DOT.halo * k}px ${SELECTED_HALO}, ${SELECTED_GLOW}`
     : `0 0 0 ${CHIP_DOT.ring * k}px ${DOT_RING}, ${storm ? STORM_GLOW : DOT_GLOW}`;
+  // What stands after the name: the value, its unit and the note.
+  const tail = (
+    <>
+      {words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }} data-chip-value="">{words.value}</span> : null}
+      {words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }} data-chip-unit="">{words.unit}</span> : null}
+      {note === undefined ? null : opening ? (
+        <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, flex: 'none', overflow: 'hidden', whiteSpace: 'nowrap', width: Math.max(0, room - look.gap * k) * over, marginLeft: -look.gap * k * (1 - over), opacity: over }} data-chip-note="" data-chip-note-open={Math.floor(over * 1000 + 0.5) / 1000}>{note}</span>
+      ) : (
+        <span {...whiteAt(NOTE_WHITE)} data-chip-note="">{note}</span>
+      )}
+    </>
+  );
+  // A step of the time bar (MOTION 8.2, City chips): what stood after the name leaves and what stands now comes, in one
+  // quarter beat, the one over the other; the glass eases from the one width to the other. Digits never roll.
+  const crossing = cross !== undefined && cross.share < 1 && tailDiffers(cross.was, chip) ? cross : undefined;
+  const was = crossing?.was;
+  const gap = look.gap * k;
+  const wide = crossing && was ? (labelWidth(layout, was.words, was.note) - labelWidth(layout, words, chip.note)) * k * (1 - crossing.share) : 0;
+  const bare = words.value === undefined && words.unit === undefined && note === undefined;
   return (
     <span
       className={styles.chip}
@@ -505,13 +552,16 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip
         data-chip-label=""
       >
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
-        {words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }} data-chip-value="">{words.value}</span> : null}
-        {words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }} data-chip-unit="">{words.unit}</span> : null}
-        {note === undefined ? null : opening ? (
-          <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, flex: 'none', overflow: 'hidden', whiteSpace: 'nowrap', width: Math.max(0, room - look.gap * k) * over, marginLeft: -look.gap * k * (1 - over), opacity: over }} data-chip-note="" data-chip-note-open={Math.floor(over * 1000 + 0.5) / 1000}>{note}</span>
-        ) : (
-          <span {...whiteAt(NOTE_WHITE)} data-chip-note="">{note}</span>
-        )}
+        {crossing && was ? (
+          <span style={{ position: 'relative', display: 'flex', flex: 'none', alignItems: 'center', gap, height, marginLeft: bare ? -gap : undefined, marginRight: wide }} data-chip-cross={Math.floor(crossing.share * 1000 + 0.5) / 1000}>
+            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.share }} data-chip-tail="now">{tail}</span>
+            <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, pointerEvents: 'none' }} data-chip-tail="was">
+              {was.words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }}>{was.words.value}</span> : null}
+              {was.words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }}>{was.words.unit}</span> : null}
+              {was.note !== undefined ? <span {...whiteAt(NOTE_WHITE)}>{was.note}</span> : null}
+            </span>
+          </span>
+        ) : tail}
       </span>
     </span>
   );
@@ -559,9 +609,13 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
  * that come stand at its share and the forms that leave stand under them at the rest of it, as
  * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud. With a motion time the dots swell.
  */
-export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion): ScreenPart[] {
+export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion, cross?: ChipCross): ScreenPart[] {
   const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
+  const within = (chip: PlacedChip): { was: PlacedChip; share: number } | undefined => {
+    const was = crossedFrom(cross, chip);
+    return was && cross ? { was, share: cross.share } : undefined;
+  };
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({
         name: `own:chip-leaving:${chip.id}` as const,
@@ -580,7 +634,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} cross={within(chip)} />,
     })),
   ];
 }
