@@ -118,6 +118,21 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
  */
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
+
+/**
+ * The gloss of the guests' pale bodies (the lead's 7:03 PM MT, Dec 11, 2026: "the approved cuts are glossy glass with vapour; ours are thin pale matte outlines"; a first step on the guests most seen
+ * in the week's rows: I25's ribbons, I27's bars). A pale body took the cloud's dull glint (`CLOUD.glint`, gain 10), the glass's plain sheen and one bright line round its outline, so it stood
+ * as a matte white shape. `glint`, `sheen`: the sun's glint (medium scale alone) and the sky's mirror on the face. `ribbon` (clear glass in the approved I25): a thin body (`cover`, times the cover it
+ * had), a lower and finer outline (`rim`, `rimThin`), and a soft bright band along the ribbon's middle (`tube`: half way in, a fifth of the face wide). `bar` (frosted rods in the approved I27): a
+ * fuller body, hardly any outline, the same band a little brighter. BY EYE on Desktop's row at 1.5 times, 16 trials in four sheets (8:44 to 8:54 PM MT): a band over 2 or a glint of 400 bloomed a white
+ * haze past the outline; a line at the outline alone (`inShare` 0.3, `wideShare` 0.08) stood as two thin white outlines. STILL NOT THE PICTURE'S: no dark inner edge, no bent picture of the sky in
+ * the body, no bubbles; I20's flakes took nothing seen from a glint and a sheen and are as they were; I21's ribbons under `ribbon` stood as flat pale bands beside the clear tubes they are, and are as they were.
+ */
+export const GLOSS = {
+  glint: { gain: 120, tight: 200 }, sheen: 12,
+  ribbon: { blur: 0.15, tube: { inShare: 0.5, amount: 1, wideShare: 0.2 }, cover: 0.3, rim: 10, rimThin: 3 },
+  bar: { blur: 0.4, tube: { inShare: 0.5, amount: 1.5, wideShare: 0.2 }, cover: 0.8, rim: 3 },
+} as const;
 /**
  * THE WEEK'S ICONS BY NIGHT (the showcase's line of Dec 11, 2026, 3:41 PM MT: "the dark storm clouds on the week's plates are dim to unseen on the dark sky"; the same fault as the ring's dark
  * night moon, closed there on Dec 8 by the glass's own line). A body of the family with no light of its own (no fire, no moon's light, no bolt's) has the glass's own line (`rimTimes`: light()
