@@ -175,7 +175,7 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -188,7 +188,7 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * uTone * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
@@ -308,7 +308,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; }
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame.uNight!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
     return !!frame;
   };
   return {
