@@ -85,14 +85,30 @@ describe("the dust's run along the glass", () => {
       expect(most).toBeCloseTo(RUN.cloud.full, 5);
       expect(mesh.run[4 * first + 2]).toBe(0);
       expect(mesh.run[4 * last + 2]).toBeLessThan(0.2 * RUN.cloud.full);
+      // Upwind of the tail its dust rises evenly, step by step: an eased rise stood as a wall where it was steepest.
+      for (let k = 0; k < RUN.cloud.steps; k++) expect(mesh.run[4 * (first + 2 * k) + 2]).toBeCloseTo((RUN.cloud.full * k) / RUN.cloud.steps, 5);
+      // It blows in level, from screen left, and bends onto the glass: its upwind end runs level, its last step before the tail runs at the tail's own slant.
+      const mid = (k: number): [number, number] => [(mesh.positions[3 * (first + 2 * k)]! + mesh.positions[3 * (first + 2 * k + 1)]!) / 2, (mesh.positions[3 * (first + 2 * k) + 1]! + mesh.positions[3 * (first + 2 * k + 1) + 1]!) / 2];
+      const slantOf = (a: [number, number], b: [number, number]): number => Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const way = streamWay(2, stream, RUN.cut[0], RUN.cut[1]), tailSlant = Math.atan2(way[1]!.y - way[0]!.y, way[1]!.x - way[0]!.x);
+      expect(Math.abs(slantOf(mid(0), mid(1)))).toBeLessThan(0.01);
+      expect(mid(1)[0]).toBeGreaterThan(mid(0)[0]);
+      expect(slantOf(mid(RUN.cloud.steps - 1), mid(RUN.cloud.steps))).toBeCloseTo(tailSlant * (1 - (0.5 / RUN.cloud.steps / RUN.cloud.turn) ** 2 * (3 - 1 / RUN.cloud.steps / RUN.cloud.turn)), 5);
+      for (let k = 0; k < RUN.cloud.steps; k++) expect(Math.abs(slantOf(mid(k), mid(k + 1)))).toBeLessThanOrEqual(Math.abs(tailSlant) + 1e-9);
     }
     expect(RUN.cloud.wide).toBeGreaterThan(RUN.wideLeast);
-    expect(RUN.cloud.cover).toBeLessThan(1);
+    // Thinner than the veil: what its thickest place hides (its cover of the veil's thin dust) is less than the veil's thickest.
+    expect(RUN.cloud.cover * RUN.thin).toBeLessThan(1);
     // It is as thick as its dust and is not torn, so it comes from nothing evenly and has no front; its thinnest billow keeps a share of it.
     expect(RUN.cloud.least).toBeGreaterThan(0);
     expect(RUN.cloud.least).toBeLessThan(1);
     // Its billows lean and bend, and tear it less than the veil's: no cell's wall stands upright in it.
+    // It comes in by streaks: more cells across than its billows have, and some of its dust apart, so its upwind end is no line.
+    expect(RUN.cloud.streaks).toBeGreaterThan(RUN.cloud.cells);
+    expect(RUN.cloud.reach).toBeGreaterThan(0);
     expect(RUN.cloud.lean).toBeGreaterThan(0);
+    expect(RUN.cloud.turn).toBeGreaterThan(0);
+    expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
     // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
