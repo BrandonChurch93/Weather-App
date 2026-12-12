@@ -84,6 +84,32 @@ describe('An address that names no place, live', () => {
     expect(source.values(address, RECORDED_AT).ids('place')).toEqual(['denver-co']);
   });
 
+  // SEEN on a live page, Dec 12, 2026, 6:19 AM MT: `#/?place=here` on a device that gives no position stood at "Reading the sky.".
+  it('the device\'s own place where the device gives none: the first place', async () => {
+    const { values, source } = await open('/?place=here');
+    expect(values.instantMs).not.toBeNull();
+    expect(values.get('place.name')?.text).toBe('Denver');
+    expect(values.get('now.temp')?.text).toBe('36°');
+    expect(values.ids('place')).toEqual([]);
+    // Its clock stays as the source's contract says (null: the app then keeps the first place's own clock, D112).
+    expect(source.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(source.savedPlaces({ act: 'save', place: 'here' })).toBe(true);
+    expect(source.values(at('/?place=here'), RECORDED_AT).ids('place')).toEqual(['denver-co']);
+  });
+
+  it('with a saved place: that place is shown, not the first place', async () => {
+    const { source } = await open('/?place=seattle-wa');
+    expect(source.savedPlaces({ act: 'save', place: 'seattle-wa' })).toBe(true);
+    for (const route of ['/?place=zz-nowhere', '/?place=here']) {
+      const address = at(route);
+      source.values(address, RECORDED_AT);
+      await source.load(address, RECORDED_AT);
+      await turns();
+      const values = source.values(address, RECORDED_AT);
+      expect(values.get('place.name')?.text, route).toBe('Seattle');
+    }
+  });
+
   it('while the place list has not come the id is not judged: nothing is called for it', async () => {
     const { values, calls } = await open('/?place=zz-nowhere', () => new Promise<unknown>(() => undefined));
     expect(calls).toEqual([]);
