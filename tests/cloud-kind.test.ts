@@ -78,13 +78,16 @@ describe('settings by kind: uniforms, one program', () => {
     expect(kindSet('rainbow').haze).toBe(0.27); expect(kindSet('thunderstorm').haze).toBe(3); // the storm's mass reaches the right wall
     // Restated Dec 12, 2026 (the rain's bodies stand dark; old: every kind but rainbow and thunderstorm named no haze): rain takes five and heavy rain eight, so their masses fill the glass.
     expect(kindSet('rain').haze).toBe(5); expect(kindSet('heavy_rain').haze).toBe(8);
-    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain'].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
-    for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade, haze: kindSet('rainbow').haze }).toEqual(kindSet('rainbow'));
-    // The model sees the number: snow's and ice's body is rainbow's with the whole haze and no slope's shade, to the bit; blizzard's is neither.
+    // Restated Dec 12, 2026, 1:02 PM MT (order 278, full soft bodies; old: only rainbow, thunderstorm, rain and heavy rain named a haze, and snow, ice and blizzard were rainbow's row but for slope and haze): cloudy, snow, ice and blizzard take three, and each of the four is a dense even body with the rays' grain.
+    const full = ['cloudy', 'snow', 'ice', 'blizzard'];
+    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    for (const name of full) { const k = kindSet(name); expect(k.haze).toBe(3); expect(k.dense).toBeGreaterThanOrEqual(2.5); expect(k.milk).toBe(0.8); expect(k.grain).toBe(0.4); }
+    for (const name of Object.keys(VAPOUR.kinds)) { const g = kindSet(name).grain; expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); } // a share of one step
+    // The model sees the number: rainbow's body with the whole haze and no slope's shade is not rainbow's; snow's, ice's and blizzard's are their own (restated Dec 12, 2026, 1:02 PM MT; old: snow's and ice's were that body to the bit).
     const w = VAPOUR as { slopeShade: number }; const kept = VAPOUR.slopeShade;
     const rainbow = sumOf('rainbow', L), blizzard = sumOf('blizzard', L);
     w.slopeShade = 0; let none: number; try { none = withKind({ ...VAPOUR.kinds.rainbow, haze: 1 }, (whole) => sumOf(whole, L)); } finally { w.slopeShade = kept; }
-    expect(sumOf('snow', L)).toBe(none); expect(sumOf('ice', L)).toBe(none);
+    expect(sumOf('snow', L)).not.toBe(none); expect(sumOf('ice', L)).not.toBe(none);
     expect(rainbow).not.toBe(none); expect(blizzard).not.toBe(none); expect(blizzard).not.toBe(rainbow);
   });
 
