@@ -27,4 +27,11 @@ export const PILLAR_TOP_ROUND_SHARE = 1;
  * `tests/camera-rigid-glass.test.ts`), and the iPhone pitch leaves room for no more than this, so Desktop's icons are smaller than its picture's.
  */
 export const ICON_SIDE_SHARE = 1.15;
+/**
+ * LAB CELL (the lead's D1318, Dec 13, 2026; lands nowhere): iPad's own share. READ with a 10 px grid on approved iPad 03, about 3 px
+ * either way: the sun's rays 89 px over a pillar 60 px wide (1.48), TODAY's cloud 97 over 64 (1.52), MON's storm 98 over 60 (1.63);
+ * ours on main 5bde33d2: 0.94, 1.12 and 1.16. iPad's pitch is 138 px, so an icon of 96 px leaves 42 px between two. iPhone keeps its
+ * share (its pitch of 51 px leaves room for no more) and Desktop is not asked here.
+ */
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: 1.5, iphone: ICON_SIDE_SHARE };
 export const ICON_GAP_SHARE = 0.35;
