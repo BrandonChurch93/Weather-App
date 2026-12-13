@@ -2358,7 +2358,7 @@ Sheet: `out/looks/stage/Weather App - Stage LAND sun sinks - approved, main befo
 4. WRONG STILL, by my own eye: at 5:32 AM no sun stands though the label says sunrise (the values still say night at that minute; DATA measures, no mend by guess); the half sun at the line has a hard cut and no glow on the water (the family's row); the dark half ring about the ball and the ball and rays are the family's rows; the arch is a thin pale line where approved 07 has a thick glass arch (my row, open); on iPhone the sun at midday is still a sun's width under the top mark.
 5. PINS: new `tests/stage-sun-ends.test.ts`, 11 cases (each end on each of three sizes; 7:42 PM held on each size and against approved 07's 0.61 and 0.25 on Desktop; the ease).
 
-## The Sun goes under by the clock: no cut of half a disc at sunset and sunrise (Dec 12, 2026, 7:50 PM MT; fault row 477, the lead's D742)
+## The Sun goes under by the clock: no cut of half a disc at sunset and sunrise (Dec 12, 2026, 7:49 PM MT; fault row 477, the lead's D742)
 
 1. WHAT WAS WRONG, MEASURED on `5d8319bb` (dist `/tmp/ty/p85/dist-suE`, index 1ae96f235f), one still a minute at 960 x 540: a half sun on the line at 8:30 PM and none at 8:31 PM; none at 5:32 AM and a half sun at 5:33 AM. The sun's middle went from the line to 0.6 of its width under it in one minute's step.
 2. THE RULE (`src/scenes/sun/index.ts`; `ARCH_SUN_UNDER_MINUTES` 30 in `src/scenes/instruments.settings.ts`): over the night's first 30 minutes the sun eases from the line down to its rest under it, and over its last 30 minutes up from its rest to the line. From 30 minutes after sunset to 30 before sunrise it rests as before, so a step of the hour that crosses sunset at its half hour still ends whole under the line.
