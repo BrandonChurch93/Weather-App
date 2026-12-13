@@ -3,7 +3,7 @@
 // export is a `defineScene(...)`. There is no list to edit; adding a folder
 // adds the scene.
 
-import type { WorldFrame, WorldObject } from '../core/frame';
+import type { WorldAir, WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
@@ -11,8 +11,10 @@ import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FA
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
+import { airOfValues } from './now/stage';
+import { isDay } from '../data/astro';
 import { closeupOf } from './closeup';
-import { fallsOn } from './shared';
+import { airOf, fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeDepth, shadeOf } from './shade';
 import { withHover } from './hover';
@@ -120,6 +122,16 @@ function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[
   return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START) && (!none || stays.includes(object.part))));
 }
 
+/**
+ * The air where no weather is known (settings.ts, `NO_WEATHER.air`): a clear sky's by the place's own hour, the day's kind while
+ * the sun is up there and the night's while it is down, with what the values tell of the air laid over it (a wind that came stays
+ * the wind) and nothing falling through it. No kind is shown by it: the address keeps none, and no body of a kind is staged.
+ */
+function airWithoutWeather(input: SceneInput): WorldAir {
+  const kind = isDay(input.worldMs, input.place) ? NO_WEATHER.air.day : NO_WEATHER.air.night;
+  return { ...airOf({ ...sceneAddress(input), kind }, input.config), ...airOfValues(input.values), rateMmH: null, snowWord: null };
+}
+
 /** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */
 function withKindShown(input: SceneInput): SceneInput {
   const kind = kindShown(input);
@@ -202,7 +214,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
   const held = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
   // No weather known (NO_WEATHER, D591): the sky and the sea, and a screen's own where it is not a kind's; no hero, no fall, no bow.
-  const objects = noWeatherKnown(given) ? withoutWeather(input, held) : held;
+  const none = noWeatherKnown(given);
+  const objects = none ? withoutWeather(input, held) : held;
   return {
     format: input.format,
     motionBars: input.motionBars,
@@ -211,7 +224,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     unit,
     stagedBy: scene.unit,
     camera: staged.camera,
-    air: staged.air,
+    // No weather known: the air of a clear sky at the place's own hour, not the showcase kind's (`airWithoutWeather`).
+    air: none ? airWithoutWeather(input) : staged.air,
     // The heroes' rise (./hover.ts) is written last: the shade under the type and the falls read the rest seat.
     objects: withHover(objects, input.motionBars),
     panels: input.panels ?? [],

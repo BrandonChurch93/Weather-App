@@ -195,6 +195,13 @@ export const NO_WEATHER = {
     tonight: ['now.temp', 'hour[1].temp', 'hour[1].icon'], week: ['day[0].high', 'day[1].high', 'day[1].icon'], wind: ['wind.speed', 'wind.deg'],
     humidity: ['hum.value'], pressure: ['pres.value'], map: ['map.cloud_share'], storm: ['storm.top', 'storm.lat'], warning: ['storm.top', 'storm.lat'],
   } as Readonly<Partial<Record<Route, readonly string[]>>>,
+  // THE AIR WHERE NO WEATHER IS KNOWN (Dec 12, 2026; decided by the stage, said to the lead and to the sky's builder at 3:15 PM MT).
+  // The air named the showcase's kind, rainbow, where the address held none, so the sky drew a rainbow's sky, its deck "mostly
+  // cloudy with the west open" (src/world/sky/constants.ts, `DECK`, `BREAK`): SEEN on Live pages under "Forecast unavailable" as a
+  // lilac bar on the horizon from the left edge to the middle of a navy frame, at 2 PM (TYPE's find and the lead's, 3:11 and 3:13 PM
+  // MT). kit/spec/SCREENS.md section 5, `first-open`: "the scene at the hour of the device's clock". So the air names a clear sky
+  // by the place's own hour: `day` while the sun is up there (DATA 4.2), `night` while it is down. A first form.
+  air: { day: 'sunny', night: 'clear_night' },
 } as const;
 
 /** The start of the id of every object of the world itself (D47). */
