@@ -103,6 +103,29 @@ export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, cl
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
+/**
+ * The same near ground on the four readings of Now on a phone held on its side (the Short layout): there the readings
+ * stand in the left column at the horizon's own height, and in a kind whose horizon runs pale or lit a reading's words
+ * stand on that band, which the scene's shade at its depth leaves too light. MEASURED by the judge on main d881decf,
+ * frame 600, words under 3 to 1 among the readings: at 852 x 393 Tornado 9 (the lowest "in" 1.75), Snow 3, Ice 2,
+ * Hurricane 2; at 667 x 375 Tornado 9 (the lowest "in" 1.42), Snow 4, Ice 4, Hurricane 3, Rainbow 1, Heavy rain 1;
+ * at 560 x 320 Tornado 10, Ice 6, Hurricane 1. On iPhone, iPad and Desktop no reading of those kinds stood under 3 to 1.
+ * The shares of white keep their order, as in the week row.
+ */
+export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain'];
+/** The layout it is for, and the parts that wear it there: the readings on Now. */
+export const NEAR_SHORT_LAYOUT = 'short';
+export const NEAR_SHORT_PARTS = /^reading:[a-z]+$/;
+/**
+ * The same near ground on the small line under the large numeral ("Feels like 74° · H 82° L 60°") on a phone held on
+ * its side, in a kind whose low light stands behind that line on the smallest of those frames. MEASURED by the judge
+ * at 560 x 320 under Tornado, frame 600: the line at 2.34 to 1 on a ground of 0.357 (main d881decf, and the readings'
+ * head on main 80977ca5 alike); at 667 x 375 and 852 x 393 it stands over 3 to 1. The line alone wears it
+ * (`.nearLine .line`): the numeral and the condition keep their one soft shadow.
+ */
+export const NEAR_SHORT_LINE_KINDS: readonly string[] = ['tornado'];
+/** The part whose line wears it in the Short layout: the hero on Now. */
+export const NEAR_SHORT_LINE_PARTS = /^hero$/;
 
 /**
  * The patch behind a word (fault 367): in a kind whose sky carries bright curtains that move behind the type, a word of

@@ -261,6 +261,17 @@ export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 
  */
 export const SHORT_PHONE_LAND = { topPx: 293, footPx: 678, leastShare: 0.4 } as const;
 /**
+ * THE WHOLE LAND ON A SHORT PHONE (`wholeLand`, ./chips.ts; the stage's line, Dec 12, 2026, the lead's yes of 5:27 PM MT as a first
+ * form). `fromShare`: the short phone's share (`shortPhone`) under which the opening view begins to turn from Denver's region to the
+ * whole land; MEASURED on main 08267f0e, the share at which Cape Alava comes inside the frame's left side (393 x 760, share 0.76: 20 px
+ * inside). `atShare`: the share at and under which the land stands whole and centred; 393 x 660 (a phone's browser with its bars
+ * shown) is 0.501, 375 x 667 is 0.519, 390 x 664 is 0.512. `marginPx`: the water left beside each coast, px of the reference frame.
+ * `leastShare`: the whole land is never smaller than this share of its reference size (320 px wide asks 0.325). `turns`: the turns of
+ * the fit, which finds the camera's distance and its place east of Denver together (each changes the other's answer by the lens'
+ * depth); at 6 the coasts stand within a hundredth of a px of their margins (tests/stage-map-short-whole.test.ts).
+ */
+export const SHORT_PHONE_WHOLE = { fromShare: 0.75, atShare: 0.53, marginPx: 12, leastShare: 0.3, turns: 6 } as const;
+/**
  * The land's room on a Short frame (`shortFrame`, ./chips.ts; the keeper's line, Dec 12, 2026), px of the frame: `topPx` under the
  * legend's words at the frame's top right (MEASURED on the head's Short Map picture at 852 x 393: LIGHT and HEAVY end at row 68),
  * `footPx` over the frame's foot. `fill`: the share of the room's width the land's box takes, the rest left to the chips that stand
