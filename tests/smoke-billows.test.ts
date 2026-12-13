@@ -203,14 +203,19 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toContain('high = max(high, ');
   });
 
-  it('the pale bank low is whole: under the glow the rim is read with the field higher, by more than the fray wears, and above it the rim is as it was', () => {
+  it('the pale bank low is whole: under the glow and clear of type the rim is read with the field higher, by more than the fray wears; above it and behind type the rim is as it was', () => {
     // Dec 12, 2026, 5:03 PM MT: a dark lump in the pale bank was a gap, the dim sky behind seen through it.
     expect(BILLOWS.glowFill).toBeGreaterThan(BILLOWS.fray.wear * 0.5);
     expect(BILLOWS.glowFill).toBeLessThan(BILLOWS.edge[0]);
-    expect(BILLOWS_FRAG).toContain(', x + ' + String(BILLOWS.glowFill) + ' * (1.0 - high)) * edges * uLayer.w * uFlow.w);');
-    // The colour still reads the field as it stands: the bank is filled, not thickened to brown or black.
+    expect(BILLOWS_FRAG).toContain(', x + ' + String(BILLOWS.glowFill) + ' * fill) * edges * uLayer.w * uFlow.w);');
+    // Under the glow only, and not near type: behind type the bank is as it was (MEASURED 5:38 PM MT: the type judge at 5:30 PM, frames 600 and 930, three sizes, reads what it read before the fill, to the digit).
+    expect(BILLOWS_FRAG).toContain('float fill = (1.0 - high) * (1.0 - softShadeStands(px));');
+    expect(BILLOWS_FRAG.indexOf('high = max(high, ')).toBeLessThan(BILLOWS_FRAG.indexOf('float fill = '));
+    // The colour still reads the field as it stands: the bank is filled, not thickened to brown or black; what fills a gap is dimmer smoke, eased to the bank's light at the rim's upper end.
     expect(BILLOWS_FRAG).toContain('float x = d + stands + uMore, xc = x - ');
-    expect(BILLOWS_FRAG.indexOf('high = max(high, ')).toBeLessThan(BILLOWS_FRAG.indexOf(' * (1.0 - high)) * edges'));
+    expect(BILLOWS.glowFillLit).toBeGreaterThan(0);
+    expect(BILLOWS.glowFillLit).toBeLessThan(1);
+    expect(BILLOWS_FRAG).toContain('col *= mix(1.0, mix(' + String(BILLOWS.glowFillLit) + ', 1.0, smoothstep(' + String(BILLOWS.edge[0] - BILLOWS.glowFill) + ', ' + String(BILLOWS.edge[1]) + ', x)), fill);');
   });
   it('to the right the glow is whole from the foot up, pale and bright with the sun well up, and behind type the smoke takes the scene\'s soft shade', () => {
     // The glow begins to end higher to the right, and still under where it ends there.

@@ -97,7 +97,16 @@ export const BILLOWS = {
    * the field and its fray fall under the rim; the picture's low smoke is one pale lit bank with no gap in it): where
    * the glow stands, the rim is read with the field `glowFill` higher, so the bank is whole. By eye.
    */
-  glowFill: 0.14,
+  /**
+   * And what fills a gap is thin smoke, not the bright bank (MEASURED Dec 12, 2026, 5:15 PM MT with the gaps filled
+   * as bright as the bank: at 5:30 PM the hero's small line fell from 3.58 to 2.78 to 1 on Desktop and from 3.39 to
+   * 2.28 on iPad, for the dark gaps had been part of its ground): the smoke keeps `glowFillLit` of its light where
+   * the field stands `glowFill` under the rim, and all of it from the rim's upper end on, eased between, so a gap
+   * reads as a soft dim hollow of the bank and no hard rimmed hole. And near type nothing is filled (MEASURED 5:31 PM
+   * MT with a dim fill there: at frame 930 the same line still stood at 2.92 and 2.71 to 1): the fill goes by the
+   * blocks' own nearness, as the bright right does, so behind type the bank is as it was, to the bit. By eye.
+   */
+  glowFill: 0.14, glowFillLit: 0.4,
   /**
    * The light by height (SEEN Dec 12, 2026, 12:25 AM MT, the film's close-up beside the approved picture: ours one even
    * brown from top to foot, the picture's a charcoal mass over the orb and a pale glow low, by the horizon): the smoke
@@ -233,9 +242,11 @@ void main(){
   vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, xc)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, xc));
   vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
   col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach;
+  float fill = (1.0 - high) * (1.0 - softShadeStands(px));
+  col *= mix(1.0, mix(${f(B.glowFillLit)}, 1.0, smoothstep(${f(B.edge[0] - B.glowFill)}, ${f(B.edge[1])}, x)), fill);
   ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
-  gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x + ${f(B.glowFill)} * (1.0 - high)) * edges * uLayer.w * uFlow.w);
+  gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x + ${f(B.glowFill)} * fill) * edges * uLayer.w * uFlow.w);
 }`;
 
 /** The loop's share of a frame, 0 to 1. */
