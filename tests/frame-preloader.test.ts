@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { GROUND_OPENING, KEPT_GROUND, groundOfWorld, isSkyGround, skyGround, skyStops } from '../src/app/ground';
 import { OPENING_AWAY_MS, openingFor } from '../src/app/pointer';
-import { PRELOADER_FADE_BEATS, PRELOADER_ID, PRELOADER_LEFT_ALONE_SECONDS, PRELOADER_MOST_SECONDS, barFill, createPreloader, type PreloaderCover } from '../src/app/preloader';
+import { PRELOADER_FADE_BEATS, PRELOADER_ID, PRELOADER_LEFT_ALONE_SECONDS, PRELOADER_MOST_SECONDS, barFill, coverWithPage, createPreloader, type PreloaderCover } from '../src/app/preloader';
 import { loadConfig } from '../src/core/config';
 import { OPENING_BLUE } from '../src/motion/settings';
 
@@ -122,6 +122,31 @@ describe('the page is never held', () => {
     fade.list(['x']);
     fade.meet('x');
     expect(fade.read()).toMatchObject({ listed: [], met: [], fill: 1 });
+  });
+  it('a page that takes the fade keeps the cover whole and is told the share left, then that it is gone (row 498)', () => {
+    // MEASURED Dec 12, 2026, LIVE WINDOW 1408x792, a return visit: the type that stood over the cover went under it
+    // the instant it began to fade and was nearly unseen for a frame. The page now brings its world in over the cover.
+    let now = 3;
+    const by = cover();
+    const page: string[] = [];
+    let takes: ((left: number | null) => void) | null = null;
+    const fade = createPreloader(coverWithPage(by.own, () => takes), () => now);
+    fade.meet('x');
+    takes = (left) => page.push(left === null ? 'gone' : left.toFixed(3));
+    fade.end(0.5);
+    now = 3.25;
+    fade.frame();
+    now = 3.5;
+    fade.frame();
+    fade.frame();
+    expect(page).toEqual(['1.000', '0.500', 'gone']);
+    expect(by.told.filter((line) => line.startsWith('shade'))).toEqual([]);
+    expect(by.told.filter((line) => line === 'away')).toHaveLength(1);
+    // No page yet (an error before the page is held): the cover fades itself, as it always did.
+    const plain = cover();
+    const alone = createPreloader(coverWithPage(plain.own, () => null), () => now);
+    alone.end(0.5);
+    expect(plain.told.at(-1)).toBe('shade 1.000');
   });
   it('the fade is no longer than one beat', () => {
     expect(PRELOADER_FADE_BEATS).toBeGreaterThan(0);

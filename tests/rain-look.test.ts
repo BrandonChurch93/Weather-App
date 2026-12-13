@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
+import { rainDress, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
 
 // The first look on rainbow (kit/FAULTS.md 70): the rain drew white beside an orange glow on the glass, in streaks
@@ -51,5 +52,35 @@ describe('the rain of the first look', () => {
     expect(RAIN_FRAG).toContain('max(max(a * uAdd.x, take), hid)');
     expect(RAIN.take.k).toBeGreaterThan(0);
     expect(RAIN.take.most).toBeLessThanOrEqual(0.4); // no mark's side darker than 0.6 of its ground
+  });
+  test('row 503: the ring\'s long streaks are longer and wider on iPad and iPhone, and Desktop\'s are as they were (D843)', () => {
+    expect(RAIN.streak.layoutLen.desktop).toBe(1);
+    expect(RAIN.lead.layoutWide.desktop).toBe(1);
+    expect(RAIN.streak.layoutLen.ipad).toBeGreaterThanOrEqual(3); // MEASURED: 1.0 drew 3 / 3 / 1 long streaks for the picture's 9 / 13 / 4
+    expect(RAIN.streak.layoutLen.iphone).toBeGreaterThan(RAIN.streak.layoutLen.ipad); // the phone's world is the fewest px a metre
+    for (const layout of ['ipad', 'iphone'] as const) {
+      expect(RAIN.lead.layoutWide[layout]).toBeGreaterThan(0.36); // 0.36 drew them 2.2 to 2.5 px wide for the pictures' 3.2 and over
+      expect(RAIN.lead.wide * RAIN.lead.layoutWide[layout]).toBeLessThan(1); // still thin: under the floor's width
+    }
+  });
+  test('row 503: a driven rain keeps the dress it had, and the ring\'s light rain keeps the layout\'s through its gust', () => {
+    expect(RAIN.driven.len).toEqual({ desktop: 1, ipad: 1, iphone: 2.9 }); // the numbers that stood before row 503
+    expect(RAIN.driven.wide).toEqual({ desktop: 1, ipad: 0.36, iphone: 0.36 });
+    expect(RAIN.driven.cover).toEqual({ desktop: 1, ipad: 1, iphone: 1 });
+    expect(RAIN.lead.layoutCover.desktop).toBe(1);
+    expect(RAIN.driven.mph[0]).toBeGreaterThanOrEqual(RAIN.gust.toMph);
+    expect(RAIN.driven.mph[1]).toBeGreaterThan(RAIN.driven.mph[0]);
+    for (const layout of ['ipad', 'iphone'] as const) expect(RAIN.lead.layoutCover[layout]).toBeLessThan(1); // a wider line carries more light: its cover is less
+    const air = (windMph: number) => ({ windMph, windFromDeg: 270, headingDeg: 0, visibilityM: 8000, objects: [{ part: RAIN.funnel.ringed.part }] as never }); // under the hour ring, where a hold on the lean may stand
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const set = () => rainUniforms({ shutterS: 1 / 48, minDrawPx: 1, focalPx: 1000, pixelRatio: 1, layout, level: 'high' });
+      const own = set(), u = set(), was = [own.uStreak.value.w, own.uLead.value.z, own.uLeadSky.value.y];
+      const now = () => [u.uStreak.value.w, u.uLead.value.z, u.uLeadSky.value.y];
+      updateRainUniforms(u, air(RAIN.gust.toMph)); rainDress(u, own, own, 0);
+      expect(now()).toEqual(was); // the ring's light rain at its gust's top: the layout's own, whole
+      updateRainUniforms(u, air(81)); expect(u.uDrivenBy.value).toBe(1); rainDress(u, own, own, 0);
+      expect(now()).toEqual(own.uDriven.value.toArray()); // a hurricane: what stood before
+      if (layout === 'desktop') expect(now()).toEqual(was); // Desktop's two are one number
+    }
   });
 });

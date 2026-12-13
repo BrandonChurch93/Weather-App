@@ -3,7 +3,8 @@
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { heroPart, placePart, readings, weekRow } from './desktop';
+import { labelWide } from '../../frame/typeBox';
+import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
 const COLUMN = 300;
@@ -44,6 +45,33 @@ export function shortHourIcons(props: Pick<ScreenProps, 'frame' | 'values'>): { 
   });
 }
 
+/**
+ * R12 on Short: the top of the warning's label line under the top of the feels line, px of the frame. The readings'
+ * boxes begin 32 px under the feels line's top; at 17 the line's capitals stand about 8 px under the feels line's
+ * foot and 10 px over the readings' labels. No picture shows it.
+ */
+export const SHORT_WARNING_UNDER_FEELS = 17;
+
+/**
+ * R12 with R44 on Short: at a raised text size the left column has no room for the label line. SEEN on a live still
+ * with f 1.3, Dec 12, 2026 (667 x 375 and 560 x 320, Tornado): the feels line goes down and grows (y 182.8 to 202.8)
+ * and lay on the label (y 185 to 202), words on words, with the readings' boxes beginning at y 202. So at any f over 1
+ * the line stands in the right half instead, under the hours row: its 44 px target begins this many px under the
+ * hours' boxes (two controls keep 8 px between their boxes, SCREENS 9), from the hours' left edge, or from further
+ * left where the grown line would else run past the frame's margin. At f 1 nothing changes.
+ */
+export const SHORT_WARNING_UNDER_HOURS = 8;
+
+/** Where Short's warning label line begins (its top left), px of the frame: under the feels line, or under the hours row at a raised text size. */
+export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number): { x: number; y: number } {
+  const s = frame.s;
+  if (!(f > 1)) return { x: frame.margin, y: frame.top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s };
+  const from = frame.margin + COLUMN * s + 20 * s;
+  // The dot and its gap keep their size; the capitals grow by f. The target's own width stays inside the frame too.
+  const wide = Math.max(WARNING_BOX.widthLabel, WARNING_BOX.dot + 8 + labelWide(event, 'short') * f) * s;
+  return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - wide)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
+}
+
 /** Short: the hero block and the four readings in the left column, six hours in one row under the tab pill, seven days along the foot. */
 export function shortParts(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -54,6 +82,9 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const out: ScreenPart[] = [
     ...placePart(props),
     ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
+    // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the
+    // readings; at a raised text size under the hours row (`shortWarningAt`).
+    ...warningPart(props, { ...shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow()), space: 'frame' }, 'label'),
   ];
   readings(props).forEach((r, i) => {
     out.push({

@@ -52,6 +52,18 @@ describe('the snow before type', () => {
     expect(SNOW.type.px).toEqual([6, 12]); expect(reach).toBe(2);
   });
 
+  it('counts a driven fleck\'s lens in its reach: it gives way by the size it is drawn at, its own and what its layer\'s lens adds (D795)', () => {
+    const frame = frameOf([block]), small = least / reach / 2, at = flakeAtPx(600, 320, small), lensOf = (px: number) => (px * 2) / FOCAL;
+    // Alone the fleck crosses the type whole; with a lens that takes its reach to the second number it gives way whole, half way between by half.
+    expect(flakeKeeps(frame, eye, 0, at)).toBe(1); expect(flakeKeeps(frame, eye, 0, at, 0)).toBe(1);
+    expect(flakeKeeps(frame, eye, 0, at, lensOf(whole / reach - small))).toBeCloseTo(0, 9);
+    expect(flakeKeeps(frame, eye, 0, at, lensOf((least + whole) / 2 / reach - small))).toBeCloseTo(0.5, 9);
+    // The same as a flake of the two sizes together, at any place.
+    for (const [px, py] of [[600, 320], [712, 320], [480, 290]] as const) expect(flakeKeeps(frame, eye, 0, flakeAtPx(px, py, 4), lensOf(9))).toBeCloseTo(flakeKeeps(frame, eye, 0, flakeAtPx(px, py, 13)), 9);
+    // Every layer has a lens of its own, the nearest the widest.
+    const lens = SNOW.driving.layers.blurM; expect(lens.length).toBe(SNOW.driving.layers.atM.length); for (const one of lens) expect(one).toBeGreaterThan(0); expect(Math.max(...lens)).toBe(lens[0]);
+  });
+
   it('follows a block that stands in part, and reads the flake\'s place as the eye sees it at any depth and under a turned view', () => {
     const large = whole / reach + 5;
     expect(flakeKeeps(frameOf([{ ...block, share: 0.5 }]), eye, 0, flakeAtPx(600, 320, large))).toBeCloseTo(0.5, 9);
@@ -67,7 +79,7 @@ describe('the snow before type', () => {
   it('is read by the drawer for the open fall before a level eye alone, the flake scaled whole by it, and through the one reader by import', () => {
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
     expect(code).toContain("import { shadeStandsAt } from '../shared/shade';");
-    expect(code).toContain('const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;'); // not a box under a cloud on the Map
+    expect(code).toContain('const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;'); // not a box under a cloud on the Map
     // A driven fleck that keeps a half or less is not drawn (the lead's ruling of Dec 8, 2026, 1:28 PM MT: scaled down under it, it
     // drew as a bright point beside the type); a flake of the falling snow is scaled down to nothing as before.
     expect(code).toContain('if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;');
