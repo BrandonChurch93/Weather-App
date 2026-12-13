@@ -103,6 +103,8 @@ uniform float uDeckLean;
 // the sharp sky; the deck's own share by channel over that edge. 0, 0, 0 and 1, 1, 1 in a kind with none.
 uniform vec3 uDeckHeavy, uDeckTint;
 uniform vec3 uDeckSeen;
+// How much of its high sun's sheet a kind has (DECK_SHEET.highByKind): 0 in every other kind and at the kind's own hour.
+uniform float uDeckWhole;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uLowSun;
@@ -364,9 +366,14 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // lies changes with the bearing, by a slow steady field read round the compass.
   // It lies at fieldEdgeKm toward the sun, where the field is open (the west at the hour), and fieldEdgeAwayTimes as
   // far round the compass away from the sun, where the cloud runs on down to the horizon.
+  // Under a kind's high sun's sheet (DECK_SHEET.highByKind, uDeckWhole: the share of that sheet) the bank's far feet
+  // go out past the field's edge: the bank is the low sun's own cloud, and with the sun high its feet, seen edge on
+  // under the raining sheet's colour, stood as a bluer strip 3 px tall on the sea's line under the lit far air
+  // (MEASURED on 7377eea1, Desktop Now at 5:00 PM, rows 486 to 488 of 792: 76, 90, 114 under 105, 107, 117; across
+  // the bow's foot at 6:00 and 7:00 PM). 0 at the kind's own hour and in every other kind: the sky there to the bit.
   float toSunCos = dot(safeNormalize2(p), s);
   float rim = dist * (1.0 + ${f(2 * DECK.fieldEdgeRag)} * (texture(uNoise, vec3(safeNormalize2(p) * ${f(DECK.fieldEdgeRagTurns)}, 0.53)).r - 0.5)) / mix(${f(DECK.fieldEdgeAwayTimes)}, 1.0, smoothstep(${f(DECK.fieldEdgeSunCos[0])}, ${f(DECK.fieldEdgeSunCos[1])}, toSunCos));
-  float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, rim), 1.0, w);
+  float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, rim), 1.0, w * (1.0 - uDeckWhole));
   inside = max(inside, shut * (1.0 - open));
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
   // D261: where the bodies stand (the sun's side, in the kind with the break) the layer's cloud is gathered into

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowBright, billowGlow, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowBright, billowGlow, billowShade, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
 import { MOTION } from '../src/world/shared/motion';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -215,6 +215,21 @@ describe("smoke's billows", () => {
     // It raises the field where the smoke stands and is lit as the mass above is.
     expect(BILLOWS_FRAG).toContain('* inMass;');
     expect(BILLOWS_FRAG).toContain('high = max(high, ');
+  });
+
+  it("a billow's far side is the sun's doing: shaded by day, and it takes all of the light once the sun's body has left (fault row 522)", () => {
+    expect(BILLOWS_FRAG).toContain('* mix(uShade, 1.0, lit) *');
+    expect(BILLOWS.shade).toBeGreaterThan(0);
+    expect(BILLOWS.shade).toBeLessThan(1);
+    // Over 0 to -3 degrees, as the sun's body leaves (D724); by day and where the height is not known, as it stood.
+    expect(BILLOWS.shadeSunDeg).toEqual([-3, 0]);
+    expect(billowShade(BILLOWS.shadeSunDeg[1])).toBe(BILLOWS.shade);
+    expect(billowShade(70)).toBe(BILLOWS.shade);
+    expect(billowShade(undefined)).toBe(BILLOWS.shade);
+    expect(billowShade(BILLOWS.shadeSunDeg[0])).toBe(1);
+    expect(billowShade(-4.1)).toBe(1);
+    expect(billowShade(-40)).toBe(1);
+    expect(billowShade(0.5 * (BILLOWS.shadeSunDeg[0] + BILLOWS.shadeSunDeg[1]))).toBeCloseTo(0.5 * (1 + BILLOWS.shade), 9);
   });
 
   it('to the right the glow is whole from the foot up, pale and bright with the sun well up, and behind type the smoke takes the scene\'s soft shade', () => {

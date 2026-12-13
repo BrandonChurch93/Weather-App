@@ -17,7 +17,7 @@ import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
-import { GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, PAST3_NEAREST_MS, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -627,6 +627,8 @@ export const CEILING_TIMES = 2;
 export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
 /** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
+/** And at most one OBSWINDOW a place a round (`past3Window`), tried once and never again. */
+export const WINDOWS_A_PLACE = 1;
 /** What one row of Search asks (3.10): POINT, STATIONS, and one reading of each station down the ladder at most. */
 export const ROW_CALLS = 2 + LADDER_STATIONS;
 /** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
@@ -652,7 +654,7 @@ export const DATA_REPO_HOST = new URL(DATA_REPO).host;
 
 /** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
 export function lawfulMinute(host: string, places: number): number {
-  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL;
+  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL + WINDOWS_A_PLACE * Math.max(1, places);
   if (host === DATA_REPO_HOST) return REPO_CALLS_A_MINUTE * TRIES_A_CALL;
   return 0;
 }
@@ -663,6 +665,8 @@ export interface CallGuard {
   allow(address: string): boolean;
   /** True while a host is left alone. */
   stopped(host: string): boolean;
+  /** True while one call more to the address would pass. Counts nothing, stops nothing. */
+  room(address: string): boolean;
 }
 
 /**
@@ -679,6 +683,11 @@ export function callGuard(ceiling: (host: string) => number, nowMs: () => number
   };
   return {
     stopped,
+    room(address) {
+      const host = new URL(address).host;
+      const now = nowMs();
+      return !stopped(host) && (made.get(host) ?? []).filter((at) => now - at < CEILING_WINDOW_MS && at <= now).length < ceiling(host);
+    },
     allow(address) {
       const host = new URL(address).host;
       if (stopped(host)) return false;
@@ -769,6 +778,52 @@ export const pointAddress = (latitude: number, longitude: number): string => `${
 export const obsAddress = (station: string): string => `${NWS}/stations/${station}/observations/latest`;
 export const obsListAddress = (station: string): string => `${NWS}/stations/${station}/observations?limit=${OBSLIST_LIMIT}`;
 
+// ---- the reading 3 hours back, where the list of 12 does not reach it (fault row 500) ----
+
+/** A round waits this long on the window's reply once its own calls are in: a slower answer is left out of the round. */
+export const PAST3_WAIT_MS = 4000;
+const stamp = (ms: number): string => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+/** OBSWINDOW: the readings of a station from 3 h 30 min to 2 h 30 min before the reading shown. */
+export const obsWindowAddress = (station: string, shownMs: number): string =>
+  `${NWS}/stations/${station}/observations?start=${stamp(shownMs - PAST3_NEAREST_MS - PAST3_WINDOW_MS)}&end=${stamp(shownMs - PAST3_NEAREST_MS + PAST3_WINDOW_MS)}`;
+/** A reading of a window as it is put with a station's list: its time and its pressure, and nothing else of it. */
+export interface Past3Reading {
+  properties: { timestamp: string; barometricPressure: { value: number; unitCode: string } | null; seaLevelPressure: { value: number; unitCode: string } | null };
+}
+/**
+ * The pressures of a window's reply, read as a list's records are (the record's own report standing in where it does there).
+ * Only the pressure is kept: a window never gives a page any other value of 3 hours back.
+ */
+export function past3Readings(reply: unknown): Past3Reading[] {
+  const form = (q: { value: number; unit: string } | null): { value: number; unitCode: string } | null => (q === null ? null : { value: q.value, unitCode: q.unit });
+  return (read({ reply }, 'reply', parseObsList) ?? [])
+    .filter((o) => o.barometricPressure !== null || o.seaLevelPressure !== null)
+    .map((o) => ({ properties: { timestamp: new Date(o.time).toISOString(), barometricPressure: form(o.barometricPressure), seaLevelPressure: form(o.seaLevelPressure) } }));
+}
+/**
+ * THE READING 3 HOURS BACK IS ASKED FOR WHERE THE LIST OF 12 DOES NOT HOLD IT. MEASURED Dec 12, 2026, 8:13 PM and 8:46 PM MT,
+ * on the stations of 30 places: "past 3 hours" could be worked on 19 of 59 Live pages. A station that sends a reading
+ * every 5 minutes or so fills its list of 12 in 1 h 20 min to 2 h 25 min, so nothing in it stands 3 hours back give or
+ * take 30 minutes. MEASURED the same evening: the service answers a window of time (`start`, `end`) with the readings
+ * inside it alone, 1 to 9 of them, under 2 kB as sent.
+ * Gives the station whose pressure is shown (the first of the ladder with a fresh one, as values.ts walks it) and the
+ * address of its window, or null: no pressure is shown, or the list holds a reading in the window already.
+ */
+export function past3Window(ladder: readonly { id: string }[], files: Record<string, unknown>, nowMs: number | null): { station: string; address: string } | null {
+  for (const station of ladder) {
+    const list = read(files, path.obsList(station.id), parseObsList) ?? [];
+    const latest = read(files, path.obs(station.id), parseObs);
+    const shown = [...(latest ? [latest] : []), ...list]
+      .sort((a, b) => b.time - a.time)
+      .find((o) => (o.barometricPressure ?? o.seaLevelPressure) !== null && (nowMs === null || (o.time <= nowMs + FUTURE_MS && nowMs - o.time < FRESH_MS)));
+    if (!shown) continue;
+    const field = shown.barometricPressure !== null ? 'barometricPressure' : 'seaLevelPressure';
+    const held = list.some((o) => o[field] !== null && Math.abs(shown.time - o.time - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS);
+    return held ? null : { station: station.id, address: obsWindowAddress(station.id, shown.time) };
+  }
+  return null;
+}
+
 /** What the device keeps between visits (2.4, 9): a small store of text by key. The app hands in the browser's own; a test hands in a map. */
 export interface Kept {
   get(key: string): string | null;
@@ -857,6 +912,13 @@ export interface LiveOptions {
   kept?: Kept | null;
   nowMs?: number;
   /**
+   * The readings the windows asked earlier gave, by station (`past3Window`): the caller's, for the visit. A round asks a
+   * window only where these and the station's list hold nothing 3 hours back. Left out: every round asks its own.
+   */
+  windows?: Map<string, Past3Reading[]>;
+  /** False: the ceiling has no call left for the address. A window is never the call that meets the ceiling. */
+  room?: (address: string) => boolean;
+  /**
    * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
    * each station of the ladder in turn until one holds a temperature and an icon. No warnings; the hours only when
    * no station of the ladder holds both (the condition now is then the hour's, 3.4).
@@ -885,6 +947,18 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
   const ask = courteous(readJson, wait, options.leftAlone, options.back);
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: liveManifest(places), files };
+  /** The places whose round still takes the window's reply (`past3Window`): one that lands later is left out. */
+  const open = new Set<string>();
+  /** Puts a window's readings behind a station's list, each time once. True when the list grew. */
+  const withWindow = (station: string, more: readonly Past3Reading[]): boolean => {
+    const file = path.obsList(station);
+    const list = files[file];
+    if (more.length === 0 || !isObject(list) || !Array.isArray(list.features)) return false;
+    const there = new Set((read(files, file, parseObsList) ?? []).map((o) => o.time));
+    const fresh = more.filter((feature) => !there.has(Date.parse(feature.properties.timestamp)));
+    if (fresh.length > 0) files[file] = { ...list, features: [...(list.features as unknown[]), ...fresh] };
+    return fresh.length > 0;
+  };
   const take = async (file: string, address: string): Promise<void> => {
     files[file] = await ask(address);
     options.onReply?.(set);
@@ -953,12 +1027,32 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       if (point === null) return;
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
-      const readings = (async () => {
+      const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
         const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+        // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
+        // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
+        // What a window asked earlier in the visit gave is put with the list first: a station's window is then asked
+        // about once an hour, not once a round.
+        const windows = options.windows ?? null;
+        if (ladder.filter((station) => withWindow(station.id, windows?.get(station.id) ?? [])).length > 0) options.onReply?.(set);
+        const window = past3Window(ladder, files, options.nowMs ?? null);
+        if (window === null || options.leftAlone?.(window.address) || options.room?.(window.address) === false) return null;
+        const landed = readJson(window.address)
+          .catch(() => null)
+          .then((reply) => {
+            const more = past3Readings(reply);
+            if (more.length === 0) return;
+            windows?.set(window.station, more);
+            if (open.has(place.id) && withWindow(window.station, more)) options.onReply?.(set);
+          });
+        return { landed };
       })();
-      await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
+      open.add(place.id);
+      const [window] = await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
+      if (window) await Promise.race([window.landed, wait(PAST3_WAIT_MS)]);
+      open.delete(place.id);
     }),
   ]);
   return set;
