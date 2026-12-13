@@ -1538,6 +1538,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
       [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
       noise.dispose();
+      dimTex.dispose(); // the dim's one 512 by 1 picture: a picture, so in the first step (D1088; tests/world-height.test.ts)
       bolt.dispose();
       snowCap?.dispose(); backCloud?.dispose(); funnel?.dispose(); spiral?.dispose();
       feetRings.dispose(); // the water's
@@ -1545,7 +1546,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pano.dispose();
       publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
     }
-    if (last !== false) { ownMats.forEach((m) => m.dispose()); dimTex.dispose(); }
+    if (last !== false) ownMats.forEach((m) => m.dispose());
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: every
   // held mesh of the cloud (the finest too: a page that begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame), every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
