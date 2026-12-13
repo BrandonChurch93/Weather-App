@@ -47,14 +47,17 @@ describe('a low sun\'s deck under a high sun', () => {
     const at = (kind: string, deg: number) => {
       const u = skyUniforms();
       setSky(u, { sunDirection: [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind, layout: 'desktop' });
-      return { relief: Array.from(u.uDeckRelief.value as number[]), band: Array.from(u.uDeckBand.value as number[]), lit: u.uDeckLit.value as number };
+      return { relief: Array.from(u.uDeckRelief.value as number[]), band: Array.from(u.uDeckBand.value as number[]), lit: u.uDeckLit.value as number, lean: u.uDeckLean.value as number };
     };
     for (const [kind, row] of Object.entries(DECK_SHEET.highByKind)) {
       const to = DECK_RELIEF.byKind[row.as]!;
       for (const deg of [row.sunDeg[1], 45, 73.7]) {
         const got = at(kind, deg), named = at(row.as, deg);
-        expect(got.relief).toEqual(named.relief);
-        expect(got.band).toEqual(named.band);
+        // The band's fall is the row's own where it names one (bandUp), else the named kind's.
+        expect(got.relief).toEqual([named.relief[0], named.relief[1], row.bandUp ?? named.relief[2]]);
+        // The row's own band where it names one (the made day's cool band, Dec 13, 2026), else the named kind's.
+        expect(got.band).toEqual(row.band ? [...row.band] : named.band);
+        expect(got.lean).toBe(row.lean ?? named.lean);
         // The lit masses keep off the type only in a frame with a shade (look.shade.kinds), which these kinds' frames are not.
         expect(named.lit).toBeGreaterThan(1);
         expect(got.lit).toBe(1);
@@ -62,10 +65,10 @@ describe('a low sun\'s deck under a high sun', () => {
       const half = at(kind, (row.sunDeg[0] + row.sunDeg[1]) / 2);
       expect(half.relief[0]).toBeCloseTo(1 + (to.dark - 1) * 0.5, 6);
       expect(half.relief[1]).toBeCloseTo(1 + (to.light - 1) * 0.5, 6);
-      expect(half.relief[2]).toBeCloseTo(to.up, 6);
-      half.band.forEach((v, i) => expect(v).toBeCloseTo(to.band[i]! * 0.5, 6));
+      expect(half.relief[2]).toBeCloseTo(row.bandUp ?? to.up, 6);
+      half.band.forEach((v, i) => expect(v).toBeCloseTo((row.band ?? to.band)[i]! * 0.5, 6));
       expect(half.lit).toBe(1);
-      expect(at(kind, row.sunDeg[0])).toEqual({ relief: [0, 0, 0], band: [0, 0, 0], lit: 1 });
+      expect(at(kind, row.sunDeg[0])).toMatchObject({ relief: [0, 0, 0], band: [0, 0, 0], lit: 1 });
     }
   });
 
