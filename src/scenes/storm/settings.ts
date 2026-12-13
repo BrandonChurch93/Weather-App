@@ -128,3 +128,20 @@ export const CURTAIN_RATE_KIND = 'thunderstorm';
  * layout; no approved picture shows a hurricane on Storm.
  */
 export const STORM_HURRICANE = { kind: 'hurricane', id: 'storm.hurricane', part: 'hurricane-spiral', widthShare: 1, depthShare: 0.5 } as const;
+
+/**
+ * THE STORM ON A SHORT PHONE (`stormFraming`, ./framing.ts; KEEPER's, Dec 12, 2026, the stage's row (b) by the lead's ruling of
+ * 2:13 PM MT: "Storm's tower on the heading at 393x660 and 360x640"), rows of the 393 x 852 iPhone reference frame.
+ * THE ROOM, `topPx` to `footPx`: under the heading, over the facts. The heading block stands from row 119 to row 189 on the
+ * reference frame (src/ui/screens/storm.tsx: its top at 120, its block 69.8 px from 1 px over it; its lines keep their places with
+ * a line left out, and a data note stands on its last line) and the facts' labels begin at row 713.5 (their top at 715.5, the
+ * block from 2 px over it). With the room a mark keeps from type, 12 px: 201 and 701.
+ * THE BAND is not here: it is the config's own, from the sculpture's seen top to the rod's foot on the slab
+ * (`camera.screens.storm.iphone`: `box.y0` 234 and `contactY` 533; the rod's top mark stands at 241.85 with half a line, 234.7).
+ * `leastShare`: the picture is never smaller than this share of its reference size (the instruments' own, ../instruments.settings.ts).
+ * MEASURED before, by the page's own sums at the fitted framing (the reference picture's middle on the frame's): at 393 x 660 the
+ * sculpture's top stood at row 138 and at 360 x 640 at row 128, with the heading's foot at row 150 on a frame with no top inset.
+ * NOT KNOWN TO THE WORLD: the frame's top inset. A frame with none has its heading 40 px higher than the room's top says, so the
+ * tower stands that much clearer of it than it must; the room is the reference's own and never too large.
+ */
+export const STORM_PHONE_ROOM = { topPx: 201, footPx: 701, leastShare: 0.35 } as const;
