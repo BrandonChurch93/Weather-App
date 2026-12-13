@@ -29,7 +29,7 @@ import { RAIN } from './weather/settings';
 import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainDress, rainTurn, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainDress, rainTurn, rainTurnAt, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -677,8 +677,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // (rainDress). The texts are the rain's and the crowns' own, so no program is made; the list left and its runs are made in the turn's frame.
   const dressOf = new Map<Layout, ReturnType<typeof rainUniforms>>();
   const dressFor = (of: Layout) => { if (!dressOf.has(of)) dressOf.set(of, rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: of === layout ? focal / kFrame : config.camera.focalPx[of], pixelRatio: pr, layout: of, level, lean: slotU.uLeanK })); return dressOf.get(of)!; };
-  let left: { atBars: number; births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null, turnSeen = false;
-  const leftOf = (from: Layout, atBars: number) => {
+  let left: { births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null;
+  const leftOf = (from: Layout) => {
     const k = RAIN.layoutCount[from] * RAIN.levelCount[level], count = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, k)), inUse = Math.round(RAIN.bornPerShownSecond * loopSec * k);
     if (!slotsBy.has(count)) slotsBy.set(count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH));
     if (!listOf.has(inUse)) listOf.set(inUse, count);
@@ -688,7 +688,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const geo = inst(unit, inUse), mirrorGeo = inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm);
     const crowns = crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture);
     const air = RAIN.hangShownS + fallMostS(inUse);
-    return { atBars, births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
+    return { births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
   };
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
@@ -1371,18 +1371,22 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
     rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, kind: frame.air.kind, reducedMotion: frame.reducedMotion === true, events: frame.events });
-    // The turn of layout: how long ago and from which layout, by the stage's word on the fall's object where it carries one (a frame asked
-    // alone then draws its turn); where it carries none, the frame this layout arrived in is kept, once for each change of size.
+    // The turn of layout (D1184): the two lists change hands by the move's own clock alone, so a page that came through the move and
+    // a page begun at any frame of it draw the same. The list of the layout left stops its births, and the list of the layout arrived at
+    // begins them, the air's time and a crown's life before the move's END (./weather/setup.ts, rainTurnAt): the last drop of the list
+    // left has landed on the move's last frame and nothing of the turn stands after it. `from` is the other list of the two, whichever
+    // layout this pipeline is made for; the stage's word on the fall's object, where it carries one, is read first as before.
     { const turn = frame.format.reflow ?? null, said = rainTurnSaid(rain, loopSec), hold = RAIN.births.airShownS + CROWN.lifeS / RAIN.S;
       const drop = () => { if (left) [...left.geos, ...left.mats].forEach((made) => made.dispose()); left = null; };
       rainDress(rainOwn, dressFor(turn ? turn.from : layout), dressFor(turn ? turn.to : layout), turn ? turn.share : 0);
-      if (said) { turnSeen = true; if (said.from === layout || said.sinceS > hold) drop(); else if (!left || left.from !== said.from) { drop(); left = leftOf(said.from, frame.motionBars - (said.sinceS * MOTION.loopBars) / loopSec); } }
-      else if (!turn || turn.from === layout) turnSeen = false;
-      else if (turn.from !== layout && !left && !turnSeen) { left = leftOf(turn.from, frame.motionBars); turnSeen = true; }
-      if (left) {
-        const sinceS = said ? said.sinceS : ((frame.motionBars - left.atBars) * loopSec) / MOTION.loopBars;
-        if (sinceS < 0 || sinceS > hold) drop();
-        else { rainTurn(rainOwn.uBirths.value, left.births, sinceS, loopSec); rainBirthsNow = { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, sinceS) }; }
+      const ends = turn && turn.from !== turn.to && (turn.from === layout || turn.to === layout) && turn.ran !== undefined && turn.whole !== undefined;
+      const hand = said ? { from: said.from, sinceS: said.sinceS, leaving: false }
+        : turn && ends ? { from: turn.from === layout ? turn.to : turn.from, sinceS: rainTurnAt(turn.ran!, turn.whole!, hold, loopSec), leaving: turn.from === layout } : null;
+      if (!hand || hand.from === layout || hand.sinceS < 0 || hand.sinceS >= hold || (hand.leaving && hand.sinceS === 0)) drop();
+      else {
+        if (!left || left.from !== hand.from) { drop(); left = leftOf(hand.from); }
+        rainTurn(rainOwn.uBirths.value, left.births, hand.sinceS, loopSec, hand.leaving);
+        rainBirthsNow = hand.leaving ? { ...rainBirthsNow, stoppedS: Math.max(rainBirthsNow.stoppedS, hand.sinceS) } : { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, hand.sinceS) };
       }
     }
     // Where the rain stands: its object's place across and in depth, metres from the sculpture's axis (the rain's own

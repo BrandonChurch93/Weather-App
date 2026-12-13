@@ -110,7 +110,7 @@ describe('the rain through a turn of layout', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('said = rainTurnSaid(rain, loopSec), hold = RAIN.births.airShownS + CROWN.lifeS / RAIN.S;');
     expect(pipeline).toContain('rainDress(rainOwn, dressFor(turn ? turn.from : layout), dressFor(turn ? turn.to : layout), turn ? turn.share : 0);');
-    expect(pipeline).toContain('rainTurn(rainOwn.uBirths.value, left.births, sinceS, loopSec);');
+    expect(pipeline).toContain('rainTurn(rainOwn.uBirths.value, left.births, hand.sinceS, loopSec, hand.leaving);'); // restated Dec 13, 2026 (D1184: the lists change hands by the move's own clock); it stood 'rainTurn(rainOwn.uBirths.value, left.births, sinceS, loopSec);'
     expect(pipeline).toContain('const rainM = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...rainMat.uniforms, ...own } });');
     expect(pipeline).toContain('const crownM = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...crownMat.uniforms, ...own } });');
     // The rain's and the rings' branches stand as they stood (pinned by the rain's coats, the world's gate and the water's feet); the list left is drawn beside each.
@@ -118,6 +118,6 @@ describe('the rain through a turn of layout', () => {
     expect(pipeline).toContain("if (left && part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? left.mirror : left.rain, c);");
     expect(pipeline).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);");
     expect(pipeline).toContain("if (left && part === 'water' && rainHere && pass.name !== 'stamp' && pass.name !== 'mirror') r.render(left.crown, c);"); // restated by the water, Dec 11, 2026 (rainbow-bar c7016159: the crowns stay out of the mirror's pass); it stood without "&& pass.name !== 'mirror'"
-    expect(pipeline).toContain('if (sinceS < 0 || sinceS > hold) drop();');
+    expect(pipeline).toContain('hand.sinceS < 0 || hand.sinceS >= hold'); // restated Dec 13, 2026 (D1184); it stood 'if (sinceS < 0 || sinceS > hold) drop();'
   });
 });
