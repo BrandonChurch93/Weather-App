@@ -477,7 +477,7 @@ export const SPRAY = {
   /** The streaks' four and the card's four: feathered strands that sway once a card and a wide veil (with the plume's thin strands a sheet stood as one ruled line along its middle, with strands 1.2 wide as one even bar: SEEN). */
   across: 8, strand: 0.5, travel: 2, skyShare: 0.8, card: [0.3, 2, 1, 0.7],
   /** The cover of the sheet at a gust's height, and its tone (the share of the sheet's level its light stands at, as the bands' rags'). */
-  cover: 0.45, tone: 0.8,
+  cover: 0.5, tone: 0.8,
   /**
    * WHERE TYPE STANDS THE SHEET GIVES UP ITS COVER (Dec 12, 2026, 7:40 PM MT, order 278, the lead's D729; MEASURED on
    * c5e509c9, Desktop Now with a gust's band standing, the type's judge: "Falling" 1.61 to 1 and "In 6 h 30 min" 1.84
@@ -488,16 +488,27 @@ export const SPRAY = {
    */
   under: 1,
   /**
+   * ROW 487 (Dec 12, 2026, 9:30 PM MT, order 278, the lead's D785 and D816: the band stood cut short in mid-sea on
+   * Desktop, nearly absent on iPhone, a flat cream bar on every size; the bar is torn spray that travels, never a
+   * level streak, never under type). `fall`: the sheet's cover falls round a block of type over this many of the
+   * shade's own fall (the sheet's own holder, the frame's is read and never written), so it ends at type with no
+   * upright edge. `phone`: on iPhone the dial stands on the sea's far rows, so there the rags stand this share of the
+   * frame's height lower (under the dial's lowest label, over the week's row) and this share as tall.
+   */
+  fall: 1.5, phone: [0.115, 0.7],
+  /**
    * The sheet is a few rags, placed by the screen so they are in the frame of the close view too (there the sea at the
    * spiral's own depth is under the frame's foot). `long`: the whole sheet's length, of the frame's width (every rag
    * lies inside it, so all of it is past the frame's edge at a gust's two ends). A rag: where its middle is along the
    * sheet (of the frame's width, from the sheet's middle), how far under the horizon's row the sea is where it stands
    * (of the frame's height: the nearer the eye, the lower), its length (of the frame's width) and its height from the
-   * sea up (of the frame's height), its seed's step and its share of the cover. The first seed, and the seed's step by
-   * the bar a gust starts on. The rags a level draws, from the first.
+   * sea up (of the frame's height), its seed's step, its share of the cover and its lift (degrees: its lee end
+   * stands higher, so no rag lies level along the horizon's row). The first seed, and the seed's step by the bar a
+   * gust starts on. The rags a level draws, from the first. Eight short rags at their own rows and lifts (row 487:
+   * three long level ones read as one bar), all ONE instanced draw (three draws before; fault row 163).
    */
-  long: 0.8, rags: [[0, 0.06, 0.38, 0.06, 0, 1], [-0.22, 0.09, 0.3, 0.05, 0.31, 0.8], [0.2, 0.045, 0.3, 0.045, 0.57, 0.7]], seed: 0.37, step: 0.21,
-  per: { final: 3, high: 3, medium: 2, low: 1 },
+  long: 1.2, rags: [[0.02, 0.06, 0.26, 0.055, 0, 1, 5], [-0.3, 0.085, 0.22, 0.045, 0.31, 0.85, 8], [0.31, 0.045, 0.24, 0.04, 0.57, 0.8, 3], [-0.14, 0.035, 0.2, 0.035, 0.83, 0.7, 9], [0.17, 0.075, 0.18, 0.05, 1.09, 0.9, 6], [-0.46, 0.05, 0.2, 0.04, 1.37, 0.7, 4], [0.47, 0.07, 0.2, 0.045, 1.61, 0.75, 7], [-0.02, 0.095, 0.16, 0.035, 1.93, 0.6, 2]], seed: 0.37, step: 0.21,
+  per: { final: 8, high: 8, medium: 5, low: 3 },
   /**
    * A GUST THAT BEGAN BEFORE THE MOTION DID HAS NO SHEET (Dec 12, 2026, 6:40 PM MT, order 278, D677; the water's
    * builder's measure on main, Desktop Now: the far sea's box held 10,847 px over level 170 at frame 0, 1,788 at
@@ -790,27 +801,32 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
 }, true);
 
 /** The gust's spray's drawer: one sheet of rags a running gust where the frame holds a spiral, where `sprayAt` says, standing on the sea. */
-export const createSpraySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, Y.passes, [Y.across, Y.strand, Y.travel, Y.skyShare], (pass, u, matrix, draw) => {
+const sprayFall = { value: 0 };
+export const createSpraySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, Y.passes, [Y.across, Y.strand, Y.travel, Y.skyShare], (pass, u, matrix, draw, flush) => {
   (u.uStreak!.value as Vector4).z = Y.travel; (u.uCard!.value as Vector4).set(...Y.card); u.uThin!.value = 0; u.uNear!.value = 0; u.uAhead!.value = 0;
   const { camera: eye, format } = pass.frame;
   if (eye.horizonY === null) return; // the Map has no horizon and no sea to stand on
   u.uTone!.value = Y.tone; u.uUnder!.value = Y.under;
+  if (u.uSoftShadeFallPx) { sprayFall.value = (u.uSoftShadeFallPx.value as number) * Y.fall; u.uSoftShadeFallPx = sprayFall; }
+  const [lower, taller] = format.layout === 'iphone' ? Y.phone : [0, 1];
   for (const o of pass.frame.objects) {
     if (o.part !== Y.of) continue;
     const k = Y.cover * sheetShare(o);
     for (const [at, stands, seed] of sprayAt(pass.frame, 1, Y.long)) {
       if (!(k * stands > 0)) continue;
-      for (const [along, under, long, tall, step, share] of Y.rags.slice(0, Y.per[format.tier])) {
+      for (const [along, high, long, tallest, step, share, lift] of Y.rags.slice(0, Y.per[format.tier])) {
+        const under = high + lower, tall = tallest * taller;
         // A rag's depth: where the sea lies `under` of the frame below the horizon (a level eye: the rows under the horizon are the eye's height over the depth, times the focal length).
         const far = eye.focalPx * eye.position[1] / (under * format.height), perPx = far / eye.focalPx, tallM = tall * format.height * perPx;
         u.uSeed!.value = seed + step; u.uBright!.value = k * stands * share;
-        matrix.copy(card.makeRotationZ(-Math.PI / 2).setPosition(eye.position[0] + (format.width / 2 - eye.axisX + (at + along) * format.width) * perPx, tallM / 2, eye.position[2] - far).scale(size.set(tallM, long * format.width * perPx, 1)));
+        matrix.copy(card.makeRotationZ((lift - 90) * RAD).setPosition(eye.position[0] + (format.width / 2 - eye.axisX + (at + along) * format.width) * perPx, tallM / 2, eye.position[2] - far).scale(size.set(tallM, long * format.width * perPx, 1)));
         draw();
       }
     }
   }
+  flush(); // the rags are one draw, made while the sheet's own share under type stands
   u.uTone!.value = 1; u.uUnder!.value = 0;
-}, true);
+}, true, Y.rags.length);
 
 /** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
 export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, V.passes, [V.across, V.strand, V.travel, V.skyShare], (pass, u, matrix, draw) => {
