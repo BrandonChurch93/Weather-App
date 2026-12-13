@@ -505,8 +505,10 @@ export const SPRAY = {
    * 0.7: SEEN). Now the strands are thin (0.1) and their cover over whole (`cover`), so what is seen is the strands'
    * own grain, broken by the text's noise into specks; they do not sway (0 turns: with 2 the pair was a ruled braid,
    * SEEN), the noise alone bends them (three tiles a rag); and a rag thins toward its lee end (`thin`).
+   * SOFTER (Dec 13, 2026, 2:05 AM MT, the lead's D973; the film's shot 19, frames 5700 and 5740: at strand 0.1 the
+   * rags were hard-grained white dabs): strand 0.15. At 0.2 with cover 1.8 they were smooth pale lozenges again (SEEN).
    */
-  across: 3, strand: 0.1, travel: 2, skyShare: 0.8, card: [0.6, 3, 0, 0.9], thin: 3,
+  across: 3, strand: 0.15, travel: 2, skyShare: 0.8, card: [0.6, 3, 0, 0.9], thin: 3,
   /** The cover of the sheet at a gust's height, and its tone (the share of the sheet's level its light stands at, as the bands' rags'). */
   cover: 2.2, tone: 0.8,
   /**
@@ -539,9 +541,14 @@ export const SPRAY = {
    * three long level ones read as one bar), all ONE instanced draw (three draws before; fault row 163). Since Dec 13,
    * 2026, 12:45 AM MT shorter (0.10 to 0.17 of the frame, were 0.16 to 0.26), taller and lifted 5 to 16 degrees (were
    * 2 to 9): the long low ones were still thin level streaks (SEEN, Desktop Now, frames 1140 to 1230).
+   * NO RAG ACROSS THE HORIZON (Dec 13, 2026, 2:05 AM MT, D973; SEEN in the film's frames 5700 and 5740: a rag's lee
+   * end stood white against the sky). Every rag but the last stands lower on the sea (rows 0.07 to 0.105 under the
+   * horizon, were 0.035 to 0.095), so its lifted end stays under the horizon's row.
    */
-  long: 1.2, rags: [[0.02, 0.06, 0.17, 0.075, 0, 1, 9], [-0.3, 0.085, 0.14, 0.06, 0.31, 0.85, 14], [0.31, 0.045, 0.16, 0.055, 0.57, 0.8, 6], [-0.14, 0.035, 0.12, 0.05, 0.83, 0.7, 16], [0.17, 0.075, 0.11, 0.07, 1.09, 0.9, 11], [-0.46, 0.05, 0.13, 0.055, 1.37, 0.7, 7], [0.47, 0.07, 0.12, 0.06, 1.61, 0.75, 13], [-0.02, 0.095, 0.1, 0.05, 1.93, 0.6, 5]], seed: 0.37, step: 0.21,
+  long: 1.2, rags: [[0.02, 0.1, 0.17, 0.075, 0, 1, 9], [-0.3, 0.095, 0.14, 0.06, 0.31, 0.85, 14], [0.31, 0.075, 0.16, 0.055, 0.57, 0.8, 6], [-0.14, 0.08, 0.12, 0.05, 0.83, 0.7, 16], [0.17, 0.09, 0.11, 0.07, 1.09, 0.9, 11], [-0.46, 0.07, 0.13, 0.055, 1.37, 0.7, 7], [0.47, 0.085, 0.12, 0.06, 1.61, 0.75, 13], [-0.02, 0.105, 0.1, 0.05, 1.93, 0.6, 5]], seed: 0.37, step: 0.21,
   per: { final: 8, high: 8, medium: 5, low: 3 },
+  /** THE SPRAY FADES WITH DISTANCE (`sprayFar`): a rag keeps the third of these of its cover where the sea it stands on is the first of them under the horizon's row (of the frame's height) and all of it from the second, evenly between. */
+  far: [0.06, 0.105, 0.25],
   /**
    * A GUST THAT BEGAN BEFORE THE MOTION DID HAS NO SHEET (Dec 12, 2026, 6:40 PM MT, order 278, D677; the water's
    * builder's measure on main, Desktop Now: the far sea's box held 10,847 px over level 170 at frame 0, 1,788 at
@@ -562,6 +569,12 @@ export function sprayAt(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>, fra
   const out: [number, number, number][] = [];
   if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting && !(event.startBars < SPRAY.fromBars)) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
   return out;
+}
+
+/** The share of its cover a rag of the spray keeps by how far off it stands: `under` is its row under the horizon (of the frame's height: the farther the sea, the nearer the horizon's row). */
+export function sprayFar(under: number): number {
+  const [from, to, least] = SPRAY.far;
+  return least + (1 - least) * Math.min(1, Math.max(0, (under - from) / (to - from)));
 }
 
 /** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
@@ -851,7 +864,7 @@ export const createSpraySheetDrawer = (context: PartContext): PartDrawer => shee
         const under = high + lower, tall = tallest * taller;
         // A rag's depth: where the sea lies `under` of the frame below the horizon (a level eye: the rows under the horizon are the eye's height over the depth, times the focal length).
         const far = eye.focalPx * eye.position[1] / (under * format.height), perPx = far / eye.focalPx, tallM = tall * format.height * perPx;
-        u.uSeed!.value = seed + step; u.uBright!.value = k * stands * share;
+        u.uSeed!.value = seed + step; u.uBright!.value = k * stands * share * sprayFar(high);
         matrix.copy(card.makeRotationZ((lift - 90) * RAD).setPosition(eye.position[0] + (format.width / 2 - eye.axisX + (at + along) * format.width) * perPx, tallM / 2, eye.position[2] - far).scale(size.set(tallM, long * format.width * perPx, 1)));
         draw();
       }
