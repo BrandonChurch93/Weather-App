@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { OneFactor, PerspectiveCamera, SrcColorFactor, ZeroFactor, type Mesh, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { HAZE } from '../src/world/haze/settings';
-import { HAZE_FRAG, createHazeBandDrawer, nightOf } from '../src/world/haze';
+import { HAZE_FRAG, bandAt, createHazeBandDrawer, nightOf } from '../src/world/haze';
 import { KIND_SUN_NIGHT, kindSunDay, kindSunFire } from '../src/world/family/settings';
 import type { PartPass } from '../src/world';
 
@@ -51,6 +51,21 @@ describe('haze-night', () => {
     const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
     expect(HAZE_FRAG).toContain('uNight > 0.0 ? vec4(vec3(' + HAZE.night.glow.join(', ') + ') * (uNight * smoothstep(' + f(from) + ', ' + f(to) + ', -log(max(1.0 - cover, ' + f(least) + ')))), 1.0) : vec4(mix(vec3(1.0), vec3(');
     expect(HAZE_FRAG).not.toMatch(/sampler|texture\(/);
+  });
+
+  it('the lit ribbon runs off both ends of the frame: by night the thinner stretches keep a share, and at every place across the frame the light is over half its most (D741)', () => {
+    expect(HAZE.night.thin).toBeGreaterThanOrEqual(0);
+    expect(HAZE.night.thin).toBeLessThan(1);
+    const ease = (x: number): number => { const t = Math.min(1, Math.max(0, (x - HAZE.night.band[0]) / (HAZE.night.band[1] - HAZE.night.band[0]))); return t * t * (3 - 2 * t); };
+    const most = (x: number, loop: number, thin: number): number => { let best = 0; for (let y = -1.6; y <= 1.6; y += 0.02) best = Math.max(best, ease(-Math.log(Math.max(1 - bandAt(x, y, loop, 1, 1, thin), HAZE.night.least)))); return best; };
+    for (const loop of [0, 0.25, 0.5, 0.75]) {
+      const across = [-0.5, -0.375, -0.25, -0.125, 0, 0.125, 0.25, 0.375, 0.5].map((x) => most(x, loop, HAZE.night.thin));
+      expect(Math.min(...across)).toBeGreaterThan(0.5 * Math.max(...across));
+    }
+    // The day's draw is as it was: its thinner stretches whole, by the text and by the plain numbers.
+    expect(bandAt(0.2, 0.1, 0.3)).toBe(bandAt(0.2, 0.1, 0.3, 1, 1, 1));
+    const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+    expect(HAZE_FRAG).toContain('float thin = uNight > 0.0 ? ' + f(HAZE.night.thin) + ' : 1.0;');
   });
 
   it('Haze\'s disc keeps a small share of its fire by night, less than Smoke\'s coal, and lays no road on the sea', () => {
