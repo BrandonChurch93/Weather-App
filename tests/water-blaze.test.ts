@@ -53,6 +53,17 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
     expect(BLAZE.reach).toBeGreaterThanOrEqual(1);
     expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.toFixed(3)}, rb.z));`);
     expect(BLAZE.near).toBeGreaterThanOrEqual(1);
+  });
+
+  it('fades out on the way to the eye before iPhone\'s bottom row of words (from 0.58 of that way)', () => {
+    expect(BLAZE.far[0]).toBeGreaterThan(0);
+    expect(BLAZE.far[1]).toBeGreaterThan(BLAZE.far[0]);
+    expect(BLAZE.far[1]).toBeLessThan(0.58);
+    expect(BLAZE_GLSL).toContain('float way = length(p.xz - uBlazeBall.xz) / max(length(uCamPos.xz - uBlazeBall.xz), 1e-4);');
+    expect(BLAZE_GLSL).toContain(`(1.0 - smoothstep(${BLAZE.far[0].toFixed(3)}, ${BLAZE.far[1].toFixed(3)}, way))`);
+  });
+
+  it('has soft edges that lie in order and a cream light', () => {
     expect(BLAZE.soft).toBeGreaterThan(0);
     expect(BLAZE.rim[0]).toBeGreaterThan(0);
     expect(BLAZE.rim[1]).toBeGreaterThan(BLAZE.rim[0]);

@@ -21,10 +21,14 @@ import { MOON_BALL } from '../family/settings';
 // foot; 10: a broken patch as wide as the lit part).
 // near: how many times nearer the ball's foot the image is drawn than a level sea draws it (the read's rise is taken
 // that many times; 1: the true image, which on iPhone ran down under the page's bottom row of words and stood a white
-// patch behind the word Sun; 3: it ends over that row, and on Desktop more of the lit part's image is in the frame).
+// patch behind the word Sun; 6: on Desktop more of the lit part's image is in the frame, a wider and brighter patch).
+// far: where the blaze fades out on the way from the place under the ball to the eye, as shares of that way (MEASURED
+// with a debug paint of that way's tenths, not kept: on iPhone the bottom row of words lies from 0.58 of it and the
+// tab pill from 0.65; on Desktop and iPad the frame's foot lies under 0.3 of it). Without the fade TYPE's judge read
+// the word Moon of that row on a ground of 0.290 over its ink's 0.183.
 // On a frame without the part, or with a dark moon, the radius handed is 0: nothing is read and the sea is as it
 // was to the bit.
-export const BLAZE = { part: MOON_BALL.screen.row, light: [2, 1.8, 1.45], soft: 0.3, rim: [0.6, 1], reach: 10, near: 3 } as const;
+export const BLAZE = { part: MOON_BALL.screen.row, light: [2, 1.8, 1.45], soft: 0.3, rim: [0.6, 1], reach: 10, near: 6, far: [0.4, 0.55] } as const;
 
 interface Stood { part: string; at: { position: readonly number[]; scale: readonly number[] }; box: readonly number[]; values: Readonly<Record<string, unknown>> }
 
@@ -43,6 +47,7 @@ export const BLAZE_GLSL = /* glsl */ `
       vec3 r0 = vec3(d.x, -d.y, d.z), rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.toFixed(3)}, rb.z));
       vec3 toC = uBlazeBall.xyz - p; float along = dot(toC, rb); vec3 q = (rb * along - toC) / uBlazeBall.w;
       float v = clamp(q.y, -1.0, 1.0), u = dot(q, uCamWorld[0].xyz) * uBlazeFace.y;
-      col += uBlazeLight * (step(0.0, along) * (1.0 - smoothstep(${BLAZE.rim[0].toFixed(3)}, ${BLAZE.rim[1].toFixed(3)}, length(q))) * smoothstep(-${BLAZE.soft.toFixed(3)}, ${BLAZE.soft.toFixed(3)}, u - uBlazeFace.x * sqrt(1.0 - v * v)));
+      float way = length(p.xz - uBlazeBall.xz) / max(length(uCamPos.xz - uBlazeBall.xz), 1e-4);
+      col += uBlazeLight * (step(0.0, along) * (1.0 - smoothstep(${BLAZE.far[0].toFixed(3)}, ${BLAZE.far[1].toFixed(3)}, way)) * (1.0 - smoothstep(${BLAZE.rim[0].toFixed(3)}, ${BLAZE.rim[1].toFixed(3)}, length(q))) * smoothstep(-${BLAZE.soft.toFixed(3)}, ${BLAZE.soft.toFixed(3)}, u - uBlazeFace.x * sqrt(1.0 - v * v)));
     }
 `;
