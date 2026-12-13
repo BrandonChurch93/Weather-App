@@ -75,7 +75,7 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
 
   it('carries the read by the wave\'s own tilt, draws the image nearer the ball\'s foot, with soft edges that lie in order', () => {
     expect(BLAZE.reach).toBeGreaterThanOrEqual(1);
-    expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.desktop.toFixed(3)}, rb.z));`);
+    expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)} + fine; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.desktop.toFixed(3)}, rb.z));`);
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(BLAZE.near[layout]).toBeGreaterThanOrEqual(1);
   });
 
@@ -92,7 +92,7 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       expect(BLAZE.heart.reach[layout]).toBeGreaterThanOrEqual(1);
       expect(BLAZE.heart.reach[layout]).toBeLessThan(BLAZE.reach);
-      expect(blazeGlsl(layout)).toContain(`vec3 rh = r0 + (r - r0) * ${BLAZE.heart.reach[layout].toFixed(3)}; rh = safeNormalize(vec3(rh.x, rh.y * ${BLAZE.near[layout].toFixed(3)}, rh.z));`);
+      expect(blazeGlsl(layout)).toContain(`vec3 rh = r0 + (r - r0) * ${BLAZE.heart.reach[layout].toFixed(3)} + fine; rh = safeNormalize(vec3(rh.x, rh.y * ${BLAZE.near[layout].toFixed(3)}, rh.z));`);
     }
     expect(BLAZE.heart.rim[1]).toBeLessThan(BLAZE.rim[1]);
     expect(BLAZE.wings).toBeGreaterThan(0);
@@ -117,6 +117,25 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
       expect(blazeFrontFarGlsl(layout)).toContain(`> ${far[1].toFixed(3)} * length(uCamPos.xz - uBlazeBall.xz)`);
     }
     expect(BLAZE_GLSL).toContain('float way = length(p.xz - seat.xz) / max(length(uCamPos.xz - seat.xz), 1e-4);');
+  });
+
+  it('holds the same light on the page at every hour: handed over the frame\'s exposure, so no place of it is over the lit face after dark', () => {
+    const ball = { part: BLAZE.part, at: { position: [1, 3, -8], scale: [1, 1, 1] }, box: [2, 2, 2], values: { lit: 0.16, waxing: true } };
+    expect(blazeRead([ball]).light).toEqual([BLAZE.light[0], BLAZE.light[1], BLAZE.light[2]]);
+    for (const exposure of [0.5, 2.4, 6]) expect(blazeRead([ball], exposure).light).toEqual(BLAZE.light.map((one) => one / exposure));
+    expect(blazeRead([ball], 6).ball).toEqual(blazeRead([ball]).ball); // the exposure moves the light alone
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline.split('const blaze = blazeRead(frame.objects, postMat.uniforms.uExposure.value as number);').length - 1).toBe(1);
+    expect(pipeline.indexOf('postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);')).toBeGreaterThan(0);
+    expect(pipeline.indexOf('postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);')).toBeLessThan(pipeline.indexOf('const blaze = blazeRead(')); // the frame's exposure is set before the blaze reads it
+  });
+
+  it('breaks into fine ripples: the short waves\' own slope along the eye\'s line, read finer than the sea reads it, moves the read up and down the ball', () => {
+    expect(BLAZE.fine.levels).toBeGreaterThan(0);
+    expect(BLAZE.fine.reach).toBeGreaterThan(0);
+    expect(BLAZE.fine.reach).toBeLessThan(BLAZE.reach);
+    expect(BLAZE_GLSL).toContain(`vec3 fine = vec3(0.0, 2.0 * dot((textureLod(uSea, p.xz * uTile.y, max(tapB - ${BLAZE.fine.levels.toFixed(3)}, 0.0)).ba - 0.5) * (chop.y / ${WATER.tileGain.toFixed(3)}), along) * ${BLAZE.fine.reach.toFixed(3)}, 0.0);`);
+    expect(BLAZE_GLSL.split('+ fine;').length - 1).toBe(2); // the heart and the wings both
   });
 
   it('has soft edges that lie in order and a cream light', () => {
