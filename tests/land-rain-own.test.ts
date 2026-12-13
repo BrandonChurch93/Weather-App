@@ -50,10 +50,11 @@ describe("the rain's light on a picture of its own", () => {
   });
 
   it('lies in a haze: with it the light outside the body is more than without, and never less anywhere', () => {
+    // Restated Dec 13, 2026 (lab own7, D1114). Old: the ring 1.6 by 1.3 radii. New: 0.8 by 0.6 (the body is smaller under the arms and the haze lies closer in with it).
     const bare = { ...OWN, haze: [0, OWN.haze[1]] as const };
     let withIt = 0, without = 0;
     for (let k = 0; k < 90; k++) {
-      const a = (2 * Math.PI * k) / 90, x = 1.6 * Math.cos(a), y = 1.3 * Math.sin(a), one = rainLightAt(x, y, OWN).light, two = rainLightAt(x, y, bare).light;
+      const a = (2 * Math.PI * k) / 90, x = 0.8 * Math.cos(a), y = 0.6 * Math.sin(a), one = rainLightAt(x, y, OWN).light, two = rainLightAt(x, y, bare).light;
       expect(one).toBeGreaterThanOrEqual(two);
       withIt += one / 90; without += two / 90;
     }
@@ -61,7 +62,8 @@ describe("the rain's light on a picture of its own", () => {
   });
 
   it('keeps its wisps in the west: the share wispEast of them in the east', () => {
-    const all = { ...OWN, haze: [0, 1] as const, full: 0, warp: 0, swirl: 0, wisps: 0.5, wispEast: 1 }, west = { ...all, wispEast: 0 }; // nothing carried: a point's side is its own
+    // Restated Dec 13, 2026 (lab own7, D1114). Old: no body (full 0) left the wisps alone. New: no arms either (arms: []).
+    const all = { ...OWN, haze: [0, 1] as const, full: 0, arms: [], warp: 0, swirl: 0, wisps: 0.5, wispEast: 1 }, west = { ...all, wispEast: 0 }; // nothing carried: a point's side is its own
     let eastAll = 0, eastWest = 0, westAll = 0, westWest = 0;
     for (let j = -20; j <= 20; j++) for (let i = 14; i <= 50; i++) {
       eastAll += rainLightAt(i * 0.05, j * 0.05, all).light; eastWest += rainLightAt(i * 0.05, j * 0.05, west).light;
