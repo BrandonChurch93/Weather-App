@@ -17,7 +17,7 @@ import { Frame } from '../ui/frame/Frame';
 import { createLitRow } from '../ui/frame/openFocus';
 import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
+import { sizeJumps, slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { sheetMove } from '../ui/frame/sheet';
@@ -955,7 +955,10 @@ function start(): void {
         sizeFadeAsked = 0;
         sizeFadeBegun = false;
       }
-      live.resize(width, height, window.devicePixelRatio);
+      // Row 568: a step of layout that is a jump (slide.ts, `sizeJumps`): the world is told, and nothing of it travels in the size move.
+      const stood = live.drawn.info().format as { width: number; height: number };
+      const jump = !reducedMotion && pickLayout(width, height, was) !== was && sizeJumps(was as LayoutName, stood, { width, height });
+      live.resize(width, height, window.devicePixelRatio, jump);
       // LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows
       // the world over the whole window"): at a step of layout taken at rest one frame is drawn at the size taken, in this
       // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
