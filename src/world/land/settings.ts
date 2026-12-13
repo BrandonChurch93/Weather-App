@@ -521,8 +521,20 @@ export const STORM_GLASS = {
  * its own point, `dense` times it and never under `floor`, the light taken to fall `reach` times as fast outward (under
  * 1: the dust lies further out than the wash, as the picture's does); up to `times` the count are tried; `gather`: how the
  * specks are spread about the middle before the streaks choose (the burst's own `gather`; the phones' value on every layout).
+ * THE SECOND CELL (the lead's ruling D786 of Dec 12, 2026: level west-to-east bars where the picture curls with a milky
+ * core; dark gaps on iPad and iPhone). The streaks no longer lie level: about the light's middle (the cloud's foot) they
+ * turn, one radian each `curlTexels` out from it, and by `turn` radians more or less from place to place (lumps
+ * `turnTexels` wide), so they run in several directions; and the tear is `even` of itself between patches as wide and whole
+ * in them (1: the same everywhere, a comb). `wash`: how much of the smooth bell stays under the streaks (0
+ * none, 1 the whole wash as it was before the spray, with the streaks beyond it). `core`: the milk at the middle, a smooth
+ * bell `radius` of the light's radius wide that turns the light toward `to` by `share` (no specks gathered there: no dot).
+ * The dust's `east` and `south`: how many times further out it lies toward the picture's east and its south.
+ * Its `even`: the tear's `even` as the dust reads it (its streaks are stronger than the light's); `spread`: how many times
+ * the rain's own field the dust is tried over, across and in depth (the picture's dust is scattered wide of the light).
  */
-export type GlowSpray = { ragTexels: number; rag: number; streak: number; bendTexels: number; dust: { times: number; gather: number; dense: number; reach: number; floor: number } };
+export type GlowSpray = { ragTexels: number; rag: number; streak: number; bendTexels: number; curlTexels: number; turn: number; turnTexels: number; even: number; wash: number; core: { to: readonly [number, number, number]; radius: number; share: number }; dust: { times: number; gather: number; dense: number; reach: number; floor: number; east: number; south: number; even: number; spread: readonly [number, number] } };
+/** The rain's spray under a Map cloud; the tablet's and the phone's keep the whole wash under it (D786). */
+const RAIN_SPRAY: GlowSpray = { ragTexels: 2.2, rag: 1, streak: 3.5, bendTexels: 5, curlTexels: 26, turn: 1.6, turnTexels: 16, even: 0.4, wash: 0.3, core: { to: [13, 14, 14], radius: 0.9, share: 1 }, dust: { times: 4, gather: 0.6, dense: 1.3, reach: 0.3, floor: 0.04, east: 2, south: 1.7, even: 0.75, spread: [1.4, 1.5] } };
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number; spray?: GlowSpray };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
 export const MAP_CLOUDS = {
@@ -556,7 +568,7 @@ export const MAP_CLOUDS = {
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a blue white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
-    glow: { to: [6, 11, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, spray: { ragTexels: 2.5, rag: 0.9, streak: 4, bendTexels: 5, dust: { times: 4, gather: 0.6, dense: 1.3, reach: 0.35, floor: 0.04 } }, by: { ipad: { to: [5, 10.5, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [4.5, 10.5, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
+    glow: { to: [6, 11, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, spray: RAIN_SPRAY, by: { ipad: { to: [5, 10.5, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2, spray: { ...RAIN_SPRAY, wash: 1, rag: 0.75 } }, iphone: { to: [4.5, 10.5, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12, spray: { ...RAIN_SPRAY, wash: 1, rag: 0.75 } } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },

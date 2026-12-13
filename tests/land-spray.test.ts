@@ -19,10 +19,12 @@ const body = (part: string, arrival?: WorldObject['arrival']): WorldObject => ({
 const UV = [1 / 3, 0, 0.5, 0, 1 / 2, 0.5], SIZE = [320, 188] as const;
 
 describe('the rain\'s light under a Map cloud as a spray', () => {
+  // Restated Dec 12, 2026 (D786, the second cell). Old: the one spray on every layout. New: the tablet's and the phone's keep the whole wash under it.
   it('the cloud\'s light is a spray on every layout and the cell\'s is none; whole, it is the frame\'s light of a cloud that stands, and stands for one that is not there', () => {
     for (const layout of ['', 'ipad', 'iphone']) {
       const [cloud, cell] = cloudGlows([body('map-clouds'), body('storm-cells')], UV, SIZE[0], SIZE[1], layout);
-      expect(cloud!.spray, layout).toEqual(SPRAY);
+      expect(cloud!.spray, layout).toEqual(layout ? { ...SPRAY, wash: 1, rag: cloud!.spray!.rag } : SPRAY);
+      expect(cloud!.spray!.rag, layout).toBeGreaterThan(0);
       expect(cell!.spray, layout).toBeUndefined();
       expect(cloudGlowWhole(body('map-clouds'), UV, SIZE[0], SIZE[1], layout)).toEqual(cloud);
       const gone = body('map-clouds', { way: 'form', share: 0, vapour: 0, glass: 0, opacity: 0, weatherBorn: false });
@@ -32,6 +34,7 @@ describe('the rain\'s light under a Map cloud as a spray', () => {
     expect(cloudGlowWhole(body('rain'), UV, SIZE[0], SIZE[1])).toBeNull();
     expect(SPRAY.rag).toBeGreaterThan(0);
     expect(SPRAY.streak).toBeGreaterThan(1);
+    expect(SPRAY.wash).toBeLessThan(1);
   });
 
   it('with no tear it is the smooth bell near the middle; whole at the middle; none at the reach; the same point is the same in every call', () => {
@@ -42,33 +45,57 @@ describe('the rain\'s light under a Map cloud as a spray', () => {
     for (const [u, v] of [[3.5, 4.5], [120.5, 60.5], [319.5, 187.5]] as const) expect(sprayAt(u, v, 1.3, 2.1, SPRAY)).toBe(sprayAt(u, v, 1.3, 2.1, SPRAY));
   });
 
-  it('it is torn into streaks longer along the width than across: at one distance the light changes more from row to row than along a row', () => {
-    let along = 0, across = 0, least = 1, most = 0;
-    for (let v = 0; v < 60; v++) for (let u = 0; u < 60; u++) {
-      const at = sprayAt(u + 0.5, v + 0.5, 2, 2.1, SPRAY);
-      along += Math.abs(sprayAt(u + 1.5, v + 0.5, 2, 2.1, SPRAY) - at); across += Math.abs(sprayAt(u + 0.5, v + 1.5, 2, 2.1, SPRAY) - at);
-      least = Math.min(least, at); most = Math.max(most, at);
-      expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThanOrEqual(1);
+  // Restated Dec 12, 2026 (D786). Old: 'torn into streaks longer along the width than across', the change from row to row over
+  // twice that along a row over the whole light. New: the streaks run in several directions about the middle.
+  it('it is torn into streaks that run in several directions about the middle: here the light changes most from row to row, there most along a row', () => {
+    const torn = { ...SPRAY, wash: 0 }, ways: number[] = [];
+    let least = 1, most = 0;
+    for (const [mu, mv] of [[-40, 0], [40, 0], [0, -20], [0, 20], [-28, -14], [28, 14], [-28, 14], [28, -14]] as const) {
+      let along = 0, across = 0;
+      for (let v = -8; v < 8; v++) for (let u = -8; u < 8; u++) {
+        const at = sprayAt(mu + u, mv + v, 2, 2.1, torn);
+        along += Math.abs(sprayAt(mu + u + 1, mv + v, 2, 2.1, torn) - at); across += Math.abs(sprayAt(mu + u, mv + v + 1, 2, 2.1, torn) - at);
+        least = Math.min(least, at); most = Math.max(most, at);
+        expect(at).toBeGreaterThanOrEqual(0);
+        expect(at).toBeLessThanOrEqual(1);
+      }
+      ways.push(across / along);
     }
-    expect(across).toBeGreaterThan(along * 2);
+    expect(Math.max(...ways)).toBeGreaterThan(1.1);
+    expect(Math.min(...ways)).toBeLessThan(0.9);
+    expect(Math.max(...ways)).toBeGreaterThan(Math.min(...ways) * 1.5);
     expect(most).toBeGreaterThan(least * 3);
   });
 
-  it('the dust: all of it under a light that is no spray; on a spray kept by the streaks, never under the floor, and further out than the wash', () => {
+  it('the wash under the streaks: whole, the light is nowhere under the smooth bell; with none there are gaps under half of it', () => {
+    let gaps = 0;
+    for (let v = -20; v <= 20; v++) for (let u = -40; u <= 40; u++) {
+      const far = (u * u / (2.1 * 2.1) + v * v) / 100, bell = Math.exp(-far) * Math.min(1, (2 * (9 - far)) / 9);
+      if (far >= 9) continue;
+      expect(sprayAt(u, v, far, 2.1, { ...SPRAY, wash: 1 })).toBeGreaterThanOrEqual(bell);
+      if (sprayAt(u, v, far, 2.1, { ...SPRAY, wash: 0 }) < bell / 2) gaps += 1;
+    }
+    expect(gaps).toBeGreaterThan(20);
+  });
+
+  it('the dust: all of it under a light that is no spray; on a spray kept by the streaks, never under the floor, further out than the wash, and more of it east and south than west and north', () => {
     const glow = cloudGlowWhole(body('map-clouds'), UV, SIZE[0], SIZE[1])!, plain = { u: glow.u, v: glow.v, radius: glow.radius, to: glow.to, share: glow.share };
     expect(sprayDust(glow.u + 9, glow.v + 3, plain)).toBe(1);
     expect(sprayDust(glow.u, glow.v, glow)).toBe(1);
-    let kept = 0, wash = 0, least = 1, n = 0;
+    let kept = 0, wash = 0, least = 1, n = 0, east = 0, west = 0, south = 0, north = 0;
     for (let v = -3; v <= 3; v += 0.25) for (let u = -3; u <= 3; u += 0.25) {
       const at = [glow.u + u * glow.radius * glow.wide!, glow.v + v * glow.radius] as const, far = u * u + v * v;
       const dust = sprayDust(at[0], at[1], glow);
-      kept += dust; wash += sprayAt(at[0], at[1], far, glow.wide!, SPRAY); least = Math.min(least, dust); n += 1;
+      kept += dust; wash += sprayAt(at[0] - glow.u, at[1] - glow.v, far, glow.wide!, { ...SPRAY, wash: 0 }); least = Math.min(least, dust); n += 1;
+      if (u > 0) east += dust; else if (u < 0) west += dust;
+      if (v > 0) south += dust; else if (v < 0) north += dust;
       expect(dust).toBeLessThanOrEqual(1);
     }
     expect(least).toBeGreaterThanOrEqual(SPRAY.dust.floor);
     expect(kept / n).toBeGreaterThan((wash / n) * 1.5);
     expect(kept / n).toBeLessThan(0.8);
+    expect(east).toBeGreaterThan(west * 1.15);
+    expect(south).toBeGreaterThan(north * 1.1);
   });
 
   it('the rain\'s specks on a ground that keeps a share: the same twice, each on a point kept, none where the share is none; the count is the set\'s where enough are tried, fewer where not', () => {
@@ -106,5 +133,9 @@ describe('the rain\'s light under a Map cloud as a spray', () => {
     // A spray laid after a smooth light of the same place and share is laid anew (its settings are in what is told apart).
     expect(smooth.lay(under, [{ ...glow, spray: SPRAY }])).toBe(true);
     expect(Array.from(smooth.bytes)).toEqual(Array.from(spray.bytes));
+    // The milk at the middle: with it the middle's texel is whiter (more red in it) than with none, and no texel is over the most.
+    const bare = nightPicture(fields.grid, rectangle), middle = (60 * bare.width + 120) * 4;
+    bare.lay(under, [{ ...glow, spray: { ...SPRAY, core: { ...SPRAY.core, share: 0 } } }]);
+    expect(spray.bytes[middle]!).toBeGreaterThan(bare.bytes[middle]!);
   });
 });

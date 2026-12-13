@@ -28,25 +28,36 @@ function lump(x: number, y: number): number {
   return a + (b - a) * sx + (c + (d - c) * sx - a - (b - a) * sx) * sy;
 }
 /**
- * How much of a thrown light stands at a point (u, v) of the picture where it is a SPRAY (settings, `GlowSpray`), 0 to 1;
- * `far`: the point's distance from the light's middle in squared radii. The bell is torn into long streaks along the
- * picture's width, two sizes of them (the large tear it, those a third their size fray it), and is taken to none by the
- * reach, so a streak that runs far out ends softly and not at the reach's edge.
+ * How much of a thrown light stands at a point of the picture where it is a SPRAY (settings, `GlowSpray`), 0 to 1; `du`,
+ * `dv`: the point from the light's middle, texels; `far`: its distance from it in squared radii. The bell is torn into
+ * long streaks, two sizes of them (the large tear it, those a third their size fray it). The streaks turn about the
+ * middle and from place to place (`curlTexels`, `turn`), so they run in several directions and none lies level across the
+ * whole light; under them stands `wash` of the smooth bell. All is taken to none by the reach, so a streak that runs far
+ * out ends softly and not at the reach's edge.
  */
-export function sprayAt(u: number, v: number, far: number, wide: number, spray: GlowSpray): number {
-  // The streaks are bent: each point is read a little up or down its column, by a lump as long as a streak and four times as thick.
-  const long = spray.ragTexels * wide * spray.streak, bent = v + spray.bendTexels * (2 * lump(u / long + 41, v / (4 * spray.ragTexels) + 7) - 1);
-  const lumps = 0.6 * lump(u / long, bent / spray.ragTexels) + 0.4 * lump((3 * u) / long + 17, (3 * bent) / spray.ragTexels + 29);
-  return Math.exp(-far * Math.max(0, 1 + spray.rag * (2 * lumps - 1))) * Math.min(1, Math.max(0, (2 * (GLOW_REACH - far)) / GLOW_REACH));
+export function sprayAt(du: number, dv: number, far: number, wide: number, spray: GlowSpray): number {
+  const end = Math.min(1, Math.max(0, (2 * (GLOW_REACH - far)) / GLOW_REACH));
+  if (!(spray.rag > 0)) return Math.exp(-far) * end;
+  // The way the streaks run at this point: turned by how far out it is, and more or less by a wide lump.
+  const way = Math.hypot(du / wide, dv) / spray.curlTexels + spray.turn * (2 * lump(du / spray.turnTexels + 91, dv / spray.turnTexels + 13) - 1);
+  const cos = Math.cos(way), sin = Math.sin(way), x = du * cos + dv * sin, y = dv * cos - du * sin;
+  // And each is bent off its line, by a lump as long as a streak and four times as thick.
+  const long = spray.ragTexels * wide * spray.streak, bent = y + spray.bendTexels * (2 * lump(x / long + 41, y / (4 * spray.ragTexels) + 7) - 1);
+  const lumps = 0.6 * lump(x / long, bent / spray.ragTexels) + 0.4 * lump((3 * x) / long + 17, (3 * bent) / spray.ragTexels + 29);
+  // The tear is not the same everywhere: in wide patches the streaks are strong, between them the light is nearly smooth (wisps, no comb).
+  const tear = spray.rag * (spray.even + (1 - spray.even) * lump(du / spray.turnTexels + 53, dv / spray.turnTexels + 67));
+  return Math.max(Math.exp(-far * Math.max(0, 1 + tear * (2 * lumps - 1))), spray.wash * Math.exp(-far)) * end;
 }
 /**
  * THE DUST ON A SPRAY (settings, `GlowSpray.dust`): the share of the rain's specks kept at a point (u, v) of the picture
- * under a thrown light, 0 to 1: by the light's own streaks there, further out than the wash. 1 for a light that is no spray.
+ * under a thrown light, 0 to 1: by the light's own streaks there (not by the wash under them), further out than the light,
+ * and further yet to the east and the south. 1 for a light that is no spray.
  */
 export function sprayDust(u: number, v: number, glow: NightGlow): number {
   if (!glow.spray) return 1;
-  const wide = glow.wide ?? 1, du = u - glow.u, dv = v - glow.v, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius), dust = glow.spray.dust;
-  return Math.min(1, Math.max(dust.floor, dust.dense * sprayAt(u, v, far * dust.reach, wide, glow.spray)));
+  const wide = glow.wide ?? 1, du = u - glow.u, dv = v - glow.v, dust = glow.spray.dust, eu = du > 0 ? du / dust.east : du, ev = dv > 0 ? dv / dust.south : dv;
+  const far = (eu * eu / (wide * wide) + ev * ev) / (glow.radius * glow.radius);
+  return Math.min(1, Math.max(dust.floor, dust.dense * sprayAt(du, dv, far * dust.reach, wide, { ...glow.spray, wash: 0, even: dust.even })));
 }
 
 /** The steps the share kept is laid by (a step is under a part in 250 of the land's light). */
@@ -158,7 +169,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (let i = 0; i < width * height; i++) ownLeft.set(nightLight(sunAltitudeFromSubsolar(left.point, latitudes[i]!, longitudes[i]!), set), i * 4);
         laidLeft = leftAt;
       }
-      const thrown = `${part} ${leftAt}|${tints} ${tintShare.toFixed(4)}|${falls} ${fall ? fallShare.toFixed(4) : ''}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}${glow.spray ? ` s${glow.spray.ragTexels} ${glow.spray.rag} ${glow.spray.streak} ${glow.spray.bendTexels}` : ''}`).join('|');
+      const thrown = `${part} ${leftAt}|${tints} ${tintShare.toFixed(4)}|${falls} ${fall ? fallShare.toFixed(4) : ''}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}${glow.spray ? ` s${glow.spray.ragTexels} ${glow.spray.rag} ${glow.spray.streak} ${glow.spray.bendTexels} ${glow.spray.curlTexels} ${glow.spray.turn} ${glow.spray.turnTexels} ${glow.spray.even} ${glow.spray.wash} ${glow.spray.core.to.join(' ')} ${glow.spray.core.radius} ${glow.spray.core.share}` : ''}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -178,8 +189,10 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (const glow of glows) {
           const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, wide = glow.wide ?? 1, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
-          const share = Math.min(1, Math.max(0, glow.share) * (glow.spray ? sprayAt((i % width) + 0.5, Math.floor(i / width) + 0.5, far, wide, glow.spray) : Math.exp(-far)));
+          const share = Math.min(1, Math.max(0, glow.share) * (glow.spray ? sprayAt(du, dv, far, wide, glow.spray) : Math.exp(-far)));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
+          // The milk at a spray's middle: a smooth bell, there as the light is there.
+          if (glow.spray) { const core = glow.spray.core, milk = Math.min(1, Math.max(0, glow.share)) * core.share * Math.exp(-far / (core.radius * core.radius)); red += (core.to[0] - red) * milk; green += (core.to[1] - green) * milk; blue += (core.to[2] - blue) * milk; }
         }
         const red0 = red, green0 = green, blue0 = blue; // as it is with no field: a field that comes or goes is mixed with it (`tintShare`)
         if (tint) { red = (1 + (red / set.day[0] - 1) * tintNight) * tint[i * 3]!; green = (1 + (green / set.day[1] - 1) * tintNight) * tint[i * 3 + 1]!; blue = (1 + (blue / set.day[2] - 1) * tintNight) * tint[i * 3 + 2]!; }

@@ -157,7 +157,7 @@ function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: st
   // (`shape`, up to `times` the count tried), spread by the spray's own `gather`; and the wide soft specks at the middle
   // are left out (with the specks gathered there they made the hard white dot under the cloud on Desktop).
   const glow = light && light.uv.length >= 6 ? cloudGlowWhole(body, light.uv, light.width, light.height, layout) : null, spray = glow?.spray;
-  const most: BurstSet = spray ? { ...own, gather: spray.dust.gather, cores: [] } : own;
+  const most: BurstSet = spray ? { ...own, gather: spray.dust.gather, cores: [], reachShare: own.reachShare * spray.dust.spread[0], deepShare: own.deepShare * spray.dust.spread[1] / spray.dust.spread[0] } : own;
   const set: BurstSet = { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
   const uv = light?.uv, shape = glow && spray && uv ? { times: spray.dust.times, there: (sx: number, sz: number): number => sprayDust((uv[0]! * sx + uv[1]! * sz + uv[2]!) * light.width, (uv[3]! * sx + uv[4]! * sz + uv[5]!) * light.height, glow) } : undefined;
   return burst(id, x, z, widthM, set, most, shape);
