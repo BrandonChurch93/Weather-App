@@ -94,6 +94,8 @@ describe('the water in the drop', () => {
     expect(water).toContain('trans *= 1.0 - uLevelRing.x * fon * smoothstep(0.45, 0.75, fd) * (1.0 - smoothstep(0.8, 1.0, fd));');
     expect(water).toContain('float fday = uLevelRing.z > 0.0 ? min(dot(lvLit, vec3(0.3333)) / uLevelRing.z, 1.0) : 1.0;');
     expect(water).toContain('trans += lvLit * (uLevelFine.z * fon * fday * (1.0 - smoothstep(0.5 * uLevelRing.y, uLevelRing.y, length(fo - (1.0 - uLevelRing.y) * vec3(-0.3, 0.4, 0.0)))));');
+    // Each upright row of cells stands at its own height, so the bubbles near the limb are not rungs one over another.
+    expect(water).toContain('fq.y += fract(sin(dot(floor(fq.xz), vec2(12.9898, 78.233))) * 43758.5453);');
     const fine = DROP.dress.level!.fine!;
     expect(fine.ring).toBeGreaterThan(0); expect(fine.ring).toBeLessThan(1); expect(fine.dot).toBeGreaterThan(0); expect(fine.dot).toBeLessThan(1);
     expect(fine.day).toBeGreaterThan(0); expect(fine.size).toBeLessThanOrEqual(0.25); // a bubble stays inside its own cell

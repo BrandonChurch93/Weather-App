@@ -576,6 +576,9 @@ const SMALL_LEVEL = /* glsl */ `
     if(uLevelFine.z > 0.0){
       vec3 fq = vWp - modelMatrix[3].xyz;
       fq = vec3(dot(fq, modelMatrix[0].xyz), dot(fq, modelMatrix[1].xyz), dot(fq, modelMatrix[2].xyz)) * (uLevelFine.x / (uLevel.w * lvUnit * lvUnit));
+      // Each upright row of cells stands at its own height, so near the limb, where the rows stand one behind another,
+      // the bubbles do not line up as rungs (SEEN Dec 12, 2026, Desktop, x about 1837, y 1185 to 1245).
+      fq.y += fract(sin(dot(floor(fq.xz), vec2(12.9898, 78.233))) * 43758.5453);
       vec3 fc = floor(fq);
       vec3 fh = fract(sin(vec3(dot(fc, vec3(127.1, 311.7, 74.7)), dot(fc, vec3(269.5, 183.3, 246.1)), dot(fc, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
       float fw = uLevelFine.y * (0.4 + 0.6 * fh.y);
