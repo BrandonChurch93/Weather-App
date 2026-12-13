@@ -21,8 +21,10 @@ let day: Values;
 beforeAll(async () => {
   day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
 });
+/** The condition word the kind of each event shows. */
+const CONDITION: Record<string, string> = { 'Tornado Warning': 'Tornado', 'Hurricane Warning': 'Hurricane', 'Severe Thunderstorm Warning': 'Thunderstorm' };
 const warnedBy = (event: string): Values => {
-  const held: Record<string, Value> = { 'place.warning': v(event), 'place.warning_until': v('Until 11:00 PM EDT'), 'place.warning_storm': v('kffc-sv-0142') };
+  const held: Record<string, Value> = { 'now.condition': v(CONDITION[event]!), 'place.warning': v(event), 'place.warning_until': v('Until 11:00 PM EDT'), 'place.warning_storm': v('kffc-sv-0142') };
   return { ...day, get: (name: string) => held[name] ?? (day as unknown as { get(n: string): Value | undefined }).get(name), count: day.count, ids: day.ids } as unknown as Values;
 };
 function give(frame: FrameLayout, values: Values): ScreenPart[] {
@@ -72,6 +74,7 @@ describe('R12 with R44: the warning label line on a phone on its side at a raise
   });
 
   it('on the page at f 1.3 its target keeps 8 px from every reading, hour and day, and at f 1 it stands in the left column', () => {
+    const seats = new Set<string>();
     for (const [w, h] of SIZES) for (const event of EVENTS) {
       const frame = frameLayout(w, h);
       const s = frame.s;
@@ -79,17 +82,22 @@ describe('R12 with R44: the warning label line on a phone on its side at a raise
       expect(before.x, `${w}x${h}`).toBe(frame.margin);
       raise(1.3);
       const parts = give(frame, warnedBy(event));
-      const box = boxOf(parts.find((part) => part.name === 'own:warning')!, frame);
-      expect(box.x, `${w}x${h} ${event}`).toBeGreaterThan(before.x);
-      // RESTATED (lab, D1353, 4): the line's first seat at a raised text size is beside the condition word; under the hours row where its words have no room there.
-      const seat = shortWarningAt(frame, event, 1.3, (day as unknown as { get(n: string): Value | undefined }).get('now.condition')?.text);
-      if (seat.wide === undefined) expect(box.y, `${w}x${h} ${event}`).toBeCloseTo((SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS) * s, 6);
-      else {
-        // Beside the condition word: from the seat's own x, and down with the hero by what the column goes down (0 to 13 px, `shortColumnDown`).
-        expect(box.x, `${w}x${h} ${event}`).toBeCloseTo(seat.x, 6);
-        expect(box.y - (seat.y - WARNING_BOX.leadShort * s), `${w}x${h} ${event}`).toBeGreaterThanOrEqual(-1e-6);
-        expect(box.y - (seat.y - WARNING_BOX.leadShort * s), `${w}x${h} ${event}`).toBeLessThanOrEqual(13 * s);
+      const part = parts.find((part) => part.name === 'own:warning')!;
+      const box = boxOf(part, frame);
+      // RESTATED (D1353, 4 and D1374): at a raised text size the line takes the first seat that holds it: beside the condition word, under the feels line, or under the hours row.
+      const underHours = (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS) * s;
+      if (part.bare) {
+        // Beside the condition word: right of the column's edge, its target under the hours' boxes.
+        expect(box.x, `${w}x${h} ${event}`).toBeGreaterThan(before.x);
+        expect(box.y, `${w}x${h} ${event}`).toBeGreaterThanOrEqual(underHours - 1e-6);
+      } else if (box.x === frame.margin) {
+        // Under the feels line, lower than at text size 1 by the grown lines over it.
+        expect(box.y, `${w}x${h} ${event}`).toBeGreaterThan(before.y);
+      } else {
+        expect(box.x, `${w}x${h} ${event}`).toBeGreaterThan(before.x);
+        expect(box.y, `${w}x${h} ${event}`).toBeCloseTo(underHours, 6);
       }
+      seats.add(part.bare ? 'beside' : box.x === frame.margin ? 'feels' : 'hours');
       const others = parts.filter((part) => /^(reading|hour|day):/.test(part.name));
       expect(others.length).toBeGreaterThan(8);
       for (const other of others) {
@@ -99,5 +107,7 @@ describe('R12 with R44: the warning label line on a phone on its side at a raise
       }
       delete (globalThis as { document?: unknown }).document;
     }
+    // The three seats are all met on these pages.
+    expect([...seats].sort()).toEqual(['beside', 'feels', 'hours']);
   });
 });

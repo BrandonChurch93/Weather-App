@@ -7,7 +7,7 @@ import { labelWide, roleSize } from '../../frame/typeBox';
 import { capitalsHigh, lettersHigh } from '../../type/font';
 import { PICTURE_TRACKING_EM } from '../../type/settings';
 import { titleWidth } from '../../type/width';
-import { textSizeIn } from '../shared/textSize';
+import { nowShowcaseOn } from '../shared/staged';
 import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
@@ -67,19 +67,23 @@ export const SHORT_WARNING_UNDER_FEELS = 17;
 export const SHORT_WARNING_UNDER_HOURS = 8;
 
 /**
- * LAB (the lead's D1353, 4; Dec 13, 2026). Under the hours row the label line crosses the kind's glass icon, which the
- * stage lays in the middle of the room right of the column (src/scenes/camera.ts, `shortFraming`): SEEN at 560 x 320 and
- * 667 x 375 at f 1.3 under Hurricane and Tornado. So at a raised text size its first seat is beside the condition word,
- * on the word's own line, left of the hours' boxes, where the icon never stands: its dot `gap` px after the word
- * (`shortConditionWide`), its capitals on the word's baseline, and
- * its end 8 px before the hours' boxes (two controls keep 8 px between their boxes, SCREENS 9). Where the words at f
- * are too wide for that room they are held at the largest text size that fits, never under 1 (`textSizeIn`, as iPhone's
- * label is held, phone.tsx); where they do not fit at 1 either, the line keeps the seat under the hours row.
+ * R12 with R44 on Short, the seats of the label line at a raised text size (the lead's D1353, 4 and D1374; Dec 13, 2026).
+ * Under the hours row the line crosses the kind's sculpture, which the stage lays in the middle of the room right of the
+ * column (src/scenes/camera.ts, `shortFraming`): SEEN at 560 x 320 and 667 x 375 at f 1.3 under Hurricane and Tornado.
+ * So at any f over 1 the line takes the first of three seats that holds it, at the reader's text size, never smaller:
+ * 1. BESIDE the condition word, on the word's own line: its dot `gap` px after the word (`shortConditionWide`), its
+ *    capitals on the word's baseline, its end `clear` px before the sculpture's box (`nowShowcaseOn`). Its 44 px target
+ *    begins `lead` px over the line, so it stands 8 px under the hours' boxes and 8 px over the readings' (two controls
+ *    keep 8 px between their boxes, SCREENS 9). There it wears no near ground, as the condition word beside it wears none.
+ * 2. UNDER THE FEELS LINE, its seat at text size 1, where the column holds the line (its end 8 px before the hours'
+ *    boxes) and the frame has the room under the readings for every line over them at its full growth
+ *    (`shortColumnGrows`) and for the label's own (`under`: how far the readings go down for it).
+ * 3. Else UNDER THE HOURS ROW, the seat it had (`SHORT_WARNING_UNDER_HOURS`).
  * `inkUnderRow`: the top of the condition's capitals under its row, MEASURED on live stills at f 1, 1.15 and 1.3 (y 147,
  * the row at 144). `inkUnderTop`: the top of the label's capitals under the line's own top, MEASURED the same way (1 px).
  * No picture shows it.
  */
-export const SHORT_WARNING_BESIDE = { gap: 12, inkUnderRow: 3, inkUnderTop: 1 } as const;
+export const SHORT_WARNING_BESIDE = { gap: 16, clear: 16, lead: 8, inkUnderRow: 3, inkUnderTop: 1 } as const;
 
 /**
  * The condition word's width on Short at the text size f, px of the reference: the title's measure (its weight is the
@@ -91,32 +95,59 @@ export function shortConditionWide(condition: string, f: number): number {
   return titleWidth(condition, roleSize('condition', 'short') * f, PICTURE_TRACKING_EM.condition);
 }
 
+/** How far the feet of Short's date line and feels line go down at the text size f, px of the frame at s 1 (row 524). */
+export function shortColumnGrows(f: number): { date: number; feels: number } {
+  if (!(f > 1)) return { date: 0, feels: 0 };
+  const body = roleSize('body', 'short'), line = roleSize('line', 'short');
+  return { date: SHORT_ROWS.date * (f - 1) + lettersHigh(body * f) - lettersHigh(body), feels: (SHORT_ROWS.feels - SHORT_ROWS.condition) * (f - 1) + lettersHigh(line * f) - lettersHigh(line) };
+}
+
+/** Where Short's warning label line stands: its top left in px of the frame, and what its seat asks of the part and of the readings. */
+export interface ShortWarningSeat {
+  x: number;
+  y: number;
+  /** Beside the condition word: the line's own width with its dot and the room over the line inside its target, px of the reference. */
+  beside?: { wide: number; lead: number };
+  /** Under the feels line at a raised text size: how far the readings go down for the label's own growth, px of the frame at s 1. */
+  under?: number;
+}
+
 /**
- * Where Short's warning label line begins (its top left), px of the frame: under the feels line; at a raised text size
- * beside the condition word (`condition` given and the room holds the words), else under the hours row. `held`: the
- * text size the words are held at where it is under the device's; `wide`: the line's own width with its dot, px of
- * the reference, where it stands beside the condition word. `heroDown`: how far the hero stands down at this text
- * size (`shortColumnDown`), px of the frame at s 1.
+ * Where Short's warning label line begins (`SHORT_WARNING_BESIDE`): at text size 1 under the feels line; at a raised
+ * text size beside the condition word (`condition` given and the words end clear of the sculpture), else under the
+ * feels line where the frame has the room (`room`: the px free under the readings at text size 1, as
+ * `shortColumnDown` takes it), else under the hours row. `heroDown`: how far the hero stands down at this text size
+ * (`shortColumnDown`), px of the frame at s 1.
  */
-export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number, condition?: string, heroDown = 0): { x: number; y: number; held?: number; wide?: number } {
+export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number, condition?: string, heroDown = 0, room = 0): ShortWarningSeat {
   const s = frame.s;
   if (!(f > 1)) return { x: frame.margin, y: frame.top + (SHORT_ROWS.hero + SHORT_ROWS.feels + SHORT_WARNING_UNDER_FEELS) * s };
   const from = frame.margin + COLUMN * s + 20 * s;
   const words = labelWide(event, 'short');
-  if (condition !== undefined && condition !== '' && words > 0) {
-    const x = frame.margin + (shortConditionWide(condition, f) + SHORT_WARNING_BESIDE.gap) * s;
-    const lead = WARNING_BOX.dot + 8;
-    const room = (from - 8 * s - x) / s - lead;
-    if (words <= room) {
-      const held = textSizeIn(words, room, f);
-      const baseline = frame.top + (SHORT_ROWS.hero + heroDown + SHORT_ROWS.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
-      const y = baseline - (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * held)) * s;
-      return { x, y, ...(held < f ? { held } : {}), wide: lead + words * held };
+  // The dot and its gap keep their size; the capitals grow by f.
+  const wide = WARNING_BOX.dot + 8 + words * f;
+  if (words > 0) {
+    if (condition !== undefined && condition !== '') {
+      const x = frame.margin + (shortConditionWide(condition, f) + SHORT_WARNING_BESIDE.gap) * s;
+      const showcase = nowShowcaseOn(frame);
+      const end = Math.min(frame.W - frame.margin, showcase ? showcase.x0 - SHORT_WARNING_BESIDE.clear * s : from - 8 * s);
+      if (x + wide * s <= end) {
+        const baseline = frame.top + (SHORT_ROWS.hero + heroDown + SHORT_ROWS.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
+        return { x, y: baseline - (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * f)) * s, beside: { wide, lead: SHORT_WARNING_BESIDE.lead } };
+      }
+    }
+    const grows = shortColumnGrows(f);
+    const label = roleSize('label', 'short');
+    // The readings go down in whole px (`shortColumnDown`): by the feels line's way, and here by the capitals' growth too.
+    const column = Math.floor(grows.date + grows.feels + 1e-6);
+    const under = Math.ceil(Math.floor(grows.date + 1e-6) + grows.feels + capitalsHigh(label * f) - capitalsHigh(label) - 1e-6) - column;
+    if (frame.margin + wide * s <= from - 8 * s && room >= grows.date + grows.feels && room >= column + under) {
+      return { x: frame.margin, y: frame.top + (SHORT_ROWS.hero + Math.floor(grows.date + 1e-6) + SHORT_ROWS.feels + grows.feels + SHORT_WARNING_UNDER_FEELS) * s, under };
     }
   }
-  // The dot and its gap keep their size; the capitals grow by f. The target's own width stays inside the frame too.
-  const wide = Math.max(WARNING_BOX.widthLabel, WARNING_BOX.dot + 8 + words * f) * s;
-  return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - wide)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
+  // The target's own width stays inside the frame too.
+  const target = Math.max(WARNING_BOX.widthLabel, wide) * s;
+  return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - target)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
 }
 
 /** The rows of Short's left column, px of the frame from its top: the date line under the name, the hero, the condition and the feels line inside the hero, the readings, the foot of their second row. */
@@ -134,9 +165,7 @@ export const SHORT_ROWS = { date: 25, hero: 48, condition: 84, feels: 110, readi
  */
 export function shortColumnDown(f: number, room: number): { hero: number; readings: number } {
   if (!(f > 1) || !(room > 0)) return { hero: 0, readings: 0 };
-  const body = roleSize('body', 'short'), line = roleSize('line', 'short');
-  const date = SHORT_ROWS.date * (f - 1) + lettersHigh(body * f) - lettersHigh(body);
-  const feels = (SHORT_ROWS.feels - SHORT_ROWS.condition) * (f - 1) + lettersHigh(line * f) - lettersHigh(line);
+  const { date, feels } = shortColumnGrows(f);
   const share = Math.min(1, room / (date + feels));
   return { hero: Math.floor(date * share + 1e-6), readings: Math.floor((date + feels) * share + 1e-6) };
 }
@@ -156,19 +185,23 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const weekAlongFoot = footY >= readingsFoot + 8 * s;
   // At a raised text size the hero and the readings go down after the lines over them, inside the room under the
   // readings (`shortColumnDown`); the week row stays where it stands at text size 1.
-  const down = shortColumnDown(textSizeNow(), ((weekAlongFoot ? footY - 8 * s : frame.H - frame.margin) - readingsFoot) / s);
-  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text, down.hero);
+  const under = ((weekAlongFoot ? footY - 8 * s : frame.H - frame.margin) - readingsFoot) / s;
+  const down = shortColumnDown(textSizeNow(), under);
+  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text, down.hero, under);
+  // Is the line drawn (desktop.tsx, `warningPart`)? Only then do the readings go down for it.
+  const warned = warningPart(props, { x: seat.x, y: seat.y, space: 'frame' }, 'label', undefined, seat.beside);
+  const readingsDown = down.readings + (warned.length > 0 ? seat.under ?? 0 : 0);
   const out: ScreenPart[] = [
     ...placePart(props),
     ...heroPart(props, { x: left, y: top + (SHORT_ROWS.hero + down.hero) * s, space: 'frame' }, { numeral: 0, condition: SHORT_ROWS.condition, feels: SHORT_ROWS.feels, inset: 4, fit, feelsFollows: true }, 'short'),
     // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the
-    // readings; at a raised text size beside the condition word, or under the hours row (`shortWarningAt`).
-    ...warningPart(props, { x: seat.x, y: seat.y, space: 'frame' }, 'label', seat.held, seat.wide),
+    // readings; at a raised text size beside the condition word, under the feels line or under the hours row (`shortWarningAt`).
+    ...warned,
   ];
   readings(props).forEach((r, i) => {
     out.push({
       name: `reading:${r.name}` as const,
-      at: { x: left + (i % 2) * 150 * s, y: top + (SHORT_ROWS.readings + down.readings) * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      at: { x: left + (i % 2) * 150 * s, y: top + (SHORT_ROWS.readings + readingsDown) * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
       block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,

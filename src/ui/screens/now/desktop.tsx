@@ -779,10 +779,11 @@ export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height:
  * storm. `at` is the slot's top left (the bar's top; on iPhone the label line's top); the target stands centred
  * on it. No picture shows it (section 12), so the bar and the two lines stand as the note's own do. Left out with
  * no warning, in a bare state, and while the hours are turned (R50), as the note is. `held`: the text size the words
- * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1. `wide`:
- * the part's own width where the layout gives one (small.tsx, `shortWarningAt`), px of the reference.
+ * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1. `beside`:
+ * Short's seat beside the condition word (small.tsx, `shortWarningAt`): the part's own width and the room over the
+ * line inside its target, px of the reference; there the part wears no near ground (`bare`).
  */
-export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number, wide?: number): ScreenPart[] {
+export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number, beside?: { wide: number; lead: number }): ScreenPart[] {
   const { frame, values, state, nav } = props;
   if (state.bare || turnedHour(props) !== null || (state.slot === 'hero' && state.words.length > 0)) return [];
   const event = values.get('place.warning');
@@ -792,9 +793,9 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   const k = at.space === 'frame' ? frame.px(1) : 1;
   // The room above the ink inside the 44 px target.
-  const leadOf = (layout: string): number => (layout === 'short' ? WARNING_BOX.leadShort : WARNING_BOX.leadLabel);
+  const leadOf = (layout: string): number => (layout === 'short' ? (beside && layout === frame.layout ? beside.lead : WARNING_BOX.leadShort) : WARNING_BOX.leadLabel);
   const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(frame.layout);
-  const width = wide ?? (form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width);
+  const width = beside?.wide ?? (form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width);
   // Inside a move between two layouts (shared/reflow.tsx): the bar with its two lines and iPhone's one label line
   // are two forms of one thing, so they cross in place: the form left goes out whole, then this one comes in. Each
   // is drawn from the part's corner at its own lengths (`q` turns a length of the layout left into this one's px).
@@ -825,6 +826,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
       name: 'own:warning',
       sized: sizedIn(flow),
       at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
+      ...(beside ? { bare: true } : {}),
       block: { limit: limitUnder(form === 'bar' ? 'sentence' : 'label') },
       press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
       spoken: `${[event.spoken, until?.spoken].filter(Boolean).join('. ')}. ${copy.readAloud.opens(copy.screen.storm)}`,
