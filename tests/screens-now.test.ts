@@ -500,6 +500,15 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
     for (const key of ['Enter', ' ', 'ArrowUp', 'ArrowDown', 'End', 'a']) expect(hourForKey(key, 23, 19.7, 31), key).toBeNull();
   });
 
+  it('the ring\'s band carries no shade of the browser\'s on a touch tap, on every layout (a dark box stood over the whole ring for the press frame)', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone', 'short']) {
+      const drawn = now.parts(props(FRAMES[layout]!, day)).map((part) => renderToStaticMarkup(createElement(Fragment, null, part.content))).join('');
+      const band = /<circle[^>]*data-ring-band[^>]*>/.exec(drawn);
+      if (layout === 'ipad' || layout === 'iphone') expect(band, layout).not.toBeNull();
+      if (band) expect(band[0], layout).toContain('-webkit-tap-highlight-color:transparent');
+    }
+  });
+
   it('the swipe from place to place (R50): left to the next saved place, right to the previous, no wrap, the first from a place not saved', () => {
     const saved = ['denver-co', 'nampa-id', 'seattle-wa'];
     expect(placeAfter(saved, 'denver-co', 1)).toBe('nampa-id');

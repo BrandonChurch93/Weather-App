@@ -104,11 +104,8 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     const source = readFileSync('src/world/pipeline.ts', 'utf8');
     const whole = source.slice(source.indexOf('  function dispose(last?: boolean) {'), source.indexOf('  // What a step of level or a change of weather'));
     expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('publishGlass(renderer, null);'); // in the first step, before the next pipeline publishes its own
-    // RESTATED Dec 13, 2026 (the lead's D1088), for one batch: the dim head d6be8208 lets the dim's one 512 by 1 picture go in the last step, so that one
-    // picture outlives the first step only until D1088's source mend lands (it goes to the first step beside noise.dispose(), and this line and its note go
-    // back word for word). Until d6be8208 the pin read '    if (last !== false) ownMats.forEach((m) => m.dispose());\n  }\n' with the note: the materials
-    // alone outlive the step: no target, no picture, no buffer.
-    expect(whole.slice(whole.indexOf('    if (last !== false)'))).toBe('    if (last !== false) { ownMats.forEach((m) => m.dispose()); dimTex.dispose(); }\n  }\n'); // the materials and, until D1088's source mend, the dim's one 512 by 1 picture outlive the step: no target, no other picture, no buffer
+    expect(whole.slice(whole.indexOf('    if (last !== false)'))).toBe('    if (last !== false) ownMats.forEach((m) => m.dispose());\n  }\n'); // the materials alone outlive the step: no target, no picture, no buffer
+    expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('      dimTex.dispose();'); // the dim's one picture goes in the first step with the other pictures (D1088)
   });
 
   it('the seam keeps no height from one frame to the next, and the pipeline draws by the frame\'s offset', () => {
