@@ -788,9 +788,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Row 568 (MEASURED Dec 13, 2026, a visitor's window, 1408 by 792 set to 393 by 852 in one step): a jump's first frame is the layout
     // arrived at, so with no clock at share 0 its ring stood whole on that frame, through the walk after it, and was gone on the next.
     // In a jump the clock is handed from share 0.
-    // D1184 (RAIN's seam): `ran` and `whole` are the move's own beats run and its whole length, as the mover has them, not the ring's rescaled clock; at every share.
+    // D1184 (RAIN's seam): `ran` and `whole` are the move's own beats run and its whole length in PLAIN BEATS OF MOTION TIME, of the move as it
+    // truly runs (the live road lengthens a move by up to a beat to end on a beat, `moveEndBars`; the film's road and a way back inside a
+    // slide do not), not the ring's rescaled clock and not the written length: `whole - ran` is the motion time left to the move's last
+    // instant. At every share. The leg is the mover's newest running one, as `moveNow` finds it.
+    const leg = [...mover.legs].reverse().find((one) => legState(one, motionBars).running);
+    const whole = leg ? beatsOfBars(moving.state.endBars - leg.startedAtBars) : moving.move.lengthBeats;
     const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 || cutNow() ? { beat: ring.beat, beats: ring.beats } : {};
-    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock, ran: moving.state.beat, whole: moving.move.lengthBeats } };
+    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock, ran: moving.state.share * whole, whole } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
