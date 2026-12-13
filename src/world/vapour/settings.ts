@@ -757,7 +757,10 @@ export const VAPOUR = {
     // and the picture's is on the crescent's side, the upper left; a dark knot is left low in the left lobe.
     partly_cloudy_night: { dense: 2.5, darkBase: 1, fill: 1.3, bright: 30, shadeDepth: 12, skyShade: 0.01, lightFront: 0, haze: 2, milk: 0.65, grain: 0.4 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
-    'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
+    // Dec 13, 2026 (the lead's D927): was dense 0.3, fill 0.85, bright 3, a slate lump with a head on it. Thinner fill
+    // lets the rolls show as curls at the top, bright 8 lifts it toward the picture's pale. WRONG STILL (SEEN, close
+    // view, frame 240): lilac, not the picture's near white; a cauliflower top, not fine curling threads.
+    'clear-night-mist': { dense: 0.5, darkBase: 0, fill: 0.6, bright: 8 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
     // 0.83 at the left, 0.50 to 0.64 at the right, 0.37 under the glass; darker than the air everywhere, no paler
     // fringe. The air's light is the frame's own; the bank takes a small share of it (bright). At bright 0.14 and
@@ -872,7 +875,12 @@ export const VAPOUR = {
     // `join` stays small. The march runs inside each mass's ball padded by boundPad joins; where three or more masses
     // meet, the wall's rounder hollow (wallJoin) swells past that pad and the body is cut along a ball: a hard arc
     // with a bright line on it at join 0.6 and 0.25, none at 0.1. Thin `fill` (0.45) shows the rolls as hairlines.
-    'clear-night-mist': { free: 0.75, join: 0.1, steps: 0.5, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
+    // Dec 13, 2026 (D927): the masses were a mound of eight (0.08 to 0.72 across, radius to 0.5) that stood as a lump
+    // with a head, spilling over the lower limb. Now a short body from the inner rim rising to the right, two risers
+    // on it. Tried and dropped (SEEN): a string of small masses (three beads), a long thin row (a lozenge), a short
+    // row at radius 0.3 (a small knot). WRONG STILL: about a quarter of the crescent's width where the picture's
+    // plume is a third, and it does not trail away to the right.
+    'clear-night-mist': { free: 0.75, join: 0.1, steps: 0.5, masses: [[-0.05, -0.15, 0, 0.34], [0.15, -0.05, 0, 0.38], [0.34, 0.1, 0, 0.36], [0.52, 0.3, 0, 0.3], [0.68, 0.5, 0, 0.24], [0.25, 0.55, 0, 0.24], [0.45, 0.8, 0, 0.19], [0.78, 0.8, 0, 0.16]] },
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
