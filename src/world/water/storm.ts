@@ -84,6 +84,14 @@ export const STORM = {
   // falls as the exposure rises, by the power `nightFall` (over 1: the water gives back less after dark than a
   // lamp would). Starting numbers, by eye on one still.
   body: { by: 0.12, fitSunDeg: 7.5, nightFall: 1.6 }, // the colour is the kind's own (`looks`)
+  // `closeSky` (the film's shot 18, the close view under tornado, judged against the approved Showcase Tornado: a
+  // dark green sea under a pale band of sky at the line. Ours stood there as a smooth pale mirror: with the camera
+  // close every sea gives back the LOW sky (./settings.ts, skyLow, fitted to rainbow's close-up), and this kind's low
+  // sky is its one pale band). A FIRST MAKING of Dec 12, 2026 by order 278. By kind: the height the sky is read at
+  // with the camera close, times the mirrored ray's own (over 1: the dark overhead, as a chop too fine to draw gives
+  // back), in place of the layout's skyLow; by the nearness, so with the camera at rest nothing moves. A starting
+  // number, by eye on one still beside the picture.
+  closeSky: { tornado: 3, blizzard: 3 } as Readonly<Record<string, number>>,
   // `mud` (the film's shot 16, the close view under dust, judged against the approved Showcase Dust: a sea of dark
   // brown hollows under lit amber crests. Ours stood there as one level tan sheet: this kind's sky is tan all the way
   // round, its deep colour is tan and its body's light is tan, so a wave's face gave back the same tan whichever way
@@ -137,6 +145,11 @@ export function seaStormLook(kind: string | null, warmDusk = 1): [number, number
   if (share === 0 || !look) return [0, 0, 0, 0, 0];
   const body = isWarmKind(kind) ? share * warmDusk : share; // a warm kind's body is the sun's light in its air: gone at dusk (./dusk.ts)
   return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
+}
+
+/** The height a storm kind's sea reads the sky at with the camera close (see STORM.closeSky), or null for a kind with none. */
+export function stormCloseSky(kind: string | null): number | null {
+  return kind == null ? null : (STORM.closeSky[kind] ?? null);
 }
 
 /** The mud's share of a kind's sea (see STORM.mud): 0 for every kind but dust. */
