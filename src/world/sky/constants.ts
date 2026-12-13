@@ -316,6 +316,19 @@ export const LOW_SUN = {
  * MEASURED on fd759a1c and on main 144dc33d, tests/standin-type-at.mjs), so its sky is as it was to the bit.
  * It is in the seen sky alone: the panorama is not handed the uniforms, so no mirror and no light takes it (the
  * sea's road of light is the water's own). The tight glare round the ball stays the world's.
+ * near: THE LIGHT IN A CLOSE VIEW (the film's fault of Dec 13, 2026, Preview 16 on main 35741145, film frame 5004,
+ * shot 11, Hot's close-up on Desktop: "a pale shaft of light stands from the sun sculpture straight down to the
+ * sea"). The light is a direction of the sky and the close view is the camera come nearer along its sight
+ * (src/scenes/now/closeup.ts): the sculpture grew about 2.2 times in the frame and rose in it, and the light stayed
+ * the size and at the height it has at rest, a narrow tall bell from the sculpture's foot to the sea. So with the
+ * camera nearer than a rest it is the sculpture's light and not the far sky's: its place is the point of the stage
+ * it stands over at rest (over the showcase, as high as the light's direction is over the line from Desktop Now's
+ * rest camera, `camera.now.desktop` of config/showcase.json), seen from where the camera now is, and its measures
+ * grow as the showcase does, by rest distance over the camera's distance. `near` is the two values of that ratio
+ * between which the close form comes in (smooth, none at or under the first, whole at or over the second). The
+ * first stands over every rest camera of config/showcase.json measured by Desktop Now's distance (the nearest is
+ * Storm on Desktop, 1.41 / 1.06 = 1.33; Tonight on Desktop 1.08; every iPad and iPhone rest under 1), so at every
+ * rest of every screen and layout the light is as authored to the bit; Hot's close view stands at about 2.2.
  */
 export const SUN_GLOW = {
   byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [1, 6, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
@@ -324,6 +337,7 @@ export const SUN_GLOW = {
   levelDeg: 11.9, hid: 0.5,
   behind: [-0.2, 0.2] as readonly [number, number],
   byLayout: { ipad: 0.3, iphone: 0 } as Readonly<Record<string, number>>,
+  near: [1.4, 1.9] as readonly [number, number],
 } as const;
 
 /**

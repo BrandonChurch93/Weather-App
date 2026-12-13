@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
-import { path, withHeldReplies } from '../src/data/load';
+import { path, withHeldReplies, withLatestSeen } from '../src/data/load';
 import { RECORDED } from './dataSet';
 
 // 12.2: "The newest good reply for each address is kept ... It is shown only under the limits of 12.1."
@@ -124,3 +124,40 @@ describe('withHeldReplies', () => {
     expect(alone.files[path.hourly('denver-co')]).toBeNull();
   });
 });
+
+describe('withLatestSeen (row 564)', () => {
+  const NOW = Date.parse('2026-12-13T12:55:00Z');
+  const record = (minutesOld: number, temp: number | null) => ({ properties: { timestamp: new Date(NOW - minutesOld * 60000).toISOString(), temperature: { value: temp } } });
+  const set = (files: Record<string, unknown>) => ({ manifest: {}, files });
+  const seenOf = (raw: { files: Record<string, unknown> }) => (raw.files[path.obsSeen('PHNL')] as { features: unknown[] } | undefined)?.features;
+  it('keeps the latest record of the round before beside a new one, and nothing when the record is the same or there was no round before', () => {
+    const fresh = set({ [path.obs('PHNL')]: record(1, null) });
+    expect(withLatestSeen(fresh, set({ [path.obs('PHNL')]: record(61, 22) }), NOW)).toBe(1);
+    expect(seenOf(fresh)).toEqual([record(61, 22)]);
+    const same = set({ [path.obs('PHNL')]: record(61, 22) });
+    expect(withLatestSeen(same, set({ [path.obs('PHNL')]: record(61, 22) }), NOW)).toBe(0);
+    expect(seenOf(same)).toBeUndefined();
+    const alone = set({ [path.obs('PHNL')]: record(1, null) });
+    expect(withLatestSeen(alone, null, NOW)).toBe(0);
+    expect(seenOf(alone)).toBeUndefined();
+  });
+  it('carries the records on from round to round, each once, and lets one go when it is 90 minutes old', () => {
+    const second = set({ [path.obs('PHNL')]: record(1, null) });
+    withLatestSeen(second, set({ [path.obs('PHNL')]: record(61, 22) }), NOW);
+    const third = set({ [path.obs('PHNL')]: record(1, null) });
+    expect(withLatestSeen(third, second, NOW)).toBe(1);
+    expect(seenOf(third)).toEqual([record(61, 22)]);
+    const later = NOW + 29 * 60000;
+    const fourth = set({ [path.obs('PHNL')]: record(-28, null) });
+    expect(withLatestSeen(fourth, third, later)).toBe(1);
+    expect(seenOf(fourth)).toEqual([record(1, null)]);
+  });
+  it('touches no other file, and a failed latest held over from the round before is not kept twice', () => {
+    const before = set({ [path.obs('PHNL')]: record(61, 22), [path.obsList('PHNL')]: { features: [record(61, 22)] }, [path.hourly('honolulu-hi')]: { c: 1 } });
+    const fresh = set({ [path.obs('PHNL')]: null, [path.obsList('PHNL')]: null, [path.hourly('honolulu-hi')]: { c: 2 } });
+    withHeldReplies(fresh, before);
+    expect(withLatestSeen(fresh, before, NOW)).toBe(0);
+    expect(Object.keys(fresh.files).sort()).toEqual(Object.keys(before.files).sort());
+  });
+});
+
