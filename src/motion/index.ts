@@ -27,6 +27,7 @@ export * from './stageMove';
 export * from './travellers';
 export * from './glyph';
 export * from './mover';
+export * from './swipe';
 export * from './hand';
 export * from './events';
 export * from './opening';

@@ -259,8 +259,11 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
 }
 
-/** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
-export interface MovePlaces { from: string; to: string }
+/**
+ * The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now); `back` where
+ * a swipe to the right asked for the move (./swipe.ts): the slide of place to place then goes the other way.
+ */
+export interface MovePlaces { from: string; to: string; back?: boolean }
 
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
@@ -355,6 +358,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
   const stops = fallStops(from, to);
+  // How far the old place's sculpture has slid off across the frame (place to place; `PLACE_SLIDE`), in the world's metres: 0 where nothing slides.
+  let carry = 0;
+  const across = (object: MovedObject, by: number): MovedObject => (by === 0 ? object : posed(object, [object.at.position[0] + by, object.at.position[1], object.at.position[2]]));
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
@@ -556,10 +562,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
           const was = (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
           const will = (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
-          const far = wayOf(PLACE_SLIDE.traveller) === null ? 0 : PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(old.box[0], next.box[0]);
+          const far = wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(old.box[0], next.box[0]);
           const gone = (leaving + moves.share) / 2, toCome = 1 - moves.share;
-          const across = (object: MovedObject, by: number): MovedObject => (by === 0 ? object : posed(object, [object.at.position[0] + by, object.at.position[1], object.at.position[2]]));
-          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, far * gone * gone), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
+          carry = far * gone * gone;
+          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
           if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, -far * toCome * toCome), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
           continue;
         }
@@ -628,5 +634,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
-  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
+  // THE FALL IS CARRIED RIGIDLY WITH ITS PLACE (the lead's D1163, Dec 13, 2026): through the slide a fall whose births have stopped (the old place's: `born` 0 and the
+  // beats since the stop, from `fallStopped` or held by the stage) is handed as far across as its sculpture, so cloud, column, rings and every drop in the air slide as
+  // one body (the world sets the whole fall down at its object's place). The fall's law is not changed here, and a fall being born is the new place's and stays at its rest.
+  const carried = carry === 0 ? objects : objects.map((one) => (fallsIn(one) && one.values[BORN] === 0 && typeof one.values[BORN_STOPPED] === 'number' ? across(one, carry) : one));
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: carried };
 }

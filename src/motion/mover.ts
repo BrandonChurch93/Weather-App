@@ -24,6 +24,8 @@ export interface Shown {
   layout: Layout;
   /** On Search only: the address of the screen underneath, as the frame's store holds it when the state is asked for. */
   under?: Address | null;
+  /** The step of the swipe that asked for this state (./swipe.ts; R50): 1 to the left, -1 to the right. Absent where no swipe asked for it. No part of what makes two states the same. */
+  swipe?: -1 | 1;
 }
 /** One move running. */
 export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
@@ -232,7 +234,7 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place });
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place, ...(leg.to.swipe === -1 ? { back: true } : {}) });
   }
   return staged;
 }

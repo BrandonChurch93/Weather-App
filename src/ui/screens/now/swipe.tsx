@@ -4,6 +4,7 @@
 // (kit/spec/MOTION.md 9.3): this part only tells the address.
 import { useEffect, useRef } from 'react';
 import { swipeStep } from '../../controls/pages';
+import { saySwipe } from '../../../motion/swipe';
 import type { ScreenPart, ScreenProps } from '../contract';
 
 /**
@@ -40,8 +41,12 @@ function PlaceSwipe({ props }: { props: ScreenProps }) {
       if (!touch) return;
       const { address, frame, nav, values } = live.current;
       if (address.route !== 'now') return;
-      const to = placeAfter(values.ids('place'), address.place, swipeStep(touch.clientX - began.x, touch.clientY - began.y, frame.s));
-      if (to !== null && to !== address.place) nav.set({ place: to });
+      const step = swipeStep(touch.clientX - began.x, touch.clientY - began.y, frame.s);
+      const to = placeAfter(values.ids('place'), address.place, step);
+      if (to === null || to === address.place) return;
+      // The move slides the way of the swipe (kit/spec/MOTION.md 9.3): the runtime is told the step before the address.
+      if (step !== 0) saySwipe(address.place, to, step);
+      nav.set({ place: to });
     };
     const cancel = (): void => {
       from = null;

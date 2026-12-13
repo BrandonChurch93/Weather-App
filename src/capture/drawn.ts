@@ -23,7 +23,7 @@ import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
-import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
+import { createMapHand, mapHandRead, mapViewText, moverRestated, swipeTaken, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -481,6 +481,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const under = one.route === 'search' ? options.under?.(one) ?? null : null;
     return { address: one, layout: width === css.width && height === css.height ? layout() : stagingFor(width, height, config), ...(under ? { under } : {}) };
   };
+  /** The state the live page asks for at this tick, with the swipe's word where a swipe asked for its place (src/motion/swipe.ts): the move started for it slides the swipe's way. */
+  const askedNow = (): Shown => { const shown = shownOf(address), step = swipeTaken(address.place); return step === null ? shown : { ...shown, swipe: step }; };
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
     address.mode === 'capture' ? devicePixelRatio : Math.min(devicePixelRatio, config.tiers.budgets[layout()][level].pixelRatioCap);
@@ -1610,7 +1612,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // A change of the address or of the layout starts its move at this frame's motion time; the window's first frame
       // stages the state as it stands, at rest (`moverOfLiveFrame`, src/capture/seams.ts).
       // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
-      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
+      mover = moverOfLiveFrame(mover, askedNow(), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
       liveFramesDrawn += 1;
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
