@@ -318,10 +318,18 @@ export const THERMO = {
   foot: -0.42, tall: 0.81, bulb: 0.093, tube: 0.062, wall: { medium: 0.037, small: 0.02 },
   steps: { medium: 14, small: 6 }, rings: { medium: 8, small: 4 },
   // SEEN on the lab's Hot at a cover of 1 and takes of [0.15, 2.2, 2.4] (7:07 PM MT): the column stood, but pink, washed by its own pale body. The body covers less, the liquid takes more.
-  hot: { level: 0.85, takes: [0.1, 3.6, 3.9] }, cold: { level: 0.25, takes: [3.6, 1.5, 0.1] }, cover: 0.45,
+  hot: { level: 0.72, takes: [0.1, 3.6, 3.9], keeps: [1, 0.04, 0.03] }, cold: { level: 0.4, takes: [3.6, 1.5, 0.1], keeps: [0.04, 0.35, 1] },
   // The lead's term of 6:10 PM MT (D543), the liquid seen: the clear glass reads the scene behind the icons, not the icon's own liquid, so drawn whole it painted the liquid out (SEEN on Desktop's Cold and
   // the lab's Hot: a clear tube, no red, no blue). Less than whole (`glass`, the piece's opacity, as I09's clear cloud and the kinds' thermometer) the liquid drawn before it shows through.
-  glass: 0.45,
+  glass: 0.3,
+  // THE LIQUID'S BODY (Dec 12, 2026, 2:15 PM MT; the approved cuts Free hot and Free cold: a column and a bulb of full red, of full blue). MEASURED by eye on Now Desktop under kind=hot and kind=cold:
+  // the liquid stood clear, the scene seen through it, its colour at its rim alone, at `cover` 0.45 and at 0.1 and with takes of [0.05, 6, 6.5] the same. The sculptures' liquid is a white body
+  // that fills it with the colour taken of its light (`THERMOMETER.liquid`); so here: `stepShare` of the column's radius between the masses up the column, `most` masses.
+  // FOUND after it (2:20 to 2:45 PM MT, the same still, crop of the thermometer): with the masses the column is filled; at a `bright` of 12 (the sculptures') the body reads salmon (254, 166, 143)
+  // whatever the takes; `takes` and the sheen change nothing seen on the body; the body's own kept share of the light (`keeps`, the glass's `milk.tint`) does: red when hot, blue when cold, at a
+  // `bright` of 2.5. The clear glass over it at 0.45 greyed the colour: now 0.3. The levels by the cuts (hot near 0.70 of the column, cold near 0.45; were 0.85 and 0.25).
+  // STILL WRONG: the red is duller than the cut's (near (255, 76, 62) there), and a pale stripe runs down the column.
+  liquid: { rim: 2, depthAcross: 6, bright: 2.5, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number], stepShare: 2, most: 16 },
 } as const;
 /** I31 Hot: the sun (its width as a share of the span) left of the thermometer. Its rays turn as every sun's of the icons do (the drawer, `raysTurn`). NOT YET: the core's rise and fall on the row (the lead's ruling: no sun of the week row breathes). */
 // MEASURED on the approved cut (Dec 12, 2026, 11:55 AM MT; span 435 px from the left ray's tip to the bulb's right edge): the ball 227 px (0.52), the sun with its rays 380 px tall (0.874), its middle 0.086
