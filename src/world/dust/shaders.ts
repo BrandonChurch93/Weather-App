@@ -122,6 +122,9 @@ uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, it
 uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
 uniform vec4 uRunWallLow; // the wall's foot: the heights over the horizon under which it is pale and over which it is not (frame heights), the share of the mass that is pale there, and how far the wide billows move that height
 uniform vec4 uRunWallLowLeft; // the wall's foot: the share of its height it has under the frame's left, the places (frame heights right of the box's middle) from which and at which it comes to its whole height, and the share of it the air past the line takes
+uniform vec4 uRunWallPlume; // the wall's foot: its one plume: where it stands (frame heights right of the box's middle), its half width, how far it leans a height it rises, and its share of the foot at its middle
+uniform vec3 uRunWallPlumeGold; // the plume's own matter at its middle: a deeper gold than the fringe's, since the pale sky shows through the mass and greys it
+uniform vec4 uRunWallPlumeUp; // the plume: the height it is gone at (frame heights over the horizon), how far the billows thin and thicken it, its light, and how many of its widths it has at the sea, where it is spray
 uniform vec3 uRunWallLowLight; // the wall's foot: its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
 uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
@@ -168,13 +171,17 @@ void main(){
     // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
     ${shadeSceneLine('aLit')}
     aLit *= 1.0 - uRunWallWord.y * word;
-    // The foot: along the sea the mass is the air's pale lit dust, on a line the wide billows move.
-    // Its dust is the wall's own amber, lit on the billows' sides that face the light and in their shade on the far sides, so it rolls; under the left of the frame it is lower, so the dark mass stands down to the sea there.
-    vec3 fLit = uRunWallPale * (wFill * mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)));
+    // The foot: along the sea the mass's matter and light are its own lit dust, the wall's amber in a soft dim band.
+    // The low foot is a soft band along the sea; ONE plume rises out of it at the left and leans with the wind, wider at its base, where it is spray. The plume is a soft density, thinned and thickened by the billows, never a cut edge, and it is the foot's brightest dust.
+    float fUp = at.y - uRunWallLight.z - uRunWallLight.w, fTall = clamp(fUp / uRunWallPlumeUp.x, 0.0, 1.0);
+    float fOff = (at.x - uRunWallPlume.x - uRunWallPlume.z * fUp) / (uRunWallPlume.y * mix(uRunWallPlumeUp.w, 1.0, fTall));
+    float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));
+    float fBand = 1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, fUp + uRunWallLow.w * fHigh * (here.z - 0.5));
+    float fPlume = clamp(uRunWallPlume.w * exp2(-fOff * fOff) * (1.0 - fTall) * mix(1.0 - uRunWallPlumeUp.y, 1.0 + uRunWallPlumeUp.y, here.y), 0.0, 1.0);
+    float foot = uRunWallLow.z * clamp(fBand + fPlume, 0.0, 1.0);
+    vec3 fLit = mix(uRunWallPale, uRunWallPlumeGold, fPlume) * (wFill * mix(mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)), uRunWallPlumeUp.z, fPlume));
     ${shadeSceneLine('fLit')}
     fLit *= 1.0 - uRunWallWord.y * word;
-    float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));
-    float foot = uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * fHigh * (here.z - 0.5)));
     wLit = mix(wLit, fLit, foot);
     aLit = mix(aLit, fLit, uRunWallLowLeft.w * foot);
     gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));

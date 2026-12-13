@@ -258,12 +258,30 @@ describe("the dust's run along the glass", () => {
     // Counted from the horizon (the height the wall is whole at), after the air's light has given up its share behind type.
     // The foot's line, lower under the frame's left (`left`, from `from` to `to`), so the dark mass stands down to the sea there (the lead's D690, row 2).
     expect(RUN_FRAG).toContain('float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));');
-    expect(RUN_FRAG).toContain('float foot = uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * fHigh * (here.z - 0.5)));');
+    expect(RUN_FRAG).toContain('float fUp = at.y - uRunWallLight.z - uRunWallLight.w, fTall = clamp(fUp / uRunWallPlumeUp.x, 0.0, 1.0);');
+    expect(RUN_FRAG).toContain('float fBand = 1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, fUp + uRunWallLow.w * fHigh * (here.z - 0.5));');
+    // ONE plume (the lead's D718): a soft density that rises out of the band at the frame's left, wider at the sea, leaning as it rises, gone at its height; never a cut edge (no step in it).
+    const P = L.plume;
+    expect(RUN_FRAG).toContain('float fOff = (at.x - uRunWallPlume.x - uRunWallPlume.z * fUp) / (uRunWallPlume.y * mix(uRunWallPlumeUp.w, 1.0, fTall));');
+    expect(RUN_FRAG).toContain('float fPlume = clamp(uRunWallPlume.w * exp2(-fOff * fOff) * (1.0 - fTall) * mix(1.0 - uRunWallPlumeUp.y, 1.0 + uRunWallPlumeUp.y, here.y), 0.0, 1.0);');
+    expect(RUN_FRAG).toContain('float foot = uRunWallLow.z * clamp(fBand + fPlume, 0.0, 1.0);');
+    expect(P.at).toBeLessThan(L.from);
+    expect(P.wide).toBeGreaterThan(0);
+    expect(P.spray).toBeGreaterThanOrEqual(1);
+    expect(P.tall).toBeGreaterThan(L.rise[1]);
+    expect(P.high).toBeGreaterThan(0);
+    expect(P.wisp).toBeGreaterThanOrEqual(0);
+    expect(P.wisp).toBeLessThan(1);
+    // The plume is the foot's brightest dust and its matter is a deeper gold than the fringe's.
+    expect(P.lit).toBeGreaterThan(L.lit);
+    expect(P.gold[0]).toBeGreaterThan(P.gold[1]);
+    expect(P.gold[1]).toBeGreaterThan(P.gold[2]);
+    expect(P.gold[2] / P.gold[0]).toBeLessThan(RUN.wall.fringe[2] / RUN.wall.fringe[0]);
     expect(L.left).toBeGreaterThan(0);
     expect(L.left).toBeLessThan(1);
     expect(L.from).toBeLessThan(L.to);
     // Its dust is the wall's own amber (the fringe's matter), not the air's pale grey, and it is lit by its billows' sides, so it rolls (D690, row 1).
-    expect(RUN_FRAG).toContain('vec3 fLit = uRunWallPale * (wFill * mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)));');
+    expect(RUN_FRAG).toContain('vec3 fLit = mix(uRunWallPale, uRunWallPlumeGold, fPlume) * (wFill * mix(mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)), uRunWallPlumeUp.z, fPlume));');
     expect(L.shade).toBeGreaterThan(0);
     expect(L.lit).toBeGreaterThan(L.shade);
     expect(L.gain).toBeGreaterThan(0);
