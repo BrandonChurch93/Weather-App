@@ -107,3 +107,4 @@ T-light-51|typed|first|tests/family-icons-scene.test.ts tests/family-kind-moon.t
 T-light-52|typed|first|tests/screens-short-warning-raised.test.ts tests/sky-deck-high.test.ts tests/sun-wait-day.test.ts tests/sunset-short.test.ts tests/today-high-evening.test.ts tests/type-short-facts.test.ts
 T-light-53|typed|first|tests/frame-search-enter.test.ts tests/frame-warm-touched.test.ts tests/moon-window.test.ts tests/pressure-now-column.test.ts tests/stage-arch-body.test.ts tests/stage-arch-marks.test.ts
 T-light-54|typed|first|tests/chart-dots-shown.test.ts tests/lowest-today-before-sunrise.test.ts tests/reading-text-size.test.ts tests/shade-block-names.test.ts tests/world-dim.test.ts
+T-light-55|typed|first|tests/land-small-field.test.ts tests/small-ring-forming.test.ts tests/stage-pillar-sea.test.ts
