@@ -60,8 +60,11 @@ export function burstPlace(cell: WorldObject, set: BurstSet = MAP_CLOUDS.cell.bu
  * width; and it is DRAWN at its own place and width by a matrix (`seatLay`). Which seat is a function of the place and
  * width alone: the same frame is the same picture whatever was drawn before it, and a move lays the field again a few
  * times and not every frame. `scale`: the body's width over the seat's.
+ * THE STEP (the lead's ruling D870 of Dec 12, 2026): at 5 percent an hour's step laid the field 16 times in its 34 frames, a
+ * lay about a frame's time on a slowed phone layout; at 10 percent it was laid 5 times, and the dust stands at most a
+ * twentieth of the seat's width, each way, from the ground it was laid on.
  */
-export const FIELD_SEAT = { widthStep: 1.05, placeShare: 0.05 } as const;
+export const FIELD_SEAT = { widthStep: 1.1, placeShare: 0.1 } as const;
 export function fieldSeat(x: number, z: number, widthM: number, set: { widthStep: number; placeShare: number } = FIELD_SEAT): { x: number; z: number; widthM: number; scale: number } {
   if (!(widthM > 0) || !(set.widthStep > 1) || !(set.placeShare > 0)) return { x, z, widthM, scale: 1 };
   const wide = Math.pow(set.widthStep, Math.round(Math.log(widthM) / Math.log(set.widthStep))), cell = wide * set.placeShare;
