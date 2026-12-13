@@ -4,9 +4,9 @@
 // times the default Now's there, and the light was the same.
 import { describe, expect, it } from 'vitest';
 import { exposureOf } from '../src/world/sky/air';
-import { heldFire, piecesOf } from '../src/world/small';
-import { ownLightLevel, ownLightShare } from '../src/world/small/ownlight';
-import { DRAWN_CODES, OWN_LIGHT } from '../src/world/small/settings';
+import { heldFire, markBeside, piecesOf } from '../src/world/small';
+import { markLevel, ownLightLevel, ownLightShare } from '../src/world/small/ownlight';
+import { DRAWN_CODES, DUST, NIGHT_LINE, OWN_LIGHT, RING_MARK } from '../src/world/small/settings';
 
 const SPAN = 0.02, PX = 30;
 // MEASURED Dec 5, 2026 on Desktop (the pipeline's own readout of the sun): the default Now and `/now?kind=thunderstorm`.
@@ -57,5 +57,58 @@ describe('the small things: own light against the hour', () => {
     // The half sun takes its share where it is made, never twice.
     const dome = piecesOf('sunset', SPAN, 'small', PX, 'box', 0.5)!.find((piece) => piece.key === 'dome')!;
     expect(heldFire(dome.dress, 'sunset', 0.5)).toBe(dome.dress);
+  });
+});
+
+// Fault row 578 (the lead's D1113, D1132 and D1149 of Dec 13, 2026). On `/now?kind=dust&time=22:00`, iPad and iPhone, the NOW mark
+// stood as a blown white ball in a glare about 200 px wide (the exposure is 9.3 times rainbow's there and the mark's light was the
+// same), Dust's twelve hour icons stood at day orange, and under Haze, Smoke and clear night the hour's icon hid the mark at the hour.
+describe('the NOW mark and Dust\'s hour icon against the hour', () => {
+  // MEASURED Dec 13, 2026 on iPad and iPhone (the page's own light): the four kinds at 10 PM, and rainbow at 7:42 PM.
+  const NIGHT_DEG = -13.458, RAINBOW_DEG = 7.543;
+  it('the mark keeps all of its light at the suns\' fit height and over, and in the night it is no brighter on the screen than RING_MARK.night of what it is at the fit', () => {
+    for (const sunDeg of [OWN_LIGHT.fitSunDeg, RAINBOW_DEG, 20, 60, undefined]) expect(markLevel(sunDeg)).toBe(RING_MARK.steps);
+    const fit = exposureOf(OWN_LIGHT.fitSunDeg), onScreen = (sunDeg: number) => (markLevel(sunDeg) / RING_MARK.steps) * exposureOf(sunDeg);
+    for (let sunDeg = -18; sunDeg < OWN_LIGHT.fitSunDeg; sunDeg += 0.25) {
+      expect(markLevel(sunDeg)).toBeGreaterThanOrEqual(1);
+      expect(onScreen(sunDeg)).toBeLessThanOrEqual(fit * (sunDeg <= NIGHT_LINE.fullDeg ? RING_MARK.night : 1) * (1 + 1e-9));
+    }
+    expect(onScreen(NIGHT_DEG) / fit).toBeGreaterThan(RING_MARK.night * 0.98); // a bead still, not gone: within one step of the share
+  });
+  it('on an hour\'s seat the mark stands beside the icon on the ring\'s inner side at its own clock angle, and outside the reach it is where it was', () => {
+    const B = RING_MARK.beside, ringM = 0.22, spanM = 0.0594, r = 0.008, middle = [0.1, 0.3] as const, at = (deg: number): [number, number, number] => [middle[0] + ringM * Math.sin(deg * Math.PI / 180), middle[1] + ringM * Math.cos(deg * Math.PI / 180), 0.5];
+    const seat = at(300), reachM = spanM * B.reach + r, clearM = spanM * B.clear + r, from = (p: readonly [number, number, number]) => Math.hypot(p[0] - seat[0], p[1] - seat[1]);
+    expect(B.clear).toBeGreaterThan(0.5); // past the hour's own box
+    const onHour = markBeside(seat, seat, middle, spanM, r);
+    expect(from(onHour)).toBeCloseTo(clearM, 12);
+    expect(Math.hypot(onHour[0] - middle[0], onHour[1] - middle[1])).toBeCloseTo(ringM - clearM, 12); // toward the ring's middle
+    expect(Math.atan2(onHour[0] - middle[0], onHour[1] - middle[1])).toBeCloseTo(Math.atan2(seat[0] - middle[0], seat[1] - middle[1]), 12); // its clock angle
+    expect(onHour[2]).toBe(seat[2]);
+    for (let deg = 290; deg <= 310; deg += 0.05) {
+      const p = at(deg), to = markBeside(p, seat, middle, spanM, r);
+      if (from(p) >= reachM) expect(to).toBe(p); // the same place, to the bit (rainbow at 7:42 PM is 0.0028 m outside the reach)
+      else {
+        expect(Math.atan2(to[0] - middle[0], to[1] - middle[1])).toBeCloseTo(Math.atan2(p[0] - middle[0], p[1] - middle[1]), 12);
+        expect(from(to)).toBeGreaterThan(reachM * (1 - 1e-9)); // never nearer the seat's middle than where it left the tube
+        if (from(p) <= 0.9 * reachM) expect(from(to)).toBeGreaterThan(spanM / 2 + r); // and past the hour's box for nine tenths of the way
+      }
+    }
+    const edge = at(300 + 2 * Math.asin((reachM * (1 - 1e-12)) / (2 * ringM)) * (180 / Math.PI)), near = markBeside(edge, seat, middle, spanM, r);
+    expect(from(edge)).toBeLessThan(reachM);
+    expect(Math.hypot(near[0] - edge[0], near[1] - edge[1])).toBeLessThan(clearM * 0.01); // no step where it leaves the tube
+  });
+  it('Dust\'s hour icon I30 keeps DUST.night of its held lights in the full night, and with the sun up they are as they were', () => {
+    for (const [scale, where] of [['small', 'box'], ['medium', 'ring']] as const) {
+      const ribbons = piecesOf('I30', SPAN, scale, PX, where)!.find((piece) => piece.key === 'ribbons')!, moment = { loop: 0.3, px: PX, windMph: 9 };
+      const whole = ribbons.lights!(moment), share = ownLightShare(NIGHT_DEG);
+      expect(whole.length).toBeGreaterThan(0);
+      for (const sunDeg of [0, RAINBOW_DEG, 40]) expect(ribbons.lights!({ ...moment, ownShare: 1, sunDeg })).toEqual(whole);
+      const night = ribbons.lights!({ ...moment, ownShare: share, sunDeg: NIGHT_DEG }), dusk = ribbons.lights!({ ...moment, ownShare: 1, sunDeg: NIGHT_LINE.fullDeg / 2 });
+      expect(night.length).toBe(whole.length);
+      night.forEach((light, n) => { expect(light.amount).toBeCloseTo(whole[n]!.amount * share * DUST.night, 12); expect(light.at).toEqual(whole[n]!.at); });
+      dusk.forEach((light, n) => expect(light.amount).toBeCloseTo(whole[n]!.amount * (1 + DUST.night) / 2, 12));
+      expect(DUST.night).toBeGreaterThan(0);
+      expect(DUST.night).toBeLessThan(0.25);
+    }
   });
 });

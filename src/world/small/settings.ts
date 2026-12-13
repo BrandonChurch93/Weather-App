@@ -517,6 +517,28 @@ export const RING_MARK = {
    */
   /** `knee`, `top` (the lead's bar of Dec 9, 2026, 6:55 PM MT: the halo's width no more than 1.5 times from one tenth to the next): the halo is the world's glow over its threshold, and came in the last tenth alone. Up to the share `knee` the fit runs to its own share `top` (the glass's opacity just under where the glow begins); from there the glass's opacity runs to 1 by the square of the way, so the glow comes over the last four tenths. */
   even: { q: 0.1, power: 1.3, knee: 0.6, top: 0.81 },
+  /**
+   * The mark by night (fault row 578; the lead's D1113, D1132 and D1149 of Dec 13, 2026). Its light and its near light are held to the hour
+   * as the suns' fire is (./ownlight.ts: at 10 PM the picture's exposure is 9.3 times rainbow's, and the mark stood as a blown ball in a
+   * glare about 200 px wide), and by night stand at `night` of that share. MEASURED on iPad, clear night, 10 PM, the ball's face: on the tree 255 with a blown core 9 to
+   * 12 px wide; held to the hour alone 242; at 0.5, 226; at 0.3, 212; at 0.15, 187; no blown px from 0.5 down. The face is one level edge to
+   * edge at every share (the ball's light is even through its body), so the share dims it and does not shade it.
+   * `steps`: the shares its dress is made in (a dress takes its light when it is made). At the suns' fit height and over, all of it.
+   */
+  night: 0.3,
+  steps: 1024,
+  /**
+   * On an hour's seat the mark stands beside the hour's icon on the ring's inner side, at its own clock angle: never before the icon's
+   * face and never behind it (D1149, the inner way: seen at every minute across the hour). `reach`: within this share of the hour's
+   * span, and its own radius, of the seat's middle it leaves the tube's line (0.4: at rainbow's 7:42 PM the mark is 0.0028 m outside it,
+   * so that frame stays the tree's bytes); `clear`: at the hour it stands this share of the span, and its radius, from the seat's middle
+   * (past a sun's ray tips); `power`: the path's squareness between the two (2: a half ellipse; more: it rises sooner, so it is past
+   * the icon's edge sooner). MEASURED Dec 13, 2026, clear night, the 10 seat's rayed sun: the ball is clear of the ray tips at 22:00,
+   * 22:04, 22:08 and 22:12 on iPad and at the first three on iPhone, by about 3 px at 22:16 on iPad; at 22:20 on iPad, outside the reach
+   * and back on the tube, it stands at the tip of the ray that lies along the tube, as on the tree. NOT CURED HERE: a wider reach would
+   * cure it and would move rainbow's mark at 7:42 PM (0.0345 m from the 8 seat).
+   */
+  beside: { reach: 0.4, clear: 0.62, power: 4 },
 } as const;
 export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 /**
@@ -1003,6 +1025,11 @@ export const AURORA = { top: 0.47, end: 0.012, wide: [0.21, 0.175], flat: [0.2, 
  */
 export const DUST = {
   tube: 0.045, thin: 0.022, grow: 5, sides: 6, amber: [0.05, 0.8, 3], embers: [[-0.15, 0.1, 0.45], [0.15, -0.1, 0.45]],
+  // `night` (fault row 578 (c), Dec 13, 2026; the lead's D1132 (4)): the share of its lights kept in the full night, on top of the hour's holding
+  // (GLYPH.hourHeld), run in by the night's share (NIGHT_LINE.fullDeg). MEASURED at 10 PM under Dust, the amber px of the twelve hour icons: held to
+  // the hour alone they stood at mean 205, 151, 93 on iPad, a day orange on a dark ground (the holding keeps the lights' level on the screen, and
+  // the ground under them is the night's); at this share 141, 88, 35. With the sun up it is 1: Dust by day and rainbow at 7:42 PM are the same bytes.
+  night: 0.11,
   ribbons: [
     { lead: [], tail: [-0.49, 0.27], end: [0.17, 0.185], r0: 0.075, r1: 0.06, up: true },
     { lead: [], tail: [-0.48, 0.14], end: [0.375, -0.045], r0: 0.075, r1: 0.06, up: true },
