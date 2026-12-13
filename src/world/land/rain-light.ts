@@ -51,7 +51,10 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   // wide as the light is wide, and seen at a slant), so a turn drawn here reads as that turn in the picture.
   const qx = x + set.armCarry * (wx - x), qy = y + set.armCarry * (wy - y), sx = qx * set.armSpace[0], sy = qy * set.armSpace[1];
   const r = Math.sqrt(sx * sx + sy * sy), turn = Math.atan2(sy, sx);
-  let dark = 1, plain = 1, ends = 0;
+  // THE HEART (D1114, step 4): the knots' light is a bell about the middle and a thread along each arm's spine: a glow that
+  // falls away with no line of its own, not a plate cut where the body is whole.
+  const glow = Math.exp(-(r * r) / (set.heart[0] * set.heart[0]));
+  let dark = 1, plain = 1, ends = 0, spine = 0;
   for (let k = 0; k < set.arms.length; k++) {
     const arm = set.arms[k]!, t = r / arm.long;
     if (t > 1.5) continue;
@@ -62,10 +65,11 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
     const torn = smooth(0, set.armTorn[0], 1 - t + set.armTorn[1] * (2 * lumps(2.4 * sx + 17 * k + 3, 2.4 * sy + 29 * k + 7, 9) - 1));
     dark *= 1 - Math.min(1, arm.gain * bell * torn);
     plain *= 1 - Math.min(1, arm.gain * bell * torn) * set.armMilk[0] * (1 - smooth(0, set.armMilk[1], t)); // its milk: whole at its root, none from that share of its length
+    spine = Math.max(spine, set.armSpine[0] * Math.exp(-(across * across) / (set.armSpine[1] * set.armSpine[1] * wide * wide)) * torn * (1 - smooth(0.4 * set.armSpine[2], set.armSpine[2], t)));
     ends = Math.max(ends, Math.exp(-(across * across) / (4 * wide * wide + 0.02)) * smooth(0.45, 0.85, t) * (1 - smooth(1.05, 1.5, t)));
   }
   const arms = 1 - dark, base = 1 - (1 - lit) * dark, stands = 1 - (1 - still) * plain;
-  return { light: Math.min(1, base + (set.wisps * wisps + haze) * (1 - base)), milk: smooth(set.milk[0], set.milk[1], stands), knot: smooth(set.knotAt[0], set.knotAt[1], stands), dust: Math.min(1, Math.max(arms, lit * set.dustBody) + set.armEnds * ends) };
+  return { light: Math.min(1, base + (set.wisps * wisps + haze) * (1 - base)), milk: smooth(set.milk[0], set.milk[1], stands), knot: Math.max(glow, spine, set.arms.length ? 0 : smooth(set.knotAt[0], set.knotAt[1], stands)), dust: Math.min(1, Math.max(arms, lit * set.dustBody) + set.armEnds * ends) * (1 - set.heart[1] * glow) };
 }
 
 /**
