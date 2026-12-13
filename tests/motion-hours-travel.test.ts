@@ -10,7 +10,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldIcon, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
-import { DRAWN_OF_BOX, FORM_BEATS } from '../src/motion/settings';
+import { CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HELD_FORM_BEATS, HELD_READ_PER_BEAT } from '../src/motion/settings';
 import { BORN, BORN_STARTED, BORN_STOPPED } from '../src/motion/stageMove';
 import { HAND_OVER, MATCHED } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
@@ -78,6 +78,38 @@ function pairsOf(now: Staged, tonight: Staged): { seat: WorldObject; hour: World
   return pairs;
 }
 
+/** One thing as it is seen through a frame's camera: its middle, and half its drawn width and height (`share` of its box), in px. The test's own reading, not the stager's. */
+function seenShape(staged: Staged, one: WorldObject, share: number): { x: number; y: number; a: number; b: number } {
+  const at = motion.pointOnFrame(one.at.position, staged.camera, 0)!;
+  const px = staged.camera.focalPx / at.depthM;
+  return { x: at.xPx, y: at.yPx, a: (px * one.box[0] * one.at.scale[0] * share) / 2, b: (px * one.box[1] * one.at.scale[1] * share) / 2 };
+}
+/** The hours of Tonight that are whole in a frame (no arrival: travelling or at rest) and are seen meeting the showcase there (D993): the round of the hour against the oval of the showcase. */
+function hoursMeeting(staged: Staged): string[] {
+  const heroes = staged.objects.filter((one) => one.id === SCULPTURE || one.id === FIRST_HOUR).map((one) => seenShape(staged, one, one.id === FIRST_HOUR ? TONIGHT_HOURS_SHARE : 1));
+  const met: string[] = [];
+  for (const one of staged.objects) {
+    if (!one.id.startsWith(TONIGHT_HOUR) || one.id === FIRST_HOUR || arrivalOf(one)) continue;
+    const mine = seenShape(staged, one, TONIGHT_HOURS_SHARE);
+    if (heroes.some((hero) => ((mine.x - hero.x) / (hero.a + mine.a)) ** 2 + ((mine.y - hero.y) / (hero.b + mine.a)) ** 2 < 1)) met.push(one.id);
+  }
+  return met;
+}
+/** The hours of the ring of which anything is seen in a frame and that are seen meeting the showcase there (D993). */
+function ringHoursMeeting(staged: Staged): string[] {
+  const heroes = staged.objects.filter((one) => one.id === SCULPTURE || one.id === FIRST_HOUR).map((one) => seenShape(staged, one, one.id === FIRST_HOUR ? TONIGHT_HOURS_SHARE : 1));
+  return staged.objects.filter((one) => one.id.startsWith(RING_HOUR) && seen(one)).filter((one) => {
+    const mine = seenShape(staged, one, 1);
+    return heroes.some((hero) => ((mine.x - hero.x) / (hero.a + mine.a)) ** 2 + ((mine.y - hero.y) / (hero.b + mine.a)) ** 2 < 1);
+  }).map((one) => one.id);
+}
+/** Every frame of one move with nothing held (the stager alone, as before the ruling D993): what the hours would do if all of them travelled. */
+function framesNoneHeld(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown) => Staged = real): motion.StagedMove[] {
+  const mover = motion.moverOfMove(from, to, START_BARS), leg = mover.legs[0];
+  const lengthBars = motion.barsOfBeats(leg.move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
+  return Array.from({ length: count + 1 }, (_, i) => motion.stageMove(stage(from), stage(to), motion.legState(leg, START_BARS + (i / count) * lengthBars)));
+}
+
 describe('the table and the names', () => {
   it('the move names the hours and the showcase, and the stager knows the hours by the hour they show', () => {
     const names = motion.moverOfMove(shown('/', 'iphone'), shown('/tonight', 'iphone'), START_BARS).legs[0].move.travels.map((one) => one.name);
@@ -94,14 +126,12 @@ describe('the table and the names', () => {
     expect([BORN, BORN_STOPPED, BORN_STARTED]).toEqual([BORN_VALUE, BORN_STOPPED_VALUE, BORN_STARTED_VALUE]);
   });
 
-  it('the hand-over: the old vapour thins while the new one gathers, the two windows lapped', () => {
-    // `unform` from `leavesFrom` to `leftBy` thins its vapour over its second half; `form` from `comesFrom` gathers over its first half.
-    const thins = [(HAND_OVER.leavesFrom + HAND_OVER.leftBy) / 2, HAND_OVER.leftBy], gathers = [HAND_OVER.comesFrom, (1 + HAND_OVER.comesFrom) / 2];
-    expect(gathers[0]).toBeLessThanOrEqual(thins[0]);
-    expect(gathers[1]).toBeLessThanOrEqual(thins[1]);
-    expect(Math.min(thins[1], gathers[1]) - Math.max(thins[0], gathers[0])).toBeGreaterThan(0);
+  it('the hand-over: the new one waits until the old one has left (D993), and each has time for its two grades', () => {
     expect(HAND_OVER.leavesFrom).toBeGreaterThanOrEqual(0);
-    expect(HAND_OVER.leftBy).toBeLessThan(1);
+    expect(HAND_OVER.leftBy).toBeGreaterThan(HAND_OVER.leavesFrom);
+    expect(HAND_OVER.comesFrom).toBeGreaterThanOrEqual(HAND_OVER.leftBy);
+    expect(HAND_OVER.comesFrom).toBeLessThan(1);
+    expect(HELD_FORM_BEATS).toBe(1);
   });
 });
 
@@ -109,7 +139,12 @@ for (const layout of RINGED) {
   describe(`Now to Tonight on ${layout} (9.4): the ring's hours travel to their places`, () => {
     const now = shown('/', layout), tonight = shown('/tonight', layout);
     const walk = frames(now, tonight);
-    const pairs = pairsOf(real(now), real(tonight));
+    const all = pairsOf(real(now), real(tonight));
+    /** The hours held (D993): the ones the walk does not hand whole in its second frame. The rest travel. */
+    const stays = all.filter(({ hour }) => !byId(walk[1].staged, hour.id) || arrivalOf(byId(walk[1].staged, hour.id)));
+    const pairs = all.filter((pair) => !stays.includes(pair));
+    const hourBox = byId(real(tonight), FIRST_HOUR)!.box;
+    const lastBeatFrom = 1 - HELD_FORM_BEATS / motion.moverOfMove(now, tonight, START_BARS).legs[0].move.lengthBeats;
 
     it('the stage gives both ends the hour they show, and some of the ring\'s are Tonight\'s', () => {
       const ring = real(now).objects.filter((one) => one.id.startsWith(RING_HOUR));
@@ -117,7 +152,83 @@ for (const layout of RINGED) {
       for (const one of [...ring, ...real(tonight).objects.filter((hour) => hour.id.startsWith(TONIGHT_HOUR))]) expect(typeof one.values.k, one.id).toBe('number');
       // Each hour of the values stands once in the ring and once at most on Tonight.
       expect(new Set(ring.map(kOf)).size).toBe(RING_HOURS);
-      expect(pairs.length).toBeGreaterThanOrEqual(2);
+      expect(all.length).toBeGreaterThanOrEqual(2);
+      // At this hour of the test's day one at least travels and one at least is held (the ring is a clock: an hour on its left crosses the showcase's way).
+      expect(pairs.length).toBeGreaterThanOrEqual(1);
+      expect(stays.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('no hour stands before the showcase at any beat (the lead\'s ruling D993), there or back', () => {
+      for (const [name, way] of [['there', walk], ['back', frames(tonight, now)]] as const) {
+        for (const { share, staged } of way.slice(1, -1)) expect(hoursMeeting(staged), `${name} at share ${share}`).toEqual([]);
+      }
+    });
+
+    it('no hour of the ring stands before the showcase either: one its way crosses is gone before it gets there, and holds the ring\'s shape unseen', () => {
+      const back = frames(tonight, now);
+      for (const [name, way] of [['there', walk], ['back', back]] as const) {
+        for (const { share, staged } of way.slice(1, -1)) expect(ringHoursMeeting(staged), `${name} at share ${share}`).toEqual([]);
+      }
+      // The stager's own reading, at the instants the mover reads it at: one such hour at least on this day, each gone early and still handed while the ring is.
+      const leg = motion.moverOfMove(now, tonight, START_BARS).legs[0], lengthBars = motion.barsOfBeats(leg.move.lengthBeats);
+      const count = leg.move.lengthBeats * HELD_READ_PER_BEAT;
+      const read = motion.hoursBefore(real(now), real(tonight), Array.from({ length: count - 1 }, (_, i) => motion.legState(leg, START_BARS + (lengthBars * (i + 1)) / count)));
+      expect(read.clear.size).toBeGreaterThanOrEqual(1);
+      expect([...read.stay].sort()).toEqual(stays.map(({ hour }) => hour.id).sort());
+      for (const [id, span] of read.clear) {
+        expect(id.startsWith(RING_HOUR), id).toBe(true);
+        let unseen = 0;
+        for (const { share, staged } of walk.slice(1, -1)) {
+          const here = byId(staged, id);
+          if (!here) continue;
+          if (share >= span.from && share >= CLEARED_LEAST_BEATS / leg.move.lengthBeats) { expect(seen(here), `${id} at share ${share}`).toBe(false); unseen += 1; }
+          expect(arrivalOf(here)?.way, `${id} at share ${share}`).toBe('unform');
+        }
+        expect(unseen, id).toBeGreaterThan(0);
+      }
+    });
+
+    it('the hours held are held by geometry: each would meet the showcase on its way if it travelled, and no hour that travels would', () => {
+      const would = new Set(framesNoneHeld(now, tonight).slice(1, -1).flatMap(hoursMeeting));
+      expect([...would].sort()).toEqual(stays.map(({ hour }) => hour.id).sort());
+      // With none held every such hour travels whole: the rule alone keeps these from it.
+      const middle = framesNoneHeld(now, tonight)[Math.round((walk.length - 1) / 2)];
+      for (const { hour } of all) expect(arrivalOf(byId(middle, hour.id)), hour.id).toBeUndefined();
+    });
+
+    it('an hour held is not in the frame before the move\'s last beat, forms in its place over it, and its ring seat leaves by unform, with the ring or sooner', () => {
+      for (const { seat, hour } of stays) {
+        let before = 0;
+        for (const { share, staged } of walk.slice(1, -1)) {
+          const here = byId(staged, hour.id), sat = byId(staged, seat.id);
+          if (share <= lastBeatFrom + 10 ** -NINTH_PLACE) expect(here, `${hour.id} at share ${share}`).toBeUndefined();
+          else {
+            expect(here, `${hour.id} at share ${share}`).toBeDefined();
+            const arrival = arrivalOf(here)!;
+            expect(arrival.way, `${hour.id} at share ${share}`).toBe('form');
+            expect(arrival.share, `${hour.id} at share ${share}`).toBeCloseTo((share - lastBeatFrom) / (1 - lastBeatFrom), NINTH_PLACE);
+            expect(arrival.share, `${hour.id} at share ${share}`).toBeGreaterThan(before);
+            before = arrival.share;
+            expect(here!.at, `${hour.id} at share ${share}`).toEqual(hour.at);
+            expect(here!.box, `${hour.id} at share ${share}`).toEqual(hour.box);
+          }
+          // Its seat is the ring's own hour again: it leaves by `unform`, with the rest of the ring or sooner where the showcase comes to it, seen at the first step.
+          if (sat) expect(arrivalOf(sat)?.way, `${seat.id} at share ${share}`).toBe('unform');
+        }
+        expect(before).toBeGreaterThan(1 - FASTEST / (walk.length - 1));
+        expect(seen(byId(walk[1].staged, seat.id)!), seat.id).toBe(true);
+      }
+      // On the way back it goes over the first beat, and its seat comes with the ring.
+      const back = frames(tonight, now);
+      for (const { seat, hour } of stays) {
+        for (const { share, staged } of back.slice(1, -1)) {
+          const here = byId(staged, hour.id);
+          if (share >= 1 - lastBeatFrom - 10 ** -NINTH_PLACE) expect(here, `${hour.id} back at share ${share}`).toBeUndefined();
+          else expect(arrivalOf(here)?.way, `${hour.id} back at share ${share}`).toBe('unform');
+          const sat = byId(staged, seat.id);
+          if (sat) expect(arrivalOf(sat)?.way, `${seat.id} back at share ${share}`).toBe('form');
+        }
+      }
     });
 
     it('each such hour is in every frame once, whole, under Tonight\'s name and part', () => {
@@ -174,35 +285,24 @@ for (const layout of RINGED) {
       expect(frames).toBeLessThanOrEqual((walk.length - 1) / 2 + 1);
     });
 
-    it('the showcase is seen on every frame, the sculpture first and the first hour last, and its vapour passes from the one outline into the other', () => {
-      let both = 0, firstBoth = -1, lastBoth = -1;
-      const hourBox = byId(real(tonight), FIRST_HOUR)!.box;
+    it('the showcase has a name on every frame, the sculpture first and the first hour after it, never both (D993: the hour waits until the vapour is gone)', () => {
+      let unseen = 0, turned = -1;
       walk.forEach(({ share, staged }, i) => {
         const old = byId(staged, SCULPTURE), next = byId(staged, FIRST_HOUR);
-        expect(old !== undefined || next !== undefined, `share ${share}`).toBe(true);
-        for (const one of [old, next]) if (one) expect(seen(one), `${one.id} at share ${share}`).toBe(true);
-        if (!old || !next) return;
-        both += 1;
-        if (firstBoth < 0) firstBoth = i;
-        lastBoth = i;
-        // Both stand at the one place, the hour in its own box's shape as high as the sculpture's travelling box, and never both whole.
-        expect(old.at, `share ${share}`).toEqual(next.at);
-        expect(next.box[1], `share ${share}`).toBeCloseTo(old.box[1], NINTH_PLACE);
-        expect(next.box[0] / next.box[1], `share ${share}`).toBeCloseTo(hourBox[0] / hourBox[1], NINTH_PLACE);
-        const a = arrivalOf(old)!, b = arrivalOf(next)!;
-        expect(a.glass, `share ${share}`).toBeLessThan(1);
-        expect(b.glass, `share ${share}`).toBeLessThan(1);
-        // The vapour passes from the one outline into the other: the two together are never less than one whole body of it.
-        expect(a.vapour + b.vapour, `share ${share}`).toBeGreaterThanOrEqual(1 - 10 ** -NINTH_PLACE);
+        expect((old ? 1 : 0) + (next ? 1 : 0), `share ${share}`).toBe(1);
+        if (next && turned < 0) turned = i;
+        // Once the first hour is handed the sculpture is not handed again.
+        if (turned >= 0) expect(old, `share ${share}`).toBeUndefined();
+        if (!seen((old ?? next)!)) unseen += 1;
+        // The hour stands in its own box's shape, no higher than the sculpture's box at rest and never under its own.
+        if (next && i < walk.length - 1) expect(next.box[0] / next.box[1], `share ${share}`).toBeCloseTo(hourBox[0] / hourBox[1], NINTH_PLACE);
       });
+      // Nothing of either is seen in one frame at the most: the one the hour is first handed in, with none of its vapour gathered yet.
+      expect(unseen).toBeLessThanOrEqual(1);
+      expect(turned).toBeGreaterThan(0);
+      expect(walk[turned].share).toBeGreaterThan(walk[walk.length - 1].share * HAND_OVER.leftBy * 0.25);
       expect(byId(walk[0].staged, SCULPTURE)).toEqual(byId(real(now), SCULPTURE));
-      expect(byId(walk[0].staged, FIRST_HOUR)).toBeUndefined();
-      expect(byId(walk[walk.length - 1].staged, SCULPTURE)).toBeUndefined();
-      expect(both).toBeGreaterThan(2);
-      // The two are handed together in one run of frames, the sculpture alone before it and the first hour alone after.
-      expect(lastBoth - firstBoth + 1).toBe(both);
-      for (const { staged } of walk.slice(0, firstBoth)) expect(byId(staged, FIRST_HOUR)).toBeUndefined();
-      for (const { staged } of walk.slice(lastBoth + 1)) expect(byId(staged, SCULPTURE)).toBeUndefined();
+      expect(byId(walk[walk.length - 1].staged, FIRST_HOUR)).toEqual(byId(real(tonight), FIRST_HOUR));
     });
 
     it('no part of the showcase steps: from frame to frame its glass and its vapour change by a small share', () => {
@@ -307,8 +407,12 @@ describe('Now to Tonight on the Desktop (9.4): the hours of the hours list trave
     const count = Math.round(lengthBars * FRAMES_PER_BAR);
     return Array.from({ length: count + 1 }, (_, i) => ({ share: i / count, staged: motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage) }));
   };
-  /** The hours that travel: listed, shown by Tonight, and not the first (the showcase's). */
-  const travels = there.objects.filter((one) => one.id.startsWith(TONIGHT_HOUR) && one.id !== FIRST_HOUR && LISTED.includes(kOf(one)));
+  /** The hours with a seat: listed, shown by Tonight, and not the first (the showcase's). */
+  const seatedHours = there.objects.filter((one) => one.id.startsWith(TONIGHT_HOUR) && one.id !== FIRST_HOUR && LISTED.includes(kOf(one)));
+  /** The hours held (D993): the ones the walk does not hand whole in its second frame. The rest travel. */
+  const second = walkOf(now, tonight, seated)[1].staged;
+  const stays = seatedHours.filter((hour) => !byId(second, hour.id) || arrivalOf(byId(second, hour.id)));
+  const travels = seatedHours.filter((hour) => !stays.includes(hour));
 
   it('a point of the frame and the point of the stage seen there are each other\'s answer', () => {
     for (const [x, y, z] of [[100, 80, 0], [size.width - 190, 130, 0], [size.width / 2, size.height / 2, -1.5], [20, size.height - 30, 0.4]]) {
@@ -322,10 +426,10 @@ describe('Now to Tonight on the Desktop (9.4): the hours of the hours list trave
 
   it('a seat for each listed hour Tonight shows, seen where its icon is and as large, and a place alone', () => {
     expect(rest.objects.some((one) => one.id.startsWith(RING_HOUR))).toBe(false);
-    expect(travels.length).toBeGreaterThanOrEqual(2);
+    expect(seatedHours.length).toBeGreaterThanOrEqual(2);
     // The first hour is the showcase's and has no seat, though the list shows it.
     expect(LISTED.includes(kOf(byId(there, FIRST_HOUR)!))).toBe(true);
-    expect(seats.map((seat) => seat.id).sort()).toEqual(travels.map((hour) => `${motion.LIST_SEAT_START}${kOf(hour)}`).sort());
+    expect(seats.map((seat) => seat.id).sort()).toEqual(seatedHours.map((hour) => `${motion.LIST_SEAT_START}${kOf(hour)}`).sort());
     for (const seat of seats) {
       const icon = icons.find((one) => motion.listIconHour(one.id) === kOf(seat))!;
       const seen = motion.pointOnFrame(seat.at.position, rest.camera, size.height)!;
@@ -376,6 +480,25 @@ describe('Now to Tonight on the Desktop (9.4): the hours of the hours list trave
     for (const { share, staged } of back.slice(1, -1)) expect(staged.objects.filter((one) => one.values[motion.SEAT_ONLY] === true).length, `share ${share}`).toBe(0);
   });
 
+  it('no hour stands before the showcase at any beat (D993), there or back; the held are held by geometry, form over the last beat, and their icons stay the list\'s', () => {
+    const walk = walkOf(now, tonight, seated), back = walkOf(tonight, now, seated);
+    for (const [name, way] of [['there', walk], ['back', back]] as const) {
+      for (const { share, staged } of way.slice(1, -1)) expect(hoursMeeting(staged), `${name} at share ${share}`).toEqual([]);
+    }
+    const would = new Set(framesNoneHeld(now, tonight, seated).slice(1, -1).flatMap(hoursMeeting));
+    expect([...would].sort()).toEqual(stays.map((hour) => hour.id).sort());
+    const lastBeatFrom = 1 - HELD_FORM_BEATS / motion.moverOfMove(now, tonight, START_BARS).legs[0].move.lengthBeats;
+    for (const hour of stays) {
+      for (const { share, staged } of walk.slice(1, -1)) {
+        const here = byId(staged, hour.id);
+        if (share <= lastBeatFrom + 10 ** -NINTH_PLACE) expect(here, `${hour.id} at share ${share}`).toBeUndefined();
+        else expect(arrivalOf(here)?.way, `${hour.id} at share ${share}`).toBe('form');
+        // The runtime leaves out of the face only the icons of the hours that travel: a held hour's icon leaves with the list.
+        expect(motion.listHoursCarried(seats, staged.objects), `share ${share}`).not.toContain(kOf(hour));
+      }
+    }
+  });
+
   it('handed no seats (no face): every hour but the first arrives by form, as on main', () => {
     const walk = walkOf(now, tonight, real);
     const middle = walk[Math.round((walk.length - 1) * 0.75)].staged;
@@ -384,13 +507,15 @@ describe('Now to Tonight on the Desktop (9.4): the hours of the hours list trave
     for (const hour of hours) expect(arrivalOf(hour)?.way, hour.id).toBe('form');
   });
 
-  it('the showcase is seen on every frame and becomes the first hour', () => {
+  it('the showcase has a name on every frame and becomes the first hour', () => {
     const walk = walkOf(now, tonight, seated);
+    let unseen = 0;
     for (const { share, staged } of walk) {
       const held = staged.objects.filter((one) => one.id === SCULPTURE || one.id === FIRST_HOUR);
-      expect(held.length, `share ${share}`).toBeGreaterThanOrEqual(1);
-      for (const one of held) expect(seen(one), `${one.id} at share ${share}`).toBe(true);
+      expect(held.length, `share ${share}`).toBe(1);
+      if (!seen(held[0])) unseen += 1;
     }
+    expect(unseen).toBeLessThanOrEqual(1);
     expect(walk[walk.length - 1].staged).toEqual(real(tonight));
   });
 });

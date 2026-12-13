@@ -15,8 +15,9 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
-import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
+import { HELD_READ_PER_BEAT, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { changedHands, fallStops, hoursBefore, skyCrosses, skyFromShare, stageMove, travelPlace, type HoursHeld, type StagedMove } from './stageMove';
+import { MATCHED, numberIn } from './travellers';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
 export interface Shown {
@@ -232,9 +233,31 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place });
+    const places = { from: leg.from.address.place, to: leg.to.address.place };
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, places, state.running ? hoursHeld(leg, staged, plain, crossOver, places) : null);
   }
   return staged;
+}
+
+/** The hours held of each leg read so far, with what they were read of. */
+const HELD = new WeakMap<Leg, { of: string; held: HoursHeld }>();
+/**
+ * The hours that give way to the showcase in a leg (stageMove.ts, `hoursBefore`; the lead's ruling D993): null where the leg's move names no traveller of a
+ * pair carried by what it shows. Read once for a leg, at instants `HELD_READ_PER_BEAT` to the beat between its start and its end, and again only
+ * when the ends of such pairs it is handed change (the Desktop's seats of the hours list come when the face is laid: listHours.ts).
+ */
+function hoursHeld(leg: Leg, from: Staged, to: Staged, crossOver: boolean, places: { from: string; to: string }): HoursHeld | null {
+  const names = MATCHED.filter((pair) => leg.move.travels.some((one) => one.name === pair.traveller));
+  if (names.length === 0) return null;
+  const end = (one: Staged['objects'][number]): boolean => names.some((pair) => numberIn(pair.seat, one.id) !== null || numberIn(pair.bears, one.id) !== null);
+  const of = [from, to].map((side) => side.objects.filter(end).map((one) => `${one.id}@${one.at.position.join(',')}`).join(' ')).join(' | ');
+  const read = HELD.get(leg);
+  if (read && read.of === of) return read.held;
+  const start = leg.startedAtBars, length = legState(leg, start).endBars - start, count = Math.max(1, Math.ceil(leg.move.lengthBeats * HELD_READ_PER_BEAT));
+  const states = Array.from({ length: count - 1 }, (_, i) => legState(leg, start + (length * (i + 1)) / count)).filter((state) => state.running);
+  const held = hoursBefore(from, to, states, crossOver, places);
+  HELD.set(leg, { of, held });
+  return held;
 }
 
 /**

@@ -57,14 +57,16 @@ export const MATCHED: readonly MatchedPair[] = [
 /**
  * A pair that `clouds` (the showcase and the first hour of Tonight): the shares of its traveller's time the old part starts to leave at and has left by, and
  * the new part comes from. The old one goes whole to `leavesFrom`, leaves by `unform` from there to `leftBy`, and the new one arrives by `form` from
- * `comesFrom` to the end; the old one's vapour thins (the second half of its window) while the new one's gathers (the first half of its own), so the two
- * together are never less than one whole body of vapour. By time and not by the way gone, so each grade takes as long as the others.
+ * `comesFrom` to the end. By time and not by the way gone, so each grade takes as long as the others.
+ * ONE AFTER THE OTHER (the lead's ruling D993, Dec 13, 2026: "the dark cap over the thinning vapour at beats 1.375 to 1.5 is not accepted; the gathering
+ * first hour waits until the vapour is gone or comes in under it"): `comesFrom` is `leftBy`. The frame at that instant hands the new one, nothing of it seen yet.
  * SEEN on stills of iPhone by eighths, Dec 13, 2026, with the lab's table (the showcase's way beats 1 and 2):
  * - windows from the way's start (two thirds and one third, then three quarters and one quarter): the hour gathered while the travelling box was still near the
  *   showcase's size, and stood as pieces of a large outline over the sculpture's vapour. So it comes late, where the box is near its own size.
- * - at two thirds and one third the frame at the half held thin shards of the one and near nothing of the other: neither drawer's picture is even in its share.
+ * - windows lapped (0.35 to 0.85, and from 0.5): the small things' drawer brings a body in from its outline, and the gathering hour stood as a dark cap over
+ *   the sculpture's thinning vapour. Not accepted (D993).
  */
-export const HAND_OVER = { leavesFrom: 0.35, leftBy: 0.85, comesFrom: 0.5 } as const;
+export const HAND_OVER = { leavesFrom: 0.3, leftBy: 0.7, comesFrom: 0.7 } as const;
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."
  * 9.4, Now to Map: "The slab rises out of the sea as a rigid whole."

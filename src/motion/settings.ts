@@ -46,6 +46,18 @@ export const FORM_BEATS = 2;
  */
 export const DRAWN_OF_BOX = { tonightHour: 0.65, listIcon: 0.85, ringHour: 1 } as const;
 /**
+ * An hour held (the lead's ruling D993, Dec 13, 2026: "no hour stands before the showcase at any beat. An hour whose travel path crosses the hero's
+ * box forms in its seat over the move's last beat instead of travelling; the rule is by geometry (path against the hero's box on that layout), not
+ * by the hour's name"): the beats it forms over, the last of its move, and how many instants of each beat its way is read at against the showcase's.
+ */
+export const HELD_FORM_BEATS = 1;
+export const HELD_READ_PER_BEAT = 16;
+/**
+ * An hour of the ring the showcase's way crosses (the same ruling: "no hour stands before the showcase at any beat") is gone before the showcase
+ * reaches it. The least beats it takes to go, where the showcase is on it sooner than that: nothing goes whole in one frame (M11).
+ */
+export const CLEARED_LEAST_BEATS = 0.25;
+/**
  * Values that land late on a live page (kit/PROGRESS.md, O20; ruling D222: "the numbers cross over in 1 beat, objects by `form`"):
  * the numbers' beat, and the beats the objects take, which are `form`'s own.
  */
