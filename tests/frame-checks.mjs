@@ -1123,8 +1123,11 @@ await withApp(async ({ browser, origin }) => {
         // Between Now and an instrument the reading's glyph is carried by the move (MOTION 9.4; D256 i 3; src/motion/glyph.ts,
         // `glyphCarried` in src/capture/drawn.ts): past the half, where the page stands on Wind and holds no such icon, the
         // world is handed one more, `reading:wind:glyph`, on its way into the instrument. So in the move the panels are
-        // compared whole and the icons but for that one, and the world holds that one with a phase above 0 and under 1
-        // (the lead's ruling, Dec 5, 2026, 9:15 PM MT). Outside a move: box for box, as before.
+        // compared whole and the icons but for that one, and the world holds that one with a phase under 1
+        // (the lead's ruling, Dec 5, 2026, 9:15 PM MT). Restated Dec 12, 2026 (fault row 25, D807 2; the interface's keeper, told
+        // to this file's seat): the glyph has clouded away a quarter of a beat into beat 3, so that it does not lie over the
+        // instrument, and at share 0.95 nothing of it stands: a phase of 0 is the rule there, no longer a fault.
+        // Outside a move: box for box, as before.
         const CARRIED = 'reading:wind:glyph';
         const butCarried = (face) => ({ panels: face.panels, icons: face.icons.filter((icon) => icon.id !== CARRIED) });
         for (const [name, one, compared] of [['at rest', rest, (face) => face], ['in the move Now to Wind at share 0.95', moving, butCarried]]) {
@@ -1133,7 +1136,7 @@ await withApp(async ({ browser, origin }) => {
         const carried = moving.handed.icons.filter((icon) => icon.id === CARRIED);
         record.panels.carried = carried.map((icon) => icon.phase);
         if (moving.own.icons.some((icon) => icon.id === CARRIED)) failures.push(`face in a move: the page, on Wind at share 0.95, still answers ${CARRIED}`);
-        if (carried.length !== 1 || !(carried[0].phase > 0 && carried[0].phase < 1)) failures.push(`face in a move: the world is handed the carried glyph ${JSON.stringify(carried)} at share 0.95, wanted the one ${CARRIED} with a phase above 0 and under 1`);
+        if (carried.length !== 1 || !(carried[0].phase >= 0 && carried[0].phase < 1)) failures.push(`face in a move: the world is handed the carried glyph ${JSON.stringify(carried)} at share 0.95, wanted the one ${CARRIED} with a phase under 1`);
         const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
         if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
         console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box at rest, and in a move but for the carried glyph ${CARRIED} (phase ${carried.map((icon) => icon.phase).join(', ')})`);
