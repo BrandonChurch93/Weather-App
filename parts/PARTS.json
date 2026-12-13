@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "a5a15972e7fe8f1210572556426516a5c06a8c6ecd1118e2d4c489ca8e9f4faa",
+      "sha256": "b1a617563d17e337e1f7fa97a9a7e1cfa1cc6977203a42dd86bb3f51c75f48b4",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "bbce02adc9927ac4721fd2ecb6ccf54cd4606e73238fad04b3a0123deb5ecc67",
+      "sha256": "ae4bedfa6bbd2c5019c77cd71abc1af79a83cfa2b636157925b7cd5c011f2ebc",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
