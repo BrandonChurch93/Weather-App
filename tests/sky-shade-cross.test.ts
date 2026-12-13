@@ -13,6 +13,11 @@ import { SHADE_GLSL, shadeFieldAt, shadeGone, shadeHolders, shadeUniforms } from
 import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIT_GLSL } from '../src/world/sky/shade';
 import { SKY } from '../src/world/sky';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import { SHADE_LIMIT_WHITE, shadeBlocksOf, type ShadeSide } from '../src/ui/frame/shade';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { OpeningView, ScreenPart } from '../src/ui/screens/contract';
 
 const arrival = (way: WorldArrival['way'], share: number, opacity = 1): WorldArrival => ({ way, share, vapour: 1, glass: 1, opacity, weatherBorn: false });
 const sculpture = (given?: WorldArrival): WorldObject[] => [{ id: 'now.sculpture', ...(given ? { arrival: given } : {}) } as unknown as WorldObject];
@@ -80,5 +85,26 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     const panorama = readFileSync('src/world/sky/panorama.ts', 'utf8');
     expect(panorama).toContain('const need = new THREE.WebGLRenderTarget(2, 2, {');
     expect(panorama).toContain("'uSoftShadeCam', 'uSoftShadeTurn', 'uSoftShadeGone'];");
+  });
+
+  it('blocks over the most: two of one share are made one before two of different shares, so a block that stays never takes in one that goes', () => {
+    const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+    const part = (name: string, x: number, y: number, width: number, height: number): ScreenPart => ({ name, at: { x, y, width, height, space: 'frame' }, content: null }) as ScreenPart;
+    const opening = (shares: Partial<OpeningView['parts']>): OpeningView => ({ state: 'opening', parts: { condition: 1, readings: 1, hours: 1, week: 1, 'tab-pill': 1, ...shares }, numbers: true, words: false });
+    const made = (parts: ScreenPart[], view: OpeningView | null): ShadeSide => ({ props: { address: parseAddress('#/', CONFIG), frame: frameLayout(1408, 792), opening: view }, parts });
+    // The place stands whole (share 1); a reading 30 px right of it and a day 330 px right of that arrive at one share.
+    const three = [part('place', 0, 0, 20, 20), part('reading:wind', 50, 0, 20, 20), part('day:0', 400, 0, 20, 20)];
+    // In a move (here the opening's shares): the two that arrive are one box at their share, and the place is itself, whole.
+    expect(shadeBlocksOf(made(three, opening({ readings: 0.4, week: 0.4 })), null, [], 2)).toEqual([
+      { rect: { x: 0, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE },
+      { rect: { x: 50, y: 0, width: 370, height: 20 }, limit: SHADE_LIMIT_WHITE, share: 0.4 },
+    ]);
+    // At rest every share is the same: the nearest two are made one, as before.
+    expect(shadeBlocksOf(made(three, null), null, [], 2)).toEqual([
+      { rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE },
+      { rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE },
+    ]);
+    // No two of one share left: the nearest two after all, the larger share kept (as before).
+    expect(shadeBlocksOf(made(three.slice(0, 2), opening({ readings: 0.4 })), null, [], 1)).toEqual([{ rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE }]);
   });
 });
