@@ -4,9 +4,9 @@
 // family's meshes (src/world/family/); the moon, the stars and the glyphs' shapes are made here (geometry.ts). Every
 // piece is dressed in the one glass (src/world/glass/dress.ts), `light` at 48 CSS px and under (ruling D77), and moves
 // by a formula of the frame's motion time from its own seeded start (motion.ts). Nothing is kept between frames but meshes.
-import { Camera, Matrix4, Vector3 } from 'three';
+import { Camera, Matrix4, Vector3, type DataTexture, type Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
-import { dressGlass, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
+import { dressGlass, glassOfFrame, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import type { Layout } from '../../core/config';
 import type { NearLight, NearUniforms } from '../light/bodies';
@@ -14,6 +14,7 @@ import { dressOf, iconPieces, moonShare } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
+import { LAB_FIELD, fieldOf, fieldTexture, labFieldQuad, type FieldQuad } from './field';
 import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { besideOf, markBeside } from './beside';
 import { byNight, markLevel, ownLightLevel, ownShareOf } from './ownlight';
@@ -785,6 +786,21 @@ function workshop(context: PartContext) {
     pillow(pass: PartPass, from: string, to: string, t: number, opacity: number): boolean {
       const a = labSeats.get(from), b = labSeats.get(to), oa = a && labOutlines.get(a.key), ob = b && labOutlines.get(b.key);
       if (!a || !b || !oa || !ob || opacity <= 0) return false;
+      if ((globalThis as { __labField?: boolean }).__labField) { // LAB (D1343, third): the level line of the two hours' soft fields, one quad
+        const fa = labFields.get(a.key), fb = labFields.get(b.key), frame = glassOfFrame(context.renderer);
+        if (!fa || !fb || !frame || pass.name === 'glass-back') return false; // once a frame before the eye, once in the mirror
+        const quad = (fieldQuad ??= labFieldQuad()), tex = (key: string, data: Uint8Array): DataTexture => { let one = fieldTex.get(key); if (!one) { one = fieldTexture(data); fieldTex.set(key, one); } return one; };
+        if (quad.held !== frame) { Object.assign(quad.material.uniforms, frame); quad.material.needsUpdate = true; quad.held = frame; }
+        const w = Math.min(1, Math.max(0, t)), e = w * w * (3 - 2 * w), side = 2 * Math.max(Math.abs(fa.ox) + fa.boxM / 2, Math.abs(fa.oy) + fa.boxM / 2, Math.abs(fb.ox) + fb.boxM / 2, Math.abs(fb.oy) + fb.boxM / 2), u = quad.material.uniforms;
+        u.uA!.value = tex(a.key, fa.data); u.uB!.value = tex(b.key, fb.data);
+        (u.uMix!.value as Vector4).set(e, 0.5 - LAB_FIELD.swell * 4 * e * (1 - e), LAB_FIELD.edge, opacity);
+        (u.uBox!.value as Vector4).set(1 / fa.boxM, 1 / fb.boxM, Math.min(fa.boxM, fb.boxM) / LAB_FIELD.cells, LAB_FIELD.dome); (u.uOff!.value as Vector4).set(fa.ox, fa.oy, fb.ox, fb.oy);
+        (u.uVap!.value as Vector4).set(FAMILY_ARRIVAL.fill[0] * LAB_FIELD.level, FAMILY_ARRIVAL.sun * LAB_FIELD.level, LAB_FIELD.shade, side);
+        const fx = pass.frame.camera.position[0] - a.at[0], fy = pass.frame.camera.position[1] - a.at[1], fz = pass.frame.camera.position[2] - a.at[2], lift = (LAB_FIELD.lift * a.spanM) / (Math.hypot(fx, fy, fz) || 1);
+        quad.mesh.position.set(a.at[0] + (b.at[0] - a.at[0]) * e + fx * lift, a.at[1] + (b.at[1] - a.at[1]) * e + fy * lift, a.at[2] + (b.at[2] - a.at[2]) * e + fz * lift);
+        context.renderer.render(quad.scene, pass.camera);
+        return true;
+      }
       const step = Math.round(Math.min(1, Math.max(0, t)) * LAB_OUTLINE.steps), u = step / LAB_OUTLINE.steps, e = u * u * (3 - 2 * u), span = a.spanM + (b.spanM - a.spanM) * e;
       const one = wear(`pillow|${a.key}|${b.key}|${step}`, () => { const r = new Float32Array(oa.r.length); for (let i = 0; i < r.length; i++) r[i] = oa.r[i]! + (ob.r[i]! - oa.r[i]!) * e; return pillowMesh(r, LAB_OUTLINE.thick * span, LAB_OUTLINE.rings); }, () => ({ ...a.dress(), ...mistDress(a.spanM / 2) }));
       if (!one) return false;
@@ -827,7 +843,8 @@ function workshop(context: PartContext) {
       if (where === 'ring' && (globalThis as { __labSwap?: { pillow?: boolean } }).__labSwap?.pillow) { // LAB (D1325): the hour's outline and its place, kept for the one vapour
         if (!labOutlines.has(sized)) {
           const pts: number[] = [];
-          const take = (mesh: FamilyMesh, place: (v: number) => Matrix4 | null): void => { for (let v = 0; v < mesh.positions.length; v += 3) { const m = place(v / 3); if (!m) continue; const e = m.elements, a0 = mesh.positions[v]!, b0 = mesh.positions[v + 1]!, c0 = mesh.positions[v + 2]!; pts.push(e[0]! * a0 + e[4]! * b0 + e[8]! * c0 + e[12]!, e[1]! * a0 + e[5]! * b0 + e[9]! * c0 + e[13]!); } };
+          const tris: number[] = [];
+          const take = (mesh: FamilyMesh, place: (v: number) => Matrix4 | null): void => { const seen: ([number, number] | null)[] = []; for (let v = 0; v < mesh.positions.length; v += 3) { const m = place(v / 3); if (!m) { seen.push(null); continue; } const e = m.elements, a0 = mesh.positions[v]!, b0 = mesh.positions[v + 1]!, c0 = mesh.positions[v + 2]!, x = e[0]! * a0 + e[4]! * b0 + e[8]! * c0 + e[12]!, y = e[1]! * a0 + e[5]! * b0 + e[9]! * c0 + e[13]!; pts.push(x, y); seen.push([x, y]); } for (let i = 0; i < mesh.indices.length; i += 3) { const p0 = seen[mesh.indices[i]!], p1 = seen[mesh.indices[i + 1]!], p2 = seen[mesh.indices[i + 2]!]; if (p0 && p1 && p2) tris.push(p0[0], p0[1], p1[0], p1[1], p2[0], p2[1]); } };
           alone.forEach((piece, n) => { const pose = piece.lanes ? null : piece.pose(moment); if (!pose || !(pose.size > 0)) return; const m = stand(new Matrix4(), pose); take(worn[n]!.mesh(), () => m); });
           if (joint) {
             const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, list: (Matrix4 | null)[] = [];
@@ -842,6 +859,7 @@ function workshop(context: PartContext) {
           for (let k = 0; k < pts.length; k += 2) { const dx = pts[k]! - cx, dy = pts[k + 1]! - cy, bin = ((Math.round((Math.atan2(dy, dx) / (2 * Math.PI)) * N) % N) + N) % N; r[bin] = Math.max(r[bin]!, Math.hypot(dx, dy)); }
           { /* a bin no point fell in takes its reach from the nearest bins that hold one, by the angle between them; then the reach is evened over `even` bins a side (no spike a bin wide) */ const held = r.map((v) => (v > 0 ? 1 : 0)), was = r.slice(); if (held.some((h) => h > 0)) for (let i = 0; i < N; i++) if (!held[i]) { let lo = 1, hi = 1; while (!held[(i + N - lo) % N]) lo++; while (!held[(i + hi) % N]) hi++; r[i] = (was[(i + N - lo) % N]! * hi + was[(i + hi) % N]! * lo) / (lo + hi); } const full = r.slice(), E = LAB_OUTLINE.even; for (let i = 0; i < N; i++) { let sum = 0; for (let k = -E; k <= E; k++) sum += full[(i + N + k) % N]!; r[i] = sum / (2 * E + 1); } }
           labOutlines.set(sized, { r, cx, cy });
+          { const side = Math.max(x1 - x0, y1 - y0, spanM * LAB_FIELD.least) * LAB_FIELD.box, ox = (x0 + x1) / 2, oy = (y0 + y1) / 2; labFields.set(sized, { data: fieldOf(tris, side, ox, oy), boxM: side, ox, oy }); }
         }
         labSeats.set(id, { key: sized, at: [base.elements[12]!, base.elements[13]!, base.elements[14]!], spanM, dress: worn[0]!.dress });
         if (labOutlineOnly) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
@@ -1151,6 +1169,8 @@ const LAB_DRAWN = (): number | undefined => (globalThis as { __labDrawn?: number
  * An hour's outline is its standing bodies' reach from their box's middle, by the angle (`bins` of the turn); the vapour is a low dome over that outline (`thick` of the hour's span high,
  * `lift` of it toward the eye), made anew at each of `steps` of the way; `edge` of the way at each end it comes over the leaving body and goes from the arriving one. Not for a tree: a mesh a step, made in the move.
  */
+const labFields = new Map<string, { data: Uint8Array; boxM: number; ox: number; oy: number }>(), fieldTex = new Map<string, DataTexture>();
+let fieldQuad: FieldQuad | null = null;
 const LAB_OUTLINE = { bins: 96, rings: 8, thick: 0.16, lift: 0.5, steps: 24, edge: 0.15, even: 1 } as const;
 const labOutlines = new Map<string, { r: Float32Array; cx: number; cy: number }>();
 const labSeats = new Map<string, { key: string; at: [number, number, number]; spanM: number; dress: () => GlassDressOptions }>();
