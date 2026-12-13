@@ -282,7 +282,10 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
  * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
  * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
- * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top.
+ * `fullPxPerM`: 0 for the towns (few, far apart: each keeps its light at its least size). A FIELD of specks drawn by the
+ * same drawer (./burst.ts: the rain's grain, a cell's burst) says FIELD_FULL_PX_PER_M: on a frame with fewer pixels to a
+ * metre of the stage than that, a speck held at its least size is as much fainter as its drawn area is larger. A
  * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
  * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
  * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
@@ -295,10 +298,16 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
  * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
  */
+/**
+ * A FIELD OF SPECKS ON A SMALL FRAME: the pixels a metre of the stage at and over which a field's specks keep their
+ * light whole. The three approved sizes stand over it (their pictures are equal with and without it, by the pixels'
+ * hash); a phone held sideways (667x375) stands under it, where the grain's thousands summed to one white oval.
+ */
+export const FIELD_FULL_PX_PER_M = 450;
 export const TOWNS = {
   perSpeckThousands: 8, most: 40,
   spreadKm: [4, 7],
-  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, fullPxPerM: 0, liftM: 0.0015, shoreTexels: 4,
   glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
   smallShare: 0.6, wholeThousands: 1000,
   light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
