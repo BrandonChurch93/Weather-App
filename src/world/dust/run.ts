@@ -122,7 +122,7 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
     // One plume is the dark one: longer, with all its dust, on its own lean; the other two are lesser.
     // A lesser plume sags toward the dark one: the upper stream's falls to it, a lower stream's rises to it, so the three run on as one torn river.
-    const dark = index === RUN.dark.stream, by = dark ? RUN.dark : RUN.dark.lesser, full = RUN.plume.full * by.dust;
+    const dark = index === RUN.dark.stream, under = !dark && !stream.up, by = dark ? RUN.dark : under ? { long: RUN.dark.lesser.long * RUN.dark.lesser.under.long, dust: RUN.dark.lesser.dust * RUN.dark.lesser.under.dust } : RUN.dark.lesser, full = RUN.plume.full * by.dust;
     const from = wayPoints[nRun + Math.round((dark ? RUN.dark.leave : RUN.leave) * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [], root = dark ? Math.max(half(from), RUN.dark.root * widthM) : half(from);
     for (let k = 0; k <= nPlume; k++) {
