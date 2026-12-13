@@ -781,6 +781,18 @@ function workshop(context: PartContext) {
     },
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
+    /** LAB (D1325): the one vapour between two hours of a seat (their ids), `t` of the way from the first's outline to the second's, at `opacity`. */
+    pillow(pass: PartPass, from: string, to: string, t: number, opacity: number): boolean {
+      const a = labSeats.get(from), b = labSeats.get(to), oa = a && labOutlines.get(a.key), ob = b && labOutlines.get(b.key);
+      if (!a || !b || !oa || !ob || opacity <= 0) return false;
+      const step = Math.round(Math.min(1, Math.max(0, t)) * LAB_OUTLINE.steps), u = step / LAB_OUTLINE.steps, e = u * u * (3 - 2 * u), span = a.spanM + (b.spanM - a.spanM) * e;
+      const one = wear(`pillow|${a.key}|${b.key}|${step}`, () => { const r = new Float32Array(oa.r.length); for (let i = 0; i < r.length; i++) r[i] = oa.r[i]! + (ob.r[i]! - oa.r[i]!) * e; return pillowMesh(r, LAB_OUTLINE.thick * span, LAB_OUTLINE.rings); }, () => ({ ...a.dress(), ...mistDress(a.spanM / 2) }));
+      if (!one) return false;
+      one.dress.arrival(0, 1, opacity);
+      const dx = pass.frame.camera.position[0] - a.at[0], dy = pass.frame.camera.position[1] - a.at[1], dz = pass.frame.camera.position[2] - a.at[2], near = (LAB_OUTLINE.lift * span) / (Math.hypot(dx, dy, dz) || 1);
+      model.makeTranslation(a.at[0] + (b.at[0] - a.at[0]) * e + oa.cx + (ob.cx - oa.cx) * e + dx * near, a.at[1] + (b.at[1] - a.at[1]) * e + oa.cy + (ob.cy - oa.cy) * e + dy * near, a.at[2] + (b.at[2] - a.at[2]) * e + dz * near);
+      return one.dress.draw(pass, model);
+    },
     /** Draws one small thing whose middle and facing are `base`. */
     draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, form?: readonly [number, number, number], boxForms?: readonly [number, number, number], half = false): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
@@ -812,6 +824,27 @@ function workshop(context: PartContext) {
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
       const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
+      if (where === 'ring' && (globalThis as { __labSwap?: { pillow?: boolean } }).__labSwap?.pillow) { // LAB (D1325): the hour's outline and its place, kept for the one vapour
+        if (!labOutlines.has(sized)) {
+          const pts: number[] = [];
+          const take = (mesh: FamilyMesh, place: (v: number) => Matrix4 | null): void => { for (let v = 0; v < mesh.positions.length; v += 3) { const m = place(v / 3); if (!m) continue; const e = m.elements, a0 = mesh.positions[v]!, b0 = mesh.positions[v + 1]!, c0 = mesh.positions[v + 2]!; pts.push(e[0]! * a0 + e[4]! * b0 + e[8]! * c0 + e[12]!, e[1]! * a0 + e[5]! * b0 + e[9]! * c0 + e[13]!); } };
+          alone.forEach((piece, n) => { const pose = piece.lanes ? null : piece.pose(moment); if (!pose || !(pose.size > 0)) return; const m = stand(new Matrix4(), pose); take(worn[n]!.mesh(), () => m); });
+          if (joint) {
+            const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, list: (Matrix4 | null)[] = [];
+            for (const piece of pieces) if (piece.join) { const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)]; for (const pose of own) { const p = against(pose, anchor); list.push(piece.lanes || !p || !(p.size > 0) ? null : stand(new Matrix4(), p, !anchor)); } }
+            if (anchor) { const lead = stand(new Matrix4(), { ...anchor, turn: 0, size: 1 }); list.forEach((m) => m?.premultiply(lead)); }
+            const mesh = worn[alone.length]!.mesh(); take(mesh, (v) => list[Math.round(mesh.piece?.[v] ?? 0)] ?? null);
+          }
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+          for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]!); x1 = Math.max(x1, pts[k]!); y0 = Math.min(y0, pts[k + 1]!); y1 = Math.max(y1, pts[k + 1]!); }
+          const N = LAB_OUTLINE.bins, r = new Float32Array(N), cx = pts.length ? (x0 + x1) / 2 : 0, cy = pts.length ? (y0 + y1) / 2 : 0;
+          for (let k = 0; k < pts.length; k += 2) { const dx = pts[k]! - cx, dy = pts[k + 1]! - cy, bin = ((Math.round((Math.atan2(dy, dx) / (2 * Math.PI)) * N) % N) + N) % N; r[bin] = Math.max(r[bin]!, Math.hypot(dx, dy)); }
+          for (let turnNo = 0; turnNo < 2; turnNo++) { const was = r.slice(); for (let i = 0; i < N; i++) r[i] = Math.max(was[i]!, Math.min(was[(i + N - 1) % N]!, was[(i + 1) % N]!)); }
+          labOutlines.set(sized, { r, cx, cy });
+        }
+        labSeats.set(id, { key: sized, at: [base.elements[12]!, base.elements[13]!, base.elements[14]!], spanM, dress: worn[0]!.dress });
+        if (labOutlineOnly) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
+      }
       // WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3, and cell 2 of 4:34 PM MT): the vapour an hour forms from is a body of its own, ONE soft ball over the hour's own standing bodies (the box of their meshes where they stand; the falling things left out; the hour's box where every piece is joined), drawn before them and mixed over what stands behind it (the tube, whole). It covers from its first frame and comes by growing from a point (`grow`: whole at 1 / grow of the vapour's share), so the tube's lines are under its cover wherever it is; it stays whole until the hour's glass is `stay` of the way and goes over the rest, drawing in to `ends` of its size as it thins, so the lines are not bared between a thinning ball and a thin body. The hour's bodies inside it come by their glass alone (BODY_FORMS).
       // The key's way for the mist's lit side, in steps of an eighth a part (a mesh a step, as the ring's core has one a step of the sun's way).
       const sunWay3 = pass.shared.light?.sunDirection, keyWay: readonly [number, number, number] | null = form && sunWay3 ? [Math.round(sunWay3[0] * 8), Math.round(sunWay3[1] * 8), Math.round(sunWay3[2] * 8)] : null;
@@ -1112,6 +1145,22 @@ export const coreSeen = (form: readonly [number, number, number]): number => Mat
 import { ARRIVAL as FAMILY_ARRIVAL } from '../family/settings';
 /** LAB (the arc's own stills, not for a tree): a page may name the share of the ring that is drawn, so a still of the arc needs no move. */
 const LAB_DRAWN = (): number | undefined => (globalThis as { __labDrawn?: number }).__labDrawn;
+/**
+ * LAB (D1325; kit/spec/MOTION.md line 1129, "the same vapour moves into the new outline"): ONE vapour whose outline travels from the leaving hour's to the arriving one's.
+ * An hour's outline is its standing bodies' reach from their box's middle, by the angle (`bins` of the turn); the vapour is a low dome over that outline (`thick` of the hour's span high,
+ * `lift` of it toward the eye), made anew at each of `steps` of the way; `edge` of the way at each end it comes over the leaving body and goes from the arriving one. Not for a tree: a mesh a step, made in the move.
+ */
+const LAB_OUTLINE = { bins: 96, rings: 8, thick: 0.16, lift: 0.5, steps: 24, edge: 0.15 } as const;
+const labOutlines = new Map<string, { r: Float32Array; cx: number; cy: number }>();
+const labSeats = new Map<string, { key: string; at: [number, number, number]; spanM: number; dress: () => GlassDressOptions }>();
+let labOutlineOnly = false;
+function pillowMesh(r: Float32Array, thickM: number, rings: number): FamilyMesh {
+  const N = r.length, P: number[] = [0, 0, thickM], Nn: number[] = [0, 0, 1], I: number[] = [];
+  for (let k = 1; k <= rings; k++) { const u = k / rings, h = Math.sqrt(Math.max(0, 1 - u * u)), up = Math.max(0.05, h), l = Math.hypot(u, up); for (let i = 0; i < N; i++) { const t = (2 * Math.PI * i) / N, c = Math.cos(t), q = Math.sin(t); P.push(u * r[i]! * c, u * r[i]! * q, thickM * h); Nn.push((u * c) / l, (u * q) / l, up / l); } }
+  for (let i = 0; i < N; i++) I.push(0, 1 + i, 1 + ((i + 1) % N));
+  for (let k = 1; k < rings; k++) for (let i = 0; i < N; i++) { const a = 1 + (k - 1) * N + i, b = 1 + (k - 1) * N + ((i + 1) % N); I.push(a, a + N, b, b, a + N, b + N); }
+  return { positions: new Float32Array(P), normals: new Float32Array(Nn), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(thickM), along: new Float32Array(P.length / 3) };
+}
 /** LAB (D1296): the ring's ticks at rest, tried on the page (globalThis.__labTicks = { off, noGlint, tube, from, to, hourTo, leanDeg, glint }); absent: the settings'. */
 const LAB_TICKS = (): { off?: boolean; noGlint?: boolean; tube?: number; from?: number; to?: number; hourTo?: number; leanDeg?: number; glint?: number } | undefined => (globalThis as { __labTicks?: { off?: boolean; noGlint?: boolean; tube?: number; from?: number; to?: number; hourTo?: number; leanDeg?: number; glint?: number } }).__labTicks;
 /** LAB (the same stills, not for a tree): the tip's length and the ticks' wave, degrees, from the page. */
@@ -1193,9 +1242,9 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       const share = shareOf(frame), ownHere = rest || share.own.includes(pass.name), hoursHere = rest || share.hours.includes(pass.name);
       // Every hour the frame stages gives the ring its place; each is drawn at the grade its arrival hands (./arrival.ts), and not at all while nothing of it stands.
       // LAB (D1271): the swap of an hour with BOTH icons in its seat. `pairs`: by the hour, the leaving and the arriving code; `way`: how far the swap is (0 the leaving one whole, 1 the arriving one). Each stands by its own share, its glass clear. The lab's tool plays the stage here: in a head the stage hands both things with their arrivals and this draw takes them as they come.
-      const swap = rest ? undefined : (globalThis as { __labSwap?: { pairs: Record<string, readonly [string, string]>; way: number; one?: boolean; mix?: number } }).__labSwap, staged0 = pass.objects.filter((object) => typeof object.values.hour === 'number');
+      const swap = rest ? undefined : (globalThis as { __labSwap?: { pairs: Record<string, readonly [string, string]>; way: number; one?: boolean; pillow?: boolean; mix?: number } }).__labSwap, staged0 = pass.objects.filter((object) => typeof object.values.hour === 'number');
       { const lab = globalThis as { __labHoursRead?: unknown }; if ('__labHoursRead' in lab) lab.__labHoursRead = staged0.map((object) => [object.values.hour, object.values.code, object.at.position]); }
-      const staged = !swap ? staged0 : staged0.flatMap((object) => { const pair = swap.pairs[String(object.values.hour)]; if (!pair) return [object]; const one = (code: string, share: number, tag: string): WorldObject => ({ ...object, id: object.id + tag, values: { ...object.values, code }, arrival: { way: 'form', share, glass: 1, vapour: 1, opacity: share, weatherBorn: false } }); /* LAB (D1305; kit/spec/MOTION.md line 1129, kind to kind): ONE body a seat. The leaving glass clouds over in place (way 0 to the mix's start), its vapour gives way to the arriving one's (the mix, `mix` of the way about its half; 0: in one frame), the arriving glass clears on it. No glass of the two stands together. */ if (swap.one) { const w = unit(swap.way), m = Math.min(0.9, Math.max(0, swap.mix ?? 0)), a = 0.5 - m / 2, z = 0.5 + m / 2, body = (code: string, way: 'form' | 'unform', glass: number, opacity: number, tag: string): WorldObject => ({ ...object, id: object.id + tag, values: { ...object.values, code }, arrival: { way, share: w, glass, vapour: 1, opacity, weatherBorn: false } }); const leaving = m > 0 ? unit((z - w) / m) : w < 0.5 ? 1 : 0, arriving = m > 0 ? unit((w - a) / m) : w < 0.5 ? 0 : 1; return [...(arriving > 0 ? [body(pair[1], 'form', unit((w - z) / (1 - z)), arriving, '')] : []), ...(leaving > 0 ? [body(pair[0], 'unform', unit(1 - w / a), leaving, '|leaving')] : [])]; } return [one(pair[1], swap.way, ''), one(pair[0], 1 - swap.way, '|leaving')]; }), graded = staged.map((object, k) => { const form = rest ? undefined : LAB_FORM()?.[k], arrival = form ? { way: 'form' as const, share: 0, glass: form[0], vapour: form[1], opacity: 1, weatherBorn: false } : rest ? undefined : object.arrival; return { object, grade: form ? gradeOf(arrival) : gradeOfIt(object), arrival }; });
+      const staged = !swap ? staged0 : staged0.flatMap((object) => { const pair = swap.pairs[String(object.values.hour)]; if (!pair) return [object]; const one = (code: string, share: number, tag: string): WorldObject => ({ ...object, id: object.id + tag, values: { ...object.values, code }, arrival: { way: 'form', share, glass: 1, vapour: 1, opacity: share, weatherBorn: false } }); /* LAB (D1305; kit/spec/MOTION.md line 1129, kind to kind): ONE body a seat. The leaving glass clouds over in place (way 0 to the mix's start), its vapour gives way to the arriving one's (the mix, `mix` of the way about its half; 0: in one frame), the arriving glass clears on it. No glass of the two stands together. */ if (swap.pillow) { const w = unit(swap.way), m = Math.min(0.9, Math.max(0.05, swap.mix ?? 0.4)), a = 0.5 - m / 2, z = 0.5 + m / 2, t = unit((w - a) / m), edge = LAB_OUTLINE.edge, soft = (v: number): number => { const k = unit(v); return k * k * (3 - 2 * k); }, body = (code: string, way: 'form' | 'unform', glass: number, tag: string, more: Record<string, unknown>): WorldObject => ({ ...object, id: object.id + tag, values: { ...object.values, code, ...more } as WorldObject['values'], arrival: { way, share: w, glass, vapour: 1, opacity: 1, weatherBorn: false } }); if (w < a) return [body(pair[0], 'unform', unit(1 - w / a), '|leaving', {})]; if (w > z) return [body(pair[1], 'form', unit((w - z) / (1 - z)), '', {})]; return [body(pair[1], 'form', 0, '', { labHidden: t < 1 - edge }), body(pair[0], 'unform', 0, '|leaving', { labHidden: t > edge, labPillowWay: unit((t - edge) / (1 - 2 * edge)), labPillowShare: Math.min(soft(t / edge), soft((1 - t) / edge)), labPillowTo: object.id })]; } if (swap.one) { const w = unit(swap.way), m = Math.min(0.9, Math.max(0, swap.mix ?? 0)), a = 0.5 - m / 2, z = 0.5 + m / 2, body = (code: string, way: 'form' | 'unform', glass: number, opacity: number, tag: string): WorldObject => ({ ...object, id: object.id + tag, values: { ...object.values, code }, arrival: { way, share: w, glass, vapour: 1, opacity, weatherBorn: false } }); const leaving = m > 0 ? unit((z - w) / m) : w < 0.5 ? 1 : 0, arriving = m > 0 ? unit((w - a) / m) : w < 0.5 ? 0 : 1; return [...(arriving > 0 ? [body(pair[1], 'form', unit((w - z) / (1 - z)), arriving, '')] : []), ...(leaving > 0 ? [body(pair[0], 'unform', unit(1 - w / a), leaving, '|leaving')] : [])]; } return [one(pair[1], swap.way, ''), one(pair[0], 1 - swap.way, '|leaving')]; }), graded = staged.map((object, k) => { const form = rest ? undefined : LAB_FORM()?.[k], arrival = form ? { way: 'form' as const, share: 0, glass: form[0], vapour: form[1], opacity: 1, weatherBorn: false } : rest ? undefined : object.arrival; return { object, grade: form ? gradeOf(arrival) : gradeOfIt(object), arrival }; });
       if (!rest && staged.length > 0 && pass.name === 'glass') handed = { ...pass };
       { const lab = globalThis as { __labSun?: unknown }; if ('__labSun' in lab) lab.__labSun = [pass.shared.light?.sunDirection, frame.camera.position]; } // LAB: the key's way and the eye's place, read by a still's tool
       const hours = staged0 /* the ring's place is the stage's own hours': a lab swap's second body in a seat does not move it */, shown = (LAB_NO_HOURS() ? [] : graded).filter((one): one is { object: WorldObject; grade: Grade; arrival: WorldObject['arrival'] } => one.grade !== null);
@@ -1256,7 +1305,10 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = hold(`hour|${hour.id}|${code}`, (spanM * frame.camera.focalPx) / far);
         labLift = liftGiven(hour, marks[0]?.object, code);
+        labOutlineOnly = hour.values.labHidden === true;
         readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? raysGiven(RING_SUN_RAYS[frame.format.layout], hour, marks[0]?.object, tubeM) : 1, LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (smooth && arrives && partly(arrives) ? [arrives.glass, arrives.vapour, arrives.opacity] : STANDS /* ONE DRESS AT REST AND IN A MOVE: the hour wears its forming dress always, whole at rest, so the door makes it and the ring's first frame in the opening or in a move makes no dress */) : undefined));
+        if (labOutlineOnly) { readout.pop(); labOutlineOnly = false; }
+        if (typeof hour.values.labPillowWay === 'number') shop.pillow(pass, hour.id, String(hour.values.labPillowTo), hour.values.labPillowWay, hour.values.labPillowShare as number);
       }
       labLift = 1;
       for (const { object: mark, glass, vapour, opacity, radius } of ownHere ? marks : []) {
