@@ -46,7 +46,10 @@
 //                      the same command goes on from the frames on disk. What a turn learned (the cue check, Part 0,
 //                      the pins, the timings) is kept in the frames' folder and is not made again while the commit
 //                      and the build stay the same. The cue check takes a turn of its own. A turn that starts inside
-//                      a shot draws the frame before its first one and does not record it
+//                      a shot draws the frame before its first one and does not record it. A turn never ends
+//                      inside a move of size nor in the 60 film frames after it (faults row 595: there a fresh
+//                      page and a page that came through the move draw the rain differently): it goes on to
+//                      the first frame clear of it, however long that takes; give the browser that time
 //   --prompt-from N    with --prompt: Part 0 is not drawn again; the Part 0 file of Preview N on this machine is
 //                      taken as it is, if N's record names the same skill and steps and N's commit holds the same
 //                      prompt text. For a run in turns: the skill's own recording is one browser for minutes
@@ -575,6 +578,26 @@ function framesOfShot(shot) {
   for (let f = Math.ceil(shot.from_frame / every) * every; f < shot.to_frame; f += every) frames.push(f);
   return frames;
 }
+// Faults row 595 (the lead's D1172 and D1184, Dec 13, 2026). MEASURED on main 3bd133e7: for about half a second after
+// a move of size ends, a page that came through the move and a fresh page draw the rain and its splash row
+// differently (frame 2200: 10,330 px by over 24 of 255), and a page begun inside a move differs for about a second.
+// So no turn begins inside a move of size, nor within CLEAR_OF_A_SIZE_MOVE film frames after its end. `frames` are a
+// shot's frames in order and `sizes` the app's frame on each ('' where the app is not shown): held is every frame
+// that comes after a frame whose size differs from the one before it, up to and with the 60th film frame after it.
+// The first frame of a move is not held: a fresh page comes to it from the frame at rest before, as the film does.
+// held:start
+const CLEAR_OF_A_SIZE_MOVE = 60;
+function heldByASizeMove(frames, sizes, clear = CLEAR_OF_A_SIZE_MOVE) {
+  const held = new Set();
+  let moved = null;
+  for (let i = 0; i < frames.length; i += 1) {
+    if (moved !== null && frames[i] - moved <= clear) held.add(frames[i]);
+    if (i > 0 && sizes[i] !== '' && sizes[i - 1] !== '' && sizes[i] !== sizes[i - 1]) moved = frames[i];
+  }
+  return held;
+}
+// held:end
+const SIZE_MOVE_RULE = `no turn begins inside a move of size nor within ${CLEAR_OF_A_SIZE_MOVE} film frames after its end (faults row 595): a turn that is over there goes on to the first frame clear of it, and a run that finds its first missing frame there draws the road again from the frame before the move, without recording it`;
 const ORDER_PIN_RULE = 'after each shot one of its frames is drawn on a fresh page, the way the recording takes it, and must be the recorded frame byte for byte (sha256 of the two files); the first that differs stops the run';
 /**
  * The frame of a shot the order pin is taken on: the middle one of the frames recorded for it where that shows the
@@ -933,6 +956,10 @@ async function record() {
   const started = Date.now();
   // What this turn itself made: frames of shots, frames of panes, order pins. A turn that made none makes the file.
   let madeInTurn = 0;
+  // Faults row 595: the stretches no turn may begin in, the turns held open through one, the roads drawn again.
+  const sizeMoves = [];
+  let turnsHeldOpen = 0;
+  let roadsDrawnAgain = 0;
   say(`film: ${NAME}`);
   say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; ${every === 1 ? 'every frame' : `every ${every}th frame`}, ${fps} fps`);
 
@@ -1285,6 +1312,9 @@ async function record() {
       const frames = framesOfShot(shot);
       mkdirSync(shotFolder(shot), { recursive: true });
       const missing = frames.filter((f) => !existsSync(frameFile(shot, f)));
+      // The frames no turn may begin on (faults row 595), read from the film's own state of each frame.
+      const held = heldByASizeMove(frames, await page.evaluate((list) => list.map((n) => { const size = window.drawn.filmState(n).appFrame; return size ? `${size.width}x${size.height}` : ''; }), frames));
+      if (held.size > 0) sizeMoves.push({ shot: shot.shot, starts_on: shot.starts_on, heldFrom: Math.min(...held), heldTo: Math.max(...held), framesHeld: held.size });
       if (missing.length === 0) {
         say(`shot ${shot.shot} ${shot.starts_on}: ${frames.length} frames already recorded`);
         progress.shots[shot.shot] = { frames: frames.length, done: true };
@@ -1307,9 +1337,24 @@ async function record() {
       let recordedNow = 0;
       // A turn that starts inside a shot draws the frame before its first one, and does not record it: the page then
       // comes to its first frame from the frame the film comes from.
-      if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);
+      // A first missing frame inside a move of size or the frames after it (a run cut off there, or frames of a tool
+      // before this rule): the page draws the road again from the frame before the move, and records none of it.
+      if (held.has(missing[0])) {
+        const at = frames.indexOf(missing[0]);
+        let clear = at;
+        while (held.has(frames[clear])) clear -= 1;
+        say(`shot ${shot.shot}: its first missing frame ${missing[0]} is inside a move of size or the ${CLEAR_OF_A_SIZE_MOVE} frames after it; the road is drawn again from frame ${frames[Math.max(0, clear - 1)]}, ${at - Math.max(0, clear - 1)} frames, not recorded (faults row 595)`);
+        for (const before of frames.slice(Math.max(0, clear - 1), at)) await page.evaluate((n) => window.drawn.frame(n), before);
+        roadsDrawnAgain += 1;
+      } else if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);
+      let heldOpen = false;
       for (const f of missing) {
-        if (turnOver()) {
+        if (turnOver() && held.has(f) && !heldOpen) {
+          heldOpen = true;
+          turnsHeldOpen += 1;
+          say(`turn over at frame ${f}, inside a move of size or the ${CLEAR_OF_A_SIZE_MOVE} frames after it: the turn goes on to the first frame clear of it (faults row 595)`);
+        }
+        if (turnOver() && !held.has(f)) {
           if (recordedNow > 0) addTiming(shot, recordedNow, (Date.now() - shotStarted) / 1000);
           endTurn(`shot ${shot.shot} is recorded up to frame ${f}; ${missing.length - recordedNow} of its ${frames.length} frames are left`);
         }
@@ -1494,6 +1539,7 @@ async function record() {
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
     inTurns: inTurns ? { turns: (kept?.turns ?? 0) + 1, turnSeconds, rule: 'recorded in turns (--turn, D61): each turn opened the film page anew and went on from the frames on disk; a turn that started inside a shot drew the frame before its first one first. secondsToMake is the turns\' sum. A shot split over turns has its world time listed for its last part alone' } : false,
+    sizeMoves: { rule: SIZE_MOVE_RULE, held: sizeMoves, turnsHeldOpenInThisTurn: turnsHeldOpen, roadsDrawnAgainInThisTurn: roadsDrawnAgain },
     recordedFrom: headBesideMain(),
     browser: { executablePath, version, flags: LAUNCH_FLAGS, launchList: launchList().hash },
     phone: 'the phone is a solid drawn by the film itself (src/film/phone/: three.js, one body with a bevel, a band, front glass and four buttons), through the shot\'s own lens and distance, its glass square to the camera; its band and bevel are lit by the street plate\'s light of the frame; no hand, thumb or walker is drawn or stood in for (the street\'s named fallback, FILM.md)',
