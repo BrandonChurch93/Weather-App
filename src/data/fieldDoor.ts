@@ -9,6 +9,7 @@
 import { decodePng, gridPosition, parseFieldsIndex, parseFieldsMeta, readLayerNow, readRain, stepHourMs, valueAt, type LayerRead, type MapLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
 import { STEP_SEAM_HOURS, easedTempPicture, freshField } from './stepSeam';
 import { mmhToInh } from './units';
+import { rainsAt } from './rainLine';
 
 export interface FieldDoor {
   json: ReadFieldJson;
@@ -311,7 +312,7 @@ export async function readMapHourAtStep(instantMs: number, step: number, values:
   const rate = place !== null && rain !== null ? valueAt(rain.meta, 'rain', rain.picture, place.latitude, place.longitude) : null;
   return {
     step, shownMs: step > 0 ? stepHourMs(instantMs, step) : instantMs, storms: stormsAtHour(values), rain,
-    place: place === null ? null : { cloudShare: cover === null ? null : Math.min(Math.max(cover / 100, 0), 1), rainInHr: rate === null ? null : Math.max(0, mmhToInh(rate)) },
+    place: place === null ? null : { cloudShare: cover === null ? null : Math.min(Math.max(cover / 100, 0), 1), rainInHr: rate === null ? null : rainsAt(rate) ? mmhToInh(rate) : 0 },
   };
 }
 

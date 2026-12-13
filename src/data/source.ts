@@ -28,7 +28,8 @@ import { createEaser } from './easeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
-import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
+import { MM_PER_INCH, writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
+import { wordByPictures } from './hourWord';
 import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
@@ -1492,6 +1493,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
           }
           const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
           return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
+        }
+        // THE WORD BY THE HOUR'S OWN PICTURES (./hourWord.ts, a lab form): on the Rain layer at a step, the chip of the place
+        // in view says what the hour's pictures draw over it where its own forecast's words part from them. Until the hour is
+        // read, and where it has no picture, the forecast's words stand.
+        if (address.route === 'map' && address.layer === 'rain' && address.step !== 0 && name === `city[${address.place}].condition`) {
+          const said = base.get(name), hour = hourOf(key, address);
+          if (said === undefined || hour === null || hour.rainInHr === null || hour.cloudShare === null) return said;
+          const temp = base.get(`city[${address.place}].temp`)?.raw;
+          const now = wordByPictures(said.text, { rateMmHr: hour.rainInHr * MM_PER_INCH, cloudShare: hour.cloudShare, tempF: typeof temp === 'number' ? temp : null });
+          return now === null ? said : { ...said, text: now, spoken: now };
         }
         const asked = typeof name === 'string' && name.startsWith('result[') ? RESULT.exec(name) : null;
         if (asked === null) return base.get(name);

@@ -1,5 +1,7 @@
 // The land's named settings (kit/03-METHOD.md part 13). Each is a start, tuned by the pictures; none is a config key.
 
+import { RAIN_LINE_MM_HR } from '../../data/rainLine';
+
 /** METHOD 13: the relief is raised this many times over the land's own east to west scale. */
 export const RELIEF_TIMES = 30;
 
@@ -751,5 +753,5 @@ export const FIELD = {
    * most rain the hour's picture tells within `nearTexels` texels of the land's light picture about the fall's place:
    * whole from `wetAtMmHr`, none at none, so at an hour with no rain there the cloud throws no rain on the land.
    */
-  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: RAIN_LINE_MM_HR, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
 } as const;

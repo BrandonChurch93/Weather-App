@@ -3,6 +3,7 @@
 // are starting numbers, none measured.
 
 import type { Layout } from '../../core/config';
+import { CLEAR_UNDER_SHARE } from '../../data/rainLine';
 
 /**
  * The land's rim: the far points of the lower 48 the stand-in slab's box is sized and placed by, degrees, east and north positive, to
@@ -226,7 +227,7 @@ export const CLOUD_LAYERS: readonly string[] = ['rain'];
  * kind in view holds none and the hour rains (the rain kind's own id, part and unit). Working numbers of a first form, no
  * picture's: no approved picture shows the Map at another hour.
  */
-export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.125, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
+export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: CLEAR_UNDER_SHARE, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;
