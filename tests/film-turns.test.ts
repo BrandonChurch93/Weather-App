@@ -97,6 +97,21 @@ describe('film tool: no turn begins inside a move of size nor in the 60 frames a
     expect(tool).toContain("flag('exact-joins') ? Infinity : CLEAR_OF_A_SIZE_MOVE");
   });
 
+  it('a move of size takes a turn of its own: a turn over 60 s old ends on the frame a move begins on', () => {
+    const begins = new Function(`${tool.slice(from, to)}; return beginsAMove;`)() as (frames: number[], held: Set<number>) => Set<number>;
+    const frames = every2(1510, 2468);
+    const sizes = frames.map((f) => (f <= 2056 ? '393x852' : f >= 2194 ? '1920x1080' : `${393 + (f - 2056) * 11}x${852 + (f - 2056)}`));
+    expect([...begins(frames, held(frames, sizes))]).toEqual([2058]);
+    expect([...begins(frames, held(frames, sizes, Infinity))]).toEqual([2058]);
+    expect(begins(frames, held(frames, frames.map(() => '1920x1080'))).size).toBe(0);
+    const at = tool.indexOf('if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {');
+    expect(at).toBeGreaterThan(0);
+    // It stands before the frame is drawn, and its line keeps the words the lane scripts read.
+    expect(at).toBeLessThan(tool.indexOf('if (turnOver() && held.has(f) && !heldOpen) {'));
+    expect(tool.slice(at, at + 600)).toContain('is recorded up to frame ${f}; a move of size begins there and takes a turn of its own');
+    expect(tool).toContain('const A_MOVE_BEGINS_A_TURN_AFTER = 60;');
+  });
+
   it('a shot at one size holds no frame', () => {
     const frames = every2(4526, 4662);
     expect(held(frames, frames.map(() => '1920x1080')).size).toBe(0);

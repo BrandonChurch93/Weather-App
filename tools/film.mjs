@@ -50,6 +50,7 @@
 //                      inside a move of size nor in the 60 film frames after it (faults row 595: there a fresh
 //                      page and a page that came through the move draw the rain differently): it goes on to
 //                      the first frame clear of it, however long that takes; give the browser that time
+//                      (a turn that has run over 60 s ends where a move begins, so a move has a turn of its own)
 //   --exact-joins      with --turn: a turn never ends after a move of size has begun in a shot until the shot is
 //                      over, and a turn that finds its first missing frame there draws the road again from the
 //                      frame before the move. MEASURED on main 1076d4dd, shot 3 at every 8th frame: a page begun
@@ -602,6 +603,13 @@ function heldByASizeMove(frames, sizes, clear = CLEAR_OF_A_SIZE_MOVE) {
     if (i > 0 && sizes[i] !== '' && sizes[i - 1] !== '' && sizes[i] !== sizes[i - 1]) moved = frames[i];
   }
   return held;
+}
+// A move of size takes a turn of its own: a turn that has run longer than this when it comes to the first frame of a
+// move ends there, so the turn that holds through the move is no longer than the move's stretch (the lead's D1220:
+// turns of 15 minutes at most). The frames a move begins on are the free frames whose next frame is held.
+const A_MOVE_BEGINS_A_TURN_AFTER = 60;
+function beginsAMove(frames, held) {
+  return new Set(frames.filter((f, i) => !held.has(f) && held.has(frames[i + 1])));
 }
 // held:end
 const AFTER_A_MOVE = flag('exact-joins') ? 'the rest of its shot after it (--exact-joins)' : `the ${CLEAR_OF_A_SIZE_MOVE} frames after it`;
@@ -1356,7 +1364,12 @@ async function record() {
         roadsDrawnAgain += 1;
       } else if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);
       let heldOpen = false;
+      const moveBegins = beginsAMove(frames, held);
       for (const f of missing) {
+        if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {
+          if (recordedNow > 0) addTiming(shot, recordedNow, (Date.now() - shotStarted) / 1000);
+          endTurn(`shot ${shot.shot} is recorded up to frame ${f}; a move of size begins there and takes a turn of its own (faults row 595); ${missing.length - recordedNow} of its ${frames.length} frames are left`);
+        }
         if (turnOver() && held.has(f) && !heldOpen) {
           heldOpen = true;
           turnsHeldOpen += 1;
