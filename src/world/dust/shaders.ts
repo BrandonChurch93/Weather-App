@@ -119,6 +119,7 @@ uniform vec4 uRunEach; // the plumes' rows (from, before), whether every one of 
 uniform float uRunLesser; // the share of its dark a lesser plume keeps, so it is pale dust with brown veins
 uniform vec4 uRunThrown; // the dark plume: how much more a grain moves the dark's showing at its root, where sand is thrown (gone where the root is gone), the grain's cut from and to, and how many times the root's nearness counts at its middle line
 uniform float uRunSmokePale; // the dark plume: how many times the cloud's light its own thin dust returns
+uniform vec3 uRunShade; // LAB: the plume's pale dust is lit as billows: how far toward the light (along, across, in billow cells) its second billow is read again, and how much the difference lifts or lowers its light
 uniform float uRunSmokeWord; // the dark plume: the share of its light it gives up where type stands
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
@@ -264,7 +265,8 @@ void main(){
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     // The dark is told in light, where a tenth of the gold left in a strand is brighter than the strand: the gold leaves by the square of what is not core.
-    vec3 shown = mix(uRunGold * uRunSmokePale * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunSmokeUmber * uRunHeld.w * mix(1.0 - uRunSmokeRoot.z, 1.0 + uRunSmokeRoot.z, fib) * (fill * uRunLight.y + key), 1.0 - (1.0 - core) * (1.0 - core));
+    float puff = clamp(1.0 + uRunShade.z * (f1 - runNoise(vec2(sx * 3.0 + uRunShade.x, sy * 2.0 + 11.0 + each + uRunShade.y), cx * 3.0)), 0.3, 1.8);
+    vec3 shown = mix(uRunGold * uRunSmokePale * puff * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunSmokeUmber * uRunHeld.w * mix(1.0 - uRunSmokeRoot.z, 1.0 + uRunSmokeRoot.z, fib) * (fill * uRunLight.y + key), 1.0 - (1.0 - core) * (1.0 - core));
     // Where type stands its lit gold is no ground for the words: it gives up a share of its light there and hides as much as it did.
     shown *= 1.0 - uRunSmokeWord * softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     gl_FragColor = vec4(shown * hides, hides);
