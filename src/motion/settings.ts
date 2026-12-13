@@ -319,10 +319,11 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * LAB (fault row 30; kit 9.3, place to place): the slide of a hero whose part changes. `traveller` is the move's own name for it; `boxes` is how far
  * each body goes, in widths of the wider body's box; `way` is the way the old one goes across the frame, -1 to the left (a finger that went left asks
  * for the next place; a swipe to the right turns it, ./swipe.ts). `hero`: the sculpture's name; `under`: what attends it is a thing of one word under that
- * (the sun's orb and core); `attend`: whether what attends it slides, thins and gathers with it (false is the cell before, each arriving by `form` in place).
- * `glassLeast`: the least glass a body of the slide holds while it clouds over and while it gathers. 0 is the kit's whole clouding, under which the sun came in as a
+ * (the sun's orb and core), and the things named in `many`, of which a sculpture has several (the crescent's small stars); `attend`: whether what attends it slides, thins and gathers with it (false is the cell before, each arriving by `form` in place).
+ * `glassLeast`: the least glass the body that comes holds while it gathers (the one that goes clouds over whole, the kit's beat 1). 0 is the kit's whole clouding, under which the sun came in as a
  * flat grey disc (the lead's line of Dec 13, 2026, 8:52 AM MT; the family's vapour has the same cover on a face and on its outline, src/world/family/settings.ts,
- * `ARRIVAL`). Above 0 IT DEPARTS FROM THE KIT as `MAKES_GLASS_LEAST` does (./travellers.ts, the lead's ruling of Dec 8, 2026), and falls when the vapour has a body.
+ * `ARRIVAL`). Above 0 IT DEPARTS FROM THE KIT as `MAKES_GLASS_LEAST` does (./travellers.ts, the lead's ruling of Dec 8, 2026). It stands at 0: the lead's D1196 (Dec 13, 2026,
+ * 9:48 AM MT) did not grant a floor at 0.5 held on both bodies; the cure asked of the world is the arriving sun's own lit forming state at glass 0.
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', boxes: 0.75, way: -1, hero: 'now.sculpture', under: 'now.', attend: true as boolean, glassLeast: 0.5 as number } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', boxes: 0.75, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[], attend: true as boolean, glassLeast: 0 as number } as const;
 

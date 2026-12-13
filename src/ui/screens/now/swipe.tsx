@@ -68,6 +68,8 @@ function PlaceSwipe({ props }: { props: ScreenProps }) {
     document.addEventListener('touchend', end);
     document.addEventListener('touchcancel', cancel);
     return () => {
+      // The part leaves with a finger still down (the screen changed under it): nothing is left held, and what followed the finger comes back.
+      if (from) letGoSwipe(false);
       document.removeEventListener('touchstart', start);
       document.removeEventListener('touchmove', move);
       document.removeEventListener('touchend', end);

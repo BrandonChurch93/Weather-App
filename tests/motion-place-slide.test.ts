@@ -8,7 +8,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import * as motion from '../src/motion';
 import { KIND_BOTH, PLACE_SLIDE, SWIPE_FOLLOW } from '../src/motion/settings';
-import { BORN, BORN_STOPPED } from '../src/motion/stageMove';
+import { BORN, BORN_STOPPED, carriedAcross } from '../src/motion/stageMove';
 import { dragSwipe, letGoSwipe, saySwipe, swipeHeldPx, swipeMoveTook, swipeTaken } from '../src/motion/swipe';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues, Staged } from '../src/scenes/contract';
@@ -304,5 +304,34 @@ describe.each(['desktop', 'iphone'] as Layout[])('the slide goes on from where t
       const fall = frame.falls[0], old = frame.bodies.find((one) => one.part === run.rest.old.part);
       if (fall && old) expect(fall.x - run.rest.fallX!, `beat ${frame.beat}`).toBeCloseTo(old.x - run.rest.old.x, NINTH_PLACE);
     }
+  });
+});
+
+describe('what is carried with the place', () => {
+  it('the sculpture, what attends it (one word, and the crescent\'s small stars) and its fall go; the plates, the ring and the type stay', () => {
+    const at = (id: string, values: Record<string, number> = {}) => ({ id, part: 'p', at: { position: [1, 2, 3] as [number, number, number], turnDeg: 0 }, box: [1, 1, 1] as [number, number, number], values }) as unknown as Staged['objects'][number];
+    const goes = ['now.sculpture', 'now.orb', 'now.core', 'now.lightning', 'now.mist', 'now.star.0', 'now.star.3'], stays = ['now.plate.0', 'now.plate.0.icon', 'now.ring.hour.3', 'now.ring.mark', 'map.pin', 'world.sea'];
+    const moved = carriedAcross([...goes.map((id) => at(id)), ...stays.map((id) => at(id)), at('world.rain', { [BORN]: 1 })], 0.25);
+    expect(moved.filter((one) => one.at.position[0] === 1.25).map((one) => one.id)).toEqual([...goes, 'world.rain']);
+    expect(moved.filter((one) => one.at.position[0] === 1).map((one) => one.id)).toEqual(stays);
+    for (const one of moved) expect(one.at.position.slice(1)).toEqual([2, 3]);
+  });
+});
+
+describe.each(['desktop', 'iphone'] as Layout[])('the glass of the slide\'s two bodies, %s', (layout) => {
+  it('the one that comes, and what attends it, never holds less glass than the named least; the one that goes clouds over whole', () => {
+    const from = shown(`/now?place=${OLD.place}`, layout), to = shown(`/now?place=${NEW.place}`, layout);
+    const mover = motion.moverOfMove(from, to, START_BARS), move = mover.legs[0].move, lengthBars = motion.barsOfBeats(move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
+    const oldPart = stage(from).objects.find((one) => one.id === HERO)!.part, newParts = stage(to).objects.filter((one) => /^now\.[a-z-]+$/.test(one.id)).map((one) => one.part);
+    let oldLeast = 1, comers = 0;
+    for (let i = 0; i <= count; i += 1) {
+      for (const one of motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage).objects as motion.MovedObject[]) {
+        if (!one.arrival || one.arrival.way !== 'cloud') continue;
+        if (one.part === oldPart) oldLeast = Math.min(oldLeast, one.arrival.glass);
+        else if (newParts.includes(one.part)) { comers += 1; expect(one.arrival.glass, `${one.id} frame ${i}`).toBeGreaterThanOrEqual(PLACE_SLIDE.glassLeast); }
+      }
+    }
+    expect(comers).toBeGreaterThan(0);
+    expect(oldLeast).toBe(0);
   });
 });

@@ -264,8 +264,8 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
  * a swipe to the right asked for the move (./swipe.ts): the slide of place to place then goes the other way.
  */
 export interface MovePlaces { from: string; to: string; back?: boolean; held?: number }
-/** What attends the hero: a thing of one word under its screen (`PLACE_SLIDE.under`: the sun's orb and core, a storm's lightning). */
-const attendsHero = (id: string): boolean => id !== PLACE_SLIDE.hero && id.startsWith(PLACE_SLIDE.under) && id.indexOf('.', PLACE_SLIDE.under.length) < 0;
+/** What attends the hero: a thing of one word under its screen (`PLACE_SLIDE.under`: the sun's orb and core, a storm's lightning), and those it has several of (`PLACE_SLIDE.many`: the crescent's small stars). */
+const attendsHero = (id: string): boolean => id !== PLACE_SLIDE.hero && id.startsWith(PLACE_SLIDE.under) && (id.indexOf('.', PLACE_SLIDE.under.length) < 0 || PLACE_SLIDE.many.some((name) => id.startsWith(name)));
 /**
  * The place's body carried across the frame by `by` metres (row 586, the finger; D1163, the rigid carry): its sculpture, what attends it and its falls,
  * as one body. The frame at rest under a finger is this; nothing else of it moves.
@@ -391,7 +391,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.
   const carry = (far !== 0 && (places?.held ?? 0) / far > 0 ? places!.held! : 0) + far * gone * gone;
   const come = -far * toCome * toCome;
-  // The least glass a body of the slide holds (`PLACE_SLIDE.glassLeast`): 0 off the slide and where the setting is 0, the kit's whole clouding.
+  // The least glass the body that COMES holds on the slide while it gathers (`PLACE_SLIDE.glassLeast`): 0 off the slide and where the setting is 0, the kit's whole clouding.
+  // The body that goes clouds over whole, as the kit says of beat 1 (try (c), Dec 13, 2026: held on both, the old cloud's clear shell lay across the new sun).
   const least = far !== 0 ? PLACE_SLIDE.glassLeast : 0;
   const attends = (id: string): boolean => far !== 0 && PLACE_SLIDE.attend && attendsHero(id);
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
@@ -587,7 +588,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // THE KIT'S OWN SLIDE (9.3, place to place: "the old place's sculpture slides off the way of the swipe and clouds over ... the new one gathers
           // from the other side"): where the move names the slide (`PLACE_SLIDE.traveller`), the old body goes off across the frame from rest, ever faster,
           // through its own beat and the vapour's, and the new one comes in from the other side through the vapour's beat and is at rest at its end.
-          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? 0 : glass), opacity: was, weatherBorn: true }));
+          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
           if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? glass : 0), opacity: will, weatherBorn: true }));
           continue;
         }
@@ -620,7 +621,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       continue;
     }
     // What attends a hero that slides off, and only the old place holds: it goes off with it, clouded over and thinning as it does.
-    if (attends(old.id)) { if (was > 0) objects.push(withArrival(across(old, carry), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? 0 : 1 - leaving), opacity: was, weatherBorn: true })); continue; }
+    if (attends(old.id)) { if (was > 0) objects.push(withArrival(across(old, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : 1 - leaving, opacity: was, weatherBorn: true })); continue; }
     // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
     if (old.arrival?.own) { objects.push(old); continue; }
     if (leaving >= 1) continue;
