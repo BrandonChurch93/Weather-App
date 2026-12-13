@@ -192,6 +192,11 @@ describe('the storm\'s piece of the land', () => {
     expect(short.lean).toBe(0);
     // Its picture holds its own greatest: the light's least there is over ten steps of 255 at the far edge (no rings of colour).
     expect((Math.min(...STORM_SLAB.light.least) * short.times * short.far * 255) / short.most).toBeGreaterThan(10);
+    // By day (row 617): the iPhone alone has a day's light, its own row with less of it; Desktop and iPad name none.
+    const day = STORM_SLAB.lightBy.day!;
+    expect(Object.keys(day)).toEqual(['iphone']);
+    expect(day.iphone!.times).toBeLessThan(STORM_SLAB.lightBy.iphone!.times);
+    expect({ ...day.iphone!, times: 0, most: 0 }).toEqual({ ...STORM_SLAB.lightBy.iphone!, times: 0, most: 0 });
   });
 
   it('gives the cracks their whole warm light on the approved sizes and as much less on a short frame', () => {

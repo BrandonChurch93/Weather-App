@@ -68,7 +68,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; /** The same for a Short frame (settings, `lightBy.short`), where the layout has one; else null. */ lightShort: Uint8Array | null; piece: Piece; land: LandMesh; front: GlassDress; /** The eye's dress on a Short frame, where the body holds its light. */ frontShort: GlassDress | null; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; /** The shore's line (./piece.ts, `shoreLines`). */ shore: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; /** The same for a Short frame (settings, `lightBy.short`), where the layout has one; else null. */ lightShort: Uint8Array | null; piece: Piece; land: LandMesh; front: GlassDress; /** The eye's dress on a Short frame, where the body holds its light. */ frontShort: GlassDress | null; /** The same for a frame whose sun is up, where the size has a day's light. */ lightDay: Uint8Array | null; frontDay: GlassDress | null; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; /** The shore's line (./piece.ts, `shoreLines`). */ shore: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -108,7 +108,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.frontShort?.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.shore.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.frontShort?.dispose(); one.frontDay?.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.shore.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     /** A body made stands in the last one's place: a making of it is over, whoever held it. */
     const stand = (key: string, body: Built, keep = false): void => {
       if (making?.key === key) making = null;
@@ -121,10 +121,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       built = { key, body };
       shoreStands(body.piece.shoreLines, body.box.turnDeg, gone !== null); // the water's line (Dec 12, 2026): the coast's line handed to the sea, the one before kept as the land keeps it
       fillPicture(sheen, body.light);
-      sheenShort = false;
+      sheenOf = 0;
     };
-    /** Whether the Short frame's light lies in the sheen's picture; laid again where the frame's class changes. */
-    let sheenShort = false;
+    /** Which light lies in the sheen's picture: 0 the size's own, 1 the Short frame's, 2 the day's; laid again where the frame's class changes. */
+    let sheenOf = 0;
     // THE SHEEN'S PICTURE, kept for the drawer's life (./door.ts, emptyPicture): its storage is made behind the cover with
     // no file in, and a body lays its numbers into it when it stands.
     const sheen = emptyPicture(topPicture(null, set.light.size[0], set.light.size[1], false));
@@ -172,7 +172,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const foot = [(given.levelAt?.[0] ?? 0) - box.centre[0], (given.levelAt?.[1] ?? 0) - box.centre[1]];
       const footU = m[0]! * foot[0] + m[1]! * foot[1] + m[2]!, footV = m[3]! * foot[0] + m[4]! * foot[1] + m[5]!;
       const ease = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
-      const lightSteps = function* (by: (typeof set.lightBy)[keyof typeof set.lightBy], most: number): Steps<Uint8Array> {
+      const lightSteps = function* (by: { times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number } | undefined, most: number): Steps<Uint8Array> {
       const light = new Uint8Array(lw * lh * 4);
       for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
         // The sheen's rows give way as the reading's slices do (the door behind the preloader: a short piece a call).
@@ -192,7 +192,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       return light;
       };
       // The light by the size, and the Short frame's own beside it where the layout is the one Short is staged by (settings, `lightBy.short`).
-      const light = yield* lightSteps(set.lightBy[layout], lit.most), lightShort = set.lightBy.short && layout === set.lightBy.short.stagedBy ? yield* lightSteps(set.lightBy.short, set.lightBy.short.most) : null;
+      const shortBy = set.lightBy.short && layout === set.lightBy.short.stagedBy ? set.lightBy.short : null, dayBy = set.lightBy.day?.[layout] ?? null;
+      const light = yield* lightSteps(set.lightBy[layout], lit.most), lightShort = shortBy ? yield* lightSteps(shortBy, shortBy.most) : null, lightDay = dayBy ? yield* lightSteps(dayBy, dayBy.most) : null;
       yield;
       const dress = dressOf(wallM);
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, each
@@ -241,9 +242,11 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { wallM, light, lightShort, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }),
+      return { wallM, light, lightShort, lightDay, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }),
         // The Short frame's dress: the same words and so the same program, its light's picture read by the Short light's own greatest (settings, `lightBy.short.most`).
-        frontShort: lightShort && set.lightBy.short ? dressGlass(context.renderer, mesh.front, { ...dress, slabTop: { ...slabTop, light: { ...slabTop.light!, most: set.lightBy.short.most } } }) : null,
+        frontShort: shortBy ? dressGlass(context.renderer, mesh.front, { ...dress, slabTop: { ...slabTop, light: { ...slabTop.light!, most: shortBy.most } } }) : null,
+        // The day's dress, by the same road (settings, `lightBy.day`).
+        frontDay: dayBy ? dressGlass(context.renderer, mesh.front, { ...dress, slabTop: { ...slabTop, light: { ...slabTop.light!, most: dayBy.most } } }) : null,
         under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, topSize: slabTop.size, box, top, valleys, glints, runs, edgeLine, shore, sparks };
     };
     return {
@@ -287,7 +290,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         if (!built || !seat) return;
         // THE SHEEN BY THE FRAME (row 617): a Short frame (wider than high and under `underPx` CSS px high) has its own light, where the body holds one.
         const shortNow = built.body.lightShort !== null && set.lightBy.short !== undefined && pass.frame.format.width > pass.frame.format.height && pass.frame.format.height < set.lightBy.short.underPx;
-        if (sheenShort !== shortNow) { fillPicture(sheen, shortNow ? built.body.lightShort! : built.body.light); sheenShort = shortNow; }
+        // THE SHEEN BY THE HOUR (row 617): where the body holds a day's light (settings, `lightBy.day`), a frame whose sun is up has it; a Short frame keeps its own.
+        const sunUp = pass.shared?.light?.sunDirection[1], dayNow = !shortNow && built.body.lightDay !== null && sunUp !== undefined && sunUp > 0;
+        const sheenNow = shortNow ? 1 : dayNow ? 2 : 0;
+        if (sheenOf !== sheenNow) { fillPicture(sheen, sheenNow === 1 ? built.body.lightShort! : sheenNow === 2 ? built.body.lightDay! : built.body.light); sheenOf = sheenNow; }
         const tier = pass.frame.format.tier;
         levelNow = tier === 'final' || !(tier in set.byLevel) ? 'high' : tier;
         const shedNow = set.byLevel[levelNow];
@@ -304,7 +310,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           // The lines no wider than the picture can tell in this frame (./reach.ts), as the country's are.
           const reach = linesKeptInFrame(one.topUv, one.topSize, pass.camera, context.renderer, format, one.wallM, TOP_PICTURE.bellTexels, line[5]! * perDevice);
           linePx.set(line[4]! * perDevice * reach, line[5]! * perDevice * reach);
-          if ((eye ? (shortNow && one.frontShort ? one.frontShort : one.front) : one.under).draw(pass, model)) draws += 1;
+          if ((eye ? (shortNow && one.frontShort ? one.frontShort : dayNow && one.frontDay ? one.frontDay : one.front) : one.under).draw(pass, model)) draws += 1;
           // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
           if (eye) {
             // The frame's level's own lines (a capture is drawn as `high`); what the level sheds is not drawn.
@@ -360,7 +366,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         // Last, the glass's own (the dress's door): each dress's buffers and programs, one program a call. With no
         // pipeline on the renderer yet a dress does nothing and says more (the world's `warmReady` tells that case).
         // Before the body's, the holders' where no call met them behind the cover: theirs are the programs that stay.
-        return hold() || one.front.warmBuffers() || (one.frontShort?.warmBuffers() ?? false) || one.under.warmBuffers();
+        return hold() || one.front.warmBuffers() || (one.frontShort?.warmBuffers() ?? false) || (one.frontDay?.warmBuffers() ?? false) || one.under.warmBuffers();
       },
       settled: () => reading,
       info() {
