@@ -239,7 +239,7 @@ export interface LandReading {
    * `plainM[0]` metres, whole from `plainM[1]`: a plain is smooth. `fine`, where given: a second, fainter scale laid on the
    * first, the ground less itself under its own narrower bell, pressed toward its own `fullM`, kept by its own `share`.
    */
-  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number]; fine?: { overTexels: number; share: number; fullM: number }; /** Hill country (lab): where the standing is between `M` and `noneM` the folds are kept by `share` though it is under the plain's line, so a low range (the Appalachians) stands. */ hill?: { M: readonly [number, number]; share: number; noneM: readonly [number, number] } };
+  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number]; fine?: { overTexels: number; share: number; fullM: number }; /** Hill country (lab): where the standing is between `M` and `noneM` the folds are kept by `share` though it is under the plain's line, so a low range (the Appalachians) stands. */ hill?: { M: readonly [number, number]; share: number; noneM: readonly [number, number] }; /** A limit on a fold's steepness (lab): where a face rises more than `M` metres a texel (none at its first, whole at its second) the folds give way to themselves under a bell `texels` wide, `passes` times over; the weight is softened under `weightTexels`. */ steep?: { M: readonly [number, number]; texels: number; passes: number; weightTexels: number } };
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
     crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number; noneM?: number } };
@@ -305,7 +305,21 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
       const fine = fineOver ? (g.fine!.share * fineOver[i]!) / (1 + Math.abs(fineOver[i]!) / g.fine!.fullM) : 0;
       return there * ((g.share * over[i]!) / (1 + Math.abs(over[i]!) / g.fullM) + fine);
     }), width, height, g.softTexels);
-    rises = yield* field((i) => Math.max(folds[i]!, -reading.baseShare * base[i]!)); // never under the sea's level
+    // THE STEEP FACES (lab, D1308 road A): a face steeper than the limit is spread wider, so at night no top or face stands as a dark mark.
+    let limited = folds;
+    if (g.steep) {
+      const st = g.steep;
+      for (let pass = 0; pass < st.passes; pass++) {
+        const from = limited, softer = yield* softenedSteps(from, width, height, st.texels);
+        const weight = yield* softenedSteps(yield* field((i) => {
+          const x = i % width, y = (i - x) / width;
+          const dx = (from[y * width + Math.min(x + 1, width - 1)]! - from[y * width + Math.max(x - 1, 0)]!) / 2, dy = (from[Math.min(y + 1, height - 1) * width + x]! - from[Math.max(y - 1, 0) * width + x]!) / 2;
+          return ramp(st.M[0], st.M[1], Math.sqrt(dx * dx + dy * dy));
+        }), width, height, st.weightTexels);
+        limited = yield* field((i) => from[i]! + (softer[i]! - from[i]!) * weight[i]!);
+      }
+    }
+    rises = yield* field((i) => Math.max(limited[i]!, -reading.baseShare * base[i]!)); // never under the sea's level
   } else {
     const under = yield* softenedBroadSteps(heights, width, height, reading.ridgeOverTexels);
     const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };
