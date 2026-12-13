@@ -85,6 +85,17 @@ export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', under
  */
 export const GROUND_CARRY = { stormPart: 'storm-slab', growKey: 'carryGrow', xKey: 'carryX', zKey: 'carryZ', fromXKey: 'carryFromX', fromZKey: 'carryFromZ' } as const;
 /**
+ * THE STORM'S BODY ON THE CARRIED GROUND (./ride.ts; MOTION 9.4: "the cell grows in the frame; on beat 3 its glass clears
+ * into the Storm sculpture's detail"). The Map's cell and the Storm's sculpture are one storm in two makes of nearly one
+ * size on the stage (0.666 m and 0.600 m wide on Desktop), while the ground under them is one ground at two sizes many
+ * times apart. A body that grew with its slab was therefore a veil over the whole country as a cell and a dot as a tower
+ * (READ on main 23dad846, Desktop, frames 72 to 152 of 240). So the storm's own bodies keep to the storm's point and do
+ * not take their slab's growth: every body of the Storm's unit stands at `grow` times its rest size all the way, and the
+ * Map's cell of that storm (part `cellPart`, its place the slab's carried place) goes from its own width toward the width
+ * it says under `wideKey` (the sculpture's, written by the Map's staging) by the way. Working numbers of a first form.
+ */
+export const STORM_BODY = { cellPart: 'storm-cells', wideKey: 'handedWideM', grow: 1 } as const;
+/**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
