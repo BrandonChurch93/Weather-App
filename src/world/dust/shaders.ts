@@ -108,6 +108,7 @@ uniform vec4 uRunDark; // the dark plume: its row, the share of its thick brown 
 uniform vec4 uRunSmokeForm; // the dark plume: the share of the way in from its card's side and from its own swept side over which it comes to be whole, and the shares of its half width from its core's line at which the dark core begins to end and is gone
 uniform float uRunSmokeOff; // the dark plume: how far under its middle line its dark core's line lies (a share of its half width)
 uniform float uRunSmokeLeast; // the dark plume: the share of its dark core left where its middle billows thin it most
+uniform float uRunSmokeWord; // the dark plume: the share of its light it gives up where type stands
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
@@ -237,6 +238,8 @@ void main(){
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     vec3 shown = mix(uRunGold * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunHeld.w * (fill * uRunLight.y + key), core);
+    // Where type stands its lit gold is no ground for the words: it gives up a share of its light there and hides as much as it did.
+    shown *= 1.0 - uRunSmokeWord * softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     gl_FragColor = vec4(shown * hides, hides);
     return;
   }
