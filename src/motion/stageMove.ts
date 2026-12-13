@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SEA_ROW_CLEAR, SEA_ROW_LATEST, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -451,7 +451,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     });
   };
   // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
-  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean): { way: Share; under: Vec3 } | null => {
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, own?: ReadonlyMap<string, MovedObject>): { way: Share; under: Vec3; opensAt: number } | null => {
     if (taken) return null;
     for (const thing of OF_THE_SEA) {
       const number = numberIn(thing.id, object.id);
@@ -462,11 +462,26 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const over = object.values[OVER_BOX_KEY];
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
       const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
-      return { way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]] };
+      // LAB (row 565): a row that rises beneath a closer row keeps under the sea until it has opened to its own width, so no
+      // two of its things stand inside each other above the water (This week's pillars on iPhone and iPad, 0.10 m wide beneath
+      // plates 0.06 and 0.07 m apart). `opensAt`: the share of the way at which the row's pitch reaches the thing's width.
+      let opensAt = 0;
+      if (beneath && own) {
+        const wide = object.box[0] * object.at.scale[0] * SEA_ROW_CLEAR;
+        for (const step of [1, -1]) {
+          const mine = own.get(idOf(thing.id, number + step)), theirs = other.get(idOf(thing.beneath!, number + step));
+          if (!mine || !theirs) continue;
+          const rest = Math.abs(mine.at.position[0] - object.at.position[0]), close = Math.abs(theirs.at.position[0] - beneath.at.position[0]);
+          if (rest > close && wide > close) opensAt = Math.max(opensAt, Math.min((wide - close) / (rest - close), SEA_ROW_LATEST));
+        }
+      }
+      return { way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]], opensAt };
     }
     return null;
   };
   const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
+  // Where a thing of the sea stands at a share of its way: across the sea by the whole way, up out of it only once its row has opened.
+  const seaPlace = (under: Vec3, place: Vec3, way: number, opensAt: number): Vec3 => [mix(under[0], place[0], way), mix(under[1], place[1], Math.max(way - opensAt, 0) / (1 - opensAt)), mix(under[2], place[2], way)];
   // The cell handed on (9.4, Map to Storm; travellers.ts, `CELL_HANDED`): how far its clearing has gone where the move names it, and whether an object is that cell.
   const clears = wayOf(CELL_HANDED.traveller);
   const stormAt = clears === null ? undefined : [...(from.objects as MovedObject[]), ...(to.objects as MovedObject[])].find((object) => object.id === CELL_HANDED.slab);
@@ -505,9 +520,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (lifts < 1) objects.push(liftedBy(old, lifts, 'unform'));
       continue;
     }
-    const sinks = next ? null : ofTheSea(old, toById, false);
+    const sinks = next ? null : ofTheSea(old, toById, false, fromById);
     if (sinks) {
-      if (sinks.way < 1) objects.push(withArrival(posed(old, mixVec(old.at.position, sinks.under, sinks.way)), carriedOn(old.arrival, sinks.way)));
+      if (sinks.way < 1) objects.push(withArrival(posed(old, sinks.opensAt > 0 ? seaPlace(sinks.under, old.at.position, 1 - sinks.way, sinks.opensAt) : mixVec(old.at.position, sinks.under, sinks.way)), carriedOn(old.arrival, sinks.way)));
       continue;
     }
     if (next) {
@@ -593,9 +608,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (lands > 0) objects.push(liftedBy(next, 1 - lands, 'form'));
       continue;
     }
-    const rises = ofTheSea(next, fromById, false);
+    const rises = ofTheSea(next, fromById, false, toById);
     if (rises) {
-      if (rises.way > 0) objects.push(withArrival(posed(next, mixVec(rises.under, next.at.position, rises.way)), undefined));
+      if (rises.way > 0) objects.push(withArrival(posed(next, seaPlace(rises.under, next.at.position, rises.way, rises.opensAt)), undefined));
       continue;
     }
     if (stops && fallsIn(next)) {

@@ -279,6 +279,13 @@ export const UNDER_SEA_M = 0.02;
  */
 export const UNDER_SEA_SHARE = 0.02 / 0.41;
 /**
+ * LAB (row 565). A row of things that rises beneath a closer row (This week's pillars beneath Now's plates) keeps under the
+ * sea until its own pitch has opened to this share of a thing's width (1: neighbours just clear each other), and never
+ * later than this share of the way (so there is always way left to rise in). Starting numbers.
+ */
+export const SEA_ROW_CLEAR = 1;
+export const SEA_ROW_LATEST = 0.7;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.
