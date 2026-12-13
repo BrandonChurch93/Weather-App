@@ -476,11 +476,11 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   // (by the brighter bell's it whitened the list's face past the cut's: (238, 233, 233) where the gleam stood).
   const small = !screen && scale === 'small' ? MOON_BALL.small : null, seat = screen ? screen.light : MOON_BALL.light, bell = small ?? seat;
   const whole: GlassInnerLight = { at: [(left + core) / 2 + seat.at[0] * core, seat.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
-  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : MOON_BALL.ballFine[scale]), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
+  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : MOON_BALL.ballFine[scale]), draws: 1, lane: 0, ...MOON_BALL.ball, ...(screen ? screen.ball : code === 'I39' ? { glint: MOON_BALL.plate.glint } : MOON_BALL.plate) };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
   if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.crescent.glint }];
-  const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
+  const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM, ...(screen ? {} : { glint: MOON_BALL.pearl.glint }),
     inner: { own: small?.rgb ?? look.rgb, most: screen ? screen.light.most : look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
 }

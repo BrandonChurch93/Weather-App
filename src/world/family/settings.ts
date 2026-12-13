@@ -1553,7 +1553,15 @@ export const MOON_BALL = {
   // turned over"): `reachM`, how far behind the ball its leaving ray is landed on the picture behind. At a finger's 0.06 (what it had) the sight went nearly straight on and the half was empty; at the sun
   // ball's 0.3 a soft paler foot; at 3 the sea's line stands turned over across the half, by day and by night. 2.5 is the glass's own for a small ball (`GLASS.smallReachM`). `sheen` 8 with it: nothing seen more.
   ball: { rim: 30, rimThin: 6, reachM: 2.5 },
-  pearl: { rim: 4, rimThin: 2, blur: 1 },
+  // THE CLEAR HALF OVER A PLATE AND IN A ROW (the lead's D873 and D1009 of Dec 13, 2026: "the clear half is near black by night and at dusk where the pictures show deep blue glass with the horizon
+  // turned over in it", "a warm orange glow sits on the left limb at dusk"). MEASURED in the icons' frame, iPhone, Desktop and iPad, Dec 13, 2026, 3:13 to 3:46 AM MT, 19 lab stills:
+  // the half follows the sky's hour and is right where the sky is the picture's (02:15Z, the sun just over the horizon: deep blue, the pink horizon turned over); the orange was the ball's own glint
+  // of the low sun (120 at the small size, 400 at the medium: a burn a fifth of the ball wide with a halo past the outline) and, on the full moon, the pearl's. `plate.glint`: the ball's own at 0,
+  // as the Moon screen's ball has it. `plate.sheen`: the sky's mirror image on the half's front face at this many times Fresnel's own (GLOSS has 12): at 8 the night's half barely moved, at 16 the
+  // hour of the picture went pale violet, at 32 a grey mirror; with it the half is blue glass by day, at dusk and, darker, by night, and the low sun stands as a small warm point on the limb as the
+  // pictures have it. The light is the sky's own (`light()`); the full moon's ball, hidden by its pearl, takes the glint alone. `pearl.glint`: the lit part's own, a soft arc and no burn.
+  plate: { sheen: 12, glint: { gain: 0, tight: 60 } },
+  pearl: { rim: 4, rimThin: 2, blur: 1, glint: { gain: 40, tight: 60 } },
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
   light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
