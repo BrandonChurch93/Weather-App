@@ -494,11 +494,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       draw(pass) {
         // Every live frame begins the slices' budget, with the slab or without: the last frame's time is this clock's.
         if (pass.name === GLASS_PASSES[0] && !pass.frame.format.capture) { budget.begin(); budgetFrame = pass.frame; }
-        // A live frame with no slab in it (Now, Places, the opening's own frames): the page has begun without the land, so the
-        // land that comes after is the stage's to bring, as before (`began`; MEASURED Dec 13, 2026 on a live window at 393 x 852,
-        // Now at rest and then a touch on Map: without this line the land's share read 0.25, 0.75, 1 over the stage's own ride,
-        // where main's reads 1 from the first frame of that move).
-        if (pass.objects.length === 0) { if (pass.name === GLASS_PASSES[0]) { landStands(pass.frame.format.layout, null); if (!pass.frame.format.capture) began = true; } return; }
+        if (pass.objects.length === 0) { if (pass.name === GLASS_PASSES[0]) landStands(pass.frame.format.layout, null); return; }
         if (pass.name === GLASS_PASSES[0]) { draws = 0; drawn = 0; }
         ask();
         const fields = given.fields(pass.frame);
@@ -525,7 +521,17 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             share = 0;
             given.came?.(0, pass.frame);
           } else {
-            if (live && !began) { began = true; if (ARRIVAL.cover) { late = true; lead = comeBars * ARRIVAL.from; } }
+            if (live && !began) {
+              began = true;
+              // Only where the stage is not bringing the land itself. In a move to the Map and in an opening that is seen the
+              // stage raises its slab out of the sea and the land rides it (`standM`): there the land stays the stage's, whole
+              // on its slab, as on main. MEASURED Dec 13, 2026 on a live window at 393 x 852, Now at rest and then a touch on
+              // Map: without this the land's share read 0.25, 0.75, 1 over the stage's own ride, where main's reads 1 from the
+              // first frame of that move. (A frame with no slab in it cannot say so: the frames of an opening that a slow card
+              // cuts are drawn behind the cover, and the land of the world's first frame after them was simply there again.)
+              const at = shown.findIndex((one) => one !== null), body = shown[at]!;
+              if (ARRIVAL.cover && standM(pass.objects[at]!, body.wallM, 1, body.land.highest.y) > -ARRIVAL.atRestM) { late = true; lead = comeBars * ARRIVAL.from; }
+            }
             // The country's own body that begins its rise in this frame with no first body before it: its lines, its
             // lights and its own light come on the ONE share of that rise (D884: "the land rises once, with lines and
             // lights on one share of that rise").

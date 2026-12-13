@@ -247,6 +247,8 @@ export const ARRIVAL = {
    * saw a Map with no land for a fifth of the rise after the cover had gone. At 0.25 the first frame holds the peaks.
    */
   from: 0.25,
+  /** The stage holds the land at its place when its slab stands no further under it than this, metres: then, and only then, the land rises by its own share. */
+  atRestM: 0.0001,
 } as const;
 
 /**
