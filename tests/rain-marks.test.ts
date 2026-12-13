@@ -82,6 +82,7 @@ describe('the rain\'s marks', () => {
     expect(Math.max(...RAIN.bead.mark.size)).toBeLessThan(0.5); expect(RAIN.bead.round).toBeGreaterThan(1);
     expect(RAIN.lead.edge.sky).toBeLessThan(1); expect(RAIN.lead.edge.to).toBeGreaterThan(RAIN.lead.edge.from);
     expect(RAIN.layoutSun.desktop).toBe(1); expect(RAIN.layoutSun.ipad).toBeGreaterThan(1);
+    expect(RAIN.layoutSun.ipad).toBeGreaterThan(1.3); expect(RAIN.layoutSun.ipad).toBeLessThan(2.6); // D935, MEASURED: 1.3 read cool on iPad's ground, 2.6 overshot the picture's red over blue
     expect(RAIN_FRAG).toContain('uLeadEdge'); expect(RAIN_FRAG).toContain('uBeadMark');
     // The lead's order of Dec 6, 2:25 AM MT: a thread swells into the drop it ends in and is never paler there; the
     // edge takes more of the sun than the core; a drop alone is glass with one small bright point.
