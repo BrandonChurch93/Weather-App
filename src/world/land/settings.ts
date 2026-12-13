@@ -201,7 +201,10 @@ export const FLAT_RADIUS_M = 100;
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.4, slabFill: [0.36, 0.42, 0], slabDew: 0.1,
-  glint: { gain: 6, tight: 10 },
+  // LAB (the relief's gloss, D1257 cell b; Dec 13, 2026): `crest`, a light on a face by its own turn to the sun (not by the eye's mirror), so a crest that
+  // faces the sun carries a narrow light and the lit side keeps its own. Two trials, MEASURED and not committed: the one lobe made narrow (14 and 36)
+  // took the lit side's light (lit over shaded 2.02, 2.00, 1.44 where the base reads 2.33, 2.67, 2.06); a second mirrored lobe (10 and 48) was a faint lift.
+  glint: { gain: 6, tight: 10, crest: { gain: 3, tight: 12 } },
   slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
   slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },

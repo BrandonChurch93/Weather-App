@@ -154,7 +154,7 @@ export interface GlassDressOptions {
   slabEdge?: { share: number; footShare: number; times?: number; /** The edge's own shares of the zenith's, the horizon's and the sea's light of light() (still times `times`); none: the top's fill, as before. */ fill?: readonly [number, number, number]; /** A dark band where the rim rolls: what is seen in the edge is less by `share` in a bell about the face's upward tilt `tilt`, `width` wide in that tilt; none: no band. */ band?: { share: number; tilt: number; width: number } };
   /** A slab's rounded edge carries two bright lines of the sky's own line: `share` of it (0 or none: no line, as before), one where the face's upward tilt is `tilt` (the rim's shoulder), one where it is `footTilt` (the foot's rounding), each a bell `width` wide in that tilt, on the faces that look out from the slab's middle. */
   /** A small solid body's own glint: the sun of light() mirrored on its outer face, with a gain and a tightness of its own (none: no glint, as before). */
-  glint?: { gain: number; tight: number };
+  glint?: { gain: number; tight: number; /** LAB (the land's relief, D1257 cell b): a light on a face by its own turn to the sun (the sun's way lifted 30 degrees over the ground), raised to `tight`, added (none: as before). */ crest?: { gain: number; tight: number } };
   /** Fine bright points fixed in a slab's body (shaders.ts, uSlabSpark): `amount` of the sun's light of light() and `sky` of the zenith's each carries; cells `cellM` across, `share` of them holding a point of radius `size` cells (under 0.5); read `depthM` inside the glass along the sight (0 or none: at the face); the dimmest point `least` of the brightest (1 or none: all alike). None: no points, and the text is as before. */
   slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** A cell's height along the body's own up axis, in times of its width: the points stand as upright ticks this many times as tall as wide (1 or none: the round cell, as before). */ tall?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
   /** A slab's rolled rim: `wet` is the share of the top's fill and mirror its rolled faces take where they look up (1 or none: the whole, as before; less: a darker, clearer lip). The flat faces are not touched. */
@@ -467,7 +467,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uSlabSparkTop = { value: new THREE.Vector2(opts.slabSparkle?.top?.cells ?? 1, opts.slabSparkle?.top?.times ?? 1) };
       own.uSlabSparkTall = { value: opts.slabSparkle?.tall ?? 1 };
     }
-    own.uSmallGlint = { value: new THREE.Vector2(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1) };
+    own.uSmallGlint = { value: new THREE.Vector4(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1, opts.glint?.crest?.gain ?? 0, opts.glint?.crest?.tight ?? 1) };
     if (opts.level) {
       own.uLevel = { value: new THREE.Vector4(0, 0, 0, 0) };
       own.uLevelLook = { value: new THREE.Vector4(opts.level.lens, opts.level.top, opts.level.line, opts.level.dark) };
