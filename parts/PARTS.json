@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "e7efd8fe1adb4ee9a1a4fd8b9de30a05efc03ab8e236c0eb04faf2a6bcce1c04",
+      "sha256": "32b8ae47a101d6efe1e071501244dd049c45b08fe30104f57a3ee0c5e8d8c983",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
