@@ -229,6 +229,14 @@ function hullFreed(renderer: object, user: object): void {
   HULLS.delete(renderer);
 }
 
+/**
+ * A THIN BODY KEEPS PACE WITH A THICK ONE (./settings.ts, a body's `pace`; lab, Dec 13, 2026). The march thins a body by
+ * the vapour's share three times over (its wall's fade, its depth, its light), and a thick body's cover hardly falls
+ * until the share is low: MEASURED on Desktop, Cloudy to Fog, the bank stood whole at a share of 0.8 while the heart
+ * in the glass, handed the same share, had about four tenths of its cover. By the row's power the share handed to the
+ * march runs ahead: 1 less (1 less the share) to that power; 0 stays 0 and 1 stays 1, with no step between. None: the share.
+ */
+export const paced = (share: number, pace?: number): number => (pace ? 1 - Math.pow(1 - Math.min(Math.max(share, 0), 1), pace) : share);
 const smallOf = (w: number, h: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
 /** The march's material: ONE way of making it, so the door's and a draw's are the same program to three.js (same texts, same defines, same words). */
 const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean, free = false, skyWay = false): THREE.ShaderMaterial => {
@@ -316,7 +324,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const a = given.arrival ?? null;
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * (row.day && typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1), opacity: 1 } });
+      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: paced(a ? a.vapour * a.opacity : 1, row.pace) * (row.day && typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1), opacity: 1 } });
       // A BODY'S AIR BY DAY (settings.ts, a body's airDay): the share of its kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (uNight, GLASS.night: 1 by day). The row's air is written anew each frame just above, so nothing adds up.
       if (row.airDay !== undefined) { const night = typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1; made.own.uVAir.value *= row.airDay + (1 - row.airDay) * (1 - night); }
       whole.multiplyMatrices(model, made.frameOf);
