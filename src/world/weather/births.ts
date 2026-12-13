@@ -86,11 +86,12 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
     // A boxed fall hangs from its cloud and runs out with it: it is born on while its object still stands whole, then the drops in
     // the air land at their own speed and the beads still hanging go with the cloud, the youngest first, so the last to let go lands
     // at `outShare` of the leave and not before (SEEN Dec 13, 2026, the jar on iPhone: stopped as the leave began, the fall was gone
-    // some fifteen frames before its jar). Where the hang and the fall are longer than that, the stop is the leave's own start and
-    // the beads let go the sooner; from the stop on nothing new is born.
+    // some fifteen frames before its jar). The share is the box's own kind's: a miniature, which states its drops, or a fall of its
+    // own drops. Where the hang and the fall are longer than that, the stop is the leave's own start and the beads let go the
+    // sooner; from the stop on nothing new is born.
     const gapM = num(rain.values[RAIN.box.states]);
     if (gapM != null) {
-      const hang = RAIN.hangShownS / beatS, fall = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, out = RAIN.births.outShare * RAIN.births.leaveBeats;
+      const hang = RAIN.hangShownS / beatS, fall = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, out = ((num(rain.values[RAIN.box.drops]) ?? 0) > 0 ? RAIN.births.outShare.miniature : RAIN.births.outShare.box) * RAIN.births.leaveBeats;
       const lets = Math.min(Math.max(out - fall, 0), hang), since = Math.max(stoppedBeats - Math.max(out - hang - fall, 0), 0);
       stoppedBeats = since < lets ? (since * hang) / lets : hang + since - lets;
     }
