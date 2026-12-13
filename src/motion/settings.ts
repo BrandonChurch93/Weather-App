@@ -213,7 +213,7 @@ export const FIRST_OPEN_TURN_BEATS = 2;
  */
 export const OPENING_LEAVING_GLASS = 0.5;
 /** The icon's deep blue, the working ground colour until kit/04-LOOK.md names the sky's. kit/spec/SCREENS.md, R46. Red, green, blue as bytes. */
-export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;
+export const OPENING_BLUE = [0x04, 0x12, 0x2a] as const;
 
 /** How a staged object's id ends where it is a small thing of 9.6 (a small icon over its plate) and where it is the screen's one large sculpture. kit/spec/MOTION.md, 9.6; the ids are the stage's (D47). */
 export const SMALL_ID_END = '.icon';
