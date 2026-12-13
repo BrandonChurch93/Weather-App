@@ -317,6 +317,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
       updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 } });
+      // A BODY'S AIR BY DAY (settings.ts, a body's airDay): the share of its kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (uNight, GLASS.night: 1 by day). The row's air is written anew each frame just above, so nothing adds up.
+      if (row.airDay !== undefined) { const night = typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1; made.own.uVAir.value *= row.airDay + (1 - row.airDay) * (1 - night); }
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

@@ -787,6 +787,14 @@ export const VAPOUR = {
     // of the air over it, a strip of 120 px: the close view at x 400 0.786 (was 0.790) and at x 2300 0.784 (was
     // 0.785); Desktop Now, frame 240, at x 300 0.804 and at x 1900 0.775. One sitting, 1.8 with 0.07: softer still and
     // paler by 0.03, not taken. WRONG STILL: the band is flat, with no belt and no thin skirt as the picture has.
+    // PALE BY DAY WAS THE AIR FLOOR (Dec 13, 2026, 3:05 AM MT, order 278, D927 item 3, Fog's body; D995, D1004). The
+    // floor above was set for the night and stood by day too. MEASURED on Desktop Now, frame 240, 1 PM, the bank at
+    // its right (x 1000 to 1060 of 1408) against a sky of 146: 129 with air 1.4 (0.88), 113 with air 1.0, 81 with
+    // none and a darker row; the middle layers over it change nothing (81 with their cover 0). So the floor stands
+    // by night alone (the body's `airDay` 0 under `bodies`, ./body.ts): by day this row as it stood gives 94 at the
+    // right (0.64; the picture's 0.50 to 0.64) and 89 at the left (0.61; the picture's 0.70 to 0.83).
+    // WRONG STILL: darker than the picture's at its left; grey where the picture's is slate blue; it stands behind
+    // the glass and does not pass through it, so the cloud's own heart stays pale (0.86 of the sky for 0.44).
     'fog-bank': { dense: 2.2, darkBase: 0.5, fill: 0.9, bright: 0.04, air: 1.4 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
@@ -920,7 +928,8 @@ export const VAPOUR = {
     // that form goes a third faster than MOTION's 2 % of the frame's width a beat; with five reads to a tile (flat
     // 0.5, or long 2.7) the band is level again. WRONG STILL: its foot a level edge (the picture's fades into mist
     // over the sea; here the air under it is clear), no ragged wisps off its top.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
+    // airDay (Dec 13, 2026, 3:05 AM MT): the share of the kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (./body.ts). Left out: the floor at every hour.
+    'fog-bank': { free: 1, airDay: 0, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -980,7 +989,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; airDay?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
