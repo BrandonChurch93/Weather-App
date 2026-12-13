@@ -296,6 +296,12 @@ describe("the dust's run along the glass", () => {
     expect(G.tall).toBeLessThan(P.tall);
     expect(G.ease).toBeGreaterThan(0);
     expect(G.lit).toBeGreaterThan(P.lit);
+    // Its stipple: a grain has from `tone[0]` to `tone[1]` of that light, so in the plume's pale body some stand darker than it and some brighter; a grain is whole inside `whole` of its radius and soft from there out.
+    expect(G.tone[0]).toBeGreaterThan(0);
+    expect(G.tone[0]).toBeLessThan(1);
+    expect(G.tone[1]).toBeGreaterThan(1);
+    expect(G.whole).toBeGreaterThan(0);
+    expect(G.whole).toBeLessThan(1);
     expect(RUN_FRAG).toContain('sCell.y = mod(sCell.y, uRunWallSprayLook.w);');
     expect(RUN_FRAG).toContain('- vec2(0.0, uRunWall.y * uRunWallSprayLook.w);');
     expect(RUN_FRAG).toContain('length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5))');

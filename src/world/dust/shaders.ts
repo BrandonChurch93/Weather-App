@@ -127,7 +127,7 @@ uniform vec3 uRunWallPlumeGold; // the plume's own matter at its middle: a deepe
 uniform vec4 uRunWallPlumeUp; // the plume: the height it is gone at (frame heights over the horizon), how far the billows thin and thicken it, its light, and how many of its widths it has at the sea, where it is spray
 uniform vec4 uRunWallSpray; // the plume's spray of single grains: a cell's width (frame heights), the greatest share of the cells that hold a grain, how far across the plume they reach (its widths at that height), and the height over the horizon they are gone at (frame heights)
 uniform vec3 uRunWallCore; // the plume's core at the sea: the height over the horizon it is gone at (frame heights), how many times narrower than the plume it is, and how much more light it has at its most
-uniform float uRunWallSprayEase; // the spray's grains: the width of dust over which a cell's grain comes whole
+uniform vec4 uRunWallSprayEase; // the spray's grains: the width of dust over which a cell's grain comes whole, the least and greatest share of its light a grain has (so in the plume's pale body some stand darker than it and some brighter: its stipple), and the share of its radius inside which it is whole
 uniform vec4 uRunWallSprayLook; // the spray's grains: a grain's least and greatest radius (shares of a cell), its light, and how many cells a grain rises in a cycle (whole, and the pattern comes round in as many, so the loop closes)
 uniform vec3 uRunWallLowLight; // the wall's foot: its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
@@ -198,8 +198,8 @@ void main(){
     vec4 sOne = fract(sin(vec4(dot(sCell, vec2(127.1, 311.7)), dot(sCell, vec2(269.5, 183.3)), dot(sCell, vec2(419.2, 371.9)), dot(sCell, vec2(63.7, 157.3)))) * 43758.5453);
     float sDust = uRunWallSpray.y * exp2(-fOff * fOff / (uRunWallSpray.z * uRunWallSpray.z)) * (1.0 - smoothstep(0.0, uRunWallSpray.w, sUp)) * smoothstep(0.0, uRunWallLight.w, sUp);
     float sWide = mix(uRunWallSprayLook.x, uRunWallSprayLook.y, sOne.w * sOne.w);
-    float sGrain = clamp((sDust - sOne.x) / uRunWallSprayEase, 0.0, 1.0) * (1.0 - smoothstep(0.55 * sWide, sWide, length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5)))) * (1.0 - word) * uRunWallForm.z;
-    vec3 sLit = uRunWallPlumeGold * (wFill * (uRunWallSprayLook.z * mix(0.5, 1.0, sOne.y)));
+    float sGrain = clamp((sDust - sOne.x) / uRunWallSprayEase.x, 0.0, 1.0) * (1.0 - smoothstep(uRunWallSprayEase.w * sWide, sWide, length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5)))) * (1.0 - word) * uRunWallForm.z;
+    vec3 sLit = uRunWallPlumeGold * (wFill * (uRunWallSprayLook.z * mix(uRunWallSprayEase.y, uRunWallSprayEase.z, sOne.y)));
     float wAll = wCover + aCover * (1.0 - wCover);
     gl_FragColor = vec4(mix(wLit * wCover + aLit * aCover * (1.0 - wCover), sLit, sGrain), wAll + sGrain * (1.0 - wAll));
     return;
