@@ -256,8 +256,24 @@ describe("the dust's run along the glass", () => {
     // The line moves by less than the reach it is eased over, so no dark island stands under it.
     expect(L.tear * 0.5).toBeLessThan(L.rise[1] - L.rise[0]);
     // Counted from the horizon (the height the wall is whole at), after the air's light has given up its share behind type.
-    const line = 'wLit = mix(wLit, aLit, uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x, uRunWallLow.y, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * (here.z - 0.5))));';
+    // The foot's line, lower under the frame's left (`left`, from `from` to `to`), so the dark mass stands down to the sea there (the lead's D690, row 2).
+    expect(RUN_FRAG).toContain('float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));');
+    expect(RUN_FRAG).toContain('float foot = uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * fHigh * (here.z - 0.5)));');
+    expect(L.left).toBeGreaterThan(0);
+    expect(L.left).toBeLessThan(1);
+    expect(L.from).toBeLessThan(L.to);
+    // Its dust is the wall's own amber (the fringe's matter), not the air's pale grey, and it is lit by its billows' sides, so it rolls (D690, row 1).
+    expect(RUN_FRAG).toContain('vec3 fLit = uRunWallPale * (wFill * mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)));');
+    expect(L.shade).toBeGreaterThan(0);
+    expect(L.lit).toBeGreaterThan(L.shade);
+    expect(L.gain).toBeGreaterThan(0);
+    // It gives up its share behind type as the air's light does, and the air past the line takes a share of it.
+    expect(RUN_FRAG).toContain('fLit *= 1.0 - uRunWallWord.y * word;');
+    expect(L.air).toBeGreaterThanOrEqual(0);
+    expect(L.air).toBeLessThanOrEqual(1);
+    const line = 'wLit = mix(wLit, fLit, foot);';
     expect(RUN_FRAG).toContain(line);
+    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('aLit = mix(aLit, fLit, uRunWallLowLeft.w * foot);'));
     expect(RUN_FRAG.indexOf('aLit *= 1.0 - uRunWallWord.y * word;')).toBeLessThan(RUN_FRAG.indexOf(line));
     expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
     // What it hides is as it was: the foot changes the mass's matter and light, not its cover.
