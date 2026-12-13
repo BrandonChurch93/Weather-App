@@ -68,6 +68,42 @@ export function readingsGrow(rows: readonly ReadingLines[]): number {
   return widest > 0 ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, (WIDTH - READING_ROW_GAP) / widest)) : TEXT_SIZE_FACTOR.max;
 }
 
+/**
+ * The readings' rows on a short phone. The frame's first short step sets the numeral 88 px high where it was 112
+ * (layout.ts, `heroNumeralShort`), so the condition's word begins 21.9 px higher, while the readings kept their four
+ * rows of 23.5 px: the last row then ends under the top of the condition's word. FOUND on a live still of main
+ * e078f60d at 320 x 640, text size 1, Dec 13, 2026: Thunderstorms lay on SUNSET, 13.2 px of its width and 2.9 px
+ * of its height.
+ *
+ * Where the widest word the condition can read (`conditionMost`) at the text size in force comes nearer than
+ * `before` px to the readings' column, the rows close up, so that the last row's ink ends `over` px above the top
+ * of the condition's capitals; a row is never under `least` px. The first row stays where it was. The window and
+ * the text size decide, never the word of the hour, so the rows do not move while the hours are turned (R50).
+ *
+ * MEASURED on that still and on one at text size 1.3, px of the reference frame: from a row's top a value's ink
+ * ends 18 px down at text size 1 and 20 px at the rows' held growth of 1.13 (`inkFoot`, `inkGrows` for each 1 of
+ * growth); the condition's capitals begin 5 px under its line's top at every text size (`capitals`).
+ */
+export const READINGS_CLOSE = { before: 8, over: 6, least: 19.5, inkFoot: 18, inkGrows: 16, capitals: 5 } as const;
+/** The widest word the hero's condition can read, px of the reference frame at text size 1: the Showcase's words and Live mode's closed list (copy.ts, row 60). */
+export function conditionMost(): number {
+  return Math.max(0, ...[...Object.values(copy.condition), ...Object.values(copy.conditionWord)].map((word) => roleWide(word, 'condition', 'iphone')));
+}
+/**
+ * The step from one reading's row to the next, px of the reference frame (`READINGS_CLOSE`): 23.5 wherever the
+ * condition's widest word stays clear of the column or the last row ends over it as it is. `f` the text size in
+ * force, `grow` the growth the rows' own type has, `count` the rows.
+ */
+export function readingsStep(frame: Pick<ScreenProps['frame'], 'W' | 'margin' | 's' | 'bands'>, f: number, grow: number, count = 4): number {
+  const bands = frame.bands;
+  if (!bands || count < 2) return ROW;
+  const s = frame.s, c = READINGS_CLOSE;
+  if (frame.margin + (conditionMost() * f + c.before) * s <= frame.W - frame.margin - WIDTH * s) return ROW;
+  const fit = bands.heroNumeral / (112 * s);
+  const under = (count - 1) * ROW + c.inkFoot + c.inkGrows * (grow - 1) - (102 * fit + c.capitals - c.over);
+  return under > 0 ? Math.max(c.least, ROW - under / (count - 1)) : ROW;
+}
+
 /** The four readings in one column: label left, value right. One control for the four (R14). */
 function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const { frame, nav } = props;
@@ -75,17 +111,19 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   if (rows.length === 0) return [];
   // The rows' type is held to the growth that keeps them apart, only where the root's f is over it: at f 1 the page is written as it was.
   const grow = readingsGrow(rows);
+  // On a short phone the rows close up where the condition's widest word would reach under the last of them (`readingsStep`).
+  const step = readingsStep(frame, textSizeNow(), Math.min(textSizeNow(), grow), rows.length);
   const held = textSizeNow() > grow ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : null;
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
     sized: sizedIn(flowOf(props, `reading:${r.name}`)),
-    at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
+    at: { x, y: y + frame.px(i * step), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: held ? <span data-held-f="" style={held}><ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} /></span> : <ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} />,
   }));
   out.push({
     name: 'own:readings',
-    at: { x, y, width: frame.px(WIDTH), height: frame.px(rows.length * ROW), space: 'frame' },
+    at: { x, y, width: frame.px(WIDTH), height: frame.px((rows.length - 1) * step + ROW), space: 'frame' },
     press: () => nav.go('wind'),
     spoken: rows.map((r) => r.spoken.split('. ')[0]).join('. ') + `. ${copy.readAloud.opens(copy.page.wind)}`,
     content: <Box fill />,
