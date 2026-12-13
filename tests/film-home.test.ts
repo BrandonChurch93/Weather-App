@@ -277,6 +277,10 @@ describe('film-home', () => {
     expect(all(vapour[0]!).filter((part) => part.tag === 'ellipse')).toHaveLength(2);
     expect(all(vapour[0]!).filter((part) => part.tag === 'path').map((part) => part.attributes.d)).toEqual([home.cloudOutline(1)]);
     expect(named(drawn(rest, 0, { glint: 0.4 }).root, 'icon-glint')).toHaveLength(1);
+    // Dark blue on a dark wallpaper: a thin edge and a little top light at rest, gone where the icon is the pane.
+    expect(named(at.root, 'icon-edge')).toHaveLength(1);
+    expect(named(at.root, 'icon-edge')[0]!.style.cssText).toContain(`rgba(${home.HOME_LOOK.pictureEdge.colour},${home.HOME_LOOK.pictureEdge.strength.toFixed(4)})`);
+    expect(named(end.root, 'icon-edge')).toHaveLength(0);
     // Halfway the picture is between the two sizes; the breath makes it larger about the cloud's middle.
     const midRect = { x: 130, y: 310, width: 174, height: 349 };
     const half = drawn(midRect, 0.5);

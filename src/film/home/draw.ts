@@ -44,6 +44,12 @@ export const HOME_LOOK = {
    * of the app, so without it nothing in the icon's cloud would drift.
    */
   pictureVapour: 0.5,
+  /**
+   * Where the icon is the app's own picture: the app's deep blue is nearly the wallpaper's, so at rest the tile has
+   * a thin lit edge (film px wide) and a little light from above, as the dark tiles round it have. Both are gone by
+   * the end of the swell, where the icon is the pane.
+   */
+  pictureEdge: { width: 2, colour: '196,210,255', strength: 0.42, top: 0.2 },
 } as const;
 
 /** The dark icons' glyphs, counted along the rows: plain shapes on a 24 by 24 field. `ring`: a toothed ring (the gear), `globe`: lines. */
@@ -300,6 +306,11 @@ export function drawAppIcon(
     own.canvas.dataset.film = 'icon-picture';
     own.canvas.style.cssText = `position:absolute;left:${px(centre.x - k * from.x)};top:${px(centre.y - k * from.y)};width:${px(k * own.pane.width)};height:${px(k * own.pane.height)};`;
     icon.appendChild(own.canvas);
+    const edge = 1 - Math.min(1, swell);
+    if (edge > 0.001) {
+      const { width, colour, strength, top } = HOME_LOOK.pictureEdge;
+      div(icon, whole, `border-radius:${px(round)};background:linear-gradient(180deg,rgba(${colour},${(top * edge).toFixed(4)}),rgba(${colour},0) 62%);box-shadow:inset 0 0 0 ${px(width)} rgba(${colour},${(strength * edge).toFixed(4)});`, 'icon-edge');
+    }
     const faint = HOME_LOOK.pictureVapour * (1 - Math.min(1, swell));
     if (faint > 0) {
       // The drawn vapour, faint, inside the glass cloud's own outline: it drifts while the picture stands still.
