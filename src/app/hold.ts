@@ -224,6 +224,26 @@ export function createSlowOpening(capSeconds: number): { shown(wallSeconds: numb
 }
 
 /**
+ * A card that cannot play a move (the type's keeper's find, Dec 12, 2026, 4:43 PM MT: in a browser that draws in
+ * software, Desktop, a press on Humidity set the address at once and the words stayed Now's for 57 s, each frame
+ * 2.5 to 2.9 s). The opening's own rule, kept for the whole visit and not latched: `shown(wall)` is told the wall's
+ * seconds at each frame shown; `slow()` is true while the `OPENING_SLOW_RUN` frames shown last were each more than
+ * `OPENING_SLOW_CAPS` caps after the one before. One long frame alone (a tab come back to) is not a slow card, and a
+ * card that comes back to speed plays its moves again from its next frame. The page then draws its frames with moves
+ * cut (src/capture/seams.ts, `moverOfLiveFrame`).
+ */
+export function createSlowCard(capSeconds: number): { shown(wallSeconds: number): void; slow(): boolean } {
+  let before: number | null = null, run = 0;
+  return {
+    shown(wallSeconds) {
+      run = before !== null && wallSeconds - before > OPENING_SLOW_CAPS * capSeconds ? run + 1 : 0;
+      before = wallSeconds;
+    },
+    slow: () => run >= OPENING_SLOW_RUN,
+  };
+}
+
+/**
  * Whether the cover leaves onto the frame just shown (the lead's order of Dec 11, 2026, 4:54 PM MT: the cover stays,
  * with the page's type and a bar that can be read, until the world's first frame is drawn; kit/01-SUBJECT.md line 119).
  * `drewOpening`: the frame drew the opening's own picture, not the world whole. `slow`: `createSlowOpening`'s word

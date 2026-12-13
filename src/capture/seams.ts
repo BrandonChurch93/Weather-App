@@ -4,7 +4,7 @@
 import type { Address } from '../app/address';
 import type { WorldPlaces, WorldRing, WorldWeek } from '../core/frame';
 import type { MotionBars } from '../core/time';
-import { moverAt, moverFollow, type Mover, type Shown } from '../motion';
+import { moveNow, moverAt, moverFollow, type Mover, type Shown } from '../motion';
 import type { FaceInstant, FaceSize, RuntimeOptions } from './drawn';
 
 /** The address the runtime stages for one asked: the page's `staged` word for it, or the address as it stands. */
@@ -17,10 +17,17 @@ export function addressStaged(asked: Address, staged: RuntimeOptions['staged']):
  * had then; values that come before the world's first picture can change the state the interface draws (a Storm link
  * with no storm warned is the Map). The window's first frame has no picture before it to move from, so it stages the
  * state as it stands, at rest: a visitor never sees a screen that was never drawn give way to the one asked. Every
- * later frame follows a change as a move, from this frame's motion time. Pure.
+ * later frame follows a change as a move, from this frame's motion time.
+ * A CARD THAT CANNOT PLAY A MOVE CUTS IT (`cut`, the page's word: src/app/hold.ts, `createSlowCard`). Motion time takes
+ * no more than its cap from any one frame (kit/spec/MOTION.md line 111), so where a frame costs seconds a move's beats
+ * are counted in frames, and the interface, which stands on the address a move leaves until its half (D120), stood on
+ * the screen left for most of a minute after a press. There the state asked is staged at rest in the same frame: the
+ * picture and the words of the screen asked come together, one frame after the press. Pure.
  */
-export function moverOfLiveFrame(mover: Mover, next: Shown, nowBars: MotionBars, first: boolean, options: { underFinger?: boolean } = {}): Mover {
-  return first ? moverAt(next, mover.reducedMotion) : moverFollow(mover, next, nowBars, options);
+export function moverOfLiveFrame(mover: Mover, next: Shown, nowBars: MotionBars, first: boolean, options: { underFinger?: boolean; cut?: boolean } = {}): Mover {
+  if (first) return moverAt(next, mover.reducedMotion);
+  const followed = moverFollow(mover, next, nowBars, options);
+  return options.cut === true && moveNow(followed, nowBars) !== null ? moverAt(next, mover.reducedMotion) : followed;
 }
 
 /** The format's seams from the page: each is on the format only where the page hands its option. */

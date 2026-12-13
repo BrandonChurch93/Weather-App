@@ -30,7 +30,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowCard, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
@@ -1287,9 +1287,17 @@ function start(): void {
     window.addEventListener('pointerdown', acted, true);
     window.addEventListener('keydown', acted, true);
     Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => ({ ...hold.read(), behindSeconds: pictureClock!.behindSeconds() }) });
+    /**
+     * A card that cannot play a move cuts it (src/app/hold.ts, `createSlowCard`): while the frames shown come slowly a
+     * press is answered in the next frame, picture and words of the screen asked together, and not at a move's half
+     * counted in frames. `window.drawn.slowCard()` says whether the rule holds now. A builder's stepped page
+     * (`gate=off`) is never called slow: its time is a script's.
+     */
+    const slowCard = createSlowCard(LIVE_FRAME_CAP_SECONDS);
+    Object.assign(window.drawn as object, { slowCard: () => frameGateOn && slowCard.slow() });
     const drawOne = () => {
       if (address.mode === 'autopilot') live.drawAutopilot();
-      else live.drawLive();
+      else live.drawLive(frameGateOn && slowCard.slow());
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
@@ -1359,6 +1367,7 @@ function start(): void {
       if (first) keepVisit?.();
       preloader.frame();
       shownAt = at;
+      slowCard.shown(liveClock!.seconds());
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);

@@ -300,8 +300,8 @@ export interface RuntimeOptions {
 
 export interface Runtime {
   drawn: Drawn;
-  /** Live: draws at the injected clock's time. */
-  drawLive(): void;
+  /** Live: draws at the injected clock's time. `cut`: a move that would run is not played, the state asked is staged at rest (a card that cannot play it; `moverOfLiveFrame`). */
+  drawLive(cut?: boolean): void;
   /** Autopilot: draws the film frame the injected clock stands on. */
   drawAutopilot(): void;
   /** Live and autopilot: the store's address. Where it differs from the one shown, a move starts at the motion time of the next frame drawn. */
@@ -1589,7 +1589,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   return {
     drawn,
     renderer,
-    drawLive() {
+    drawLive(cut = false) {
       if (!clock) return;
       const seconds = clock.seconds();
       frameNumber = null;
@@ -1598,7 +1598,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // A change of the address or of the layout starts its move at this frame's motion time; the window's first frame
       // stages the state as it stands, at rest (`moverOfLiveFrame`, src/capture/seams.ts).
       // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
-      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
+      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging, cut });
       liveFramesDrawn += 1;
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
