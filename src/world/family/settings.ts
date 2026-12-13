@@ -1545,6 +1545,11 @@ export const MOON_BALL = {
    * low and to the right) the full face stood a flat grey, (165, 166, 167) at its middle, with the ball's glint as its one light. At 2.4 and a radius of 1 the middle read 212; at 3.4 and 1.1, a little
    * up and to the left, 224 at the middle falling to 195 near the limb (the approved Free full-moon's face (232, 225, 225)): a pearl ball. A 78 percent gibbous under it: a bright pearl, the clear half dark.
    * The crescent (under `half`) is I06's and reads none of it.
+   * MENDED Dec 12, 2026, 8:05 PM MT (the lead's D754 and D761; faults row 479, found by the stage's and the world's seats): on main's sky as it stands now the 3.4 and 1.1 stood a flat white disc in
+   * a white glow. MEASURED on Desktop, kind=full_moon, frame 0, the grey level at four points of the face (1500,600 / 1700,900 / 2000,1200 / 1400,1100), the median of the face's box and the stars' dark
+   * arms: 243, 245, 227, 237, median 239, stars 141, where main's (the plates' bell) are 185, 209, 153, 139, median 180, stars 30. At 0.85 and a radius of 0.9: 201, 214, 158, 185, median 188, stars 38:
+   * a grey pearl that falls to its limb, navy stars, no glow outside the ball. Others drawn: 0.85 at 1.1 (206, 214, 177, 195; flatter), 1 at 0.8 (204, 219, 149, 183), 1.2 at 1.1 (219, 225, 191, 209;
+   * the stars grey blue, 78).
    * `imageNear`: THE BALL'S IMAGE IN THE WATER (the same row: "Moon's ball too high for its image (Desktop, iPad)"). MEASURED on approved 08 beside ours (3:15 PM MT): the picture's image begins 32 CSS px
    * under the ball's foot on Desktop, 33 on iPad, 26 on iPhone; ours began twice the hover under it (125 px on iPad, outside the frame on Desktop). The seat is the stage's and the kit's (0.084 m over the
    * water) and stays: in the mirror's pass alone the ball is drawn lower by this share of its foot's height over the resting water (1: as if it stood on the water), so the image begins one hover under
@@ -1557,7 +1562,7 @@ export const MOON_BALL = {
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 0, tight: 150 } }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 1.1, amount: 3.4 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 0, tight: 150 } }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 0.9, amount: 0.85 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
