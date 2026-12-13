@@ -85,6 +85,19 @@ describe('the blown fall', () => {
     expect(VEIL_FRAG.match(/cameraPosition/g)).toHaveLength(1);
   });
 
+  it('breaks each thread into uneven strands by a second, finer read of the same noise, so the fall is no row of even bars (the fault row from 538)', () => {
+    const { share, fine } = RAIN.blown.streak;
+    expect(fine.times).toBeGreaterThan(2); expect(Number.isInteger(fine.times)).toBe(false); // not a whole number of the first: the two never line up
+    expect(fine.share).toBeGreaterThan(0); expect(fine.share).toBeLessThanOrEqual(1); expect(fine.from).toBeLessThan(fine.to); expect(fine.gain).toBeGreaterThan(1);
+    expect(fine.layer).not.toBe(RAIN.blown.streak.layer); expect(share).toBeLessThan(0.85); // the threads give some of their share back, so the strands are not harder than the bars were
+    // One helper reads the threads, and the veil calls it twice: no second copy of the read's text.
+    expect(VEIL_FRAG.match(/texture\(uNoise, vec3\(\(mid\.x - uVeilLean\.x/g)).toHaveLength(1);
+    expect(VEIL_FRAG.match(/veilThread\(mid, /g)).toHaveLength(2);
+    expect(VEIL_FRAG).toContain(`veilThread(mid, uVeilStreak.y * ${String(fine.times)}`);
+    // The finer read rides inside the threads' own share: a fall not blown (uVeilStreak.x 0) is thinned by neither.
+    expect(VEIL_FRAG).toMatch(/thin \*= mix\(1\.0, smoothstep\([^;]*\* fine, uVeilStreak\.x\);/);
+  });
+
   it('falls whole across the loop\'s end: the row of the noise a thread reads at the loop\'s last instant is its first, a whole number of the noise\'s lengths on', () => {
     // The noise the veil is handed repeats up its second axis, the one the fall runs along.
     const noise = buildNoise(1, 8);

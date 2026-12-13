@@ -556,6 +556,10 @@ uniform vec4 uVeilStreak;
 varying vec3 vWp;
 uniform vec2 uPlace;
 uniform vec2 uVeilLean;
+// One read of the blown fall's threads: the noise across the column's own upright frame, so many to a metre, at a layer of its own.
+float veilThread(vec3 mid, float across, float layer) {
+  return texture(uNoise, vec3((mid.x - uVeilLean.x * (uVeilLean.y - mid.y) - uAreaMid.x + ${f(RAIN.blown.streak.skew)} * mid.z) * across, mid.y * uVeilStreak.z + uLoop * uVeilStreak.w, layer)).r;
+}
 void main(){
   // The eye, about the sculpture's axis: the column stands uPlace from it, so the eye is moved back by the same way.
   vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
@@ -582,8 +586,11 @@ void main(){
   // long threads that lie along the column's lean and fall down it, read at the middle of the ray's way in the column's
   // own upright frame. A share of 0 leaves the haze as it was.
   vec3 mid = eye + d * 0.5 * (t0 + t1);
-  float thread = texture(uNoise, vec3((mid.x - uVeilLean.x * (uVeilLean.y - mid.y) - uAreaMid.x + ${f(RAIN.blown.streak.skew)} * mid.z) * uVeilStreak.y, mid.y * uVeilStreak.z + uLoop * uVeilStreak.w, ${f(RAIN.blown.streak.layer)})).r;
-  thin *= mix(1.0, smoothstep(${f(RAIN.blown.streak.from)}, ${f(RAIN.blown.streak.to)}, thread) * ${f(RAIN.blown.streak.gain)}, uVeilStreak.x);
+  // The threads are read twice: once at their own width, and once so many times finer, which breaks each wide thread into
+  // uneven strands so the fall does not stand as a row of even bars (the hurricane's close view).
+  float thread = veilThread(mid, uVeilStreak.y, ${f(RAIN.blown.streak.layer)});
+  float fine = mix(1.0, smoothstep(${f(RAIN.blown.streak.fine.from)}, ${f(RAIN.blown.streak.fine.to)}, veilThread(mid, uVeilStreak.y * ${f(RAIN.blown.streak.fine.times)}, ${f(RAIN.blown.streak.fine.layer)})) * ${f(RAIN.blown.streak.fine.gain)}, ${f(RAIN.blown.streak.fine.share)});
+  thin *= mix(1.0, smoothstep(${f(RAIN.blown.streak.from)}, ${f(RAIN.blown.streak.to)}, thread) * ${f(RAIN.blown.streak.gain)} * fine, uVeilStreak.x);
   // The veil's most (uVeil.w) is the most of its depth, taken before the thinning: a column thicker than its most is
   // at its most on its axis alone and thins from there to its rim as a thinner one does. Taken after, a thick column
   // stood at its most over nearly its whole width, one flat pale band with two straight edges (Hurricane, seen at the
