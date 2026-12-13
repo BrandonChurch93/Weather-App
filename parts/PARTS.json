@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "077ada2893fbefb14e7a6421ef004030a3ff2857729b8e8c8f5a9b158780ebca",
+      "sha256": "d2c58920b78da31f0dad0cff1763251221edf75565aef7d4f8bcc572fa3421ec",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "53666a3721de76d719caafd9bcd55c7622619c8aa663c7f7b348a407adbf1a48",
+      "sha256": "96e3edd0432ecbe0d7527fc9d845708a8fd204e1ba4c049da06ee551a1592982",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "1d827cf143ad67b994ff420d0b7aa98321e46e6890b5c8f9a65a0789d6f3eee5",
+      "sha256": "c03ef9d46f706a2824bcfcf16ca70d8fbd2acda6a9edd3a0f0efca3d683f2505",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "a0fa0c292ec6ff00efa12ded6c79ef24ba88fa10f6dea3b6088a3f1f406a645a",
+      "sha256": "5903ca22c35614d223c2d7afb5feedd3a3cdf62ccbffe6103a8ba0a5db905a08",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
@@ -182,7 +182,7 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "c9df32f332a48a5fbf6fb876b27e224d875d74979f11538bdca2c7f0c0b01733",
+      "sha256": "be55a253b11cbfc58705ca3b2fe9968fad3c1c306a08e8eacbdb5b0b5fce4683",
       "says": "On iPhone Search the field's pill is the canvas's glass (since Dec 11, 2026): the canvas draws that screen's ground, the scene soft and dimmed (the panel `search-ground`), and the field's panel is handed after it with the state `dark` (`PHONE_SEARCH_STATE`, src/ui/frame/panels.ts; the look `dark`, src/world/panels/settings.ts, start numbers fit to approved iPhone 15; the order in src/ui/frame/face.ts, `GROUND_PANEL`). THE NAMED FALLBACK, reached only where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page'), where Search is the plain dark screen over the whole canvas (SCREENS, screen 15, Behind) and the page lays the pill itself: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Why the fallback stays: in those three cases there is no canvas glass to draw it from. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, where the canvas was not asked), tests/frame-panels-switch.test.ts, tests/panels.test.ts and tests/frame-face.test.ts (the ground first, the field's glass after it)."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "f544127dfd301dfe3459b2be825410415649c9848cf926f8ee85dcbde61d31de",
+      "sha256": "8b68fa6316e4e379f6b09c3fdfd7ce636d76b8fdf673b4b4bc3f2c09b05363b4",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "0f58ba3512380477612fb27c5742f225678dace1a0d5cb57f392c43a717e699a",
+      "sha256": "94e33b6b8f2893bd5af733214caa7b09f3ac4e9f5c2f55e877f914343de6468d",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -942,7 +942,7 @@
       "unit": "tornado",
       "state": "built",
       "file": "src/world/glass/tornado.ts",
-      "sha256": "f27785841616cc7274b2f8b29e52e55bcddc528f23e2d9c106c81fea1792d16a",
+      "sha256": "01dcc03ebd08f61ed939998df94ec9361be44a8a805b7e0e2ac38ebf40e17546",
       "says": "The turning spiral with a purple centre at the cloud (MOTION 3.19). Built, a first version, Dec 7, 2026 (the lead's rulings of 8:08 and 8:31 PM MT), by `src/world/glass/tornado.ts` and the part's lines in `src/world/pipeline.ts`: two like arms of soft masses by formula about a heart of close masses, seen through a card of clear glass that writes no depth, through the glass's own dress, so it is lit by light() alone; the arms keep a violet share of that light by colour and add none. It is drawn last in the glass pass, BEFORE the cloud, and turns half a turn a loop with its arms trailing. The stand-in box is no longer drawn. Plain: pale violet arms and a small pale heart over the cloud's face. It still lacks, plain first: its place IN the glass (it stands before the cloud, so the cloud's rim and seams do not cross it); the cloud's dark body round it (the vapour's); the heart's own light and its white (ours is 179, 180, 210 against the picture's 224, 213, 230); the arms' fine torn strands and noise; the faster turn near the heart. A first version for the look rounds, not a pass."
     },
     {
@@ -950,7 +950,7 @@
       "unit": "tornado",
       "state": "built",
       "file": "src/world/glass/tornado.ts",
-      "sha256": "f27785841616cc7274b2f8b29e52e55bcddc528f23e2d9c106c81fea1792d16a",
+      "sha256": "01dcc03ebd08f61ed939998df94ec9361be44a8a805b7e0e2ac38ebf40e17546",
       "says": "The funnel reaching the sea, outside the glass (MOTION 3.19). Built, a first version, Dec 7, 2026 (the lead's rulings of 8:08 and 8:31 PM MT), by `src/world/glass/tornado.ts` and the part's lines in `src/world/pipeline.ts`: 32 dark masses by formula that wind round a leaning axis from the water to the cloud, seen through a card of clear glass that writes no depth, through the glass's own dress in the glass's three passes, so it is lit by light() alone and stands in the sea's mirror; it turns two whole turns a loop about its axis (one under reduced motion). The stand-in box is no longer drawn. Plain: a dark leaning column with a paler rim. It still lacks, plain first: the picture's bend (ours leans straight); the strands that wind round it and the band that runs faster; sway and the foot's wander; the spray at its foot (the rain's row `tornado-spray`); the picture's pale sky behind it (on our dark sky it reads faint). A first version for the look rounds, not a pass."
     },
     {
