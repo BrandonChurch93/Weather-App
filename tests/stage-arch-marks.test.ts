@@ -76,8 +76,18 @@ describe('the Sun\'s arch: the marks in a draw and a dress of their own', () => 
 
   it('a mark that lies has its outline turned toward the eye by the settings\' share, and an upright one has not', () => {
     const at = (deg: number) => ({ at: { position: [0, 0, 0], rotation: [0, 0, deg] }, box: [0.004, 0.02, 0.004], values: { [ARCH.tickValue]: 0, [ARCH.innerValue]: 0.003 } }) as unknown as WorldObject;
-    // The most a normal of the mark's round (not an end's point) looks away from the eye's line: 1 at an outline that stands in the mark's plane.
-    const outline = (deg: number): number => { const mesh = sliversMesh([at(deg)]); let least = 1; for (let v = 0; v < mesh.normals.length; v += 3) { const nz = mesh.normals[v + 2]; if (Math.hypot(mesh.normals[v], mesh.normals[v + 1]) > 0.5) least = Math.min(least, Math.abs(nz)); } return least; };
+    // How far the outline's normals are turned to the eye: over the normals of the mark's round (those of an end's point left out), the least
+    // share of a normal's round part (what is left of it beside the mark's own length) that looks along the eye's line. 0 at an outline that stands
+    // in the mark's plane.
+    const outline = (deg: number): number => {
+      const mesh = sliversMesh([at(deg)]), turn = (deg * Math.PI) / 180;
+      let least = 1;
+      for (let v = 0; v < mesh.normals.length; v += 3) {
+        const along = mesh.normals[v + 1] * Math.cos(turn) - mesh.normals[v] * Math.sin(turn), round = Math.sqrt(Math.max(0, 1 - along * along));
+        if (round > 0.5) least = Math.min(least, Math.abs(mesh.normals[v + 2]) / round);
+      }
+      return least;
+    };
     expect(ARCH.sliver.lieFlat).toBeGreaterThan(0.5); // at 0.5 the legs' marks still showed a white line 106 to 141 levels over their ground
     expect(ARCH.sliver.lieFlat).toBeLessThan(0.72); // at 0.72 no line was left: flat grey
     expect(outline(0)).toBeLessThan(1e-6);
