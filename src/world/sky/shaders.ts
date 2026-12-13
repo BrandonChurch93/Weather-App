@@ -89,7 +89,7 @@ uniform vec3 uSunBand, uHaze;
 uniform vec3 uHazeOwn;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
-uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
+uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide, uLowGlowTail, uLowGlowTailForm;
 uniform vec3 uNightCloud;
 // The northern lights' strength and the sine of the dark shore's highest top (index.ts setSky); 0, 0 in other kinds.
 uniform vec3 uAurora;
@@ -643,6 +643,10 @@ vec3 skyGlow(vec3 d){
   ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * clamp((uLowGlowHide.z - 1.0) / ${f(Math.max(...Object.values(LOW_GLOW.byLayout).map((row) => row.leftReach - 1), 1e-3))}, 0.0, 1.0) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
   float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
+  // The glow's long thin right side (LOW_GLOW.byLayout tail): a share of the glow by channel, laid where the body has
+  // gone (mix(tail, 1, body): never under the body, and the foot is the body's own): it comes in over tailInDeg up to fromDeg right of the
+  // foot and falls past it by the glow's own power in reachDeg and heightDeg. 0, 0, 0 on a layout with none: the body, to the bit.
+  vec3 tail = uLowGlowTail * (smoothstep(uLowGlowTailForm.z - ${f(LOW_GLOW.tailInDeg)}, uLowGlowTailForm.z, az) * exp(-0.5 * safePow(length(vec2(max(az - uLowGlowTailForm.z, 0.0) / max(uLowGlowTailForm.x, 1e-2), el / max(uLowGlowTailForm.y, 1e-2))), ${f(LOW_GLOW.fall)})));
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
   // Its form is a level streak (LOW_GLOW.ownLiftDeg, ownEnd): one height along its length over the line, a soft end;
   // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
@@ -650,7 +654,7 @@ vec3 skyGlow(vec3 d){
   float ownLeft = 1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2));
   float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2), ${f(LOW_GLOW.ownFall)})) * ownLeft;
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_GLOW.wideDeg[0] * LOW_GLOW.wideDeg[0])} + el * el / vec3(${f(LOW_GLOW.wideDeg[1] * LOW_GLOW.wideDeg[1])}, ${f(LOW_GLOW.wideDeg[2] * LOW_GLOW.wideDeg[2])}, ${f(LOW_GLOW.wideDeg[3] * LOW_GLOW.wideDeg[3])})));
-  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
+  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (mix(tail, vec3(1.0), body) * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
 }
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the

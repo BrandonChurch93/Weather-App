@@ -1373,11 +1373,27 @@ export const LOW_GLOW = {
   // 30, 45, 83 against 21, 37, 67 (MEASURED in the lab of the look, frame 240). 0 on Desktop and iPhone: their
   // stills are the same to the bit.
   underDownSky: 0.4,
+  // tail (Dec 13, 2026; RAIN's find, the lead's D1016): the glow's long thin right side, by layout. On approved iPad
+  // 01 the light of the sun's side runs on along the line under the sculpture at about half its peak, paler and
+  // bluer as it goes, and is gone two thirds of the way across; ours fell to the bare sky a third of the way across
+  // (the reach was held at 3.1 for the hour ring's 8 PM mark), so the ground where the rain falls read 94, 80, 104
+  // where the picture has 143, 129, 147 (iPad Now 7:42 PM, 1194 by 834, the box 165 by 25 at 515, 441, the middle
+  // fifth; MEASURED). share: what the side keeps of the glow by channel (less of the red, nearly all of the blue:
+  // the picture's strip is a lilac grey there, not the rose of the foot); fromDeg: degrees right of the foot to
+  // which it stands whole; reachDeg and heightDeg: its fall past that and up from the line, by the glow's own power
+  // (fall). tailInDeg: the degrees before fromDeg over which it comes in, so the 8 PM mark left of the ring keeps
+  // its ground within 4 levels (the strip under it, 420 to 480 of 1194: 154, 132, 141; the picture 147, 127, 138).
+  // With the row the box reads 148, 127, 146 and the kit's judge (tests/type-ground.mjs) passes iPad Now at 7:42 PM
+  // with no line over, the lowest 6.54 to 1 (MEASURED, Dec 13, 2026). It is the glow's own light, so it
+  // leaves with the glow as the sun climbs (sunDeg) and stands only where the break stands. AUTHORED and FITTED to
+  // the picture. LACKS: the picture's strip is streaked with layers of cloud; ours is one smooth wash. Desktop and
+  // iPhone name none: their frames are the same to the bit.
+  tailInDeg: 2.5,
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0 },
-    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5, underDown: 1 },
+    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5, underDown: 1, tail: { share: [0.27, 0.57, 0.96], reachDeg: 8, heightDeg: 2, fromDeg: 11 } },
     iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number }>,
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; tail?: { share: readonly [number, number, number]; reachDeg: number; heightDeg: number; fromDeg: number } }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
