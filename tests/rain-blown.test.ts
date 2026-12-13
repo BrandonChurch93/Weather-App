@@ -120,4 +120,21 @@ describe('the blown fall', () => {
     // Inside the hour ring nothing moves: the ring's own cap at every wind.
     for (const windMph of [45, 55, 65, 74]) { const u = own(); updateRainUniforms(u, { ...storm, windMph, objects: [fall, ring] }); expect(u.uLeanK.value.y).toBe(rainLean({ ...storm, windMph: RAIN.ringedMostMph })[1]); }
   });
+
+  it('follows a wind that changes from frame to frame with no jump and no memory: one holder walked up and down the winds (D789)', () => {
+    const storm = airOf('hurricane'), { fromMph, fullMph } = RAIN.blown, stepMph = 0.25, u = own();
+    const at = (windMph: number) => { updateRainUniforms(u, { ...storm, windMph, objects: [fall] }); return Math.abs(u.uVeilLean.value.x); };
+    const winds = Array.from({ length: Math.round((fullMph + 16 - (fromMph - 10)) / stepMph) + 1 }, (_, i) => fromMph - 10 + i * stepMph);
+    const up = winds.map(at), down = [...winds].reverse().map(at).reverse();
+    // No memory: the same wind gives the same lean whichever way the wind came to it, to the last figure.
+    winds.forEach((windMph, i) => expect(down[i]!, `${windMph} mph`).toBe(up[i]!));
+    // No jump: between the blowing's start and a whole blow no step of the wind moves the lean by more than half as much again as the even step.
+    const first = winds.indexOf(fromMph), last = winds.indexOf(fullMph), even = (up[first]! - up[last]!) / (last - first);
+    expect(first).toBeGreaterThan(0); expect(last).toBeGreaterThan(first); expect(even).toBeGreaterThan(0);
+    for (let i = first; i < last; i += 1) { const step = up[i]! - up[i + 1]!; expect(step, `${winds[i]} mph`).toBeGreaterThan(0); expect(step, `${winds[i]} mph`).toBeLessThan(even * 1.5); }
+    // Nor across either end: the step into the blowing and the step out of it are no larger. (Under the start the lean is the law's own, unchanged.)
+    for (const i of [first - 1, last]) expect(Math.abs(up[i + 1]! - up[i]!), `${winds[i]} mph`).toBeLessThan(even * 1.5);
+    // Past a whole blow the lean stands still.
+    for (let i = last; i + 1 < winds.length; i += 1) expect(up[i + 1]!).toBe(up[last]!);
+  });
 });
