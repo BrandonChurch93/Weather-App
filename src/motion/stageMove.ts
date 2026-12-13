@@ -469,7 +469,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (beneath && own) {
         const wide = object.box[0] * object.at.scale[0] * SEA_ROW_CLEAR;
         for (const step of [1, -1]) {
-          const mine = own.get(idOf(thing.id, number + step)), theirs = other.get(idOf(thing.beneath!, number + step));
+          const near = String(Number(number) + step), mine = own.get(idOf(thing.id, near)), theirs = other.get(idOf(thing.beneath!, near));
           if (!mine || !theirs) continue;
           const rest = Math.abs(mine.at.position[0] - object.at.position[0]), close = Math.abs(theirs.at.position[0] - beneath.at.position[0]);
           if (rest > close && wide > close) opensAt = Math.max(opensAt, Math.min((wide - close) / (rest - close), SEA_ROW_LATEST));
