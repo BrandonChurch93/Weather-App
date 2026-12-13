@@ -365,11 +365,13 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
   const pitch = (width - at.first - at.lastIn) / STEPS;
   const xOf = (k: number): number => px(at.first + k * pitch);
   const middle = at.track + at.trackHeight / 2;
-  // The step last asked of the page: the step drawn, until a key or the pointer asks another (stepForKey).
+  // The step last asked of the page (stepForKey): the page's step whenever that changes, and a key's or the pointer's ask
+  // until then. It follows the step's change alone, not every draw: the bar is drawn again each frame with the old step
+  // while an ask is on its way (MEASURED: a frame was drawn between two keys 27 ms apart, and the ask was lost again).
   const asked = useRef(step);
   useEffect(() => {
     asked.current = step;
-  });
+  }, [step]);
   const go = (next: number): void => {
     const to = Math.max(0, Math.min(last, Math.round(next)));
     if (to === asked.current) return;
