@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { rainLightPlace } from '../src/world/land/clouds';
-import { rainLightAt, rainLightPatch, rainLightPicture } from '../src/world/land/rain-light';
+import { rainLightAt, rainLightGain, rainLightPatch, rainLightPicture } from '../src/world/land/rain-light';
 import { MAP_CLOUDS } from '../src/world/land/settings';
 
 const OWN = MAP_CLOUDS.cloud.glow.spray!.own!;
@@ -64,5 +64,17 @@ describe("the rain's light on a picture of its own", () => {
     expect(patch.x).toBeCloseTo(place.x + OWN.shift[0] * patch.halfX, 9);
     expect(patch.z).toBeCloseTo(place.z + OWN.shift[1] * patch.halfZ, 9);
     expect(rainLightPlace({ ...cloud, part: 'storm-cells' } as WorldObject, '')).toBeNull();
+  });
+
+  it('takes the hour on its light alone: the fit\'s hour whole, the night by the exposure, and nightGain of that at most', () => {
+    expect(rainLightGain(1, OWN)).toBe(1);
+    expect(rainLightGain(0, OWN)).toBe(0);
+    // The night's exposure is many times the fit's; the light is that much less so it reads as bright after it.
+    expect(rainLightGain(0.07, { nightGain: 1 })).toBeCloseTo(0.07, 12);
+    expect(rainLightGain(0.07, { nightGain: 0.5 })).toBeCloseTo(0.07 * (0.5 + 0.5 * 0.07), 12);
+    expect(rainLightGain(0.07, { nightGain: 0.5 })).toBeLessThan(rainLightGain(0.07, { nightGain: 1 }));
+    // Never falling as the hour's measure rises.
+    let last = 0;
+    for (let k = 0; k <= 40; k++) { const now = rainLightGain(k / 20, { nightGain: 0.3 }); expect(now).toBeGreaterThanOrEqual(last); last = now; }
   });
 });

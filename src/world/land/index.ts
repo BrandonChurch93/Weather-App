@@ -22,7 +22,7 @@ import { fieldLight, rainLight, rainNear, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, sprayDust, type NightPicture } from './night';
-import { drawRainLight, rainLightAt, rainLightPatch, type RainLightDrawn } from './rain-light';
+import { drawRainLight, rainLightAt, rainLightGain, rainLightPatch, type RainLightDrawn } from './rain-light';
 import { linesKeptInFrame } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
@@ -676,9 +676,13 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             }
             // LAB (D860): the light's own picture, under the dust: there as far as the cloud's light is.
             const own = one.rainOwn && !cell ? rainLightPlace(body, pass.frame.format.layout) : null;
-            if (own) one.rainOwn!(rider.id, own).draw(pass.camera, model, { share: light * come.glow, cutM: lit.cutM });
+            // Its shape by the cloud's light without the hour's measure, and that measure on the light alone (`gain`). MEASURED Dec 13,
+            // 2026 on the night Map (the hour step, 10 PM): with the hour inside the share the picture stood in the thin foot of its
+            // curve, a hard white torn mass with the grain whole in it and no milk, where by day it is a soft body.
+            if (own) one.rainOwn!(rider.id, own).draw(pass.camera, model, { share: hour > 0 ? (light / hour) * come.glow : 0, gain: rainLightGain(hour, own.own), cutM: lit.cutM });
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
-            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
+            // The dust by night (`dustNight`): against a dark land the specks, as bright after the exposure as by day, ran to one white mass.
+            field.draw(pass.camera, model, { ...lit, share: own && hour > 0 ? (light / hour) * rainLightGain(hour, { nightGain: own.own.dustNight }) : light, number: come.glow });
           }
         });
       },

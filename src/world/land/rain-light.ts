@@ -91,7 +91,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 const FRAG = `
-uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost; uniform vec2 uCover; uniform sampler2D uGrain; uniform vec2 uGrainSet;
+uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost; uniform float uGain; uniform vec2 uCover; uniform sampler2D uGrain; uniform vec2 uGrainSet;
 varying vec2 vUv; varying float vOn;
 void main() {
   vec4 picture = texture2D(uPicture, vUv);
@@ -100,14 +100,25 @@ void main() {
   float grain = 1.0 - uGrainSet.x * (1.0 - texture2D(uGrain, vUv * vec2(uGrainSet.y, 0.5 * uGrainSet.y)).r);
   float there = (1.0 - exp(-uMost * picture.r * grain * uShow.x)) * vOn;
   // What is under it is hidden only by the share uCover (less at the wash, more at the milk): the land's relief stands in the light.
-  gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there, there * mix(uCover.x, uCover.y, picture.g));
+  // uGain: the hour's measure (the frame's exposure), on the light alone: the shape and what it hides are the same at every hour.
+  gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there * uGain, there * mix(uCover.x, uCover.y, picture.g));
 }`;
+
+/**
+ * The light's measure at an hour: `hour` is the frame's exposure against the fit's (./burst.ts, `burstHour`: 1 at the fit's
+ * sun, less in the night, whose exposure is many times the dusk's), so the light reads as bright at every hour; and
+ * `nightGain` of that where the hour's measure is nothing, whole at the fit and over it.
+ */
+export function rainLightGain(hour: number, set: { nightGain: number }): number {
+  const day = Math.min(1, Math.max(0, hour));
+  return hour * (set.nightGain + (1 - set.nightGain) * day);
+}
 
 export interface RainLightDrawn {
   /** Lays the sheet on the ground about a patch (the body's own points; `top`: the land's top there, null on the sea). The same patch is not laid twice. */
   lay(patch: { x: number; z: number; halfX: number; halfZ: number }, top: (x: number, z: number) => number | null): void;
-  /** Draws it; `share`: how much of the light is there, 0 to 1; `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number }): void;
+  /** Draws it; `share`: how much of the light is there, 0 to 1; `cutM`: the level under which nothing shows; `gain`: its light times this (the hour's measure; 1 where none is given). */
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; gain?: number }): void;
   /** The door behind the cover: its picture, buffers and program made now; true where they were made by this call. */
   warm(): boolean;
   dispose(): void;
@@ -132,7 +143,7 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most }, uCover: { value: new Vector2(set.cover[0], set.cover[1]) }, uGrain: { value: grain }, uGrainSet: { value: new Vector2(set.grain[0], set.grain[1]) } },
+    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most }, uGain: { value: 1 }, uCover: { value: new Vector2(set.cover[0], set.cover[1]) }, uGrain: { value: grain }, uGrainSet: { value: new Vector2(set.grain[0], set.grain[1]) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -153,7 +164,7 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
     },
     draw(camera, model, at) {
       if (!renderer || laid === '' || at.share <= 0) return;
-      show.set(Math.min(1, at.share), at.cutM);
+      show.set(Math.min(1, at.share), at.cutM); material.uniforms.uGain!.value = at.gain ?? 1;
       body.matrix.copy(model); body.matrixWorld.copy(model);
       warmed = true;
       renderer.render(scene, camera);
