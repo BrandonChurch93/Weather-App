@@ -109,6 +109,13 @@ export const MAKES_GLASS_LEAST = 0.5;
  * names, the old part first. The glass does not cloud over: it goes whole from its old seat to its new one through the vapour's own beat.
  */
 export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will', turn: 0.5, least: 0.2, thin: 0.5 } as const;
+/**
+ * LAB (kit/FAULTS.md row 610, its second cause): the chosen thing's two ends are two parts, and the dome's end draws no vapour
+ * (src/world/land/dome-inside.ts: the part `dome-weather` draws the bolt and enters the lights, no body), so the sculpture's lump
+ * of vapour, whole at the half of the way, was gone at the next frame. The lump goes with the hand-over: over this share of each
+ * half next to the middle the thing's opacity runs to nothing at the middle and from nothing after it. A starting number.
+ */
+export const CHOSEN_GONE = 0.25;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
