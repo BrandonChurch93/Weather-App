@@ -13,6 +13,7 @@ import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
+import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
 import { stagedOn } from '../shared/staged';
 import styles from './group3.module.css';
 import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
@@ -141,6 +142,18 @@ interface Box {
   y1: number;
 }
 
+/**
+ * The box of the sculpture's anvil in reference px: the whole width of the sculpture's box and the top share of its
+ * height the scene gives the piece `top` (src/scenes/storm/settings.ts, `SCULPTURE_BOXES`).
+ */
+export function anvilBox(layout: string): Box | undefined {
+  const screens = (loadConfig().camera as { screens?: Record<string, Record<string, { box?: Partial<Box> }>> }).screens;
+  const box = screens?.storm?.[layout]?.box;
+  const top = (SCULPTURE_BOXES as Readonly<Record<string, readonly SculptureBox[]>>)[layout]?.find((piece) => piece.name === 'top');
+  if (!box || top === undefined || box.x0 === undefined || box.x1 === undefined || box.y0 === undefined || box.y1 === undefined) return undefined;
+  return { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y0 + (box.y1 - box.y0) * top.heightShare };
+}
+
 /** The box the rod is staged to on a layout, or undefined where the config gives none. */
 export function rodBox(layout: string): Box | undefined {
   const screens = (loadConfig().camera as { screens?: Record<string, Record<string, { rodBox?: Partial<Box> }>> }).screens;
@@ -210,7 +223,8 @@ export interface ShortRodMark extends RodMark {
  * it. At the right of the rod, as the pictures have them: where the top mark as written has no room and its number
  * alone has, it is the number alone, as the marks under it are written (the unit stands in the CLOUD TOP fact beside
  * it). Where the rod stands too near the frame's right edge for that (a phone on its side narrower than 800 px), the
- * marks stand at the left of the rod, number then rule, in the picture's half of the frame.
+ * marks stand at the left of the rod, number then rule, in the picture's half of the frame; a number that would lie
+ * on the anvil there is left out (the top mark aside), so the left side has four of the showcase's five.
  */
 export function shortRodMarks(frame: FrameLayout, top: Value | undefined): ShortRodMark[] {
   if (frame.layout !== 'short') return [];
@@ -241,7 +255,18 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   };
   const room = frame.W - frame.insets.right - SHORT_ROD_CLEAR - (staged.x(box.x1) + SHORT_ROD.out) - lead;
   const beside = wide(given) <= room ? stand(given, 'right') : wide(numbers) <= room ? stand(numbers, 'right') : [];
-  return beside.length > 0 ? beside : stand(numbers, 'left');
+  if (beside.length > 0) return beside;
+  // At the left a number stands in the picture. One that would lie on the anvil is left out, the top mark aside:
+  // the rod keeps its tick there and the top mark gives the height. SEEN on stills at 667 x 375 and 740 x 360,
+  // Dec 12, 2026: "40,000" lay on the anvil's right end.
+  const cap = anvilBox(staged.as);
+  const end = staged.x(box.x0) - SHORT_ROD.out;
+  const onAnvil = (mark: RodMark): boolean => {
+    if (!cap || mark.top) return false;
+    const y = staged.y(rodY(box, staged.as, first.ft, mark.ft));
+    return end - lead - labelWide(mark.text, frame.layout) < staged.x(cap.x1) && end > staged.x(cap.x0) && y - half < staged.y(cap.y1) && y + half > staged.y(cap.y0);
+  };
+  return stand(numbers.filter((mark) => !onAnvil(mark)), 'left');
 }
 
 /** Short: the rod marks as parts, named as on the reference layouts. */
