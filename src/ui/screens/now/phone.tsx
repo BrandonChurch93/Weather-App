@@ -94,7 +94,7 @@ export function conditionMost(): number {
  * condition's widest word stays clear of the column or the last row ends over it as it is. `f` the text size in
  * force, `grow` the growth the rows' own type has, `count` the rows.
  */
-export function readingsStep(frame: Pick<ScreenProps['frame'], 'W' | 'margin' | 's' | 'bands'>, f: number, grow: number, count = 4): number {
+export function readingsStep(frame: ScreenProps['frame'], f: number, grow: number, count = 4): number {
   const bands = frame.bands;
   if (!bands || count < 2) return ROW;
   const s = frame.s, c = READINGS_CLOSE;
