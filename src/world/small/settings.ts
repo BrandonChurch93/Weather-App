@@ -376,6 +376,16 @@ export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, 
 export const RING_NIGHT = { star: { medium: { amount: 10, radius: 4 }, small: { amount: 4, radius: 2 } }, moon: { glows: 2.5 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
+ * THE GAUGE'S PALE BODY BY NIGHT (the lead's ruling D805 of Dec 12, 2026, 9:20 PM MT: "about 8 times, with the needle held to its amber"; the lab cell of
+ * 9:10 PM MT). FOUND: the gauge's band is a clear plate inside an edge line half a pixel wide (GAUGE.tube), and the pale mass that makes both read
+ * (FROST) is lit only by the sky's horizon light, near nothing by night: the band stood blacker than the sky and the line was caught as dots, on every
+ * night kind, while the wind and the drop read by their wider lines. The night line's number did not mend it (6 to 14 times: no change seen), nor a
+ * thicker line (0.028 and 0.038 of the span: specks by night, and the picture's thin line lost by day). `fill`: the pale mass's own light (FROST.fill)
+ * times this at full night, by the sun's height as the night line goes (NIGHT_LINE.fullDeg; exactly 1 from the horizon up). MEASURED on Now, Desktop,
+ * clear night: the needle's reddest pixels 191, 102, 73 before and 189, 105, 78 at 8 times (at 10 times its foot over the hub reads salmon).
+ */
+export const GAUGE_NIGHT = { code: 'gauge', fill: 8 } as const;
+/**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
  * approved cut-free picture at 512 px, in shares of the span (the box's middle is 0, 0; y up), and drawn plain: where the picture has a thick clear body
  * (the star, the leaf's blade, the shield, the plates) these are its outline or a flat gem. `tube`: a line's radius; `sides`: a tube's sides round.

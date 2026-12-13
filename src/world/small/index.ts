@@ -27,7 +27,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
 import { tonightGlint, tonightCuedGlint, tonightHover, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { GAUGE_NIGHT, WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -260,6 +260,11 @@ export const BEHIND_BAND_AT = GLEAM.listMoonGlow.filter((glow) => glow.along <= 
 export function nightHourLine(key: string, where: Where, sunDeg?: number): number {
   const most = key.startsWith('moon') ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : key === 'cloud' && where !== 'title' ? NIGHT_HOUR.cloud[where] : 1;
   return 1 + (most - 1) * byNight(sunDeg);
+}
+/** The gauge's pale body's own light at a height of the sun (settings: GAUGE_NIGHT): FROST's fill, exactly that from the horizon up, `fill` times it at full night. */
+export function gaugeNightFill(sunDeg?: number): readonly [number, number, number] {
+  const more = 1 + (GAUGE_NIGHT.fill - 1) * byNight(sunDeg);
+  return [FROST.fill[0] * more, FROST.fill[1] * more, FROST.fill[2] * more];
 }
 /** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list and for the crescent behind a cloud, whose row names its one draw); 0: the line is left alone. */
 export function nightLine(code: string, where: Where, sunDeg?: number): number {
@@ -801,6 +806,8 @@ function workshop(context: PartContext) {
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
+      // The gauge's pale body by night (settings: GAUGE_NIGHT): its own light times a number of the sun's height, told each draw (a dress is shared by the draws of one width).
+      if (code === GAUGE_NIGHT.code) { const fill = gaugeNightFill(pass.shared.light?.sunAltitudeDeg as number); dressed.forEach((one) => one?.dress.milkLight(FROST.bright, FROST.cover, FROST.sun, 0, fill)); }
       // The moon and cloud hour by night (settings: NIGHT_HOUR): its moon by the night moon's number, its cloud by its own, each draw by its key.
       if (code === NIGHT_HOUR.code && !mirrored) dressed.forEach((one, n) => one?.dress.rimTimes(nightHourLine(worn[n].key, where, pass.shared.light?.sunAltitudeDeg as number)));
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
