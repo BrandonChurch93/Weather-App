@@ -20,8 +20,14 @@ const COLUMNS: Record<Size, { first: number; step: number; y: number; width: num
   ipad: { first: 181, step: 138.7, y: 716, width: 100, rows: [2, 19, 40.5, 58.5] },
   iphone: { first: 42, step: 51.3, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
 };
-/** Short: a day's column, px of the frame at s 1: its width (the widest day's word and number at the iPhone sizes), the least room between two, the height the four rows take, and the iPhone's rows. */
-export const SHORT_COLUMN = { width: 44, room: 4, height: 68, rows: COLUMNS.iphone.rows } as const;
+/**
+ * Short: a day's column, px of the frame at s 1: its width (the widest day's word and number at the iPhone sizes), the least room
+ * between two, the height the four rows take, and the iPhone's rows. The room is under 0: two columns' boxes may lap by 4 px, so the
+ * least step is 40. The type inside is centred and narrower than its box, so no two words meet (MEASURED in the page, Dec 12, 2026:
+ * TODAY, the widest, 40.2 px, 6 px from "MON" beside it; two highs 14.8 px apart; two chances of "40%" 13.4 px). At 48 (room 4,
+ * before) the row of a 560 px frame stood 48 px left of its pillars' middle and a 667 px frame's days stood off their pillars.
+ */
+export const SHORT_COLUMN = { width: 44, room: -4, height: 68, rows: COLUMNS.iphone.rows } as const;
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 
 function laid(props: ScreenProps): ScreenPart[] {

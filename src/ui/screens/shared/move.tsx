@@ -283,11 +283,11 @@ function kindDrawn(props: Pick<ScreenProps, 'address' | 'values'>): string | nul
 /**
  * The class of the near ground for a box of words drawn at this address with these values (src/ui/type/settings.ts,
  * `NEAR_ROUTES` and `NEAR_KINDS`): by the kind of the side drawn, so in a change of kind each side's words wear their own
- * and it comes and goes with them; `part` names the part, for the week row's days. None on every other screen and in every other kind.
+ * and it comes and goes with them; `part` names the part, for the week row's days, and the frame's layout tells the Short layout, for its readings. None on every other screen and in every other kind.
  */
-export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>, part?: string): string | undefined {
+export function nearOf(props: Pick<ScreenProps, 'address' | 'values'> & { frame?: Pick<ScreenProps['frame'], 'layout'> }, part?: string): string | undefined {
   const address = props.address as ScreenProps['address'] | undefined; // a caller without an address (a part drawn alone) wears none
-  return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part) : undefined;
+  return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part, props.frame?.layout) : undefined;
 }
 
 /** The screen's parts as the move has them. Every screen hands its list through this. */

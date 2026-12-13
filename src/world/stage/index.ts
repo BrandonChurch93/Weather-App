@@ -13,7 +13,7 @@ import { hoverLift } from '../family/motion';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
-import { archInner } from '../small/archlights';
+import { archInner, archLit } from '../small/archlights';
 import { hubLights } from '../small/hublights';
 import { starShift, starTwinkle, twinkleFlare } from '../small/moonstars';
 import { needleTipLights, rodLights } from '../small/rodlight';
@@ -332,7 +332,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
   // the arch's own run from the mark nearest the sun to each foot, once a loop.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => archDress(pieces[0].box[1] / 2),
-    (pass) => archInner(pass.objects, pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun)?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
+    // The bearing: the small things' builder, Dec 12, 2026 (the night's glow at the nearer foot). AND OFF WITH NO SUNRISE AND NO SUNSET IN REACH (the same builder, the same day; the lead's ruling of 5:28 PM MT; `archLit`).
+    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }));
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
