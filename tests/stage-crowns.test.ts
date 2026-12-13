@@ -10,6 +10,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { PILLAR_TOP_ROUND_SHARE } from '../src/scenes/week/settings';
 
 const config = loadConfig();
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
@@ -61,6 +62,30 @@ const firstFrames = (from: string, to: string, layout: Layout, over: boolean): n
   }
   return [...first.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, frame]) => frame);
 };
+
+/** How wide a pillar stands at the water, in metres: nothing under the sea, its whole width once its round crown is out, between them the crown's own width at that level. */
+const wideAtWater = (one: WorldObject): number => {
+  const wide = one.box[0] * one.at.scale[0], crown = (wide / 2) * PILLAR_TOP_ROUND_SHARE, out = top(one);
+  if (out <= 0) return 0;
+  return out >= crown ? wide : wide * Math.sqrt(1 - (1 - out / crown) ** 2);
+};
+
+// Row 565 (the lead's D1067 and D1086, Dec 13, 2026): on iPhone the pillars are 0.10 m wide and rise beneath plates 0.06 m apart,
+// so two neighbours' crowns stood inside each other above the water (a V between them). The row's lid (`SEA_ROW_CLEAR`,
+// src/motion/settings.ts) holds each crown to what clears its neighbour's until the row has opened.
+describe('This week\'s pillars never stand inside each other at the water', () => {
+  it.each(LAYOUTS)('%s: on every frame of both moves two neighbours are no wider at the water than they stand apart', (layout) => {
+    for (const [from, to] of [['/now', '/week'], ['/week', '/now']] as const) {
+      for (let frame = FIRST; frame <= FRAMES; frame += 1) {
+        const here = pillarsAt(from, to, layout, frame);
+        for (let i = 1; i < here.length; i += 1) {
+          const apart = Math.abs(here[i].at.position[0] - here[i - 1].at.position[0]);
+          expect((wideAtWater(here[i]) + wideAtWater(here[i - 1])) / 2, `${from} to ${to}, ${here[i].id}, frame ${frame}`).toBeLessThanOrEqual(apart + 1e-9);
+        }
+      }
+    }
+  });
+});
 
 describe('This week\'s pillars rise out of the sea and sink into it together', () => {
   it.each(LAYOUTS)('%s: the share is the old depth over the tallest pillar of the showcase day, so the tallest starts where it did', (layout) => {
