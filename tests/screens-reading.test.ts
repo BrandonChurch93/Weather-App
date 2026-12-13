@@ -221,10 +221,10 @@ describe('the layout the five share', () => {
     for (const screen of [wind, humidity, pressure, sun, moon]) {
       for (const layout of Object.keys(FRAMES) as Layout[]) {
         const parts = partsOf(screen, layout, EMPTY);
-        // The marks of the Wind ring and the Pressure dial are words on the instrument, not values: they stay, with no side lit.
-        // Restated: the Short frame 740 x 360 carries them too (tests/short-marks.test.ts); Glance has none.
-        const marks = layout === 'glance' ? [] : screen === wind ? ['north', 'east', 'south', 'west'] : screen === pressure ? ['low', 'high'] : [];
-        expect(names(parts)).toEqual(['title', ...marks.map((id) => `own:mark-${id}`)]);
+        // Restated Dec 12, 2026 (old: the marks of the Wind ring and the Pressure dial stay with every slot empty, as words on
+        // the instrument; new: none). With no figure the stage draws no ring and no dial (src/scenes/settings.ts, `NO_WEATHER`),
+        // so the marks go with the instrument (tests/marks-with-figure.test.ts); with the day's values they stand, Short too.
+        expect(names(parts)).toEqual(['title']);
         expect(textOf(parts[0])).toMatch(/^[A-Z]+$/);
         expect(parts.map((p) => renderToStaticMarkup(p.content as ReactElement)).join('')).not.toContain('data-lit');
       }
