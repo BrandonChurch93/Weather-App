@@ -191,10 +191,18 @@ export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
  * WHEN THE READING CHANGES ON THE PAGE (new data, a new time shown; `needleHeld`, `needleChangeDeg` there): the needle goes from where it stands to `deg`
  * past its new mark the way it came, and settles back, in the same `beats`. `least`: the least change of the mark, in degrees, that is a change of the
  * reading (half of a hundredth of an inch of mercury at 60 degrees an inch).
- * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock); the 1-beat fade to the new angle with reduced motion (the needle
- * stands on its new mark at once).
+ * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock).
  */
 export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
+/**
+ * Pressure: the tap with reduced motion (kit/spec/MOTION.md 6.3, Reduced motion: "`needle.tap` becomes a 1-beat fade to the new angle"). A line of the
+ * small things' builder, Dec 12, 2026 (./pressure/alive.ts, `needleFadeShare`, `needleFaded`), DECIDED BY THAT BUILDER: a first form. When the reading
+ * changes on the page the needle does not move: a needle on the new mark comes as the needle on the old mark goes, both over `beats`, so nothing travels.
+ * On arrival nothing (there is no angle before). A change told while a fade runs begins from the dial as it stands (the lead's term, Dec 12, 2026,
+ * 5:28 PM MT): every needle seen then goes from its own share as the newest comes. `gone`: the share under which a going needle is dropped.
+ * The tip's light goes and comes with its needle: src/world/small/settings.ts, NEEDLE_TIP.fade.
+ */
+export const NEEDLE_FADE = { beats: 1, gone: 0.004 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
