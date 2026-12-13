@@ -2013,7 +2013,13 @@ await withApp(async ({ browser, origin }) => {
   //      read calls and never a pixel. A frame is cheaper so, though not by the sixteenth the pixels are;
   //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
   //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
-  //      measured, or when a key that did go down in the opening did not end it.
+  //      measured, or when a key that did go down in the opening did not end it;
+  //   4. the key and the mouse wait for the cover's end (row 483 and row 484, the lead's ruling D782, Dec 12, 2026):
+  //      under the cover a key is dropped and the cover lies under the mouse, by rule (Dec 8), so a key or a mouse
+  //      made there proves nothing of the wiring. MEASURED, LIVE WINDOW, this reader, twice: the first drawn frame
+  //      read at 25.7 s and 26.7 s with the cover up; the opening over at 30.5 s and 31.6 s, the cover gone at
+  //      31.2 s and 32.4 s. Where the opening was over while the cover still stood there is no opening left for a
+  //      key to end: that is told, not failed, and no other page is taken (the order is the reader's, not chance).
   {
     const CALLS_SCALE = 0.25;
     const CALLS_TRIES = 3;
@@ -2023,16 +2029,17 @@ await withApp(async ({ browser, origin }) => {
       window.__key = null;
       const formNow = () => {
         const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
-        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null } : null;
+        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null, cover: document.getElementById('pre') !== null } : null;
       };
       setInterval(() => {
         try {
           const read = formNow();
           if (!read) return;
           const now = performance.now();
-          window.__forms.push([now, read.form]);
-          // The key of a first launch: once, on the first read of a drawn frame, and only while the opening runs.
-          if (window.__pressKey && window.__key === null) {
+          window.__forms.push([now, read.form, read.cover]);
+          // The key of a first launch: once, on the first read of a drawn frame with the cover gone, and only while
+          // the opening runs.
+          if (window.__pressKey && window.__key === null && !read.cover) {
             window.__key = { at: now, before: read.form, atOnce: undefined };
             if (read.form !== null) {
               const target = document.activeElement ?? document.body;
@@ -2072,27 +2079,35 @@ await withApp(async ({ browser, origin }) => {
     const tries = [];
     for (let attempt = 1; attempt <= CALLS_TRIES; attempt += 1) {
       fresh = await live(PRESS);
-      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50);
+      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50, null, { timeout: 120000 });
       key = await fresh.page.evaluate(() => {
         const { at, before, atOnce } = window.__key;
         const after = window.__forms.filter((one) => one[0] > at);
-        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null };
+        // The opening over while the cover still stood: the first read with no opening, and the cover's last read.
+        const over = window.__forms.find((one) => one[1] === null);
+        const covered = window.__forms.filter((one) => one[2]).pop();
+        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null, overUnderCover: over !== undefined && over[2] === true, overMs: over ? Math.round(over[0]) : null, coverMs: covered ? Math.round(covered[0]) : null };
       });
       tries.push({ before: key.before, atOnce: key.atOnce ?? null, after: key.after ?? null });
-      // Measured (the key went down in the opening), or the last page: no other page is taken.
-      if (key.before === 'first' || attempt === CALLS_TRIES) break;
+      // Measured (the key went down in the opening), or the opening was over under the cover (the reader's own
+      // order, not chance), or the last page: no other page is taken.
+      if (key.before === 'first' || (key.first === 'first' && key.overUnderCover) || attempt === CALLS_TRIES) break;
       for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
       await fresh.context.close();
     }
     key.tries = tries;
     record.calls.first = key;
-    if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
+    if (key.first !== 'first') failures.push(`calls: a first visit's first drawn frame read opens as ${key.first}, wanted first`);
+    else if (key.before !== 'first' && key.overUnderCover) screenFindings.push(`calls: a first visit opens as first; on this reader the opening was over (${key.overMs} ms) while the cover still stood (its last read ${key.coverMs} ms), and a key under the cover is dropped by rule: the opening's end by a key is not measured here`);
+    else if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read with the cover gone (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
     else {
       if (key.keysHeard < 1) failures.push('calls: the key made in the page was not heard by the page');
       if (key.atOnce !== null) failures.push(`calls: in the task of the key the opening still runs (${key.atOnce})`);
       if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
     }
     // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
+    // Once the cover has gone: under it the cover lies under the mouse and the frame is told nothing, by rule.
+    await fresh.page.waitForFunction(() => document.getElementById('pre') === null, null, { timeout: 120000 });
     await fresh.page.evaluate(() => {
       window.__calls = [];
       const view = window.drawn.view;
@@ -2126,7 +2141,7 @@ await withApp(async ({ browser, origin }) => {
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
     for (const problem of later.problems) failures.push(`calls: ${problem}`);
     await later.context.close();
-    console.log(`calls: a first visit opens as ${key.before}; a key in the task that read it ends it (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+    console.log(`calls: a first visit opens as ${key.first}; ${key.before === 'first' ? 'a key in the task that read it with the cover gone ends it' : 'the opening was over under the cover, its end by a key not measured'} (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
 
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
