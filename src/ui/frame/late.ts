@@ -36,10 +36,48 @@ export function lateRead(answer: unknown): LateRead {
  */
 export function lateShares(late: LateRead): { before: number; numbers: number } {
   if (!late.taken) return { before: 1, numbers: 0 };
-  // Row 573: two screens that hold the same words but for the ones that changed. The new comes whole over the old in
-  // the first half, the old goes under it in the second: a word both hold never dips, a changed one crosses.
-  if (late.before) return { before: Math.min(1, 2 - 2 * late.share), numbers: Math.min(1, 2 * late.share) };
+  // Row 573: two screens that hold the same words but for the ones that changed. Both stand whole; the parts that
+  // changed carry the cross themselves (`partCross`), so a word both hold never dips.
+  if (late.before && late.share < 1) return { before: 1, numbers: 1 };
   return { before: 1 - late.share, numbers: late.share };
+}
+
+/**
+ * Row 573, the lead's D1157 of Dec 13, 2026: NEVER TWO READABLE VALUES AT ONCE. Of a part that changed, how much of
+ * the one that stood (`before`) and of the new one (`numbers`) is drawn at a share of the cross: the old goes out whole
+ * in the first half, the new comes in the second, and the lesser of the two is 0 at every share. (The first form
+ * laid the new over the old, both whole at the half: Pressure read "30.103" for half a second.)
+ */
+export function partCross(share: number): { before: number; numbers: number } {
+  const at = Math.min(1, Math.max(0, share));
+  return { before: Math.max(0, 1 - 2 * at), numbers: Math.max(0, 2 * at - 1) };
+}
+
+/** Whether two things a part is made of draw the same: read as plain data, a handler is no difference, a set of values is told apart by which it is. */
+function sameDrawn(a: unknown, b: unknown, deep = 0): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b) return false;
+  if (typeof a === 'function') return true;
+  if (typeof a !== 'object' || a === null || b === null || deep > 24) return false;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((one, i) => sameDrawn(one, b[i], deep + 1));
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  if (typeof x.get === 'function' || a instanceof Map || a instanceof Set) return false;
+  const keys = Object.keys(x).filter((key) => !key.startsWith('_'));
+  return keys.length === Object.keys(y).filter((key) => !key.startsWith('_')).length && keys.every((key) => key in y && sameDrawn(x[key], y[key], deep + 1));
+}
+
+/** Row 573: the names of the parts that are not the same in the screen that stood and in the new one, or stand in one of them alone. */
+export function partsChanged(stood: readonly { name: string }[], now: readonly { name: string }[]): ReadonlySet<string> {
+  const before = new Map(stood.map((part) => [part.name, part]));
+  const changed = new Set<string>();
+  for (const part of now) {
+    const was = before.get(part.name);
+    if (was === undefined || !sameDrawn(was, part)) changed.add(part.name);
+    before.delete(part.name);
+  }
+  for (const name of before.keys()) changed.add(name);
+  return changed;
 }
 
 /** The state a screen stands in while its values have not come (SCREENS.md 5), where the values name no other. */

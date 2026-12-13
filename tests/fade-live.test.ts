@@ -1,8 +1,8 @@
 // A changed answer on a Live page, the words (src/data/fadeLive.ts; kit/spec/SCREENS.md 5, `loading`: "the old values
 // stay until the new ones arrive, then change by a fade"; kit/FAULTS.md row 573, Pressure's 30.10 cut to 30.03). Held
 // here: a changed answer of a view in view is kept for the length and crosses; a first arrival, the same words, a view
-// met again and a made page cross nothing; in the frame the old screen lies under the new one, and a word both hold
-// never dips.
+// met again and a made page cross nothing; in the frame the part that changed goes out whole before the new one comes
+// in (the lead's D1157: never two readable values at once), and a word both hold never dips.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import { loadConfig } from '../src/core/config';
 import { FADED, OUT_OF_VIEW_MS, VIEWS_KEPT, createFader, wordsOf } from '../src/data/fadeLive';
 import { createSource } from '../src/data/source';
 import { Frame } from '../src/ui/frame/Frame';
-import { lateShares, valuesStood, type LateRead } from '../src/ui/frame/late';
+import { lateShares, partCross, partsChanged, valuesStood, type LateRead } from '../src/ui/frame/late';
 import type { Values } from '../src/ui/screens/contract';
 
 type Got = { text: string };
@@ -101,19 +101,43 @@ describe('a changed answer on a Live page, the words', () => {
 
 describe('the two screens of a changed answer', () => {
   const old = { get: () => undefined } as unknown as Values;
-  it('the new comes whole over the old, then the old goes under it: a word both hold never dips', () => {
-    expect(lateShares({ taken: true, share: 0, before: old })).toEqual({ before: 1, numbers: 0 });
-    expect(lateShares({ taken: true, share: 0.25, before: old })).toEqual({ before: 1, numbers: 0.5 });
-    expect(lateShares({ taken: true, share: 0.5, before: old })).toEqual({ before: 1, numbers: 1 });
-    expect(lateShares({ taken: true, share: 0.75, before: old })).toEqual({ before: 0.5, numbers: 1 });
+  it('both screens stand whole: the parts that changed carry the cross', () => {
+    for (const share of [0, 0.25, 0.5, 0.75, 0.999]) expect(lateShares({ taken: true, share, before: old })).toEqual({ before: 1, numbers: 1 });
     expect(lateShares({ taken: true, share: 1, before: old })).toEqual({ before: 0, numbers: 1 });
-    for (let share = 0; share <= 1; share += 0.05) {
-      const { before, numbers } = lateShares({ taken: true, share, before: old });
-      // What is seen of a word drawn in both screens, one over the other.
-      expect(1 - (1 - before) * (1 - numbers)).toBeCloseTo(1, 9);
-    }
     // The cross of late values is as it was.
     expect(lateShares({ taken: true, share: 0.25 })).toEqual({ before: 0.75, numbers: 0.25 });
+  });
+  it('NEVER TWO READABLE VALUES AT ONCE (D1157): at every stepped frame the lesser of the two is 0.1 or less', () => {
+    expect(partCross(0)).toEqual({ before: 1, numbers: 0 });
+    expect(partCross(0.25)).toEqual({ before: 0.5, numbers: 0 });
+    expect(partCross(0.5)).toEqual({ before: 0, numbers: 0 });
+    expect(partCross(0.75)).toEqual({ before: 0, numbers: 0.5 });
+    expect(partCross(1)).toEqual({ before: 0, numbers: 1 });
+    // Every frame of a 60 a second page over a beat of 0.6 s, of the page proof's 125 ms steps, and a fine sweep.
+    const steps = [...Array.from({ length: 37 }, (_, i) => i / 36), ...Array.from({ length: 6 }, (_, i) => (i * 125) / 600).filter((share) => share <= 1), ...Array.from({ length: 1001 }, (_, i) => i / 1000)];
+    let last = -1;
+    for (const share of steps.sort((x, y) => x - y)) {
+      const { before, numbers } = partCross(share);
+      expect(Math.min(before, numbers)).toBeLessThanOrEqual(0.1);
+      expect(before).toBeGreaterThanOrEqual(0);
+      expect(numbers).toBeGreaterThanOrEqual(last === -1 ? 0 : last);
+      last = numbers;
+    }
+    expect(partCross(-1)).toEqual({ before: 1, numbers: 0 });
+    expect(partCross(2)).toEqual({ before: 0, numbers: 1 });
+  });
+  it('a part is changed where what it is made of differs, and where one screen alone holds it', () => {
+    const press = () => undefined;
+    const part = (name: string, text: string, x = 10) => ({ name, at: { x, y: 4 }, press, content: createElement('span', { style: { margin: 0 }, onClick: () => undefined }, 'Pressure ', createElement('b', null, text)) });
+    const stood = [part('title', 'PRESSURE'), part('own:reading', '30.10'), part('own:line', 'Rising'), part('fact:1', '+0.02'), part('own:gone', 'x')];
+    const now = [part('title', 'PRESSURE'), part('own:reading', '30.03'), part('own:line', 'Rising', 12), part('fact:1', '+0.02'), part('own:new', 'y')];
+    // The same words: not changed, though every handler is a new one. A new number, a new place, a part only one holds: changed.
+    expect([...partsChanged(stood, now)].sort()).toEqual(['own:gone', 'own:line', 'own:new', 'own:reading']);
+    expect(partsChanged(stood, stood.map((one) => ({ ...one }))).size).toBe(0);
+    // A set of values handed to a part is never read through: two sets are two answers.
+    const values = (text: string) => ({ get: () => ({ text }) });
+    const held = () => [{ name: 'a', content: createElement('i', { values: values('1') }) }];
+    expect(partsChanged(held(), held()).has('a')).toBe(true);
   });
   it('the screen before is the answer that stood, else the state without its values', () => {
     const now = { get: (name: string) => (name === 'now.temp' ? { text: '73°', spoken: '73 degrees' } : undefined), count: () => 0, ids: () => [], mode: 'live', state: null, instantMs: 1 } as unknown as Values;
@@ -141,26 +165,66 @@ describe('the frame drawn while a changed answer crosses', () => {
   const drawn = (late: LateRead | null): string =>
     renderToStaticMarkup(createElement(Frame, { W: 1408, H: 792, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values: made(NEW), worldMinutes: 600, motionBars: 0, reducedMotion: false, late }));
   const whole = drawn(null);
-  const count = (text: string, of: string) => text.split(of).length - 1;
 
-  it('at its first frame the screen is the one that stood, alone', () => {
+  /** Every part of a drawn frame that holds `text`: its opacity, and whether it lies in the screen that stood. */
+  const partsWith = (markup: string, text: string): { opacity: number; under: boolean }[] => {
+    const found: { opacity: number; under: boolean }[] = [];
+    for (const one of markup.matchAll(/<div class="[^"]*" style="([^"]*)" data-part="[^"]*"[^>]*>/g)) {
+      const end = markup.indexOf('data-part="', one.index! + one[0].length);
+      if (!markup.slice(one.index!, end === -1 ? undefined : end).includes(text)) continue;
+      const opacity = /(?:^|;)opacity:([0-9.]+)/.exec(one[1]!);
+      found.push({ opacity: opacity ? Number(opacity[1]) : 1, under: isUnder(markup, one.index!) });
+    }
+    return found;
+  };
+  /** Whether the part at `index` is inside the screen that stood: that screen's own host closes before the next of the frame's own parts. */
+  function isUnder(markup: string, index: number): boolean {
+    const start = markup.lastIndexOf('data-late-before', index);
+    if (start === -1) return false;
+    let depth = 1;
+    const tags = /<(\/?)div\b[^>]*>/g;
+    tags.lastIndex = markup.indexOf('>', start) + 1;
+    for (let tag = tags.exec(markup); tag && tag.index < index; tag = tags.exec(markup)) {
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) return false;
+    }
+    return true;
+  }
+  const most = (list: { opacity: number }[]): number => Math.max(0, ...list.map((one) => one.opacity));
+
+  it('at its first frame the number that stood is whole and the new one is not drawn', () => {
     const first = drawn({ taken: true, share: 0, before: made(OLD) });
-    expect(first).toContain(OLD);
-    expect(first).not.toContain(NEW);
-    expect(first).not.toContain('data-late-before');
+    expect(most(partsWith(first, OLD).filter((one) => one.under))).toBe(1);
+    expect(most(partsWith(first, NEW))).toBe(0);
   });
-  it('on the way the old number lies under, whole and out of reach, and the new one comes over it', () => {
-    const quarter = drawn({ taken: true, share: 0.25, before: made(OLD) });
-    expect(quarter).toMatch(/opacity:1[^>]*data-late-before=""[^>]*aria-hidden="true"/);
-    const under = quarter.indexOf('data-late-before');
-    expect(quarter.indexOf(OLD)).toBeGreaterThan(under);
-    expect(quarter.indexOf(NEW)).toBeGreaterThan(quarter.indexOf(OLD));
-    expect(count(quarter, NEW)).toBe(count(whole, NEW));
-    expect(count(quarter, OLD)).toBe(count(whole, NEW));
-    expect(quarter).toContain('opacity:0.5');
-    const late = drawn({ taken: true, share: 0.75, before: made(OLD) });
-    expect(late).toMatch(/opacity:0\.5[^>]*data-late-before=""/);
-    expect(late).toContain(NEW);
+  it('NEVER TWO READABLE VALUES AT ONCE (D1157): at every stepped frame the lesser of the old and the new number is 0.1 or less', () => {
+    const seen: string[] = [];
+    for (let i = 0; i <= 36; i += 1) {
+      const share = i / 36;
+      const frame = drawn({ taken: true, share, before: made(OLD) });
+      const was = most(partsWith(frame, OLD));
+      const now = most(partsWith(frame, NEW));
+      seen.push(`${share.toFixed(3)} ${was} ${now}`);
+      expect(Math.min(was, now), `share ${share}`).toBeLessThanOrEqual(0.1);
+      // The old number is only ever in the screen that stood, out of reach.
+      expect(partsWith(frame, OLD).every((one) => one.under)).toBe(true);
+      expect(frame).toMatch(share < 1 ? /opacity:1[^>]*data-late-before=""[^>]*aria-hidden="true"/ : /^/);
+      if (share === 1) expect(frame).not.toContain('data-late-before');
+    }
+    // It did cross: whole old at the start, nothing readable of either at the half, whole new at the end.
+    expect(seen[0]).toBe('0.000 1 0');
+    expect(seen[18]).toBe('0.500 0 0');
+    expect(seen[27]).toBe('0.750 0 0.5');
+  });
+  it('a word both answers hold never dips: its part is whole in the new screen and not drawn in the one that stood', () => {
+    for (const share of [0, 0.25, 0.5, 0.75]) {
+      const frame = drawn({ taken: true, share, before: made(OLD) });
+      const word = partsWith(frame, 'Clear');
+      // "Clear" stands in a part with no number that changed, or in the number's own part: where it is apart, it is whole.
+      const apart = word.filter((one) => !one.under && one.opacity === 1);
+      const withNumber = partsWith(frame, NEW).length > 0 && word.every((one) => one.under || one.opacity === partCross(share).numbers);
+      expect(apart.length > 0 || withNumber, `share ${share}: ${JSON.stringify(word)}`).toBe(true);
+    }
   });
   it('at its end the frame is the new answer\'s, as with no word of a cross', () => {
     expect(drawn({ taken: true, share: 1, before: made(OLD) })).toBe(whole);

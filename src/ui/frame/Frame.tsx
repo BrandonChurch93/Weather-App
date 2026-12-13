@@ -36,7 +36,7 @@ import { createLitRow, openFocus, opensAtSearch, rowAfterKey, rowForEnter, type 
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
-import { lateShares, NEVER_LATE, valuesStood, type LateRead } from './late';
+import { lateShares, NEVER_LATE, partCross, partsChanged, valuesStood, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
@@ -574,6 +574,13 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesStood(late, valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
   const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
+  // Row 573 (the data's lines, the lead's D1157; late.ts): a changed answer crosses part by part, the old out and then the new in, never two
+  // readable values at once. The parts are told apart on the same props but for the values; a part both screens hold the same stays whole.
+  const stoodParts = late?.before && beforeDefinition && beforeProps ? beforeDefinition.parts(beforeProps) : null;
+  const changedParts = stoodParts && beforeProps ? partsChanged(stoodParts, definition.parts(screenPropsOf({ frame, address, nav: store.nav, values: valuesTaken, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }))) : null;
+  const partShare = changedParts && late ? partCross(late.share) : null;
+  const stoodShown = changedParts && partShare ? (name: string): number => (changedParts.has(name) ? partShare.before : 0) : null;
+  const ownShown = changedParts && partShare ? (name: string): number => (stormShown ? stormShown(name) : 1) * (changedParts.has(name) ? partShare.numbers : 1) : stormShown;
   // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
   const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
@@ -717,7 +724,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       ) : null}
       {crossing && beforeDefinition && beforeProps ? (
         <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
-          <ScreenHost definition={beforeDefinition} props={beforeProps} land={land} />
+          <ScreenHost definition={beforeDefinition} props={beforeProps} land={land} shownOf={stoodShown} />
         </div>
       ) : null}
       {otherDefinition && otherProps ? (
@@ -740,7 +747,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} saidRow={searching ? litRowNow : undefined} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={ownShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
