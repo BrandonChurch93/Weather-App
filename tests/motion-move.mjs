@@ -271,21 +271,28 @@ await withApp(async ({ browser, origin }) => {
     console.log(`ahead: now ${noHand.hash.slice(0, 16)}, 3 hours ahead ${ahead.hash.slice(0, 16)}; the Map now ${mapNow.hash.slice(0, 16)}, 5 hours ahead ${mapAhead.hash.slice(0, 16)}`);
   }
   // A recorded day (DATA 1.3, kit/spec/DATA.md line 48): where the build serves the day, world time is the instant in its manifest
-  // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: the id is then
-  // ignored and the app runs as if it were not given, at the showcase moment, and `kind` and `time` apply as on any showcase address.
+  // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: in capture the
+  // address is then refused with the line "recorded=<id> did not play in this build ...: the day shown is not the recorded one."
+  // (kit/FAULTS.md row 579; src/data/source.ts, `notPlayed`), with `kind` and `time` or without, and the page plays on at the next address.
   const recordedId = '20261205T0639Z';
   const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
   const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
+  const refusedAt = async (address) => recordedAt(address).then((worldTime) => `not refused: world time ${worldTime}`, (error) => String(error?.message ?? error));
   const served = await app.page.evaluate((id) => fetch(`data/recorded/${id}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), recordedId);
-  const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
-  const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
-  console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
   if (served) {
+    const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
+    const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+    console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
     check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
     check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
   } else {
-    check(Date.parse(recordedPlain) === Date.parse(config.showcase.moment), 'a recorded day this build does not serve is ignored: world time is the showcase moment, not the instant in the id');
-    check(recordedKind === (await recordedAt('/now?kind=rainbow&time=600&size=desktop')), 'and with `kind` and `time` the clock is the one of the same address with no recorded day');
+    const line = `recorded=${recordedId} did not play in this build`;
+    const refusedPlain = await refusedAt(`/now?recorded=${recordedId}&size=desktop`);
+    const refusedKind = await refusedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+    const after = await recordedAt('/now?kind=rainbow&time=600&size=desktop');
+    console.log(`recorded day ${recordedId}: served by this build ${served}; ${refusedPlain.slice(0, 200)}; the next address stands at ${after}`);
+    check(refusedPlain.includes(line) && refusedPlain.includes('the day shown is not the recorded one'), 'a recorded day this build does not serve is refused in capture: the address says the day did not play (row 579)');
+    check(refusedKind.includes(line) && Number.isFinite(Date.parse(after)), 'and with `kind` and `time` it is refused the same way; the same address with no recorded day then plays');
   }
   const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
     window.drawn.setCues(c);
