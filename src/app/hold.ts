@@ -34,7 +34,7 @@ export const PACE_SLACK = 1.5;
 /** However slow the reader, a frame takes the clock on by no more than this, seconds. START. */
 export const PACE_MOST_SECONDS = 1;
 /**
- * The most one frame may take motion time on, live, seconds (LAB, D731, Dec 12, 2026). The kit's cap (MOTION 2.1,
+ * The most one frame may take motion time on, live, seconds (the lead's D829, Dec 12, 2026). The kit's cap (MOTION 2.1,
  * 0.1 s for any one frame) is there so that after a hidden tab, a sleep or one frame that ran long nothing jumps. On
  * a reader that draws fewer than ten frames a second EVERY frame is longer than the cap, so motion time ran slow by
  * that much: SEEN at 1.2 frames a second, a page move of 2.5 s took 25 frames, 20 s of the old page under a tab pill
