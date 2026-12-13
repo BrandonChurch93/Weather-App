@@ -39,9 +39,10 @@
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
 /* `data-focus`: the same ring on the control a capture frame names (`focus=<control>`), where no key is pressed. */
+/* `data-key-focus`: the field's pill where a key brought the focus (ring.ts); a field matches `:focus-visible` after a press too. */
 .press:focus-visible::after,
 .press[data-focus]::after,
-.pill:has(> .field:focus-visible) {
+.pill[data-key-focus]:has(> .field:focus-visible) {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
