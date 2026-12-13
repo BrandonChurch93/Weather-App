@@ -110,12 +110,16 @@ export const MAKES_GLASS_LEAST = 0.5;
  */
 export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will', turn: 0.5, least: 0.2, thin: 0.5 } as const;
 /**
- * Row 610 of kit/FAULTS.md, its second cause (the lead's D1338 item 3): the chosen thing's two ends are two parts, and the dome's end draws no vapour
- * (src/world/land/dome-inside.ts: the part `dome-weather` draws the bolt and enters the lights, no body), so the sculpture's lump
- * of vapour, whole at the half of the way, was gone at the next frame. The lump goes with the hand-over: over this share of each
- * half next to the middle the thing's opacity runs to nothing at the middle and from nothing after it. A starting number.
+ * Row 610 of kit/FAULTS.md, its second cause (the lead's D1338 item 3 and D1365): the chosen thing's two ends are two parts, and the dome's
+ * end draws no vapour (src/world/land/dome-inside.ts: the part `dome-weather` draws the bolt and enters the lights, no body), so the
+ * sculpture's lump of vapour, whole at the half of the way from Now to Places, was gone at the next frame. From Now to Places ALONE the
+ * lump thins as it clouds over: over this share of its half next to the middle its opacity runs down to `CHOSEN_LEAST` of itself, never
+ * to nothing, so one seen body is handed on every frame (tests/motion-chosen.test.ts). The dome's own weather is not in it: it is whole
+ * from the half on, and from Places to Now the thing is whole all the way (the kit, kit/spec/MOTION.md 9.4, as the lead reads it in
+ * D1365). Starting numbers.
  */
 export const CHOSEN_GONE = 0.25;
+export const CHOSEN_LEAST = 0.04;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
