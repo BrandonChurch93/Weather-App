@@ -865,10 +865,16 @@ export const ICE = {
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
    * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice
    * was fitted, so a change of the flake's dress does not move the ice (the lead's ruling of Dec 8, 2026, 4:41 PM MT).
+   * `fill`: the frost's shares of light()'s zenith, horizon and sea. By the horizon's light (9 and 70, the flake's of
+   * that day) the beads on the plate stood as saturated blue dots where the approved beads are clear with white
+   * sparks: Ice's horizon of light() is far bluer than its zenith. MEASURED on the close-up, frame 930, Desktop, the
+   * mean of the beads' pixels: 115, 142, 204 by the horizon, 120, 152, 184 by the zenith alone, over a plate of 135,
+   * 144, 156; with no frost the bead is a dark dot (74, 98, 125), by the sea's light or the sun's it is no lighter. So
+   * the frost is lit by the zenith alone, what a body lying face up looks to. No tint. A starting number by eye.
    */
   glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
   frosted: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [70, 0, 0] as const, sun: 0.5, facet: 0.7 } },
   /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };

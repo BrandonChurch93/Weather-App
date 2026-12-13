@@ -9,7 +9,7 @@ import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
 import { SHEET, SHORT_ROD_CLEAR, type Group3Layout } from './group3/places';
 import { Sheet, sheetLimit } from './group3/sheet';
-import { rodParts, shortRodParts } from './group3/storm';
+import { rodParts, shortRodMarks, shortRodParts } from './group3/storm';
 import { moved } from './shared/move';
 import { shortPanel } from '../frame/sheet';
 
@@ -32,7 +32,7 @@ const warning: ScreenDefinition = {
     // Short: the panel stands at the left and the storm stays in sight, so the rod carries its marks as on Storm
     // (group3/storm.tsx), all of them or none: they are written where every one stands clear of the panel.
     const marks = panel ? shortRodParts(props) : [];
-    const beside = panel !== null && marks.every((mark) => mark.at.x >= panel.x + panel.width + SHORT_ROD_CLEAR);
+    const beside = panel !== null && shortRodMarks(frame, values.get('storm.top')).every((mark) => (mark.side === 'right' ? mark.x : mark.x - mark.width) >= panel.x + panel.width + SHORT_ROD_CLEAR);
     return [
       ...rodParts(props),
       ...(beside ? marks : []),
