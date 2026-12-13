@@ -174,7 +174,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uHazeOwn, hazeLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
   const brk = breakOf(state.kind, sunRest);
-  put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);
+  // A kind with its high sun's sheet (DECK_SHEET.highByKind) has that sheet's flat masses, not the low sun's bodies and streaks: they go out by the share (the stage's sun, sunShare below, is as it was).
+  put(u.uBreakDir, brk.dir); put(u.uBreakShape, upShare > 0 ? [brk.shape[0]!, brk.shape[1]!, brk.shape[2]! * (1 - upShare)] : brk.shape);
   // A kind of broken cloud has its share of the cover before the sun too.
   const share = sunShare(sunRest, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);

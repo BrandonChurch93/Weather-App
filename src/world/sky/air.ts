@@ -418,7 +418,17 @@ export function deckSeen(kind: string | null | undefined, sunAltitudeDeg?: numbe
   // A kind fitted at a low sun goes over to the seen colour of its high sun's sheet as the sun climbs (DECK_SHEET.highByKind).
   const high = kind ? DECK_SHEET.highByKind[kind] : undefined, to = high ? (high.seen ?? DECK_SHEET.seenByKind[high.as]) : undefined;
   const share = to && sunAltitudeDeg !== undefined ? deckHigh(kind, sunAltitudeDeg) : 0;
-  return share > 0 && to ? [1 - share + to[0] * share, 1 - share + to[1] * share, 1 - share + to[2] * share] : [1, 1, 1];
+  // The row's level by the sun's height (high.level: degrees and a gain, straight between the rows, held past the ends): the sheet's seen light is held near one level through the afternoon.
+  const rows = high?.level, deg = sunAltitudeDeg ?? 0;
+  let gain = 1;
+  if (rows && rows.length > 0) {
+    gain = deg <= rows[0]![0] ? rows[0]![1] : rows[rows.length - 1]![1];
+    for (let i = 0; i + 1 < rows.length; i += 1) {
+      const a = rows[i]!, b = rows[i + 1]!;
+      if (deg > a[0] && deg <= b[0]) gain = a[1] + ((b[1] - a[1]) * (deg - a[0])) / Math.max(b[0] - a[0], 1e-6);
+    }
+  }
+  return share > 0 && to ? [1 - share + to[0] * gain * share, 1 - share + to[1] * gain * share, 1 - share + to[2] * gain * share] : [1, 1, 1];
 }
 
 /** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
@@ -479,7 +489,9 @@ const heldSheets = new Map<string, Rgb>();
  * and lower, and in a channel that already stands over it.
  */
 export function deckLateLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number, present: readonly number[]): Rgb {
-  const row = DECK_SHEET.late, share = (kind ? row.byKind[kind] : undefined) ?? 0;
+  // A kind fitted at a low sun (DECK_SHEET.highByKind) has the late light of its high sun's sheet by the share of that sheet it has: none of it at its own hour.
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined, up = high ? deckHigh(kind, sunAltitudeDeg) : 1;
+  const row = DECK_SHEET.late, share = ((kind ? row.byKind[high ? high.as : kind] : undefined) ?? 0) * up;
   if (!(share > 0)) return [0, 0, 0];
   // The kind's own hold, end and fall where the row gives them (row.own); the fall begins at the hold or at the row's fullDeg, the lower.
   const own = row.own[kind!], holdDeg = own?.holdDeg ?? row.holdDeg, outDeg = own?.outDeg ?? row.outDeg, fall = own?.fall ?? row.fall, fullDeg = Math.min(row.fullDeg, holdDeg);

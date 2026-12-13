@@ -503,7 +503,21 @@ export const DECK_SHEET = {
   // same spot read 97, 121, 148 and the judge named 12 words of Desktop Now, lowest "Gusts 17" at 1.71 (MEASURED on
   // a second trial). FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (69, 92, 119 at x300 y330 and
   // 64, 87, 114 at x1000 y300; see the head's report for what this row reads there). AUTHORED, as seenByKind is.
-  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.33, 0.5, 0.88] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
+  // FOUND since (Dec 12, 2026, MEASURED): that deck's parts are not the cause. The Rain kind's sky is 95, 119, 145
+  // off its type and 69, 92, 119 only under its soft shade; a kind named here has no shade, so this row holds the
+  // whole sky at the level Rain has behind its type. A paler sky needs the shade (config look.shade.kinds).
+  // level, a row's gain on its seen colour by the sun's height (degrees and a gain, straight between the rows,
+  // held past the ends; none: 1). rainbow: with the one seen colour the sheet fell with the sun and the made day
+  // at 5:00 PM (sun 38 degrees up) read as dusk: Desktop Now x300 y330 25, 56, 97 at 5:00 PM and 21, 44, 79 at
+  // 6:00 PM where 1:00 PM has 71, 93, 124 (MEASURED on 7377eea1). An overcast afternoon is one grey to the eye
+  // until the sun is low (the Rain kind's shaded sky: 69, 92, 119 at 1:00 and at 5:00 PM, 67, 90, 119 at 6:00 PM,
+  // MEASURED). FITTED on the page to hold the 1:00 PM level: with these rows the same spot reads 72, 94, 125 at
+  // 3:00 PM, 71, 94, 126 at 5:00 PM, 73, 94, 125 at 6:00 PM and 66, 80, 108 at 7:00 PM, and the type's judge
+  // names no word of Desktop Now under 3 to 1 at 5:00, 6:00 or 7:00 PM (lowest "Gusts 17" 3.23 at 5:00 PM). The
+  // last row's gain is 1, so the high sun's fit stands as it was. With it go the named kind's late light
+  // (air.ts deckLateLight, by the share of the sheet the kind has) and the end of the low sun's bodies and
+  // streaks under the day's sheet (index.ts uBreakShape): the own hour is as it was, to the pixel. AUTHORED.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.33, 0.5, 0.88], level: [[26, 1.6], [38, 1.6], [60, 1.27], [72, 1]] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number]; level?: readonly (readonly [number, number])[] }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
