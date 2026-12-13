@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -54,7 +54,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uSunGlow: { value: writable() }, uSunGlowAt: { value: [0, 1, 0] }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -120,7 +120,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uDeckRelief, relief && reliefDay > 0 ? (relief.day || upShare > 0 ? [1 + (relief.dark - 1) * reliefDay, 1 + (relief.light - 1) * reliefDay, relief.up] : [relief.dark, relief.light, relief.up]) : [0, 0, 0]);
   // The line band of a kind with a twilight row is the row's hour's (ice's warm line): it goes out as the day turns.
   const bandDay = (kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1) * (upShare > 0 ? upShare : 1);
-  put(u.uDeckBand, relief ? relief.band.map((v) => v * bandDay) : [0, 0, 0]);
+  // A row's own sun heights for its band (bandSun, by channel by bandSunBy, toward bandLate) and its share on a layout (bandByLayout): 1 where it names none.
+  const bandIn = relief?.bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - relief.bandSun[0]) / (relief.bandSun[1] - relief.bandSun[0]))) : 1;
+  const bandLevel = bandIn * bandIn * (3 - 2 * bandIn), bandOn = (state.layout ? relief?.bandByLayout?.[state.layout] : undefined) ?? 1;
+  put(u.uDeckBand, relief ? relief.band.map((v, i) => bandDay * bandOn * (v * (relief.bandSunBy && bandLevel < 1 ? Math.pow(bandLevel, relief.bandSunBy[i]!) : bandLevel) + (relief.bandLate && bandLevel < 1 ? relief.bandLate[i]! * (1 - bandLevel) : 0))) : [0, 0, 0]);
   // The lit masses stand where no type stands, which only a frame with a shade can say (look.shade.kinds): a kind with its high sun's sheet has none of them.
   u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;
   u.uDeckLean.value = relief?.lean ?? DECK_RELIEF.lean;
@@ -196,6 +199,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const warm = lowSunColour(kind, sunRest, state.sunAltitudeDeg);
   put(u.uLowSun, warm.at);
   if (warm.at[1] > 0) put(u.uHorizonLight, (u.uHorizonLight.value as number[]).map((v, i) => v + warm.ring[i]!));
+  // The warm light in the middle of a kind's sky (SUN_GLOW): its light, 0, 0, 0 in every other kind (whose sky is as it was to the bit), and its place.
+  const mid = sunGlow(kind, state.sunAltitudeDeg, state.layout, state.sunDirection);
+  put(u.uSunGlow, mid.light); put(u.uSunGlowAt, mid.at);
   // How much of the sky's cloud this kind shows by night (the first number).
   const nightCloud = clear ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;
   // The second number: 1 in a kind whose deck is shut all round (DECK_SHUT), 0 in every other. The third: how much of
