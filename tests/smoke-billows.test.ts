@@ -203,6 +203,15 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toContain('high = max(high, ');
   });
 
+  it('the pale bank low is whole: under the glow the rim is read with the field higher, by more than the fray wears, and above it the rim is as it was', () => {
+    // Dec 12, 2026, 5:03 PM MT: a dark lump in the pale bank was a gap, the dim sky behind seen through it.
+    expect(BILLOWS.glowFill).toBeGreaterThan(BILLOWS.fray.wear * 0.5);
+    expect(BILLOWS.glowFill).toBeLessThan(BILLOWS.edge[0]);
+    expect(BILLOWS_FRAG).toContain(', x + ' + String(BILLOWS.glowFill) + ' * (1.0 - high)) * edges * uLayer.w * uFlow.w);');
+    // The colour still reads the field as it stands: the bank is filled, not thickened to brown or black.
+    expect(BILLOWS_FRAG).toContain('float x = d + stands + uMore, xc = x - ');
+    expect(BILLOWS_FRAG.indexOf('high = max(high, ')).toBeLessThan(BILLOWS_FRAG.indexOf(' * (1.0 - high)) * edges'));
+  });
   it('to the right the glow is whole from the foot up, pale and bright with the sun well up, and behind type the smoke takes the scene\'s soft shade', () => {
     // The glow begins to end higher to the right, and still under where it ends there.
     expect(BILLOWS.glowRightFrom).toBeGreaterThan(BILLOWS.glowV[0]);
