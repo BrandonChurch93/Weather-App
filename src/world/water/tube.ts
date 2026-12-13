@@ -23,7 +23,7 @@ export const TUBE = {
   pink: [1.0, 0.25, 0.3] as [number, number, number],
   blue: [0.12, 0.45, 1.0] as [number, number, number],
   gold: [1.0, 0.55, 0.18] as [number, number, number],
-  pinkEnds: [0.2, 0.42] as [number, number], // pink gives way to blue between these shares of the run
+  pinkEnds: [0.38, 0.44] as [number, number], // pink gives way to blue between these shares of the run
   goldLead: [0.14, 0.04] as [number, number], // blue gives way to gold from this far before sunrise's place to this far after, in shares of the run
   goldNone: 0.72, // sunrise's place with no glow on the tube, a share of the run
   halfM: 0.6, // the image's half width across the tube, in tube radii: the tube's own (row 582: main's 1.4 was a slab of added light, 70455a2c's 0.25 a thin ribbon of it; as a tint it is the width of the mirror's image of the tube)
@@ -34,7 +34,7 @@ export const TUBE = {
   warm: [0.1, 0.4] as [number, number], // LAB, row 582: the tint leaves the sea's light alone as its red stands over its blue by this share of its strongest channel
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
   // LAB, row 582, form step 1 (the lead's D1269: the picture has bright level dashes in clusters, ours were faint slanted threads): the image is read through a level ripple of its own, long across the view and short along it, in place of the sea's curly slope. tileM: the ripple's tile across and along, metres; slopeMost: its steepest slope; turns: whole tiles it drifts along in a loop; slice: its sheet of the noise.
-  dash: { tileM: [0.5, 0.1] as [number, number], slopeMost: 0.03, turns: 2, slice: 0.37, copy: 4, sway: 1.5, band: [2.0, 0.12] as [number, number] },
+  dash: { tileM: [0.5, 0.1] as [number, number], slopeMost: 0.03, turns: 2, slice: 0.37, copy: 4, sway: 1.5, pinkTo: [0.3, 0.4] as [number, number], blueAt: [0.42, 0.47, 0.56, 0.62] as [number, number, number, number], band: [2.0, 0.12] as [number, number] },
   endFade: 0.04, // the image fades over this share of the run at each end
 } as const;
 
@@ -102,6 +102,8 @@ export const TUBE_COLOUR_GLSL = /* glsl */ `
         float midT = mix(uTubeY[iT], uTubeY[iT + 1], kT - float(iT)); // the tube's middle over the water at this place along its run
       float offT = (hitT.y - midT) / (uTubeLook.x * ${f(TUBE.halfM, 3)} + runT * ${f(TUBE.spreadPerM, 4)});
         float seenT = exp(-offT * offT) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, sT) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, 1.0 - sT);
+        // LAB (row 582, step 2): along the run the image is a pink patch, a blue patch and the sunrise's gold, with nothing between (approved 02: pink to about a third of the run, blue about 0.44 to 0.60).
+        seenT *= max(1.0 - smoothstep(${f(TUBE.dash.pinkTo[0], 3)}, ${f(TUBE.dash.pinkTo[1], 3)}, sT), max(smoothstep(${f(TUBE.dash.blueAt[0], 3)}, ${f(TUBE.dash.blueAt[1], 3)}, sT) * (1.0 - smoothstep(${f(TUBE.dash.blueAt[2], 3)}, ${f(TUBE.dash.blueAt[3], 3)}, sT)), smoothstep(uTubeLook.y - ${f(TUBE.goldLead[0], 3)}, uTubeLook.y + ${f(TUBE.goldLead[1], 3)}, sT)));
         vec3 hueT = mix(vec3(${f(TUBE.pink[0], 3)}, ${f(TUBE.pink[1], 3)}, ${f(TUBE.pink[2], 3)}), vec3(${f(TUBE.blue[0], 3)}, ${f(TUBE.blue[1], 3)}, ${f(TUBE.blue[2], 3)}), smoothstep(${f(TUBE.pinkEnds[0], 3)}, ${f(TUBE.pinkEnds[1], 3)}, sT));
         hueT = mix(hueT, vec3(${f(TUBE.gold[0], 3)}, ${f(TUBE.gold[1], 3)}, ${f(TUBE.gold[2], 3)}), smoothstep(uTubeLook.y - ${f(TUBE.goldLead[0], 3)}, uTubeLook.y + ${f(TUBE.goldLead[1], 3)}, sT));
         float grazeT = 1.0 - max(dot(-d, n), 0.0);
