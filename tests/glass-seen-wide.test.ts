@@ -22,6 +22,13 @@ describe('a ball that holds a wide upright picture (seenWide)', () => {
     expect(wide.split('uSeenWide').length - 1).toBe(2);
   });
 
+  it('holds the frame\'s whole width on every size: a narrower frame is read squeezed about the ball\'s own middle', () => {
+    expect(GLASS.wideFrame).toBe(1.77);
+    expect(wide).toContain('  if(!isSlab){ float mid = proj(C).x; uvs.x = mid + (uvs.x - mid) * min(1.0, uRT.x / uRT.y / 1.77); }\n');
+    // Desktop (2816 by 1584) is wider than the mark: its still is not changed by the squeeze.
+    expect(2816 / 1584).toBeGreaterThan(GLASS.wideFrame);
+  });
+
   it('reads the picture well inside the frame and the soft sky and the sea toward the side, never the picture turned over', () => {
     expect(GLASS.wideJoin).toBe(0.15);
     expect(GLASS.wideSoft).toBe(3);

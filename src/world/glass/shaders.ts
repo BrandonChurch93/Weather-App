@@ -82,10 +82,14 @@ const SOLID_BODY = /* glsl */ `  // A body with no hollow: in by the near face, 
 // frame's side (GLASS.wideJoin, a share of the frame; GLASS.wideSoft, how soft that copy is read): turned over at the
 // frame's foot, the picture put the rings of the sea under the ball into the ball's foot as a pale oval, and the sky's
 // own rule put a white disc and its image in the sea into the ball as two round points (both SEEN Dec 12, 2026, Moon,
-// Desktop, frame 0). The wide text stands only in the program of a dress that names it; every other text is as before.
+// Desktop, frame 0). A frame narrower than GLASS.wideFrame (its width over its height) is read squeezed about the ball's
+// own middle by the share it is narrower, so the ball holds the frame's whole width on every size: unsqueezed, a
+// phone's tall frame stood in the ball as an upright box of sea with the soft sky around it (SEEN Dec 12, 2026, Moon,
+// iPhone, frame 0). The wide text stands only in the program of a dress that names it; every other text is as before.
 const SMALL_READ = '  vec2 uvs = proj(P2 + dout * (isSlab ? uSlabReach : uOwnReach));\n  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dout);\n';
 const WIDE_READ = `  vec3 dsee = isSlab ? dout : safeNormalize(V + uSeenWide * (V - dout));
   vec2 uvs = proj(P2 + dsee * (isSlab ? uSlabReach : uOwnReach));
+  if(!isSlab){ float mid = proj(C).x; uvs.x = mid + (uvs.x - mid) * min(1.0, uRT.x / uRT.y / ${GLASS.wideFrame.toFixed(2)}); }
   vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dsee);
   if(!isSlab) trans = mix(envLod(dsee, ${GLASS.wideSoft.toFixed(1)}), trans, smoothstep(0.0, ${GLASS.wideJoin.toFixed(2)}, min(min(uvs.x, 1.0 - uvs.x), min(uvs.y, 1.0 - uvs.y))));
 `;
