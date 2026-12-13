@@ -319,10 +319,15 @@ export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number
  * births changed lists, where `ran` of the move's `whole` beats are run. The change stands `holdS` (the air's time and
  * a crown's life) before the move's end, so the turn is over on the move's last frame; 0 before it (the list of the
  * layout left still falls whole), `holdS` at the end.
+ * The change is never older than the move itself (D1391, Dec 13, 2026): a move shorter than the hold begins it at its
+ * own first instant, 0 there, so that instant is the layout left drawn alone, beads and crowns as well as strings, and
+ * from there it runs a shown second a second, no bead changing lists but by its birth. Such a move ends before the hold
+ * is run: on its last instant the turn is over all the same (`holdS`), and what the list left still holds then, the
+ * late crowns of its longest falls, goes with the move.
  */
 export function rainTurnAt(ran: number, whole: number, holdS: number, loopSeconds: number): number {
   const beatS = loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar);
-  return Math.min(holdS, Math.max(0, holdS - Math.max(0, whole - ran) * beatS));
+  return ran >= whole ? holdS : Math.max(0, Math.min(holdS - (whole - ran) * beatS, ran * beatS));
 }
 
 /**
