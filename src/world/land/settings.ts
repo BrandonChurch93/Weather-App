@@ -435,7 +435,13 @@ export const STORM_SLAB = {
     desktop: { times: 0.85, far: 0.22, farRight: 2.4, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
     ipad: { times: 0.85, far: 0.22, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
     iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 },
-  } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }>>,
+    // LAB (row 617, Dec 13, 2026; SCREENS' ask by the lead's D1294 item 8): on a Short frame (568x320, 640x360) the facts stand on the slab's lit
+    // left and the rod's lower numbers on its right, and by day the ground there measured 1.91 to 2.49 to 1 under white type (SCREENS' count on main,
+    // the kit asks 4.5: kit/spec/SCREENS.md R45). A Short frame is staged by the Desktop's stage (`stagedBy`) and is a frame wider than high and under
+    // `underPx` CSS px high (SCREENS R03: under the iPad's least height). Its light: less of it, none more to the left, and to either side of the foot
+    // `sides` of it at `sidesReach` (of the width) and beyond, so the face is lit round the tower's foot and dark wet water under the type. A FIRST FORM.
+    short: { stagedBy: 'desktop', underPx: 651, times: 0.4, far: 0.22, farRight: 2.4, farReach: 0.55, near: 0.85, lean: 0, leanReach: 0.3, sides: 0.1, sidesReach: 0.15 },
+  } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }>> & { short?: { stagedBy: 'desktop' | 'ipad' | 'iphone'; underPx: number; times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number; sides?: number; sidesReach?: number } },
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
    * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along

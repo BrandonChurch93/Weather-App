@@ -185,6 +185,13 @@ describe('the storm\'s piece of the land', () => {
     // iPad and iPhone name no share of their own right of the tower: the far edge's one share.
     expect(STORM_SLAB.lightBy.ipad!.farRight).toBeUndefined();
     expect(STORM_SLAB.lightBy.iphone!.farRight).toBeUndefined();
+    // A Short frame (row 617): staged by the Desktop's stage, with less light than it, none more to the left, and less to either side of the foot.
+    const short = STORM_SLAB.lightBy.short!;
+    expect(short.stagedBy).toBe('desktop');
+    expect(short.times).toBeLessThan(by.times);
+    expect(short.lean).toBe(0);
+    expect(short.sides!).toBeLessThan(1);
+    expect(short.sides!).toBeGreaterThan(0);
   });
 
   it('gives the cracks their whole warm light on the approved sizes and as much less on a short frame', () => {

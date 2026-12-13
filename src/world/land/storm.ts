@@ -68,7 +68,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; /** The shore's line (./piece.ts, `shoreLines`). */ shore: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The top the body was built to, metres (its plain's level: ./cross.ts, `slowThroughLowM`). */ wallM: number; /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; /** The same for a Short frame (settings, `lightBy.short`), where the layout has one; else null. */ lightShort: Uint8Array | null; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`). */ topUv: Matrix3; /** The texels of the top's pictures (./reach.ts). */ topSize: readonly [number, number]; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; /** The shore's line (./piece.ts, `shoreLines`). */ shore: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -121,7 +121,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       built = { key, body };
       shoreStands(body.piece.shoreLines, body.box.turnDeg, gone !== null); // the water's line (Dec 12, 2026): the coast's line handed to the sea, the one before kept as the land keeps it
       fillPicture(sheen, body.light);
+      sheenShort = false;
     };
+    /** Whether the Short frame's light lies in the sheen's picture; laid again where the frame's class changes. */
+    let sheenShort = false;
     // THE SHEEN'S PICTURE, kept for the drawer's life (./door.ts, emptyPicture): its storage is made behind the cover with
     // no file in, and a body lays its numbers into it when it stands.
     const sheen = emptyPicture(topPicture(null, set.light.size[0], set.light.size[1], false));
@@ -163,12 +166,14 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
       const slabTop = topOf(top[0]!, top[1]!, [pictures.width, pictures.height], new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1));
       // The sheen: a light of the piece's own over its face and its near edge (settings, STORM_SLAB.light).
-      const lit = set.light, lw = lit.size[0], lh = lit.size[1], light = new Uint8Array(lw * lh * 4);
+      const lit = set.light, lw = lit.size[0], lh = lit.size[1];
       const lightAt = (of: { least: readonly number[]; lobes: readonly { at: number; reach: number; more: readonly number[] }[] }, u: number, c: number): number => of.lobes.reduce((sum, lobe) => sum + lobe.more[c]! * Math.exp(-(((u - lobe.at) / lobe.reach) ** 2)), of.least[c]!);
       // The light by the size (settings, `lightBy`): about the foot of what stands on the slab (the place the piece is levelled at).
-      const by = set.lightBy[layout], foot = [(given.levelAt?.[0] ?? 0) - box.centre[0], (given.levelAt?.[1] ?? 0) - box.centre[1]];
+      const foot = [(given.levelAt?.[0] ?? 0) - box.centre[0], (given.levelAt?.[1] ?? 0) - box.centre[1]];
       const footU = m[0]! * foot[0] + m[1]! * foot[1] + m[2]!, footV = m[3]! * foot[0] + m[4]! * foot[1] + m[5]!;
       const ease = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+      const lightSteps = function* (by: (typeof set.lightBy)[keyof typeof set.lightBy]): Steps<Uint8Array> {
+      const light = new Uint8Array(lw * lh * 4);
       for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
         // The sheen's rows give way as the reading's slices do (the door behind the preloader: a short piece a call).
         if (x === 0 && y % LIGHT_ROWS_A_SLICE === 0 && y > 0) yield;
@@ -180,10 +185,16 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           const right = Math.min(1, Math.max(0, ((x + 0.5) / lw - footU) / by.leanReach)), far = by.far + ((by.farRight ?? by.far) - by.far) * right;
           const deep = v < footV ? far + (1 - far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
           times = by.times * deep * (1 + by.lean * Math.min(1, Math.max(-1, (footU - (x + 0.5) / lw) / by.leanReach)));
+          // To either side of the foot (the Short frame's light alone: settings, `lightBy.short.sides`): whole at the foot, `sides` of it at the reach and beyond.
+          if ('sides' in by && by.sides !== undefined) times *= 1 + (by.sides - 1) * ease(Math.min(1, Math.abs((x + 0.5) / lw - footU) / Math.max(1e-6, by.sidesReach ?? 1)));
         }
         for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (lightAt(of, u, c) * times) / lit.most) * 255);
         light[i + 3] = 255;
       }
+      return light;
+      };
+      // The light by the size, and the Short frame's own beside it where the layout is the one Short is staged by (settings, `lightBy.short`).
+      const light = yield* lightSteps(set.lightBy[layout]), lightShort = set.lightBy.short && layout === set.lightBy.short.stagedBy ? yield* lightSteps(set.lightBy.short) : null;
       yield;
       const dress = dressOf(wallM);
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, each
@@ -232,7 +243,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { wallM, light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, topSize: slabTop.size, box, top, valleys, glints, runs, edgeLine, shore, sparks };
+      return { wallM, light, lightShort, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), topUv: slabTop.uv, topSize: slabTop.size, box, top, valleys, glints, runs, edgeLine, shore, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -273,6 +284,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           if (gone && share >= 1) { scrap(gone); gone = null; }
         }
         if (!built || !seat) return;
+        // THE SHEEN BY THE FRAME (row 617): a Short frame (wider than high and under `underPx` CSS px high) has its own light, where the body holds one.
+        const shortNow = built.body.lightShort !== null && set.lightBy.short !== undefined && pass.frame.format.width > pass.frame.format.height && pass.frame.format.height < set.lightBy.short.underPx;
+        if (sheenShort !== shortNow) { fillPicture(sheen, shortNow ? built.body.lightShort! : built.body.light); sheenShort = shortNow; }
         const tier = pass.frame.format.tier;
         levelNow = tier === 'final' || !(tier in set.byLevel) ? 'high' : tier;
         const shedNow = set.byLevel[levelNow];
