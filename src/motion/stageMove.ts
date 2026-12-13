@@ -410,7 +410,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; sized: Share; line: number; leaving: boolean } | null }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; sized: Share; line: number; leaving: boolean; row: (typeof HELD_ACROSS)[number] } | null }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -424,7 +424,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           const held = HELD_ACROSS.find((one) => one.traveller === pair.traveller);
           const leaving = held ? numberIn(held.held, old.id) !== null : false;
           const across = held ? acrossBy(pair.traveller, leaving) : null;
-          pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1)!, line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving } });
+          pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1)!, line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving, row: held! } });
           carriedTo.add(next.id);
           break;
         }
@@ -540,8 +540,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (held) {
         const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
         const leaving = held.leaving, [here, there] = leaving ? [old, far.next] : [far.next, old];
-        const row = HELD_ACROSS.find((each) => numberIn(each.held, here.id) !== null);
-        const on = row ? (leaving ? fromById : toById).get(idOf(row.on, numberIn(row.held, here.id)!)) : undefined;
+        const on = (leaving ? fromById : toById).get(idOf(held.row.on, numberIn(held.row.held, here.id)!)); // the pair's own row: the one its traveller was found by
         const sea = on ? ofTheSea(on, leaving ? toById : fromById, false, !leaving) : null;
         const sunk = on && sea ? sea.under[1] - on.at.position[1] : 0, now = sunk * (sea ? (leaving ? sea.way : 1 - sea.way) : 0);
         const sunkFoot = footOf(here) + sunk, riding = footOf(here) + now;
