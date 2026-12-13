@@ -13,7 +13,7 @@ const UNIT = 'fog';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'fog-bank'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'fog-bank', 'fog-heart'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,6 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           inAir(ctx, 'world.fog', 'fog-bank', FOG, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inSculpture(ctx, 'now.fog', 'fog-heart', { x: 0.03, y: -0.4, z: 0.65, w: 1.15, h: 0.5, d: 0.3 }, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

@@ -45,7 +45,8 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
   // The door's own body, made behind the preloader with no object in hand and handed to the first object drawn.
   let spare: VapourBody | null = null;
   return {
-    passes: BODY_PASSES,
+    // A row that asks the front pass (./settings.ts, `front`) is drawn there and in the mirror, never behind the glass.
+    passes: row.front ? ['mirror', 'front'] : BODY_PASSES,
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one thing a call of what a body's first draw would
     // make (./body.ts, `warm`): the renderer's two small targets, the march's program, the lay-up's. True: more.
     warmBuffers(_renderer, layout) {
@@ -77,7 +78,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
 
 /** Gives the vapour's built parts their drawers. */
 export function registerVapourParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
-  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses) register(name, (context) => createFreeBodyDrawer(context, name));
+  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses && !VAPOUR.bodies[name].front) register(name, (context) => createFreeBodyDrawer(context, name));
   // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged. Its word
   // is yes on every frame, so every page's warm list names it and its program is made at the page's door (the lead's order
   // of Dec 10, 2026, 2:36 AM MT): a move to This Week from a page with no pillar links nothing of it. Where no pillar
@@ -92,6 +93,8 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('hurricane-bands', createBandsSheetDrawer, (frame) => frame.objects.some((one) => one.part === BANDS.of));
   // The fog's veil before the glass: the sheet's text on two cards before the sculpture's lower third; no object of its own, so its word is yes where a fog bank stands.
   register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
+  // A body that asks the front pass stands before the veil: its drawer is given after the veil's (lab, Dec 13, 2026).
+  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses && VAPOUR.bodies[name].front) register(name, (context) => createFreeBodyDrawer(context, name));
   // Hot's heat shimmer (MOTION 3.17): rings of bent light round the orb, the picture behind read at a bent place (./shimmer.ts); no object of its own, so its word is yes where an orb of Hot stands.
   register('hot-shimmer', createShimmerDrawer, shimmerStands);
   // The tornado's two wisps (MOTION 3.19): the sheet's text on two cards that go round the funnel; no object of its own, so its word is yes where a funnel stands.
