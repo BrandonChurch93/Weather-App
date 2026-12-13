@@ -11,11 +11,17 @@ import { HOLD_SECONDS, WHOLE_HOLD_SECONDS, againstTree, countLine, holdPlan, may
 
 const TABLE = readFileSync(join(ROOT, 'tools', 'test-units.txt'), 'utf8');
 
-test('the tree\'s table reads without a problem, and twice-same is a unit of its own with a named limit of 300 s', () => {
+test('the tree\'s table reads without a problem; no unit has a hold of its own, and twice-same is three units of one file that each begin a hold', () => {
   const { units, problems } = parseUnits(TABLE);
   assert.deepEqual(problems, []);
   const own = units.filter((unit) => unit.own !== null);
-  assert.deepEqual(own.map((unit) => [unit.id, unit.own, unit.files]), [['T-twice-same', 300, ['tests/twice-same.test.ts']]]);
+  assert.deepEqual(own.map((unit) => [unit.id, unit.own, unit.files]), []);
+  const twice = units.filter((unit) => unit.id.startsWith('T-twice-same'));
+  assert.deepEqual(twice.map((unit) => [unit.id, unit.kind, unit.first, unit.files]), [
+    ['T-twice-same', 'typed', true, ['tests/twice-same.test.ts']],
+    ['T-twice-same-later', 'typed', true, ['tests/twice-same-later.test.ts']],
+    ['T-twice-same-after', 'typed', true, ['tests/twice-same-after.test.ts']],
+  ]);
   assert.ok(HOLD_SECONDS < 170, 'a hold is under 170 s');
 });
 
