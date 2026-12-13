@@ -1481,10 +1481,10 @@ export const BOLT = {
    * week row's drawer draws a thunder icon small (I17, I18), the bolt is a second piece of the cloud's mesh under the cloud's dress. `looks`: [share of the dress's body, share of its absorb colour]
    * for each: the cloud its own whole, the bolt none of the smoke, so it is clear glass. Its pale is its own light (`pulse`, at the pulse's own amount, level and hour's share), which here is a band
    * along the bolt's own line (`line`: from x, y to x, y in shares of the bolt's height about its middle; `radius`: the band's, the same) and not the wide bell: the bell reached into the cloud and
-   * lit its lower half pale. Tried on iPhone at 5.6 times beside the two draws, 11 AM and 10 PM: radius 0.2 keeps the bolt whole and pale and leaves a small glow at the cloud's foot where the
-   * bolt leaves it; 0.14 at 1.6 times the amount was brighter at the foot and no better on the bolt.
+   * lit its lower half pale. Tried on iPhone at 5.6 times beside the two draws, 11 AM and 10 PM: radius 0.2 keeps the bolt whole and pale; 0.14 at 1.6 times the amount was brighter at the cloud's foot and no better on the bolt. The line begins at 0.06, below the bolt's top: from 0.28 the
+   * swell's top (frame 660) laid a pale blob on the cloud's foot where the bolt leaves it; from 0.06 a faint tint is left there.
    */
-  one: { looks: { cloud: [1, 1], bolt: [0, 0] }, line: [0.05, 0.28, -0.22, -0.46], radius: 0.2 },
+  one: { looks: { cloud: [1, 1], bolt: [0, 0] }, line: [0.0, 0.06, -0.22, -0.46], radius: 0.2 },
   /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
    * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
