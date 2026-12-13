@@ -796,7 +796,9 @@ await withApp(async ({ browser, origin }) => {
   {
     const SIZE_STOP0_STRIP = 10;
     const SIZE_STOP0_LEVELS = 4;
-    const SIZE_STOP0_SHARE = 0.98;
+    // 0.995 (848 of 852 rows) with the clock held, where the count no longer moves with the world's time; it was 0.98 (835 rows) while it did.
+    // The lead's term (D1081, Dec 13, 2026): three reads on the cover head's own build read 852 of 852. MEASURED: nine reads of 852 on three builds.
+    const SIZE_STOP0_SHARE = 0.995;
     const FROM = { width: 1194, height: 834 }, TO = { width: 393, height: 852 };
     const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
     const page = await context.newPage();
