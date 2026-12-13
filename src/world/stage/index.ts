@@ -49,19 +49,6 @@ export function archDress(radiusM: number): GlassDressOptions {
 }
 
 /**
- * Where the sun stands on the arch, as the arch's own lights are told it (the small things' `archInner`): none when no sun is staged
- * and none when the staged sun rests wholly under the water (its box's top at or under the arch's water line). FOUND Dec 12, 2026,
- * 8:14 PM MT on stills of 11:00 PM: main 0f9eb684 stages no sun by night, so the small things' glow at the foot the sun will rise
- * from stood; the stage's sunk sun (staged by night under the water, cut there, so not seen) was handed on as a sun on the arch, and
- * the glow went out: an empty arch by night with nothing at its foot (kit/spec/MOTION.md 6.4: "the sun rests just under the water
- * at the nearer foot as a glow beneath the surface").
- */
-export function archSunOn(objects: readonly { part: string; at: { position: readonly number[] }; box: readonly number[] }[]): readonly number[] | undefined {
-  const sun = objects.find((object) => object.part === ARCH_LIGHTS.sun);
-  return sun && sun.at.position[1] + sun.box[1] / 2 > ARCH.waterCut.levelM ? sun.at.position : undefined;
-}
-
-/**
  * How finely the rod is made on a format (fault 144): whole in every capture and at Desktop's `high` and `medium`;
  * fewer faces and points at Desktop's `low` and on iPad and iPhone at `high` and `medium`; fewest at their `low`.
  */
@@ -345,7 +332,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
   // the arch's own run from the mark nearest the sun to each foot, once a loop.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => archDress(pieces[0].box[1] / 2),
-    (pass) => archInner(pass.objects, archSunOn(pass.frame.objects), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
+    (pass) => archInner(pass.objects, pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun)?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
