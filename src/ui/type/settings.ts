@@ -156,6 +156,17 @@ export const NEAR_SHORT_LINE_KINDS: readonly string[] = ['tornado'];
 /** The part whose line wears it in the Short layout: the hero on Now. */
 export const NEAR_SHORT_LINE_PARTS = /^hero$/;
 /**
+ * The warning's label line on a phone on its side under a kind whose sky stands pale behind the left column and whose
+ * small line wears none (so not one of `NEAR_SHORT_LINE_KINDS`). With the one close shadow (`NEAR_WARNING_SHADOW`),
+ * MEASURED live on main 4b7d0fe1 under Hurricane at text size 1.3: "HURRICANE WARNING" 2.94 to 1 at 560 x 320 on a
+ * ground of 0.257, 3.18 at 667 x 375: at that text size the line stands right of the column, between the hours and
+ * the days, and crosses the kind's glass icon. Under these kinds the line wears three close shadows there
+ * (`NEAR_CELL_SHADOW`): 5.69 at 560 x 320 (the ground 0.098) and 6.32 at 667 x 375. The readings' half rim was tried
+ * and read 5.60 and 6.39 with a wide halo round one line of small capitals; the close one has none, so it is taken.
+ * At text size 1 the line stands in the column on dark ground (9.97 at 560 x 320) and the three change little.
+ */
+export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
+/**
  * The warning's words on Now ("Tornado Warning", "Until 5:45 PM MDT"): they stand at the horizon's height, where a low
  * light can lie behind them. MEASURED by the judge on Desktop under Tornado, frame 600 (main 08267f0e and the batch
  * tip 8b04a336 alike): the second line at 2.99 to 1 on a ground of 0.301, the first at 4.99; under Hurricane the second
