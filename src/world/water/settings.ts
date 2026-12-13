@@ -86,7 +86,9 @@ export const FEET = {
   // rises: the parts that rise out of the sea as rigid wholes (kit/spec/MOTION.md 9.4, Now to This week). A foot of
   // theirs rings and stands in its dark by the share of its height that stands over the water (./feet.ts, `up`), so
   // nothing rings round a pillar that is still under the sea and the rings spread as it comes up.
-  rises: ['pillars'],
+  // opens: with a rain in the frame the rings' square is the rain's about the axis; a rising foot's claim on it is
+  // whole at this share of its height out (./feet.ts, rainSquare), so the square widens over the first of the rise.
+  rises: ['pillars'], opens: 0.2,
   // tallTimes by the layout: the iPad's near packet is tall already (heightM), and twice it rings hard under the point.
   point: { reachTimes: 5, lifeS: 3.9, crests: 2, tallTimes: { desktop: 2, ipad: 1.2, iphone: 2 }, fadeS: 2.2 },
   // The share of the rings' square inside its soft edge (the sea's read fades the square's last 6 % on each side,

@@ -54,6 +54,17 @@ export function footSquare(feet: readonly Foot[], reachM: number): [number, numb
   return [x, z, Math.max(RINGS.squareM, (2 * far) / FEET.squareEdge)];
 }
 
+/**
+ * The square with a rain in the frame: the rain's, about the axis (RINGS.squareM), widened to hold the reach of every
+ * part that rises out of the sea (FEET.rises) as it comes up: a foot's claim grows with its share out, whole at
+ * FEET.opens, so the square opens over the first of the rise and the foot's rings do not wait for the rain to leave
+ * (the week's pillars stand far from the axis in the move from Now). Feet that do not rise change nothing.
+ */
+export function rainSquare(feet: readonly Foot[], reachM: number): [number, number, number] {
+  const far = Math.max(0, ...feet.map((f) => (f.up === undefined ? 0 : (Math.max(Math.abs(f.x), Math.abs(f.z)) + reachM) * Math.min(Math.max(f.up / FEET.opens, 0), 1))));
+  return [0, 0, Math.max(RINGS.squareM, (2 * far) / FEET.squareEdge)];
+}
+
 /** The real seconds after its birth on a rim of radius `r` at which a packet of reach `reachM` draws nothing more: its tail has passed its reach, or its life is over. */
 export const footSpentS = (r: number, reachM: number, far = false): number => {
   const of = far ? FEET.point : FEET;
@@ -119,6 +130,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
   let feet: Foot[] = [], drawnAt = -1;
   // The ring where Humidity's bead lands (./bead.ts): the sea's holder uBeadRing is this vector, written with the feet's stamps.
   const bead = new Vector4(); let stood: readonly Stood[] = [], still = false;
+  let pad = ringMat.uniforms.uRingPad.value as number, padSet = pad;
   return {
     mesh: new Mesh(geo, material),
     /** The square of the sea the feet's stamps are drawn in: its middle's x and z and its side, m (the sea reads the rings there while no rain stands). */
@@ -131,9 +143,13 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r || f.up !== feet[i].up)) { feet = now; drawnAt = -1; }
       // A far packet's rings travel far and so fade slowly (FEET.point.fadeS); the fade is one number for the whole copy, so it is the far packet's while a far foot stands.
       material.uniforms.uRingFade.value = feet.some((f) => f.far === true) ? P.fadeS : FEET.fadeS;
-      // With a rain in the frame the square is the rain's (about the axis, RINGS.squareM); with none it stands about the feet.
-      const [x, z, side] = objects.some((o) => o.part === 'rain') ? [0, 0, RINGS.squareM] : footSquare(feet, reach);
-      square.set(x, z, side); material.uniforms.uRingPad.value = (ringMat.uniforms.uRingPad.value * side) / RINGS.squareM;
+      // With a rain in the frame the square is the rain's (about the axis, rainSquare); with none it stands about the feet.
+      const rain = objects.some((o) => o.part === 'rain'), [x, z, side] = rain ? rainSquare(feet, reach) : footSquare(feet, reach);
+      // The rain's own stamps are drawn in the same side (their rectangle and their pad are the ring's holders): the pad the pipeline set is read back whenever it is not the one written here.
+      if (ringMat.uniforms.uRingPad.value !== padSet) pad = ringMat.uniforms.uRingPad.value;
+      const rainSide = rain ? side : RINGS.squareM;
+      square.set(x, z, side); material.uniforms.uRingPad.value = (pad * side) / RINGS.squareM;
+      (ringMat.uniforms.uRingRect.value as Vector3).z = rainSide; ringMat.uniforms.uRingPad.value = padSet = (pad * rainSide) / RINGS.squareM;
       return feet.length > 0;
     },
     at(loop: number): void {

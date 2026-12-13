@@ -12,7 +12,7 @@ import * as motion from '../src/motion';
 import showcase from '../config/showcase.json';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { feetOf, footSpentS, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
+import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, rainSquare, type Foot } from '../src/world/water/feet';
 import { MOTION } from '../src/world/shared/motion';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, RINGS } from '../src/world/water/settings';
@@ -101,5 +101,45 @@ describe('the feet\'s rings come with each pillar\'s rise', () => {
     const rest = feetOf(pillars(staged(shown('/week', layout), START_BARS).objects));
     expect(rest).toHaveLength(7);
     expect(rest.every((f) => f.up === 1)).toBe(true);
+  });
+
+  it('widens the rain\'s square for a foot that rises far from the axis, by its share out, and for no other foot', () => {
+    const reach = FEET.reachM.ipad, half = (side: number) => (side * FEET.squareEdge) / 2;
+    const foot = (z: number, up?: number): Foot => ({ x: 0.3, z, r: 0.05, ...(up === undefined ? {} : { up }) });
+    expect(rainSquare([], reach)).toEqual([0, 0, RINGS.squareM]);
+    expect(rainSquare([foot(3), foot(-3)], reach)).toEqual([0, 0, RINGS.squareM]); // feet that do not rise: the rain's square as it stood
+    expect(rainSquare([foot(2.2, 0)], reach)).toEqual([0, 0, RINGS.squareM]); // under the sea: no claim
+    expect(rainSquare([foot(0.4, 1)], reach)).toEqual([0, 0, RINGS.squareM]); // inside the rain's square already
+    let last = RINGS.squareM;
+    for (let k = 0; k <= 40; k += 1) {
+      const up = (k / 40) * FEET.opens * 1.5, [x, z, side] = rainSquare([foot(2.2, up)], reach);
+      expect([x, z]).toEqual([0, 0]); // about the axis: the rain's stamps are made there
+      expect(side).toBeGreaterThanOrEqual(last); // it only opens as the foot comes up
+      expect(side - last).toBeLessThan(0.3); // and by no step
+      if (up >= FEET.opens) expect(half(side)).toBeCloseTo(2.2 + reach, 9); // whole: the foot's reach ends on the soft edge
+      last = side;
+    }
+    expect(FEET.opens).toBeGreaterThan(0);
+    expect(FEET.opens).toBeLessThan(0.5);
+  });
+
+  it.each(LAYOUTS)('holds every pillar\'s reach inside the rings\' square on the frames before the rain leaves the list (%s)', (layout) => {
+    const reach = FEET.reachM[layout], inside = (f: Foot, [x, z, side]: [number, number, number]) =>
+      Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) + reach <= (side * FEET.squareEdge) / 2 + 1e-9;
+    let both = 0, last: number | null = null, leftAt = -1;
+    for (let frame = 0; frame <= FRAMES; frame += 1) {
+      const objects = objectsAt('/', '/week', layout, frame), feet = feetOf(objects), rain = objects.some((one) => one.part === 'rain');
+      const square = rain ? rainSquare(feet, reach) : footSquare(feet, reach);
+      const risen = feet.filter((f) => f.up !== undefined && f.up >= FEET.opens);
+      if (rain && risen.length > 0) both += 1;
+      if (!rain && leftAt < 0 && frame > 0) leftAt = frame;
+      for (const f of risen) expect(inside(f, square)).toBe(true); // with the rain and without it: the rings never wait for the rain to leave
+      if (rain && last !== null) expect(Math.abs(square[2] - last)).toBeLessThan(0.6); // the side opens over frames, not in one
+      last = rain ? square[2] : null;
+    }
+    expect(leftAt).toBeGreaterThan(0); // Now's rain leaves the list inside the move
+    expect(both).toBeGreaterThan(0); // and pillars stand out of the sea while it is still there: the frames this law is for
+    const rest = staged(shown('/', layout), START_BARS).objects;
+    if (rest.some((one) => one.part === 'rain')) expect(rainSquare(feetOf(rest), reach)).toEqual([0, 0, RINGS.squareM]); // Now at rest: the rain's square as it stood
   });
 });
