@@ -221,11 +221,13 @@ describe("the dust's run along the glass", () => {
     for (let i = 0; i < 3; i++) expect(W.air.pale[i]!).toBeLessThanOrEqual(1);
     expect(W.air.pale[0]).toBeGreaterThan(W.air.pale[2]);
     expect(RUN_FRAG).toContain('float aCover = uRunWallAir.x * (1.0 - mass)');
-    expect(RUN_FRAG).toContain('gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));');
+    // Over the two of them lie the plume's sprayed grains alone (see the foot's case).
+    expect(RUN_FRAG).toContain('float wAll = wCover + aCover * (1.0 - wCover);');
+    expect(RUN_FRAG).toContain('gl_FragColor = vec4(mix(wLit * wCover + aLit * aCover * (1.0 - wCover), sLit, sGrain), wAll + sGrain * (1.0 - wAll));');
     // Behind type the air gives up what the scene's one field asks, in the one line every layer there uses, before it is laid under the wall.
     expect(RUN_FRAG).toContain(SHADE_GLSL);
     expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeGreaterThan(0);
-    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
+    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(mix(wLit * wCover + aLit'));
     // Where type stands (the blocks' own nearness, with no depth in it), the lit fringe is the wall's shade and the air gives up a share of its light: whatever the frame of the loop and whatever the sky behind asks.
     expect(W.word.fringe).toBeGreaterThan(0);
     expect(W.word.fringe).toBeLessThanOrEqual(1);
@@ -277,6 +279,27 @@ describe("the dust's run along the glass", () => {
     expect(P.gold[0]).toBeGreaterThan(P.gold[1]);
     expect(P.gold[1]).toBeGreaterThan(P.gold[2]);
     expect(P.gold[2] / P.gold[0]).toBeLessThan(RUN.wall.fringe[2] / RUN.wall.fringe[0]);
+    // Its core at the sea (the approved picture's gold splash): narrower than the plume, lower than it, with more light.
+    expect(RUN_FRAG).toContain('fLit *= 1.0 + uRunWallCore.z * fPlume * exp2(-fOff * fOff * uRunWallCore.y * uRunWallCore.y) * (1.0 - smoothstep(0.0, uRunWallCore.x, fUp));');
+    expect(P.core.narrow).toBeGreaterThan(1);
+    expect(P.core.tall).toBeLessThan(P.tall);
+    expect(P.core.gain).toBeGreaterThan(0);
+    // Its spray (the picture's fine grains about the splash): single round grains, each smaller than its own cell and kept inside it, most at the plume's middle and at the sea, none over `tall`; they rise a whole number of cells a cycle and the pattern comes round in as many, so the loop closes; they give up their place behind type.
+    const G = P.grains;
+    expect(G.size[0]).toBeGreaterThan(0);
+    expect(G.size[1]).toBeGreaterThan(G.size[0]);
+    expect(G.size[1]).toBeLessThanOrEqual(0.5);
+    expect(Number.isInteger(G.rise)).toBe(true);
+    expect(G.rise).toBeGreaterThan(0);
+    expect(G.most).toBeGreaterThan(0);
+    expect(G.most).toBeLessThanOrEqual(1);
+    expect(G.tall).toBeLessThan(P.tall);
+    expect(G.ease).toBeGreaterThan(0);
+    expect(G.lit).toBeGreaterThan(P.lit);
+    expect(RUN_FRAG).toContain('sCell.y = mod(sCell.y, uRunWallSprayLook.w);');
+    expect(RUN_FRAG).toContain('- vec2(0.0, uRunWall.y * uRunWallSprayLook.w);');
+    expect(RUN_FRAG).toContain('length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5))');
+    expect(RUN_FRAG).toContain('* (1.0 - word) * uRunWallForm.z;');
     expect(L.left).toBeGreaterThan(0);
     expect(L.left).toBeLessThan(1);
     expect(L.from).toBeLessThan(L.to);
@@ -293,7 +316,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain(line);
     expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('aLit = mix(aLit, fLit, uRunWallLowLeft.w * foot);'));
     expect(RUN_FRAG.indexOf('aLit *= 1.0 - uRunWallWord.y * word;')).toBeLessThan(RUN_FRAG.indexOf(line));
-    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
+    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(mix(wLit * wCover + aLit'));
     // What it hides is as it was: the foot changes the mass's matter and light, not its cover.
     expect(RUN_FRAG).toContain('float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
