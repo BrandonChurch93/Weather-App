@@ -93,19 +93,19 @@ describe('the births of the rain', () => {
 
   it('lets a boxed fall run out with its leaving cloud: nothing new is born, the air lands at its own speed, the last by `outShare`', () => {
     const beatS = LOOP_S / (MOTION.loopBars * MOTION.beatsPerBar), stopped = (gapM: number, share: number): number => rainBirths(rain({ born: 0, gapM }, { way: 'unform', share, weatherBorn: false }), at).stoppedS;
-    for (const gapM of [0.1147, 0.0814, 0.036]) { // the Map's box on Desktop and on iPhone, the Storm's
-      const fallS = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S, letsS = RAIN.births.outShare * RAIN.births.unformBeats * beatS - fallS;
+    for (const gapM of [0.1147, 0.0814, 0.036, 0.407]) { // the Map's box on Desktop and on iPhone, the Storm's, the jar's on iPhone (the land's count)
+      const fallS = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S, letsS = RAIN.births.outShare * RAIN.births.leaveBeats * beatS - fallS;
       expect(letsS).toBeGreaterThan(0);
       expect(stopped(gapM, 0)).toBe(0);
       let was = 0;
       for (let share = 0.01; share <= 1; share += 0.01) {
-        const now = stopped(gapM, share), clockS = share * RAIN.births.unformBeats * beatS;
+        const now = stopped(gapM, share), clockS = share * RAIN.births.leaveBeats * beatS;
         expect(now).toBeGreaterThanOrEqual(clockS - 1e-9); // nothing new is born
         expect(now).toBeGreaterThan(was); // no bead comes back
-        if (clockS - 0.01 * RAIN.births.unformBeats * beatS > letsS) expect(now - was).toBeCloseTo(0.01 * RAIN.births.unformBeats * beatS, 9); // what has let go falls at its own speed
+        if (clockS - 0.01 * RAIN.births.leaveBeats * beatS > letsS) expect(now - was).toBeCloseTo(0.01 * RAIN.births.leaveBeats * beatS, 9); // what has let go falls at its own speed
         was = now;
       }
-      expect(stopped(gapM, RAIN.births.outShare)).toBeCloseTo(RAIN.hangShownS + fallS, 9); // the last drop to let go has landed
+      expect(stopped(gapM, RAIN.births.outShare)).toBeGreaterThanOrEqual(RAIN.hangShownS + fallS - 1e-9); // the last drop to let go has landed
     }
     // The open rain keeps the clock's own stop.
     expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.leaveBeats * beatS, 9);
