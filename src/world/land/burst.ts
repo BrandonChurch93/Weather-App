@@ -7,7 +7,7 @@
 import type { Matrix3, Texture, WebGLRenderer } from 'three';
 import type { WorldObject } from '../../core/frame';
 import { exposureOf } from '../sky/air';
-import { MAP_CLOUDS, TOWNS } from './settings';
+import { FIELD_FULL_PX_PER_M, MAP_CLOUDS, TOWNS } from './settings';
 import { drawTowns, shareOf, type TownSpecks, type TownsDrawn } from './towns';
 
 const TAU = 2 * Math.PI;
@@ -92,7 +92,7 @@ export function burstHour(sunDeg: number | undefined, set: typeof MAP_CLOUDS.hou
 
 /** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73); `keep`: its cores, the last specks laid, which a thinned field keeps (./towns.ts). */
 export function burstLook(set: BurstSet = MAP_CLOUDS.cell.burst): typeof TOWNS {
-  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx, keep: set.cores.length } as unknown as typeof TOWNS;
+  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx, fullPxPerM: FIELD_FULL_PX_PER_M, keep: set.cores.length } as unknown as typeof TOWNS;
 }
 
 /**

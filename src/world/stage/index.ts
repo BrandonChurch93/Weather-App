@@ -40,6 +40,11 @@ export function rodDress(radiusM: number): GlassDressOptions {
   return { body: 'solid', grade: 'full', floorM: radiusM, arrival: { radiusM } };
 }
 
+/** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
+export function domedDress(): Partial<GlassDressOptions> {
+  return { ...ROD.domed, ...ROD.inSea };
+}
+
 /**
  * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
  * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
@@ -117,10 +122,10 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     let one = kept.get(key);
     if (!one) {
       const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
-      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
+      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`domedDress`), cut at the water it rises out of.
       // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
       // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? domedDress() : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
