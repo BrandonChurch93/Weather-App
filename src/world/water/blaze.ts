@@ -53,7 +53,7 @@ import { WATER } from './settings';
 // On a frame without the part, or with a dark moon, the radius handed is 0: nothing is read and the sea is as it
 // was to the bit.
 export type BlazeLayout = 'desktop' | 'ipad' | 'iphone';
-export const BLAZE = { part: MOON_BALL.screen.row, light: [2.2, 2.1, 1.95], soft: 0.3, side: 0.25, rim: [0.3, 1], wings: 0.45, gold: [1, 1.1, 1.3], heart: { reach: { desktop: 4, ipad: 4, iphone: 1.5 }, rim: [0.35, 0.85] }, back: 3, fine: { levels: 3, reach: 2 }, reach: 10, near: { desktop: 3, ipad: 3, iphone: 1.5 }, far: { desktop: [0.4, 0.55], ipad: [0.4, 0.55], iphone: [0.45, 0.6] }, hide: [0.97, 1.03] } as const;
+export const BLAZE = { part: MOON_BALL.screen.row, light: [1.76, 1.68, 1.56], soft: 0.3, side: 0.25, rim: [0.3, 1], wings: 0.45, gold: [1, 1.1, 1.3], heart: { reach: { desktop: 4, ipad: 4, iphone: 1.5 }, rim: [0.35, 0.85] }, back: 3, fine: { levels: 1, reach: 2 }, reach: 10, near: { desktop: 3, ipad: 3, iphone: 1.5 }, far: { desktop: [0.4, 0.55], ipad: [0.4, 0.55], iphone: [0.45, 0.6] }, hide: [0.97, 1.03] } as const;
 
 interface Stood { part: string; at: { position: readonly number[]; scale: readonly number[] }; box: readonly number[]; values: Readonly<Record<string, unknown>> }
 
