@@ -38,9 +38,13 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     // Places) it is one of two makes and goes off the list at the move's half, so its box is gone by then and comes from there.
     for (const share of [0, 0.25, 0.5, 0.75, 1]) expect(shadeKeepShare(sculpture(arrival('cloud', share)), false)).toBe(1);
     expect(shadeKeepShare(sculpture(arrival('cloud', 0)), true)).toBe(1);
-    expect(shadeKeepShare(sculpture(arrival('cloud', 0.25)), true)).toBe(0.5);
+    // The cross of a lone sculpture begins at 98 of 120 gone (SHADE_LONE_FROM), where the field begins it at 94 (SHADE_CROSS_FROM):
+    // the share is 26 / 120 at frame 98 of the move's 240 and straight to both ends from there.
+    expect(shadeKeepShare(sculpture(arrival('cloud', 0.25)), true)).toBeCloseTo(1 - (60 * 94) / 98 / 120, 12);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 98 / 240)), true)).toBeCloseTo(26 / 120, 12);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 142 / 240)), true)).toBeCloseTo(26 / 120, 12);
     expect(shadeKeepShare(sculpture(arrival('cloud', 120 / 240)), true)).toBe(0);
-    expect(shadeKeepShare(sculpture(arrival('cloud', 121 / 240)), true)).toBeCloseTo(1 / 120, 12);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 121 / 240)), true)).toBeCloseTo((26 / 120) * (1 / 22), 12);
     expect(shadeKeepShare(sculpture(arrival('cloud', 1)), true)).toBe(1);
     expect(shadeKeepShare(sculpture(arrival('form', 0.25)), true)).toBe(0.25);
     expect(shadeKeepShare(sculpture(), true)).toBe(1);
