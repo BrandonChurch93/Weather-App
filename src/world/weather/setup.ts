@@ -304,9 +304,22 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
  * (its births began then, `own`): no string leaves the air but by landing and none comes into it but by its birth.
  * Both are the live mask's own numbers (`uBirths`); the rate's share stays the frame's.
  */
-export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number, loopSeconds: number): void {
-  left.copy(own).setX(Math.max(own.x, sinceS));
-  own.y = Math.max(own.y, loopSeconds - sinceS);
+export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number, loopSeconds: number, leaving = false): void {
+  left.copy(own);
+  const stops = leaving ? own : left, begins = leaving ? left : own;
+  stops.x = Math.max(stops.x, sinceS);
+  begins.y = Math.max(begins.y, loopSeconds - sinceS);
+}
+
+/**
+ * When the two lists change hands in a size move (D1184), by the move's own clock alone: shown seconds since the
+ * births changed lists, where `ran` of the move's `whole` beats are run. The change stands `holdS` (the air's time and
+ * a crown's life) before the move's end, so the turn is over on the move's last frame; 0 before it (the list of the
+ * layout left still falls whole), `holdS` at the end.
+ */
+export function rainTurnAt(ran: number, whole: number, holdS: number, loopSeconds: number): number {
+  const beatS = loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar);
+  return Math.min(holdS, Math.max(0, holdS - Math.max(0, whole - ran) * beatS));
 }
 
 /**
