@@ -32,6 +32,8 @@ describe('the light of one frame', () => {
     expect(src).toContain('    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place,');
     // RESTATED Dec 12, 2026, 1:05 PM MT by the water's seat (a foreign line, told to FAMILY and TOOLS): the pass's shares
     // now hold the family's bySun too (c06f8242, on main 144dc33d). Until then the text ended: near: nearU };
-    expect(src).toContain('mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt');
+    // RESTATED Dec 13, 2026 (the lead's D1088): the pass's shares now hold the dim's own hand too (WORLD's dim head d6be8208, Search's dim). Until then
+    // the text read: near: nearU, bySun: byAlt
+    expect(src).toContain('mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, dim: dimShown, bySun: byAlt');
   });
 });
