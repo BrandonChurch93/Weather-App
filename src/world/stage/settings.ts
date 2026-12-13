@@ -358,9 +358,13 @@ export const RIBBON = {
  * the sky's and the sea's soft light and no image (the glass's own `blur`); `rim`: the amount of its bright lines (the glass's own
  * `rim`). It stays clear (D413: never darker than what stands behind it). MEASURED on Desktop at 7:42 PM, the tube's middle at the
  * crown, levels of 255 over the same place with no body (20 to 22): 2 to 3 at blur 0.2, 4 to 6 at 0.35, 3 to 8 at 0.5, where it
- * read as frosted glass; 0.35 is the least of the three that still gives the tube a body at the crown. Starting numbers.
+ * read as frosted glass; 0.35 is the least of the three that still gives the tube a body at the crown. `rim` stays 1, the glass's
+ * own: the lab had 2, and the type judge (Sun page, 7:42 PM, 1:00 PM, 11:00 PM on the three sizes) found two words new under 3 to 1
+ * with it, the feet's times, which stand on the tube's image in the water: "8:30 PM" on Desktop at 7:42 PM 3.79 to 1 before, 2.69
+ * at 2, 3.14 at 1.5, 3.87 at 1; "5:32 AM" on iPad at 1:00 PM 3.87 before, 2.97 at 2, 3.36 at 1.5, 3.90 at 1. Brighter lines also
+ * read as lines, the fault this body mends. Starting numbers.
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 2 } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
