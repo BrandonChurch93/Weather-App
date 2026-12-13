@@ -30,6 +30,7 @@ import {
   FULL_MOON_SEARCH_DAYS,
   J2000_MS,
   LIGHT_EDGE_ALTITUDE_DEG,
+  MOON_SEARCH_DAYS,
   MS_PER_DAY,
   PHASE_NAME_STARTS,
   SETTLE_GRID_MS,
@@ -310,9 +311,9 @@ export function nextFullMoon(ms: InstantMs): InstantMs {
   return found;
 }
 
-/** The moon's next rise, next set and next full moon after an instant (3.7). */
+/** The moon's next rise and next set in the next 36 hours, and the next full moon, after an instant (3.7). */
 export function moonTimes(ms: InstantMs, place: Place): MoonTimes {
-  return { moonriseMs: nextMoonrise(ms, place), moonsetMs: nextMoonset(ms, place), nextFullMoonMs: nextFullMoon(ms) };
+  return { moonriseMs: nextMoonrise(ms, place, MOON_SEARCH_DAYS), moonsetMs: nextMoonset(ms, place, MOON_SEARCH_DAYS), nextFullMoonMs: nextFullMoon(ms) };
 }
 
 /**

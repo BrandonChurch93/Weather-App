@@ -341,9 +341,15 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     const page = draw('#/pressure');
     expect(of(page, 'own:reading').join(' ')).toBe(get('pres.value'));
     expect(now.slice(1, 3).join(' ')).toBe(get('pres.value'));
-    // The chart is drawn only when the source gives the hours' pressures.
-    expect(page.has('own:chart')).toBe(get('hour[1].pres') !== undefined);
-    if (page.has('own:chart')) expect(of(page, 'own:chart')[0]).toBe(now[1]);
+    // The chart is drawn wherever the pressure now is held: all its columns when the source gives the hours'
+    // pressures, and the NOW column alone when it gives no later hour (fault rows 526 and 537).
+    expect(page.has('own:chart')).toBe(get('hour[0].pres') !== undefined);
+    if (page.has('own:chart')) {
+      expect(of(page, 'own:chart')[0]).toBe(now[1]);
+      const columns = of(page, 'own:chart').filter((word) => /^\d+\.\d\d$/.test(word));
+      if (get('hour[2].pres') === undefined) expect(columns).toHaveLength(1);
+      else expect(columns.length).toBeGreaterThan(1);
+    }
     if (showcase) expect(get('pres.value')).toBe('29.92 in');
   });
   it('18, 19: column 1 of the Pressure hour chart is the pressure now and column 7 less column 1 is the next 6 hours, on the day as it stands on disk', async () => {
@@ -351,17 +357,22 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     // (kit/spec/DATA.md 6.5, 10.5), which the app's source reads at the place. `tests/screens-reading.test.ts`
     // ("Pressure on %s with the hour pressures of the showcase day") holds the same eight columns from the
     // steps of DATA 10.5 typed out. A day recorded before the fields were published holds no `fields/` (DATA
-    // 10.12): its chart and its "NEXT 6 HOURS" are not drawn, and that is what stands here for it.
+    // 10.12): its chart is the NOW column alone (fault rows 526 and 537) and its "NEXT 6 HOURS" is not drawn,
+    // and that is what stands here for it.
     const { drawn, given } = await sourced('/pressure');
     const held = existsSync(join(folder, 'fields', 'index.json'));
-    expect(drawn.has('own:chart')).toBe(held);
+    expect(drawn.has('own:chart')).toBe(true);
     expect(given.get('pres.next6') !== undefined).toBe(held);
     if (showcase) expect(held).toBe(true);
     // 18, the reading itself, on every day.
     expect(of(drawn, 'own:reading').join(' ')).toBe(get('pres.value'));
-    if (!held) return;
     const columns = of(drawn, 'own:chart').filter((word) => /^\d+\.\d\d$/.test(word));
-    expect(columns).toHaveLength(8);
+    expect(columns).toHaveLength(held ? 8 : 1);
+    if (!held) {
+      // 18 on the one column: it is the reading.
+      expect(`${columns[0]} in`).toBe(get('pres.value'));
+      return;
+    }
     // 18: column 1, the reading and Now.
     expect(`${columns[0]} in`).toBe(get('pres.value'));
     expect(of(draw('#/'), 'reading:pressure')[1]).toBe(columns[0]);
