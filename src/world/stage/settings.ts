@@ -353,16 +353,25 @@ export const RIBBON = {
  * `archBody`). TURN 6, the ticks' form (./geometry.ts, `sliversMesh`): `innerValue`: the value a tick carries for its inner end's
  * width, metres. `sliver`: `sides` faces round a tick; `dome`: the joints of its round outer end, each [how far back from the end,
  * how wide], in half widths of the outer end, read on approved Desktop 07 at 6 to 1 (a round end, not a square one). Starting numbers.
- * `body` (the lead's D753 of Dec 12, 2026, a first form): the tube's thickness is the picture's, yet it read as two thin lines, for
- * a clear solid with no body shows the sky unchanged between its edges. `blur`: the share of what is seen through the tube that is
- * the sky's and the sea's soft light and no image (the glass's own `blur`); `rim`: the amount of its bright lines (the glass's own
- * `rim`). It stays clear (D413: never darker than what stands behind it). MEASURED on Desktop at 7:42 PM, the tube's middle at the
- * crown, levels of 255 over the same place with no body (20 to 22): 2 to 3 at blur 0.2, 4 to 6 at 0.35, 3 to 8 at 0.5, where it
- * read as frosted glass; 0.35 is the least of the three that still gives the tube a body at the crown. `rim` stays 1, the glass's
- * own: the lab had 2, and the type judge (Sun page, 7:42 PM, 1:00 PM, 11:00 PM on the three sizes) found two words new under 3 to 1
- * with it, the feet's times, which stand on the tube's image in the water: "8:30 PM" on Desktop at 7:42 PM 3.79 to 1 before, 2.69
- * at 2, 3.14 at 1.5, 3.87 at 1; "5:32 AM" on iPad at 1:00 PM 3.87 before, 2.97 at 2, 3.36 at 1.5, 3.90 at 1. Brighter lines also
- * read as lines, the fault this body mends. Starting numbers.
+ * `body` (the lead's D753 of Dec 12, 2026, a first form; made over Dec 13, 2026, for the lead's D951, row 490, dark glass feet): the
+ * words of the glass's own dress that the tube wears over the rod's (`archDress`, ../stage/index.ts). The first form held the tube
+ * `clear` (D413: never darker than what stands behind it) with soft light in it (`blur` 0.35), and that was the fault the lead viewed:
+ * a clear body full of soft light is a pale flat slab, most of all at the feet, where the picture has clear dark glass. So the tube is
+ * NOT held clear now: it is glass that bends little (`ior`, under the glass's own, so the sea shows through the feet nearly where it
+ * is and the sky is not bent down into them), that darkens what is seen through it by its own thickness (`absorbPerM`: of the red
+ * most and of the blue least, so its dark is a blue dark, as the picture's dark band is), with a little soft light (`blur`), warm bright lines
+ * at its outline (`rim` their amount, `rimThin` their thinness, `rimTint` their colour, `rimFar` the far outline's), a brighter line on
+ * the side the Sun stands on (`rimLit`), and a second line inside each outline, the tube's inner wall (`tube`: `inShare` how far in,
+ * `amount`, `wideShare` its breadth). MEASURED on Desktop at 7:42 PM, the type judge's ground of "8:30 PM" (limit 0.141), which stands
+ * on the east foot's image in the water: 0.258 at rim 2, rimLit 0.6 and `image.tube` 0.55; 0.194 with rimLit 0.3; 0.153 with the image
+ * at 0.4 too; 0.126 with rim 1.4; 0.122 with the inner wall's amount 0.35 for 0.5, the numbers that stand. READ on stills at 1:00 PM:
+ * rimLit 1 burns the crown white, 0.3 is a bright band, 0.12 hardly seen. THE COST, said plainly: the tube's body is darker than the
+ * sky behind it at the crown, the wrong way from the picture, whose crown is lighter than its sky; it is the price of the dark feet with
+ * the glass's words as they are, and it stays an open line of row 490. Starting numbers.
+ * `foot` (Dec 13, 2026; D951): a collar at each foot (./geometry.ts, `archFoot`), a short upright body round the tube where it stands in
+ * the water: `tall` its height over the water in tube widths (and as far under), `wide` its width at its top in tube widths, `flare` how
+ * much wider at the water, `sides` its faces round, `dress` the words it wears over the rod's (`archFootDress`): dark glass, a thin line.
+ * It is the picture's dark band at the waterline, with the water drawn up round the tube. Starting numbers.
  * THE MARKS' OWN DRESS (row 490; the lead's D793, D892 and D915 of Dec 12 and 13, 2026, a first form). `marks`: the dress the marks
  * wear in a draw of their own, over the rod's and cut at the water: all soft light and no image (`blur` 1), the bright lines' amount
  * (`rim`) and thickness (`rimThin`), a soft outline (`edgeCoverPx`), no light inside. They are NOT held clear: over the bright sky by
@@ -377,8 +386,9 @@ export const RIBBON = {
  * ("5:32 AM", "8:30 PM") stand on the feet's image, and at the whole the type judge read five lines over their ink's limit (0.141) on
  * main `35741145`: MEASURED, the ground of "8:30 PM" on Desktop at 7:42 PM 0.183 at 1, 0.140 at 0.7 (under by 0.001, too thin), 0.115 at
  * 0.55; the greatest of eleven turns at 0.55 is 0.121. The pale flat feet are the cause and stay open; this holds the type meanwhile.
+ * With the dark feet (D951) the tube's lines in the water are brighter than the pale slab was, and the share is 0.4 (the numbers above).
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, lieFlat: 0.65, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 }, image: { tube: 0.55 } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, lieFlat: 0.65, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, foot: { tall: 0.1, wide: 1.04, flare: 0.22, sides: 16, dress: { absorbPerM: [12, 12, 12], rim: 0.5 } }, body: { blur: 0.2, ior: 1.15, rim: 1.4, rimLit: 0.3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 }, absorbPerM: [6, 4.2, 2.4], tube: { inShare: 0.35, amount: 0.35, wideShare: 0.1 } }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 }, image: { tube: 0.4 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass

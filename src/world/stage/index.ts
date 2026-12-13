@@ -41,11 +41,17 @@ export function rodDress(radiusM: number): GlassDressOptions {
 }
 
 /**
- * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
- * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
+ * The Sun's arch's dress: the rod's, cut at the water it stands in, with the body's own words over it (`ARCH.body`: dark clear glass
+ * that bends little, warm lines at its outline and its inner wall; NOT held clear since the lead's D951, for a clear body full of soft
+ * light read as a pale flat slab) and the lights' own colour inside.
  */
 export function archDress(radiusM: number): GlassDressOptions {
-  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, clear: true, blur: ARCH.body.blur, rim: ARCH.body.rim, inner: { own: ARCH_LIGHTS.rgb } };
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, ...ARCH.body, inner: { own: ARCH_LIGHTS.rgb } };
+}
+
+/** The dress of the collars at the arch's feet (row 490, `ARCH.foot`): the rod's, cut at the water, its glass dark. */
+export function archFootDress(radiusM: number): GlassDressOptions {
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, ...ARCH.foot.dress };
 }
 
 /** The arch's marks' own dress (row 490, `ARCH.marks`): over the rod's, cut at the water as the tube is, with no light in it and NOT held clear (the picture's marks are darker than their ground). */
@@ -346,13 +352,13 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
   // the arch's own run from the mark nearest the sun to each foot, once a loop.
-  // Row 490 (the lead's D793 and D892): the marks are a second draw with a dress of their own (`ARCH.marks`), no lights in them; the tube's draw is as it was, less the marks.
+  // Row 490 (the lead's D793 and D892): the marks are a second draw with a dress of their own (`ARCH.marks`), no lights in them; the tube's draw is as it was, less the marks. Third (D951): the two feet's collars, a draw of their own (`archBody(all, 'feet')`, `archFootDress`), after the tube.
   register(ARCH.part, (context) => { const isMark = (one: WorldObject): boolean => typeof one.values[ARCH.tickValue] === 'number'; const marks = createMarksDrawer(context, (all) => archBody(all, 'marks'), (all) => archMarksDress((all.find(isMark) ?? all[0]).box[0] / 2)); return both(createMarksDrawer(context, (all) => archBody(all, 'tube'), (pieces) => archDress(pieces[0].box[1] / 2),
     // The bearing: the small things' builder, Dec 12, 2026 (the night's glow at the nearer foot). AND OFF WITH NO SUNRISE AND NO SUNSET IN REACH (the same builder, the same day; the lead's ruling of 5:28 PM MT; `archLit`).
-    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }, false, ARCH.image.tube), { ...marks, draw(pass: PartPass) { if (pass.objects.some(isMark)) marks.draw(pass); } }); });
+    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }, false, ARCH.image.tube), both(createMarksDrawer(context, (all) => archBody(all, 'feet'), (all) => archFootDress(all[0].box[1] / 2), undefined, false, ARCH.image.tube), { ...marks, draw(pass: PartPass) { if (pass.objects.some(isMark)) marks.draw(pass); } })); });
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
-  // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
+  // The arch above carried `clear` (the glass's switch: never darker than what stands straight behind) until the lead's D951; its tube is dark glass now (`ARCH.body`).
   // Humidity's drop has NO door here (the lead's ruling D517 (a), Dec 11, 2026, 2:26 PM MT: two seats made the part, the first to land stands, and that
   // is the world's body, src/world/glass/drop.ts). The stage's lab drop (./geometry.ts, `dropAir`, `dropWater`, `dropTrim`; ./settings.ts, `DROP`: the
   // shell, the water inside it to the humidity's level, the bead and the gauge marks) stays written for the quality round, when its water and marks go over that body.

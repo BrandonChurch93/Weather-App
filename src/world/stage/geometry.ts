@@ -291,12 +291,27 @@ export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
  * pieces (`ribbonBody`) and the tick marks (`sliversMesh`; the objects that carry the value `ARCH.tickValue`), two lists
  * joined, each vertex with the radius of its own body.
  */
-export function archBody(all: readonly WorldObject[], only?: 'tube' | 'marks'): GlassMesh {
+export function archBody(all: readonly WorldObject[], only?: 'tube' | 'marks' | 'feet'): GlassMesh {
   const origin = all[all.length >> 1].at.position;
   const ticks = all.filter((one) => typeof one.values[ARCH.tickValue] === 'number'), pieces = all.filter((one) => typeof one.values[ARCH.tickValue] !== 'number');
   const about = (place: readonly [number, number, number]): [number, number] => [place[0] - origin[0], place[1] - origin[1]];
   // `only` (row 490, the marks' own dress): the tube alone or the marks alone, each about the same origin, so two draws stand where the one did.
+  if (only === 'feet') return joined([pieces[0], pieces[pieces.length - 1]].map((piece, k) => [archFoot(piece, k ? 1 : -1), about(piece.at.position)] as const));
   return joined([...(only !== 'marks' ? [[ribbonBody(pieces), about(pieces[pieces.length >> 1].at.position)] as const] : []), ...(ticks.length && only !== 'tube' ? [[sliversMesh(ticks), about(ticks[ticks.length >> 1].at.position)] as const] : [])]);
+}
+
+/**
+ * One foot's collar about the piece's own place (row 490, the dark glass feet; `ARCH.foot`): a short upright body round the tube where
+ * it stands in the water, as tall as `tall` of the tube's width over the water and as far under it, wider than the tube by `wide` at
+ * its top and by `flare` more at the water (the picture's dark band at the foot and the water drawn up round it). Its two ends are
+ * round (the small icons' `taperTube`): the upper stands inside the tube and darkens its foot, the lower is under the water and cut.
+ * `outer`: the end of the piece that stands under the water (-1: its first, 1: its last).
+ */
+export function archFoot(piece: WorldObject, outer: number): GlassMesh {
+  const turn = (piece.at.rotation[2] * Math.PI) / 180, half = piece.box[0] / 2, radius = piece.box[1] / 2, tall = piece.box[1] * ARCH.foot.tall;
+  const sine = Math.sin(turn) * outer || 1e-6, along = Math.max(-half, Math.min(half, (ARCH.waterCut.levelM - piece.at.position[1]) / sine));
+  const x = Math.cos(turn) * outer * along, y = ARCH.waterCut.levelM - piece.at.position[1];
+  return taperTube([[x, y - tall], [x, y], [x, y + tall / 2], [x, y + tall]], (share) => radius * (ARCH.foot.wide + ARCH.foot.flare * Math.max(0, 1 - 2 * Math.abs(share - 1 / 3)) ** 2), ARCH.foot.sides, 1);
 }
 
 /** Meshes joined into ONE (one draw), each shifted in its plane by its own two numbers, each vertex with the radius of its own body. */
