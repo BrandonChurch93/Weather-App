@@ -1546,7 +1546,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
           const hour = hourOf(key, address), read = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
           // THE RATE WHERE THE PICTURE READS 0 AND THE HOUR'S OWN FORECAST NAMES A FALL (D1280, item 3): the grid's amount
           // for that hour (`hour[k].fall`, ./values.ts), so a light snow under the picture's step of 0.5 mm an hour is staged.
-          const fall = name === 'map.rain_rate' && read === 0 ? base.get(`hour[${address.step + 1}].fall`)?.raw : undefined;
+          // The same where the hour was read and its picture has no word of rain (no picture is held that far ahead): the
+          // service's own figure for the hour comes before none (the lead's D1318, item 1). Not while the read is still out.
+          const wordless = read === null && address.route === 'map' && (hour !== null || hours.get(hourKey(key, address)) === null);
+          const fall = name === 'map.rain_rate' && (read === 0 || wordless) ? base.get(`hour[${address.step + 1}].fall`)?.raw : undefined;
           const value = typeof fall === 'number' && fall > 0 ? fall : read;
           return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
         }

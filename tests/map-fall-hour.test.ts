@@ -49,18 +49,20 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'recorded', NIGHT, 'manifest.json
     expect(hourRains(hour)).toBe(true);
     expect(cloudSizeAt(hour)).not.toBeNull();
   });
-  it('every hour of the night whose words name a snow, and whose picture is held, is told a rate over 0', () => {
-    const held = rows.filter((row) => /snow/i.test(row.words) && row.rate !== undefined);
-    expect(held.length).toBeGreaterThanOrEqual(5);
-    for (const row of held) expect(row.rate as number, `step ${row.step}: "${row.words}"`).toBeGreaterThan(0);
+  it('every hour of the night whose words name a snow is told a rate over 0: the picture\'s, or the hour\'s fall where the picture reads 0 or holds no word', () => {
+    const snows = rows.filter((row) => /snow/i.test(row.words));
+    expect(snows.length).toBeGreaterThanOrEqual(8);
+    for (const row of snows) expect(row.rate as number, `step ${row.step}: "${row.words}"`).toBeGreaterThan(0);
   });
-  it('an hour with no picture is told no rate: the hour\'s fall does not stand in for a picture that is not there', () => {
-    for (const row of rows) if (row.rate === undefined) expect(typeof row.fall, `step ${row.step}`).toBe('number');
+  it('step 8, past the last picture held: the rate is the hour\'s fall (the lead\'s D1318, item 1)', () => {
+    expect(rows[7]!.rate).toBe(rows[7]!.fall);
+    expect(rows[7]!.fall as number).toBeGreaterThan(0);
   });
   it('a place whose hour names no fall stays at 0 where the picture reads 0: no hour\'s fall is told and the rate is 0', async () => {
     let dry = 0;
     for (const place of ['seattle-wa', 'atlanta-ga', 'new-york-ny', 'nampa-id']) {
-      for (const step of [2, 5]) {
+      // Step 9 is past the last picture held: nothing is told for a dry hour there, and no rate is made up.
+      for (const step of [2, 5, 9]) {
         const values = await read(step, place);
         const words = values.get(`hour[${step + 1}].icon` as never)?.short ?? '';
         if (/rain|shower|storm|drizzle|snow|sleet|hail|mix/i.test(words)) continue;
