@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
-import { FILL, NIGHT } from '../src/world/sky/constants';
-import { fills, nightAround, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
+import { DUSK, FILL, NIGHT, NIGHT_FLOOR } from '../src/world/sky/constants';
+import { exposureOf, fills, nightAround, nightFloorLift, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -176,16 +176,34 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
     let last = Infinity;
     for (let alt = 0; alt >= -30; alt -= 0.5) {
       const now = luma(fills(alt, H).seaUp);
-      expect(now).toBeLessThanOrEqual(last);
+      // Row 619 (lab): while the night's floor comes in (NIGHT_FLOOR.comeDeg) it may take the sea up by a hundredth
+      // in half a degree (MEASURED 1.0137 at most, at 3.5 under); outside that span it never grows.
+      const coming = alt < NIGHT_FLOOR.comeDeg[0] && alt >= NIGHT_FLOOR.comeDeg[1];
+      expect(now).toBeLessThanOrEqual(last * (coming ? 1.015 : 1));
       last = now;
     }
   });
 
+  it('shows the night\'s floor at its night level from NIGHT_FLOOR.comeDeg[1] down, and leaves day, Snow\'s hour and night alone (row 619, lab)', () => {
+    const level = DUSK.fallDeg[1], [from, whole] = NIGHT_FLOOR.comeDeg;
+    for (const alt of [60, 7.54, 0, -1.776, from, level, -13.46, -30]) expect(nightFloorLift(alt)).toBe(1);
+    const night = nightOverhead[0]! * exposureOf(level);
+    for (let alt = whole; alt >= level; alt -= 0.25) expect((nightOverhead[0]! * nightFloorLift(alt) * exposureOf(alt)) / night).toBeCloseTo(1, 9);
+    let last = 1;
+    for (let alt = from - 0.1; alt > whole; alt -= 0.1) {
+      const shown = (nightOverhead[0]! * nightFloorLift(alt) * exposureOf(alt)) / night;
+      expect(nightFloorLift(alt)).toBeGreaterThan(1);
+      expect(shown).toBeLessThanOrEqual(1 + 1e-9);
+      last = shown;
+    }
+    expect(last).toBeGreaterThan(0.97);
+  });
+
   it('leaves the day\'s fills as they were, to the bit, while the day\'s light is over the night\'s', () => {
     const src = readFileSync(new URL('../src/world/sky/air.ts', import.meta.url), 'utf8');
-    expect(src).toContain('Math.max(v, nightOverhead[i]!)');
-    expect(src).toContain('Math.max(v, nightRing[i]!)');
-    expect(src).toContain('Math.max(v, nightSea[i]!)');
+    expect(src).toContain('Math.max(v, nightOverhead[i]! * lift)');
+    expect(src).toContain('Math.max(v, nightRing[i]! * lift)');
+    expect(src).toContain('Math.max(v, nightSea[i]! * lift)');
     for (const alt of [60, 20, 4, 0]) {
       const f = fills(alt, H);
       for (let i = 0; i < 3; i += 1) {
