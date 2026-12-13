@@ -58,3 +58,43 @@ Written Dec 12, 2026, 11:18 PM MT. Every line is labelled MEASURED, STATED or RE
 
 - Which model is nearer on other nights, in other weather, at Honolulu and San Juan (their stations sent one reading in the window asked).
 - Whether hours of a GFS run 6 to 19 hours old are near enough to show to 0.01 in.
+
+## The lab cell (ruling D974, fault row 537)
+
+Written Dec 13, 2026. Way 2 above, built as a lab cell on the branch `agent/data-far-cell`. Not in a batch, not published: the job of the data repo is untouched and the far files of the sheet were served from this machine.
+
+### What is built
+
+- `lab/sources/far_pressure_bake.py`: the bake. GFS 0.25 degree, PRES at the surface, read by byte range from NOAA's open bucket (no key). It writes one picture an hour on a grid of latitude and longitude, 497 by 221 cells from 17 N 172 E to 72 N 64 W, 2 bytes a cell (400 + 0.02 x stored, hPa), with no value outside three boxes: Alaska (50 to 72 N, 172 E to 130 W), Hawaii (18 to 23.5 N, 161 to 154 W), Puerto Rico and the Virgin Islands (17 to 19.5 N, 68.5 to 64 W). Beside them `meta.json` and the list the app reads, `far/index.json`.
+- `src/data/farPressure.ts`: the app's reader. `pressureStepsWithFar` asks the country's field first, as before; only for a place it does not answer is `far/index.json` read, then the meta and eight pictures. The rules are the country's (DATA 3.5): the whole hour nearest the instant and the seven after it, a list made over 12 hours before is not read, no S(0) gives nothing. `src/data/source.ts` calls it on the Live Pressure page (one line changed).
+- `tests/far-pressure.test.ts`: 12 cases. A field made by a rule, so each value asked is known (the three places, Adak west of the date line, Denver and the open sea with no value, the nearest hour, a missing hour, a missing S(0), a list over 12 hours old, no list, a broken list); the country's field beside it (Denver never asks for the far list; Denver and Anchorage in one answer); and the bake's own files read by the app's reader (`lab/sources/far-sample`, 8 hours, 276 KB).
+- The main list of the data repo (`index.json`) is not changed by this form: the far field has its own list, so no reader of today's list sees a new family.
+
+### What was measured
+
+- MEASURED Dec 13, 2026, 2:09 AM MT, the bake on this machine: run 2026121300, its hours 9 to 22 (14 pictures), 12,369,658 B fetched, 440,794 B of pictures written (largest 31,985 B), 21,613 cells with a value, largest read-back error 0.0098 hPa.
+- MEASURED the same bake, the cell nearest each place, change at hour 6: Anchorage +4.42 hPa (+0.13 in), Honolulu -1.62 hPa (-0.05 in), San Juan +2.06 hPa (+0.06 in), Fairbanks +6.22 hPa, Juneau +1.46 hPa; Denver holds no value.
+- MEASURED Dec 13, 2026, 2:25 AM to 2:34 AM MT, Live Pressure pages of the built branch, Desktop 1408 by 792, the far files served from this machine in place of the data repo's (which holds none), all else Live, 0 page errors on each:
+
+| Place | As the data repo answers today | With the far field |
+|---|---|---|
+| Anchorage | "29.11 in", "Rising". No NEXT 6 HOURS, no chart. | "29.11 in", "Rising", NEXT 6 HOURS "+0.12 in", 8 columns NOW to 7 AM: 29.11, 29.14, 29.16, 29.18, 29.20, 29.22, 29.23, 29.23. |
+| Honolulu | "30.10 in", "Rising", PAST 3 HOURS "+0.06 in". No NEXT 6 HOURS, no sentence, no chart. | The same, and "Falling slowly overnight.", NEXT 6 HOURS "-0.05 in", 8 columns NOW to 6 AM: 30.10, 30.09, 30.09, 30.08, 30.06, 30.06, 30.05, 30.06. |
+| San Juan | "30.06 in", "Falling", PAST 3 HOURS "-0.03 in" (2:38 AM MT). No NEXT 6 HOURS, no chart. | "30.06 in", "Falling", NEXT 6 HOURS "+0.06 in", PAST 3 HOURS "-0.04 in", 8 columns NOW to 12 PM: 30.06, 30.07, 30.08, 30.10, 30.12, 30.12, 30.12, 30.10. |
+| Denver | not run | "30.02 in", "Steady", NEXT 6 HOURS "+0.03 in", 8 columns as before; the far list was asked 0 times. |
+
+- MEASURED: each far place asked 10 far files (the list, the meta, 8 pictures). The page's figures stand beside the bake's nearest cell: Anchorage +0.12 in against +0.13, Honolulu -0.05 against -0.05, San Juan +0.06 against +0.06.
+- MEASURED on iPhone 393 by 852, Anchorage, 2:33 AM MT: NEXT 6 HOURS "+0.09 in" and 8 columns (the hour had turned, so S(0) was the next picture).
+- The sentence under the reading is written only from 4 PM to midnight by the place's clock (the rule the lower 48 has), so it stood at Honolulu (11:25 PM) and not at Anchorage (12:25 AM) or San Juan (5:25 AM).
+
+### What is wrong or not known
+
+- MEASURED: with no far list in the data repo, a far place's Pressure page asks `far/index.json` 3 times and gets 404 each time (the app tries a call that failed twice more). That is the state of this branch until the job publishes the list.
+- READ, not changed here: the schedule of calls (`REPO_ROUND_CALLS` in `src/data/load.ts`, D55) does not count the far list, its meta and its 8 pictures. The ceiling it sets for the data repo is 648 calls a minute; 10 more stand far under it. For a batch the count would name them.
+- MEASURED at San Juan, 2:38 AM MT: a far place still reads the country's 8 `pres` pictures first, 705,791 B by content length, and finds no value in them (15 data repo calls, 723,740 B in all on that page). That is main's behaviour today, before this cell; a list of the boxes in the index would spare it.
+- SEEN on the sheet: San Juan's still with the far field reads "30.02 in, Falling, Updated 3:58 AM" where the page's words read a moment before it said "30.06 in": the reading stepped back to an older observation between the two. Not looked into yet; it is the station reading, not the far field.
+- Honolulu's page says "Rising" (the station's past 3 hours) over "Falling slowly overnight." (the model's next 6). The lower 48 can say the same; it reads oddly.
+- The far field is a 0.25 degree model: 4 runs a day, in use from about 4 to 18 hours after its run. The app's line of 12 hours is kept against the time the list was made, not the run's.
+- Worked out, not measured: the job would bake about 18 pictures a run (hours 3 to 20), near 16 MB read and 0.6 MB written, 4 times a day.
+- UNKNOWN: how near GFS stands to the stations on other nights (one night, three stations above). UNKNOWN: Guam, American Samoa and the Northern Marianas (outside the three boxes, as before).
+- Any batch of this needs: the lead's line in `kit/spec/DATA.md` 12.6, a `far` task in the data repo's job (a change to the workflow and the published files, the lead's or Brandon's word), and the count in the schedule.

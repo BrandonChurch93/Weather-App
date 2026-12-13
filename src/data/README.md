@@ -12,6 +12,7 @@ From a source's reply to the words and numbers a screen writes (`kit/spec/DATA.m
 | `load.ts` | The three ways in, through one path. `readSet` reads a folder (Showcase, a recorded day); `liveSet` makes the calls of section 2; both give a set, and `setValues(set, way)` gives the values. `screenValues(set, place)` puts them behind the `Values` slot of `src/ui/screens/contract.ts`. |
 | `skyPort.ts`, `sky.ts` | The one port for the sun and the moon, and the port standing on `astro/`. |
 | `states.ts` | State names by their two letters. |
+| `farPressure.ts` | LAB (ruling D974, row 537): the pressure steps of Alaska, Hawaii and Puerto Rico from a second, coarser field (`far/index.json`), read only where the country's field has no value. Not for a batch until ruled; see `lab/sources/far-pressure.md`. |
 | `astro/` | The sun and the moon (DATA 5). Its own folder, with its own README. |
 
 ## Names
