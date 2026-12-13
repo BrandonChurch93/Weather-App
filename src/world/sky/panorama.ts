@@ -144,7 +144,7 @@ vec3 shadeNeedOf(int j){
     }
     // The oval holds its sides a little further under the limit than the pool does: its level is a ceiling a whole
     // sky stands at, and a place of another hue than the brightest lands a little over it.
-    float limit = uSoftShadeLimits[j] * (uSoftShadeRise.y > 0.0 ? ${SHADE_NEED.ovalUnder.toFixed(4)} : ${SHADE_NEED.under.toFixed(4)});
+    float limit = uSoftShadeLimits[j] * (uSoftShadeRise.y * softShadeBoxed > 0.0 ? ${SHADE_NEED.ovalUnder.toFixed(4)} : ${SHADE_NEED.under.toFixed(4)});
     if(most > limit){
       // The share kept: under the limit at low, over it at high.
       float low = 0.0, high = 1.0;
@@ -157,6 +157,8 @@ vec3 shadeNeedOf(int j){
 }
 ${SHADE_FIT_GLSL}
 void main(){
+  // Two rows: the fit with the showcase's box, then the fit with none, for the field's cross while the sculpture forms or unforms.
+  softShadeBoxed = gl_FragCoord.y < 1.0 ? 1.0 : 0.0;
   float needs[SHADE_BLOCKS_MOST];
   float lights[SHADE_BLOCKS_MOST];
   for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
@@ -164,7 +166,7 @@ void main(){
     needs[j] = j < uSoftShadeBlockCount ? own.x * uSoftShadeBlockShares[j] : 0.0;
     lights[j] = own.z;
   }
-  bool sides = uSoftShadeRise.y > 0.0;
+  bool sides = uSoftShadeRise.y * softShadeBoxed > 0.0;
   vec3 fit = shadeFit(needs);
   vec4 more = vec4(0.0, 0.0, 0.0, 1.0);
   vec4 first = sides ? shadeFitSides(needs, lights, more) : vec4(fit.x, fit.y / max(uSoftShadeRise.z, 1e-6), fit.z, 1.0);
@@ -175,7 +177,7 @@ void main(){
 }`;
 
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
-const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
+const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn', 'uSoftShadeGone'];
 
 const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckLean', 'uDeckHeavy', 'uDeckTint', 'uDeckSeen', 'uDeckWhole', 'uDeckRelief', 'uDeckBand', 'uWallDark', 'uWallMid', 'uWallLight', 'uWallLean', 'uWallGrain', 'uWallOwn', 'uDeckDusk', 'uDeckLate', 'uDeckGrey', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uSkySlow', 'uNoise'] as const;
 
@@ -222,7 +224,7 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const sAurora = scene(auroraMat);
   const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture }, uAuroraMap: { value: aurora.texture as THREE.Texture } };
   // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
-  const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const need = new THREE.WebGLRenderTarget(2, 2, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const sNeed = scene(needMat);
   // The lights the amount reads (SHADE_LIGHTS), drawn before it.
   const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
