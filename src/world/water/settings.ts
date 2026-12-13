@@ -83,6 +83,10 @@ export const FEET = {
   // over fadeS, read off approved 04 and 05 where the rings cross a third of the picture. First form: the rings are
   // finer and more even than the picture's.
   parts: ['pillars', 'instrument-ring', 'drop', 'arch'], ends: ['arch'], far: ['instrument-ring', 'drop', 'arch'], rimM: { 'instrument-ring': 0.012, drop: 0.012 } as Record<string, number>,
+  // rises: the parts that rise out of the sea as rigid wholes (kit/spec/MOTION.md 9.4, Now to This week). A foot of
+  // theirs rings and stands in its dark by the share of its height that stands over the water (./feet.ts, `up`), so
+  // nothing rings round a pillar that is still under the sea and the rings spread as it comes up.
+  rises: ['pillars'],
   // tallTimes by the layout: the iPad's near packet is tall already (heightM), and twice it rings hard under the point.
   point: { reachTimes: 5, lifeS: 3.9, crests: 2, tallTimes: { desktop: 2, ipad: 1.2, iphone: 2 }, fadeS: 2.2 },
   // The share of the rings' square inside its soft edge (the sea's read fades the square's last 6 % on each side,

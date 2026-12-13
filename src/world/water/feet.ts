@@ -12,7 +12,8 @@ import { FEET, RINGS } from './settings';
 
 /** A foot standing in the sea: its axis on the resting water and its rim's radius, m. */
 /** A foot in the sea: its axis on the resting water and its rim's radius, m; whether its packet is the far one (FEET.point); whether it hangs over the water, so stands in no dark. */
-export interface Foot { x: number; z: number; r: number; far?: boolean; hangs?: boolean }
+/** `up`: the share of its height that stands over the resting water, for a part that rises out of the sea (FEET.rises); left out, 1. */
+export interface Foot { x: number; z: number; r: number; far?: boolean; hangs?: boolean; up?: number }
 
 /** A stamp's size is its class: a near packet (a pillar's), a far packet (FEET.point), the hollow. The copy's two class bounds lie halfway between them. */
 const NEAR = 1, FAR = 1.5, HOLLOW = 2;
@@ -23,6 +24,12 @@ interface Stood { part: string; at: { position: V3; scale: V3 }; box: V3; values
 const stands = (o: Stood): boolean =>
   FEET.parts.includes(o.part) && (!FEET.ends.includes(o.part) || (typeof o.values?.index === 'number' && typeof o.values.of === 'number' && (o.values.index === 0 || o.values.index === o.values.of - 1)));
 
+/** The share of a thing's height that stands over the resting water (the stage's level 0), for the parts that rise out of the sea (FEET.rises), whose place is their box's middle; for every other part nothing is said: it stands whole. */
+const upOf = (o: Stood): number | undefined => {
+  const tall = o.box[1] * o.at.scale[1];
+  return FEET.rises.includes(o.part) && tall > 0 ? Math.min(Math.max((o.at.position[1] + tall / 2) / tall, 0), 1) : undefined;
+};
+
 /** The feet of a frame (the stage's seam): the objects of `FEET.parts`, in the frame's order, `FEET.most` at most, each by its box's width as it stands. */
 export const feetOf = (objects: readonly Stood[]): Foot[] =>
   objects.filter(stands).slice(0, FEET.most).map((o) => ({
@@ -30,7 +37,7 @@ export const feetOf = (objects: readonly Stood[]): Foot[] =>
     x: o.at.position[0] + (typeof o.values?.asideM === 'number' ? o.values.asideM : 0), z: o.at.position[2],
     // A part with a point for a foot (FEET.rimM) rings from that point's rim, not from its box's width.
     // A part made of pieces in a line (FEET.ends) lies along its box's first side: its foot is as wide as the box is deep.
-    r: FEET.rimM[o.part] ?? (FEET.ends.includes(o.part) ? o.box[2] * o.at.scale[2] : o.box[0] * o.at.scale[0]) / 2, far: FEET.far.includes(o.part), hangs: o.part in FEET.rimM,
+    r: FEET.rimM[o.part] ?? (FEET.ends.includes(o.part) ? o.box[2] * o.at.scale[2] : o.box[0] * o.at.scale[0]) / 2, far: FEET.far.includes(o.part), hangs: o.part in FEET.rimM, up: upOf(o),
   }));
 
 /**
@@ -69,10 +76,15 @@ export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S
   feet.forEach((f, i) => {
     const far = f.far === true, reach = far ? reachM * FEET.point.reachTimes : reachM;
     // A point hangs over the water and stands in no dark of its own: only what stands in the sea has the hollow.
-    if (f.hangs !== true) put(f, FEET.lifeS, HOLLOW);
+    // A foot that rises out of the sea (`up`): none of it over the water, no stamp; else its dark is as deep as the share
+    // of it that stands out (the hollow's age runs back from its fill time), and its packets reach as far as that share
+    // of their way, so the rings begin on the rim as the crown breaks the water and spread as it comes up.
+    const up = f.up ?? 1;
+    if (!(up > 0)) return;
+    if (f.hangs !== true) put(f, FEET.lifeS + (1 - up) * FEET.dark.fillS, HOLLOW);
     for (let k = 0; k < FEET.perLoop; k++) {
       const age = ((loop + 1 - (k + i / feet.length) / FEET.perLoop) % 1) * loopS * S;
-      if (age < footSpentS(f.r, reach, far)) put(f, age + Math.max(f.r - RINGS.frontStartM, 0) / RINGS.speedMS, far ? FAR : NEAR);
+      if (age < footSpentS(f.r, reach, far) * up) put(f, age + Math.max(f.r - RINGS.frontStartM, 0) / RINGS.speedMS, far ? FAR : NEAR);
     }
   });
   return n;
@@ -116,7 +128,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     stand(objects: readonly Stood[], reducedMotion = false): boolean {
       stood = objects; still = reducedMotion;
       const now = feetOf(objects);
-      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r)) { feet = now; drawnAt = -1; }
+      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r || f.up !== feet[i].up)) { feet = now; drawnAt = -1; }
       // A far packet's rings travel far and so fade slowly (FEET.point.fadeS); the fade is one number for the whole copy, so it is the far packet's while a far foot stands.
       material.uniforms.uRingFade.value = feet.some((f) => f.far === true) ? P.fadeS : FEET.fadeS;
       // With a rain in the frame the square is the rain's (about the axis, RINGS.squareM); with none it stands about the feet.
