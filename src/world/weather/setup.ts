@@ -183,6 +183,25 @@ export function rainBlown(windMph: number | null | undefined): number {
   return Math.min(Math.max(((windMph ?? 0) - RAIN.blown.fromMph) / (RAIN.blown.fullMph - RAIN.blown.fromMph), 0), 1);
 }
 
+/**
+ * The wind a blown fall leans by where no ring stands (RAIN.blown.leanMph; D764, the lead's ruling of Dec 12, 2026, 8:01 PM MT,
+ * on the lab beside the picture). Not blown: the frame's own. Blown whole: the cap's. Between the two the SEEN lean goes
+ * evenly: the tangent of the veil's column (one size of drop over `fallM`, the law's own lines) lies by the blown share
+ * between the law's at the frame's wind and the law's at the cap, and the wind handed on is the one whose tangent that is,
+ * found by halving (RAIN.blown.leanSteps). By the wind read alone the fall held the law's most to about 58 mph and then
+ * righted itself all at once. The law is read here and not changed; the side stays the wind's.
+ */
+export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, fallM: number): number {
+  const cap = Math.min(air.windMph, RAIN.blown.leanMph);
+  if (!(blown > 0)) return air.windMph;
+  if (blown >= 1) return cap;
+  const tanAt = (windMph: number): number => Math.abs(leanTan(RAIN.veil.leanMm, fallM, rainLean({ ...air, windMph }), MOTION.g));
+  const want = tanAt(air.windMph) + blown * (tanAt(cap) - tanAt(air.windMph));
+  let low = cap, high = air.windMph;
+  for (let step = 0; step < RAIN.blown.leanSteps; step += 1) { const mid = (low + high) / 2; if (tanAt(mid) < want) low = mid; else high = mid; }
+  return (low + high) / 2;
+}
+
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
@@ -191,7 +210,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // Inside the hour ring the lean reads no more wind than RAIN.ringedMostMph: the fall stays in the ring's disc.
   // Where no ring stands a blown fall (RAIN.blown.leanMph) leans by no more wind than that, by its blown share: upright under its cloud.
   const blown = rainBlown(air.windMph), inRing = !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
-  const windMph = air.windMph === null ? null : inRing ? Math.min(air.windMph, RAIN.ringedMostMph) : air.windMph + blown * (Math.min(air.windMph, RAIN.blown.leanMph) - air.windMph);
+  const windMph = air.windMph === null ? null : inRing ? Math.min(air.windMph, RAIN.ringedMostMph) : blownLeanMph({ ...air, windMph: air.windMph }, blown, u.uVeilLean.value.y);
   const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean({ ...air, windMph });
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
