@@ -720,15 +720,19 @@ export function withheld(set: SetValues, waiting: readonly string[]): SetValues 
   };
 }
 
-/** One request at a time per address, and the two retries of 2.4. No header is added to a call. A host that is left alone (the ceiling) is not tried again. */
-export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean): ReadJson {
+/**
+ * One request at a time per address, and the two retries of 2.4. No header is added to a call. A host that is left alone
+ * (the ceiling) is not tried again. `back`: a promise that ends when the connection is seen to return; a wait between two
+ * tries ends with it, so a call that failed with no connection is tried again then and not 5 or 30 seconds on.
+ */
+export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean, back?: () => Promise<void>): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
   const once = async (address: string): Promise<unknown | null> => {
     if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
     let reply = await readJson(address).catch(() => null);
     for (const ms of RETRY_WAITS_MS) {
       if (reply !== null || leftAlone?.(address)) break;
-      await wait(ms);
+      await (back ? Promise.race([wait(ms), back()]) : wait(ms));
       reply = await readJson(address).catch(() => null);
     }
     return reply;
@@ -847,6 +851,8 @@ export interface LiveOptions {
   dataRepo?: boolean;
   /** True for an address whose host is left alone (the ceiling): it is not tried again. */
   leftAlone?: (address: string) => boolean;
+  /** Ends when the connection is seen to return: a wait between two tries of a call ends with it (`courteous`). */
+  back?: () => Promise<void>;
   /** The device's store and the instant: POINT and STATIONS of a place are then asked once in 7 days. */
   kept?: Kept | null;
   nowMs?: number;
@@ -876,7 +882,7 @@ export function withVisitSaved(manifest: unknown, saved: readonly string[]): unk
 
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
-  const ask = courteous(readJson, wait, options.leftAlone);
+  const ask = courteous(readJson, wait, options.leftAlone, options.back);
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: liveManifest(places), files };
   const take = async (file: string, address: string): Promise<void> => {
