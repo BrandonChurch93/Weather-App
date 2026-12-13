@@ -520,7 +520,10 @@ export const GLASS = {
   // from and to this far inside the outline. day, sunDeg: by day the sky behind is as bright as the zenith and the
   // whole gain stood as a pale milk in the glass (iPad partly cloudy, drawn): with the sun over sunDeg[1] the share
   // `day` of it is left, all of it under sunDeg[0]. Starting numbers.
-  clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25] },
+  // fog (LAB, Dec 13, 2026, the lead's ruling of 2:36 PM MT): the share of the blue left in fog (by the air's share of fog's drops, written in ../pipeline.ts). MEASURED on main
+  // 4b7d0fe1, Desktop Now, Fog at 7:42 PM, frame 240: the dome's clear patch (x 578-598, y 160-185) 165,170,171 with the sky behind it 89,89,94; 143,143,148 with the blue off.
+  // A starting number.
+  clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25], fog: 0 },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
