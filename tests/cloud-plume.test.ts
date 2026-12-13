@@ -97,7 +97,8 @@ describe("the blizzard's plume", () => {
     const { asks, draw } = stand();
     draw(blizzard);
     for (const ask of asks) { expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG); expect(ask.streak).toEqual([P.across, P.strand, P.travel, P.skyShare]); expect(ask.card).toEqual([...P.card]); }
-    expect(SHEET_FRAG).toContain('uniform vec4 uCard, uStreak;');
+    // Restated Dec 12, 2026 (order 278, the lead's D781: the bands' cards are one draw). Old: 'uniform vec4 uCard, uStreak;'. New: the card's four stands with the three a card of many carries for itself.
+    expect(SHEET_FRAG).toContain('uniform vec4 uStreak;'); expect(SHEET_FRAG).toContain('uniform float uSeed, uBright, uTone; uniform vec4 uCard;');
     expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z - uAhead,'); // Restated Dec 12, 2026 (order 278; old: '- uLoop * uStreak.z,'): the read runs ahead by uAhead in a gust of Windy's, 0 on the plume (./cloud-gust.test.ts)
