@@ -93,6 +93,6 @@ describe('family-kind-sun-night: the showers\' sun is gone by night', () => {
 
   it('the sea\'s road of light goes by the same share (the water\'s read in the pipeline)', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    expect(pipeline).toContain('ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0);');
+    expect(pipeline).toContain('ball ? glassHere(ball) * byAlt((deg) => Math.min(kindSunDay(frame.air.kind, deg), kindSunBody(frame.air.kind, deg))) : 0);'); // the water's restated line (Dec 12, 2026, the lead's D724): the road follows the body too
   });
 });

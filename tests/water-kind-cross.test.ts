@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { FALL_NONE, FALL_WHOLE, fallByCloud, type FallHeard } from '../src/scenes/map/fall';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
-import { kindSunDay } from '../src/world/family/settings';
+import { KIND_SUN_NIGHT, kindSunBody, kindSunDay } from '../src/world/family/settings';
 import { acrossKinds, curtainsRead } from '../src/world/water/curtains';
 import * as stand from '../src/world/water/stand';
 import { SUNNY_GLITTER, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes } from '../src/world/water/sunny';
@@ -78,8 +78,20 @@ describe('the sea across a change of kind', () => {
   it("the pipeline's three lines read the shares as this test does, each once", () => {
     // Restated Dec 12, 2026 (the family's line of haze-night, commit 0aa0cafe; the pin was 'ball ? glassHere(ball) : 0'): the road's share carries the sun's day share of the hazy, smoky and
     // showery kinds (`kindSunDay`), mixed across a move by the sun's two heights. For the kind read here it is 1 at every height, so the glitter's share is still the glass's alone.
-    expect(pipeline.split('ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0').length - 1).toBe(1);
-    for (const deg of [-90, -6, -3, 0, 40]) expect(kindSunDay(SUNNY_SEA.kind, deg)).toBe(1);
+    // Restated again Dec 12, 2026 (the lead's D724; the pin was 'ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0'): the road follows the body too, the lesser of the
+    // fire's share and the body's (`kindSunBody`), so no road glitters under a seat the sun's body has left. The height the body is gone by is the family's own (KIND_SUN_NIGHT.bodyGoneDeg), read here.
+    expect(pipeline.split('ball ? glassHere(ball) * byAlt((deg) => Math.min(kindSunDay(frame.air.kind, deg), kindSunBody(frame.air.kind, deg))) : 0').length - 1).toBe(1);
+    for (const deg of [-90, -6, -3, 0, 40]) expect(Math.min(kindSunDay(SUNNY_SEA.kind, deg), kindSunBody(SUNNY_SEA.kind, deg))).toBe(1);
+    for (const [kind, gone] of Object.entries(KIND_SUN_NIGHT.bodyGoneDeg)) {
+      const road = (deg: number): number => Math.min(kindSunDay(kind, deg), kindSunBody(kind, deg));
+      expect(road(KIND_SUN_NIGHT.wholeDeg), kind).toBe(1);
+      expect(road(gone), kind).toBe(0); // gone when the body is gone
+      expect(road(gone - 1.1), kind).toBe(0);
+      expect(kindSunDay(kind, gone), kind).toBeGreaterThan(0); // where the fire's share alone still lit a road
+      const half = (KIND_SUN_NIGHT.wholeDeg + gone) / 2;
+      expect(road(half), kind).toBeGreaterThan(0);
+      expect(road(half), kind).toBeLessThanOrEqual(kindSunDay(kind, half));
+    }
     expect(pipeline.split('crystal ? afloat * glassHere(crystal) : 0').length - 1).toBe(1);
     expect(pipeline.split('fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0').length - 1).toBe(1);
   });
