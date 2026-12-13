@@ -4,6 +4,13 @@
 // B after frame A on one page and compares it with B on a fresh load. It also
 // fails if capture made any call outside the page's own files, and if a read
 // of the pixels gave no bytes (it then says which was empty, and why if it can).
+//   --part twice|after   ONE PART of the proof, for a run that must end inside one lock turn (the lead's row of
+//                    Dec 12, 2026, 5:28 PM MT: the whole small case is five pages and no longer ends inside a turn).
+//                    `twice`: each frame drawn twice, each on a fresh page, and compared; no frame after another.
+//                    `after`: the last frame drawn fresh, then the first and the last on ONE page; the last after the
+//                    first is compared with the fresh one, and the two frames must differ. What a part does not draw
+//                    it records as null, never as passed, and its record goes to out/work/determinism-<part>-<frames>.json,
+//                    never over the whole run's out/work/determinism.json.
 //   --lose-context   the proof of that last check: the first page's graphics context is lost on purpose before its
 //                    read, so the run must print EMPTY READ, name the lost context and fail. Its record goes to
 //                    out/work/determinism-proof.json, never over the real one.
@@ -17,6 +24,15 @@ const config = readJson('config/showcase.json');
 const frames = arg('frames', '0,37,500').split(',').map(Number);
 const sizes = arg('sizes', 'desktop,ipad,iphone').split(',');
 const [frameA, frameB] = [frames[0], frames[frames.length - 1]];
+const part = arg('part', 'whole');
+if (!['whole', 'twice', 'after'].includes(part)) {
+  console.error(`determinism: --part is twice or after (or left out for the whole proof), not "${part}"`);
+  process.exit(2);
+}
+if (part === 'after' && frameA === frameB) {
+  console.error('determinism: --part after needs two frames that are not the same (--frames 0,37)');
+  process.exit(2);
+}
 
 /** The sha256 of no bytes: what `drawn.pixelHash()` gives when the canvas's read gave nothing (seen once, Dec 5, 2026, beside O23). */
 const NO_BYTES = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
@@ -62,7 +78,7 @@ let loseOnce = flag('lose-context');
 const PROOF = loseOnce;
 
 const result = await withApp(async ({ browser, origin, executablePath, version }) => {
-  const out = { ok: true, frames, sizes: {}, outsideCalls: [], pageErrors: [], emptyReads: [], browser: { executablePath, version, flags: LAUNCH_FLAGS } };
+  const out = { ok: true, part, frames, sizes: {}, outsideCalls: [], pageErrors: [], emptyReads: [], browser: { executablePath, version, flags: LAUNCH_FLAGS } };
   const drawFresh = async (format, list) => {
     const app = await openCapture(browser, origin, format);
     const hashes = [];
@@ -97,27 +113,45 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
     const second = {};
     let info = null;
     let build = null;
-    for (const n of frames) {
-      const one = await drawFresh(format, [n]);
-      first[n] = one.hashes[0];
+    let twiceSame = null;
+    let after = null;
+    let orderFree = null;
+    if (part !== 'after') {
+      for (const n of frames) {
+        const one = await drawFresh(format, [n]);
+        first[n] = one.hashes[0];
+        info = one.info;
+        build = one.build;
+      }
+      for (const n of frames) second[n] = (await drawFresh(format, [n])).hashes[0];
+      twiceSame = frames.every((n) => first[n] === second[n]);
+    } else {
+      const one = await drawFresh(format, [frameB]);
+      first[frameB] = one.hashes[0];
       info = one.info;
       build = one.build;
     }
-    for (const n of frames) second[n] = (await drawFresh(format, [n])).hashes[0];
-    const after = (await drawFresh(format, [frameA, frameB])).hashes[1];
-    const twiceSame = frames.every((n) => first[n] === second[n]);
-    const framesDiffer = new Set(Object.values(first)).size === frames.length;
-    const orderFree = after === first[frameB];
+    if (part !== 'twice') {
+      const both = await drawFresh(format, [frameA, frameB]);
+      after = both.hashes[1];
+      // In the part `after` the first frame's fresh hash is the one this page drew first: it is a fresh page too.
+      if (part === 'after') first[frameA] = both.hashes[0];
+      orderFree = after === first[frameB];
+    }
+    // One frame alone cannot differ from another: null, not passed.
+    const drawnFresh = Object.values(first);
+    const framesDiffer = drawnFresh.length > 1 ? new Set(drawnFresh).size === drawnFresh.length : null;
     out.sizes[size] = {
       pixels: `${info.format.pixelWidth}x${info.format.pixelHeight}`,
       first, second, twiceSame,
-      bAfterA: { a: frameA, b: frameB, afterA: after, fresh: first[frameB], same: orderFree },
+      bAfterA: orderFree === null ? null : { a: frameA, b: frameB, afterA: after, fresh: first[frameB], same: orderFree },
       framesDiffer,
       record: recordOf(info, { build }),
     };
-    if (!twiceSame || !orderFree || !framesDiffer) out.ok = false;
-    console.log(`${size} ${out.sizes[size].pixels}: twice-same ${twiceSame ? 'pass' : 'FAIL'}, frame ${frameB} after ${frameA} against fresh ${orderFree ? 'pass' : 'FAIL'}, frames differ ${framesDiffer ? 'pass' : 'FAIL'}`);
-    for (const n of frames) console.log(`  frame ${n}: ${first[n]}`);
+    if (twiceSame === false || orderFree === false || framesDiffer === false) out.ok = false;
+    const word = (value) => (value === null ? 'not drawn in this part' : value ? 'pass' : 'FAIL');
+    console.log(`${size} ${out.sizes[size].pixels}: twice-same ${word(twiceSame)}, frame ${frameB} after ${frameA} against fresh ${word(orderFree)}, frames differ ${word(framesDiffer)}`);
+    for (const n of frames) if (first[n] !== undefined) console.log(`  frame ${n}: ${first[n]}`);
   }
   // A read of no bytes is a failure of its own: two empty reads would agree and prove nothing.
   if (out.outsideCalls.length > 0 || out.pageErrors.length > 0 || out.emptyReads.length > 0) out.ok = false;
@@ -133,6 +167,7 @@ if (PROOF) {
   console.log(named ? 'determinism --lose-context: the proof holds (the empty read was seen and named, and the run failed for it)' : 'determinism --lose-context: THE PROOF FAILED (a context lost on purpose was not named)');
   process.exit(named && !result.ok ? 0 : 1);
 }
-writeJson(join(WORK, 'determinism.json'), result);
-console.log(result.ok ? 'determinism: pass' : 'determinism: FAIL');
+// A part's record never stands where the whole proof's does.
+writeJson(join(WORK, part === 'whole' ? 'determinism.json' : `determinism-${part}-${frames.join('-')}.json`), result);
+console.log(`determinism${part === 'whole' ? '' : ` --part ${part}`}: ${result.ok ? 'pass' : 'FAIL'}`);
 process.exit(result.ok ? 0 : 1);

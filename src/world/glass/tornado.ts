@@ -25,7 +25,7 @@ export const TORNADO = {
   // turned; ours was one smooth body. The share of the light between a dark strand and a pale one, the noise's tile
   // across as a share of the box's width, its scale along the height (drawn out), and the strands' turns about the
   // axis from the water to the cloud. Starting numbers.
-  funnel: { foot: 0.225, waist: 0.23, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2], streak: [1.4, 0.8, 0.04, 0.35] },
+  funnel: { foot: 0.26, waist: 0.26, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2], streak: [1.4, 0.8, 0.04, 0.35] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height; two arms of
@@ -51,7 +51,16 @@ export const TORNADO = {
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.16, sun: 1.5, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3 },
+  // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
+  // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
+  // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
+  cardIor: 1,
+  // The funnel's air (the milk's own numbers). Dec 12, 2026, the lead's term "a darker body (the picture's is a thick
+  // dark grey-green rope, ours a lighter grey-blue)": `grey` is the share of the body's light taken to its own
+  // luminance before the tint (the sky's blue fill made a blue column at 20:30), `tint` the rope's green-grey, and
+  // bright 0.16 to 0.11, sun 1.5 to 0.7, noise 0.6 to 0.3, cover 0.97 to 0.985 make it darker, less marbled and denser.
+  // MEASURED on Now, Desktop, frame 0: the body's upper part 36, 44, 42 (the picture's 43, 50, 46; before 53, 65, 76).
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.11, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
@@ -70,7 +79,7 @@ const shares = (n: number): number[] => Array.from({ length: n }, (_, k) => k / 
 /** How the funnel is dressed in a box `widthM` wide and `heightM` high: masses that wind round its axis from the water to the cloud, narrow at the waist. */
 export function funnelDress(widthM: number, heightM: number): GlassDressOptions {
   const f = TORNADO.funnel;
-  return { name: 'funnel', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, arrival: TORNADO.arrival, milk: { lobes: shares(f.masses).map((t) => {
+  return { name: 'funnel', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: shares(f.masses).map((t) => {
     const up = t > f.waistAt, s = up ? (t - f.waistAt) / (1 - f.waistAt) : (f.waistAt - t) / f.waistAt, r = widthM * (f.waist + ((up ? f.top : f.foot) - f.waist) * s * s), a = 2 * Math.PI * f.wind * t;
     return [r * f.off * Math.cos(a), heightM * (t - 0.5), r * f.off * Math.sin(a), r * f.soft] as const;
   }), ...TORNADO.air, streak: [f.streak[0], widthM * f.streak[1], f.streak[2], 2 * Math.PI * f.streak[3] / heightM] } };
@@ -79,5 +88,5 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
+  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
 }
