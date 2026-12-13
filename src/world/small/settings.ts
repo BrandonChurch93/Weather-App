@@ -107,10 +107,16 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  * "the core light (6%, once per loop, (start))"), a first form of the same day, DECIDED BY THE SMALL THINGS' BUILDER: one standing light of the arch's own in the leg's glass at the
  * water line of the foot the sun will rise from, so the foot and its image in the water glow warm where the sun rests. `radius`: its soft radius in lengths of the shortest mark;
  * `amount`: its light (not lowered by `night`: it is the night's own); `breath`: the share it rises and falls by, once a loop (kept with reduced motion: "Core light kept").
- * NOT MADE: a glow in the water itself (the water's); the sun sinking or rising through the water line and its `ring`; the foot is the left one always (SCREENS: "the foot it will
- * rise from"), not MOTION's "nearer foot".
+ * WHICH FOOT (`cross`; Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER, ruled YES by the lead, D610): MOTION's "nearer foot". After sunset the glow stands at the right
+ * foot, where the sun went down (the foot that shows "the sunset just past"); toward morning at the left, where it will rise (SCREENS: "the foot it will rise from"). It goes over
+ * as the sun passes under the pole: `cross` is the sine of the sun's bearing from the north-south line within which both feet glow, each by its share (0.13: about 7.5 degrees
+ * either side; under the pole at Denver in June the bearing turns about 15.4 degrees an hour, so both feet glow for about 58 minutes about the night's middle, and of the
+ * whole hours a visitor turns to only the one nearest that middle shows both; it was 0.34, some 2.6 hours, in the first stills: RULED D610, the lead, Dec 12, 2026, 3:42 PM MT,
+ * with the term that the cross be about an hour). Until then the foot was the left one always, and a visitor who turned the
+ * hours past sunset SAW the sun leave at the right foot and a glow come at the left (out/work/lab/hour-change, 8:00 to 9:00 PM).
+ * NOT MADE: a glow in the water itself (the water's); the sun sinking or rising through the water line and its `ring`.
  */
-export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9], glow: { radius: 3.5, amount: 0.45, breath: 0.06 } } as const;
+export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9], glow: { radius: 3.5, amount: 0.45, breath: 0.06, cross: 0.13 } } as const;
 /**
  * THE MOON'S STARS ALIVE (./moonstars.ts; kit/spec/MOTION.md 6.5: "`hover` and `turn` at full"; "`twinkle`: 4 per schedule, 1 beat, one star at a time"; Reduced motion: "No
  * `twinkle`"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle). THE HOVER: the stars inside the ball ride the ball's own
@@ -957,8 +963,12 @@ export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 
  * `bright`: the strands' frost's own share of light() (FROST.bright otherwise; with FROST's own the strands stood grey-brown before the sun, and at 1.5 as dim: two stills, Dec 7, 2026).
  * NOT the picture's: the strands are flat grey-white bodies, darker than the cut's, where the cut's are frosted glass that takes the sun's warmth where they cross it; each wave is a sine where the
  * cut's are freer.
+ * MENDED Dec 12, 2026 (the row of the kinds' builder: in the hours list, 30 px, the icon read striped, three upright grey bars with the sun hidden; the lead's look of 4:24 PM MT on a
+ * sheet of forms at row size beside the cut: form B, "a rounder sun with rays behind the strands"). CAUSE, STATED from the code: the strands wore the ring's whole pale mass and none of
+ * its colour (`ONE_DRAW.line`), so at row size each was an opaque grey bar. `look`: the strands' share of the one draw's pale mass and of its colour, so the sun's amber is seen through
+ * them; `sun` 0.8 to 0.88, past the cut's measure, so the ball and its rays stand out round the strands at that size.
  */
-export const SMOKE = { sun: 0.8, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
+export const SMOKE = { sun: 0.88, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, look: [0.3, 0.2], strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
 /**
  * Tornado (I33, Free tornado; first made Dec 8, 2026, 2:12 AM MT, the sixteenth of the 24; MOTION 4.5, I33, small: funnel turns). The cloudy hour's cloud at the cut's size and height (`cloud`, `up`,
  * `x`), and under it the funnel and its rings as ONE mesh, pale glass: `funnel`, its middle line from inside the cloud to its tail; `wide`, its radius at its top and at its tail, falling as the square

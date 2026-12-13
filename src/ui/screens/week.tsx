@@ -9,6 +9,8 @@ import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { dayItem, listParts, shownOf } from './shared/list';
 import { moved } from './shared/move';
 import { stagedOn } from './shared/staged';
+import { loadConfig } from '../../core/config';
+import { narrowShare, screenRest } from '../../scenes/camera';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -18,8 +20,14 @@ const COLUMNS: Record<Size, { first: number; step: number; y: number; width: num
   ipad: { first: 181, step: 138.7, y: 716, width: 100, rows: [2, 19, 40.5, 58.5] },
   iphone: { first: 42, step: 51.3, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
 };
-/** Short: a day's column, px of the frame at s 1: its width (the widest day's word and number at the iPhone sizes), the least room between two, the height the four rows take, and the iPhone's rows. */
-export const SHORT_COLUMN = { width: 44, room: 4, height: 68, rows: COLUMNS.iphone.rows } as const;
+/**
+ * Short: a day's column, px of the frame at s 1: its width (the widest day's word and number at the iPhone sizes), the least room
+ * between two, the height the four rows take, and the iPhone's rows. The room is under 0: two columns' boxes may lap by 4 px, so the
+ * least step is 40. The type inside is centred and narrower than its box, so no two words meet (MEASURED in the page, Dec 12, 2026:
+ * TODAY, the widest, 40.2 px, 6 px from "MON" beside it; two highs 14.8 px apart; two chances of "40%" 13.4 px). At 48 (room 4,
+ * before) the row of a 560 px frame stood 48 px left of its pillars' middle and a 667 px frame's days stood off their pillars.
+ */
+export const SHORT_COLUMN = { width: 44, room: -4, height: 68, rows: COLUMNS.iphone.rows } as const;
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 
 function laid(props: ScreenProps): ScreenPart[] {
@@ -61,6 +69,11 @@ function laid(props: ScreenProps): ScreenPart[] {
   // words keep their distance from the frame's foot, as the tab pill under them does, and the world lays its pillars by the same
   // rule (`footFraming`, src/scenes/camera.ts). On every other frame they stand about the middle, as the fitted picture does.
   const down = layout === 'iphone' && frame.H < frame.reference.height * frame.s ? 'bottom' : 'middle';
+  // A narrow phone (the stage's line in this file, Dec 12, 2026; `narrowFraming`, src/scenes/camera.ts): on an iPhone frame narrower
+  // than its reference the world lays the row of pillars smaller about the frame's middle column, so each day's words close up
+  // toward that column by the same share and stand under their own pillar, inside the frame. Share 1 on every other frame.
+  const narrow = layout === 'iphone' ? narrowShare(loadConfig(), { layout, width: frame.W, height: frame.H }, screenRest(loadConfig(), 'week', layout).box) : 1;
+  const middle = frame.reference.width / 2;
   for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -68,7 +81,7 @@ function laid(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
+      at: { x: middle + (col.first + d * col.step - middle) * narrow - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
       block: { limit: limitUnder(...dayColumnInks(day)) },
       content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
     });
