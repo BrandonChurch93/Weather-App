@@ -412,6 +412,16 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     }
   });
 
+  it('Short: a third line reads at the label\'s share of white on the Storm page; the three layouts and the Warning sheet keep the role\'s own', () => {
+    // MEASURED Dec 13, 2026 (fault 598) against the bright end of the ground under it, at 0.74 of white: "Quarter size" 3.79 to 1 at
+    // 568 x 320 and 3.70 at 640 x 360, where the lower facts stand on the lit ground.
+    const thirdsOf = (screen: ScreenDefinition, layout: Layout): string[] => partsOf(screen, layout, day).map((part) => html(part)).join('').match(/<span[^>]*data-fact-third=""[^>]*>/g) ?? [];
+    expect(thirdsOf(storm, 'short').length).toBeGreaterThan(0);
+    for (const third of thirdsOf(storm, 'short')) expect(third).toContain('--type-white:0.85');
+    for (const layout of REFERENCE) for (const screen of [storm, warning]) for (const third of thirdsOf(screen, layout)) expect(third, `${screen.route} ${layout}`).not.toContain('--type-white');
+    for (const third of thirdsOf(warning, 'short')) expect(third).not.toContain('--type-white');
+  });
+
   it('13 and 14: the place line is tracked -0.018 em, and the end line stands 63.4 px under the block\'s top on Desktop and iPad', () => {
     // MEASURED Dec 5, 2026, 7:45 PM MT by the ink, ours minus the picture's: the right edge of "Atlanta, Georgia" +1.0 px before the
     // mend and 0.0 after on Desktop 13 and 14 (the drawings behind the pictures track the place -0.018 em); "Until 11:00 PM EDT"

@@ -61,7 +61,7 @@ describe('the windy day\'s high cloud', () => {
     const whole = SKY.slice(from, SKY.indexOf('float open = 0.0;', from));
     expect(whole).toContain('if(wisp > 0.0 && uSoftShadeBlockCount > 0){');
     expect(whole).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
-    expect(whole).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(');
+    expect(whole).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, (1.0 - uSoftShadeGone) * softShadeNear(');
     expect(whole).toContain('wisp *= 1.0 - stands;');
     // It only adds light: nothing of the sky behind it is taken away.
     expect(whole).toContain('col += uSunSeen * (');
