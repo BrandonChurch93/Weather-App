@@ -162,11 +162,14 @@ export const RAIN = {
   // The column's width, its foot and its rim stay as they stand (a lab of the same day: wider and down to the sea it
   // read as one pale slab with a straight foot on the water). No other rainy kind is over 9 mph, so none moves.
   // By eye beside the picture, none exact. The streaks inside the haze are `streak`, below.
-  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72,
-    // `streak`: the blown haze stands in threads where the hour ring is staged (iPad and iPhone; D652). `share` of the haze given to
-    // the threads at a whole blow, a thread `acrossM` wide and `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
+  // `leanMph` (D659, the lead's ruling of Dec 12, 2026, 6:16 PM MT, on the lean lab beside the picture): a fall blown whole
+  // leans by no more wind than this where no ring stands too, so the hurricane's fall is the picture's upright curtain under
+  // its spiral; by the blown share, so a rain under `fromMph` keeps the law whole. Which side it leans to is not touched.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9,
+    // `streak`: the blown haze stands in threads (D652 under the hour ring, D659 where none stands). `share` of the haze given to
+    // the threads at a whole blow, a thread `acrossM` wide under the ring and `acrossOpenM` where none stands (D659: softer there), `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
     // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.
-    streak: { share: 0.85, acrossM: 0.035, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
+    streak: { share: 0.85, acrossM: 0.035, acrossOpenM: 0.05, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
