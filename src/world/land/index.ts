@@ -16,13 +16,14 @@ import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, typ
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
+import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
-import { fieldLight, rainLight, rainNear, rainRates } from './field';
-import { FIELD } from './settings';
+import { fieldLight, rainLight, rainOver, rainRates } from './field';
+import { FIELD, SNOW_LIGHT } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { linesKeptInFrame } from './reach';
+import { fallIsSnow, snowGlow } from './snow-light';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
@@ -147,11 +148,12 @@ const BURSTS_KEPT = 6;
  * the burst's maker (`burst`): the grain under a rain cloud, by the layout's count and its own numbers, and the band
  * through a storm cell's burst. Null for any other rider.
  */
-function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string): TownsDrawn | null {
-  const cell = body.part === 'storm-cells';
+function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string, snows = false): TownsDrawn | null {
+  const cell = body.part === 'storm-cells', snow = snows && !cell;
   if (!cell && body.part !== 'map-clouds') return null;
-  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
-  return burst(cell ? id + ' band' : id, x, z, widthM, set, most);
+  // Under a snow (./snow-light.ts) the cloud's field is the rain's own (the same footprint, every grain at the same place) in the snow's tone: its own drawer, kept under its own name.
+  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]), ...(snow ? { light: SNOW_LIGHT.grainLight } : {}) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
+  return burst(cell ? id + ' band' : snow ? id + ' snow' : id, x, z, widthM, set, most);
 }
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
@@ -556,16 +558,20 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             if (!now && !(far > 0)) rainHeld = null;
             const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
-            const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
+            const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld;
             light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
-            const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
+            // THE PLACE'S OWN CELL (kit/FAULTS.md row 579; the lead's D1120 (3), D1137 and D1193): the fall under the place's
+            // cloud reads the place's own cell of the hour's picture, by the data's own blend and under the one line
+            // (./field.ts, `rainOver`), not the most rain within a reach of the fall's place: a rain some cells off no longer
+            // lights the city whose chip reads a dry word.
+            const grid = given.fields(pass.frame)?.grid ?? null, city = pass.frame.place;
+            const nearOf = (of: Temp): number => (grid ? rainOver(of, grid, city.latDeg, city.lonDeg) : 0);
             // A glass cloud's fall comes with the hour's picture (fault of Dec 12, 2026: with no picture yet read a live visitor saw
             // the whole fall under the cloud, gone in one frame as the picture came and told no rain there): none with no picture
             // held, then by the rain's own cross as the land's light of it is. What is no glass cloud is left whole.
             wetOf = (rider) => {
-              const at = fallPlace(rider, uv, light.width, light.height, layout);
-              if (!at) return 1;
-              return fallThere(!held ? null : now && left && left !== now ? nearOf(left, at) + (nearOf(now, at) - nearOf(left, at)) * span.share : nearOf(held, at), far);
+              if (rider.part !== 'map-clouds') return 1;
+              return fallThere(!held ? null : now && left && left !== now ? nearOf(left) + (nearOf(now) - nearOf(left)) * span.share : nearOf(held), far);
             };
           }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
@@ -573,7 +579,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
+          // Where what falls in the frame is a snow (./snow-light.ts; kit/FAULTS.md row 599) a Map cloud's light on the land is the snow's, and its rain grain is not drawn.
+          const snows = fallIsSnow(pass.frame.objects);
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => { const lit = snows && rider.part === 'map-clouds' ? snowGlow(glow, pass.frame.format.layout) : glow; return wet < 1 ? { ...lit, share: lit.share * wet } : lit; }); }), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -630,7 +638,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
           // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
-            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
+            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout, snows);
             if (!field) continue;
             const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : wetOf(body)) * hour * grow * grow * (3 - 2 * grow);
             if (light * come.glow <= 0) continue;
@@ -642,7 +650,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
-            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
+            field.draw(pass.camera, model, { ...lit, share: !cell && snows ? light * SNOW_LIGHT.grain : light, number: come.glow });
           }
         });
       },
@@ -706,7 +714,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (one.towns?.warm()) return true;
         if (one.burst && frame) for (const rider of frame.objects) {
           // The rain's field is made here, behind the cover, as the burst is: nothing of it is made in a live frame.
-          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout)?.warm()) return true;
+          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout, fallIsSnow(frame.objects))?.warm()) return true;
           if (rider.part !== 'storm-cells') continue;
           const { x, z, widthM } = burstPlace(given.riding?.(rider) ?? rider);
           if (one.burst(rider.id, x, z, widthM).warm()) return true;

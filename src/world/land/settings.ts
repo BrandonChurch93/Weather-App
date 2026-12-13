@@ -534,6 +534,22 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/**
+ * THE SNOW'S LIGHT UNDER A PLACE'S CLOUD (./snow-light.ts; kit/FAULTS.md row 599; LAB, a first form): where what falls in
+ * the frame is a snow (a part of `parts` among the frame's objects and none of `not`: the stage's own word of the kind in
+ * view), a Map cloud throws no rain glow and no rain grain on the land. In their place one matte light: the place's own
+ * light turned toward `to` (even over the three colours, so the land's own colour lifted and no cyan core), `share` of
+ * the way at its middle (under 1: no flat white top), `radiusTimes` the rain glow's radius (wide and low). `grain`: what
+ * the cloud's field of grains keeps of its light (0: none is drawn).
+ * THE LEVEL (D1274, Dec 13, 2026): `to` set against the rain light's on the recorded night of Saturday, December 5, SAT 6 PM.
+ * MEASURED mean level over the rain light's own patch (Desktop, iPhone): the land with no light 95, 94; the rain's light
+ * 158, 154; the snow's at 6, 6, 6.5: 133, 132; at 10, 10, 10.8: 146, 147; at 14, 14, 15: 155, 158.
+ * THE FORM (D1299, Dec 13, 2026; LAB): the snow's light is the rain light's sibling. The wash keeps the rain glow's own radius
+ * (`radiusTimes` 1.3 to 1) and the cloud's field of grains is drawn again, the rain's own field at the same places (its footprint
+ * and its thinning edge), `grain` of its light (0 to 0.6), every grain in `grainLight`, the snow's tone, in place of the rain's blue.
+ */
+export const SNOW_LIGHT = { parts: ['snow'] as readonly string[], not: ['rain'] as readonly string[], to: [14, 14, 15] as readonly [number, number, number], share: 0.85, radiusTimes: 1, grain: 0.6, grainLight: [0.86, 0.9, 1.0] as readonly [number, number, number] };
+
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
@@ -756,9 +772,9 @@ export const FIELD = {
    * land's own where the data's picture of the hour tells a rate. `fullAtMmHr`: the rate at which the light is 63 % of
    * its most; `heavyAtMmHr`: the rate at which the colour is the heavy end's; `light` and `heavy`: the two ends, in the
    * measure of the land's light (`NIGHT.day`); `least`: a rate under this, mm an hour, is no rain.
-   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there by the
-   * most rain the hour's picture tells within `nearTexels` texels of the land's light picture about the fall's place:
-   * whole from `wetAtMmHr`, none at none, so at an hour with no rain there the cloud throws no rain on the land.
+   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there where
+   * the hour's picture rains over the place's own cell, a rate at or over `least` (./field.ts, `rainOver`; kit/FAULTS.md
+   * row 579), and not there under it, so at an hour with no rain over the place the cloud throws no rain on the land.
    */
-  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4] },
 } as const;
