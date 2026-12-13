@@ -92,7 +92,7 @@ export function rainUniforms(o: RainSetup) {
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
     uLenBy: { value: new THREE.Vector3(RAIN.streak.lenBy.share[0], RAIN.streak.lenBy.share[1], RAIN.streak.lenBy.skew) },
-    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uLensB: { value: new THREE.Vector4(RAIN.lead.foot.lens.brown, RAIN.lead.foot.lens.sky, RAIN.lead.core.floorPx, RAIN.bead.lens) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
+    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uLensB: { value: new THREE.Vector4(RAIN.lead.foot.lens.brown, RAIN.lead.foot.lens.sky, RAIN.lead.core.floorPx, RAIN.bead.lens) }, uSpeckShut: { value: o.layout ? RAIN.streak.layoutSpeckShutter[o.layout] : RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(o.layout ? RAIN.streak.layoutSpeckRound[o.layout] : RAIN.streak.speckRound, RAIN.streak.speckTail) },
     uSpeck: { value: new THREE.Vector4(RAIN.streak.speckSize[0], RAIN.streak.speckSize[1], RAIN.streak.speckLight[0], RAIN.streak.speckLight[1]) }, uSpeckSkew: { value: new THREE.Vector3(RAIN.streak.speckSkew, RAIN.streak.speckDark.share, RAIN.streak.speckDark.keep) }, uCore: { value: new THREE.Vector3(RAIN.lead.core.soft, RAIN.lead.core.narrow, RAIN.lead.foot.rim) },
     uFleck: { value: new THREE.Vector4(RAIN.bead.fleck.hide, RAIN.bead.fleck.at, RAIN.bead.fleck.up, RAIN.bead.fleck.wide) }, uFleckB: { value: new THREE.Vector3(RAIN.bead.fleck.tall, RAIN.bead.fleck.rag, RAIN.lead.foot.swell) }, uBeadB: { value: new THREE.Vector4(RAIN.bead.light, RAIN.bead.point, RAIN.bead.low, RAIN.bead.sun) },
     uPartShape: { value: new THREE.Vector3(RAIN.lead.parts.shape.round, RAIN.lead.parts.shape.tip, RAIN.lead.parts.shape.light) },
@@ -322,7 +322,7 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 /**
  * The dress through a turn of layout: the numbers the rain keeps by a layout's name (the floor of a mark and the focal
  * length it is reckoned by, the sun's and the light's share, the zenith's fill, a thread's length, a lead's width, a
- * speck's light, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
+ * speck's light and its dash, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
@@ -332,11 +332,17 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
+  // A speck's dash (RAIN.streak.layoutSpeckShutter, layoutSpeckRound): the shutter's share and the widths above its ball.
+  // (Each end times its own share, so share 0 and share 1 are the two layouts' numbers to the last bit.)
+  u.uSpeckShut.value = from.uSpeckShut.value * (1 - share) + to.uSpeckShut.value * share;
+  u.uSpeckRound.value.set(from.uSpeckRound.value.x * (1 - share) + to.uSpeckRound.value.x * share, from.uSpeckRound.value.y * (1 - share) + to.uSpeckRound.value.y * share);
   // A driven rain (RAIN.driven): by the frame's own wind (`uDrivenBy`, the air's writer's) the three give way to
   // what the layout keeps for it. With no wind over the first speed, and where the two are one number, none moves.
   const give = u.uDrivenBy.value, d = u.uDriven.value;
   const toward = (now: number, driven: number): number => (give <= 0 || now === driven ? now : now * (1 - give) + driven * give);
   u.uStreak.value.w = toward(u.uStreak.value.w, d.x); u.uLead.value.z = toward(u.uLead.value.z, d.y); u.uLeadSky.value.y = toward(u.uLeadSky.value.y, d.z);
+  // A driven rain's specks keep the dash they had on every layout: the settings' own two, Desktop's.
+  u.uSpeckShut.value = toward(u.uSpeckShut.value, RAIN.streak.speckShutter); u.uSpeckRound.value.x = toward(u.uSpeckRound.value.x, RAIN.streak.speckRound);
 }
 
 /**
