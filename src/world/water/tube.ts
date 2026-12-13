@@ -20,15 +20,16 @@ export const TUBE = {
   goldPart: 'sunrise-glow', // where sunrise falls on the line: gold begins there (MOTION 7.3, Numbers and data)
   knots: 16, // heights handed to the sea, evenly along the tube's run
   // The colours, linear, before the sea's own exposure.
-  pink: [1.0, 0.36, 0.48] as [number, number, number],
-  blue: [0.22, 0.5, 1.0] as [number, number, number],
-  gold: [1.0, 0.7, 0.3] as [number, number, number],
+  pink: [1.0, 0.25, 0.3] as [number, number, number],
+  blue: [0.12, 0.45, 1.0] as [number, number, number],
+  gold: [1.0, 0.55, 0.18] as [number, number, number],
   pinkEnds: [0.2, 0.42] as [number, number], // pink gives way to blue between these shares of the run
   goldLead: [0.14, 0.04] as [number, number], // blue gives way to gold from this far before sunrise's place to this far after, in shares of the run
   goldNone: 0.72, // sunrise's place with no glow on the tube, a share of the run
-  halfM: 1.4, // the image's half width across the tube, in tube radii
+  halfM: 0.25, // (LAB: was 1.4) the image's half width across the tube, in tube radii
   spreadPerM: 0.012, // and what it widens by with each metre the mirrored ray runs (the sea's fine roughness)
-  gain: 0.6, // the image's strength where the ray lands on the tube's middle
+  slope: 0.6, // LAB (row 530's follow-on): the share of the sea's slope the mirrored ray takes. At 1 the image smears from the tube's foot to the picture's foot as one sheet; approved Desktop 02 has short streaks along the tube's mirrored arc
+  gain: 3.0, // (LAB: was 0.6) the image's strength where the ray lands on the tube's middle
   tuned: 0.5, // the frame's exposure the gain was set at (the showcase moment, src/world/sky/constants.ts EXPOSURE_CURVE); over it the share falls so the image stands at one light at every hour
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
   endFade: 0.04, // the image fades over this share of the run at each end
@@ -82,7 +83,8 @@ uniform float uTubeY[${TUBE.knots}]; // its middle's height over the water, even
 // sea's face, `p` the place on the water, `under` the share under a plate.
 export const TUBE_COLOUR_GLSL = /* glsl */ `
     if(uTube.w > 0.0){
-      vec3 rT = d - 2.0 * dot(d, n) * n; // the mirrored ray
+      vec3 nT = normalize(mix(vec3(0.0, 1.0, 0.0), n, ${f(TUBE.slope, 3)})); // the sea's face, at the share of its slope the image takes
+      vec3 rT = d - 2.0 * dot(d, nT) * nT; // the mirrored ray
       float runT = (uTube.z - p.z) / (abs(rT.z) > 1e-5 ? rT.z : 1e-5);
       vec3 hitT = p + rT * runT;
       float sT = (hitT.x - uTube.x) * uTube.y;
