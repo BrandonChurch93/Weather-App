@@ -382,6 +382,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let changedWhileAsking = false;
   /** Live: the browser said at the last read that it has no connection (`SourceOptions.online`). */
   let cutOff = false;
+  /**
+   * Ends when the connection is next seen to return. A call that failed with no connection waits 5 and then 30 seconds
+   * for its next try (2.4); with this its wait ends at the return. MEASURED on a live page, Dec 12, 2026, 4:46 PM MT:
+   * the browser said the connection was back at +0.03 s, the weather service was first asked at about +31 s, and until
+   * then the page said "No connection".
+   */
+  let backGo: () => void = () => undefined;
+  let backSeen = new Promise<void>((go) => { backGo = go; });
+  const back = (): Promise<void> => backSeen;
+  /** The instant of the last return that was answered at once: a connection that goes and comes is answered at once only once in 60 seconds. */
+  let backAnswered: number | null = null;
   /** Live: the replies of the first round so far, shown as each arrives; the instant the warnings were last asked. */
   let arriving: { raw: RawSet; worldMs: number; values: SetValues | null } | null = null;
   let alertsAsked: number | null = null;
@@ -635,6 +646,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const raw = await liveSet(places, outside, options.wait, {
       dataRepo: outsideBytes !== null,
       leftAlone,
+      back,
       kept: options.kept ?? null,
       nowMs: worldMs,
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
@@ -716,7 +728,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (outside === null || options.wait === undefined) return;
     alertsRunning = true;
     alertsAsked = worldMs;
-    void courteous(outside, options.wait, leftAlone)(ALERTS_ADDRESS)
+    void courteous(outside, options.wait, leftAlone, back)(ALERTS_ADDRESS)
       .then(async (reply) => {
         const found = held.get(key);
         if (!isHeld(found) || (reply === null && guard.stopped(NWS_HOST))) return;
@@ -745,7 +757,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    * no hour and no "NEXT 6 HOURS" until the set was read anew, up to 5 minutes later.
    */
   const repoTried = (address: string): Promise<unknown | null> =>
-    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone)(address);
+    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone, back)(address);
 
   /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
   function askSteps(key: string, worldMs: number): void {
@@ -808,7 +820,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (!isHeld(found) || outside === null || options.wait === undefined || outsideBytes === null) return;
     held.set(key, { ...found, map: found.map === undefined ? 'asked' : found.map, mapMs: worldMs });
     const [reader, bytes] = [outside, outsideBytes];
-    void courteous(outside, options.wait, leftAlone)(`${DATA_REPO}index.json`)
+    void courteous(outside, options.wait, leftAlone, back)(`${DATA_REPO}index.json`)
       .then((list) => {
         const now = held.get(key);
         if (!isHeld(now) || (list === null && guard.stopped(DATA_REPO_HOST))) return;
@@ -1134,7 +1146,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const endFill = beginFill(place.id);
     // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
     const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, kept: options.kept ?? null, nowMs: worldMs, onReply })
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, onReply })
       .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
       .finally(() => {
@@ -1170,7 +1182,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         if (found.values.places.some((p) => p.id === id) || rowAsking.has(id) || (had !== undefined && worldMs - had.atMs < LIVE_REFRESH_MS)) continue;
         rowAsking.add(id);
         const place: LivePlace = { id, name: at.name, state: at.state, latitude: at.latitude, longitude: at.longitude };
-        void liveSet([place], reader, wait, { readingsAlone: true, leftAlone: rowsLeftAlone, kept: options.kept ?? null, nowMs: worldMs })
+        void liveSet([place], reader, wait, { readingsAlone: true, leftAlone: rowsLeftAlone, back, kept: options.kept ?? null, nowMs: worldMs })
           .then((raw) => {
             refuseAuthored(raw);
             rowRead.set(id, { values: setValues(raw, 'live', { instantMs: worldMs, currentPlace: null }), atMs: worldMs });
@@ -1303,9 +1315,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (live && cutOff && !cut) {
       // Until that round answers, the last word stands: SEEN live, the second before it did, "Warnings unavailable" took
       // the note's place (the warnings' call had failed while the connection was gone).
-      offline = true;
-      if (loading.has('live')) changedWhileAsking = true;
-      else asked = null;
+      if (backAnswered === null || worldMs - backAnswered >= CEILING_WINDOW_MS) {
+        backAnswered = worldMs;
+        offline = true;
+        if (loading.has('live')) changedWhileAsking = true;
+        else asked = null;
+        // The calls that wait for their next try make it now.
+        backGo();
+        backSeen = new Promise<void>((go) => { backGo = go; });
+      } else {
+        // A connection that goes and comes: its second return inside 60 seconds starts no round and ends no wait. The
+        // set falls due when those 60 seconds are over, so a line that flaps cannot ask its way to the ceiling (D55).
+        const due = backAnswered + CEILING_WINDOW_MS - LIVE_REFRESH_MS;
+        if (asked !== null && asked > due) asked = due;
+      }
     }
     if (live) cutOff = cut;
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
