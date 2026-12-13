@@ -249,9 +249,10 @@ export function shadeStandsAt(shade: WorldShade | null | undefined, x: number, y
  * begun at the move's first frame the ground under "61°" stood at 0.200 at frame 60 and 0.282 at frame 90 of the 120 the
  * sculpture takes to go, where main's held 0.164 and 0.184 (limit 0.183) and the word still stood 2.47 and 1.57 to 1 on it;
  * by frame 117 the word is 1.05 to 1. So the form with the box holds while the leaving words can be read and the cross runs
- * through the last quarter of the going (frames 90 to 120), smooth at both ends, and the first quarter of a coming.
+ * through the last 26 frames of the going (frames 94 to 120), smooth at both ends, and the first 26 of a coming. Begun at
+ * frame 90 it put "NOW" on 0.187 at frame 96 where main's held 0.180 under the limit 0.183, so it begins 4 frames later.
  */
-export const SHADE_CROSS_FROM = 0.75;
+export const SHADE_CROSS_FROM = 94 / 120;
 
 /**
  * How far the field has crossed from its form round the kept box to its form with none, 0 to 1 (`uSoftShadeGone`): none
