@@ -3,7 +3,8 @@
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { labelWide } from '../../frame/typeBox';
+import { labelWide, roleSize } from '../../frame/typeBox';
+import { lettersHigh } from '../../type/font';
 import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
@@ -72,6 +73,28 @@ export function shortWarningAt(frame: ScreenProps['frame'], event: string | unde
   return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - wide)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
 }
 
+/** The rows of Short's left column, px of the frame from its top: the date line under the name, the hero, the condition and the feels line inside the hero, the readings, the foot of their second row. */
+export const SHORT_ROWS = { date: 25, hero: 48, condition: 84, feels: 110, readings: 190, readingsFoot: 286 } as const;
+
+/**
+ * R44 on Short (row 524, MEASURED on live pages at 667 x 375 and 560 x 320 with text size 1.3, Dec 13, 2026): the date
+ * line under the name goes down and grows, its foot 12.5 px lower, while the numeral under it stays, so 10.5 px were
+ * left between the two where 22 stand at text size 1; the feels line's foot goes 11.8 px down toward the readings,
+ * whose boxes stay, and stood 4.2 px over them. So the hero goes down after the date line and the readings after both:
+ * by as much as those lines' feet went down where the frame has the room under the readings, and else by the share of
+ * it that the room holds. `room`: the px free under the readings at text size 1 (to 8 px over the week row where it
+ * stands along the foot, else to the frame's margin). Whole px, never more than the room; nothing at text size 1.
+ * Returned in px of the frame at s 1: how far the hero and how far the readings go down.
+ */
+export function shortColumnDown(f: number, room: number): { hero: number; readings: number } {
+  if (!(f > 1) || !(room > 0)) return { hero: 0, readings: 0 };
+  const body = roleSize('body', 'short'), line = roleSize('line', 'short');
+  const date = SHORT_ROWS.date * (f - 1) + lettersHigh(body * f) - lettersHigh(body);
+  const feels = (SHORT_ROWS.feels - SHORT_ROWS.condition) * (f - 1) + lettersHigh(line * f) - lettersHigh(line);
+  const share = Math.min(1, room / (date + feels));
+  return { hero: Math.floor(date * share + 1e-6), readings: Math.floor((date + feels) * share + 1e-6) };
+}
+
 /** Short: the hero block and the four readings in the left column, six hours in one row under the tab pill, seven days along the foot. */
 export function shortParts(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -79,9 +102,18 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const left = frame.margin;
   const top = frame.top;
   const fit = 88 / 112;
+  // The seven days stand in one row along the foot (SCREENS 2, Short layout): the whole width of the frame where the
+  // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
+  // the left column, the low under the high.
+  const readingsFoot = top + SHORT_ROWS.readingsFoot * s;
+  const footY = frame.H - 60 * s;
+  const weekAlongFoot = footY >= readingsFoot + 8 * s;
+  // At a raised text size the hero and the readings go down after the lines over them, inside the room under the
+  // readings (`shortColumnDown`); the week row stays where it stands at text size 1.
+  const down = shortColumnDown(textSizeNow(), ((weekAlongFoot ? footY - 8 * s : frame.H - frame.margin) - readingsFoot) / s);
   const out: ScreenPart[] = [
     ...placePart(props),
-    ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
+    ...heroPart(props, { x: left, y: top + (SHORT_ROWS.hero + down.hero) * s, space: 'frame' }, { numeral: 0, condition: SHORT_ROWS.condition, feels: SHORT_ROWS.feels, inset: 4, fit, feelsFollows: true }, 'short'),
     // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the
     // readings; at a raised text size under the hours row (`shortWarningAt`).
     ...warningPart(props, { ...shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow()), space: 'frame' }, 'label'),
@@ -89,7 +121,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   readings(props).forEach((r, i) => {
     out.push({
       name: `reading:${r.name}` as const,
-      at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      at: { x: left + (i % 2) * 150 * s, y: top + (SHORT_ROWS.readings + down.readings) * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
       block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,
@@ -124,12 +156,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       ),
     });
   }
-  // The seven days stand in one row along the foot (SCREENS 2, Short layout): the whole width of the frame where the
-  // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
-  // the left column, the low under the high.
-  const readingsFoot = top + (190 + 52 + 44) * s;
-  const footY = frame.H - 60 * s;
-  if (footY >= readingsFoot + 8 * s) {
+  if (weekAlongFoot) {
     const across = frame.W - 2 * frame.margin;
     const step = across / 7;
     out.push(...weekRow(props, { first: frame.margin + step / 2, step, y: footY, width: Math.min(80 * s, step - 8 * s), height: 44 * s, form: 'line', rows: [4, 22, 0], inFrame: true }));
