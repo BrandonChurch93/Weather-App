@@ -36,7 +36,9 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   const ridge = 1 - Math.abs(2 * lumps(1.3 * wx + 31, 3.4 * wy + 17, 4) - 1), streak = 1 - set.streak + set.streak * ridge * ridge;
   const body = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * streak); // never flat at its most
   const wisps = smooth(1 - set.wispThin, 1, ridge) * Math.exp(-far * set.fall * set.wispReach);
-  return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], body), knot: smooth(set.knotAt[0], set.knotAt[1], body) };
+  // The milk and the knots stand on a calmer body (the streaks taken out of it by the share calm): a wide core, not bands.
+  const still = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * (streak + (1 - streak) * set.calm));
+  return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
 }
 
 /**
@@ -71,12 +73,14 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 const FRAG = `
-uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost;
+uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost; uniform vec2 uCover;
 varying vec2 vUv; varying float vOn;
 void main() {
   vec4 picture = texture2D(uPicture, vUv);
-  float there = picture.r * uShow.x * vOn * uMost;
-  gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there, there);
+  // A light rain's light is thin, not grey: what stands there rises fast with the light and never passes the whole.
+  float there = (1.0 - exp(-uMost * picture.r * uShow.x)) * vOn;
+  // What is under it is hidden only by the share uCover (less at the wash, more at the milk): the land's relief stands in the light.
+  gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there, there * mix(uCover.x, uCover.y, picture.g));
 }`;
 
 export interface RainLightDrawn {
@@ -106,7 +110,7 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most } },
+    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most }, uCover: { value: new Vector2(set.cover[0], set.cover[1]) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;

@@ -129,7 +129,8 @@ void main() {
   // A speck held to the least size gives, where its drawer asks (uFade: the rain's dust, lab D860), only the light of its
   // own size: so a frame drawn small (the film's preview) is the large frame made small, not a white mass.
   float thin = min(1.0, wide / uLeast.x);
-  vLight *= mix(1.0, thin * thin, uFade);
+  // uFade 0: its whole light; 0.5: by its width; 1: by its area.
+  vLight *= mix(1.0, thin, min(1.0, 2.0 * uFade)) * mix(1.0, thin, max(0.0, 2.0 * uFade - 1.0));
   clip.xy += corner * max(vec2(wide, wide * uLeast.y / uLeast.x), uLeast) * clip.w;
   gl_Position = vLight > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
   vCorner = corner;

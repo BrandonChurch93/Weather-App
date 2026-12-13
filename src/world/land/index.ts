@@ -158,7 +158,7 @@ function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: st
   // (`shape`, up to `times` the count tried), spread by the spray's own `gather`; and the wide soft specks at the middle
   // are left out (with the specks gathered there they made the hard white dot under the cloud on Desktop).
   const glow = light && light.uv.length >= 6 ? cloudGlowWhole(body, light.uv, light.width, light.height, layout) : null, spray = glow?.spray;
-  const most: BurstSet = spray ? { ...own, fade: spray.own ? 1 : 0, gather: spray.dust.gather, cores: [], reachShare: own.reachShare * spray.dust.spread[0], deepShare: own.deepShare * spray.dust.spread[1] / spray.dust.spread[0] } : own;
+  const most: BurstSet = spray ? { ...own, fade: spray.own ? spray.own.dustFade : 0, gather: spray.dust.gather, cores: [], reachShare: own.reachShare * spray.dust.spread[0], deepShare: own.deepShare * spray.dust.spread[1] / spray.dust.spread[0] } : own;
   const set: BurstSet = { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
   // Where the light has a picture of its own (./rain-light.ts; lab, D860) the dust lies by THAT light's share at its own point,
   // and none where there is none of it (iPhone's dust east of the wash stood dark on the land: the lead's D860, item 2).
