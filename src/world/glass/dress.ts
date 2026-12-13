@@ -307,7 +307,7 @@ export interface GlassDress {
    * `vapour` 0 to 1, how far the vapour has gathered into the outline (a soft cover of light()'s own colours, at the
    * outline first, over the core last); `glass` 0 to 1, how far the glass is clear (from its core outward); `opacity`
    * 0 to 1, the whole body's. While glass or opacity is under 1 the body is drawn with its cover as alpha and blends
-   * with what is behind it, and its grown ring (`edgeRingPx`) is not drawn. (1, any, 1): the body whole, as it is drawn
+   * with what is behind it, and its grown ring (`edgeRingPx`) reaches by the lesser of the two. (1, any, 1): the body whole, as it is drawn
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
@@ -671,11 +671,15 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
     renderer.render(scene, pass.camera);
     if (ringPx > 0 && as === 'glass') {
-      if (forming.glass < 1 || forming.opacity < 1) return true; // a forming body is drawn without its grown ring
+      // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
+      // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
+      // never arrives in one frame (fault 374: skipped while forming, it stood whole on the frame the move ended).
+      const reachPx = ringPx * Math.min(forming.glass, forming.opacity);
+      if (reachPx <= 0) return true;
       const size = u.uRT.value as THREE.Vector2;
       object.material = ringOf(u);
       for (const [x, y] of GLASS.ring.shifts) {
-        ringShift.value.set((2 * x * ringPx) / size.x, (2 * y * ringPx) / size.y);
+        ringShift.value.set((2 * x * reachPx) / size.x, (2 * y * reachPx) / size.y);
         renderer.render(scene, pass.camera);
       }
     }
