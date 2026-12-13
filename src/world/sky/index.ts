@@ -1,10 +1,11 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { auroraGain, breakOf, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, SUN_GLOW, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 import { mixDeg } from '../../motion/stageMove';
+import showcase from '../../../config/showcase.json';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -54,7 +55,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uSunGlow: { value: writable() }, uSunGlowAt: { value: [0, 1, 0] }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckWhole: { value: 0 }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uSunGlow: { value: writable() }, uSunGlowAt: { value: [0, 1, 0] }, uSunGlowNear: { value: [0, 1, 0] }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckWhole: { value: 0 }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -253,7 +254,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
 export const exposureFor = exposureOf;
 
 /** What the soft shade reads of the frame's camera: its turn and its projection, CSS px of the frame. */
-export type ShadeCamera = Pick<WorldCamera, 'yawDeg' | 'pitchDeg' | 'focalPx' | 'axisX' | 'horizonY'>;
+export type ShadeCamera = Pick<WorldCamera, 'yawDeg' | 'pitchDeg' | 'focalPx' | 'axisX' | 'horizonY'> & Partial<Pick<WorldCamera, 'position'>>;
 
 /**
  * The ray of a place of the frame (CSS px from its top left) by the frame's camera, unit, stage space: the camera's
@@ -269,6 +270,25 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
   const dx = cx * Math.cos(yaw) + pz * Math.sin(yaw), dz = pz * Math.cos(yaw) - cx * Math.sin(yaw);
   const l = Math.hypot(dx, py, dz) || 1;
   return [dx / l, py / l, dz / l];
+}
+
+/**
+ * THE WARM LIGHT WITH THE CAMERA NEARER THAN A REST (SUN_GLOW.near; the film's fault of Dec 13, 2026): the close
+ * form's share, how many times nearer than Desktop Now's rest the camera stands (`camera.now.desktop.distanceM` of
+ * config/showcase.json over its own distance from the stage's upright), and the rest camera's height over the
+ * camera's by the camera's distance (the tangent the stage's point at the rest camera's height is seen at). 0, 1, 0
+ * with no camera place and with the ratio at or under the first value: every rest camera of the config, so the
+ * light is as authored there to the bit. It is the frame's, as the shade is: `setSkyShade` fills it once a frame
+ * and no end of a cross-over keeps it.
+ */
+export function sunGlowNear(position?: readonly number[] | null): [number, number, number] {
+  const rest = showcase.camera.now.desktop;
+  const away = position ? Math.hypot(position[0] ?? 0, position[2] ?? 0) : 0;
+  if (!(away > 0)) return [0, 1, 0];
+  const times = rest.distanceM / away;
+  const t = Math.max(0, Math.min(1, (times - SUN_GLOW.near[0]) / (SUN_GLOW.near[1] - SUN_GLOW.near[0])));
+  const share = t * t * (3 - 2 * t);
+  return share > 0 ? [share, times, (rest.heightM - (position![1] ?? 0)) / away] : [0, 1, 0];
 }
 
 /** What the field's share by kind reads of the frame's air: its kind, and in a move the two kinds and the move's share. */
@@ -317,6 +337,7 @@ export function shadeKindShare(air?: ShadeAir | null): number {
  * with no shade, to the bit, and a kind at 1 the shade as it is given; no air: 1.
  */
 export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON, air?: ShadeAir | null): void {
+  if (u.uSunGlowNear) put(u.uSunGlowNear, sunGlowNear(camera?.position)); // the warm light of a kind in a close view (SUN_GLOW.near): the frame's, as the shade is
   const kindShare = shadeKindShare(air);
   const given = on && kindShare > 0 && shade && camera && camera.horizonY != null ? shade : null;
   const seen = given && kindShare < 1 ? { ...given, blocks: given.blocks.map((block) => ({ ...block, share: (block.share ?? 1) * kindShare })) } : given;
@@ -341,7 +362,7 @@ const SKY_LIGHT_NAMES: readonly string[] = ['uSunCol', 'uSunSeen', 'uSunBand', '
 export type SkyEnd = Record<string, number | number[]>;
 const skyKeep = (u: SkyUniforms): SkyEnd => {
   const end: SkyEnd = {};
-  for (const name in u) if (!name.includes('Shade')) { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
+  for (const name in u) if (!name.includes('Shade') && name !== 'uSunGlowNear') { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
   return end;
 };
 /** One end's numbers, written back into the holders. */
