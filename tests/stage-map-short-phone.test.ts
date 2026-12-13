@@ -11,7 +11,7 @@
 // is the same land on every frame, and the page's title says the lower 48 where the opening view is that wide.
 import { describe, expect, it } from 'vitest';
 import { mapCamera, mapCityPoints, mapRestView } from '../src/scenes/map/chips';
-import { REST_VIEW_WIDTH_DEG, SHORT_PHONE_LAND } from '../src/scenes/map/settings';
+import { REST_VIEW_WIDTH_DEG, SHORT_PHONE_LAND, SHORT_PHONE_WHOLE } from '../src/scenes/map/settings';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import { titleView } from '../src/ui/screens/map';
@@ -22,7 +22,7 @@ import { config } from './camera-shared';
 const REFERENCE = config.sizes.iphone;
 const frame = (width: number, height: number) => ({ layout: 'iphone' as const, width, height });
 /** Short phones a visitor holds: an Android of 360 by 640, an iPhone SE, the reference phone with the browser's bars shown and folded. */
-const SHORT: readonly (readonly [number, number])[] = [[360, 640], [375, 667], [393, 660], [393, 745]];
+const SHORT: readonly (readonly [number, number])[] = [[360, 640], [375, 667], [393, 660], [393, 745], [393, 760], [360, 780]];
 const ROOM = SHORT_PHONE_LAND.footPx - SHORT_PHONE_LAND.topPx;
 const shareAt = (height: number) => (ROOM + height - REFERENCE.height) / ROOM;
 const far = (camera: { position: readonly number[] }, other: { position: readonly number[] }) => (camera.position[1]! - 0) / (other.position[1]! - 0);
@@ -39,7 +39,12 @@ describe('the Map on a phone lower than the reference frame', () => {
 
   for (const [width, height] of SHORT) {
     const at = `${width} x ${height}`;
-    it(`${at}: the land is smaller by the share of its room that is left, and its far edge keeps its reference row`, () => {
+    // RESTATED Dec 12, 2026 (the stage's whole land on a short phone, `wholeLand`; tests/stage-map-short-whole.test.ts): it was
+    // "the land is smaller by the share of its room that is left", the view 23.41 over that share and the axis row the far
+    // edge's row plus the reference's distance times the share. Under a share of `SHORT_PHONE_WHOLE.fromShare` the land is
+    // smaller still, so that it stands whole between the frame's sides, and the room it leaves is shared above and under it;
+    // at and over that share the keeper's numbers stand to the bit (the two frames added: 393 x 760, 360 x 780).
+    it(`${at}: the land is no larger than the share of its room that is left, and its far edge is no higher than its reference row`, () => {
       const share = shareAt(height);
       expect(share).toBeGreaterThan(SHORT_PHONE_LAND.leastShare);
       expect(share).toBeLessThan(1);
@@ -47,9 +52,12 @@ describe('the Map on a phone lower than the reference frame', () => {
       // The lens is the reference's (the iPhone's s is held at 1 under 393 px); the camera stands farther along its line of sight.
       expect(here.focalPx).toBeCloseTo(reference.focalPx, 9);
       expect(far(here, reference)).toBeGreaterThan(1);
-      expect(mapRestView(config, frame(width, height)).widthDeg).toBeCloseTo(REST_VIEW_WIDTH_DEG.iphone / share, 9);
-      // The axis row: the far edge's row, and under it the reference's distance from that row to its middle, times the share.
-      expect(here.axisY).toBeCloseTo(SHORT_PHONE_LAND.topPx + (REFERENCE.height / 2 - SHORT_PHONE_LAND.topPx) * share, 9);
+      const seen = REST_VIEW_WIDTH_DEG.iphone / mapRestView(config, frame(width, height)).widthDeg;
+      if (share < SHORT_PHONE_WHOLE.fromShare) expect(seen).toBeLessThan(share);
+      else expect(seen).toBeCloseTo(share, 9);
+      // The axis row: the far edge's row, under it the reference's distance from that row to its middle times the land's share,
+      // and half of the room the smaller land leaves.
+      expect(here.axisY).toBeCloseTo(SHORT_PHONE_LAND.topPx + (REFERENCE.height / 2 - SHORT_PHONE_LAND.topPx) * seen + ((share - seen) * ROOM) / 2, 9);
     });
     it(`${at}: Denver's dot stands in the room between the legend and the layer row`, () => {
       const denver = mapCityPoints({ config, format: frame(width, height), address: { view: null }, values: null }).find((point) => point.id === 'denver-co');

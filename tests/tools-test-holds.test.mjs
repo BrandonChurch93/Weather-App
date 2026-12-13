@@ -3,19 +3,25 @@
 // the tool itself over a small made tree of tests (out/work/, never the lock: --no-lock).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../tools/lib/facts.mjs';
-import { HOLD_SECONDS, WHOLE_HOLD_SECONDS, againstTree, countLine, holdPlan, mayBegin, outcomeOf, parseUnits, unnamedUnits } from '../tools/lib/test-units.mjs';
+import { HOLD_SECONDS, WHOLE_HOLD_SECONDS, againstTree, countLine, holdPlan, leftOutByHanded, mayBegin, outcomeOf, parseUnits, unnamedUnits } from '../tools/lib/test-units.mjs';
 
 const TABLE = readFileSync(join(ROOT, 'tools', 'test-units.txt'), 'utf8');
 
-test('the tree\'s table reads without a problem, and twice-same is a unit of its own with a named limit of 300 s', () => {
+test('the tree\'s table reads without a problem; no unit has a hold of its own, and twice-same is three units of one file that each begin a hold', () => {
   const { units, problems } = parseUnits(TABLE);
   assert.deepEqual(problems, []);
   const own = units.filter((unit) => unit.own !== null);
-  assert.deepEqual(own.map((unit) => [unit.id, unit.own, unit.files]), [['T-twice-same', 300, ['tests/twice-same.test.ts']]]);
+  assert.deepEqual(own.map((unit) => [unit.id, unit.own, unit.files]), []);
+  const twice = units.filter((unit) => unit.id.startsWith('T-twice-same'));
+  assert.deepEqual(twice.map((unit) => [unit.id, unit.kind, unit.first, unit.files]), [
+    ['T-twice-same', 'typed', true, ['tests/twice-same.test.ts']],
+    ['T-twice-same-later', 'typed', true, ['tests/twice-same-later.test.ts']],
+    ['T-twice-same-after', 'typed', true, ['tests/twice-same-after.test.ts']],
+  ]);
   assert.ok(HOLD_SECONDS < 170, 'a hold is under 170 s');
 });
 
@@ -128,6 +134,32 @@ test('the tool over a small made tree: holds one after another, a red stays red 
   assert.equal(second.status, 1);
   assert.match(second.stdout.trim().split('\n').at(-1), /^test-holds: 4 units of 4 files, 0 holds now: 2 ended 0, 1 red \(R\), 1 ran out \(S\), 0 not run/);
   assert.deepEqual(readFileSync(count, 'utf8').trim().split('\n').sort(), ['green', 'left', 'red', 'slow']);
+  rmSync(work, { recursive: true, force: true });
+});
+
+test('a handed table is a part of the tests: what the tree\'s own table names and it does not is left out and not run; what neither names is still run (row 501)', () => {
+  const ownUnits = [{ files: ['tests/a.test.ts', 'tests/b.test.mjs'] }, { files: ['tests/c.test.ts'] }];
+  assert.deepEqual(leftOutByHanded(['tests/a.test.ts', 'tests/c.test.ts', 'tests/new.test.ts'], ownUnits), { leftOut: ['tests/a.test.ts', 'tests/c.test.ts'], unnamed: ['tests/new.test.ts'] });
+  assert.deepEqual(leftOutByHanded(['tests/a.test.ts']), { leftOut: [], unnamed: ['tests/a.test.ts'] }, 'under the tree\'s own table nothing is left out');
+  // The tool itself, over this tree, with a table of one plain unit: no unit is made for the tree's other files.
+  const work = join(ROOT, 'out', 'work', 'test-holds-handed');
+  rmSync(work, { recursive: true, force: true });
+  mkdirSync(work, { recursive: true });
+  const table = join(work, 'units.txt');
+  writeFileSync(table, 'P-one|plain|first|tests/tools-test-holds.test.mjs\n');
+  const list = spawnSync(process.execPath, ['tools/test-holds.mjs', '--units', table, '--work', join(work, 'work'), '--list'], { cwd: ROOT, encoding: 'utf8' });
+  const lines = list.stdout.trim().split('\n');
+  assert.equal(list.status, 0, list.stdout + list.stderr);
+  assert.equal(lines[0], 'P-one: plain, begins a hold, 1 file');
+  // A file NEITHER table names (a seat's new test, on its own head) is still given a made unit: only the own table's files are looked for.
+  const own = new Set(parseUnits(readFileSync(join(ROOT, 'tools', 'test-units.txt'), 'utf8')).units.flatMap((unit) => unit.files));
+  const inTree = readdirSync(join(ROOT, 'tests')).filter((name) => /\.test\.(ts|mjs)$/.test(name)).map((name) => `tests/${name}`).filter((file) => own.has(file));
+  const summary = lines.find((line) => line.startsWith('test-holds: '));
+  assert.match(summary, /; 0 test files of the tree in no unit; 0 files of the table the tree does not hold$/);
+  assert.deepEqual(inTree.filter((file) => file !== 'tests/tools-test-holds.test.mjs' && summary.includes(`${file} `)), [], 'a unit was made for a file the handed table left out');
+  const left = lines.find((line) => line.startsWith('  LEFT OUT '));
+  assert.match(left, /^ {2}LEFT OUT by the handed table .*units\.txt, NOT RUN: \d+ test files that tools\/test-units\.txt names; this is a PART of the tests, not the whole set$/);
+  assert.equal(Number(left.match(/NOT RUN: (\d+) /)[1]), inTree.length - 1, 'the count left out is not the own table\'s files of the tree less the one handed');
   rmSync(work, { recursive: true, force: true });
 });
 

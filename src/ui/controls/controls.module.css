@@ -39,9 +39,10 @@
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
 /* `data-focus`: the same ring on the control a capture frame names (`focus=<control>`), where no key is pressed. */
+/* `data-key-focus`: the field's pill where a key brought the focus (ring.ts); a field matches `:focus-visible` after a press too. */
 .press:focus-visible::after,
 .press[data-focus]::after,
-.pill:has(> .field:focus-visible) {
+.pill[data-key-focus]:has(> .field:focus-visible) {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -55,6 +56,13 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+/* A row of a list where no plate marks it (Search off Desktop and iPad; `data-rows-round`, Frame.tsx): the row's box
+   begins at its words, so its ring stands off them, and it is round as the field's is (row 518, D910). */
+[data-rows-round] [data-part^='own:row:'] .press:focus-visible::after,
+[data-rows-round] [data-part^='own:row:'] .press[data-focus]::after {
+  inset: calc(-3px * var(--s, 1)) calc(-6px * var(--s, 1));
+  border-radius: calc(12px * var(--s, 1));
 }
 .pill {
   display: flex;

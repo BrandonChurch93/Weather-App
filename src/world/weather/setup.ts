@@ -82,12 +82,17 @@ export function rainUniforms(o: RainSetup) {
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
     uTake: { value: new THREE.Vector3(RAIN.take.k, RAIN.take.at, RAIN.take.most) },
-    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    // What a driven rain keeps of this layout's dress (RAIN.driven): a thread's length, a lead's width and a lead's
+    // cover. No shader reads it: `rainDress` mixes the three toward it by the frame's wind.
+    uDriven: { value: new THREE.Vector3(RAIN.streak.lenM * (o.layout ? RAIN.driven.len[o.layout] : 1), RAIN.lead.wide * (o.layout ? RAIN.driven.wide[o.layout] : 1), RAIN.lead.cover * (o.layout ? RAIN.driven.cover[o.layout] : 1)) },
+    // The driven share of the frame (RAIN.driven.mph), by the frame's own wind whole: the air's writer sets it, `rainDress` reads it.
+    uDrivenBy: { value: 0 },
+    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover * (o.layout ? RAIN.lead.layoutCover[o.layout] : 1), RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
     uLenBy: { value: new THREE.Vector3(RAIN.streak.lenBy.share[0], RAIN.streak.lenBy.share[1], RAIN.streak.lenBy.skew) },
-    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uLensB: { value: new THREE.Vector4(RAIN.lead.foot.lens.brown, RAIN.lead.foot.lens.sky, RAIN.lead.core.floorPx, RAIN.bead.lens) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
+    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uLensB: { value: new THREE.Vector4(RAIN.lead.foot.lens.brown, RAIN.lead.foot.lens.sky, RAIN.lead.core.floorPx, RAIN.bead.lens) }, uSpeckShut: { value: o.layout ? RAIN.streak.layoutSpeckShutter[o.layout] : RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(o.layout ? RAIN.streak.layoutSpeckRound[o.layout] : RAIN.streak.speckRound, RAIN.streak.speckTail) },
     uSpeck: { value: new THREE.Vector4(RAIN.streak.speckSize[0], RAIN.streak.speckSize[1], RAIN.streak.speckLight[0], RAIN.streak.speckLight[1]) }, uSpeckSkew: { value: new THREE.Vector3(RAIN.streak.speckSkew, RAIN.streak.speckDark.share, RAIN.streak.speckDark.keep) }, uCore: { value: new THREE.Vector3(RAIN.lead.core.soft, RAIN.lead.core.narrow, RAIN.lead.foot.rim) },
     uFleck: { value: new THREE.Vector4(RAIN.bead.fleck.hide, RAIN.bead.fleck.at, RAIN.bead.fleck.up, RAIN.bead.fleck.wide) }, uFleckB: { value: new THREE.Vector3(RAIN.bead.fleck.tall, RAIN.bead.fleck.rag, RAIN.lead.foot.swell) }, uBeadB: { value: new THREE.Vector4(RAIN.bead.light, RAIN.bead.point, RAIN.bead.low, RAIN.bead.sun) },
     uPartShape: { value: new THREE.Vector3(RAIN.lead.parts.shape.round, RAIN.lead.parts.shape.tip, RAIN.lead.parts.shape.light) },
@@ -111,6 +116,7 @@ export function rainUniforms(o: RainSetup) {
     uSwell: { value: new THREE.Vector4(RAIN.lead.foot.swellPow, RAIN.hair.swell.share, RAIN.hair.swell.wide, RAIN.lead.edge.sun) },
     uBeadGlint: { value: new THREE.Vector4(RAIN.bead.glint.at[0], RAIN.bead.glint.at[1], RAIN.bead.glint.size, RAIN.bead.glint.light) }, uBeadGlass: { value: new THREE.Vector2(RAIN.bead.glass, RAIN.lead.foot.swellLight) },
     uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky * (o.layout ? RAIN.veil.layoutSky[o.layout] : 1), RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) }, uVeilSoft: { value: new THREE.Vector4(RAIN.veil.soft.side, RAIN.veil.soft.foot, RAIN.veil.soft.top, RAIN.veil.hide) },
+    uVeilStreak: { value: new THREE.Vector4(0, 1 / RAIN.blown.streak.acrossOpenM, 1 / RAIN.blown.streak.alongM, RAIN.blown.streak.falls) },
     uVeilLean: { value: new THREE.Vector2(0, o.bornM && o.bornM > 0 ? o.bornM : RAIN.veil.topM) }, // the tangent the veil's column leans by (written each frame) and the height it is counted down from
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
@@ -172,21 +178,53 @@ export function rainLandCame(objects: readonly WorldObject[], share: number): bo
   return true;
 }
 
+/** The share by which a fall is blown to spray by a wind of `windMph` (RAIN.blown): 0 under `fromMph`, 1 from `fullMph`. */
+export function rainBlown(windMph: number | null | undefined): number {
+  return Math.min(Math.max(((windMph ?? 0) - RAIN.blown.fromMph) / (RAIN.blown.fullMph - RAIN.blown.fromMph), 0), 1);
+}
+
+/**
+ * The wind a blown fall leans by where no ring stands (RAIN.blown.leanMph; D764, the lead's ruling of Dec 12, 2026, 8:01 PM MT,
+ * on the lab beside the picture). Not blown: the frame's own. Blown whole: the cap's. Between the two the SEEN lean goes
+ * evenly: the tangent of the veil's column (one size of drop over `fallM`, the law's own lines) lies by the blown share
+ * between the law's at the frame's wind and the law's at the cap, and the wind handed on is the one whose tangent that is,
+ * found by halving (RAIN.blown.leanSteps). By the wind read alone the fall held the law's most to about 58 mph and then
+ * righted itself all at once. The law is read here and not changed; the side stays the wind's.
+ */
+export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, fallM: number): number {
+  const cap = Math.min(air.windMph, RAIN.blown.leanMph);
+  if (!(blown > 0)) return air.windMph;
+  if (blown >= 1) return cap;
+  const tanAt = (windMph: number): number => Math.abs(leanTan(RAIN.veil.leanMm, fallM, rainLean({ ...air, windMph }), MOTION.g));
+  const want = tanAt(air.windMph) + blown * (tanAt(cap) - tanAt(air.windMph));
+  let low = cap, high = air.windMph;
+  for (let step = 0; step < RAIN.blown.leanSteps; step += 1) { const mid = (low + high) / 2; if (tanAt(mid) < want) low = mid; else high = mid; }
+  return (low + high) / 2;
+}
+
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
   // (the lead's ruling of Dec 8, 2026, 3:57 AM MT; MOTION line 600): the across-screen share is the funnel's side of
   // the rain's place. The marks there are the threads alone: no bead, no speck, no wedge at a thread's foot.
-  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
+  // Inside the hour ring the lean reads no more wind than RAIN.ringedMostMph: the fall stays in the ring's disc.
+  // Where no ring stands a blown fall (RAIN.blown.leanMph) leans by no more wind than that, by its blown share: upright under its cloud.
+  const blown = rainBlown(air.windMph), inRing = !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
+  const windMph = air.windMph === null ? null : inRing ? Math.min(air.windMph, RAIN.ringedMostMph) : blownLeanMph({ ...air, windMph: air.windMph }, blown, u.uVeilLean.value.y);
+  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean({ ...air, windMph });
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
+  u.uDrivenBy.value = THREE.MathUtils.smoothstep(air.windMph ?? 0, RAIN.driven.mph[0], RAIN.driven.mph[1]); // the frame's wind itself: no gust and no hold on the lean is heard here
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
   const byLevel = VEIL_BY_LEVEL.get(u) ?? 1, kept = VEIL_KEPT.get(u) ?? 1, out = veilOut(u.uVeilLean.value.x);
-  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out);
+  // The blown fall (RAIN.blown): by the frame's own wind, whole, the marks give light up to the haze (its thickness and its most).
+  // The haze's threads (RAIN.blown.streak): by the blown share, finer under the hour ring than where none stands. A fall not blown hears no ring here.
+  u.uVeilStreak.value.x = blown * RAIN.blown.streak.share; u.uVeilStreak.value.y = 1 / (inRing && blown > 0 ? RAIN.blown.streak.acrossM : RAIN.blown.streak.acrossOpenM);
+  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out) * (1 + blown * (RAIN.blown.veil - 1));
   // Leaned out, a column thicker than its most is taken by the drops kept too (its most), and thins faster to its rim (RAIN.veil.soft.sideOut).
-  u.uVeil.value.w = RAIN.veil.most * (1 + (kept - 1) * out);
+  u.uVeil.value.w = (RAIN.veil.most + blown * (RAIN.blown.most - RAIN.veil.most)) * (1 + (kept - 1) * out);
   u.uVeilSoft.value.x = RAIN.veil.soft.side + (RAIN.veil.soft.sideOut - RAIN.veil.soft.side) * out;
   const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
   u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
@@ -198,9 +236,9 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
-  const ringed = !!funnel && !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
+  const ringed = !!funnel && inRing;
   RINGED.set(u, ringed);
-  u.uLand.value = funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1;
+  u.uLand.value = (funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1) * (1 + blown * (RAIN.blown.mark - 1));
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
@@ -284,16 +322,27 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 /**
  * The dress through a turn of layout: the numbers the rain keeps by a layout's name (the floor of a mark and the focal
  * length it is reckoned by, the sun's and the light's share, the zenith's fill, a thread's length, a lead's width, a
- * speck's light, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
+ * speck's light and its dash, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
-const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uLead', 'uLeadLight'] as const;
+const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
+  // A speck's dash (RAIN.streak.layoutSpeckShutter, layoutSpeckRound): the shutter's share and the widths above its ball.
+  // (Each end times its own share, so share 0 and share 1 are the two layouts' numbers to the last bit.)
+  u.uSpeckShut.value = from.uSpeckShut.value * (1 - share) + to.uSpeckShut.value * share;
+  u.uSpeckRound.value.set(from.uSpeckRound.value.x * (1 - share) + to.uSpeckRound.value.x * share, from.uSpeckRound.value.y * (1 - share) + to.uSpeckRound.value.y * share);
+  // A driven rain (RAIN.driven): by the frame's own wind (`uDrivenBy`, the air's writer's) the three give way to
+  // what the layout keeps for it. With no wind over the first speed, and where the two are one number, none moves.
+  const give = u.uDrivenBy.value, d = u.uDriven.value;
+  const toward = (now: number, driven: number): number => (give <= 0 || now === driven ? now : now * (1 - give) + driven * give);
+  u.uStreak.value.w = toward(u.uStreak.value.w, d.x); u.uLead.value.z = toward(u.uLead.value.z, d.y); u.uLeadSky.value.y = toward(u.uLeadSky.value.y, d.z);
+  // A driven rain's specks keep the dash they had on every layout: the settings' own two, Desktop's.
+  u.uSpeckShut.value = toward(u.uSpeckShut.value, RAIN.streak.speckShutter); u.uSpeckRound.value.x = toward(u.uSpeckRound.value.x, RAIN.streak.speckRound);
 }
 
 /**

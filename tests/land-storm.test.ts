@@ -2,10 +2,13 @@
 // ground under a box of the stage, made by the Map's own machine. Its outline is the box, the ground at the stage's
 // origin lies level with the slab's top, its heights are the ground's own at the laying's scale, no texel of the
 // country's picture shows as an edge, and the same land gives the same body.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildLandMeshOf, landGrid, landSamplers, whole, type LandLay } from '../src/world/land/index';
 import { flatOf, grownLay, layStretch, pieceSteps, type PieceBox } from '../src/world/land/piece';
-import { RELIEF_TIMES, STORM_SLAB } from '../src/world/land/settings';
+import { RELIEF_TIMES, STORM_CLEAR, STORM_SLAB } from '../src/world/land/settings';
+import { clearOfType, lightOnFrame } from '../src/world/land/valleys';
 import { baked, CITIES, fields, rectangle, testLay } from './land-shared';
 
 /** The rod's measure (config `camera.heroes.rod.heightM` to the storm's top, 50,000 ft): the test's own scale for the piece. */
@@ -182,5 +185,60 @@ describe('the storm\'s piece of the land', () => {
     // iPad and iPhone name no share of their own right of the tower: the far edge's one share.
     expect(STORM_SLAB.lightBy.ipad!.farRight).toBeUndefined();
     expect(STORM_SLAB.lightBy.iphone!.farRight).toBeUndefined();
+  });
+
+  it('gives the cracks their whole warm light on the approved sizes and as much less on a short frame', () => {
+    const full = STORM_SLAB.valleyGlint.fullAtPx;
+    for (const height of [1584, 1668, 2556]) expect(lightOnFrame(full, height)).toBe(1); // the three approved sizes' pictures (config/showcase.json, sizes)
+    expect(lightOnFrame(full, 375)).toBeCloseTo(375 / 1584, 6);
+    expect(lightOnFrame(full, 360)).toBeLessThan(0.25);
+    expect(lightOnFrame(undefined, 375)).toBe(1);
+    // The dark crack and the other lines name no height: they are as they were on every frame.
+    for (const set of [STORM_SLAB.valley, STORM_SLAB.edgeLine, STORM_SLAB.shore, STORM_SLAB.faceGlints]) expect('fullAtPx' in set).toBe(false);
+  });
+
+  it('every light on the slab gives way to type: a tenth of it or less on a text block, the whole a short way off', () => {
+    // The lead's row of 4:38 PM MT, Dec 12, 2026 (thin white lines through the facts row on Short phones) and TYPE's find of 3:17 PM.
+    for (const set of [STORM_SLAB.valleyGlint, STORM_SLAB.faceGlints, STORM_SLAB.edgeLine, STORM_SLAB.shore]) expect(set.clear).toBe(STORM_CLEAR);
+    // The dark crack takes light and names none.
+    expect('clear' in STORM_SLAB.valley).toBe(false);
+    expect(clearOfType(0, 1, STORM_CLEAR)).toBeCloseTo(STORM_CLEAR.keep, 9);
+    expect(STORM_CLEAR.keep).toBeLessThanOrEqual(0.1);
+    expect(clearOfType(STORM_CLEAR.fallPx, 1, STORM_CLEAR)).toBe(1);
+    expect(clearOfType(STORM_CLEAR.fallPx * 4, 1, STORM_CLEAR)).toBe(1);
+    // Level between, and never a step: half the way off, half the light given back.
+    expect(clearOfType(STORM_CLEAR.fallPx / 2, 1, STORM_CLEAR)).toBeCloseTo((1 + STORM_CLEAR.keep) / 2, 9);
+    // A block that stands in part takes as much less; one not yet there takes nothing.
+    expect(clearOfType(0, 0.5, STORM_CLEAR)).toBeCloseTo(1 - (1 - STORM_CLEAR.keep) / 2, 9);
+    expect(clearOfType(0, 0, STORM_CLEAR)).toBe(1);
+    // The fall is short beside the type's own size, so the lines stand whole a line of type away.
+    expect(STORM_CLEAR.fallPx).toBeLessThanOrEqual(24);
+  });
+
+  it('a line comes back over its own run: no end beside the words, and no more dimmed beside a block than before', () => {
+    // The lead's D686 of Dec 12, 2026: at 667 x 375 a pale line started again close after "ft" (a flat 18 px fall ends it there).
+    expect(STORM_CLEAR.runPx).toBeGreaterThanOrEqual(STORM_CLEAR.fallPx * 2);
+    expect(STORM_CLEAR.runPx).toBeLessThanOrEqual(96);
+    // Straight out from under a block: the fall is the run's, level, whole at its end and not before.
+    for (const far of [0, 9, 18, 28, 42]) expect(clearOfType(far, 1, STORM_CLEAR, far)).toBeLessThan(1);
+    expect(clearOfType(STORM_CLEAR.fallPx, 1, STORM_CLEAR, STORM_CLEAR.fallPx)).toBeLessThan(0.4);
+    expect(clearOfType(STORM_CLEAR.runPx / 2, 1, STORM_CLEAR, STORM_CLEAR.runPx / 2)).toBeCloseTo((1 + STORM_CLEAR.keep) / 2, 9);
+    expect(clearOfType(STORM_CLEAR.runPx, 1, STORM_CLEAR, STORM_CLEAR.runPx)).toBe(1);
+    // Never a step along the run: no two places 1 px apart differ by more than a twentieth.
+    for (let far = 0; far < STORM_CLEAR.runPx; far++) expect(Math.abs(clearOfType(far + 1, 1, STORM_CLEAR, far + 1) - clearOfType(far, 1, STORM_CLEAR, far))).toBeLessThan(0.05);
+    // Passing beside a block (its way across the offset): the flat fall as it was, to the last digit; its sign is nothing.
+    for (const far of [0, 5, 9, 18, 40]) expect(clearOfType(far, 1, STORM_CLEAR, 0)).toBe(clearOfType(far, 1, STORM_CLEAR));
+    expect(clearOfType(20, 1, STORM_CLEAR, -20)).toBe(clearOfType(20, 1, STORM_CLEAR, 20));
+    // A slant lies between the two, and more along the way than the whole distance counts as the whole distance.
+    const slant = clearOfType(16, 1, STORM_CLEAR, 16 * Math.SQRT1_2);
+    expect(slant).toBeGreaterThan(clearOfType(16, 1, STORM_CLEAR, 16));
+    expect(slant).toBeLessThan(clearOfType(16, 1, STORM_CLEAR, 0));
+    expect(clearOfType(16, 1, STORM_CLEAR, 99)).toBe(clearOfType(16, 1, STORM_CLEAR, 16));
+    // No run named: the flat fall every way.
+    expect(clearOfType(9, 1, { fallPx: 18, keep: 0 }, 9)).toBe(clearOfType(9, 1, { fallPx: 18, keep: 0 }));
+    // The fragment's text reads the corner's way and the two falls as squares.
+    const text = readFileSync(resolve(process.cwd(), 'src/world/land/valleys.ts'), 'utf8');
+    expect(text).toMatch(/varying vec2 vWay;/);
+    expect(text).toMatch(/along2 \/ \$\{/);
   });
 });

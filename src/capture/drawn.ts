@@ -32,6 +32,7 @@ import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/ma
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
+import { needleChangeDeg, needleFaded, needleFadeShare, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned, type NeedleHeld } from '../scenes/pressure/alive';
 import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
@@ -40,7 +41,7 @@ import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
-import { EVENT_SCREEN_ROUTE, OPENING_BLUE } from '../motion/settings';
+import { EVENT_SCREEN_ROUTES, OPENING_BLUE } from '../motion/settings';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -584,6 +585,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let openingWasRead = false;
   /** The opening as the events are told of it. */
   let openingTold: EventMove | null = null;
+  /** Pressure's needle as last seen, for its tap when the reading changes (src/scenes/pressure/alive.ts, `needleHeld`). */
+  let needleTold: NeedleHeld | null = null;
   const dataOnHand = (): boolean => address.state !== 'first-open' && (options.values ? options.values(address, worldMs) !== null : true);
   const openingRead = (): OpeningRead | null => {
     if (address.mode === 'capture') {
@@ -1049,17 +1052,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       openingTold = { startBars: openingStartBars(opening), endBars: openingStartBars(opening) + barsOfBeats(opening.lengthBeats), spec: openingMove(opening.form), fromKind: null, toKind: frame.air.kind, reduced: mover.reducedMotion, heldFromBars: FROM_BEFORE };
     } else if (address.mode === 'capture' || (openingTold && movesRemembered([openingTold], motionBars).length === 0)) openingTold = null;
     const openingMoves: EventMove[] = openingTold ? [openingTold] : [];
-    events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: address.route === EVENT_SCREEN_ROUTE ? address.route : null });
+    // Pressure's needle taps on arrival (MOTION 6.3, `needle.tap`; a line of the small things' builder, Dec 12, 2026; src/scenes/pressure/alive.ts): once the move that
+    // brought the page has ended (the opening is one), for 2 beats, the needle passes its mark and settles back. Nothing while a move runs, with reduced motion, or in a still.
+    const arrivedBars = address.route === 'pressure' && mover.legs.every((leg) => legState(leg, motionBars).done) && !mover.reducedMotion ? [...openingMoves, ...eventMoves].reduce((last, one) => (!one.reduced && one.endBars <= motionBars ? Math.max(last, one.endBars) : last), Number.NEGATIVE_INFINITY) : Number.NEGATIVE_INFINITY;
+    // And when the reading changes on the page (new data, a new time shown; the same builder, the same day): from where it stands to 3 degrees past its new mark and back.
+    // A change told while the arrival's tap runs takes its place. Nothing in a still (capture) or while a move runs: the new mark at once.
+    // With reduced motion (the same builder, Dec 12, 2026; MOTION 6.3: "a 1-beat fade to the new angle"): no turn; the needle on the new mark comes as the one on the old mark goes.
+    needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || !mover.legs.every((leg) => legState(leg, motionBars).done), mover.reducedMotion);
+    const changeDeg = mover.reducedMotion ? 0 : needleChangeDeg(needleTold, motionBars), fadeShare = mover.reducedMotion ? needleFadeShare(needleTold, motionBars) : null;
+    const objects = fadeShare !== null && needleTold ? needleFaded(frame.objects, needleTold, motionBars) : changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
+    events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
     const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo], address.route);
-    objectsDrawn = frame.objects;
+    objectsDrawn = objects;
     seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs, skyFrom: frame.skyFrom ?? null };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
-    return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
+    return { ...frame, objects, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
   let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[]; elsewhere: Map<string, WorldFrame | null> } | null = null;
@@ -1508,7 +1520,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           return handScript ? handScripted({ ...handScript, nowHour: nowHour() }, motionTime) : hand ? handRead(hand, motionTime) : null;
         case 'events':
           // The events of the frame drawn last; another time is asked of the same moves and cues.
-          return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion, screen: address.route === EVENT_SCREEN_ROUTE ? address.route : null });
+          return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
         case 'view':
           return viewHand.read();
         case 'ring': {

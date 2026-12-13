@@ -12,13 +12,14 @@ import { bare, numberOf, present, sentences, shortMinutes } from '../shared/word
 import { FEELS_LINE_INK, inkStyle } from '../../type';
 import { controlPlaces } from '../../controls/places';
 import { limitUnder } from '../../frame/ink';
-import { lineWide, roleSize } from '../../frame/typeBox';
+import { lineWide, roleSize, roleWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
 import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
+import { textSizeNow } from '../shared/textSize';
 import { ringSeen } from './ringSeen';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
@@ -71,7 +72,9 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
       name: 'sun',
       label: next.raw === 'sunrise' ? copy.readingLabel.sunrise : copy.readingLabel.sunset,
       value: time,
-      third: until ? shortMinutes(until.text) : undefined,
+      // The value's own short form where it has one ("In 48 min", and "Under a minute" in the last minute: the long
+      // words ran 8 px past this part, TYPE's measure of Dec 12, 2026); else the long text with its unit shortened.
+      third: until ? (until.short ?? shortMinutes(until.text)) : undefined,
       spoken: copy.readAloud.reading(copy.page.sun, time.spoken),
     });
   }
@@ -123,13 +126,30 @@ export function addShows(tap: AddTap | null, place: string, bars: number, offer:
 const F = `clamp(${TEXT_SIZE_FACTOR.min}, var(${TEXT_SIZE_VARIABLE}, 1), ${TEXT_SIZE_FACTOR.max})`;
 
 /** What the pill's place hangs on, px of the frame: the right end of the place name from the block's corner, the name's height and the size of the pill's word. */
-interface NameEnd {
+export interface NameEnd {
   end: number;
   high: number;
   word: number;
   /** Short, where the pill has no room between the name and the tab pill: its left edge and its middle from the block's corner, px of the frame (`pillAway`). */
   away?: { x: number; mid: number };
+  /** A name cut to its room (`nameRoom`): where it would end written whole, px of the frame. `end` is then the room. */
+  whole?: number;
+  /** The name's room, where the name can reach it at the largest text size (R44): the page then holds the name to it at any size. */
+  room?: NameRoom;
 }
+
+/**
+ * The room a name has, px of the frame from the block's corner: `clear` to 8 px before the control at its right;
+ * `fixed` and `word` what the pill beside it takes of that (its gap and padding; its word, which grows by f).
+ */
+export interface NameRoom {
+  clear: number;
+  fixed: number;
+  word: number;
+}
+
+/** The width a name may have at a text size factor f, px of the frame. */
+export const nameRoomAt = (room: NameRoom, f: number): number => Math.max(0, room.clear - room.fixed - room.word * f);
 
 /** The place's name as a layout writes it: with its state (the canonical form) or alone. */
 function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
@@ -144,7 +164,7 @@ function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
  * and the end follows the name as it is drawn: a name that grows makes room over the first half, one that shrinks
  * closes up over the second, one whose letters differ steps at the half, where the letters cross.
  */
-function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | null {
+export function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | null {
   const { frame, values } = props;
   const here = placeWords(values, form);
   if (here === null) return null;
@@ -162,9 +182,53 @@ function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | nul
     end = wide(was) + (end - wide(was)) * share;
   }
   const seat: NameEnd = { end, high, word: px('rowWord') };
-  const away = flow ? null : pillAway(frame, seat);
-  return away ? { ...seat, away } : seat;
+  if (flow) return seat;
+  const away = pillAway(frame, seat);
+  const beside = away === null && addShows(addRead(), props.address.place, props.time.motionBars, addOffered(props)) !== null;
+  const room = nameRoom(frame, seat, beside);
+  const cut = room !== null && nameRoomAt(room, 1) < end ? { end: nameRoomAt(room, 1), whole: end } : null;
+  // With the text size raised (R44) the name and the pill's word are wider by f: a name that fits at 1 can reach its room.
+  const reached = room !== null && end * TEXT_SIZE_FACTOR.max > nameRoomAt(room, TEXT_SIZE_FACTOR.max) ? { room } : null;
+  return { ...seat, ...(away ? { away } : null), ...cut, ...reached };
 }
+
+/**
+ * The room the name has, px of the frame from the block's corner: to 8 px before the control that stands at its
+ * height on its right (the tab pill on Short, iPad and Desktop; the search button on iPhone), less the pill's room
+ * where the pill stands beside it. Null where no control stands there. A name wider than its room is cut there with
+ * an ellipsis; its words stay whole for a reader. FOUND on a live still at 667 x 375, Dec 12, 2026: "Rancho Santa
+ * Margarita" ran 15 px under the tab pill, the tab's "Now" printed over its last letters. By the type's widths the
+ * same name's pill stood on the search button at 360 x 640, and "Truth or Consequences, New Mexico" put the pill in
+ * the tab pill on iPad. START: no page of the kit cuts a name; Places cuts a cell's name the same way.
+ */
+function nameRoom(frame: FrameLayout, seat: NameEnd, beside: boolean): NameRoom | null {
+  const on = placeOn(frame);
+  const framed = on.at.space === 'frame';
+  const x0 = framed ? on.at.x : frame.x(on.at.x);
+  const y0 = framed ? on.at.y : frame.y(on.at.y);
+  const controls = controlPlaces(frame, 'now', false);
+  const half = (frame.layout === 'short' ? SHORT_PILL_HALF : TAB_PILL_HALF) * frame.s;
+  const lefts: number[] = [];
+  const atHeight = (box: { y: number; height: number }): boolean => y0 < box.y + box.height && y0 + seat.high > box.y;
+  if (controls.tabPill && atHeight(controls.tabPill)) lefts.push(controls.tabPill.x - half);
+  if (controls.searchButton && atHeight(controls.searchButton)) lefts.push(controls.searchButton.x);
+  if (controls.searchField && atHeight(controls.searchField)) lefts.push(controls.searchField.x);
+  const after = lefts.filter((left) => left > x0);
+  if (after.length === 0) return null;
+  const clear = Math.min(...after) - SHORT_LINE_CLEAR * frame.s - x0;
+  if (!beside) return { clear, fixed: 0, word: 0 };
+  return { clear, fixed: (ADD.gap + 2 * ADD.pad) * frame.s, word: Math.max(lineWide(copy.action.add, seat.word), lineWide(copy.action.added, seat.word)) };
+}
+
+/** The name's room as the page reads it: the pill's word is wider by the text size factor f of R44. */
+const roomOnPage = (room: NameRoom): string => (room.word > 0 ? `max(0px, ${room.clear - room.fixed}px - ${room.word}px * ${F})` : `${Math.max(0, room.clear)}px`);
+
+/** A name held to its room: one line, an ellipsis at its end. The padding keeps the letters' tails inside the cut box. */
+const cutName = (seat: NameEnd | null): { style?: CSSProperties } =>
+  seat?.room !== undefined ? { style: { maxWidth: roomOnPage(seat.room), overflow: 'hidden', textOverflow: 'ellipsis', paddingBottom: '0.2em', marginBottom: '-0.2em' } } : {};
+
+/** Where the name ends on the page, as a length: by f, and no further than its room. */
+const nameEndOnPage = (seat: NameEnd): string => (seat.room !== undefined ? `min(${seat.whole ?? seat.end}px * ${F}, ${roomOnPage(seat.room)})` : `${seat.end}px * ${F}`);
 
 /**
  * Short: the pill after the name ends before the tab pill, or stands after it. FOUND on live stills of 0445c157
@@ -185,20 +249,27 @@ function pillAway(frame: FrameLayout, seat: NameEnd): { x: number; mid: number }
   return { x: tabs.x + (SHORT_PILL_HALF + SHORT_LINE_CLEAR) * frame.s - on.at.x, mid: tabs.y + tabs.height / 2 - on.at.y };
 }
 
-/** The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle on the name's. */
-function pillBox(seat: NameEnd, word: string, s: number): { x: number; y: number; width: number; height: number } {
+/**
+ * The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle
+ * on the name's. `f` is the text size factor of R44 (1 where none is given): the name, its height and the pill's word
+ * are larger by it, the name no wider than its room, as the page draws them.
+ */
+export function pillBox(seat: NameEnd, word: string, s: number, f = 1): { x: number; y: number; width: number; height: number } {
   const height = ADD.height * s;
-  const width = 2 * ADD.pad * s + lineWide(word, seat.word);
+  const width = 2 * ADD.pad * s + lineWide(word, seat.word) * f;
   if (seat.away) return { x: seat.away.x, y: seat.away.mid - height / 2, width, height };
-  return { x: seat.end + ADD.gap * s, y: (seat.high - height) / 2, width, height };
+  const end = seat.room !== undefined ? Math.min((seat.whole ?? seat.end) * f, nameRoomAt(seat.room, f)) : seat.end * f;
+  return { x: end + ADD.gap * s, y: (seat.high * f - height) / 2, width, height };
 }
+
+export { textSizeNow };
 
 /** What a place offers: true where it is neither saved nor the current place. */
 const addOffered = (props: ScreenProps): boolean => !props.values.ids('place').includes(props.address.place) && props.values.get('place.is_current')?.raw !== true;
 
 /**
  * The pill's glass, for the canvas (`screenPanels`, icons.ts): the box the page draws the pill in, in px of the
- * frame, while "Add" or "Added" stands; null where neither does. Pure but for the last tap, which the pill keeps.
+ * frame, while "Add" or "Added" stands; null where neither does. Pure but for the last tap, which the pill keeps, and the text size the root holds (R44).
  */
 export function addPanelBox(props: ScreenProps): { x: number; y: number; width: number; height: number } | null {
   const { frame, address, state } = props;
@@ -208,7 +279,8 @@ export function addPanelBox(props: ScreenProps): { x: number; y: number; width: 
   const on = placeOn(frame);
   const seat = nameEnd(props, on.form);
   if (seat === null) return null;
-  const box = pillBox(seat, shows === 'add' ? copy.action.add : copy.action.added, frame.s);
+  // FOUND on a live still at 393 x 852 with f 1.3, Dec 12, 2026: the glass stayed at the seat of f 1, the word 60 px to its right.
+  const box = pillBox(seat, shows === 'add' ? copy.action.add : copy.action.added, frame.s, textSizeNow());
   const inFrame = on.at.space === 'frame';
   return { ...box, x: (inFrame ? on.at.x : frame.x(on.at.x)) + box.x, y: (inFrame ? on.at.y : frame.y(on.at.y)) + box.y };
 }
@@ -222,14 +294,14 @@ function AddPill({ s, seat, place, offer, full, bars, save }: { s: number; seat:
   const shows = addShows(tap, place, bars, offer);
   const held = shows === 'added' || shows === 'refused' ? { refused: shows === 'refused' } : null;
   // The line of R34 is type alone: it stands where the pill would, its middle on the name's.
-  if (held?.refused) return <span role="status" data-add="refused" style={{ position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: 0, height: `calc(${seat.high}px * ${F})`, display: 'flex', alignItems: 'center' }}><T role="body">{copy.placesLimit}</T></span>;
+  if (held?.refused) return <span role="status" data-add="refused" style={{ position: 'absolute', left: `calc(${nameEndOnPage(seat)} + ${ADD.gap * s}px)`, top: 0, height: `calc(${seat.high}px * ${F})`, display: 'flex', alignItems: 'center' }}><T role="body">{copy.placesLimit}</T></span>;
   if (!held && !offer) return null;
   const box = pillBox(seat, held ? copy.action.added : copy.action.add, s);
   // With the text size raised (R44) the name and the word are wider by f: the pill follows them on the page.
   // Seated after the tab pill (`pillAway`) it hangs on no word's width.
   const at: CSSProperties = seat.away
     ? { position: 'absolute', left: box.x, top: box.y }
-    : { position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
+    : { position: 'absolute', left: `calc(${nameEndOnPage(seat)} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
   const look: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: `calc(${2 * ADD.pad * s}px + ${box.width - 2 * ADD.pad * s}px * ${F})`, height: box.height, borderRadius: box.height / 2, background: `var(--page-glass, ${FLAT.glass})`, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px var(--page-edge, ${FLAT.edge})` };
   if (held) return <span role="status" data-add="added" style={{ ...at, ...look }}><T role="rowWord" lit>{copy.action.added}</T></span>;
   // `data-glass-of`: the name of the pill's glass on the canvas (`screenPanels`), which the pointer reads before the part's.
@@ -426,7 +498,9 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
         : frame.layout === 'iphone'
           ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
           : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
-  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
+  // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room / textSizeNow(), roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
@@ -441,7 +515,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
   const lineWords = note === null ? line : line === '' ? note : `${line}${SEPARATOR}${note}`;
   const wide = Math.max(lineWide(place, sizeOf('title')), lineWide(lineWords, sizeOf('body')));
   // The pill after the name, at the seat the name's end gives it; its glass is handed to the canvas from the same seat (`addPanelBox`).
-  const seat = address.place && !state.bare ? nameEnd(props, form) : null;
+  const ends = state.bare ? null : nameEnd(props, form);
+  const seat = address.place ? ends : null;
   const pill = seat ? <AddPill s={frame.s} seat={seat} place={address.place} offer={addOffered(props)} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} /> : null;
   return [
     {
@@ -459,13 +534,14 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
         <Box>
           {place !== null ? (
             <Put frame={frame} y={0}>
-              <T role="title" heading>{place}</T>
+              <T role="title" heading {...cutName(ends)}>{place}</T>
               {pill}
             </Put>
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
           )}
-          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></Put> : null}
+          {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. The wrapper is a block: an inline block sat on its parent line's baseline and set the line 5 px lower at f 1 too (row 527, MEASURED at 393 x 852). */}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
         </Box>
         ),
     },
@@ -486,6 +562,16 @@ export interface HeroRows {
   fit?: number;
   /** The widest the numeral may stand, reference px from its box's left edge: a wider one is set smaller, on the same baseline. */
   most?: number;
+  /**
+   * The feels line goes down with the condition's height at a raised text size (R44): by the gap between the two rows
+   * times (f - 1), nothing at f 1. For the layouts whose two rows stand closer than the condition is tall at f 1.3.
+   * FOUND on live stills with f 1.3, Dec 12, 2026: the condition's descenders stood on the feels line at 667 x 375
+   * and at 393 x 852. iPad and Desktop keep their rows: there the two lines stay apart (2 px on an iPad still), and
+   * a feels line set lower ran into the ring's label of 9 PM. The wrapper that carries the shift is a block: as an
+   * inline block it sat on its parent line's baseline, 6 px lower at f 1 too, half a px over a warning's label
+   * (row 527, MEASURED at 393 x 852, Dec 12, 2026).
+   */
+  feelsFollows?: boolean;
 }
 
 /** Where the numeral's baseline stands under the top of its line box, as a share of its size (line height 1): my reading of the face's rise and fall, not measured on a still. */
@@ -502,7 +588,7 @@ export function heroRowsOn(layout: TypeLayout, frame: Pick<FrameLayout, 'bands' 
   if (layout === 'desktop') return { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 };
   if (layout === 'ipad') return { numeral: -15, condition: 148, feels: 187.5, note: 231, inset: 11.5 };
   const fit = frame.bands ? frame.bands.heroNumeral / (112 * frame.s) : 1;
-  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit };
+  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit, feelsFollows: true };
 }
 
 /** The top of the note's first line under the top of its bar, reference px, as Desktop 01 has it. */
@@ -575,6 +661,12 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // The note's two lines stand 15 px in, beside the 40 px bar, and wrap at 330 px.
   if (rows.note !== undefined) lines.forEach((text) => lineOf(text, 'sentence', rows.note!, 44, 15, 330));
   said.forEach((text, i) => (i === 0 ? lineOf(text, 'condition', rows.condition, 40) : lineOf(text, 'body', second + (i - 1) * 22, 24)));
+  // The words of a state at a raised text size (R44): a line grows only as far as it ends on the page's margin, never
+  // under 1. FOUND on a live still at 393 x 852 with f 1.3, Dec 12, 2026: the first line of the state that has no
+  // weather ran off the right edge. Only where the block is placed in the frame's own px, as the phones place it.
+  const saidRoom = at.space === 'frame' ? (frame.W - frame.margin - at.x) / frame.s : null;
+  const saidGrow = (text: string, role: 'condition' | 'body'): number =>
+    saidRoom === null ? TEXT_SIZE_FACTOR.max : Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, saidRoom / Math.max(1, roleWide(text, role, frame.layout))));
   return [
     {
       name: 'hero',
@@ -611,7 +703,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></Seated> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
                 <Seated frame={frame} flow={flow} was={noteSeat(old, 0, 0)} here={noteSeat(rows, 0, 0)}>
@@ -624,7 +716,13 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
             ) : null}
           </div>
           {said.map((line, i) => (
-            <Seated key={line} frame={frame} flow={flow} was={old ? { x: 0, y: i === 0 ? old.condition : secondWas + (i - 1) * 22 } : null} here={{ x: 0, y: i === 0 ? rows.condition : second + (i - 1) * 22 }}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></Seated>
+            <Seated key={line} frame={frame} flow={flow} was={old ? { x: 0, y: i === 0 ? old.condition : secondWas + (i - 1) * 22 } : null} here={{ x: 0, y: i === 0 ? rows.condition : second + (i - 1) * 22 }}>
+              {textSizeNow() > saidGrow(line, i === 0 ? 'condition' : 'body') ? (
+                <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: saidGrow(line, i === 0 ? 'condition' : 'body') } as CSSProperties}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></span>
+              ) : (
+                <StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords>
+              )}
+            </Seated>
           ))}
         </Box>
         </Sized>
@@ -640,9 +738,11 @@ export const WARNING_INK = { bar: '#b79cff', dot: '#e3d9ff', glow: '0 0 10px #b7
  * MEASURED on the build with Atlanta in view. iPad: the ring's label of the twelfth hour starts at x 336, so the box
  * ends at x 324 (`widthPad`; the words end at x 290). iPhone: the line is 224 px long with its dot (`widthLabel`
  * holds it), and the ring's top label starts 18 px under the line's top, so the target stands over the line, its
- * foot 8 px over that label (`leadLabel`), and not centred on it.
+ * foot 8 px over that label (`leadLabel`), and not centred on it. A phone on its side (the Short layout): the line
+ * stands between the feels line and the readings, whose boxes begin 32 px under the feels line's top, so the target
+ * stands higher over the line (`leadShort`), its foot 8 px over the readings' boxes.
  */
-export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34 } as const;
+export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34, leadShort: 37 } as const;
 
 /**
  * R12: the place in view is inside a warning, so the note's slot holds the warning instead: a violet bar, the event
@@ -662,15 +762,16 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   const k = at.space === 'frame' ? frame.px(1) : 1;
   // The room above the ink inside the 44 px target.
-  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const leadOf = (layout: string): number => (layout === 'short' ? WARNING_BOX.leadShort : WARNING_BOX.leadLabel);
+  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(frame.layout);
   const width = form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width;
   // Inside a move between two layouts (shared/reflow.tsx): the bar with its two lines and iPhone's one label line
   // are two forms of one thing, so they cross in place: the form left goes out whole, then this one comes in. Each
   // is drawn from the part's corner at its own lengths (`q` turns a length of the layout left into this one's px).
   const flow = flowOf(props, 'own:warning');
   const formWas: 'bar' | 'label' | null = flow ? (flow.from === 'iphone' ? 'label' : 'bar') : null;
-  const drawn = (as: 'bar' | 'label', q: (n: number) => number): ReactNode => {
-    const top = as === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const drawn = (as: 'bar' | 'label', q: (n: number) => number, layout: string = frame.layout): ReactNode => {
+    const top = as === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(layout);
     return as === 'bar' ? (
       <>
         <Put frame={frame} y={q(top)}>
@@ -701,7 +802,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
         <Box>
           <span data-warning={form} data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {flow && formWas && formWas !== form ? (
-              <Sized flow={flow}><Crossed flow={flow} was={drawn(formWas, (n) => fromOld(n, flow))}>{drawn(form, same)}</Crossed></Sized>
+              <Sized flow={flow}><Crossed flow={flow} was={drawn(formWas, (n) => fromOld(n, flow), flow.from)}>{drawn(form, same)}</Crossed></Sized>
             ) : (
               <Sized flow={flow}>{drawn(form, same)}</Sized>
             )}

@@ -128,6 +128,8 @@ describe('the small things: the later codes', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);
     const sun = piece('I29', 'sun'), strands = piece('I29', 'strands'), lights = (loop: number, reduced = false) => rounded(strands.lights!(moment(loop, reduced)));
     expect([lights(0.3).length, SMOKE.climbs, REDUCED.ribbonPasses]).toEqual([SMOKE.strands.length, 2, 1]);
+    // SMALL, Dec 12, 2026 (the lead's form B at row size): the sun keeps its whole amber and none of the pale mass; the strands wear a share of each, so the sun is seen through them.
+    expect([sun.join?.look, strands.join?.look, SMOKE.look[0] < 1, SMOKE.look[1] > 0]).toEqual([[0, 1], SMOKE.look, true, true]);
     for (const loop of [0.1, 0.37, 0.9]) {
       expect(sun.pose(moment(loop))).toEqual({ x: SMOKE.sunAt[0], y: SMOKE.sunAt[1], z: 0, turn: 0, size: 1 });
       expect(strands.pose(moment(loop))).toEqual({ x: 0, y: 0, z: SMOKE.before, turn: 0, size: 1 });

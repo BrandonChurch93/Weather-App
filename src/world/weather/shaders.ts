@@ -552,6 +552,7 @@ void main(){
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft; uniform float uCoat;
+uniform vec4 uVeilStreak;
 varying vec3 vWp;
 uniform vec2 uPlace;
 uniform vec2 uVeilLean;
@@ -577,6 +578,12 @@ void main(){
   float across = clamp(disc / qa, 0.0, 1.0);
   float high = clamp((eye.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
   float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
+  // The blown fall's streaks (uVeilStreak: share, across and along a metre, falls a loop): the haze is thick and thin in
+  // long threads that lie along the column's lean and fall down it, read at the middle of the ray's way in the column's
+  // own upright frame. A share of 0 leaves the haze as it was.
+  vec3 mid = eye + d * 0.5 * (t0 + t1);
+  float thread = texture(uNoise, vec3((mid.x - uVeilLean.x * (uVeilLean.y - mid.y) - uAreaMid.x + ${f(RAIN.blown.streak.skew)} * mid.z) * uVeilStreak.y, mid.y * uVeilStreak.z + uLoop * uVeilStreak.w, ${f(RAIN.blown.streak.layer)})).r;
+  thin *= mix(1.0, smoothstep(${f(RAIN.blown.streak.from)}, ${f(RAIN.blown.streak.to)}, thread) * ${f(RAIN.blown.streak.gain)}, uVeilStreak.x);
   // The veil's most (uVeil.w) is the most of its depth, taken before the thinning: a column thicker than its most is
   // at its most on its axis alone and thins from there to its rim as a thinner one does. Taken after, a thick column
   // stood at its most over nearly its whole width, one flat pale band with two straight edges (Hurricane, seen at the

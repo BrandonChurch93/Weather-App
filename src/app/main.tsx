@@ -14,6 +14,7 @@ import { createSource } from '../data/source';
 import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
+import { createLitRow } from '../ui/frame/openFocus';
 import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
@@ -30,12 +31,12 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, paceCap, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
-import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
+import { coverOf, coverWithPage, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
 import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
@@ -50,7 +51,7 @@ import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
-import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
+import { coverFollows, createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -333,7 +334,10 @@ function start(): void {
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
   let keepVisit: (() => void) | null = null;
-  const cover = coverOf(document.getElementById(PRELOADER_ID));
+  /** Set once the page is held under the cover: how much of a fading cover is left, null when it is gone (below, `unseen`). */
+  let coverFade: ((left: number | null) => void) | null = null;
+  const coverPlain = coverOf(document.getElementById(PRELOADER_ID));
+  const cover = coverPlain === null ? null : coverWithPage(coverPlain, () => coverFade);
   const preloader = createPreloader(cover, () => liveClock?.seconds() ?? 0);
   // A tap or a key while the cover stands is dropped whole (the lead's rulings of Dec 8, 2026, 2:41 and 5:18 AM MT):
   // the first of the window's listeners, so no other hears it, and the opening plays from its start when the page is shown.
@@ -343,6 +347,15 @@ function start(): void {
   // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
   /** Set once the page can be held under the cover: shows the page whole again (below, `coverStays`). */
   let coverLeft: (() => void) | null = null;
+  /**
+   * True while the page is held with its type in sight over the cover (below, `unseen`: the root wears `data-held`).
+   * The frame lays the tab pill's flat stand-in whole the while (D756, D782); `heldMoved` has the frame that changed
+   * it draw the interface again in its own turn of the display.
+   */
+  let heldTyped = false;
+  let heldMoved = false;
+  /** How much of the cover the held page's type stands over: 1 while it stands whole, less as it fades (`coverFade`). */
+  let heldShare = 1;
   window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
@@ -436,6 +449,8 @@ function start(): void {
 
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
+  /** The row of Search the keys have lit (src/ui/frame/openFocus.ts): one holder for the page and for the canvas's face, which draws its plate. */
+  const rowLit = createLitRow();
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
   /** The props of the screen the canvas's face is drawn from, on one frame's own facts. */
   const facePropsOf = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
@@ -453,6 +468,7 @@ function start(): void {
       timeBar: runtime ? runtime.timeBar : null,
       touch: runtime ? runtime.drawn.touch : null,
       scroll: panelScroll,
+      litRow: rowLit.read(at.q),
     });
   /** The props of the other side of a cross on the same frame: no hand, no touch, no scroll. */
   const otherPropsOf = (frame: FrameLayout, other: OtherSide, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
@@ -697,6 +713,7 @@ function start(): void {
             H={frameHeight()}
             insets={insetsAt(store.address(), frameWidth(), frameHeight())}
             store={store}
+            rowLit={rowLit}
             values={valuesNow()}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
@@ -709,6 +726,7 @@ function start(): void {
             sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
             shown={shown === null ? null : laidAddress()}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
+            coverStands={heldTyped ? heldShare : 0}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
             ringRun={ringRun(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
@@ -768,7 +786,7 @@ function start(): void {
       // told `gate=off` is a page whose time a check steps: there the step is the check's, and motion is the clock.
       const wall = capture ? null : createLiveClock();
       const stepped = (frameGateOf(window.location.href) ?? FRAME_GATE) === 'off';
-      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance);
+      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance, paceCap);
       runtime = createRuntime({
         config,
         canvas,
@@ -899,6 +917,8 @@ function start(): void {
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
     /** What a step of layout does on a live page; written where the tick's own counts are (below). */
     let layoutStep: (sky: string | null) => void = () => undefined;
+    /** What a change of the address does while the cover holds (row 511); written beside `layoutStep` (below). */
+    let addressUnderCover: () => void = () => undefined;
     /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
     const skyOver = (sky: string | null): void => {
       skyStands = sky !== null;
@@ -970,6 +990,7 @@ function start(): void {
           sizeTo(frameWidth(), frameHeight());
         }
         live.follow(now);
+        addressUnderCover();
       }
       // The set of the address is asked for; `onChange` draws again when it arrives.
       void source.load(now);
@@ -988,7 +1009,11 @@ function start(): void {
     const warmFrames = { drawn: 0, room: 0, starved: 0 };
     /** The plan the lists were written by last (`writeWarm`); null before. In the readout as `plan`. */
     let warmPlan: 'whole' | 'first' | 'live' | null = null;
-    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan }) });
+    /** What the first list in hand was written for: the parts its address draws (`writeWarm`). */
+    let warmFor: readonly string[] = [];
+    /** How often the lists were written (`writeWarm`): once at the cover, once more a step of layout and a change of the address under the cover. In the readout as `writes`. */
+    let warmWrites = 0;
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan; writes: number } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan, writes: warmWrites }) });
     /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
     let firstDrawSeconds: number | null = null;
     /**
@@ -1004,7 +1029,9 @@ function start(): void {
      */
     const writeWarm = (): void => {
       warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first');
-      const plans = warmPlans(registered, live.partsOf(), warmPlan);
+      warmFor = live.partsOf();
+      warmWrites += 1;
+      const plans = warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
@@ -1258,7 +1285,14 @@ function start(): void {
      * The page is not seen while it is held. A visitor's page keeps ITS TYPE in sight over the cover's ground the
      * while (kit/03-METHOD.md line 381: "the page, its type and the preloader"; SCREENS R47: the place and the
      * temperature stand in type from the first frame when data is on hand): the root stands over the cover and its
-     * parts alone are seen (Frame.module.css, `[data-held]`); nothing in it takes a finger or the focus.
+     * parts alone are seen (Frame.module.css, `[data-held]`).
+     * WHAT IS READ TAKES A FINGER AND THE FOCUS. The root was made inert the while. MEASURED by the data's keeper,
+     * Dec 12, 2026, 4:40 PM MT, in a browser that draws in software at 667 by 375: the type stood from 1.0 s and the
+     * root was held and inert until 30.5 and 35.4 s, so a press on a row of Search or on a tab fell on the cover and
+     * did nothing for half a minute. Now a control whose word is read answers (one that has not arrived in the
+     * opening is inert until it is seen: src/ui/frame/opening.ts, `unseenInOpening`): the address changes, the type is the
+     * new screen's (`shown` is null before the first frame), and the world's first frame is that screen's with no
+     * move (src/capture/drawn.ts, `moverOfLiveFrame` on the first live frame).
      */
     let hiddenAsked = false;
     /**
@@ -1271,13 +1305,28 @@ function start(): void {
      */
     let coverStays = preloaderRuns && cover !== null;
     coverLeft = () => { if (coverStays) { coverStays = false; unseen(hiddenAsked); } };
+    /**
+     * The cover fades (a return visit, no opening): the type stays over it and the world comes in over it under the
+     * type, by the share of the cover that has gone. MEASURED Dec 12, 2026, LIVE WINDOW 1408 by 792, a return visit:
+     * the root went back under the cover the instant it began to fade, so the type that had stood for 33 s was nearly
+     * unseen for a frame and then came back (row 498).
+     */
+    let coverFades = false;
+    coverFade = (left) => {
+      coverFades = left !== null;
+      const world = rootElement.querySelector('canvas');
+      if (world) { world.style.visibility = coverFades ? 'visible' : ''; world.style.opacity = left === null ? '' : (1 - left).toFixed(4); }
+      heldShare = left ?? 1;
+      heldMoved = true;
+      unseen(hiddenAsked);
+    };
     const unseen = (asked: boolean) => {
       hiddenAsked = asked;
-      const hidden = asked || coverStays;
+      const hidden = asked || coverStays || coverFades;
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
+      if (typed !== heldTyped) { heldTyped = typed; heldMoved = true; render(); }
       rootElement.toggleAttribute('data-held', typed);
-      rootElement.inert = typed;
       rootElement.style.position = typed ? 'relative' : '';
       rootElement.style.zIndex = typed ? '100000' : '';
     };
@@ -1371,7 +1420,9 @@ function start(): void {
       if (slideOver) slideFrom = null;
       mapRested();
       const timeMoved = takeTime(live);
-      if (takeLand(live) || timeMoved || skyWent || slideOver) flushSync(render);
+      const heldWent = heldMoved;
+      heldMoved = false;
+      if (takeLand(live) || timeMoved || skyWent || slideOver || heldWent) flushSync(render);
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.
@@ -1401,6 +1452,15 @@ function start(): void {
       if (walking) return;
       stepWalk = true;
       void warmUp().then(() => levelRule.starts(liveClock!.seconds()));
+    };
+    // The address changed while the cover holds (row 511; src/app/warm.ts, `coverFollows`): the lists are written
+    // again for it, so what its first frame draws is met WHOLE behind the cover, and the first is walked with no
+    // frame drawn. A walk in hand goes on, on the new list. What was met stays met; the bar never goes back.
+    addressUnderCover = () => {
+      if (!coverFollows(coverStays && !preloader.read().ended, warmPlan, warmFor, live.partsOf())) return;
+      writeWarm();
+      afterOver = false;
+      if (!walking) void warmUp();
     };
     // A tab shown again is a start of drawing: its first seconds are not counted.
     document.addEventListener('visibilitychange', () => {

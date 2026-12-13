@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SKY_PARTS } from './settings';
+import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -24,12 +24,16 @@ export function layoutClass(layout: TypeLayout): string {
  * The class of a box whose words wear the near ground (settings.ts, `NEAR_SHADOW`), on a screen of `NEAR_ROUTES`: every
  * box where the kind in view is one of `NEAR_KINDS`; a day of the week row (`part`, one of `NEAR_ROW_PARTS`) where the
  * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
- * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
+ * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; a reading on Now in the Short layout (`layout`,
+ * `NEAR_SHORT_PARTS`) where the kind is one of `NEAR_SHORT_KINDS`, as a day of the week row, or with half that rim where the kind is also one of `NEAR_SHORT_LIGHT_KINDS`; the hero there
+ * (`NEAR_SHORT_LINE_PARTS`) where the kind is one of `NEAR_SHORT_LINE_KINDS`, its small line alone wearing the same; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
  * `NEAR_PATCH_LIGHT_KINDS`, each word on the light patch. On a screen named in `NEAR_SKY_PARTS` (Places) the first is
  * for those parts and the frame's own words alone, and a part of `NEAR_KEPT_PARTS` wears the close shadow (`NEAR_CELL_SHADOW`). None on every
  * other screen, part and kind.
  */
-export function nearClass(route: string, kind: string | null | undefined, part?: string): string | undefined {
+export function nearClass(route: string, kind: string | null | undefined, part?: string, layout?: string): string | undefined {
+  // A phone on its side: the facts of a reading page and of Storm wear the one close shadow, under every kind (settings.ts, NEAR_SHORT_FACT_ROUTES).
+  if (layout === NEAR_SHORT_LAYOUT && part !== undefined && NEAR_SHORT_FACT_PARTS.test(part) && NEAR_SHORT_FACT_ROUTES.includes(route)) return styles.nearWarning;
   if (kind == null || !NEAR_ROUTES.includes(route)) return undefined;
   if (NEAR_KINDS.includes(kind)) {
     // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the close shadow, its whites kept.
@@ -39,6 +43,14 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   }
   if (part === undefined) return undefined;
   if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;
+  // A phone on its side: the readings stand at the horizon's height and wear the week row's near ground (settings.ts, NEAR_SHORT_KINDS).
+  if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_SHORT_KINDS.includes(kind)) return NEAR_SHORT_LIGHT_KINDS.includes(kind) ? styles.nearShort : styles.nearRow;
+  // And the small line under the numeral there, alone of the hero's words (settings.ts, NEAR_SHORT_LINE_KINDS).
+  if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_LINE_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearLine;
+  // The warning's label line on a phone on its side stands in the hero's block: where the small line over it wears the week row's shadow, it wears it too (settings.ts, NEAR_SHORT_LINE_KINDS).
+  if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearRow;
+  // The warning's words on Now, under every kind (settings.ts, NEAR_WARNING_SHADOW).
+  if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;
   if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
   return NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_LIGHT_KINDS.includes(kind) ? styles.nearPatchLight : undefined;
 }

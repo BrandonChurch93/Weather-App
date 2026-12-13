@@ -3,8 +3,8 @@
 // there. Held here: with room at the right of the rod as the stage's framing of the frame draws it, Storm carries
 // all its marks there, the type at its own size; where the top mark as written has no room and its number alone has,
 // it is the number alone; where the rod stands too near the frame's right edge for that (a phone on its side
-// narrower than 800 px, a low window 1024 px wide) the five stand at the left of the rod, number then rule (before
-// Dec 12, 2026 the rod was bare there). Warning on Short, whose panel stands at the left (src/ui/frame/sheet.ts,
+// narrower than 800 px, a low window 1024 px wide) they stand at the left of the rod, number then rule (before
+// Dec 12, 2026 the rod was bare there), all but the one that would lie on the anvil ("40,000" of the showcase's five). Warning on Short, whose panel stands at the left (src/ui/frame/sheet.ts,
 // `shortPanel`), carries the same marks at the same places where they stand clear of the panel.
 import { readFileSync } from 'node:fs';
 import type { ReactElement } from 'react';
@@ -19,8 +19,8 @@ import { labelWide, roleHigh } from '../src/ui/frame/typeBox';
 import { shortPanel } from '../src/ui/frame/sheet';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_UNDER_BUTTON } from '../src/ui/screens/group3/places';
-import { rodBox, rodMarks, rodY } from '../src/ui/screens/group3/storm';
+import { SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON } from '../src/ui/screens/group3/places';
+import { anvilBox, rodBox, rodMarks, rodY } from '../src/ui/screens/group3/storm';
 import { SCREENS } from '../src/ui/screens/registry';
 import { stagedOn } from '../src/ui/screens/shared/staged';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -32,7 +32,9 @@ const WRITTEN = [[896, 414], [915, 412], [926, 428], [932, 430], [1180, 600], [1
 /** Phones on their side with less room at the right of the rod: the top mark is its number alone. */
 const NUMBER = [[800, 360], [812, 375], [844, 390], [852, 393]] as const;
 /** The rod stands at the frame's right edge: the marks stand at its left, the top one its number alone. */
-const LEFT = [[560, 340], [568, 320], [620, 430], [640, 360], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
+const LEFT = [[600, 320], [620, 430], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
+/** The lowest of them: the picture is small under type of the same size, and the top mark's number would lie on the anvil. */
+const OVER = [[560, 320], [560, 340], [568, 320], [580, 320], [600, 340], [640, 360]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
 
 function propsOf(size: readonly [number, number], route: string, values: Values, bare = false): ScreenProps {
@@ -110,7 +112,7 @@ describe('Short: the rod of Storm carries its marks', () => {
     }
   });
 
-  it('with no room at the right the five stand at the left of the rod: number then rule, in the picture\'s half, inside the frame', () => {
+  it('with no room at the right the marks stand at the left of the rod, the one on the anvil left out: number then rule, in the picture\'s half, inside the frame', () => {
     for (const size of LEFT) {
       const props = propsOf(size, 'storm', showcase);
       const staged = stagedOn(props.frame, 'storm');
@@ -118,8 +120,13 @@ describe('Short: the rod of Storm carries its marks', () => {
       const half = roleHigh('label', 'short') / 2;
       const topFt = rodMarks(showcase.get('storm.top'))[0]!.ft;
       const marks = rodOf('storm', props);
-      expect(marks.map((part) => part.name), size.join('x')).toEqual(NAMES);
-      expect(marks.map(textOf), size.join('x')).toEqual(['50,000', '40,000', '30,000', '20,000', '10,000']);
+      expect(marks.map((part) => part.name), size.join('x')).toEqual(NAMES.filter((name) => name !== 'own:rod-40000'));
+      expect(marks.map(textOf), size.join('x')).toEqual(['50,000', '30,000', '20,000', '10,000']);
+      // The anvil as the stage's framing draws it: no number under the top mark lies on it.
+      const cap = anvilBox(staged.as)!;
+      const under = staged.y(cap.y1);
+      expect(under, size.join('x')).toBeGreaterThan(staged.y(rodY(box, staged.as, topFt, 40000)) - half);
+      for (const part of marks.slice(1)) expect((placeStyle(part.at, props.frame).top as number) - half, `${part.name} ${size.join('x')}`).toBeGreaterThanOrEqual(under);
       let over = -Infinity;
       for (const part of marks) {
         const tag = `${part.name} ${size.join('x')}`;
@@ -148,11 +155,54 @@ describe('Short: the rod of Storm carries its marks', () => {
     }
   });
 
-  it('the rod never has four of five, and no Short frame from 560 x 320 up leaves it bare', () => {
+  it('on the lowest frames the top mark\'s number stands over the rod\'s top, no rule: over the anvil, inside the frame, under the search button', () => {
+    for (const size of OVER) {
+      const props = propsOf(size, 'storm', showcase);
+      const staged = stagedOn(props.frame, 'storm');
+      const box = rodBox(staged.as)!;
+      const cap = anvilBox(staged.as)!;
+      const half = roleHigh('label', 'short') / 2;
+      const tag = size.join('x');
+      const marks = rodOf('storm', props);
+      expect(marks.map((part) => part.name), tag).toEqual(NAMES.filter((name) => name !== 'own:rod-40000'));
+      expect(marks.map(textOf), tag).toEqual(['50,000', '30,000', '20,000', '10,000']);
+      const top = marks[0]!;
+      const style = placeStyle(top.at, props.frame);
+      const x = style.left as number;
+      const y = style.top as number;
+      const html = renderToStaticMarkup(top.content as ReactElement);
+      expect(html, tag).toContain('data-rod-side="over"');
+      expect(html, tag).not.toContain('margin-left');
+      expect(html, tag).not.toContain('margin-right');
+      expect(top.at.hang, tag).toEqual(['right', 'middle']);
+      // Its right end at the rod's right side, its foot the given room over the rod's top.
+      expect(x, `${tag} x`).toBeCloseTo(staged.x(box.x1), 6);
+      expect(y + half, `${tag} foot`).toBeCloseTo(staged.y(box.y0) - SHORT_ROD_TOP.over, 6);
+      // Left where it was, its foot would stand on the anvil's spheres; here it is over the anvil's top.
+      expect(staged.y(rodY(box, staged.as, 50000, 50000)) + half - staged.y(cap.y0), `${tag} was on`).toBeGreaterThan(SHORT_ROD_TOP.onAnvil * (staged.y(cap.y1) - staged.y(cap.y0)));
+      expect(y + half, `${tag} over the anvil`).toBeLessThanOrEqual(staged.y(cap.y0));
+      expect(x, `${tag} right`).toBeLessThanOrEqual(size[0] - SHORT_ROD_CLEAR);
+      expect(x - labelWide('50,000', 'short'), `${tag} left`).toBeGreaterThanOrEqual(size[0] / 2);
+      const button = controlPlaces(props.frame, 'storm', true).searchButton!;
+      expect(y - half - SHORT_ROD_UNDER_BUTTON, `${tag} button`).toBeGreaterThanOrEqual(button.y + button.height);
+      // The marks under it keep the left of the rod.
+      for (const part of marks.slice(1)) {
+        expect(renderToStaticMarkup(part.content as ReactElement), `${part.name} ${tag}`).toContain('data-rod-side="left"');
+        expect((placeStyle(part.at, props.frame).top as number) - half, `${part.name} ${tag}`).toBeGreaterThanOrEqual(staged.y(cap.y1));
+      }
+    }
+    // The other frames of the left keep the top mark at the left, its rule on the rod's top: the picture is larger
+    // there, or (600 and 660 x 320) the rod's top stands too close under the search button for a number over it.
+    for (const size of LEFT) expect(renderToStaticMarkup(rodOf('storm', propsOf(size, 'storm', showcase))[0]!.content as ReactElement), size.join('x')).toContain('data-rod-side="left"');
+  });
+
+  it('no Short frame from 560 x 320 up leaves the rod bare: five at its right, or four at its left with the one on the anvil left out', () => {
     for (let W = 560; W <= 1290; W += 10) {
       for (let H = 320; H <= 630; H += 10) {
         if (frameLayout(W, H).layout !== 'short') continue;
-        expect(rodOf('storm', propsOf([W, H], 'storm', showcase)).length, `${W}x${H}`).toBe(5);
+        const marks = rodOf('storm', propsOf([W, H], 'storm', showcase));
+        const left = marks[0]?.at.hang?.[0] === 'right';
+        expect(marks.map((part) => part.name), `${W}x${H}`).toEqual(left ? NAMES.filter((name) => name !== 'own:rod-40000') : NAMES);
       }
     }
   });

@@ -12,10 +12,10 @@ import { stageFrame } from '../src/scenes';
 import { FALL_NONE, FALL_WHOLE, fallByCloud, type FallHeard } from '../src/scenes/map/fall';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
-import { kindSunDay } from '../src/world/family/settings';
+import { KIND_SUN_NIGHT, kindSunBody, kindSunDay } from '../src/world/family/settings';
 import { acrossKinds, curtainsRead } from '../src/world/water/curtains';
 import * as stand from '../src/world/water/stand';
-import { SUNNY_GLITTER, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes } from '../src/world/water/sunny';
+import { SUNNY_GLITTER, SUNNY_SEA, SUN_ROADS, roadShare, seaDeepFarTimes, seaDeepTimes } from '../src/world/water/sunny';
 import { config } from './camera-shared';
 
 const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
@@ -78,8 +78,32 @@ describe('the sea across a change of kind', () => {
   it("the pipeline's three lines read the shares as this test does, each once", () => {
     // Restated Dec 12, 2026 (the family's line of haze-night, commit 0aa0cafe; the pin was 'ball ? glassHere(ball) : 0'): the road's share carries the sun's day share of the hazy, smoky and
     // showery kinds (`kindSunDay`), mixed across a move by the sun's two heights. For the kind read here it is 1 at every height, so the glitter's share is still the glass's alone.
-    expect(pipeline.split('ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0').length - 1).toBe(1);
-    for (const deg of [-90, -6, -3, 0, 40]) expect(kindSunDay(SUNNY_SEA.kind, deg)).toBe(1);
+    // Restated again Dec 12, 2026 (the lead's D724; the pin was 'ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0'): the road follows the body too, the lesser of the
+    // fire's share and the body's (`kindSunBody`), so no road glitters under a seat the sun's body has left. The height the body is gone by is the family's own (KIND_SUN_NIGHT.bodyGoneDeg), read here.
+    // Restated a third time Dec 12, 2026 (the lead's D851, fault row 514; the pin was 'ball ? glassHere(ball) * byAlt((deg) => Math.min(kindSunDay(frame.air.kind, deg), kindSunBody(frame.air.kind, deg))) : 0'):
+    // the two shares go through the water's `roadShare`, which takes the body's share to the power its kind's row names (Smoke and Haze alone), so the road thins away while the body is still seen.
+    expect(pipeline.split('ball ? glassHere(ball) * byAlt((deg) => roadShare(frame.air.kind, kindSunDay(frame.air.kind, deg), kindSunBody(frame.air.kind, deg))) : 0').length - 1).toBe(1);
+    for (const deg of [-90, -6, -3, 0, 40]) expect(roadShare(SUNNY_SEA.kind, kindSunDay(SUNNY_SEA.kind, deg), kindSunBody(SUNNY_SEA.kind, deg))).toBe(1);
+    for (const [kind, gone] of Object.entries(KIND_SUN_NIGHT.bodyGoneDeg)) {
+      const road = (deg: number): number => roadShare(kind, kindSunDay(kind, deg), kindSunBody(kind, deg));
+      expect(road(KIND_SUN_NIGHT.wholeDeg), kind).toBe(1);
+      expect(road(gone), kind).toBe(0); // gone when the body is gone
+      expect(road(gone - 1.1), kind).toBe(0);
+      expect(kindSunDay(kind, gone), kind).toBeGreaterThan(0); // where the fire's share alone still lit a road
+      const half = (KIND_SUN_NIGHT.wholeDeg + gone) / 2;
+      expect(road(half), kind).toBeGreaterThan(0);
+      expect(road(half), kind).toBeLessThanOrEqual(kindSunDay(kind, half));
+      expect(SUN_ROADS[kind].bodyPow, kind).toBeGreaterThan(1); // the kinds whose body goes are the kinds whose row names a power
+      expect(road(half), kind).toBeCloseTo(Math.min(kindSunDay(kind, half), kindSunBody(kind, half) ** (SUN_ROADS[kind].bodyPow ?? 1)), 12);
+      expect(road(half), kind).toBeLessThan(Math.min(kindSunDay(kind, half), kindSunBody(kind, half))); // thinner than the body between the two heights
+      for (const deg of [KIND_SUN_NIGHT.wholeDeg, 10, 40]) expect(road(deg), kind).toBe(kindSunDay(kind, deg)); // with the sun up the road is the old one
+    }
+    // Every other kind's row names no power: its road is the lesser of the two shares, as before (showers too).
+    for (const [kind, row] of Object.entries(SUN_ROADS)) {
+      if (Object.hasOwn(KIND_SUN_NIGHT.bodyGoneDeg, kind)) continue;
+      expect(row.bodyPow, kind).toBeUndefined();
+      for (const deg of [-12, -3, -1.5, 0, 20]) expect(roadShare(kind, kindSunDay(kind, deg), kindSunBody(kind, deg)), kind).toBe(Math.min(kindSunDay(kind, deg), kindSunBody(kind, deg)));
+    }
     expect(pipeline.split('crystal ? afloat * glassHere(crystal) : 0').length - 1).toBe(1);
     expect(pipeline.split('fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0').length - 1).toBe(1);
   });
@@ -148,7 +172,7 @@ describe('the sea across a change of kind', () => {
     expect(acrossKinds({ kind: 'sunny' }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'sunny', kindShare: 0.37 }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'cloudy', kindFrom: 'sunny', kindTo: 'cloudy', kindShare: 0.5 }, (kind) => (kind === 'sunny' ? [3] : [1]))).toEqual([2]);
-    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(8); // RESTATED Dec 12, 2026, 1:16 PM MT, 7 to 8: the mud of dust's sea (uMud, ./water/storm.ts) is one more read crossed by the air; Dec 11, 2026, 6 to 7: the cat's paw of a gust (uPaw, ./water/paw.ts) is one more read crossed by the air; 5 to 6 before it: the night's level streaks (uSwellLow); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts, the close view's (seaCloseTimes), the storm sea's (seaStorm, tests/water-storm.test.ts) and the curtains' image read softly across (curtainsAcross, tests/water-curtains.test.ts; restated Dec 11, 2026, from 4)
+    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(10); // RESTATED Dec 12, 2026, 9 to 10 where two heads met on main (each had made it 9): a warm kind's night colour of the sea (seaNightTimes, ./water/dusk.ts) is one more read crossed by the air; and, 8 to 9: the close swell's times by kind (uSwellClose, ./water/storm.ts closeLongerBy) is one more read crossed by the air; 7 to 8: the mud of dust's sea (uMud, ./water/storm.ts) is one more read crossed by the air; Dec 11, 2026, 6 to 7: the cat's paw of a gust (uPaw, ./water/paw.ts) is one more read crossed by the air; 5 to 6 before it: the night's level streaks (uSwellLow); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts, the close view's (seaCloseTimes), the storm sea's (seaStorm, tests/water-storm.test.ts) and the curtains' image read softly across (curtainsAcross, tests/water-curtains.test.ts; restated Dec 11, 2026, from 4)
   });
 
   it('a thing at rest is whole, and a fall with neither word lies whole (no still at rest moves)', () => {

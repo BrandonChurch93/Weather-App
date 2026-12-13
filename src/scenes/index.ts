@@ -3,7 +3,7 @@
 // export is a `defineScene(...)`. There is no list to edit; adding a folder
 // adds the scene.
 
-import type { WorldFrame, WorldObject } from '../core/frame';
+import type { WorldAir, WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
@@ -11,12 +11,15 @@ import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FA
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
+import { airOfValues } from './now/stage';
+import { isDay } from '../data/astro';
 import { closeupOf } from './closeup';
-import { fallsOn } from './shared';
+import { airOf, fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeDepth, shadeOf } from './shade';
 import { withHover } from './hover';
 import { seeStormPlace } from './storm/place';
+import { ICONS_PLATFORMS_VIEW, ICONS_UNIT } from './icons/settings'; // the family's line (Dec 12, 2026): the icon family's frame, in capture alone
 export { shadeInMove, shadeWithBlocks } from './shade';
 export { WARM_HOMES, warmHome } from './warm';
 
@@ -108,12 +111,26 @@ export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'va
 /**
  * What is staged where no weather is known: the world's `keeps`, and a screen's own (not Now's, whose unit is its kind's:
  * `ROUTE_UNITS` holds null for it). Where the page holds NO VALUES AT ALL, of the screen's own only the parts that are true
- * with no forecast (settings.ts, `NO_WEATHER.stays`): every other body would be the config's own figure.
+ * with no forecast (settings.ts, `NO_WEATHER.stays`): every other body would be the config's own figure. The same where the
+ * page holds values and not one of those the screen's own bodies read came (`NO_WEATHER.reads`: the forecast alone down).
  */
 function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[] {
   const route = sceneAddress(input).route, own = typeof ROUTE_UNITS[route] === 'string';
-  const none = input.values === null || input.values === undefined, stays = NO_WEATHER.stays[route] ?? [];
+  const stays = NO_WEATHER.stays[route] ?? [], reads = NO_WEATHER.reads[route] ?? [];
+  // None of the page's values, or of the values the screen's own bodies are the figures of not one came (`NO_WEATHER.reads`).
+  const came = (name: string) => { const raw = input.values?.get(name)?.raw; return raw !== undefined && raw !== null; };
+  const none = input.values === null || input.values === undefined || (reads.length > 0 && !reads.some(came));
   return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START) && (!none || stays.includes(object.part))));
+}
+
+/**
+ * The air where no weather is known (settings.ts, `NO_WEATHER.air`): a clear sky's by the place's own hour, the day's kind while
+ * the sun is up there and the night's while it is down, with what the values tell of the air laid over it (a wind that came stays
+ * the wind) and nothing falling through it. No kind is shown by it: the address keeps none, and no body of a kind is staged.
+ */
+function airWithoutWeather(input: SceneInput): WorldAir {
+  const kind = isDay(input.worldMs, input.place) ? NO_WEATHER.air.day : NO_WEATHER.air.night;
+  return { ...airOf({ ...sceneAddress(input), kind }, input.config), ...airOfValues(input.values), rateMmH: null, snowWord: null };
 }
 
 /** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */
@@ -186,7 +203,7 @@ export function stageFrame(given: SceneInput): WorldFrame {
   const input = asStaged(given);
   // The storm's place, for the land's work ahead of the Storm (./storm/index.ts): told at every staging, of any screen.
   seeStormPlace(given.values);
-  const unit = unitOf(input);
+  const unit = input.format.capture && input.format.diagnostic === ICONS_PLATFORMS_VIEW ? ICONS_UNIT : unitOf(input); // the family's line (Dec 12, 2026): `diag=icons-platforms` in capture stages the icon family's frame; every other address as before
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
   // A screen unit's close-up (`diag=closeup` in capture on Desktop) is the same staging under the shared solver's camera (`./closeup.ts`).
@@ -198,7 +215,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
   const held = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
   // No weather known (NO_WEATHER, D591): the sky and the sea, and a screen's own where it is not a kind's; no hero, no fall, no bow.
-  const objects = noWeatherKnown(given) ? withoutWeather(input, held) : held;
+  const none = noWeatherKnown(given);
+  const objects = none ? withoutWeather(input, held) : held;
   return {
     format: input.format,
     motionBars: input.motionBars,
@@ -207,7 +225,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     unit,
     stagedBy: scene.unit,
     camera: staged.camera,
-    air: staged.air,
+    // No weather known: the air of a clear sky at the place's own hour, not the showcase kind's (`airWithoutWeather`).
+    air: none ? airWithoutWeather(input) : staged.air,
     // The heroes' rise (./hover.ts) is written last: the shade under the type and the falls read the rest seat.
     objects: withHover(objects, input.motionBars),
     panels: input.panels ?? [],

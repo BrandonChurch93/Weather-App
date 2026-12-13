@@ -4,7 +4,8 @@
 
 import type { GlassInnerLight } from '../glass/dress';
 import { byNight, ownShareOf } from './ownlight';
-import { ROD_LIGHT } from './settings';
+import { onceALoop } from './motion';
+import { NEEDLE_TIP, ROD_LIGHT } from './settings';
 
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
@@ -33,4 +34,16 @@ export function rodLights(box: readonly number[], marks: readonly number[], loop
   const climb = R.amount * whole * rodClimbShare(loop);
   if (climb > 0) lights.push({ at: [0, (at - 0.5) * high, 0], radiusM: box[0] * R.radius, amount: climb });
   return lights;
+}
+
+/**
+ * The needle's lights for a draw (settings: NEEDLE_TIP), in the needle's own space (about the middle of its box, its length along y, its far end up): with the
+ * reduced-motion word one light near its far end, none at the loop's seam and whole at its middle, by the hour as the small things' own lights are; without the
+ * word none (the needle then quivers and taps: its own motion).
+ */
+export function needleTipLights(box: readonly number[], loop: number, reduced: boolean, sunDeg: unknown = null, seen = 1): GlassInnerLight[] {
+  if (!reduced) return [];
+  // `seen`: the needle's own share in a fade (1 at rest): the light goes and comes with its needle (settings: NEEDLE_TIP.fade).
+  const T = NEEDLE_TIP, long = box[1], amount = T.amount * onceALoop(loop) * ownShareOf(sunDeg) * Math.pow(Math.min(1, Math.max(0, seen)), T.fade);
+  return amount > 0 ? [{ at: [0, (0.5 - T.back) * long, 0], radiusM: long * T.radius, amount }] : [];
 }

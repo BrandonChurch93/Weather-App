@@ -8,12 +8,15 @@
 // and the two are mixed by the loop's share, so the frame at the loop's end is the frame at its start and the layer
 // still creeps by its own distance a beat (the shapes are far wider than a loop's creep, so the mix softens nothing
 // the eye can find). The cover is none at the card's own edges on all four sides: no edge of a box is ever seen.
+// BY NIGHT (Dec 12, 2026; settings: HAZE.night) the same card is drawn once more and adds a little of the night's own
+// light where the band is thickest, since a band that only takes light away is not there on a black sky.
 // What it lacks is said in its row of parts/PARTS.json.
-import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
+import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type IUniform, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { HAZE, type HazeLayer } from './settings';
+import { VEIL, createVeil } from './veil';
 
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
@@ -26,15 +29,16 @@ const wave = (x: number, [share, waves, turn]: readonly [number, number, number]
 
 /**
  * One layer's cover (0 to 1) at a place of the band, in plain numbers, line for line with the text: `x` across, in
- * widths of the frame; `y` up from the middle of the stage's box, in its heights.
+ * widths of the frame; `y` up from the middle of the stage's box, in its heights. `thin`: the share of its thinner
+ * stretches it keeps (1 by day; `HAZE.night.thin` in the night's draw).
  */
-export function layerAt(layer: HazeLayer, x: number, y: number): number {
+export function layerAt(layer: HazeLayer, x: number, y: number, thin = 1): number {
   const middle = layer.middle + layer.sway.reduce((sum, w) => sum + wave(x, w), 0);
   const swell = 1 + layer.swell.reduce((sum, w) => sum + wave(x, w), 0);
   const up = y >= middle;
   const half = layer.half * swell * (up ? 1 + layer.lumps.reduce((sum, w) => sum + wave(x, w), 0) : 1);
   const d = (y - middle) / half;
-  return (1 - layer.thin[0] * (0.5 + 0.5 * Math.sin(TURN * (layer.thin[1] * x + layer.thin[2])))) * 2 ** (-(up ? layer.fallUp : layer.fallDown) * d * d);
+  return (1 - layer.thin[0] * thin * (0.5 + 0.5 * Math.sin(TURN * (layer.thin[1] * x + layer.thin[2])))) * 2 ** (-(up ? layer.fallUp : layer.fallDown) * d * d);
 }
 
 /** How far a layer has crept at a share of the loop, in widths of the frame: its creep a beat, times the beats of a loop, times the wind's word. */
@@ -54,13 +58,18 @@ export function thickOf(visibilityM: unknown): number {
  * The band's cover (0 to 1) at a place and a share of the loop, in plain numbers, for the tests and the proofs: each
  * layer read at its place this loop and one loop on, mixed by the loop's share; the two layers together as two veils.
  */
-export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1): number {
+export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1, thin = 1): number {
   let through = 1;
   for (const layer of HAZE.layers) {
-    const here = layerAt(layer, x - creepOf(layer, loop, wind), y), on = layerAt(layer, x - creepOf(layer, loop - 1, wind), y);
+    const here = layerAt(layer, x - creepOf(layer, loop, wind), y, thin), on = layerAt(layer, x - creepOf(layer, loop - 1, wind), y, thin);
     through *= 1 - layer.cover * thick * (here + (on - here) * loop);
   }
   return 1 - through;
+}
+
+/** The night's share of the band's own glow by the sun's height: none at `wholeDeg` and over, whole at `goneDeg` and under. No height told: none. */
+export function nightOf(sunDeg: unknown): number {
+  return typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? 1 - smooth(HAZE.night.goneDeg, HAZE.night.wholeDeg, sunDeg) : 0;
 }
 
 /** The card's own fade: the share of the cover kept at a place of the unit card (`u`, `v` from 0 to 1). None at its four edges. */
@@ -73,23 +82,27 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 
 const waveText = (x: string, [share, waves, turn]: readonly [number, number, number]): string => `${f(share)} * sin(6.2831853 * (${f(waves)} * ${x} + ${f(turn)}))`;
 const sumText = (x: string, waves: readonly (readonly [number, number, number])[]): string => waves.map((w) => waveText(x, w)).join(' + ');
-const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(float x, float y){
+const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(float x, float y, float thin){
   float middle = ${f(layer.middle)} + ${sumText('x', layer.sway)};
   float swell = 1.0 + ${sumText('x', layer.swell)};
   bool up = y >= middle;
   float half_ = ${f(layer.half)} * swell * (up ? 1.0 + ${sumText('x', layer.lumps)} : 1.0);
   float d = (y - middle) / half_;
-  return (1.0 - ${f(layer.thin[0])} * (0.5 + 0.5 * sin(6.2831853 * (${f(layer.thin[1])} * x + ${f(layer.thin[2])})))) * exp2(-(up ? ${f(layer.fallUp)} : ${f(layer.fallDown)}) * d * d);
+  return (1.0 - ${f(layer.thin[0])} * thin * (0.5 + 0.5 * sin(6.2831853 * (${f(layer.thin[1])} * x + ${f(layer.thin[2])})))) * exp2(-(up ? ${f(layer.fallUp)} : ${f(layer.fallDown)}) * d * d);
 }`;
 /** uBand: the card's width in widths of the frame, its height in heights of the stage's box, the loop's share, the wind's word. uThick: the visibility's word. */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uBand; uniform float uThick;
+varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight;
 ${HAZE.layers.map(layerText).join('\n')}
 void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
-${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y), layer${i}(x - creep * (loop - 1.0), y), loop); }`).join('\n')}
+  // By night the thinner stretches are thinned less, so the lit ribbon runs on off both ends of a narrow frame.
+  float thin = uNight > 0.0 ? ${f(HAZE.night.thin)} : 1.0;
+${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin), layer${i}(x - creep * (loop - 1.0), y, thin), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
-  gl_FragColor = vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), (1.0 - through) * fade), 1.0);
+  float cover = (1.0 - through) * fade;
+  // uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
+  gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
 }`;
 
 /** The card's model: the stage's box where it stands and as it is turned, as wide as the box and `HAZE.tall` of its heights tall. */
@@ -110,16 +123,25 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   // What is drawn is multiplied into the frame: the frame's colour times this text's.
   const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
-    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 } } });
+    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 } } });
+  // The night's draw of the same card and text: what is drawn is added to the frame (settings: HAZE.night).
+  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight', IUniform>;
+  const takes = () => { material.blendSrc = ZeroFactor; material.blendDst = SrcColorFactor; uniforms.uNight.value = 0; };
+  const adds = (night: number) => { material.blendSrc = OneFactor; material.blendDst = OneFactor; uniforms.uNight.value = night; };
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera(), at = new Vector3();
   let made = false, last = { bands: 0, draws: 0 };
+  const veil = createVeil(renderer);
   return {
     passes: HAZE.passes,
     draw(pass: PartPass) {
       if (pass.name === HAZE.passes[0]) last = { bands: pass.objects.length, draws: 0 };
-      const air = pass.frame.air;
+      // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
+      // Only in a frame with a band of Haze's own: every drawer is called in its passes whatever the frame holds, and
+      // without this Haze's pale veil lay over Smoke's Moon as well (SEEN Dec 12, 2026, 8:36 PM MT).
+      if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze); return; }
+      const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
         if (!(wide > 0) || !(high > 0)) continue;
@@ -129,7 +151,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         if (!(distance > 0)) continue;
         material.uniforms.uBand!.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         material.uniforms.uThick!.value = thickOf(air?.visibilityM) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
-        renderer.render(scene, pass.camera); made = true; last.draws += 1;
+        takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1;
+        if (night > 0) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
@@ -142,7 +165,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       return false;
     },
     info: () => ({ part: HAZE.part, ...last }),
-    dispose() { material.dispose(); mesh.geometry.dispose(); },
+    dispose() { material.dispose(); mesh.geometry.dispose(); veil.dispose(); },
   };
 }
 

@@ -7,8 +7,9 @@
 // that waits goes in between. A unit is a list of test files run by one command; a hold runs the units that still
 // fit in what is left of it. The table says, for each unit, the least seconds a hold must still have for it to
 // begin (its floor), or that it must begin a hold (`first`), or that it has a hold to ITSELF with a limit NAMED in
-// the table (`own:<seconds>`): tests/twice-same.test.ts no longer fits a hold beside anything (row 461: 163 s by
-// one count, 187 to 220 s MEASURED), so it is a unit of its own with a limit of 300 s.
+// the table (`own:<seconds>`): tests/twice-same.test.ts no longer fitted a hold beside anything (row 461: 163 s by
+// one count, 187 to 220 s MEASURED), so it was a unit of its own with a limit of 300 s, until it was cut into three
+// files of two pages each that each begin a hold (Dec 12, 2026); the table names no unit of its own today.
 //
 // The table: one unit a line, `id|kind|floor|files`. `kind` is `typed` (vitest) or `plain` (node --test); `floor`
 // is `first`, a count of seconds, or `own:<seconds>`; `files` are paths from the tree's root with spaces between.
@@ -59,6 +60,17 @@ export function againstTree(units, treeFiles) {
   const listed = new Set(units.flatMap((unit) => unit.files));
   const tree = new Set(treeFiles);
   return { unlisted: treeFiles.filter((file) => !listed.has(file)), missing: [...listed].filter((file) => !tree.has(file)) };
+}
+
+/**
+ * A HANDED TABLE (`--units <file>` other than the tree's own) is a PART of the tests by its maker's word. Of the tree's
+ * test files it does not name (`notInTable`), those the tree's OWN table names (`ownUnits`) are LEFT OUT: not run, and
+ * no red; those neither table names are `unnamed` and are run in units made for them, as under the tree's own table.
+ * With no own units (the tree's own table is the one in hand) nothing is left out.
+ */
+export function leftOutByHanded(notInTable, ownUnits = []) {
+  const own = new Set(ownUnits.flatMap((unit) => unit.files));
+  return { leftOut: notInTable.filter((file) => own.has(file)), unnamed: notInTable.filter((file) => !own.has(file)) };
 }
 
 /** How many typed test files the table does not name go into one unit made for them. */

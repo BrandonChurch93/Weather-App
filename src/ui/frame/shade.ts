@@ -37,7 +37,7 @@ import { rectIn, type Slide } from './slide';
 export interface BlockRect { x: number; y: number; width: number; height: number }
 
 /** One block as the stage takes it (`WorldShadeBlock` of src/core/frame.ts): `share` left out is 1, the block whole. */
-export interface ShadeBlock { rect: BlockRect; limit: number; share?: number }
+export interface ShadeBlock { rect: BlockRect; limit: number; share?: number; /** The parts whose type it shades, joined by ` + ` (core/frame.ts, WorldShadeBlock.name). */ name: string }
 
 /** The limit handed where a part states none: white type's row of the one table (ink.ts; SCREENS 8). */
 export { SHADE_LIMIT_WHITE };
@@ -100,7 +100,9 @@ export function unboxed(parts: readonly BlockPart[], frame: FrameLayout): string
 
 /** The hours list's own box (and the same of the layout left, `was:`): slide.ts, `LIST`. */
 const LIST_OWN = /^(was:)?own:(hours|trace)/;
-interface Entry { rect: BlockRect; limit: number; share: number; side: number; kin?: boolean; row?: boolean }
+interface Entry { rect: BlockRect; limit: number; share: number; side: number; kin?: boolean; row?: boolean; name: string }
+/** The names of two blocks made one: each part once, in the order met. */
+const named = (a: string, b: string): string => [...new Set([...a.split(' + '), ...b.split(' + ')])].join(' + ');
 
 const area = (rect: BlockRect): number => rect.width * rect.height;
 const around = (a: BlockRect, b: BlockRect): BlockRect => {
@@ -136,7 +138,7 @@ function tiled(list: readonly Entry[]): Entry[] {
         // LAB (row 4): a row of the list and the readings' block are never one box, else the box of the two covers the rows that have gone.
         if (!sides && ((a.row && b.kin) || (a.kin && b.row))) continue;
         if (!(a.kin && b.kin) && !tiles(a.rect, b.rect)) continue;
-        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side, kin: a.kin && b.kin, row: a.row || b.row };
+        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side, kin: a.kin && b.kin, row: a.row || b.row, name: named(a.name, b.name) };
         out.splice(j, 1);
         again = true;
         break find;
@@ -160,7 +162,7 @@ function within(list: readonly Entry[], most: number): Entry[] {
     }
     const [i, j] = best;
     const a = out[i]!, b = out[j]!;
-    out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: Math.max(a.share, b.share), side: a.side };
+    out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: Math.max(a.share, b.share), side: a.side, name: named(a.name, b.name) };
     out.splice(j, 1);
   }
   return out;
@@ -187,7 +189,7 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   const entries: Entry[] = [];
   const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
-    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row });
+    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row, name: part.name });
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;
@@ -240,7 +242,7 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
       const mid = under.rect.x + under.rect.width / 2, off = under.rect.y - pill.y - pill.height;
       if (mid > pill.x && mid < pill.x + pill.width && off >= 0 && off < pill.height && under.rect.width < pill.width) under.rect = around(under.rect, { ...pill, y: pill.y + pill.height, height: 0 });
     }
-    entries.push({ rect: pill, limit: limitUnder('tabWord', 'tabWord.lit'), share: Math.min(1, panel.phase), side: 0 });
+    entries.push({ rect: pill, limit: limitUnder('tabWord', 'tabWord.lit'), share: Math.min(1, panel.phase), side: 0, name: 'tab-pill' });
   }
-  return within(tiled(entries), most).map((entry) => (entry.share < 1 ? { rect: entry.rect, limit: entry.limit, share: entry.share } : { rect: entry.rect, limit: entry.limit }));
+  return within(tiled(entries), most).map((entry) => (entry.share < 1 ? { rect: entry.rect, limit: entry.limit, share: entry.share, name: entry.name } : { rect: entry.rect, limit: entry.limit, name: entry.name }));
 }

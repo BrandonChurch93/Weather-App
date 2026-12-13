@@ -103,6 +103,67 @@ export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, cl
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
+/**
+ * The same near ground on the four readings of Now on a phone held on its side (the Short layout): there the readings
+ * stand in the left column at the horizon's own height, and in a kind whose horizon runs pale or lit a reading's words
+ * stand on that band, which the scene's shade at its depth leaves too light. MEASURED by the judge on main d881decf,
+ * frame 600, words under 3 to 1 among the readings: at 852 x 393 Tornado 9 (the lowest "in" 1.75), Snow 3, Ice 2,
+ * Hurricane 2; at 667 x 375 Tornado 9 (the lowest "in" 1.42), Snow 4, Ice 4, Hurricane 3, Rainbow 1, Heavy rain 1;
+ * at 560 x 320 Tornado 10, Ice 6, Hurricane 1. On iPhone, iPad and Desktop no reading of those kinds stood under 3 to 1.
+ * The shares of white keep their order, as in the week row.
+ */
+export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain'];
+/**
+ * Of those kinds, the ones whose days row and small line beside the readings are bare (not in `NEAR_ROW_KINDS`): there
+ * the full rim read heavier than the type above and below it (the lead's word, D684, Dec 12, 2026), so the four
+ * readings wear a lighter rim, half the week row's (`NEAR_SHORT_LIGHT_SHADOW`), all four alike. Tornado and Hurricane,
+ * whose days row wears the full rim, keep it. MEASURED by the judge in a trial on the readings' head, frame 600, the
+ * lowest reading word: at 667 x 375 Snow 3.62, Ice 3.78, Rainbow 5.34, Heavy rain 5.64; under Tornado the same half
+ * rim read 3.02 there and 2.93 at 560 x 320, which is why Tornado keeps the full one. A rim by need (each reading by
+ * its own ground) was tried and left: two rimmed and two bare readings read as two weights of type in one block.
+ */
+export const NEAR_SHORT_LIGHT_KINDS: readonly string[] = ['snow', 'ice', 'rainbow', 'heavy_rain'];
+export const NEAR_SHORT_LIGHT_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 2 }, close: { blurPx: 6, share: 0.9, times: 1 } } as const;
+/** The layout it is for, and the parts that wear it there: the readings on Now. */
+export const NEAR_SHORT_LAYOUT = 'short';
+export const NEAR_SHORT_PARTS = /^reading:[a-z]+$/;
+/**
+ * The same near ground on the small line under the large numeral ("Feels like 74° · H 82° L 60°") on a phone held on
+ * its side, in a kind whose low light stands behind that line on the smallest of those frames. MEASURED by the judge
+ * at 560 x 320 under Tornado, frame 600: the line at 2.34 to 1 on a ground of 0.357 (main d881decf, and the readings'
+ * head on main 80977ca5 alike); at 667 x 375 and 852 x 393 it stands over 3 to 1. The line alone wears it
+ * (`.nearLine .line`): the numeral and the condition keep their one soft shadow.
+ */
+export const NEAR_SHORT_LINE_KINDS: readonly string[] = ['tornado'];
+/** The part whose line wears it in the Short layout: the hero on Now. */
+export const NEAR_SHORT_LINE_PARTS = /^hero$/;
+/**
+ * The warning's words on Now ("Tornado Warning", "Until 5:45 PM MDT"): they stand at the horizon's height, where a low
+ * light can lie behind them. MEASURED by the judge on Desktop under Tornado, frame 600 (main 08267f0e and the batch
+ * tip 8b04a336 alike): the second line at 2.99 to 1 on a ground of 0.301, the first at 4.99; under Hurricane the second
+ * at 3.32. With one close shadow over the one soft shadow (`NEAR_WARNING_SHADOW`) the second line reads 4.38 under
+ * Tornado and 4.39 under Hurricane; the readings' half rim read 7.04 there and stood as a dark halo round two lines
+ * of plain type, so the lighter one is taken. It is by the part and not by the kind: a live warning can stand under
+ * any sky, and the showcase shows one under two kinds only. Both lines wear it, and iPhone's one label line, so the
+ * part reads as one weight. Fog's own near ground comes first, as for every part on Now. On a phone on its side the
+ * label line stands between the small line under the numeral and the readings; in a kind of `NEAR_SHORT_LINE_KINDS`
+ * both of those wear the week row's shadow there, and so does it (MEASURED at 560 x 320 under Tornado, frame 600: with
+ * the one close shadow "TORNADO WARNING" read 2.54 to 1 on a ground of 0.310).
+ */
+export const NEAR_WARNING_SHADOW = { blurPx: 6, share: 0.9, times: 1 } as const;
+/** The part that wears it on Now. */
+export const NEAR_WARNING_PARTS = /^own:warning$/;
+/**
+ * The facts of a reading page and of Storm on a phone held on its side: they stand along the foot, on the scene's low
+ * light, and their small words fell just under 3 to 1. MEASURED by the judge on the tip of batch 8b (8b04a336), frame
+ * 600, 45 pages of the Short layout: at 667 x 375 Humidity "%" 2.74, Pressure "in" 2.85, Moon "PM" 2.92, Sun "AM"
+ * 2.94, Wind "mph" 2.99; at 560 x 320 Storm "ft" 2.90, Sun "LAST LIGHT" 2.97, Humidity "VISIBILITY" 3.00; at
+ * 852 x 393 the Wind chart's "5" 2.98. On that layout those parts wear the warning's one close shadow
+ * (`NEAR_WARNING_SHADOW`), the lightest of the near grounds, under every kind; the shares of white keep their order.
+ */
+export const NEAR_SHORT_FACT_ROUTES: readonly string[] = ['wind', 'humidity', 'pressure', 'sun', 'moon', 'storm'];
+/** The parts that wear it there: the facts, and the chart's words. */
+export const NEAR_SHORT_FACT_PARTS = /^(fact:\d+|own:chart)$/;
 
 /**
  * The patch behind a word (fault 367): in a kind whose sky carries bright curtains that move behind the type, a word of

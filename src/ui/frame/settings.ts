@@ -4,8 +4,12 @@
 
 import { placeId } from '../../data/places';
 
-/** The screen under Search is dimmed evenly to this share of its brightness on Desktop and iPad (SCREENS.md, screen 15; "a starting number", MOTION.md 7.6). */
-export const SEARCH_DIM_BRIGHTNESS = 0.72;
+/**
+ * The screen under Search is dimmed evenly to this share of its brightness on Desktop and iPad (SCREENS.md, screen 15;
+ * "a starting number", MOTION.md 7.6). 0.66 since Dec 12, 2026 (the lead's ruling D769), was 0.72: MEASURED on the
+ * approved pictures, Desktop 01 Now to Desktop 15 Search, out = 0.661 x in (with a faint navy lift, not taken).
+ */
+export const SEARCH_DIM_BRIGHTNESS = 0.66;
 
 /** iPhone Search stands on "a plain dark screen, no scene" (screen 15). START: the kit gives no colour and the picture iPhone 15 has not been measured; this is the page's own ground. */
 export const SEARCH_PLAIN_DARK = '#0b1626';
