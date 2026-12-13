@@ -130,7 +130,7 @@ uniform vec3 uRunWallCore; // the plume's core at the sea: the height over the h
 uniform vec4 uRunWallSprayEase; // the spray's grains: the width of dust over which a cell's grain comes whole, the least and greatest share of its light a grain has (so in the plume's pale body some stand darker than it and some brighter: its stipple), and the share of its radius inside which it is whole
 uniform vec4 uRunWallSprayLook; // the spray's grains: a grain's least and greatest radius (shares of a cell), its light, and how many cells a grain rises in a cycle (whole, and the pattern comes round in as many, so the loop closes)
 uniform vec3 uRunWallLowLight; // the wall's foot: its light on a billow's far side and on the side facing the light, the gain of that
-uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
+uniform vec3 uRunWallWord; // where type stands: the share of its light the lit fringe gives up, the share of its light the air gives up, and the least device px a CSS px
 uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
 uniform vec4 uRunWallTile; // the wall's billows: whole tiles a pattern, the gain on a channel about its middle, how far the wide billows bend the fine read (tiles), where in the tile's depth it reads
 uniform vec4 uRunWallMid; // the tile's middle levels (its body, its grain), how many times finer the fine read is (whole), and how much deeper it reads
@@ -163,12 +163,12 @@ void main(){
   if (vRunAt.w > uRunWall.x) {
     vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
     vec3 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
-    // Where type stands (the blocks' own nearness at this pixel, CSS px of the frame from its top left; no depth in it), the lit fringe is the wall's shade.
+    // Where type stands (the blocks' own nearness at this pixel, CSS px of the frame from its top left; no depth in it), the lit fringe gives up a share of its light, as the air past it does: dim dust, never the wall's shade (a fold turned to shade there was a dark blot behind the words).
     float word = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
-    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = max(smoothstep(0.0, uRunWallLook.y, toward.x), uRunWallWord.x * word);
+    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
     float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
-    vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
+    vec3 wLit = mix(uRunWallPale * (wFill * (uRunWallLight.x * (1.0 - uRunWallWord.x * word))), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
     // Past the line, the air: pale dust in wide soft billows, lit on the sides that face the light.
     float aCover = uRunWallAir.x * (1.0 - mass) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 aLit = uRunWallAirPale * (wFill * mix(uRunWallAir.y, uRunWallAir.z, clamp(0.5 + uRunWallAir.w * (here.z - toward.z), 0.0, 1.0)));
