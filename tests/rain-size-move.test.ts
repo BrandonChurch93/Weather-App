@@ -40,11 +40,12 @@ const seen = (list: List, loop: number, births: THREE.Vector4) =>
 const WHOLE = new THREE.Vector4(0, 0, 0, 1);
 
 describe('the rain through a size move, by the move\'s own clock', () => {
-  it('times the change of lists from the move\'s end alone: nothing until the hold before it, the whole hold on the last frame', () => {
+  it('times the change of lists from the move\'s end and never older than the move itself: nothing at its first instant, the whole hold on the last frame', () => {
     for (const whole of WHOLES) {
       expect(rainTurnAt(whole, whole, HOLD_S, LOOP_S)).toBe(HOLD_S);
       expect(rainTurnAt(whole + 1, whole, HOLD_S, LOOP_S)).toBe(HOLD_S); // a beat past the whole reads as the move's end
-      expect(rainTurnAt(0, whole, HOLD_S, LOOP_S)).toBeCloseTo(Math.max(0, HOLD_S - whole * BEAT_S), 12);
+      expect(rainTurnAt(0, whole, HOLD_S, LOOP_S)).toBe(0); // D1391: never older than the move itself, so nothing has changed hands at its first instant
+      for (const ran of [0.1, 0.5, whole - 0.01]) expect(rainTurnAt(ran, whole, HOLD_S, LOOP_S)).toBeLessThanOrEqual(ran * BEAT_S + 1e-12);
       // a shown second a second: a quarter beat on is a quarter beat's seconds more, once the change has begun
       const from = Math.max(0, whole - HOLD_S / BEAT_S) + 0.1;
       expect(rainTurnAt(from + 0.25, whole, HOLD_S, LOOP_S) - rainTurnAt(from, whole, HOLD_S, LOOP_S)).toBeCloseTo(0.25 * BEAT_S, 12);
@@ -87,8 +88,30 @@ describe('the rain through a size move, by the move\'s own clock', () => {
     }
   });
 
-  it('changes lists on the first frame of the shortest move only among beads still hanging', () => {
-    expect(HOLD_S - SIZE_REFLOW_BEATS * BEAT_S).toBeLessThan(RAIN.hangShownS);
+  it('draws the layout left alone at every move\'s first instant, beads and crowns as well as strings, and ends the shortest move with only late crowns of the list left', () => {
+    // SEEN Dec 13, 2026 (tests/frame-checks.mjs, insets in a move, iPad to iPhone and back in capture): the hold is longer than the
+    // kit's re-flow, so the change stood 0.288 s old at 0 bars and the beads younger than that were the arriving list's: the picture
+    // at the move's first instant was not the left size alone. The count of strings falling (above) did not see it: a bead hangs.
+    expect(HOLD_S).toBeGreaterThan(SIZE_REFLOW_BEATS * BEAT_S); // the reason the law may not be timed from the move's end alone
+    for (const [from, to] of [['desktop', 'ipad'], ['ipad', 'iphone'], ['iphone', 'ipad'], ['iphone', 'desktop'], ['ipad', 'desktop']] as const) {
+      const was = listOf(from), now = listOf(to), startLoop = 0.37;
+      for (const whole of WHOLES) {
+        const own = WHOLE.clone(), left = new THREE.Vector4();
+        rainTurn(own, left, rainTurnAt(0, whole, HOLD_S, LOOP_S), LOOP_S);
+        expect(live(was, startLoop, left), `${from} to ${to}, ${whole} beats: the list left at 0 bars`).toEqual(live(was, startLoop, WHOLE)); // every bead, string and crown of the list left
+        expect(seen(now, startLoop, own), `${from} to ${to}, ${whole} beats: the list arrived at, at 0 bars`).toBe(0); // and none of the list arrived at
+        // the step after it: only what is born in that step changes lists
+        const next = 1 / 60, loop = (startLoop + (next * BEAT_S) / LOOP_S) % 1, ownNext = WHOLE.clone(), leftNext = new THREE.Vector4();
+        rainTurn(ownNext, leftNext, rainTurnAt(next, whole, HOLD_S, LOOP_S), LOOP_S);
+        expect(seen(now, loop, ownNext) / seen(now, loop, WHOLE)).toBeLessThanOrEqual((2 * next * BEAT_S) / RAIN.hangShownS);
+      }
+      // the last instant inside the shortest move: the list left has nothing hanging and nothing in the air, only crowns older than the move
+      const ran = SIZE_REFLOW_BEATS - 1 / 60, loop = (startLoop + (ran * BEAT_S) / LOOP_S) % 1, own = WHOLE.clone(), left = new THREE.Vector4();
+      rainTurn(own, left, rainTurnAt(ran, SIZE_REFLOW_BEATS, HOLD_S, LOOP_S), LOOP_S);
+      expect(falling(was, loop, left)).toBe(0);
+      for (const slot of live(was, loop, left)) expect(slotAgeS(slot, loop, LOOP_S)).toBeGreaterThanOrEqual(ran * BEAT_S - 1e-9);
+      expect(seen(was, loop, left) / seen(was, loop, WHOLE)).toBeLessThan(STEP.most);
+    }
   });
 
   it('keeps nothing of the turn by the page: the pipeline reads the frame alone and lets the list go on the move\'s last frame', () => {
