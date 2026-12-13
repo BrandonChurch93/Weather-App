@@ -516,6 +516,14 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 }
 `;
 
+/**
+ * WHERE A PIXEL STANDS AMONG THE TYPE, in a fragment shader that holds the shade's chunk (../shared/shade.ts): its place
+ * in CSS px of the frame, from the top left, as the type's blocks are given. One text for every layer of vapour that
+ * gives way under type: the free body below (its lift, by the scene's field) and the gust's spray (../vapour/sheet.ts,
+ * by where the type stands; Dec 12, 2026, 7:40 PM MT: until then the line stood in the body's text alone).
+ */
+export const TYPE_PX_AT = /* glsl */ `vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4)`;
+
 export const VAPOUR_FRAG = /* glsl */ `
 #define VAPOUR_BODY
 ${GUARD}${ENV_PANO}${VAPOUR}
@@ -548,7 +556,7 @@ void main(){
   if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){
     vec3 own = gl_FragColor.rgb / gl_FragColor.a;
     ${shadeSceneLine('own')}
-    vec2 at = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
+    vec2 at = ${TYPE_PX_AT};
     vec2 away = at - uSoftShadePool.xy;
     float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);
     gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));

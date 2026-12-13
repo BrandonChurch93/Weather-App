@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { TUBE, TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL, tubeLine } from '../src/world/water/tube';
+import { EXPOSURE_CURVE } from '../src/world/sky/constants';
+import { TUBE, TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL, tubeDim, tubeLine, tubeShare } from '../src/world/water/tube';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const scene = readFileSync('src/scenes/tonight/index.ts', 'utf8');
@@ -72,5 +73,32 @@ describe('Tonight\'s tube on the water: in the sea\'s own pass', () => {
   it('the pipeline hands the line each frame from the frame\'s own things', () => {
     expect(pipeline).toContain('const tubeOn = tubeLine(frame.objects);');
     expect(pipeline).toContain('uTubeY: { value: new Float32Array(TUBE.knots) }');
+  });
+});
+
+describe('Tonight\'s tube on the water: one light at every hour (fault row 530)', () => {
+  it('is whole at the exposure the gain was set at and under it', () => {
+    expect(tubeDim(TUBE.tuned)).toBe(1);
+    expect(tubeDim(0.42)).toBe(1);
+    expect(tubeDim(Number.NaN)).toBe(1);
+  });
+  it('falls as the exposure rises, so gain times exposure stands still', () => {
+    for (const [, exposure] of EXPOSURE_CURVE.filter(([, e]) => e > TUBE.tuned)) expect(tubeDim(exposure) * exposure).toBeCloseTo(TUBE.tuned, 9);
+    const night = Math.max(...EXPOSURE_CURVE.map(([, e]) => e));
+    expect(night).toBeGreaterThan(TUBE.tuned * 4); // the night's exposure is many times the tuned one: with no dim the image is a white slab
+    expect(tubeDim(night)).toBeLessThan(0.25);
+  });
+  it('hands nothing with no tube, and the same answer when handed its own answer', () => {
+    expect(tubeShare(0, 6)).toBe(0);
+    const once = tubeShare(1, 6);
+    expect(tubeShare(once, 6)).toBe(once);
+    expect(tubeShare(1, TUBE.tuned)).toBe(1);
+  });
+  it('the pipeline sets the share after the frame\'s exposure is set, and not as a product in place', () => {
+    const at = pipeline.indexOf('tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number)');
+    const stated = pipeline.indexOf('state(frame.motionBars, worldShownMs(frame)');
+    expect(stated).toBeGreaterThan(0);
+    expect(at).toBeGreaterThan(stated);
+    expect(pipeline).not.toContain('.w *= tubeDim');
   });
 });
