@@ -83,13 +83,16 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
     // (in a change of kind the stage says the beats itself, read above). Read by the shorter `unformBeats` a boxed fall's clock ran at
     // half speed: drops were still let go in the second beat and all were cut with the object (the land's count, Dec 13, 2026).
     stoppedBeats = a.share * RAIN.births.leaveBeats;
-    // A boxed fall hangs from its cloud and runs out with it: the drops in the air land at their own speed, the beads still hanging
-    // go with the cloud, the youngest first, and the last to let go has landed by `outShare` of the unform. Nothing new is born: where
-    // the leaving is longer than the hang and the fall, no bead is held back and all let go on the clock.
+    // A boxed fall hangs from its cloud and runs out with it: it is born on while its object still stands whole, then the drops in
+    // the air land at their own speed and the beads still hanging go with the cloud, the youngest first, so the last to let go lands
+    // at `outShare` of the leave and not before (SEEN Dec 13, 2026, the jar on iPhone: stopped as the leave began, the fall was gone
+    // some fifteen frames before its jar). Where the hang and the fall are longer than that, the stop is the leave's own start and
+    // the beads let go the sooner; from the stop on nothing new is born.
     const gapM = num(rain.values[RAIN.box.states]);
     if (gapM != null) {
-      const hang = RAIN.hangShownS / beatS, lets = Math.min(Math.max(RAIN.births.outShare * RAIN.births.leaveBeats - Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, 0), hang);
-      stoppedBeats = stoppedBeats < lets ? (stoppedBeats * hang) / lets : hang + stoppedBeats - lets;
+      const hang = RAIN.hangShownS / beatS, fall = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, out = RAIN.births.outShare * RAIN.births.leaveBeats;
+      const lets = Math.min(Math.max(out - fall, 0), hang), since = Math.max(stoppedBeats - Math.max(out - hang - fall, 0), 0);
+      stoppedBeats = since < lets ? (since * hang) / lets : hang + since - lets;
     }
   }
   if (startSaid != null) startedBeats = Math.max(startSaid, 0);
