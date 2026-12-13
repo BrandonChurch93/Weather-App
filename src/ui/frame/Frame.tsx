@@ -489,6 +489,19 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
   };
+  // The tab pill's words do not wait for the opening on a live page (D682 (c), D756, Dec 12, 2026): they stand from
+  // the first paint, on the cover too, and answer, so a visitor can go to Map or Places while the world loads
+  // (MEASURED before, LIVE WINDOW, three sizes: for about 37 s only Add could be pressed). The pill's glass is the
+  // canvas's and still arrives last in the opening, under them (face.ts); until it has, the word stood on wears a
+  // flat lit fill (`earlyLit`), going as the glass comes. Capture's opening is as it
+  // was, frame for frame: there the words arrive with their glass.
+  const wordsEarly = held.mode !== 'capture';
+  const earlyLit = wordsEarly ? 1 - controlsShare(opening) : 0;
+  const fadingPill = <T extends object>(style: T, share: number): T & { opacity?: number } => {
+    if (!wordsEarly) return fading(style, share);
+    const shownShare = cover * share;
+    return shownShare < 1 ? { ...style, opacity: shownShare } : style;
+  };
   // The tab pill's lit inner pill in a move between two tabs (D197): it travels from the old word to the new, or
   // under reduced motion goes and comes with the fade, on the boxes the canvas's face is formed from (panels.ts).
   // The lit word turns with the pill, at the half of its travel (D214). At rest the fill is the lit word's own box
@@ -605,8 +618,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
+        <div key="tab-pill" className={`${styles.part}${near}`} style={fadingPill(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
+          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} flatLit={earlyLit} />
         </div>
       ) : null}
       {places.searchField ? (

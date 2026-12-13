@@ -1,0 +1,91 @@
+// The tab words on the cover (the lead's rulings D682 (c) and D756, Dec 12, 2026). MEASURED before, LIVE WINDOW, a
+// first visit at 393x852, 1194x834 and 1408x792: for about 37 s under the cover the words Now, Map and Places were
+// not there (opacity 0, their part inert) and only Add could be pressed. Ruled: on a live page the three words stand
+// from the first paint and answer; until the canvas's glass has arrived the word stood on wears a flat lit fill, and
+// it goes as the glass comes. Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createStore, type StoreHost } from '../src/app/store';
+import type { AppConfig } from '../src/core/config';
+import { Frame } from '../src/ui/frame/Frame';
+import { unseenInOpening } from '../src/ui/frame/opening';
+import type { OpeningView, Values } from '../src/ui/screens/contract';
+import { readJson } from './helpers';
+
+const config = readJson<AppConfig>('config/showcase.json');
+const values = {
+  get: (name: string) => (name === 'now.temp' ? { text: '25°', spoken: '25°' } : name === 'now.condition' ? { text: 'Clear', spoken: 'Clear' } : undefined),
+  count: () => 0,
+  ids: () => [],
+  of: () => undefined,
+  updated: () => ({ text: '7:44 PM', spoken: '7:44 PM' }),
+  mode: 'showcase',
+  state: null,
+  instantMs: 1,
+} as unknown as Values;
+/** The opening with the tab pill this far arrived and nothing else yet: the cover is up, or has just gone. */
+const opening = (pill: number): OpeningView => ({ state: 'opening', parts: { condition: 0, readings: 0, hours: 0, week: 0, 'tab-pill': pill }, numbers: true, words: false });
+const SIZES = [[393, 852], [1194, 834], [1408, 792]] as const;
+/** The page at this address and size, with this opening (null: none runs). */
+const drawn = (href: string, [W, H]: readonly [number, number], view: OpeningView | null): string => {
+  const host: StoreHost = { href: () => href, push: () => undefined, replace: () => undefined, listen: () => () => undefined };
+  return renderToStaticMarkup(createElement(Frame, { W, H, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values, worldMinutes: 600, motionBars: 0, reducedMotion: false, opening: view }));
+};
+const LIVE = 'http://host.test/#/';
+const LIVE_MAP = 'http://host.test/#/map';
+const CAPTURE = 'http://host.test/?mode=capture&size=desktop#/';
+/** The tab pill's part as written: its own tag, and all of it up to the part after. */
+const pillOf = (page: string): { tag: string; all: string } => {
+  const at = page.indexOf('data-part="tab-pill"');
+  expect(at, 'the tab pill is on the page').toBeGreaterThan(-1);
+  const from = page.lastIndexOf('<div', at);
+  const next = page.indexOf('data-part=', at + 20);
+  return { tag: page.slice(from, page.indexOf('>', at) + 1), all: page.slice(from, next < 0 ? undefined : next) };
+};
+const opacityOf = (tag: string): number => {
+  const found = /opacity:([\d.]+)/.exec(tag);
+  return found ? Number(found[1]) : 1;
+};
+/** The white under each of the three words, in their order; 0 where a word wears none. */
+const fillsOf = (all: string): number[] => {
+  const tags: string[] = [];
+  for (let at = all.indexOf('data-control="tab:'); at > -1; at = all.indexOf('data-control="tab:', at + 1)) tags.push(all.slice(all.lastIndexOf('<', at), all.indexOf('>', at) + 1));
+  expect(tags).toHaveLength(3);
+  return tags.map((tag) => {
+    const found = /background:rgba\(255, 255, 255, ([\d.]+)\)/.exec(tag);
+    return found ? Number(found[1]) : 0;
+  });
+};
+describe('the tab words on the cover, live (D682 (c), D756)', () => {
+  for (const size of SIZES) {
+    it(`${size[0]}x${size[1]}: with nothing of the pill arrived the three words stand whole, and no rule of the opening makes them inert`, () => {
+      const { tag, all } = pillOf(drawn(LIVE, size, opening(0)));
+      expect(opacityOf(tag)).toBe(1);
+      expect(unseenInOpening(String(opacityOf(tag)), true)).toBe(false);
+      for (const word of ['Now', 'Map', 'Places']) expect(all).toContain(`>${word}<`);
+    });
+    it(`${size[0]}x${size[1]}: the word stood on wears the flat lit fill, the other two none; on the Map it is Map`, () => {
+      expect(fillsOf(pillOf(drawn(LIVE, size, opening(0))).all)).toEqual([0.3, 0, 0]);
+      expect(fillsOf(pillOf(drawn(LIVE_MAP, size, opening(0))).all)).toEqual([0, 0.3, 0]);
+    });
+  }
+  it('the fill goes as the glass comes: half of it at half the pill\'s arrival, none once it has arrived or where no opening runs', () => {
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toEqual([0.15, 0, 0]);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toEqual([0, 0, 0]);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null)).all)).toEqual([0, 0, 0]);
+    expect(opacityOf(pillOf(drawn(LIVE, SIZES[2], null)).tag)).toBe(1);
+  });
+});
+
+describe('capture\'s opening is as it was: the words arrive with their glass', () => {
+  it('with nothing of the pill arrived the words are not seen and wear no fill; at half they are at half', () => {
+    const none = pillOf(drawn(CAPTURE, SIZES[2], opening(0)));
+    expect(opacityOf(none.tag)).toBe(0);
+    expect(unseenInOpening(String(opacityOf(none.tag)), true)).toBe(true);
+    expect(fillsOf(none.all)).toEqual([0, 0, 0]);
+    const half = pillOf(drawn(CAPTURE, SIZES[2], opening(0.5)));
+    expect(opacityOf(half.tag)).toBe(0.5);
+    expect(fillsOf(half.all)).toEqual([0, 0, 0]);
+  });
+});
