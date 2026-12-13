@@ -1640,9 +1640,12 @@ export const ICICLES = {
    * `acrossShare`: the bead's width, a share of the box's width (the picture's beads at the points are about 0.025; the event's is "a big bead", yet the longest point hangs 0.06 of the width over the plate, as in the picture: at 0.045 the bead fell 0.64 of its own width, at 0.032 it falls 1.2). `letGo`: the share of the event at which it lets go (the
    * event's own instant, 1 beat of its 2; tests/family-ice-drip.test.ts holds it to the motion's line). After that it falls ever faster to the plate of ice (`onto`, the part it lands on, its top as the sleet reads it; the water where
    * there is none) over `fallShare` of what is left and sinks into it over the rest. `intoTip`: how far the hanging bead's top stands up into the icicle's point, a share of the bead's width.
+   * `glass` (the lead's order of Dec 12, 2026, 2:37 PM MT, item 3; RAIN's stills): in the icicles' glass (rim 30, the reach of a thin rod) the ball stood as an empty white ring. The bead's own numbers of
+   * the same glass: a quiet thin edge, sharp and whole, and a reach long enough to bend the plate and the sky into it, so it reads as a filled clear bead (SEEN, Desktop capture at 2816 wide, hung and
+   * falling, 5:51 PM MT). Its one glint is the sun's by light(): at the showcase's dawn (10 minutes before sunrise) none shows.
    * NOT YET: the film of water down each icicle and the small beads at every point (the kit's leading motion).
    */
-  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate' },
+  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate', glass: { rim: 14, rimThin: 3, reachM: 0.5, blur: 0, opacity: 1, glint: { gain: 400, tight: 80 } } },
 } as const;
 
 /**

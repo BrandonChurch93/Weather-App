@@ -27,7 +27,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { icePlateOf } from '../src/world/weather/parts';
-import { createIciclesDrawer } from '../src/world/family/index';
+import { createIciclesDrawer, icicleBeadDress, iciclesDress } from '../src/world/family/index';
 import { iciclesMesh } from '../src/world/family/geometry';
 import { icicleDrip } from '../src/world/family/motion';
 import { DRIP_CUE, ICICLES } from '../src/world/family/settings';
@@ -106,6 +106,24 @@ describe('family-ice-drip: the bead\'s own way', () => {
     }
     expect(most.fall).toBeLessThan(0.12);
     expect(most.size).toBeLessThan(0.2);
+  });
+});
+
+// THE BEAD'S OWN GLASS (the lead's order of Dec 12, 2026, 2:37 PM MT, item 3: "the empty white ring that falls under the longest icicle is your big bead ... a filled clear bead with one glint, or no bead").
+// In the icicles' glass (rim 30, the reach of a thin rod) the ball stood as a white ring with nothing in it. Its own: a quiet thin edge, sharp, whole, and a reach long enough to bend the plate and the
+// sky into it, so it is filled by what is behind it; its one glint is the sun's by light(), from the kit's glass. No second glass: the same dress, other numbers.
+describe('family-ice-drip: the bead\'s own glass', () => {
+  it('is a filled clear bead: a quieter, thinner edge than the icicles\', sharp and whole, bending far more of what is behind it; the icicles keep theirs', () => {
+    const G = ICICLES.drip.glass, bead = icicleBeadDress(0.01), icicles = iciclesDress(1, 1, 0.2);
+    expect([bead.dress.rim, bead.dress.rimThin, bead.dress.blur, bead.dress.reachM, bead.piece.opacity]).toEqual([G.rim, G.rimThin, G.blur, G.reachM, G.opacity]);
+    expect(bead.dress.glint).toEqual(G.glint);
+    expect(G.rim).toBeLessThanOrEqual(ICICLES.glass.rim / 2);
+    expect(G.rimThin).toBeGreaterThan(ICICLES.glass.rimThin);
+    expect(G.reachM).toBeGreaterThanOrEqual(5 * ICICLES.glass.reachM);
+    expect([G.blur, G.opacity]).toEqual([0, 1]);
+    expect(bead.piece.milk).toBeUndefined();
+    expect(bead.piece.inner).toBeUndefined();
+    expect([icicles.dress.rim, icicles.dress.rimThin, icicles.dress.reachM]).toEqual([ICICLES.glass.rim, ICICLES.glass.rimThin, ICICLES.glass.reachM]);
   });
 });
 
