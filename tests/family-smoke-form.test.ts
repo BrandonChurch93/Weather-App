@@ -44,6 +44,9 @@ describe('I29\'s strands: the cut\'s form', () => {
     const medium = box(strandsMesh(SPAN, 'medium').positions), small = box(strandsMesh(SPAN, 'small').positions);
     expect(SMOKE.small.thickShare).toBeGreaterThan(SMOKE.thickShare); expect(SMOKE.small.thickShare / SMOKE.thickShare).toBeLessThanOrEqual(1.35);
     expect(SMOKE.small.waves).toBe(1);
+    // All three lean one way there (with the middle wisp against its neighbours the three of one wave met as a letter M): a clear gap between neighbours at every height both have.
+    expect(SMOKE.small.oneLean).toBe(true);
+    for (let n = 0; n + 1 < SMOKE.strands.length; n++) expect(SMOKE.strands[n + 1][0] - SMOKE.strands[n][0] - SMOKE.small.thickShare).toBeGreaterThan(0.03);
     // Wider by the thicker wisp alone, to a fiftieth of the medium's width (the two scales cut the wave at other steps).
     expect(Math.abs((small.x1 - small.x0) - (medium.x1 - medium.x0) - (SMOKE.small.thickShare - SMOKE.thickShare))).toBeLessThan(0.02 * (medium.x1 - medium.x0));
     expect(Math.max(Math.abs(small.x0), Math.abs(small.x1))).toBeLessThanOrEqual(0.5);

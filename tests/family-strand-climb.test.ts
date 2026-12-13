@@ -51,7 +51,7 @@ function pass(one: ReturnType<typeof createIconsDrawer>, frame: WorldFrame, sunD
 }
 const strands = (scale: 'medium' | 'small' = 'medium') => iconPieces('I29', SPAN, scale, 'one').find((piece) => piece.name === 'strands')!;
 /** Where strand `n`'s middle line stands at `u` of its height, m. */
-const line = (n: number, u: number, waves: number = SMOKE.waves): [number, number] => { const [x, y, tall, wave, lean] = SMOKE.strands[n]; return [(x + lean * wave * Math.sin(TURN * waves * u)) * SPAN, (y + tall * u) * SPAN]; };
+const line = (n: number, u: number, waves: number = SMOKE.waves, oneLean = false): [number, number] => { const [x, y, tall, wave, lean] = SMOKE.strands[n]; return [(x + (oneLean ? 1 : lean) * wave * Math.sin(TURN * waves * u)) * SPAN, (y + tall * u) * SPAN]; };
 
 beforeEach(() => { dresses.length = 0; });
 
@@ -82,7 +82,7 @@ describe('I29\'s strands: the light climbs, the numbers', () => {
 describe('I29\'s strands: the bands', () => {
   it('one band a strand on its middle line at the climb\'s height, lying the way the strand runs, the band\'s amount by the climb\'s size and the hour\'s share', () => {
     for (const scale of ['medium', 'small'] as const) {
-      const piece = strands(scale), waves = scale === 'small' ? SMOKE.small.waves : SMOKE.waves;
+      const piece = strands(scale), waves = scale === 'small' ? SMOKE.small.waves : SMOKE.waves, one = scale === 'small' && SMOKE.small.oneLean;
       expect(piece.climb).toBeDefined();
       expect(piece.climb!.own).toEqual(C.rgb);
       expect(piece.climb!.most).toBe(C.most);
@@ -90,14 +90,14 @@ describe('I29\'s strands: the bands', () => {
         const lights = piece.climb!.lights(loop, reduced, share), want = SMOKE.strands.map((_, n) => ({ n, ...strandClimb(loop, n, reduced) })).filter((one) => one.size > 0);
         expect(lights).toHaveLength(want.length);
         lights.forEach((light, k) => {
-          const { n, at, size } = want[k], [x, y] = line(n, at, waves);
+          const { n, at, size } = want[k], [x, y] = line(n, at, waves, one);
           expect(light.at[0]).toBeCloseTo(x, 12);
           expect(light.at[1]).toBeCloseTo(y, 12);
           expect(light.at[2]).toBe(0);
           expect(light.radiusM).toBeCloseTo(C.radius * SPAN, 12);
           expect(light.amount).toBeCloseTo(C.amount * size * share, 12);
           // The band lies along the strand: half its length, toward where the line goes next, always upward.
-          const along = light.along!, [ax, ay] = line(n, at - 1e-5, waves), [bx, by] = line(n, at + 1e-5, waves), far = Math.hypot(bx - ax, by - ay);
+          const along = light.along!, [ax, ay] = line(n, at - 1e-5, waves, one), [bx, by] = line(n, at + 1e-5, waves, one), far = Math.hypot(bx - ax, by - ay);
           expect(Math.hypot(along[0], along[1])).toBeCloseTo(C.half * SPAN, 12);
           expect(along[0] / (C.half * SPAN)).toBeCloseTo((bx - ax) / far, 6);
           expect(along[1] / (C.half * SPAN)).toBeCloseTo((by - ay) / far, 6);
