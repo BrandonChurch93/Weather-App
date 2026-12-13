@@ -3,13 +3,10 @@
 // when it is steady. Pure: the stage's drawer of the hub (src/world/stage/index.ts) is handed the list for each draw; the disc is never written.
 
 import type { GlassInnerLight } from '../glass/dress';
-import { GLASS } from '../glass/settings';
 import { byNight, ownShareOf } from './ownlight';
 import { HUB_RINGS } from './settings';
 
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
-/** Two soft ends laid this many soft radii short of a corner add up to one whole light there, not two. */
-const CORNER_SHORT = 0.83;
 
 /** The ring for a draw: `at` its radius as a share of the disc's and `light` the share of its light, by the way the pressure goes (1 rising, -1 falling, else steady) at `loop` of the loop. With reduced motion it swells in place whatever the way. */
 export function hubRing(way: unknown, loop: number, reduced = false): { at: number; light: number } {
@@ -21,18 +18,15 @@ export function hubRing(way: unknown, loop: number, reduced = false): { at: numb
 
 /**
  * The hub's lights for a draw, in the hub's own space (about the middle of its box `[wide, high, deep]`: a disc `high` across, turned about the
- * upright until it is `wide` wide, as the stage makes it): the ring's eight sides, each a band along the ring, and `sunDeg` the sun's height.
+ * upright until it is `wide` wide, as the stage makes it): the ring, one round line of light (two of the glass's places), and `sunDeg` the sun's height.
  * None while the ring is not `shown` (settings: HUB_RINGS.shown, the lead's ruling of Dec 12, 2026).
  */
 export function hubLights(box: readonly number[], way: unknown, loop: number, reduced = false, sunDeg: unknown = null, shown: boolean = HUB_RINGS.shown): GlassInnerLight[] {
   if (!shown) return [];
-  const H = HUB_RINGS, [wide, high] = box, R = high / 2, squash = high > 0 ? wide / high : 1, sides = GLASS.innerMost;
+  const H = HUB_RINGS, [wide, high] = box, R = high / 2, squash = high > 0 ? Math.min(1, wide / high) : 1;
   const ring = hubRing(way, loop, reduced), r = ring.at * R, soft = H.radius * R;
   const amount = H.amount * ring.light * ownShareOf(sunDeg) * (1 - byNight(sunDeg) * (1 - H.night));
-  const half = Math.max(0, r * Math.tan(Math.PI / sides) - CORNER_SHORT * soft), lights: GlassInnerLight[] = [];
-  for (let side = 0; side < sides; side += 1) {
-    const a = (2 * Math.PI * (side + 0.5)) / sides, c = Math.cos(a), s = Math.sin(a);
-    lights.push({ at: [r * c * squash, r * s, 0], along: [-s * half * squash, c * half, 0], radiusM: soft, amount });
-  }
-  return lights;
+  // ONE ROUND LINE (a line of the glass's builder, Dec 13, 2026; ../glass/dress.ts, GlassInnerLight.round): the ring is a true circle in the disc's own
+  // plane, turned about the upright as the stage turns the disc (../stage/hub.ts, `hubBody`). Before it was eight bands, which read as an octagon.
+  return [{ at: [0, 0, 0], round: { u: [r * squash, 0, r * Math.sqrt(1 - squash * squash)], v: [0, r, 0] }, radiusM: soft, amount }];
 }
