@@ -15,6 +15,7 @@ import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
 import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
+import { markBeside } from './beside';
 import { byNight, markLevel, ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
@@ -1055,17 +1056,8 @@ const shellWear = (r: number, s: Shell): GlassDressOptions => { const made = mar
 const markWear = (r: number, level: number, own: number = RING_MARK.steps): GlassDressOptions => ({ ...markDress(r, (RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels) * own) / RING_MARK.steps), arrival: {} });
 /** LAB: the mark's night share and its path's numbers, tried on the page (globalThis.__labNow = { night, clear, power }); absent: the settings'. */
 const LAB_NOW = (): { night?: number; clear?: number; power?: number } | undefined => (globalThis as { __labNow?: { night?: number; clear?: number; power?: number } }).__labNow;
-/**
- * The NOW mark's place by an hour's seat (settings: RING_MARK.beside; the lead's D1149 of Dec 13, 2026, the inner way): within `reach`
- * of the seat's middle the mark leaves the tube's line toward the ring's middle, at its own clock angle, and at the hour stands `clear`
- * from the seat's middle, so it is never before the hour's icon nor behind it; outside the reach it is where it was, to the bit. Pure.
- */
-export function markBeside(p: readonly [number, number, number], seat: readonly [number, number, number], middle: readonly [number, number], spanM: number, r: number, B: { reach: number; clear: number; power: number } = RING_MARK.beside): readonly [number, number, number] {
-  const a = spanM * B.reach + r, d = Math.hypot(seat[0] - p[0], seat[1] - p[1]);
-  if (d >= a) return p;
-  const mx = p[0] - middle[0], my = p[1] - middle[1], R = Math.hypot(mx, my) || 1, e = (spanM * B.clear + r) * (1 - (d / a) ** B.power) ** (1 / B.power);
-  return [p[0] - (mx / R) * e, p[1] - (my / R) * e, p[2]];
-}
+// The NOW mark's place by an hour's seat is ./beside.ts (pure, so the word NOW's seat reads the same rule without a draw).
+export { markBeside, markInward, markInwardAt } from './beside';
 /** The glass's opacity for the mark at a seen share `o` (settings: RING_MARK.even): the peak rises evenly to the knee, then the glow comes in. */
 const markSeen = (o: number, q0?: number): number => {
   const lab = LAB_MARK(), e = RING_MARK.even, q = q0 ?? lab?.[2] ?? e.q, power = lab?.[3] ?? e.power, knee = lab?.[4] ?? e.knee, top = lab?.[5] ?? e.top, fit = (u: number): number => (q * u ** power) / (1 + q - u), low = fit(top), t = (o - knee) / (1 - knee);

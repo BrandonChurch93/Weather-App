@@ -2,9 +2,11 @@
 // no brighter on the screen at night than at the dusk it was fit at, so its glow stays inside its box. On
 // `/now?kind=thunderstorm` (10:00 PM) it threw a wide orange glow over the black ground: the picture's exposure is 9.3
 // times the default Now's there, and the light was the same.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { exposureOf } from '../src/world/sky/air';
 import { heldFire, markBeside, piecesOf } from '../src/world/small';
+import { markInward, markInwardAt } from '../src/world/small/beside';
 import { markLevel, ownLightLevel, ownLightShare } from '../src/world/small/ownlight';
 import { DRAWN_CODES, DUST, NIGHT_LINE, OWN_LIGHT, RING_MARK } from '../src/world/small/settings';
 
@@ -96,6 +98,24 @@ describe('the NOW mark and Dust\'s hour icon against the hour', () => {
     const edge = at(300 + 2 * Math.asin((reachM * (1 - 1e-12)) / (2 * ringM)) * (180 / Math.PI)), near = markBeside(edge, seat, middle, spanM, r);
     expect(from(edge)).toBeLessThan(reachM);
     expect(Math.hypot(near[0] - edge[0], near[1] - edge[1])).toBeLessThan(clearM * 0.01); // no step where it leaves the tube
+  });
+  it('the word NOW can read the same rule without a draw: by the clock, in px with y down, the ball is where the draw puts it, and ./beside.ts reads the settings alone', () => {
+    const text = readFileSync(new URL('../src/world/small/beside.ts', import.meta.url), 'utf8');
+    expect(text.match(/^import .*$/gm)).toEqual(["import { RING_MARK } from './settings';"]);
+    // The frame's px (y down), the ring as iPad draws it (MEASURED Dec 13, 2026: centre 1194, 736; radius 368 px of 0.22 m).
+    const centre = [1194, 736] as const, radius = 368, perM = radius / 0.22, span = 0.0594 * perM, r = 0.008 * perM, B = RING_MARK.beside;
+    const on = (face: number): [number, number] => [centre[0] + radius * Math.sin((face * Math.PI) / 6), centre[1] - radius * Math.cos((face * Math.PI) / 6)];
+    for (let face = 0; face < 12; face += 1 / 240) {
+      const p = on(face), to = markBeside(p, on(Math.round(face)), centre, span, r), inward = markInwardAt(face, radius, span, r);
+      expect(Math.hypot(to[0] - centre[0], to[1] - centre[1])).toBeCloseTo(radius - inward, 9);
+      if (inward === 0) expect(to).toBe(p);
+    }
+    for (let hour = 0; hour < 12; hour += 1) expect(markInwardAt(hour, radius, span, r)).toBeCloseTo(span * B.clear + r, 9); // on each of the twelve seats
+    expect(markInward(0, span, r)).toBe(span * B.clear + r);
+    expect(markInward(span * B.reach + r, span, r)).toBe(0);
+    expect(markInwardAt(7.7, radius, span, r)).toBe(0); // rainbow at 7:42 PM: on the tube
+    expect(markInwardAt(10 + 16 / 60, radius, span, r)).toBeGreaterThan(0); // 10:16 PM: still beside
+    expect(markInwardAt(10 + 17 / 60, radius, span, r)).toBe(0); // 10:17 PM: back on the tube
   });
   it('Dust\'s hour icon I30 keeps DUST.night of its held lights in the full night, and with the sun up they are as they were', () => {
     for (const [scale, where] of [['small', 'box'], ['medium', 'ring']] as const) {
