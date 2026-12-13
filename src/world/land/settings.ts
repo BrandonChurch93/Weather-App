@@ -335,9 +335,10 @@ export const FLOW = {
  * white lines on the lit slab ran through the facts row; TYPE's find of 3:17 PM: on phones on their side they passed under
  * the left column's words, which then measured under 3 to 1). Every light laid on the slab's top (the cracks' light side, the
  * face's glints, the edge's and the shore's lines) keeps `keep` of itself inside a text block that stands on the open scene
- * and has the whole from `fallPx` CSS px off it (./valleys.ts, `clear`). The dark cracks stay: they take light. A FIRST FORM.
+ * and has the whole from `fallPx` CSS px off it (./valleys.ts, `clear`). The dark cracks stay: they take light. `keep` 0: at 0.08 a
+ * glint's point still stood between CLOUD and TOP at 393 x 660 (SEEN 6:20 PM MT). A FIRST FORM.
  */
-export const STORM_CLEAR = { fallPx: 18, keep: 0.08 } as const;
+export const STORM_CLEAR = { fallPx: 18, keep: 0 } as const;
 
 export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 12, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
