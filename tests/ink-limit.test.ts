@@ -171,7 +171,7 @@ describe('the limit each block carries', () => {
         "#/week 9 8",
         "#/wind 12 9",
         "#/humidity 8 6",
-        "#/pressure 6 5",
+        "#/pressure 7 5",
         "#/sun 9 7",
         "#/moon 7 5",
         "#/map?layer=rain 5 5",

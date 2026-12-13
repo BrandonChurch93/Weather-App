@@ -187,6 +187,20 @@ export function warmPlans(registered: readonly string[], first: readonly string[
 }
 
 /**
+ * WHAT IS READ OVER THE COVER ANSWERS (src/app/main.tsx, `unseen`), so the address may change while the cover
+ * stands, and the first list was written for the screen the page opened on, every other part EMPTY. MEASURED by the
+ * land's builder and the frame's, Dec 12, 2026 (row 511; the lead's D823): a visitor who went to the Map under the
+ * cover met its slab made and not filled, and watched the land rise after the cover had gone. Whether the lists are
+ * written again for the address now in hand and the first walked before the next frame: only while the cover holds,
+ * only on a visitor's plan ('live': the other plans meet every part whole or meet at first use), and only where what
+ * the address draws is not what the list in hand was written for. `written`: `first` of the list in hand.
+ */
+export function coverFollows(coverHolds: boolean, plan: 'whole' | 'first' | 'live' | null, written: readonly string[], now: readonly string[]): boolean {
+  if (!coverHolds || plan !== 'live' || now.length === 0) return false;
+  return now.length !== written.length || now.some((part, at) => part !== written[at]);
+}
+
+/**
  * The most of a tick of the display the page's own work of a frame may take for that frame to have left room: a
  * slice behind the live page is begun only after such a frame.
  */
