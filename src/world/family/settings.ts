@@ -105,6 +105,10 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
 /** I20's flake (geometry.ts, `flakeMesh`), in shares of its half height: an arm's radius at the middle and at its point, a twig's at its root, the twigs' lean off the arm, and for each size the pairs of twigs, [where on the arm, how long]; how many points round a tube; its depth toward the eye as a share of its width.
  * One pair of twigs an arm: with two pairs and six points round, three flakes and the cloud were 7,700 triangles for the table's 6,000 (MEASURED, tests/family-guests.test.ts); small, bare arms of three points round (with a pair of twigs and four points, 2,228 for the table's 1,200). */
 export const FLAKE = { arms: 6, footShare: 0.12, tipShare: 0.06, twigShare: 0.09, twigDeg: 58, twigs: { medium: [[0.5, 0.34]], small: [] as readonly (readonly [number, number])[] }, around: { medium: 5, small: 3 }, depth: 0.6,
+  // Dec 13, 2026 (the 39 close beside the approved sheet): I20's flakes stood as thin clear wires, their tops behind the cloud's foot, where the picture's are white and hang free under it. `body`: one even pale
+  // mass over the lanes (the bolt's make; its width and height in shares of the span, `cover` its share of the bolt's cover), lit by light() alone. `into`: how far a flake's top stands into the cloud's
+  // foot, in shares of the span (under 0: clear of it).
+  body: { wide: 0.6, y: -0.25, cover: 0.6 }, into: -0.02,
   // I32's one large flake, the approved cut's form (Free cold 512x512, MEASURED by eye at twice its size, Dec 12, 2026, 1:20 PM MT; shares of half the flake's height): arms as wide at the tip as at
   // the hub, about 0.10 (ours fell from 0.12 to 0.06 and stood as a thin star); two pairs of twigs an arm, a short pair near the hub (at 0.22, 0.18 long) and a long pair half way out (at 0.5,
   // 0.33 long), each about 0.065 thick in the cut; at 0.065 ours stood at under half the arm's width beside the cut's two thirds (one still, 1:21 PM MT), so 0.08. The medium scale's alone (geometry.ts, `flakeMesh`).

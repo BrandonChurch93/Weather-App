@@ -110,7 +110,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const drop = (lane: (typeof lanes)[number]): FamilyMesh => { const flake = (lane as { flake?: number }).flake ?? rain?.flake; return flake ? flakeMesh(spanM * flake, scale) : rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
       : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale); };
-    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain && !rain.flake && !rain.clear ? 'smoke' : null;
+    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }), ...(rain?.flake && { milk: { ...paleBody(spanM * FLAKE.body.wide, [0, FLAKE.body.y * spanM, 0]), cover: BOLT.body.cover * (scale === 'small' ? SMALL_WEIGHT.cover : 1) * FLAKE.body.cover } }) }, tint: Tint = rain && !rain.flake && !rain.clear ? 'smoke' : null;
     // I16's bow (`BOW`): its bands behind the cloud, drawn first, each a draw in its own tint.
     // The bow's gleam (settings: BOW.gleam; motion.ts, `bowGleam`): one band of light inside each band of the bow, lying along its arc, from the foot at the water up and over; the medium scale's alone.
     const gleam = (band: number): NonNullable<IconPiece['climb']> => ({ most: 1, lights: (loop): GlassInnerLight[] => {
@@ -864,7 +864,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes, bursts = BURSTS.codes.includes(code) && !frame.reducedMotion;
             // One lane's drop put in its place (the lane's number, the lane whose drop it is, where across the span it falls, how far it has come).
             const lay = (n: number, lane: (typeof lanes)[number], across: number, state: { fall: number; size: number }) => {
-              const dx = across * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
+              const dx = across * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : rain?.flake ? FLAKE.into : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
               // A carried icon's drops end ever nearer where a pillar's icon's do as it leaves its plate; the end is told in the icon's own size (the put grows it).
               const off = y0 - span * grow, onPlate = floats ? floats.topY + dx * grow * Math.tan(floats.tipDeg * RAD) : off, top = y + (onPlate + (off - onPlate) * carry - y) / grow;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
