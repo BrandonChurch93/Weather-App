@@ -857,6 +857,21 @@ await withApp(async ({ browser, origin }) => {
       return readPng(file);
     };
     const stop0 = await still('size-stop0');
+    // Row 568, the words (the lead's D1349 of Dec 13, 2026): the jump's first frame is the layout arrived at, whole. MEASURED on a visitor's own
+    // window before the mend: the ring and the day row stood and the hours round the ring and the seven days had no words until the move's
+    // last quarter. Each hour's and each day's part of the page is read: how much of it is seen, by its own and its parents' opacity.
+    const worded = await page.evaluate(() => {
+      const parts = [...document.querySelectorAll('[data-part^="hour:"], [data-part^="day:"]')].map((el) => {
+        let seen = 1;
+        for (let up = el; up && up !== document.body; up = up.parentElement) seen *= Number(getComputedStyle(up).opacity);
+        return { name: el.getAttribute('data-part'), seen, words: el.textContent.trim().length };
+      });
+      return { hours: parts.filter((part) => part.name.startsWith('hour:')).length, days: parts.filter((part) => part.name.startsWith('day:')).length, faint: parts.filter((part) => part.seen < 1 || part.words === 0).map((part) => `${part.name} ${part.seen.toFixed(2)}`) };
+    });
+    record.sizeMove.stop0Words = worded;
+    console.log(`size stop 0: ${worded.hours} hours and ${worded.days} days of the page, ${worded.faint.length} of them not whole${worded.faint.length ? ` (${worded.faint.slice(0, 4).join(', ')})` : ''}`);
+    if (worded.hours < 1 || worded.days !== 7) failures.push(`size stop 0: the page holds ${worded.hours} hours and ${worded.days} days at the first stop, wanted the ring's hours and 7 days`);
+    if (worded.faint.length > 0) failures.push(`size stop 0: at the first stop of a jump (iPad 1194 x 834 to iPhone 393 x 852) ${worded.faint.length} of the hours' and days' words are not whole (${worded.faint.slice(0, 4).join(', ')})`);
     await page.evaluate(() => window.__go(1));
     await until((one) => one.frames >= walked.frames + 1, 'the first frame after the walk');
     const stop1 = await still('size-stop1');
