@@ -105,6 +105,12 @@ export const STORM = {
   // number, by eye on one still beside the picture.
   // Tornado, Dec 12, 2026, with its finer chop (closeLongerBy): at 3 the wavelets' lit lines were hair thin, at 1.8 broader, by eye on two stills.
   closeSky: { tornado: 1.8, blizzard: 3 } as Readonly<Record<string, number>>,
+  // `closeJoin` (LAB, FILM's fault of Dec 13, 2026, shot 13: under Blizzard the close sea stood dark navy to a hard
+  // line at the horizon, where the approved Showcase Blizzard loses the far sea in a pale haze with no line). The
+  // join of sea and sky at the line (./settings.ts, horizonSoft) grows wider where the close sea reads the sky
+  // higher than `over` times the mirrored ray's own: `by` times wider for each unit over. Tornado's 1.8 is under
+  // `over`, so its line stands as it was, and no other kind reads over 1. Blizzard's 3: 10.6 times as wide.
+  closeJoin: { over: 2, by: 9.6 },
   // `mud` (the film's shot 16, the close view under dust, judged against the approved Showcase Dust: a sea of dark
   // brown hollows under lit amber crests. Ours stood there as one level tan sheet: this kind's sky is tan all the way
   // round, its deep colour is tan and its body's light is tan, so a wave's face gave back the same tan whichever way
@@ -171,6 +177,11 @@ export function stormCloseSwell(kind: string | null): [number, number] {
 }
 
 /** The height a storm kind's sea reads the sky at with the camera close (see STORM.closeSky), or null for a kind with none. */
+/** How many times as wide the join of sea and sky stands for a close read of the sky, `skyRead` times the mirrored ray's own height (see STORM.closeJoin; the sea's own text holds the same sum). */
+export function closeJoinWide(skyRead: number): number {
+  return 1 + STORM.closeJoin.by * Math.max(skyRead - STORM.closeJoin.over, 0);
+}
+
 export function stormCloseSky(kind: string | null): number | null {
   return kind == null ? null : (STORM.closeSky[kind] ?? null);
 }

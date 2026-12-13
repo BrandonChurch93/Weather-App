@@ -11,7 +11,7 @@ import { shadeSceneLine } from '../shared/shade';
 import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from './ice';
 import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
-import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
+import { STORM, STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
 import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
@@ -505,7 +505,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     }
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
-    float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
+    float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft * (1.0 + ${f(STORM.closeJoin.by)} * max(mix(1.0, uSkyLow, close) - ${f(STORM.closeJoin.over)}, 0.0)), 1e-9); // wider where the close sea reads the sky high (./storm.ts, closeJoin); the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
     if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
     ${shadeSceneLine('col')}
   }
