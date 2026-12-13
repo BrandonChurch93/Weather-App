@@ -545,8 +545,9 @@ export const STORM_GLASS = {
  * wide to the eye at pixel ratio 1 as at 3.
  * THE NUMBERS (MEASURED Dec 13, 2026, CSS pixels to a metre at Denver's cloud): a phone on its side 568x320 69, 667x375 97,
  * 740x360 118, 812x375 138, 844x390 147, 896x414 162, 932x430 172; 375x667 upright 113; 1024x600 198; 1024x768 286,
- * 1280x720 288, the approved iPhone 393x852 293, iPad 1194x834 333, Desktop 1408x792 334. So every phone on its side is
- * under `fromPxPerM` and the approved sizes are over `fullPxPerM`, whole.
+ * 1280x720 288, the approved iPhone 393x852 293, iPad 1194x834 333, Desktop 1408x792 334 (the same day, later, on main
+ * 5bde33d2: 667x375 98, 844x390 151, 1024x600 202, iPad 342, Desktop 342). So every phone on its side and 1024x600, where
+ * the white middle stood on at part of the rule, are under `fromPxPerM` and the approved sizes are over `fullPxPerM`, whole.
  */
 export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
@@ -583,7 +584,7 @@ export const MAP_CLOUDS = {
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
-    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 175, fullPxPerM: 280, share: 0.6, to: 0.5, field: 0.05, cores: 0 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
+    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 215, fullPxPerM: 280, share: 0.6, to: 0.5, field: 0.05, cores: 0 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
