@@ -50,8 +50,13 @@ const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.fro
  * box's height) with its foot on the box's floor, so the row's top is uneven and, travelling, its heights go by.
  */
 const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
-/** The fog's bank: the reckoned row, each place then higher or lower and larger or smaller by turns, so its top and foot billow (Dec 11, 2026, 9:51 PM MT). */
-const BANK_FOG = bank(0.275, 0.4, 0.46, -0.03, 0.1, 0.055).map(([x, y, z, r], i) => [x, y + [0, 0.08, -0.12, 0.12, -0.1, 0.1, -0.1, 0][i]!, z, r * [1, 0.85, 1.1, 0.75, 1.1, 0.8, 1, 1][i]!] as const);
+/** The fog's bank: the reckoned row, each place then higher or lower and larger or smaller by turns, so its top and foot billow (Dec 11, 2026, 9:51 PM MT).
+ * NEARER THE GLASS (Dec 13, 2026, 9:36 AM MT; lab): every place 0.35 of the box's half depth toward the eye, still whole in
+ * the box in depth (RECKONED on the box of 4.8 by 0.59 by 1.2 m: the largest reaches 0.55 of 0.6 m). On Desktop the bank's
+ * top stood under the heart's in the glass (SEEN: two bodies, not one bank through the glass); nearer, its top stands at
+ * the heart's and the two read as one streak (SEEN, frames 240 and 960; iPad and iPhone frame 240). By night the bank's
+ * band moves with it (MEASURED at 10 PM on Desktop: at most 36 of 255 within rows 274 to 424). */
+const BANK_FOG = bank(0.275, 0.4, 0.46, -0.03, 0.1, 0.055).map(([x, y, z, r], i) => [x, y + [0, 0.08, -0.12, 0.12, -0.1, 0.1, -0.1, 0][i]!, z + 0.35, r * [1, 0.85, 1.1, 0.75, 1.1, 0.8, 1, 1][i]!] as const);
 /** Cold's row of heaps: tall and low by turns, so the smoke stands in tufts over one low band (Dec 11, 2026, 9:34 PM MT). */
 const HEAPS_COLD = heaps([0.5, 0.3, 0.46, 0.26, 0.5, 0.28, 0.38, 0.5]);
 /** Hot's row of heaps: two tall ones side by side, then low and tall by turns, so some plumes join into a wide patch and some stand thin; the places stay evenly apart, so the masses step (Dec 11, 2026, 11:03 PM MT). */
