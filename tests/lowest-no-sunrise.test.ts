@@ -2,10 +2,19 @@
 // MEASURED on main 4b7d0fe1, Dec 13, 2026: a Live read of Utqiagvik in its polar night held no `hum.low_tonight`, so the
 // Humidity page stood with two facts where three are drawn; and on the first recorded day Denver held none for 54 s
 // after its sunrise (the next sunrise comes a minute later than 24 hours on), so the fact left the page and came back.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { setValues, type RawSet } from '../src/data/load';
+import { liveSet, screenValues, setValues, type RawSet } from '../src/data/load';
 import { nextSunrise } from '../src/data/astro';
 import { HOURS_HELD, type PlaceValues } from '../src/data/values';
+import { copy } from '../src/ui/copy';
+import { labelWide } from '../src/ui/frame/typeBox';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenProps, Values } from '../src/ui/screens/contract';
+import humidity from '../src/ui/screens/humidity';
 import { RECORDED, diskSet } from './dataSet';
 
 let raw: RawSet;
@@ -54,5 +63,48 @@ describe('the lowest humidity with no sunrise in the day ahead', () => {
   it('as recorded, in the night, the figure is as it was: the lowest hour to the next sunrise', () => {
     // The rule with a sunrise ahead is not touched: Denver, 11:39 PM, 87%.
     expect(placesAt(NIGHT).find((place) => place.id === 'denver-co')!.values['hum.low_tonight']?.text).toBe('87%');
+  });
+});
+
+// THE WORD OVER THE FIGURE (the lead's D1358, Dec 13, 2026): where the place has neither a sunrise nor a sunset in the
+// day ahead the fact reads LOWEST AHEAD; everywhere else it reads as before, the minute after a sunrise included.
+describe('the label of the lowest humidity', () => {
+  // Utqiagvik, Alaska, with the recorded replies of Seattle for its weather (as tests/polar-sun.test.ts): the sun is the sky's own at the place.
+  const UTQIAGVIK = { id: 'utqiagvik-ak', name: 'Utqiagvik', state: 'AK', latitude: 71.2906, longitude: -156.7886 };
+  const SEATTLE_POINT = 'https://api.weather.gov/points/47.6062,-122.3321';
+  const never = () => undefined;
+  /** The third fact of the Humidity page as drawn: its label, its number, its unit. */
+  const thirdFact = (values: Values): string => {
+    const props = { frame: frameLayout(1408, 792), address: { route: 'humidity', place: 'denver-co' }, nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' }, values, state: { name: null, words: [], slot: null, note: null, bare: false }, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false } as unknown as ScreenProps;
+    const part = humidity.parts(props).find((one) => one.name === 'fact:2');
+    return part === undefined ? '' : renderToStaticMarkup(part.content as ReactElement).replace(/<[^>]+>/g, '\u0001').replace(/\u0001+/g, '|').replace(/^\||\|$/g, '');
+  };
+
+  it('Utqiagvik in its polar night: three facts, the third LOWEST AHEAD over the lowest hour held', async () => {
+    const byAddress = new Map((raw.manifest as unknown as { files: { path: string; address: string }[] }).files.map((f) => [f.address, f.path]));
+    const ask = async (address: string): Promise<unknown | null> => {
+      const file = byAddress.get(address.includes('/points/') ? SEATTLE_POINT : address);
+      return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
+    };
+    const values = screenValues(setValues(await liveSet([UTQIAGVIK], ask, async () => undefined), 'live', { instantMs: NIGHT, currentPlace: UTQIAGVIK.id }), UTQIAGVIK.id) as unknown as Values;
+    expect(values.get('sun.next')?.raw).toBe('sunrise');
+    expect(values.get('sun.next_time')).toBeUndefined();
+    // BEFORE: no `hum.low_tonight` and no third fact.
+    const low = values.get('hum.low_tonight');
+    expect(low).toBeDefined();
+    expect(thirdFact(values)).toBe(`LOWEST AHEAD|${low!.short}|%`);
+  });
+
+  it('Denver 30 s after its sunrise: the sunset is ahead, so the word is LOWEST TODAY as it was a minute before', () => {
+    const rise = nextSunrise(NIGHT, DENVER)!;
+    const at = (ms: number): Values => screenValues(setValues({ manifest: { ...(raw.manifest as object), instant: new Date(ms).toISOString() } as RawSet['manifest'], files: raw.files }, 'recorded'), 'denver-co') as unknown as Values;
+    expect(thirdFact(at(rise - 60000))).toBe('LOWEST TODAY|74|%');
+    expect(thirdFact(at(rise + 30000))).toBe('LOWEST TODAY|74|%');
+    expect(thirdFact(at(NIGHT))).toBe('LOWEST TONIGHT|87|%');
+  });
+
+  it('the new word is no wider than the widest of the two it stands beside, so it fits where they fit', () => {
+    expect(copy.factLabel.lowestAhead).toBe('LOWEST AHEAD');
+    for (const layout of ['iphone', 'ipad', 'desktop'] as const) expect(labelWide(copy.factLabel.lowestAhead, layout)).toBeLessThanOrEqual(labelWide(copy.factLabel.lowestTonight, layout));
   });
 });
