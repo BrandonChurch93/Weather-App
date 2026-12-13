@@ -74,8 +74,8 @@ describe('the sun at Utqiagvik', () => {
   });
   // Fault row 506 (Dec 12, 2026): in the polar night the title stood over an empty line where the large time stands on other
   // days, then "No sunrise today.": it read as a missing number. The line stands in the reading's place and what follows closes up.
-  it('with no time to show, night or day, the line stands in the large time\'s place on every size, Glance too, and with a time nothing moves', async () => {
-    const SIZES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], short: [740, 360], glance: [300, 300] } as const;
+  it('with no time to show, night or day, the line stands in the large time\'s place on every size, and with a time nothing moves', async () => {
+    const SIZES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], short: [740, 360] } as const;
     const partsAt = (layout: keyof typeof SIZES, values: unknown): ScreenPart[] => {
       const frame = frameLayout(SIZES[layout][0], SIZES[layout][1]);
       expect(frame.layout).toBe(layout);
@@ -106,15 +106,8 @@ describe('the sun at Utqiagvik', () => {
         }
         expect(downOf(polar, 'title'), layout).toBe(downOf(before, 'title'));
       }
-      // Fault row 528: Glance holds the title and the reading alone; with no time it holds the line in the reading's place, and
-      // nothing else, so the title does not stand alone.
-      const glance = partsAt('glance', none);
-      const glanceUsual = partsAt('glance', usual);
-      expect(glanceUsual.map((one) => one.name), 'glance, a time').toEqual(['title', 'own:reading']);
-      expect(glance.map((one) => one.name), `glance ${line}`).toEqual(['title', 'own:line']);
-      expect(textOf(glance[1]), `glance ${line}`).toBe(line);
-      expect(downOf(glance, 'own:line'), 'glance').toBe(downOf(glanceUsual, 'own:reading'));
-      expect(downOf(glance, 'title'), 'glance').toBe(downOf(glanceUsual, 'title'));
+      // Glance never draws this page: the frame draws Now there whatever the route (src/ui/frame/Frame.tsx, `registered`; SEEN live
+      // at Utqiagvik, 300 x 300 at /sun, Dec 12, 2026: "7\u00b0 Light snow" alone), so there is nothing to ask of it here.
     }
   });
 });
