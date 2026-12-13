@@ -97,8 +97,8 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     const boxAt = (share: number) => shadeBlocksOf(made(three, opening({ readings: share, week: share })), null, [], 2)[0]!;
     // At rest every share is the same: the nearest two are one box over both, as on main.
     expect(shadeBlocksOf(made(three, null), null, [], 2)).toEqual([
-      { rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE },
-      { rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE },
+      { rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE, name: 'place + reading:wind' },
+      { rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE, name: 'day:0' },
     ]);
     // In a move the pair is the same two (nothing changes partner as the shares part) and the place keeps its whole share,
     // but the box reaches toward the arriving reading only as far as the reading's share: 20 px of its own and 0.4 of the 50 more.
@@ -107,7 +107,8 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     expect(part04[0]!.share ?? 1).toBe(1);
     expect(part04[0]!.rect.x).toBe(0);
     expect(part04[0]!.rect.width).toBeCloseTo(20 + 0.4 * 50, 9);
-    expect(part04[1]).toEqual({ rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE, share: 0.4 });
+    expect(part04[1]).toEqual({ rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE, share: 0.4, name: 'day:0' });
+    expect(part04[0]!.name).toBe('place + reading:wind');
     // No step at either end of the move: a share next to 0 is next to the place alone, a share next to 1 next to the box at rest.
     expect(boxAt(0.001).rect.width).toBeCloseTo(20, 0);
     expect(boxAt(0.999).rect.width).toBeCloseTo(70, 0);
