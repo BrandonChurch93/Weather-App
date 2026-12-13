@@ -13,7 +13,8 @@
 //
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
-export interface CarriedPair { traveller: string; one: string; other: string }
+/** `clouds`: its two ends are two parts, and it changes hands under its own vapour at the half of its way (as the pair of the place chosen does), not whole in one frame. */
+export interface CarriedPair { traveller: string; one: string; other: string; clouds?: true }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
 export interface SeaThing { traveller: string; id: string; beneath: string | null }
@@ -30,6 +31,24 @@ export interface MakePair { one: string; other: string }
 export const CARRIED: readonly CarriedPair[] = [
   { traveller: 'platform-icons-rise', one: 'now.plate.#.icon', other: 'week.pillar.#.icon' },
   { traveller: 'showcase-to-map-cloud', one: 'now.sculpture', other: 'map.cloud.denver' },
+  // 9.4, Now to Tonight: "The showcase sculpture draws back and becomes the first hour sculpture."
+  { traveller: 'showcase-to-first-hour', one: 'now.sculpture', other: 'tonight.hour.0', clouds: true },
+];
+/**
+ * 9.4, Now to Tonight: "The hour sculptures (from the ring on iPad and iPhone ...) travel to their places above the ribbon".
+ * A pair carried whose two ends are not of one number: the ring's twelve stand by the clock and Tonight's stand by its own
+ * hours ahead, so the two that are one are the two that show the same hour of the values (`key`, the k of `hour[k]`).
+ *
+ * `seat` is the end that stands in a ring: the ring's place and size are read from all twelve of its hours (src/scenes/ring.ts,
+ * `ringStaged`), so that end stays in the frame where it stood with nothing of it drawn, and the ring leaves (or comes) round it
+ * with the rest of its screen. `bears` is the other end: the traveller bears its name and its part all the way, whole, from the
+ * seat to its place (and back). A ring hour Tonight does not show leaves with the old screen's rest, and an hour of Tonight past
+ * the ring's twelve arrives with the new screen's. The hours list of the Desktop is type and stages no object: there the hours
+ * arrive by `new-rest`.
+ */
+export interface MatchedPair { traveller: string; seat: string; bears: string; key: string }
+export const MATCHED: readonly MatchedPair[] = [
+  { traveller: 'hour-sculptures', seat: 'now.ring.hour.#', bears: 'tonight.hour.#', key: 'k' },
 ];
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."

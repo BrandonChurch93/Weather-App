@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, MATCHED, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -263,6 +263,8 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
 export interface MovePlaces { from: string; to: string }
 
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
+/** Nothing of a thing: it is in the frame for its place alone (a seat of a ring, travellers.ts, `MATCHED`). */
+const NOTHING: ObjectArrival = { way: 'unform', share: 1, vapour: 0, glass: 0, opacity: 0, weatherBorn: false };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
 function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArrival | undefined {
   if (!arrival) return undefined;
@@ -372,7 +374,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; clouds: boolean }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -383,11 +385,33 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const number = numberIn(here, old.id);
         const next = number === null ? undefined : toById.get(idOf(there, number));
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
-          pairs.set(old.id, { next, way });
+          pairs.set(old.id, { next, way, clouds: pair.clouds === true });
           carriedTo.add(next.id);
           break;
         }
       }
+    }
+  }
+  // A pair carried by what it shows (travellers.ts, `MATCHED`): the seat and the bearer whose value of that key is one number are one thing.
+  // `seatsLeft`: the old screen's seats, by id; `bearersLeft`: the old screen's bearers, by id; `seatsCome`: the new screen's seats, by id.
+  const seatsLeft = new Map<string, { bearer: MovedObject; way: Share }>();
+  const bearersLeft = new Map<string, { seat: MovedObject; way: Share }>();
+  const seatsCome = new Set<string>();
+  for (const pair of MATCHED) {
+    const way = wayOf(pair.traveller);
+    if (way === null) continue;
+    const shows = (name: string, one: MovedObject): number | null => (numberIn(name, one.id) !== null && typeof one.values[pair.key] === 'number' ? (one.values[pair.key] as number) : null);
+    const freeOld = (one: MovedObject): boolean => !toById.has(one.id) && !pairs.has(one.id) && !seatsLeft.has(one.id) && !bearersLeft.has(one.id);
+    const freeNew = (one: MovedObject): boolean => !fromIds.has(one.id) && !carriedTo.has(one.id);
+    for (const old of from.objects as MovedObject[]) {
+      if (!freeOld(old)) continue;
+      const seat = shows(pair.seat, old), bears = seat === null ? shows(pair.bears, old) : null;
+      if (seat === null && bears === null) continue;
+      const next = (to.objects as MovedObject[]).find((one) => freeNew(one) && shows(seat === null ? pair.seat : pair.bears, one) === (seat ?? bears));
+      if (!next) continue;
+      carriedTo.add(next.id);
+      if (seat !== null) seatsLeft.set(old.id, { bearer: next, way });
+      else { bearersLeft.set(old.id, { seat: next, way }); seatsCome.add(next.id); }
     }
   }
   // A pair of makes (12.8 SP33; travellers.ts, `MAKES`): the old screen's piece and the new screen's are two makes of one thing.
@@ -478,11 +502,30 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (groundEnds && old === groundEnds.old) { if (groundWay! < GROUND_CARRIED.bothTo) objects.push(grounded(old)); continue; }
     const next = toById.get(old.id);
     const far = next ? undefined : pairs.get(old.id);
+    if (far?.clouds) {
+      // One thing with two names and two parts that changes hands under its own vapour at the half of its way (travellers.ts, `clouds`).
+      objects.push(chosenBetween(old, far.next, far.way, state.share));
+      continue;
+    }
     if (far) {
       // One thing with two names: whole all the way, its name the old screen's until the words change hands.
       // Where its part changes with its name, it arrives in the new part from that frame to the end, its glass whole.
       const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
       objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
+      continue;
+    }
+    const sat = next ? undefined : seatsLeft.get(old.id);
+    if (sat) {
+      // A seat left (travellers.ts, `MATCHED`): it holds its ring's shape, nothing of it drawn, while the old screen's rest leaves; the traveller
+      // goes whole from it to its place under the new screen's name.
+      if (leaving < 1) objects.push(withArrival(old, { ...NOTHING, way: 'unform', share: leaving }));
+      objects.push(withArrival({ ...sat.bearer, at: poseBetween(old.at, sat.bearer.at, sat.way), box: mixVec(old.box, sat.bearer.box, sat.way) }, carriedOn(old.arrival, sat.way)));
+      continue;
+    }
+    const bore = next ? undefined : bearersLeft.get(old.id);
+    if (bore) {
+      // The way back: the traveller keeps the old screen's name to its seat in the ring, which comes round it with the new screen's rest.
+      objects.push(withArrival({ ...old, at: poseBetween(old.at, bore.seat.at, bore.way), box: mixVec(old.box, bore.seat.box, bore.way) }, carriedOn(old.arrival, bore.way)));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);
@@ -586,6 +629,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }));
   }
   for (const next of to.objects as MovedObject[]) {
+    if (seatsCome.has(next.id)) { if (arriving > 0) objects.push(withArrival(next, { ...NOTHING, way: 'form', share: arriving })); continue; }
     if (fromIds.has(next.id) || carriedTo.has(next.id) || madeTo.has(next.id)) continue;
     if (groundEnds && next === groundEnds.next) { if (groundWay! > GROUND_CARRIED.bothFrom) objects.push(grounded(next)); continue; }
     const lands = liftWay(next, places?.from);
