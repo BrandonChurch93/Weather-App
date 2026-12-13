@@ -16,6 +16,7 @@ import { glassOfFrame } from '../glass/dress';
 import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
+import { VEIL, createVeil } from '../haze/veil';
 
 /** One layer of smoke: a card and its read of the tile. */
 export interface BillowLayer {
@@ -303,6 +304,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
   let made = false, cards = 0;
+  const veil = createVeil(renderer);
   // The frame's own light and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
@@ -333,6 +335,8 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       material.uniforms.uHue!.value = billowHue(sunDeg);
       material.uniforms.uGlow!.value = billowGlow(sunDeg);
       material.uniforms.uBright!.value = billowBright(sunDeg);
+      // D687 (lab): after the glass, the warm veil before the Moon (../haze/veil.ts).
+      if (pass.name === VEIL.pass) veil.draw(pass, VEIL.kinds.smoke);
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;
@@ -360,7 +364,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
       return false;
     },
-    dispose() { material.dispose(); mesh.geometry.dispose(); },
+    dispose() { material.dispose(); mesh.geometry.dispose(); veil.dispose(); },
   };
 }
 

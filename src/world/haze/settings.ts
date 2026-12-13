@@ -63,6 +63,6 @@ export const HAZE = {
    * flat top. `least`: the least the band is taken to let through, so the logarithm is of a number over nothing.
    */
   night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02 },
-  /** The passes it is drawn in: the sea's image and what lies behind the glass. */
-  passes: ['mirror', 'behind'],
+  /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
+  passes: ['mirror', 'behind', 'front'],
 } as const;

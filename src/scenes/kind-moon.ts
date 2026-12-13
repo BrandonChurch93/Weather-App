@@ -10,12 +10,14 @@ import { MOON_LIT_WHOLE } from './instruments.settings';
 
 /**
  * `wholeDeg`, `goneDeg`: the sun's height (degrees, with the air's bending) from which and at which the Moon comes: none
- * while the sun is up, whole by the end of civil twilight, eased between and level at both ends. The same two heights as
- * the family's `KIND_SUN_NIGHT` (the sun's fire goes as the Moon comes; tests/kind-moon.test.ts holds them equal).
+ * down to `wholeDeg`, whole by the end of civil twilight, eased between and level at both ends. The lead's ruling D724
+ * (Dec 12, 2026, 7:23 PM MT): the sun's body leaves over 0 to -3 degrees (the family's `KIND_SUN_NIGHT.bodyGoneDeg`) and
+ * the Moon comes over -3 to -6, so two bodies never stand in one seat; tests/kind-moon.test.ts holds the two heights to
+ * the family's.
  * `upDeg`: the moon's own height over which it is up. `widthShare`: the ball's width, a share of the kind's orb box
  * (D687: about 0.5 of the sculpture's width, which is the orb box's own, so the whole of it).
  */
-export const KIND_MOON = { wholeDeg: 0, goneDeg: -6, upDeg: 0, widthShare: 1 } as const;
+export const KIND_MOON = { wholeDeg: -3, goneDeg: -6, upDeg: 0, widthShare: 1 } as const;
 
 export interface KindMoon {
   /** How much of the Moon stands, over 0 up to 1. */

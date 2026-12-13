@@ -16,6 +16,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { HAZE, type HazeLayer } from './settings';
+import { VEIL, createVeil } from './veil';
 
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
@@ -128,10 +129,13 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera(), at = new Vector3();
   let made = false, last = { bands: 0, draws: 0 };
+  const veil = createVeil(renderer);
   return {
     passes: HAZE.passes,
     draw(pass: PartPass) {
       if (pass.name === HAZE.passes[0]) last = { bands: pass.objects.length, draws: 0 };
+      // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
+      if (pass.name === VEIL.pass) { last.draws += veil.draw(pass, VEIL.kinds.haze); return; }
       const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
@@ -156,7 +160,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       return false;
     },
     info: () => ({ part: HAZE.part, ...last }),
-    dispose() { material.dispose(); mesh.geometry.dispose(); },
+    dispose() { material.dispose(); mesh.geometry.dispose(); veil.dispose(); },
   };
 }
 
