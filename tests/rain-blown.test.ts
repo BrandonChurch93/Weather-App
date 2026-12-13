@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { RAIN } from '../src/world/weather/settings';
 import { rainBlown, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
+import { VEIL_FRAG } from '../src/world/weather/shaders';
 
 interface KindAir { windFromDeg: number | null; windMph: number | null; rateMmH: number | null; headingDeg: number | null }
 const kinds = (JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { kinds: Record<string, KindAir> }).kinds;
@@ -56,5 +57,25 @@ describe('the blown fall', () => {
     const inRing = read('hurricane', [fall, ring]);
     expect(inRing[0]).toBeCloseTo(RAIN.blown.mark, 12);
     expect(inRing[1] / read('hurricane', [fall, ring], RAIN.blown.fromMph)[1]).toBeCloseTo(RAIN.blown.veil, 9);
+  });
+
+  it('stands in threads where the hour ring is staged alone, by a whole number of falls a loop', () => {
+    const { share, acrossM, alongM, falls, from, to, gain, skew, layer } = RAIN.blown.streak;
+    expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1);
+    expect(Number.isInteger(falls)).toBe(true); expect(falls).toBeGreaterThan(0); // whole: the noise repeats, so the loop closes
+    expect(from).toBeLessThan(to); expect(gain).toBeGreaterThan(1); expect(acrossM).toBeLessThan(alongM);
+    expect(skew).toBeGreaterThan(0); expect(layer).toBeGreaterThan(0); expect(layer).toBeLessThan(1);
+    const streak = (name: string, objects: WorldObject[], windMph?: number) => { const u = own(); updateRainUniforms(u, { ...airOf(name, windMph), objects }); return u.uVeilStreak.value; };
+    // Where no ring stands (Desktop) the haze is as it was: no thread. Under the ring the hurricane's haze is threaded by its share.
+    expect(streak('hurricane', [fall]).x).toBe(0);
+    const ringed = streak('hurricane', [fall, ring]);
+    expect(ringed.x).toBeCloseTo(share, 12); expect(ringed.y).toBeCloseTo(1 / acrossM, 9); expect(ringed.z).toBeCloseTo(1 / alongM, 9); expect(ringed.w).toBe(falls);
+    expect(streak('hurricane', [fall, ring], RAIN.blown.fromMph).x).toBe(0);
+    for (const name of rainy) if (name !== 'hurricane') expect(streak(name, [fall, ring]).x, name).toBe(0);
+    // The veil's own text reads the threads once and thins the haze by them before the cover is counted.
+    expect(VEIL_FRAG).toContain('uniform vec4 uVeilStreak;');
+    expect(VEIL_FRAG.indexOf('thin *= mix(1.0, smoothstep(')).toBeGreaterThan(0);
+    expect(VEIL_FRAG.indexOf('thin *= mix(1.0, smoothstep(')).toBeLessThan(VEIL_FRAG.indexOf('float cover = 1.0 - exp('));
+    expect(VEIL_FRAG.match(/cameraPosition/g)).toHaveLength(1);
   });
 });

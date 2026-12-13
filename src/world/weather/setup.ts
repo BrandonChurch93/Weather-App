@@ -111,6 +111,7 @@ export function rainUniforms(o: RainSetup) {
     uSwell: { value: new THREE.Vector4(RAIN.lead.foot.swellPow, RAIN.hair.swell.share, RAIN.hair.swell.wide, RAIN.lead.edge.sun) },
     uBeadGlint: { value: new THREE.Vector4(RAIN.bead.glint.at[0], RAIN.bead.glint.at[1], RAIN.bead.glint.size, RAIN.bead.glint.light) }, uBeadGlass: { value: new THREE.Vector2(RAIN.bead.glass, RAIN.lead.foot.swellLight) },
     uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky * (o.layout ? RAIN.veil.layoutSky[o.layout] : 1), RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) }, uVeilSoft: { value: new THREE.Vector4(RAIN.veil.soft.side, RAIN.veil.soft.foot, RAIN.veil.soft.top, RAIN.veil.hide) },
+    uVeilStreak: { value: new THREE.Vector4(0, 1 / RAIN.blown.streak.acrossM, 1 / RAIN.blown.streak.alongM, RAIN.blown.streak.falls) },
     uVeilLean: { value: new THREE.Vector2(0, o.bornM && o.bornM > 0 ? o.bornM : RAIN.veil.topM) }, // the tangent the veil's column leans by (written each frame) and the height it is counted down from
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
@@ -193,6 +194,8 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const byLevel = VEIL_BY_LEVEL.get(u) ?? 1, kept = VEIL_KEPT.get(u) ?? 1, out = veilOut(u.uVeilLean.value.x);
   // The blown fall (RAIN.blown): by the frame's own wind, whole, the marks give light up to the haze (its thickness and its most).
   const blown = rainBlown(air.windMph);
+  // The haze's threads (RAIN.blown.streak) stand where the hour ring is staged alone; elsewhere the haze is as it was.
+  u.uVeilStreak.value.x = inRing ? blown * RAIN.blown.streak.share : 0;
   u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + (kept - byLevel) * out) * (1 + blown * (RAIN.blown.veil - 1));
   // Leaned out, a column thicker than its most is taken by the drops kept too (its most), and thins faster to its rim (RAIN.veil.soft.sideOut).
   u.uVeil.value.w = (RAIN.veil.most + blown * (RAIN.blown.most - RAIN.veil.most)) * (1 + (kept - 1) * out);

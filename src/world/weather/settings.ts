@@ -161,8 +161,12 @@ export const RAIN = {
   // mark keeps `mark` of its light, the veil's thickness a metre is taken `veil` times and its most rises to `most`.
   // The column's width, its foot and its rim stay as they stand (a lab of the same day: wider and down to the sea it
   // read as one pale slab with a straight foot on the water). No other rainy kind is over 9 mph, so none moves.
-  // By eye beside the picture, none exact. The streaks inside the haze are not made here: a later step.
-  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72 },
+  // By eye beside the picture, none exact. The streaks inside the haze are `streak`, below.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72,
+    // `streak`: the blown haze stands in threads where the hour ring is staged (iPad and iPhone; D652). `share` of the haze given to
+    // the threads at a whole blow, a thread `acrossM` wide and `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
+    // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.
+    streak: { share: 0.85, acrossM: 0.035, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
