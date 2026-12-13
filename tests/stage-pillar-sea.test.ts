@@ -52,8 +52,8 @@ const pillarsAt = (from: string, to: string, layout: Layout, frame: number): Wor
 
 describe('the pillars: cut at the water', () => {
   it('the pillar\'s words name the glass\'s cut at the sea\'s level, one pixel soft, as the arch\'s does', () => {
-    expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1 } });
-    expect(ROD.inSea.waterCut).toEqual(ARCH.waterCut);
+    expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1, heldPx: 2 } });
+    expect(ROD.inSea.waterCut).toEqual({ ...ARCH.waterCut, heldPx: 2 });
     expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea });
     // The cut takes no word of the pillar's dress.
     for (const word of Object.keys(ROD.inSea)) expect(Object.keys(ROD.domed), word).not.toContain(word);
