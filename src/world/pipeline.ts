@@ -901,12 +901,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
     const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
     const bowRn = BOW.noRing.radiusShare * W * (1 - ringWay) + BOW.ring.radiusM * ringWay, bowLiftN = BOW.noRing.liftM * (1 - ringWay) + BOW.ring.liftM * ringWay;
-    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
+    // The bow's circle stands in the sculpture's own place (`offset`, as the cloud's model above takes it; the lead's D1185 of Dec 13, 2026, kit/spec/MOTION.md line 79): through a change of place the leaving
+    // cloud slides off and its bow goes with it. At a rest the offset is nothing and the circle is where it was, to the bit.
+    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
     // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
-    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);
-    bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);
+    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];
+    bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
@@ -914,7 +916,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
-        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
       }, aEnd);
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
@@ -922,7 +924,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
     const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.z = bowZ; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
