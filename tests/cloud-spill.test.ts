@@ -126,7 +126,9 @@ describe("the drop's spill", () => {
     // the streaks' place along the card is the loop's alone, less the travel: the text's own line
     expect(SHEET_FRAG).toContain(`q = v / ${(1 - SHEET.fade).toFixed(1 - SHEET.fade === Math.round(1 - SHEET.fade) ? 1 : 2)} - uLoop * uStreak.z`);
     // and the loop it reads is the vapour's own (half the rate under reduced motion, closing over two loops)
-    expect(drawerText.trimEnd().endsWith('}, true);')).toBe(true);
+    // Restated Dec 12, 2026 (order 278, row 487). Old: the text from this drawer to the veil's ended '}, true);', which was the spray's end,
+    // the last drawer before the veil's. New: this drawer's own end, the first line after its start that opens with a brace.
+    expect(drawerText.slice(0, drawerText.indexOf('\n}') + 10)).toContain('\n}, true);');
   });
 
   it("carries the amount 6.2 gives at 64 and 54 degrees, and no clock, no chance and no lamp of its own", () => {

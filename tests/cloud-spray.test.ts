@@ -78,7 +78,8 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
     expect(said.filter((one) => one.name === NAME)).toHaveLength(1);
     expect(typeof said.find((one) => one.name === NAME)!.without).toBe('function');
     const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
-    expect(drawer.slice(0, drawer.indexOf('\n}, true);'))).toContain('sheetDrawer(context, Y.passes');
+    // Restated Dec 12, 2026 (order 278, row 487). Old: the drawer's text ended '}, true);'. New: it names the most rags of its one draw.
+    expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('sheetDrawer(context, Y.passes');
     expect(text.split('new ShaderMaterial(').length - 1).toBe(1); // one material's text for every sheet: no new shader text
     const row = (JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as { parts: { name: string; state: string; file: string }[] }).parts.find((one) => one.name === NAME);
     expect(row).toMatchObject({ state: 'built', file: 'src/world/vapour/sheet.ts' });
@@ -90,11 +91,36 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
     expect(text).toContain('if(uUnder > 0.0) gl_FragColor.a *= 1.0 - uUnder * softShadeStands(${TYPE_PX_AT});');
     expect(text).toContain('${SHADE_GLSL}');
     const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
-    const own = drawer.slice(0, drawer.indexOf('\n}, true);') + 10);
+    const own = drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);') + 10); // restated Dec 12, 2026 (row 487; old: '}, true);')
     expect(own).toContain('u.uUnder!.value = Y.under;'); expect(own).toContain('u.uUnder!.value = 0;');
     expect(text.split('uUnder!.value').length - 1).toBe(2); // the spray's two lines alone: every other row draws with 0
     expect(text).toContain('uUnder: { value: 0 }');
     expect(text).toContain("if (name.startsWith('uSoftShade')) u[name] = frame[name]!;"); // the frame's own holders, read and never written
+  });
+
+  // ROW 487 (order 278, Dec 12, 2026, the lead's D785 and D816): the band stood cut short in mid-sea, a flat bar, nearly
+  // absent on iPhone. A step, the look not passed: short rags at their own rows and lifts, one draw, lower on iPhone.
+  it('is torn: eight short rags, no two at one row, length or lift, each lifted at its lee end, the sheet longer than the frame is wide', () => {
+    expect(SPRAY.rags.length).toBe(8); expect(SPRAY.long).toBeGreaterThan(1);
+    expect(SPRAY.per).toEqual({ final: 8, high: 8, medium: 5, low: 3 }); // old: 3, 3, 2, 1 long rags, a draw each
+    for (const rag of SPRAY.rags) { expect(rag[2]).toBeLessThanOrEqual(0.3); expect(rag[6]).toBeGreaterThan(0); expect(rag[6]).toBeLessThan(12); }
+    expect(new Set(SPRAY.rags.map((rag) => rag[1])).size).toBe(8); expect(new Set(SPRAY.rags.map((rag) => rag[6])).size).toBe(8); expect(new Set(SPRAY.rags.map((rag) => rag[4])).size).toBe(8);
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
+    expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('card.makeRotationZ((lift - 90) * RAD)');
+  });
+
+  it('is one draw, made before the sheet\'s share under type is put back, and falls round type over more than the shade\'s own fall by a holder of its own', () => {
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer')), own = drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'));
+    expect(own.indexOf('flush();')).toBeGreaterThan(0); expect(own.indexOf('flush();')).toBeLessThan(own.indexOf('u.uUnder!.value = 0;'));
+    expect(SPRAY.fall).toBeGreaterThan(1); expect(SPRAY.fall).toBeLessThanOrEqual(2); // three times the fall wiped the sheet off Desktop (SEEN, try 1)
+    expect(own).toContain('sprayFall.value = (u.uSoftShadeFallPx.value as number) * Y.fall; u.uSoftShadeFallPx = sprayFall;');
+    expect(text.split('uSoftShadeFallPx.value').length - 1).toBe(1); // read once; the frame's holder is never written
+  });
+
+  it('on iPhone stands lower on the sea, under the dial, and less tall; on the other sizes where it stood', () => {
+    const [lower, taller] = SPRAY.phone;
+    expect(lower).toBeGreaterThan(0.1); expect(taller).toBeLessThan(1); expect(taller).toBeGreaterThan(0.5);
+    expect(text).toContain("const [lower, taller] = format.layout === 'iphone' ? Y.phone : [0, 1];");
   });
 
   it('reads a pixel\'s place among the type by the one line the free body reads it by', () => {
