@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, NIGHT_FLOOR, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -457,13 +457,14 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
   const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
-  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
-  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
+  const lift = nightFloorLift(sunAltitudeDeg);
+  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]! * lift)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]! * lift)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
   const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
-  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]! * lift)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 
@@ -521,6 +522,18 @@ export function greyed(rgb: Rgb, share: number): Rgb {
   if (!(share > 0)) return rgb;
   const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   return rgb.map((v) => v + (y - v) * share) as Rgb;
+}
+
+/**
+ * How many times the night's floor stands under the fills at a sun height (NIGHT_FLOOR, row 619): shown as it is
+ * shown with the sun DUSK.fallDeg[1] under while the sun is higher, coming in evenly over NIGHT_FLOOR.comeDeg; 1 by
+ * day, at Snow's and Ice's hour and from DUSK.fallDeg[1] down.
+ */
+export function nightFloorLift(sunAltitudeDeg: number): number {
+  const level = DUSK.fallDeg[1], [from, whole] = NIGHT_FLOOR.comeDeg;
+  if (!(sunAltitudeDeg > level) || !(sunAltitudeDeg < from)) return 1;
+  const share = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (whole - from)));
+  return 1 + share * (exposureOf(level) / Math.max(exposureOf(sunAltitudeDeg), 1e-9) - 1);
 }
 
 /** Exposure: a fixed curve of the sun's height, never read back from the frame (LOOK 5). */

@@ -237,6 +237,20 @@ export const DUSK = {
 } as const;
 
 /**
+ * Row 619, a LAB form (the lead's D1259; no ruling yet): the night's floor under the fills, as SHOWN, on the way down
+ * from sunset. The fills never stand under the night's own (air.ts: nightOverhead, nightRing, nightSea), but the
+ * exposure goes on rising until the sun is DUSK.fallDeg[1] under, so on the way there the floor is shown darker than
+ * the night it leads to and the frame dips and comes up again: MEASURED on main 5bde33d2 under Dust on Desktop, the
+ * whole frame's mean read 18.9 at 8:40 PM, 15.7 at 8:50, 14.6 at 9:00, 13.5 at 9:10, 13.7 at 9:20, 14.7 at 9:30 and
+ * 15.8 at 10 PM. The floor is now shown as it is shown at DUSK.fallDeg[1]; this comes in evenly between the two
+ * heights of comeDeg (16.9, 17.1, 16.7, 16.2, 16.5 at the same hours, 15.8 at 10 PM). comeDeg[0] is DUSK.riseDeg[0],
+ * just under Snow's and Ice's own hour (1.776 under), which therefore stand to the bit. comeDeg[1] is FITTED on the
+ * page: at -4 with an eased ramp the frame rose to 19.4 at 8:55 PM (a pump), at -4.9 to 18.8; at -6.4 it is level
+ * within 1.3 after 8:40 PM. No measurement of a real twilight is behind it.
+ */
+export const NIGHT_FLOOR = { comeDeg: [-1.8, -6.4] as readonly [number, number] } as const;
+
+/**
  * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
  * minutes before sunset on live Denver"). AUTHORED, not physics, as the low glow of D148 is: with the sun 3.5 degrees
  * up the model's one scatter draws a level violet blue from the top of the frame to a thin rose line (MEASURED on
