@@ -71,6 +71,9 @@ uniform int uSoftShadeBlockCount;
 uniform vec4 uSoftShadeKeeps[SHADE_KEEPS_MOST];
 uniform float uSoftShadeKeepFalls[SHADE_KEEPS_MOST];
 uniform int uSoftShadeKeepCount;
+uniform float uSoftShadeGone; // how far the kept box's sculpture is gone, 0 to 1 (one less WorldShade.keepShare): 0 it stands whole
+// 1 where the field is asked for with the showcase's box, 0 while it is asked for with none (softShadeScene's cross; the need's second row).
+float softShadeBoxed = 1.0;
 uniform float uSoftShadeFallPx;
 uniform float uSoftShadeDepth;
 uniform sampler2D uSoftShadeNeed;
@@ -99,7 +102,7 @@ float softShadeField(vec2 p){
   float block = softShadeStands(p);
   float keep = 0.0;
   for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i >= uSoftShadeKeepCount) break; keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
-  return uSoftShadeDepth * block * (1.0 - keep);
+  return uSoftShadeDepth * block * (1.0 - keep * (1.0 - uSoftShadeGone));
 }
 // The scene's one field. The pool: how far a place stands outside it, CSS px along the line from its centre, 0 inside it.
 float softShadeCurve(float t){
@@ -122,7 +125,7 @@ float softShadeUnder(float y){
   return 1.0 - softShadeCurve((y - uSoftShadeRise.x) / max(uSoftShadeFallPx, ${FALL_LEAST_PX.toExponential()}));
 }
 float softShadeForm(vec2 p, float amount, float pool, float low){
-  float away = uSoftShadePool.z > 0.0 ? softShadeCurve(softShadeOut(p, pool) / max(uSoftShadeFallPx, ${FALL_LEAST_PX.toExponential()})) : 1.0;
+  float away = uSoftShadePool.z * softShadeBoxed > 0.0 ? softShadeCurve(softShadeOut(p, pool) / max(uSoftShadeFallPx, ${FALL_LEAST_PX.toExponential()})) : 1.0;
   return amount * away * mix(low, 1.0, softShadeUp(p.y)) * softShadeUnder(p.y);
 }
 // The stops: the light kept falls by near even stops along a fall (the kept share is the eighth power of a straight fall
@@ -151,11 +154,25 @@ float softShadeOval(vec2 p, vec4 form, vec4 more, float light){
   return 1.0 - max(kept, min(1.0, 1.0 / max(over * light, ${FALL_LEAST_PX.toExponential()})));
 }
 // The pool has the same ceiling by place (the lead's word of 2:55 PM MT, Dec 6, 2026): more.r carries one over its level.
-float softShadeScene(vec2 p, float light){
-  vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0);
-  if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, more, light);
+// The need's picture has two rows: the fit with the box (row 0) and the fit with none (row 1).
+float softShadeSceneBy(vec2 p, float light){
+  int row = softShadeBoxed > 0.0 ? 0 : 1;
+  vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, row), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, row), 0);
+  if(uSoftShadeRise.y * softShadeBoxed > 0.0) return softShadeOval(p, form, more, light);
   float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);
   return more.r > 0.0 ? min(pool, 1.0 - min(1.0, (1.0 - more.r) / max(more.r * light, ${FALL_LEAST_PX.toExponential()}))) : pool;
+}
+// THE CROSS (kit/FAULTS.md rows 538 and 539): the box is the sculpture's, and a sculpture that leaves is off the frame's list at
+// the instant its way is done. While it forms or unforms the field goes between its form with the box and its form with none
+// by the share of the sculpture that is gone, so neither form comes or goes at one frame. Whole (0): the form with the box
+// alone, as it was to the bit.
+float softShadeScene(vec2 p, float light){
+  float boxed = softShadeSceneBy(p, light);
+  if(uSoftShadeGone <= 0.0) return boxed;
+  softShadeBoxed = 0.0;
+  float bare = softShadeSceneBy(p, light);
+  softShadeBoxed = 1.0;
+  return mix(boxed, bare, uSoftShadeGone);
 }
 `;
 
@@ -226,13 +243,18 @@ export function shadeStandsAt(shade: WorldShade | null | undefined, x: number, y
   return block;
 }
 
+/** How far the kept box's sculpture is gone, 0 to 1: one less `WorldShade.keepShare`; 0 with no box or no shade. `uSoftShadeGone`. */
+export function shadeGone(shade: WorldShade | null | undefined): number {
+  return shade && shade.keep.length > 0 ? 1 - unit(shade.keepShare ?? 1) : 0;
+}
+
 /** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */
 export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: number, y: number): number {
   const { keep } = listsOf(shade);
   const block = shadeStandsAt(shade, x, y);
   let kept = 0;
   for (let i = 0; i < keep.length; i++) kept = Math.max(kept, softShadeNear(softShadeOff(x, y, keep[i]!), keepFalls[i]!));
-  return shade.depth * block * (1 - kept);
+  return shade.depth * block * (1 - kept * (1 - shadeGone(shade)));
 }
 
 /**
@@ -342,6 +364,7 @@ export interface ShadeUniforms {
   uSoftShadeKeeps: number[];
   uSoftShadeKeepFalls: number[];
   uSoftShadeKeepCount: number;
+  uSoftShadeGone: number;
   uSoftShadeFallPx: number;
   uSoftShadeDepth: number;
 }
@@ -359,6 +382,7 @@ export function shadeUniforms(shade: WorldShade | null | undefined): ShadeUnifor
     uSoftShadeKeeps: flat(keep, SHADE_KEEPS_MOST),
     uSoftShadeKeepFalls: Array.from({ length: SHADE_KEEPS_MOST }, (_, i) => (shade ? shadeKeepFalls(shade)[i] ?? 0 : 0)),
     uSoftShadeKeepCount: keep.length,
+    uSoftShadeGone: shadeGone(shade),
     uSoftShadeFallPx: shade ? shade.fallPx : 0,
     uSoftShadeDepth: shade ? shade.depth : 0,
   };

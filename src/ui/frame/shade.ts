@@ -146,16 +146,25 @@ function tiled(list: readonly Entry[]): Entry[] {
   return out;
 }
 
-/** No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share and the stricter limit kept. */
+/**
+ * No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share and the stricter limit kept.
+ * Two of one share before two of different shares (kit/FAULTS.md rows 538 and 539): in a move a block that leaves or arrives stands
+ * at the move's share and one that stays at 1, and made one with a staying block it took that block's whole share for its own
+ * larger box and stricter limit, until the frame it was gone. MEASURED Dec 13, 2026, iPad, Now to This Week under rain: the page
+ * switch (244 by 44 CSS px, limit 0.183, share 1) made one with a leaving block at share 0.008 stood as 244 by 119 at limit 0.099
+ * and share 1 on frame 119 and as itself on frame 120. With every share the same (a page at rest) the pair is the one it was.
+ */
 function within(list: readonly Entry[], most: number): Entry[] {
   const out = [...list];
   while (out.length > Math.max(1, most)) {
     let best: [number, number] = [0, 1];
     let least = Infinity;
+    let one = false;
     for (let i = 0; i < out.length; i += 1) {
       for (let j = i + 1; j < out.length; j += 1) {
         const far = gap(out[i]!.rect, out[j]!.rect);
-        if (far < least) { least = far; best = [i, j]; }
+        const same = Math.abs(out[i]!.share - out[j]!.share) <= SAME_SHARE;
+        if ((same && !one) || (same === one && far < least)) { least = far; best = [i, j]; one = same; }
       }
     }
     const [i, j] = best;

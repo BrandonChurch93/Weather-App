@@ -307,6 +307,12 @@ export interface WorldShade {
   fallPx: number;
   /** The field inside a block, 0 to 1: 0 by night and in a kind that is not bright behind type. */
   depth: number;
+  /**
+   * How much of the kept box's sculpture is here, 0 to 1, while it arrives or leaves in a move (its arrival's share). The field
+   * crosses by it between its form round the box and its form with no box, so the box never comes or goes at one frame. Left
+   * out: 1, the sculpture whole.
+   */
+  keepShare?: number;
 }
 
 /** Everything the world needs for one frame. */
