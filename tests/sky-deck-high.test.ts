@@ -53,7 +53,8 @@ describe('a low sun\'s deck under a high sun', () => {
       const to = DECK_RELIEF.byKind[row.as]!;
       for (const deg of [row.sunDeg[1], 45, 73.7]) {
         const got = at(kind, deg), named = at(row.as, deg);
-        expect(got.relief).toEqual(named.relief);
+        // The band's fall is the row's own where it names one (bandUp), else the named kind's.
+        expect(got.relief).toEqual([named.relief[0], named.relief[1], row.bandUp ?? named.relief[2]]);
         // The row's own band where it names one (the made day's cool band, Dec 13, 2026), else the named kind's.
         expect(got.band).toEqual(row.band ? [...row.band] : named.band);
         expect(got.lean).toBe(row.lean ?? named.lean);
@@ -64,7 +65,7 @@ describe('a low sun\'s deck under a high sun', () => {
       const half = at(kind, (row.sunDeg[0] + row.sunDeg[1]) / 2);
       expect(half.relief[0]).toBeCloseTo(1 + (to.dark - 1) * 0.5, 6);
       expect(half.relief[1]).toBeCloseTo(1 + (to.light - 1) * 0.5, 6);
-      expect(half.relief[2]).toBeCloseTo(to.up, 6);
+      expect(half.relief[2]).toBeCloseTo(row.bandUp ?? to.up, 6);
       half.band.forEach((v, i) => expect(v).toBeCloseTo((row.band ?? to.band)[i]! * 0.5, 6));
       expect(half.lit).toBe(1);
       expect(at(kind, row.sunDeg[0])).toMatchObject({ relief: [0, 0, 0], band: [0, 0, 0], lit: 1 });

@@ -19,9 +19,9 @@ describe('a day sheet\'s relief', () => {
     for (const kind of Object.keys(showcase.kinds)) {
       // A kind fitted at a low sun (DECK_SHEET.highByKind) has the relief of the kind its row names over the row's second height.
       const u = sky(kind, 40), row = DECK_RELIEF.byKind[DECK_SHEET.highByKind[kind]?.as ?? kind];
-      // Such a row may name its sheet's own band and lean (the made day's cool band, Dec 13, 2026).
+      // Such a row may name its sheet's own band, the band's fall and its lean (the made day's cool band, Dec 13, 2026).
       const high = DECK_SHEET.highByKind[kind];
-      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
+      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, high?.bandUp ?? row.up] : [0, 0, 0]);
       // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
       expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...(high?.band ?? row.band)] : [0, 0, 0]);
       // The share of the band kept at the frame's right is the row's own where it names one (blizzard, whose white
