@@ -480,14 +480,25 @@ export const SPRAY = {
    */
   long: 0.8, rags: [[0, 0.06, 0.38, 0.06, 0, 1], [-0.22, 0.09, 0.3, 0.05, 0.31, 0.8], [0.2, 0.045, 0.3, 0.045, 0.57, 0.7]], seed: 0.37, step: 0.21,
   per: { final: 3, high: 3, medium: 2, low: 1 },
+  /**
+   * A GUST THAT BEGAN BEFORE THE MOTION DID HAS NO SHEET (Dec 12, 2026, 6:40 PM MT, order 278, D677; the water's
+   * builder's measure on main, Desktop Now: the far sea's box held 10,847 px over level 170 at frame 0, 1,788 at
+   * frame 30, 413 at frame 479). The sheet did come and go by the gust's own shape; what stood whole on the first
+   * frame was a gust the schedule began half a bar BEFORE bar 0 (MEASURED in capture: share 0.667 at frame 0, start
+   * bar -0.5; src/motion/events.ts, eventsOfFrame: the kind's natural schedule repeats and capture has no opening
+   * to hold it off), so its way in from past the left edge was never drawn and the sheet stood there at once. The
+   * page a visitor opens holds the schedule off through its opening (MEASURED: no gust there). The motion's bars
+   * begin at this one: a gust that began before it is not drawn.
+   */
+  fromBars: 0,
   /** The pass it is drawn in: after the glass, tested against its depth; not in the sea's mirror. */
   passes: ['front'],
 } as const;
 
-/** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
+/** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits, none that began before the motion did: `fromBars`) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
 export function sprayAt(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>, frameM: number, longM: number): [number, number, number][] {
   const out: [number, number, number][] = [];
-  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting && !(event.startBars < SPRAY.fromBars)) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
   return out;
 }
 
