@@ -364,7 +364,7 @@ export const RIBBON = {
  * at 2, 3.14 at 1.5, 3.87 at 1; "5:32 AM" on iPad at 1:00 PM 3.87 before, 2.97 at 2, 3.36 at 1.5, 3.90 at 1. Brighter lines also
  * read as lines, the fault this body mends. Starting numbers.
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass

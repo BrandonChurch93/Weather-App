@@ -139,7 +139,16 @@ export function sliversMesh(marks: readonly Pick<WorldObject, 'at' | 'box' | 'va
   return placed(marks, (mark) => {
     const half = mark.box[0] / 2, end = mark.box[1] / 2, inner = Number(mark.values[ARCH.innerValue]) / 2;
     const joints: [number, number][] = [[inner - end, inner], ...ARCH.sliver.dome.map(([back, wide]): [number, number] => [end - back * half, wide * half])];
-    return taperTube(joints.map(([along]): [number, number] => [0, along]), (u) => joints[Math.round(u * (joints.length - 1))][1], ARCH.sliver.sides, 1);
+    const body = taperTube(joints.map(([along]): [number, number] => [0, along]), (u) => joints[Math.round(u * (joints.length - 1))][1], ARCH.sliver.sides, 1);
+    // Row 490: the normals turn about the mark's own length (`ARCH.sliver.leanDeg`), most where the face looks straight out and not at all at the
+    // outline, so none looks behind the mark (one that did caught the low sun as a warm point): the glass's bright line is broad on one side and
+    // thin on the other, and the form is as it was.
+    const lean = (ARCH.sliver.leanDeg * Math.PI) / 180;
+    for (let v = 0; v < body.normals.length; v += 3) {
+      const nx = body.normals[v], nz = body.normals[v + 2], round = Math.hypot(nx, nz), to = Math.atan2(nx, nz) + (round > 0 ? lean * (nz / round) : 0);
+      body.normals[v] = round * Math.sin(to); body.normals[v + 2] = round * Math.cos(to);
+    }
+    return body;
   });
 }
 
@@ -281,11 +290,12 @@ export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
  * pieces (`ribbonBody`) and the tick marks (`sliversMesh`; the objects that carry the value `ARCH.tickValue`), two lists
  * joined, each vertex with the radius of its own body.
  */
-export function archBody(all: readonly WorldObject[]): GlassMesh {
+export function archBody(all: readonly WorldObject[], only?: 'tube' | 'marks'): GlassMesh {
   const origin = all[all.length >> 1].at.position;
   const ticks = all.filter((one) => typeof one.values[ARCH.tickValue] === 'number'), pieces = all.filter((one) => typeof one.values[ARCH.tickValue] !== 'number');
   const about = (place: readonly [number, number, number]): [number, number] => [place[0] - origin[0], place[1] - origin[1]];
-  return joined([[ribbonBody(pieces), about(pieces[pieces.length >> 1].at.position)], ...(ticks.length ? [[sliversMesh(ticks), about(ticks[ticks.length >> 1].at.position)] as const] : [])]);
+  // `only` (row 490, the marks' own dress): the tube alone or the marks alone, each about the same origin, so two draws stand where the one did.
+  return joined([...(only !== 'marks' ? [[ribbonBody(pieces), about(pieces[pieces.length >> 1].at.position)] as const] : []), ...(ticks.length && only !== 'tube' ? [[sliversMesh(ticks), about(ticks[ticks.length >> 1].at.position)] as const] : [])]);
 }
 
 /** Meshes joined into ONE (one draw), each shifted in its plane by its own two numbers, each vertex with the radius of its own body. */
