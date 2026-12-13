@@ -120,6 +120,7 @@ uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in width
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
 uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
+uniform vec4 uRunWallLow; // the wall's foot: the heights over the horizon under which it is pale and over which it is not (frame heights), the share of the mass that is pale there, and how far the wide billows move that height
 uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
 uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
 uniform vec4 uRunWallTile; // the wall's billows: whole tiles a pattern, the gain on a channel about its middle, how far the wide billows bend the fine read (tiles), where in the tile's depth it reads
@@ -165,6 +166,8 @@ void main(){
     // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
     ${shadeSceneLine('aLit')}
     aLit *= 1.0 - uRunWallWord.y * word;
+    // The foot: along the sea the mass is the air's pale lit dust, on a line the wide billows move.
+    wLit = mix(wLit, aLit, uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x, uRunWallLow.y, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * (here.z - 0.5))));
     gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));
     return;
   }
