@@ -120,6 +120,8 @@ describe('family-ice-drip: the bead\'s own glass', () => {
     expect(G.rim).toBeLessThanOrEqual(ICICLES.glass.rim / 2);
     expect(G.rimThin).toBeGreaterThan(ICICLES.glass.rimThin);
     expect(G.reachM).toBeGreaterThanOrEqual(5 * ICICLES.glass.reachM);
+    // The lead's D692 (Dec 12, 2026, 6:49 PM MT): the reach that takes the horizon's bright band into the drop, not the plate's grey bands alone (0.5).
+    expect(G.reachM).toBe(4);
     expect([G.blur, G.opacity]).toEqual([0, 1]);
     expect(bead.piece.milk).toBeUndefined();
     expect(bead.piece.inner).toBeUndefined();
