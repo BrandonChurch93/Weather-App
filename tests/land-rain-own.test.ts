@@ -113,6 +113,45 @@ describe("the rain's light on a picture of its own", () => {
     expect(inArms(4.8, 0, { ...set, armEnds: 0 }).dust).toBe(0);
   });
 
+  // THE HEART AND THE FIBRES (D1114, step 4, and step 1 again). Read in the arms' own space, with nothing carried.
+  const STILL = { ...OWN, warp: 0, swirl: 0, armCarry: 0 };
+  it('makes the heart a glow, not a plate: the knots are whole at the middle and fall away as a bell, with no step', () => {
+    const set = { ...STILL, armSpine: [0, 1, 1] as const }, wide = set.heart[0];
+    expect(inArms(0, 0, set).knot).toBeCloseTo(1, 9);
+    expect(inArms(0, wide, set).knot).toBeCloseTo(Math.exp(-1), 9);
+    expect(inArms(-wide, 0, set).knot).toBeCloseTo(Math.exp(-1), 9);
+    let last = 1, step = 0;
+    for (let i = 1; i <= 60; i++) { const knot = inArms(0, i * 0.05 * wide, set).knot; expect(knot).toBeLessThan(last); step = Math.max(step, last - knot); last = knot; }
+    expect(step).toBeLessThan(0.05); // no line of its own
+    expect(last).toBeLessThan(0.001);
+  });
+  it('thins the dust on the heart by the share told', () => {
+    const one = { ...STILL, full: 0, wisps: 0, haze: [0, 1] as const, armFibre: [0, 1, 1] as const, armTaper: 0, armTorn: [0.5, 0] as const, arms: [{ at: 0, long: 4, curl: 0, wide: 0.3, gain: 0.9 }] };
+    const none = { ...one, heart: [one.heart[0], 0] as const };
+    expect(inArms(0.05, 0, one).dust).toBeCloseTo(inArms(0.05, 0, none).dust * (1 - one.heart[1] * Math.exp(-(0.05 * 0.05) / (one.heart[0] * one.heart[0]))), 9);
+    expect(inArms(3, 0, one).dust).toBeCloseTo(inArms(3, 0, none).dust, 6); // far from it, as it was
+  });
+  it('draws an arm as a sheaf of threads: across it the light rises and falls several times, and with no fibres it is one bell', () => {
+    const arm = { at: 0, long: 4, curl: 0, wide: 0.5, gain: 0.9 }, one = { ...STILL, full: 0, wisps: 0, haze: [0, 1] as const, armTaper: 0, armTorn: [0.5, 0] as const, arms: [arm] };
+    const turnsOf = (set: typeof one): number => {
+      // The light across the arm at a third of its length, the bell taken out: how many times it turns from rising to falling.
+      let turns = 0, before = 0, rose = false;
+      for (let i = -40; i <= 40; i++) { const y = (i / 40) * arm.wide, value = inArms(1.3, y, set).light / Math.exp(-(y * y) / (arm.wide * arm.wide)); if (i > -40) { if (value > before + 1e-6) rose = true; else if (value < before - 1e-6 && rose) { turns++; rose = false; } } before = value; }
+      return turns;
+    };
+    expect(OWN.armFibre[0]).toBeGreaterThan(0.5);
+    expect(turnsOf(one)).toBeGreaterThanOrEqual(2);
+    expect(turnsOf({ ...one, armFibre: [0, one.armFibre[1], one.armFibre[2]] as const })).toBe(0);
+  });
+  it('lights a thread along each arm\'s spine with the knots\' light, gone by the share of its length told', () => {
+    const arm = { at: 0, long: 4, curl: 0, wide: 0.5, gain: 0.9 }, one = { ...STILL, heart: [0.01, 0] as const, armTaper: 0, armTorn: [0.5, 0] as const, arms: [arm] };
+    let most = 0;
+    for (let i = 0; i <= 60; i++) most = Math.max(most, inArms(0.3 + i * 0.02, 0, one).knot);
+    expect(most).toBeGreaterThan(0.3 * one.armSpine[0]);
+    expect(inArms(arm.long * one.armSpine[2] + 0.05, 0, one).knot).toBeLessThan(1e-6);
+    expect(inArms(1, 2, one).knot).toBeLessThan(1e-6); // off the arm
+  });
+
   it('lays its patch about the place of the light under a Map cloud, and gives none for another part', () => {
     const cloud = { id: 'c', part: 'map-clouds', box: [0.4, 0.2, 0.3], at: { position: [0.1, 0.05, -0.2], scale: [1.5, 1.5, 1.5] }, values: {} } as unknown as WorldObject;
     const place = rainLightPlace(cloud, '')!;
