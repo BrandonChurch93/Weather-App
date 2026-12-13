@@ -8,7 +8,7 @@ import type { WorldEvent } from '../src/core/frame';
 import { KIND_EVENT_LINES } from '../src/motion/eventLines';
 import { registerVapourParts } from '../src/world/vapour/parts';
 import { TYPE_PX_AT, VAPOUR_FRAG } from '../src/world/glass/vapour';
-import { BANDS, GUST, SPRAY, sprayAt } from '../src/world/vapour/sheet';
+import { BANDS, GUST, SPRAY, sprayAt, sprayFar } from '../src/world/vapour/sheet';
 
 const NAME = 'hurricane-spray', text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
 const event = (share: number, more: Partial<WorldEvent> = {}): WorldEvent => ({ name: 'gust', share, startBars: 4.5, strength: 1, by: 'schedule', fade: false, ...more } as WorldEvent);
@@ -121,6 +121,18 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
     expect(SPRAY.thin).toBeGreaterThan(0);
     const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
     expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('u.uThin!.value = Y.thin');
+  });
+
+  // THE FILM'S SHOT 19 (Dec 13, 2026, 2:10 AM MT, the lead's D973; SEEN at film frames 5700 and 5740: a rag's lee end stood white
+  // against the sky, and nothing faded the far rags). A wide frame's rows, 16 to 9: a rag's lifted end stays under the horizon's row.
+  it('has no rag across the horizon in a wide frame, and fades with distance', () => {
+    for (const [, under, long, tall, , , lift] of SPRAY.rags) expect(tall + 16 / 9 / 2 * long * Math.sin(lift * Math.PI / 180)).toBeLessThanOrEqual(under);
+    const [from, to, least] = SPRAY.far;
+    expect(sprayFar(from)).toBeCloseTo(least, 9); expect(sprayFar(0)).toBeCloseTo(least, 9); expect(sprayFar(to)).toBe(1); expect(sprayFar(1)).toBe(1);
+    expect(least).toBeGreaterThan(0); expect(least).toBeLessThan(0.5); expect(sprayFar((from + to) / 2)).toBeCloseTo((1 + least) / 2, 9);
+    const rows = SPRAY.rags.map((rag) => rag[1]); expect(sprayFar(Math.min(...rows))).toBeLessThan(sprayFar(Math.max(...rows)));
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
+    expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('k * stands * share * sprayFar(high)');
   });
 
   it('is one draw, made before the sheet\'s share under type is put back, and falls round type over more than the shade\'s own fall by a holder of its own', () => {
