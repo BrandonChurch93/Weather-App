@@ -13,7 +13,7 @@ import { drawTowns, shareOf, type TownSpecks, type TownsDrawn } from './towns';
 const TAU = 2 * Math.PI;
 
 /** Where a burst lies on a body: its middle (the body's own x and z, metres) and the body's top at a point of its own, or null where there is no land. */
-export interface BurstGround { x: number; z: number; top(x: number, z: number): number | null }
+export interface BurstGround { x: number; z: number; top(x: number, z: number): number | null; /** The share of the specks kept at a point of the body's own, 0 to 1 (the rain's dust on its light's streaks, ./night.ts `sprayDust`); all where none is given. */ there?(x: number, z: number): number; /** With `there`: how many times the count of specks may be tried until the count is kept (none: 1). */ tries?: number }
 
 /**
  * A burst's numbers, as wide as any burst's may be: the cell's own (`MAP_CLOUDS.cell.burst`), and the rain's field that
@@ -35,10 +35,15 @@ export function burstSpecks(widthM: number, set: BurstSet = MAP_CLOUDS.cell.burs
     const top = ground.top(ground.x + dx, ground.z + dz);
     if (top !== null) specks.push(ground.x + dx, top + set.liftM, ground.z + dz, half, share);
   };
-  for (let i = 0; i < set.specks; i++) {
+  // On a ground that keeps a share (`there`) the count is still the set's: more are tried (`tries` times the count at the most) until that many are kept.
+  const tried = ground?.there ? Math.round(set.specks * Math.max(1, ground.tries ?? 1)) : set.specks;
+  for (let i = 0, kept = 0; i < tried && kept < set.specks; i++) {
     const turn = shareOf(i, 11) * TAU, far = Math.pow(shareOf(i, 23), set.gather);
     const half = set.sizeM[0] + (set.sizeM[1] - set.sizeM[0]) * Math.pow(shareOf(i, 37), 2);
-    lay(Math.cos(turn) * far * reachM, Math.sin(turn) * far * reachM * set.deepShare, half, (set.least + (1 - set.least) * shareOf(i, 41)) * (1 - set.fall * far));
+    const dx = Math.cos(turn) * far * reachM, dz = Math.sin(turn) * far * reachM * set.deepShare;
+    if (ground?.there && shareOf(i, 53) >= ground.there(ground.x + dx, ground.z + dz)) continue;
+    kept += 1;
+    lay(dx, dz, half, (set.least + (1 - set.least) * shareOf(i, 41)) * (1 - set.fall * far));
   }
   for (const core of set.cores) lay(0, 0, core[0] * widthM, core[1]);
   return { towns: [0], specks: new Float32Array(specks), townOf: new Uint16Array(specks.length / 5) };

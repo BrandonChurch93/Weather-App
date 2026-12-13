@@ -19,24 +19,34 @@ import { FIELD, NIGHT, type GlowSpray } from './settings';
 /** Beyond this many squared radii a thrown light turns nothing (under 1 part in 8,000 of its most). */
 const GLOW_REACH = 9;
 
-/** The two hashes a spray is torn and grained by: fixed numbers, so the same texel is the same grain in every frame. */
-const SPRAY_SEED = { rag: 0x51ab3d, grain: 0x2f6e91 };
+/** The hash a spray is torn by: a fixed number, so the same place is the same streak in every frame. */
+const SPRAY_SEED = 0x51ab3d;
 /** A smooth lump of noise at a place, 0 to 1: the hash of the four whole places round it, eased between. */
 function lump(x: number, y: number): number {
   const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  const a = hashToUnit(SPRAY_SEED.rag, x0, y0), b = hashToUnit(SPRAY_SEED.rag, x0 + 1, y0), c = hashToUnit(SPRAY_SEED.rag, x0, y0 + 1), d = hashToUnit(SPRAY_SEED.rag, x0 + 1, y0 + 1);
+  const a = hashToUnit(SPRAY_SEED, x0, y0), b = hashToUnit(SPRAY_SEED, x0 + 1, y0), c = hashToUnit(SPRAY_SEED, x0, y0 + 1), d = hashToUnit(SPRAY_SEED, x0 + 1, y0 + 1);
   return a + (b - a) * sx + (c + (d - c) * sx - a - (b - a) * sx) * sy;
 }
 /**
- * How much of a thrown light a texel keeps where it is a SPRAY (settings, `GlowSpray`), 0 and up; `far`: its distance from
- * the middle in squared radii. Its outline is torn by lumps and its light lies in grains, all at the middle and fewer outward.
+ * How much of a thrown light stands at a point (u, v) of the picture where it is a SPRAY (settings, `GlowSpray`), 0 to 1;
+ * `far`: the point's distance from the light's middle in squared radii. The bell is torn into long streaks along the
+ * picture's width, two sizes of them (the large tear it, those a third their size fray it), and is taken to none by the
+ * reach, so a streak that runs far out ends softly and not at the reach's edge.
  */
 export function sprayAt(u: number, v: number, far: number, wide: number, spray: GlowSpray): number {
-  // Two sizes of lump: the large one tears the outline, the one a third its size frays it, so it is no row of round blobs.
-  const lumps = 0.6 * lump(u / (spray.ragTexels * wide), v / spray.ragTexels) + 0.4 * lump((3 * u) / (spray.ragTexels * wide) + 17, (3 * v) / spray.ragTexels + 29);
-  const torn = far * Math.max(0, 1 + spray.rag * (2 * lumps - 1)), bell = Math.exp(-torn);
-  const lit = hashToUnit(SPRAY_SEED.grain, u, v) < bell * spray.dense ? 1 : 0;
-  return bell * (1 - spray.grain + spray.grain * lit);
+  // The streaks are bent: each point is read a little up or down its column, by a lump as long as a streak and four times as thick.
+  const long = spray.ragTexels * wide * spray.streak, bent = v + spray.bendTexels * (2 * lump(u / long + 41, v / (4 * spray.ragTexels) + 7) - 1);
+  const lumps = 0.6 * lump(u / long, bent / spray.ragTexels) + 0.4 * lump((3 * u) / long + 17, (3 * bent) / spray.ragTexels + 29);
+  return Math.exp(-far * Math.max(0, 1 + spray.rag * (2 * lumps - 1))) * Math.min(1, Math.max(0, (2 * (GLOW_REACH - far)) / GLOW_REACH));
+}
+/**
+ * THE DUST ON A SPRAY (settings, `GlowSpray.dust`): the share of the rain's specks kept at a point (u, v) of the picture
+ * under a thrown light, 0 to 1: by the light's own streaks there, further out than the wash. 1 for a light that is no spray.
+ */
+export function sprayDust(u: number, v: number, glow: NightGlow): number {
+  if (!glow.spray) return 1;
+  const wide = glow.wide ?? 1, du = u - glow.u, dv = v - glow.v, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius), dust = glow.spray.dust;
+  return Math.min(1, Math.max(dust.floor, dust.dense * sprayAt(u, v, far * dust.reach, wide, glow.spray)));
 }
 
 /** The steps the share kept is laid by (a step is under a part in 250 of the land's light). */
@@ -82,7 +92,7 @@ export function heldLight(frameSunDeg: number, set: typeof NIGHT = NIGHT): [numb
 }
 
 /** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly; over 1 it is whole as far out as its fall leaves 1, a level top with a nearer edge). */
-export interface NightGlow { u: number; v: number; radius: number; /** Its radius along the picture's width over `radius` (none: 1). */ wide?: number; to: readonly [number, number, number]; share: number; /** A ragged spray of grains where given (settings, `GlowSpray`); a smooth bell where none. */ spray?: GlowSpray }
+export interface NightGlow { u: number; v: number; radius: number; /** Its radius along the picture's width over `radius` (none: 1). */ wide?: number; to: readonly [number, number, number]; share: number; /** A spray of long streaks where given (settings, `GlowSpray`); a smooth bell where none. */ spray?: GlowSpray }
 
 export interface NightPicture {
   width: number; height: number;
@@ -148,7 +158,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (let i = 0; i < width * height; i++) ownLeft.set(nightLight(sunAltitudeFromSubsolar(left.point, latitudes[i]!, longitudes[i]!), set), i * 4);
         laidLeft = leftAt;
       }
-      const thrown = `${part} ${leftAt}|${tints} ${tintShare.toFixed(4)}|${falls} ${fall ? fallShare.toFixed(4) : ''}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}${glow.spray ? ` s${glow.spray.ragTexels} ${glow.spray.rag} ${glow.spray.grain} ${glow.spray.dense}` : ''}`).join('|');
+      const thrown = `${part} ${leftAt}|${tints} ${tintShare.toFixed(4)}|${falls} ${fall ? fallShare.toFixed(4) : ''}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}${glow.spray ? ` s${glow.spray.ragTexels} ${glow.spray.rag} ${glow.spray.streak} ${glow.spray.bendTexels}` : ''}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -168,7 +178,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (const glow of glows) {
           const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, wide = glow.wide ?? 1, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
-          const share = Math.min(1, Math.max(0, glow.share) * (glow.spray ? sprayAt(i % width, Math.floor(i / width), far, wide, glow.spray) : Math.exp(-far)));
+          const share = Math.min(1, Math.max(0, glow.share) * (glow.spray ? sprayAt((i % width) + 0.5, Math.floor(i / width) + 0.5, far, wide, glow.spray) : Math.exp(-far)));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
         const red0 = red, green0 = green, blue0 = blue; // as it is with no field: a field that comes or goes is mixed with it (`tintShare`)

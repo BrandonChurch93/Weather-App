@@ -15,13 +15,13 @@ import { sliceBudget } from './budget';
 import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
+import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstGround, type BurstSet } from './burst';
+import { cloudCome, cloudGlowWhole, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainNear, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
-import { heldLight, nightPicture, type NightPicture } from './night';
+import { heldLight, nightPicture, sprayDust, type NightPicture } from './night';
 import { linesKeptInFrame } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
@@ -147,15 +147,24 @@ const BURSTS_KEPT = 6;
  * the burst's maker (`burst`): the grain under a rain cloud, by the layout's count and its own numbers, and the band
  * through a storm cell's burst. Null for any other rider.
  */
-function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string): TownsDrawn | null {
+function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string, light?: { uv: ArrayLike<number>; width: number; height: number }): TownsDrawn | null {
   const cell = body.part === 'storm-cells';
   if (!cell && body.part !== 'map-clouds') return null;
-  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
-  return burst(cell ? id + ' band' : id, x, z, widthM, set, most);
+  const own: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]) };
+  if (cell) { const { x, z, widthM } = burstPlace(body, own); return burst(id + ' band', x, z, widthM, own, own); }
+  // THE DUST ON THE SPRAY (settings, `GlowSpray`; D726): where the cloud's light is a spray its grain lies on the light's
+  // own streaks: the layout's count of specks as before, each laid where the light's share at its own point keeps it
+  // (`shape`, up to `times` the count tried), spread by the spray's own `gather`; and the wide soft specks at the middle
+  // are left out (with the specks gathered there they made the hard white dot under the cloud on Desktop).
+  const glow = light && light.uv.length >= 6 ? cloudGlowWhole(body, light.uv, light.width, light.height, layout) : null, spray = glow?.spray;
+  const most: BurstSet = spray ? { ...own, gather: spray.dust.gather, cores: [] } : own;
+  const set: BurstSet = { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
+  const uv = light?.uv, shape = glow && spray && uv ? { times: spray.dust.times, there: (sx: number, sz: number): number => sprayDust((uv[0]! * sx + uv[1]! * sz + uv[2]!) * light.width, (uv[3]! * sx + uv[4]! * sz + uv[5]!) * light.height, glow) } : undefined;
+  return burst(id, x, z, widthM, set, most, shape);
 }
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; /** The country's own body: the numbers of its top's two pictures, laid into the storage kept for them when it stands (`stand`). */ pictures?: readonly Uint8Array[]; /** The top of the coast this body was built to, metres over the stage's level 0. */ wallM: number; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`); null on a body with no picture. */ topUv: Matrix3 | null; /** The texels of the top's pictures (./reach.ts); null on a body with no picture. */ topSize: readonly [number, number] | null; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell (by its name) of a width at a place (./burst.ts), made when the cell first stands and laid again where it has moved: where the towns are, else none. */ burst: ((cell: string, x: number, z: number, widthM: number, set?: BurstSet, most?: BurstSet) => TownsDrawn) | null; bursts: Map<string, { at: string; drawn: TownsDrawn }>; /** The wind's flow marks (./flow.ts) through one hour's picture over this body, and the ones last made. */ flowOf(wind: Picture): FlowDrawn; flow?: { of: Picture; drawn: FlowDrawn }; /** The hour before's marks, held while the new hour's cross in (./cross.ts). */ flowWas?: { of: Picture; drawn: FlowDrawn }; /** THE SLAB BY THE LEVEL: the same body on a wider lattice (texels a node), under the same pictures, as far as they are made; and the making of one, in slices. */ lighter: Map<number, Lighter>; lighterSteps(stepTexels: number): Steps<Lighter> }
+interface Built { fine: boolean; /** The country's own body: the numbers of its top's two pictures, laid into the storage kept for them when it stands (`stand`). */ pictures?: readonly Uint8Array[]; /** The top of the coast this body was built to, metres over the stage's level 0. */ wallM: number; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; /** The matrix the glass reads the top's pictures by (./cross.ts, `carryTop`); null on a body with no picture. */ topUv: Matrix3 | null; /** The texels of the top's pictures (./reach.ts); null on a body with no picture. */ topSize: readonly [number, number] | null; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell (by its name) of a width at a place (./burst.ts), made when the cell first stands and laid again where it has moved: where the towns are, else none. */ burst: ((cell: string, x: number, z: number, widthM: number, set?: BurstSet, most?: BurstSet, shape?: { times: number; there(x: number, z: number): number }) => TownsDrawn) | null; bursts: Map<string, { at: string; drawn: TownsDrawn }>; /** The wind's flow marks (./flow.ts) through one hour's picture over this body, and the ones last made. */ flowOf(wind: Picture): FlowDrawn; flow?: { of: Picture; drawn: FlowDrawn }; /** The hour before's marks, held while the new hour's cross in (./cross.ts). */ flowWas?: { of: Picture; drawn: FlowDrawn }; /** THE SLAB BY THE LEVEL: the same body on a wider lattice (texels a node), under the same pictures, as far as they are made; and the making of one, in slices. */ lighter: Map<number, Lighter>; lighterSteps(stepTexels: number): Steps<Lighter> }
 
 /** A lighter body of the same land: its mesh and its two sides dressed as the first's are. */
 interface Lighter { land: LandMesh; front: GlassDress; under: GlassDress }
@@ -401,9 +410,10 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // cells' are kept, the oldest let go.
       const bursts = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
       const grains = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
-      const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set): TownsDrawn => {
-        const at = [x, z, widthM, set?.specks ?? 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
-        const ground = { x: x - middle[0], z: z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) };
+      const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set, shape?: { times: number; there(x: number, z: number): number }): TownsDrawn => {
+        const at = [x, z, widthM, set?.specks ?? 0, shape ? 1 : 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
+        // `shape`: the share of the specks kept at a point of the stage and how many times the count may be tried (the rain's dust on its light's streaks); the ground's points are the body's own.
+        const ground: BurstGround = { x: x - middle[0], z: z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null), ...(shape ? { tries: shape.times, there: (bx: number, bz: number) => shape.there(bx + middle[0], bz + middle[1]) } : {}) };
         let one = kept.get(cell);
         if (!one) {
           if (kept.size >= BURSTS_KEPT) { const [oldest, gone] = kept.entries().next().value!; gone.drawn.dispose(); kept.delete(oldest); }
@@ -623,7 +633,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
           // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
-            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
+            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout, one.night ? { uv: one.night.uvOfStage, width: one.night.picture.width, height: one.night.picture.height } : undefined);
             if (!field) continue;
             const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : wetOf(body)) * hour * grow * grow * (3 - 2 * grow);
             if (light * come.glow <= 0) continue;
@@ -699,7 +709,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (one.towns?.warm()) return true;
         if (one.burst && frame) for (const rider of frame.objects) {
           // The rain's field is made here, behind the cover, as the burst is: nothing of it is made in a live frame.
-          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout)?.warm()) return true;
+          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout, one.night ? { uv: one.night.uvOfStage, width: one.night.picture.width, height: one.night.picture.height } : undefined)?.warm()) return true;
           if (rider.part !== 'storm-cells') continue;
           const { x, z, widthM } = burstPlace(given.riding?.(rider) ?? rider);
           if (one.burst(rider.id, x, z, widthM).warm()) return true;

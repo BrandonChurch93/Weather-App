@@ -293,17 +293,25 @@ export function fallPlace(object: WorldObject, uvOfStage: ArrayLike<number>, wid
   return { u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height };
 }
 
+/** The light a glass cloud or a cell throws on the land when it stands whole: its place, radius and colour on the light picture (settings, `glow`); null for what is neither. */
+export function cloudGlowWhole(object: WorldObject, uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow | null {
+  const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
+  if (!kind) return null;
+  const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] };
+  const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
+  // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
+  const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
+  return { u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share, ...(G.spray ? { spray: G.spray } : {}) };
+}
+
 export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
-    const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
-    if (!kind) continue;
-    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow * (kind === 'cell' && strikeOf ? strikeOf(...indexOf(object)).light : 1);
+    const whole = cloudGlowWhole(object, uvOfStage, width, height, layout);
+    if (!whole) continue;
+    const come = cloudCome(object.arrival), there = come.opacity * come.glow * (object.part === 'storm-cells' && strikeOf ? strikeOf(...indexOf(object)).light : 1);
     if (there <= 0) continue;
-    const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
-    // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
-    const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
-    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share * there, ...(G.spray ? { spray: G.spray } : {}) });
+    glows.push({ ...whole, share: whole.share * there });
   }
   return glows;
 }
