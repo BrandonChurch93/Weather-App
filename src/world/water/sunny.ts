@@ -147,12 +147,12 @@ export function seaOwnAtDusk(kind: string | null, times: number[], warmDusk: num
 // MEASURED on Desktop Now, frame 120, full_moon, the box of 820 by 130 px on the line under the moon (bandlevel.py):
 // pixels with every channel at 250 or over: before 0; share 0.8: 6,618; share 0.25: 3,795: on the night's dark sea
 // the band on the line is a burnt white slab, so at the stand the moon's share is a twentieth and less.
-export interface Road { ball: string; here: number; hereClose: number; tint: Vec3; grey: number }
+export interface Road { ball: string; here: number; hereClose: number; tint: Vec3; grey: number; bodyPow?: number }
 export const SUN_ROADS: Readonly<Record<string, Road>> = {
   sunny: { ball: 'sunny-orb', here: 1, hereClose: 1, tint: [1, 1, 1], grey: 0 },
   hot: { ball: 'hot-orb', here: 1, hereClose: 1, tint: [1, 0.85, 0.6], grey: 0 },
-  smoke: { ball: 'smoke-orb', here: 0.7, hereClose: 0.7, tint: [1, 0.3, 0.15], grey: 0 },
-  haze: { ball: 'haze-orb', here: 0.5, hereClose: 0.5, tint: [1, 0.8, 0.55], grey: 0 },
+  smoke: { ball: 'smoke-orb', here: 0.7, hereClose: 0.7, tint: [1, 0.3, 0.15], grey: 0, bodyPow: 3 },
+  haze: { ball: 'haze-orb', here: 0.5, hereClose: 0.5, tint: [1, 0.8, 0.55], grey: 0, bodyPow: 3 },
   full_moon: { ball: 'full-moon-sphere', here: 0.05, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
   clear_night: { ball: 'clear-night-crescent', here: 0.04, hereClose: 0.016, tint: [0.78, 0.88, 1], grey: 1 },
   partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', here: 0.03, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
@@ -168,6 +168,13 @@ export const SUN_ROADS: Readonly<Record<string, Road>> = {
 
 /** The road's row of a kind; null where the kind lights none. */
 export const sunRoad = (kind: string | null): Road | null => (kind !== null && Object.hasOwn(SUN_ROADS, kind) ? SUN_ROADS[kind] : null);
+
+/**
+ * The road's share by the sun's height: the lesser of the fire's share and the body's (the family's two, handed in).
+ * A kind whose row names a power (Smoke, Haze) takes the body's share to it: the road's light stands far over white,
+ * so a tenth of it still burns out, and the road must thin away while the body is still seen (fault row 514).
+ */
+export const roadShare = (kind: string | null, day: number, body: number): number => Math.min(day, Math.pow(Math.max(0, body), sunRoad(kind)?.bodyPow ?? 1));
 
 // THE GLITTER under the sun's sculpture (the lead, Dec 7, 12:59 AM and 2:45 AM MT, way C). The sky's sun of this
 // kind stands behind the eye (the stage's measure), so the one light the sea can show in frame is the sculpture's
