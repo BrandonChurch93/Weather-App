@@ -957,8 +957,12 @@ export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 
  * `bright`: the strands' frost's own share of light() (FROST.bright otherwise; with FROST's own the strands stood grey-brown before the sun, and at 1.5 as dim: two stills, Dec 7, 2026).
  * NOT the picture's: the strands are flat grey-white bodies, darker than the cut's, where the cut's are frosted glass that takes the sun's warmth where they cross it; each wave is a sine where the
  * cut's are freer.
+ * MENDED Dec 12, 2026 (the row of the kinds' builder: in the hours list, 30 px, the icon read striped, three upright grey bars with the sun hidden; the lead's look of 4:24 PM MT on a
+ * sheet of forms at row size beside the cut: form B, "a rounder sun with rays behind the strands"). CAUSE, STATED from the code: the strands wore the ring's whole pale mass and none of
+ * its colour (`ONE_DRAW.line`), so at row size each was an opaque grey bar. `look`: the strands' share of the one draw's pale mass and of its colour, so the sun's amber is seen through
+ * them; `sun` 0.8 to 0.88, past the cut's measure, so the ball and its rays stand out round the strands at that size.
  */
-export const SMOKE = { sun: 0.8, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
+export const SMOKE = { sun: 0.88, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, look: [0.3, 0.2], strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
 /**
  * Tornado (I33, Free tornado; first made Dec 8, 2026, 2:12 AM MT, the sixteenth of the 24; MOTION 4.5, I33, small: funnel turns). The cloudy hour's cloud at the cut's size and height (`cloud`, `up`,
  * `x`), and under it the funnel and its rings as ONE mesh, pale glass: `funnel`, its middle line from inside the cloud to its tail; `wide`, its radius at its top and at its tail, falling as the square
