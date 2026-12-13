@@ -241,7 +241,10 @@ export const GLASS = {
   // fireGrain, fireThin: such a body's own lumps and thinning where its dress names neither (as arrival.grain, its first number the
   // lumps' turn over one radius of the ball and not over a metre; as arrival.thin), so the ball gathers lumpy from nothing.
   // litShare: the lit vapour's light at the ball's middle over the whole ball's, about, for a wearer that follows it (the sea's road).
-  smallArrival: { fireMist: [1, 1.2, 1, 3, 5, 0.45, 0] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // night (LAB, Dec 13, 2026, the lead's D1351 item 3): a forming body with no fire by night: the gain of its vapour's light and the share it is paled toward its own brightness, both whole
+  // from the small bodies' night line down (../small/ownlight.ts byNight) and nought by day. fireMist's last number stands at 1 by the same order: the fire's light in the vapour goes down as the
+  // glass clears. Starting numbers, the eye's on one iPhone sheet.
+  smallArrival: { night: [3, 0.6] as readonly [number, number], fireMist: [1, 1.2, 1, 3, 5, 0.45, 1] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
