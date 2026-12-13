@@ -232,6 +232,25 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
  * a START of Dec 6, 2026).
  */
 export const COME = { underM: 0.02 } as const;
+/**
+ * ONE ARRIVAL WHEN THE COVER GOES (./index.ts; the lead's rulings D947 item 4 and D1017 of Dec 13, 2026, row 511). The land
+ * that stands whole in a visitor's first frame comes as a late land does, once, with its lines and its lights on the one
+ * share of its rise. No config key.
+ */
+export const ARRIVAL = {
+  /** Whether the land in a visitor's first frame comes as a late land does, with its lines and lights on the share of its rise (lab, D947 item 4). */
+  cover: true,
+  /**
+   * The share of its rise such a land begins at: the first picture after the cover must read as the land (kit/01-SUBJECT.md
+   * line 119; the lead's D1017, term 2). MEASURED Dec 13, 2026 on the capture road at 393 x 852 and 667 x 375, the first
+   * picture drawn at 0.4, 0.5 and 0.6: at 0.4 the West alone stands on an empty sea, at 0.5 the Mississippi's country and
+   * the Gulf's shore are still under the water, at 0.6 the country's outline is whole at both sizes. (From 0, on a live
+   * window with the rise drawn 8 times as long, the sea stood empty to 0.19 and the first peaks broke it at 0.25.)
+   */
+  from: 0.6,
+  /** The stage holds the land at its place when its slab stands no further under it than this, metres: then, and only then, the land rises by its own share. */
+  atRestM: 0.0001,
+} as const;
 
 /**
  * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the
