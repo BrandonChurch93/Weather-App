@@ -46,6 +46,10 @@ export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
 /** The wind outlook says "overnight" from this local hour until `WIND_OVERNIGHT_TO_HOUR`; at other hours it names the hour. */
 export const WIND_OVERNIGHT_FROM_HOUR = PRESSURE_OUTLOOK_AFTER_HOUR;
 export const WIND_OVERNIGHT_TO_HOUR = 4;
+/** The hour of the figure is the night's until this local hour; from it on the sentence names the hour, whatever the clock. */
+export const WIND_NIGHT_ENDS_HOUR = 6;
+/** The Humidity page names its third fact TODAY from this local hour (SCREENS R18); "lowest humidity tonight" follows it. */
+export const LOWEST_TODAY_FROM_HOUR = 4;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
 /** The steps of the Map's time bar after NOW (DATA 7.3: 25 steps, NOW and the next 24 whole hours). */
@@ -654,7 +658,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
       // WHEN. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: "Rising to 6 mph overnight." over hours
       // that ran to 4 PM. The seven hours are the night's only from late afternoon (the hour of the pressure outlook,
       // 3.11) until 4 AM; at any other time the sentence names the hour of the figure it gives.
-      const when = (hour: { start: number }): string => (today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
+      // SEEN on a Live page, Dec 13, 2026, 3:50 AM in New York: "Rising to 8 mph overnight." for a figure of 11 AM.
+      // The hour of the figure is the night's too, or the sentence names it.
+      const nightHour = (ms: number): boolean => ((h) => h >= WIND_OVERNIGHT_FROM_HOUR || h < WIND_NIGHT_ENDS_HOUR)(u.zoneParts(ms, zone).hour);
+      const when = (hour: { start: number }): string => ((today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR) && nightHour(hour.start) ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
       if (u.roundMph(lowest.mph) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest.mph)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest.mph)} ${when(lowest)}.`, lowest.mph);
       else if (u.roundMph(highest.mph) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest.mph)} ${when(highest)}.`, highest.mph);
     }
@@ -691,7 +698,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
   let lowTonight: number | null = null;
   if (humidity && nextSunrise !== null) {
-    const through = hours.filter((h) => h.start <= nextSunrise && h.humidity !== null).map((h) => h.humidity as number);
+    // SEEN on a Live page, Dec 13, 2026, 4:58 AM in San Juan: "LOWEST TODAY 76%" over a chart that fell to 60% by noon.
+    // The screen names the figure TODAY from 4 AM (R18); before that day's sunrise the hours to it are the night's
+    // last, so the day to come is taken in: the hours run to the sunrise after the next (as far as the hours held reach).
+    const h0Hour = hours.length > 0 ? u.zoneParts(hours[0]!.start + listOn, zone).hour : null;
+    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && sky !== null && !sky.isDay(instantMs, skyPlace);
+    // The sky looks one day ahead: asked from 12 hours after the first sunrise, the next one found is the day after's.
+    const until = beforeTheDay ? (sky!.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
+    const through = hours.filter((h) => h.start <= until && h.humidity !== null).map((h) => h.humidity as number);
     if (through.length > 1) lowTonight = through.reduce((a, b) => ((u.roundPercent(b) ?? 101) < (u.roundPercent(a) ?? 101) ? b : a));
   }
   if (lowTonight !== null) {
