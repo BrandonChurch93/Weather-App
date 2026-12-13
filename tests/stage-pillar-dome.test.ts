@@ -3,11 +3,13 @@
 // larger than the rod's own rounding, at every shape; no face of it stands further off the true round than a named share of
 // its radius; the rod's own top is cut as it was. And the glass's cut at the water, which the pillar wears, holds its soft edge
 // on the dome's thin faces seen edge on (MEASURED on the lab dd4d6d33, iPad's box at 1 to 1, frame 90: a dotted line of about 5 px
-// stood under the waterline beside the second crown; none with the hold), in the eye's text and in the sea's image's.
+// stood under the waterline beside the second crown; none with the hold), in the eye's text and in the sea's image's, as a word
+// of the pillar's own dress: no other cut body's text changes (the glass's owner's ruling of 4:41 AM MT, Dec 13).
 import { describe, expect, it } from 'vitest';
 import { glassFrag } from '../src/world/glass/shaders';
 import { rodMesh, rodProfile, triangles } from '../src/world/stage/geometry';
-import { ROD } from '../src/world/stage/settings';
+import { ARCH_SUN } from '../src/world/family/settings';
+import { ARCH, ROD } from '../src/world/stage/settings';
 
 const SHAPES = [['whole', ROD], ['fewer', ROD.less.fewer], ['fewest', ROD.less.fewest]] as const;
 /** The most a flat face of the dome may stand inside the true round, as a share of the dome's radius, at each shape. */
@@ -53,12 +55,19 @@ describe('the pillar\'s dome', () => {
     expect(SHAPES.map(([, shape]) => triangles(rodMesh(RADIUS, HEIGHT, [], shape)))).toEqual([960, 384, 192]);
   });
 
-  it('the cut at the water holds its soft edge to two pixels\' width where a face is seen edge on, and only a cut body\'s text has it', () => {
+  it('the pillar\'s cut at the water holds its soft edge to two pixels\' width where a face is seen edge on, and no other cut body\'s text has it', () => {
+    const { heldPx } = ROD.inSea.waterCut;
+    expect(heldPx).toBe(2);
     for (const pass of ['eye', 'mirror'] as const) {
-      const cut = glassFrag(1, false, 'solid', false, { waterCut: pass });
-      expect(cut).toContain('float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight));');
-      expect(cut).toContain('max(min(fwidth(vWp.y), 2.0 * wcPixelM) * uWaterCut.y, 1e-6)');
+      const held = glassFrag(1, false, 'solid', false, { waterCut: pass, waterCutHeld: heldPx });
+      expect(held).toContain('float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight));');
+      expect(held).toContain('max(min(fwidth(vWp.y), 2.0 * wcPixelM) * uWaterCut.y, 1e-6)');
+      // A cut that names no hold (the arch, the Sun page's sun, the Map's land, the storm) is the text it was.
+      const plain = glassFrag(1, false, 'solid', false, { waterCut: pass });
+      expect(plain).not.toContain('wcPixelM');
+      expect(plain).toContain('max(fwidth(vWp.y) * uWaterCut.y, 1e-6)');
     }
-    expect(glassFrag(1, false, 'solid', false, {})).not.toContain('wcPixelM');
+    expect(ARCH.waterCut).toEqual({ levelM: 0, softPx: 1 });
+    expect(ARCH_SUN.waterCut).toEqual({ levelM: 0, softPx: 1 });
   });
 });

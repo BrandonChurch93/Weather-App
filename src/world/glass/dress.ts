@@ -176,9 +176,11 @@ export interface GlassDressOptions {
    * mirror's, and the waterline is soft over `softPx` pixels of the frame. The pass of what faces away is left whole: it
    * draws no picture, it holds the far face the eye's pass reads through the glass, and what stands out of the water still
    * has its far face under it. A grown ring (`edgeRingPx`) is not cut. None: no cut, and the text, the uniforms and the
-   * materials are as before.
+   * materials are as before. `heldPx` (the stage's word, Dec 13, 2026; a pillar's dome): the height's change over a pixel is
+   * taken as no more than this many times the pixel's own width at the point, so a thin face seen edge on does not carry
+   * the soft edge far under the level; none: the change as it is, and the text as before.
    */
-  waterCut?: { levelM: number; softPx: number };
+  waterCut?: { levelM: number; softPx: number; heldPx?: number };
   /** LAB (cell clear, turn 1; never in a head): the body is never darker than what stands straight behind it (./shaders.ts, `GlassOwn.clear`). None: the text is as before. */
   clear?: boolean;
   slabLine?: { share: number; tilt: number; width: number; footTilt: number; /** The share of the two lines on the rolled faces that look in toward the slab's middle (the lip's inner line; 0 or none: no line there, as before). */ inward?: number; /** The lines' share on the edge that looks away from the eye (1 or none: even all round). */ backShare?: number; /** Besides the sky's line, the amount of the horizon's and the sun's own light of light() the lines carry (0 or none). */ warm?: number; /** The sun's own light of light() on the two lines, brightest where the edge looks toward the sun's azimuth and falling round from there by `tight` (a power of the cosine); `amount` of the sun's light. None: no such light. It does not need `share` or `warm`, but it stands on the same two lines (`tilt`, `footTilt`, `width`). */ sunSide?: { amount: number; tight: number; /** A second such place: `share` of the first, turned from the sun's azimuth by `turnDeg` about the up axis. None: one place. */ also?: { share: number; turnDeg: number } }; /** The foot's line's own numbers (the lead's orders of Dec 6, 2026, 10:05 and 10:35 AM MT: the foot's line's sun showed through a plate's top as a warm oval, and a plate's wall could not be paler than its lip's line). `footSun`: its share of `warm` and of `sunSide`; left out: 1, as the rim's line. `footShare`: its own share of the sky's line; left out: `share`. `footWidth`: its own bell's width in N.y; left out: `width`. Named none of the three, the text is as before, to the letter. */ footSun?: number; footShare?: number; footWidth?: number };
@@ -587,7 +589,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!m) {
       const uniforms = { ...u, ...own };
       const topOwn: GlassOwn = top ? { ...glassOwn, slabTop: true, ...(opts.slabTop?.light ? { slabLight: true } : {}), ...(opts.slabTop?.light?.wallDay ? { slabWallDay: true } : {}) } : glassOwn;
-      const eyeOwn: GlassOwn = cut ? { ...topOwn, waterCut: 'eye' } : topOwn;
+      const held = opts.waterCut?.heldPx ? { waterCutHeld: opts.waterCut.heldPx } : {};
+      const eyeOwn: GlassOwn = cut ? { ...topOwn, waterCut: 'eye', ...held } : topOwn;
       const eyeUniforms = top ? { ...uniforms, ...top, uSlabTopWhite: u.uRing ?? top.uSlabTopWhite } : uniforms;
       // A cut body's mirror hands out its waterline as alpha (shaders.ts, WATER_CUT_MIRROR): it is drawn with the blend and holds the cut's uniform beside its own.
       const cutMirror = (material: THREE.ShaderMaterial): THREE.ShaderMaterial => { if (cut) { material.transparent = true; material.uniforms = { ...material.uniforms, ...cut }; } return material; };
@@ -599,7 +602,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
         // twice-same caught it). So the mirror's small body takes no cover of that kind; every other body's uniforms are the same object as before.
         // Its outline in the sea is softened by the blend instead: with an edge cover asked, the mirror's material is drawn
         // with alpha and hands out the share of the pixel it covers (uEdgeCover with a minus before it: the same width in pixels; MIRROR_COVER).
-        mirror: cutMirror(mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, cut ? { ...glassOwn, waterCut: 'mirror' } : glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })),
+        mirror: cutMirror(mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, cut ? { ...glassOwn, waterCut: 'mirror', ...held } : glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })),
       };
       if (shellArrives) Object.assign(m.mirror, FORMING_BLEND); // a forming shell's image in the sea blends by its cover too
       if (arrives || shellArrives) { m.glass.blending = THREE.NoBlending; m.mirror.blending = unblended(m.mirror.transparent); } // as the first whole draw leaves them: the door links the program the frames draw

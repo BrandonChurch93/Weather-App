@@ -720,12 +720,16 @@ const LAB_CLEAR_MAX = 'vec3 labSoftMax(vec3 a, vec3 b, float k){ vec3 e = b * k 
 // The soft edge is the end of the text's: a text that leaves earlier (a small body's own covers, a vapour's pass) is cut
 // hard. Both numbers are the dress's. Compiled only for a dress that names it.
 const WATER_CUT_UNIFORMS = 'uniform vec2 uWaterCut; float waterCutAt = 1.0;\n';
-// THE EDGE HELD ON A FACE SEEN EDGE ON (the stage's line, Dec 13, 2026; a dome's thin faces as This Week's pillar rises): there the height's
-// change over one pixel is very wide, so the soft edge reached far under the level and a few pixels of the outline stood half drawn in the
-// sea. The change is held to WATER_CUT_WIDEST times the pixel's own width in metres at the point (the part of the point's change over a
-// pixel that lies across the sight). A face that stands upright or lies flat is under the hold: its line is as it was.
-const WATER_CUT_WIDEST = 2;
-const WATER_CUT_IN = `  { vec3 wcSight = safeNormalize(vWp - cameraPosition), wcStep = dFdx(vWp); float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight)); waterCutAt = clamp((vWp.y - uWaterCut.x) / max(min(fwidth(vWp.y), ${WATER_CUT_WIDEST.toFixed(1)} * wcPixelM) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); } if(waterCutAt <= 0.0) discard; // under the water: not drawn\n`;
+const WATER_CUT_IN = '  waterCutAt = clamp((vWp.y - uWaterCut.x) / max(fwidth(vWp.y) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); if(waterCutAt <= 0.0) discard; // under the water: not drawn\n';
+// THE EDGE HELD ON A FACE SEEN EDGE ON (./dress.ts, `waterCut.heldPx`; the stage's line, Dec 13, 2026; a dome's thin faces as This Week's
+// pillar rises): there the height's change over one pixel is very wide, so the soft edge reached far under the level and a few pixels of
+// the outline stood half drawn in the sea. The change is held to `heldPx` times the pixel's own width in metres at the point (the part of
+// the point's change over a pixel that lies across the sight). Compiled only for a dress that names it: every other cut body's text is
+// WATER_CUT_IN as it stands. On a wall the eye looks steeply down on, the hold makes the edge shorter than the dress's `softPx`.
+const WATER_CUT_CHANGE = 'fwidth(vWp.y)';
+const waterCutIn = (heldPx?: number): string => (heldPx
+  ? `  vec3 wcSight = safeNormalize(vWp - cameraPosition), wcStep = dFdx(vWp); float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight)); // a pixel's own width at the point\n${WATER_CUT_IN.replace(WATER_CUT_CHANGE, `min(${WATER_CUT_CHANGE}, ${heldPx.toFixed(1)} * wcPixelM)`)}`
+  : WATER_CUT_IN);
 const WATER_CUT_EYE = '  gl_FragColor.rgb = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, gl_FragColor.rgb, waterCutAt); // the waterline: soft over the picture behind\n';
 const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in the sea\'s image: soft by the blend\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
@@ -838,6 +842,8 @@ export interface GlassOwn {
   slabWallDay?: boolean;
   /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
   waterCut?: 'eye' | 'mirror';
+  /** With `waterCut`: the cut's soft edge is held on a face seen edge on (./dress.ts, `waterCut.heldPx`; WATER_CUT_CHANGE). Left out: the text is as before. */
+  waterCutHeld?: number;
 }
 
 // The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
@@ -1360,7 +1366,7 @@ vec3 beyond(vec2 u, vec3 d){
   return mix(over, env(d), smoothstep(${GLASS.edgeHold[0].toFixed(2)}, ${GLASS.edgeHold[1].toFixed(2)}, o));
 }
 void main(){
-${own.waterCut ? WATER_CUT_IN : ''}  vec3 Wp = vWp;
+${own.waterCut ? waterCutIn(own.waterCutHeld) : ''}  vec3 Wp = vWp;
   vec3 V = safeNormalize(Wp - cameraPosition);
 #if OWN_SHAPE == 1
   // The mesh is flat triangles and stands in steps in a crease between two lobes: the point is moved along the view

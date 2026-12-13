@@ -72,11 +72,13 @@ export const ROD = {
    * of the sea beneath them as rigid wholes"; the mover poses it under the water and lifts it, src/motion/stageMove.ts).
    * The sea is a picture and hides nothing, so the glass cuts the pillar at the resting water (the glass's own
    * `waterCut`, the arch's word, `ARCH.waterCut`), in the eye's view and in the sea's image. `levelM`: the water's
-   * level, metres; `softPx`: how soft the waterline is, pixels. Without it the whole pillar stood drawn under the sea,
+   * level, metres; `softPx`: how soft the waterline is, pixels; `heldPx`: the most pixels' widths the height's change
+   * over one pixel is taken as, so the dome's thin faces seen edge on do not carry the soft edge under the level (MEASURED
+   * without it, iPad's box, frame 90 of Now to This Week: a dotted line of about 5 px beside the second crown). Without it the whole pillar stood drawn under the sea,
    * and its image over it, from the first frame of its rise (kit/FAULTS.md row 374; MEASURED on main e078f60d, iPad,
    * Now to This Week under rain: no pillar at frame 60 of 240, seven whole at 61 with their tops 7 to 20 mm under).
    */
-  inSea: { waterCut: { levelM: 0, softPx: 1 } },
+  inSea: { waterCut: { levelM: 0, softPx: 1, heldPx: 2 } },
 } as const;
 
 /**
