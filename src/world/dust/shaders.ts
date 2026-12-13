@@ -121,6 +121,10 @@ uniform vec3 uRunWallPale; // the wall's fringe: its matter
 uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
 uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
+uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
+uniform vec4 uRunWallTile; // the wall's billows: whole tiles a pattern, the gain on a channel about its middle, how far the wide billows bend the fine read (tiles), where in the tile's depth it reads
+uniform vec4 uRunWallMid; // the tile's middle levels (its body, its grain), how many times finer the fine read is (whole), and how much deeper it reads
+uniform vec4 uRunWallShare; // the three billows' shares of the line's tear (widest first; they sum to 1), and the grain's share of the forms in the shade (the rest is the second billow's)
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
@@ -136,11 +140,13 @@ float runNoise(vec2 x, float period){
 }
 // The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, the finest billow there, and the two wide billows there.
 vec3 wallPast(vec2 at){
-  float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w, wy = at.y / uRunWall.z, wc = uRunWallLook.x;
-  float w1 = runNoise(vec2(wx * wc, wy * wc + 31.0), wc);
-  float w2 = runNoise(vec2(wx * wc * 2.0 + w1, wy * wc * 2.0 + 7.0), wc * 2.0);
-  float w3 = runNoise(vec2(wx * wc * 4.0 + 1.5 * w2, wy * wc * 4.0 + 1.2 * w1), wc * 4.0);
-  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3, 0.6 * w1 + 0.4 * w2);
+  // The frame's own tile of billows (the vapour's: its body, and its grain for the finest), whole tiles a pattern, so a travel of whole patterns is the pattern it began with.
+  vec2 w = vec2(at.x / uRunWall.z - uRunWall.y * uRunWall.w, at.y / uRunWall.z) * uRunWallTile.x;
+  vec4 wide = texture(uVapourNoise, vec3(w, uRunWallTile.w));
+  float w1 = clamp(0.5 + uRunWallTile.y * (wide.r - uRunWallMid.x), 0.0, 1.0);
+  vec4 fine = texture(uVapourNoise, vec3(w * uRunWallMid.z + uRunWallTile.z * (w1 - 0.5), uRunWallTile.w + uRunWallMid.w));
+  float w2 = clamp(0.5 + uRunWallTile.y * (fine.r - uRunWallMid.x), 0.0, 1.0), w3 = clamp(0.5 + uRunWallTile.y * (fine.a - uRunWallMid.y), 0.0, 1.0);
+  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w), 0.6 * w1 + 0.4 * w2);
 }
 void main(){
   // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
