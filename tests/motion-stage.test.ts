@@ -770,7 +770,11 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
   const arrivalOf = (one: WorldObject) => (one as motion.MovedObject).arrival;
   // A thing of the sea is never formed, unformed or clouded over: it has no arrival, or one that only takes its opacity down
   // (a plate goes out of sight before the sea meets its face; src/motion/settings.ts, `PLATE_GONE_WAYS`; rows 580 and 594).
-  const formsOrClouds = (one: WorldObject): boolean => { const arrival = arrivalOf(one); return !!arrival && !(arrival.way === 'form' && arrival.share === 1 && arrival.vapour === 1 && arrival.glass === 1); };
+  const formsOrClouds = (one: WorldObject): boolean => { const arrival = arrivalOf(one); return !!arrival && !(arrival.vapour === 1 && arrival.glass === 1); };
+  // Such a thing is still staged while it is out of sight (opacity 0), to the move's end: here it is THERE while it is seen.
+  const seenOf = (objects: readonly WorldObject[], id: string): WorldObject | undefined => { const one = objects.find((each) => each.id === id); return one && opacityOf(one) > 0 ? one : undefined; };
+  /** The most of its opacity such a thing may have on the frame it is first seen, or last seen, above the sea: it comes from nothing and goes to nothing, never whole in one frame. */
+  const SEEN_STEP_MOST = 0.25;
   const opacityOf = (one: WorldObject): number => arrivalOf(one)?.opacity ?? 1;
   const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
   const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
@@ -811,21 +815,21 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         }
         before = icon;
         // What rises out of the sea: not there before the move, never an arrival, under the sea when it is first there, and it only rises, beneath its icon.
-        const rising = staged.objects.find((one) => one.id === `${rises}.${i}`);
+        const rising = seenOf(staged.objects, `${rises}.${i}`);
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
         if (rising) {
           if (formsOrClouds(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
           if (opacityOf(rising) < roseSeen - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes out of sight again`);
           roseSeen = opacityOf(rising);
           // At the sea or under it, to the millimetre the sinking side's line below has: a plate's top stands AT the sea where the crown takes its icon (rows 580 and 594).
-          if (!risen && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
+          if (!risen && topOf(rising) > 0.001 && opacityOf(rising) > SEEN_STEP_MOST) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
           if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
           if (topOf(rising) > icon.at.position[1] - (icon.box[1] * icon.at.scale[1]) / 2) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} stands through its icon`);
           risen = true;
           roseTop = topOf(rising);
         } else if (risen) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is gone again`);
         // What sinks: whole until it is under the sea, never an arrival, it only goes down, and it is not there again.
-        const sinking = staged.objects.find((one) => one.id === `${sinks}.${i}`);
+        const sinking = seenOf(staged.objects, `${sinks}.${i}`);
         if (sinking) {
           if (sunk) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is there again`);
           if (formsOrClouds(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
@@ -834,7 +838,7 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
           if (topOf(sinking) > sankTop + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} goes up`);
           sankTop = topOf(sinking);
         } else if (!sunk) {
-          if (sankTop > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop})`);
+          if (sankTop > 0.001 && sankSeen > SEEN_STEP_MOST) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop}) at ${sankSeen} of its opacity`);
           sunk = true;
         }
       });

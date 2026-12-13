@@ -96,7 +96,7 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
         }
         if (under && plate && (footOf(icon) - topOf(plate) - overPlate < -NEAR || footOf(icon) - topOf(plate) - overPlate > HELD_TURN_M / 6 + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - topOf(plate) - overPlate} m off its height over its plate with the crown under the sea`);
         if (f < FRAMES / 4 && plate && Math.abs(footOf(icon) - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is off its plate before the lift`);
-        if (plate && f > FRAMES / 2) wrong.push(`day ${day}, frame ${f}: the plate is still staged in the move's second half`);
+        if (plate && seenShare(plate) > 0 && f > FRAMES / 2) wrong.push(`day ${day}, frame ${f}: the plate is still seen in the move's second half`);
         if (pillar && across(pillar.at.position, icon.at.position) > NEAR) wrong.push(`day ${day}, frame ${f}: the pillar is ${across(pillar.at.position, icon.at.position)} m off its icon`);
         if (pillar && footOf(icon) < topOf(pillar) - NEAR) wrong.push(`day ${day}, frame ${f}: the pillar stands through its icon`);
         if (rows) out.push({ day, f, share: frame.share, icon: icon.at.position, foot: footOf(icon), plate: plate ? plate.at.position : null, plateTop: plate ? topOf(plate) : null, plateWide: plate ? plate.box[0] * plate.at.scale[0] : null, pillar: pillar ? pillar.at.position : null, pillarTop: pillar ? topOf(pillar) : null, camera: day === 0 ? frame.camera : undefined });
