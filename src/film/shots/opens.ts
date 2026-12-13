@@ -6,8 +6,8 @@
 
 import { cueFrame, shotAt } from '../timeline';
 import { HOME_DISTANCE_M, HOME_LENS_MM, HOME_MOTION } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, addressOf, emptyLayer, phoneBody, share, sizeOf, state, swell, type ShotState } from './common';
-import { homePane } from './home';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, emptyLayer, phoneBody, share, sizeOf, state, type ShotState } from './common';
+import { cloudBreathAt, homePane } from './home';
 import { streetFrame } from './street';
 import { handFor } from './bodies';
 
@@ -18,7 +18,8 @@ export function shotState(frame: number): ShotState {
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
   const arrive = cueFrame('opens:arrive');
   const cleared = share(frame, arrive, arrive + BEAT_FRAMES * HOME_MOTION.clearBeats);
-  if (cleared < 1) layer.icon = { rect: pane, labelKey: 'app.shortName', glint: 0, swell: 1, press: 1, cover: 1 - swell(cleared) };
+  // The clearing starts at speed and comes to rest (not slow, fast, slow): the app shows from its first frame on.
+  if (cleared < 1) layer.icon = { rect: pane, labelKey: 'app.shortName', glint: 0, swell: 1, press: 1, cover: (1 - cleared) ** 2, cloudBreath: cloudBreathAt(frame) };
   layer.bodies = handFor(phoneBody(pane), pane);
   layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'opens', shotAt(frame).shot, {

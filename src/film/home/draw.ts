@@ -170,9 +170,10 @@ export const APP_ICON_CLOUD_BOX = { x: 17.48, y: 27.6, width: 64.06, height: 40.
 /**
  * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
  * (0: none); `swell` 0 at rest to 1 where it is the pane; `corner`: the pane's own corner in film px, which the icon's
- * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour. The label is the layer's.
+ * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour; `cloudBreath`
+ * makes the cloud that share larger about its own middle. The label is the layer's.
  */
-export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null }): void {
+export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null; cloudBreath?: number }): void {
   const { blue, glint, swell, opacity, frame, corner } = look;
   const round = rect.width * 0.24 * (1 - swell) + corner * swell;
   // While it swells the icon is dark blue on a dark wallpaper: a thin lit rim and a soft light round it, none at rest
@@ -193,7 +194,12 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
   const to = look.cloud
     ? { x: look.cloud.x + look.cloud.width / 2 - rect.x - (toSide * (box.x + box.width / 2)) / 100, y: look.cloud.y + look.cloud.height / 2 - rect.y - (toSide * (box.y + box.height / 2)) / 100, side: toSide }
     : rest;
-  const at = { x: rest.x + (to.x - rest.x) * swell, y: rest.y + (to.y - rest.y) * swell, side: rest.side + (to.side - rest.side) * swell };
+  const led = { x: rest.x + (to.x - rest.x) * swell, y: rest.y + (to.y - rest.y) * swell, side: rest.side + (to.side - rest.side) * swell };
+  // The breath: the cloud is larger about its own middle by `cloudBreath` (a share of its size; 0: none), so that it
+  // still moves while the icon's growth comes to rest and before the app shows under it.
+  const larger = 1 + (look.cloudBreath ?? 0);
+  const middle = { x: (box.x + box.width / 2) / 100, y: (box.y + box.height / 2) / 100 };
+  const at = { x: led.x - (larger - 1) * led.side * middle.x, y: led.y - (larger - 1) * led.side * middle.y, side: led.side * larger };
   const place = `left:${px(at.x)};top:${px(at.y)};width:${px(at.side)};height:${px(at.side)};`;
   if (shown > 0) {
     // The bow, behind the cloud: six bands falling from under its right lobe. It goes with the icon's sky.

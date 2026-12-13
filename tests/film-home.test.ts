@@ -154,6 +154,18 @@ describe('film-home', () => {
     const half = placed(0.5, cloud);
     expect(half.side).toBeGreaterThan(Math.min(rest.side, end.side));
     expect(half.side).toBeLessThan(Math.max(rest.side, end.side));
+    // The breath: larger by its share about the cloud's own middle, which does not move.
+    const breathing = (() => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, rect, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 1, opacity: 1, frame: 900, corner: 40, cloud, cloudBreath: 0.08 });
+      const art = all(root).filter((part) => part.attributes['data-film'] === 'icon-cloud')[0]!;
+      const read = (key: string) => Number(new RegExp(`${key}:(-?[0-9.]+)px`).exec(art.attributes.style!)![1]);
+      const side = read('width');
+      return { side, middleX: rect.x + read('left') + (side * (box.x + box.width / 2)) / 100, middleY: rect.y + read('top') + (side * (box.y + box.height / 2)) / 100 };
+    })();
+    expect(breathing.side).toBeCloseTo(end.side * 1.08, 1);
+    expect(breathing.middleX).toBeCloseTo(end.middleX, 1);
+    expect(breathing.middleY).toBeCloseTo(end.middleY, 1);
     // With no place handed in it keeps the icon's middle.
     expect(placed(1, null).side).toBeCloseTo(300, 2);
     // The place is the app's own: inside the pane, as shares of it.

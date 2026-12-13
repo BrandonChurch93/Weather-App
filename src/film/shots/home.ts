@@ -16,6 +16,13 @@ export function homePane(frame: number): Rect {
   return phonePane(paneHeightAt(HOME_LENS_MM, HOME_DISTANCE_M) * drift(frame, cueFrame('home:tap')), walkAt(frame));
 }
 
+/** The cloud's breath on a frame (HOME_MOTION.breathBeats): 0 before and after, `breathSize` on `opens:arrive`, no step at either end. */
+export function cloudBreathAt(frame: number): number {
+  const half = (BEAT_FRAMES * HOME_MOTION.breathBeats) / 2;
+  const arrive = cueFrame('opens:arrive');
+  return HOME_MOTION.breathSize * Math.sin(Math.PI * share(frame, arrive - half, arrive + half)) ** 2;
+}
+
 /** The app's icon at rest on a pane, in film px. */
 export function iconRect(pane: Rect): Rect {
   const k = pane.height / APP_FRAMES.iphone.height;
@@ -55,6 +62,7 @@ export function shotState(frame: number): ShotState {
           glint: glintAt >= 0 && glintAt < 1 ? glintAt : 0,
           swell: grow,
           press,
+          cloudBreath: cloudBreathAt(frame),
         };
   const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
   layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;

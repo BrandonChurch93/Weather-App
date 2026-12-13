@@ -328,6 +328,13 @@ export const HOME_MOTION = {
    * way to the app's glass cloud where it stands. Dec 12, 2026: they stood whole at once on frame 1098, a cut.
    */
   clearBeats: 0.75,
+  /**
+   * The cloud's breath across the join: it is larger about its own middle by up to `breathSize` of its size, over
+   * `breathBeats` beats with `opens:arrive` in their middle, so something still moves while the icon's growth comes
+   * to rest and before the app shows under it. Dec 12, 2026: nothing moved for a quarter second, frames 1084 to 1100.
+   */
+  breathBeats: 1,
+  breathSize: 0.08,
 } as const;
 
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */

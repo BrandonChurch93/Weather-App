@@ -130,6 +130,22 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
   });
 
+  it("the cloud breathes across the join: no step at either end, largest on the app's first frame, and it moves on every frame between", () => {
+    const arrive = cueFrame('opens:arrive');
+    const half = ((137 / 4) * HOME_MOTION.breathBeats) / 2;
+    const at = (frame: number) => shotState(frame).layer.icon?.cloudBreath ?? 0;
+    expect(at(cueFrame('home:tap'))).toBe(0);
+    expect(at(Math.floor(arrive - half))).toBeLessThan(0.001);
+    expect(at(arrive)).toBeCloseTo(HOME_MOTION.breathSize, 6);
+    expect(at(Math.ceil(arrive + half))).toBeLessThan(0.001);
+    for (let frame = Math.ceil(arrive - half) + 1; frame <= arrive; frame += 1) expect(at(frame)).toBeGreaterThan(at(frame - 1));
+    for (let frame = arrive + 1; frame < arrive + half; frame += 1) expect(at(frame)).toBeLessThan(at(frame - 1));
+    // The clearing starts at speed: a tenth of the icon is gone within three frames of the app's first.
+    expect(shotState(arrive + 3).layer.icon!.cover!).toBeLessThan(0.9);
+    expect(HOME_MOTION.breathSize).toBeGreaterThan(0.03);
+    expect(HOME_MOTION.breathSize).toBeLessThanOrEqual(0.12);
+  });
+
   it('the ripple of the press runs for one beat from the tap and is gone before the swell ends', () => {
     const tap = cueFrame('home:tap');
     const beat = (cueFrame('opens:arrive') - tap) / 2;
