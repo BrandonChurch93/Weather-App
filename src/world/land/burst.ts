@@ -19,7 +19,7 @@ export interface BurstGround { x: number; z: number; top(x: number, z: number): 
  * A burst's numbers, as wide as any burst's may be: the cell's own (`MAP_CLOUDS.cell.burst`), and the rain's field that
  * lies through the same maker (`GRAIN` of src/world/weather/settings.ts, its grain and its band).
  */
-export interface BurstSet { readonly specks: number; readonly reachShare: number; readonly deepShare: number; readonly gather: number; readonly sizeM: readonly [number, number]; readonly least: number; readonly fall: number; readonly cores: readonly (readonly [number, number])[]; readonly light: readonly [number, number, number]; readonly gain: number; readonly soft: number; readonly core: readonly [number, number]; readonly leastPx: number; readonly liftM: number; readonly sideShare: number; readonly nearShare: number }
+export interface BurstSet { readonly specks: number; readonly reachShare: number; readonly deepShare: number; readonly gather: number; readonly sizeM: readonly [number, number]; readonly least: number; readonly fall: number; readonly cores: readonly (readonly [number, number])[]; readonly light: readonly [number, number, number]; readonly gain: number; readonly soft: number; readonly core: readonly [number, number]; readonly leastPx: number; readonly liftM: number; readonly sideShare: number; readonly nearShare: number; /** 1: a speck held to the least size gives only the light of its own size (./towns.ts). */ readonly fade?: number }
 
 /**
  * The specks of a burst under a body `widthM` wide: thick at the middle and thinning to the reach, each a little square,
@@ -70,7 +70,7 @@ export function burstHour(sunDeg: number | undefined, set: typeof MAP_CLOUDS.hou
 
 /** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73); `keep`: its cores, the last specks laid, which a thinned field keeps (./towns.ts). */
 export function burstLook(set: BurstSet = MAP_CLOUDS.cell.burst): typeof TOWNS {
-  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx, keep: set.cores.length } as unknown as typeof TOWNS;
+  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx, keep: set.cores.length, fade: set.fade ?? 0 } as unknown as typeof TOWNS;
 }
 
 /**

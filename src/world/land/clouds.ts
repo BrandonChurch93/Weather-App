@@ -15,7 +15,7 @@ import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/
 import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { NightGlow } from './night';
-import { MAP_CLOUDS } from './settings';
+import { MAP_CLOUDS, type RainOwn } from './settings';
 import { boltShare, createBolt } from '../light/bolt';
 import { LIGHTNING, strokesOf } from '../light/lightning';
 import { lightningTimetable } from '../../motion/clock';
@@ -302,6 +302,19 @@ export function cloudGlowWhole(object: WorldObject, uvOfStage: ArrayLike<number>
   // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
   const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
   return { u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share, ...(G.spray ? { spray: G.spray } : {}) };
+}
+
+/**
+ * THE RAIN'S LIGHT ON A PICTURE OF ITS OWN (./rain-light.ts; lab, D860): where a glass cloud's light has one (settings,
+ * `GlowSpray.own`), the light's middle on the stage, its radius in metres and how many times as wide it is: the same
+ * place and radius its thrown light has on the land's light picture (`cloudGlowWhole`). Null for any other rider.
+ */
+export function rainLightPlace(object: WorldObject, layout = ''): { x: number; z: number; radiusM: number; wide: number; own: RainOwn } | null {
+  if (object.part !== 'map-clouds') return null;
+  const base = MAP_CLOUDS.cloud.glow, G = { ...base, ...base.by?.[layout] }, own = G.spray?.own;
+  if (!own) return null;
+  const widthM = object.box[0] * object.at.scale[0];
+  return { x: object.at.position[0] + G.sideShare * widthM, z: object.at.position[2] + G.nearShare * widthM, radiusM: G.radiusShare * widthM, wide: G.wideTimes ?? 1, own };
 }
 
 export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {

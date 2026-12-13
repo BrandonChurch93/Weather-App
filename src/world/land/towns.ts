@@ -113,7 +113,7 @@ export function townsCutM(share: number, cutM: number, liftM: number = TOWNS.lif
 export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
-uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
+uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform vec3 uShow; uniform float uFade; uniform vec2 uTurn[${TOWNS.turns}];
 varying vec2 vCorner; varying float vLight;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
@@ -126,6 +126,10 @@ void main() {
   vec4 clip = projectionMatrix * view;
   vec4 side = projectionMatrix * (view + vec4(speck.x, 0.0, 0.0, 0.0));
   float wide = abs(side.x / side.w - clip.x / clip.w);
+  // A speck held to the least size gives, where its drawer asks (uFade: the rain's dust, lab D860), only the light of its
+  // own size: so a frame drawn small (the film's preview) is the large frame made small, not a white mass.
+  float thin = min(1.0, wide / uLeast.x);
+  vLight *= mix(1.0, thin * thin, uFade);
   clip.xy += corner * max(vec2(wide, wide * uLeast.y / uLeast.x), uLeast) * clip.w;
   gl_Position = vLight > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
   vCorner = corner;
@@ -182,7 +186,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const least = new Vector2(), show = new Vector3(), size = new Vector2();
   const material = new ShaderMaterial({
     vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
-    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFade: { value: (set as { fade?: number }).fade ?? 0 }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;

@@ -28,11 +28,14 @@ const smooth = (from: number, to: number, x: number): number => { const t = Math
  * south; thin wisps, the ridges of a noise drawn out along the width, run further out than the body.
  */
 export function rainLightAt(x: number, y: number, set: RainOwn): { light: number; milk: number } {
-  const wx = x + set.warp * (2 * lumps(0.55 * x + 3, 0.55 * y + 11, 1) - 1), wy = y + 0.6 * set.warp * (2 * lumps(0.55 * x + 23, 0.55 * y + 5, 2) - 1);
+  const ax = x + set.warp * (2 * lumps(0.55 * x + 3, 0.55 * y + 11, 1) - 1), ay = y + 0.6 * set.warp * (2 * lumps(0.55 * x + 23, 0.55 * y + 5, 2) - 1);
+  // The second carry, smaller and closer: the curl in the streaks.
+  const wx = ax + set.swirl * (2 * lumps(1.7 * ax + 41, 1.7 * ay + 3, 5) - 1), wy = ay + set.swirl * (2 * lumps(1.7 * ax + 9, 1.7 * ay + 47, 6) - 1);
   const ex = wx > 0 ? wx / set.east : wx, ey = wy > 0 ? wy / set.south : wy, far = ex * ex + ey * ey;
-  const body = Math.min(1, Math.exp(-far * set.fall) * (0.45 + 1.1 * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)));
-  const ridge = 1 - Math.abs(2 * lumps(1.3 * wx + 31, 3.4 * wy + 17, 4) - 1), thin = smooth(1 - set.wispThin, 1, ridge);
-  const wisps = thin * Math.exp(-far * set.fall * set.wispReach);
+  // The streaks: the ridges of a noise drawn out along the width; the body is thinner between them.
+  const ridge = 1 - Math.abs(2 * lumps(1.3 * wx + 31, 3.4 * wy + 17, 4) - 1), streak = 1 - set.streak + set.streak * ridge * ridge;
+  const body = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * streak); // never flat at its most
+  const wisps = smooth(1 - set.wispThin, 1, ridge) * Math.exp(-far * set.fall * set.wispReach);
   return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], body) };
 }
 

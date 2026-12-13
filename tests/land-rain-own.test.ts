@@ -1,0 +1,68 @@
+// The rain's light on a picture of its own (lab; src/world/land/rain-light.ts; the lead's ruling D860: toward approved 09's
+// torn shape and wide milky core). What is held here: the picture is the same numbers in every call, the light is most at
+// its middle and none at its picture's edge, it is torn (no level oval) and longer to the east, and its patch lies on the
+// ground about the light's place.
+import { describe, expect, it } from 'vitest';
+import type { WorldObject } from '../src/core/frame';
+import { rainLightPlace } from '../src/world/land/clouds';
+import { rainLightAt, rainLightPatch, rainLightPicture } from '../src/world/land/rain-light';
+import { MAP_CLOUDS } from '../src/world/land/settings';
+
+const OWN = MAP_CLOUDS.cloud.glow.spray!.own!;
+
+describe("the rain's light on a picture of its own", () => {
+  it('is the same picture in every call, of the size its settings give', () => {
+    const one = rainLightPicture(OWN), two = rainLightPicture(OWN);
+    expect([one.width, one.height]).toEqual([...OWN.size]);
+    expect(one.bytes.length).toBe(OWN.size[0] * OWN.size[1] * 4);
+    expect(Buffer.from(one.bytes).equals(Buffer.from(two.bytes))).toBe(true);
+  });
+
+  it('has none of the light at the edge of its picture, so the sheet has no side that shows', () => {
+    const { width, height, bytes } = rainLightPicture(OWN);
+    let most = 0;
+    for (let i = 0; i < width; i++) most = Math.max(most, bytes[i * 4]!, bytes[((height - 1) * width + i) * 4]!);
+    for (let j = 0; j < height; j++) most = Math.max(most, bytes[j * width * 4]!, bytes[(j * width + width - 1) * 4]!);
+    expect(most).toBe(0);
+  });
+
+  it('is bright and milky about its middle and all but gone three radii out', () => {
+    let near = 0, milk = 0, far = 0;
+    for (let k = 0; k < 64; k++) {
+      const a = (2 * Math.PI * k) / 64, at = rainLightAt(0.3 * Math.cos(a), 0.3 * Math.sin(a), OWN), out = rainLightAt(-3 * Math.cos(a) * Math.sign(Math.cos(a)), 3 * Math.sin(a), OWN);
+      near += at.light / 64; milk += at.milk / 64; far += out.light / 64;
+    }
+    expect(near).toBeGreaterThan(0.5);
+    expect(milk).toBeGreaterThan(0.2);
+    expect(far).toBeLessThan(0.05);
+  });
+
+  it('is torn: round one ring about its middle the light is far from level', () => {
+    let least = 1, most = 0;
+    for (let k = 0; k < 180; k++) { const a = (2 * Math.PI * k) / 180, at = rainLightAt(1.1 * Math.cos(a), 0.8 * Math.sin(a), OWN).light; least = Math.min(least, at); most = Math.max(most, at); }
+    expect(most - least).toBeGreaterThan(0.4);
+  });
+
+  it('is longer to the east than to the west', () => {
+    let east = 0, west = 0;
+    for (let j = -20; j <= 20; j++) for (let i = 1; i <= 60; i++) { east += rainLightAt(i * 0.05, j * 0.05, OWN).light; west += rainLightAt(-i * 0.05, j * 0.05, OWN).light; }
+    expect(east).toBeGreaterThan(1.1 * west);
+  });
+
+  it('lays its patch about the place of the light under a Map cloud, and gives none for another part', () => {
+    const cloud = { id: 'c', part: 'map-clouds', box: [0.4, 0.2, 0.3], at: { position: [0.1, 0.05, -0.2], scale: [1.5, 1.5, 1.5] }, values: {} } as unknown as WorldObject;
+    const place = rainLightPlace(cloud, '')!;
+    expect(place).not.toBeNull();
+    expect(place.own).toBe(OWN);
+    const glow = MAP_CLOUDS.cloud.glow, widthM = 0.4 * 1.5;
+    expect(place.x).toBeCloseTo(0.1 + glow.sideShare * widthM, 9);
+    expect(place.z).toBeCloseTo(-0.2 + glow.nearShare * widthM, 9);
+    expect(place.radiusM).toBeCloseTo(glow.radiusShare * widthM, 9);
+    const patch = rainLightPatch(place.x, place.z, place.radiusM, place.wide, OWN);
+    expect(patch.halfX).toBeCloseTo(OWN.reach * place.radiusM * place.wide, 9);
+    expect(patch.halfZ).toBeCloseTo(OWN.reach * place.radiusM, 9);
+    expect(patch.x).toBeCloseTo(place.x + OWN.shift[0] * patch.halfX, 9);
+    expect(patch.z).toBeCloseTo(place.z + OWN.shift[1] * patch.halfZ, 9);
+    expect(rainLightPlace({ ...cloud, part: 'storm-cells' } as WorldObject, '')).toBeNull();
+  });
+});

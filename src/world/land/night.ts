@@ -190,10 +190,12 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (const glow of glows) {
           const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, wide = glow.wide ?? 1, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
-          const share = Math.min(1, Math.max(0, glow.share) * (glow.spray ? sprayAt(du, dv, far, wide, glow.spray, glow.spray.rag * glow.spray.light) : Math.exp(-far)));
+          // LAB (D860): where the light has a picture of its own (./rain-light.ts) the land keeps only `under` of its smooth bell, a faint wide wash under the torn sheet.
+          const under = glow.spray?.own?.under ?? 1;
+          const share = Math.min(1, Math.max(0, glow.share) * under * (glow.spray ? sprayAt(du, dv, far, wide, glow.spray, glow.spray.rag * glow.spray.light) : Math.exp(-far)));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
           // The milk at a spray's middle: a smooth bell, there as the light is there.
-          if (glow.spray) { const core = glow.spray.core, milk = Math.min(1, Math.max(0, glow.share)) * core.share * Math.exp(-far / (core.radius * core.radius)); red += (core.to[0] - red) * milk; green += (core.to[1] - green) * milk; blue += (core.to[2] - blue) * milk; }
+          if (glow.spray) { const core = glow.spray.core, milk = Math.min(1, Math.max(0, glow.share)) * under * core.share * Math.exp(-far / (core.radius * core.radius)); red += (core.to[0] - red) * milk; green += (core.to[1] - green) * milk; blue += (core.to[2] - blue) * milk; }
         }
         const red0 = red, green0 = green, blue0 = blue; // as it is with no field: a field that comes or goes is mixed with it (`tintShare`)
         if (tint) { red = (1 + (red / set.day[0] - 1) * tintNight) * tint[i * 3]!; green = (1 + (green / set.day[1] - 1) * tintNight) * tint[i * 3 + 1]!; blue = (1 + (blue / set.day[2] - 1) * tintNight) * tint[i * 3 + 2]!; }
