@@ -120,7 +120,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
-  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), built alike, each the mean of the reaches read off I01 and none bent (the lead\'s ruling D1188 of Dec 13, 2026: before it of unequal reach, the longest to the sun\'s whole width)', () => {
+  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), built alike, each the one reach of the box of the sun taken of the reaches read off I01 (sunReach) and none bent (the lead\'s ruling D1188 of Dec 13, 2026: before it of unequal reach, the longest to the sun\'s whole width)', () => {
     expect(SUN.rays).toBe(12);
     expect(SUN.reach.length).toBe(SUN.rays); expect('bend' in SUN).toBe(false);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);

@@ -51,7 +51,7 @@ describe("the kinds' suns", () => {
     // The suns' cost, pinned at the numbers authored (the lead's order of Dec 6, 2026, 9:09 PM MT): the four whole suns, and the two that stand at a cloud's shoulder.
     for (const kind of ['sunny', 'hot', 'smoke', 'haze'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(19584);
     for (const kind of ['partly_cloudy', 'showers'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(15744);
-    // Ray tip to ray tip is the width asked times the rays' one reach (D1188: every ray the mean of its list; before it the longest ray reached half the width asked).
+    // Ray tip to ray tip is the width asked times the rays' one reach (D1188, D1214: every ray the reach of its sun's box, `sunReach`; before it the longest ray reached half the width asked).
     expect(outline(piece.mesh)).toBeCloseTo((WIDTH_M / 2) * sunReach(SUN.rays, K.shape.reach), 4);
     expect(piece.draws).toBe(1);
     expect(piece.acrossM).toBeCloseTo(2 * WIDTH_M * K.shape.ballShare, 9);
