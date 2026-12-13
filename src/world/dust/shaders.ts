@@ -117,7 +117,7 @@ uniform vec4 uRunSmokeRoot; // the dark plume: where along it its thick brown ro
 uniform vec3 uRunSmokeUmber; // the dark plume: its dark's own hue against the thick brown's (red, green, blue shares)
 uniform vec4 uRunEach; // the plumes' rows (from, before), whether every one of them is torn as the dark one is, and how far apart their billows lie
 uniform float uRunLesser; // the share of its dark a lesser plume keeps, so it is pale dust with brown veins
-uniform vec3 uRunThrown; // the dark plume: how much more a grain moves the dark's showing at its root, where sand is thrown (gone where the root is gone)
+uniform vec4 uRunThrown; // the dark plume: how much more a grain moves the dark's showing at its root, where sand is thrown (gone where the root is gone), the grain's cut from and to, and how many times the root's nearness counts at its middle line
 uniform float uRunSmokePale; // the dark plume: how many times the cloud's light its own thin dust returns
 uniform float uRunSmokeWord; // the dark plume: the share of its light it gives up where type stands
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
@@ -252,7 +252,7 @@ void main(){
     float second = sy - uRunStrand.y + uRunStrand.x * (0.5 - f2) + uRunTear.w * uRunStrand.x * (f1 - 0.5);
     float near = max(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(second))));
     // Its root is the strands' own dark, drawn wide: nearest the middle line where it leaves the curl, torn by the same billows, so it is a mass of grit and not a slab.
-    near = max(near, clumped * (1.0 - abs(sy)));
+    near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy)));
     // Torn, not drawn: the finer billows take bites out of the dark and throw lumps of it off its line, and its sides come in over a wide span, so they are soft dust.
     // Its own fibres: long along the flow and many times finer across it, bent by the widest billow, so the dark's sides are drawn out into streaks of dust.
     float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
