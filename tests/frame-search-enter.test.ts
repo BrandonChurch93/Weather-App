@@ -3,7 +3,7 @@
 // the key. The frame presses the row named by `rowForEnter` (src/ui/frame/openFocus.ts; src/ui/frame/Frame.tsx).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { rowForEnter } from '../src/ui/frame/openFocus';
+import { createLitRow, rowAfterKey, rowForEnter } from '../src/ui/frame/openFocus';
 
 describe('Enter in the field of an open Search', () => {
   it('Desktop and iPad: the lit row, which is the first place\'s, also where the list asks for the device\'s place above it', () => {
@@ -25,11 +25,75 @@ describe('Enter in the field of an open Search', () => {
 
   it('the frame takes the key in the field proper and in the unseen field that holds the keys while Search comes, only on Search, and presses the row', () => {
     const frame = readFileSync(new URL('../src/ui/frame/Frame.tsx', import.meta.url), 'utf8');
-    expect(frame).toMatch(/event\.key === 'Enter' && store\.address\(\)\.route === 'search' && \(event\.target === field\.current \|\| event\.target === early\.current\)/);
+    expect(frame).toMatch(/const inField = store\.address\(\)\.route === 'search' && \(event\.target === field\.current \|\| event\.target === early\.current\);/);
+    expect(frame).toMatch(/if \(inField && \(event\.key === 'Enter' \|\| event\.key === 'ArrowDown' \|\| event\.key === 'ArrowUp'\)\)/);
     // The rows of the list in view, not those of the page under Search.
     expect(frame).toMatch(/querySelectorAll<HTMLElement>\('\[data-part\]\[data-group="rows"\]'\) \?\? \[\]\)\.filter\(\(row\) => row\.closest\('\[data-under\]'\) === null/);
     expect(frame).toMatch(/button\.click\(\);/);
     // Before Search is open the key still opens it (tests/keyboard-journey.mjs, "Enter in the field opens Search").
     expect(frame).toMatch(/store\.address\(\)\.route !== 'search' && \(event\.key === 'Enter' \|\| event\.key === 'ArrowDown'\)/);
+  });
+});
+
+// The same line 563: "Down and Up move the lit row". The focus stays in the field; the frame holds the row the keys
+// have lit and the screen and the canvas's plate are drawn from it (`litRow`, src/ui/screens/contract.ts).
+describe('Down and Up in the field of an open Search', () => {
+  it('Desktop and iPad, where the first row is lit: Down goes to the second, Up comes back, both stop at the ends', () => {
+    expect(rowAfterKey('ArrowDown', null, 3, true)).toBe(1);
+    expect(rowAfterKey('ArrowDown', 1, 3, true)).toBe(2);
+    expect(rowAfterKey('ArrowDown', 2, 3, true)).toBe(2);
+    expect(rowAfterKey('ArrowUp', 2, 3, true)).toBe(1);
+    expect(rowAfterKey('ArrowUp', null, 3, true)).toBe(0);
+    expect(rowAfterKey('ArrowUp', 0, 3, true)).toBe(0);
+  });
+
+  it('where none is lit: Down lights the first, Up leaves none lit; then as above', () => {
+    expect(rowAfterKey('ArrowDown', null, 2, false)).toBe(0);
+    expect(rowAfterKey('ArrowUp', null, 2, false)).toBeNull();
+    expect(rowAfterKey('ArrowDown', 0, 2, false)).toBe(1);
+    expect(rowAfterKey('ArrowDown', 1, 2, false)).toBe(1);
+    expect(rowAfterKey('ArrowUp', 1, 2, false)).toBe(0);
+    expect(rowAfterKey('ArrowUp', 0, 2, false)).toBe(0);
+  });
+
+  it('a list with no place\'s row lights none, and a lit row past a list grown shorter is its last', () => {
+    expect(rowAfterKey('ArrowDown', null, 0, true)).toBeNull();
+    expect(rowAfterKey('ArrowDown', 2, 0, false)).toBeNull();
+    expect(rowAfterKey('ArrowUp', 5, 2, true)).toBe(0);
+    expect(rowAfterKey('ArrowDown', 5, 2, true)).toBe(1);
+  });
+
+  it('the lit row is one search\'s: with another text in the field the layout\'s own row is lit again', () => {
+    const lit = createLitRow();
+    expect(lit.read('den')).toBeNull();
+    lit.set(2, 'den');
+    expect(lit.read('den')).toBe(2);
+    expect(lit.read('denv')).toBeNull();
+    expect(lit.read('')).toBeNull();
+    lit.set(null, 'den');
+    expect(lit.read('den')).toBeNull();
+  });
+
+  it('the page and the canvas read one holder; Enter opens the row the keys lit; the row is not written into the address', () => {
+    const frame = readFileSync(new URL('../src/ui/frame/Frame.tsx', import.meta.url), 'utf8');
+    const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
+    const face = readFileSync(new URL('../src/ui/frame/face.ts', import.meta.url), 'utf8');
+    const search = readFileSync(new URL('../src/ui/screens/search.tsx', import.meta.url), 'utf8');
+    const address = readFileSync(new URL('../src/app/address.ts', import.meta.url), 'utf8');
+    expect(frame).toMatch(/rowLit\.set\(rowAfterKey\(event\.key, rowLit\.read\(q\), places, wideNow\), q\);/);
+    expect(frame).toMatch(/const name = lit !== null && places > 0 \? `own:row:\$\{Math\.min\(lit, places - 1\)\}` : rowForEnter\(/);
+    expect(frame).toMatch(/litRow: rowLit\.read\(address\.q\)/);
+    // Search left: the next one opens with its own row lit.
+    expect(frame).toMatch(/if \(route !== 'search'\) rowLit\.set\(null, ''\);/);
+    // Off Desktop and iPad no plate marks the row: it wears the keyboard's ring, and a capture frame's own `focus` goes first.
+    expect(frame).toMatch(/<FocusShown\.Provider value=\{store\.address\(\)\.focus \?\? litRing\}>/);
+    expect(main).toMatch(/const rowLit = createLitRow\(\);/);
+    expect(main).toMatch(/litRow: rowLit\.read\(at\.q\),/);
+    expect(main).toMatch(/rowLit=\{rowLit\}/);
+    expect(face).toMatch(/address\.route === 'search' && typeof shown\.litRow === 'number' \? \{ litRow: shown\.litRow \} : null/);
+    // The frame's two lines in the Search screen's file: the plate's box and the row drawn lit.
+    expect(search).toMatch(/const first = boxes\.rows\[Math\.min\(props\.litRow \?\? 0, count - 1\)\];/);
+    expect(search).toMatch(/const lit = i === Math\.min\(props\.litRow \?\? 0, rows\.length - 1\);/);
+    expect(address).not.toMatch(/litRow/);
   });
 });

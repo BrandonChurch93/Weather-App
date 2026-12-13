@@ -38,6 +38,8 @@ export interface ScreenShown {
   timeBar: TimeBar | null;
   touch: TouchRead | null;
   scroll: PanelScroll | null;
+  /** The row of Search the keys have lit (./openFocus.ts, `LitRow`); null or left out: the layout's own. */
+  litRow?: number | null;
 }
 
 /** The props the screen in view is drawn with. */
@@ -58,6 +60,7 @@ export function screenPropsOf(shown: ScreenShown): ScreenProps {
     timeBar: shown.timeBar,
     touch: shown.touch,
     scroll: OVER_ROUTES.includes(address.route) ? null : shown.scroll,
+    ...(address.route === 'search' && typeof shown.litRow === 'number' ? { litRow: shown.litRow } : null),
   };
 }
 

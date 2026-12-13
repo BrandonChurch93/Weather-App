@@ -36,3 +36,34 @@ export function rowForEnter(rows: readonly string[], wide: boolean): string | nu
   if (wide && rows.includes(lit)) return lit;
   return rows[0] ?? null;
 }
+
+/**
+ * DOWN AND UP IN THE FIELD OF AN OPEN SEARCH (the same line 563: "Down and Up move the lit row"; row 518). The row
+ * the keys have lit, counted among the places' rows (`own:row:N`), or null: the layout's own, which is the first on
+ * Desktop and iPad and none on the narrower layouts. `count`: the places' rows that stand. Down from none lit, or
+ * from the last, and Up from the first stop where they are; a list with no place's row lights none.
+ */
+export function rowAfterKey(key: 'ArrowDown' | 'ArrowUp', lit: number | null, count: number, wide: boolean): number | null {
+  if (count <= 0) return null;
+  const from = lit === null ? (wide ? 0 : -1) : Math.min(lit, count - 1);
+  if (from < 0) return key === 'ArrowDown' ? 0 : null;
+  return Math.min(count - 1, Math.max(0, from + (key === 'ArrowDown' ? 1 : -1)));
+}
+
+/**
+ * The holder of the row the keys have lit: one for the page and the canvas, since the lit row's plate is the
+ * canvas's glass on Desktop and iPad (src/ui/screens/icons.ts, `search-row-lit`) and both are drawn from the same
+ * props. It is the lit row of ONE search: read with another text in the field it answers null, so letters typed
+ * after a Down light the layout's own row again. Not in the address: a still and a link open with the first row lit.
+ */
+export interface LitRow {
+  read(q: string): number | null;
+  set(row: number | null, q: string): void;
+}
+export function createLitRow(): LitRow {
+  let lit: { row: number; q: string } | null = null;
+  return {
+    read: (q) => (lit !== null && lit.q === q ? lit.row : null),
+    set: (row, q) => { lit = row === null ? null : { row, q }; },
+  };
+}
