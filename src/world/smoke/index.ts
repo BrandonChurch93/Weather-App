@@ -91,6 +91,14 @@ export const BILLOWS = {
   /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. More relief, Dec 12, 2026 (the billows of the mass above were not told one from another): gain 9 to 14, shade 0.3 to 0.2. */
   step: 0.035, toLight: [0.35, 0.94], gain: 14, shade: 0.2,
   /**
+   * No holes in the glow (SEEN Dec 12, 2026, 3:55 PM MT on Now under Smoke at 5:30 PM and 7:40 PM, and the lead's row
+   * of 4:24 PM: dark lumps with hard rims stood in the pale bank by the horizon. MEASURED 5:03 PM MT by a try that
+   * drew each term as a colour: a lump is no dark smoke, it is a gap, the dim sky behind seen through the bank where
+   * the field and its fray fall under the rim; the picture's low smoke is one pale lit bank with no gap in it): where
+   * the glow stands, the rim is read with the field `glowFill` higher, so the bank is whole. By eye.
+   */
+  glowFill: 0.14,
+  /**
    * The light by height (SEEN Dec 12, 2026, 12:25 AM MT, the film's close-up beside the approved picture: ours one even
    * brown from top to foot, the picture's a charcoal mass over the orb and a pale glow low, by the horizon): the smoke
    * takes `glow[0]` times its light under the height `glowV[0]` of the card and `glow[1]` times over `glowV[1]`, eased
@@ -227,7 +235,7 @@ void main(){
   col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach;
   ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
-  gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
+  gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x + ${f(B.glowFill)} * (1.0 - high)) * edges * uLayer.w * uFlow.w);
 }`;
 
 /** The loop's share of a frame, 0 to 1. */
