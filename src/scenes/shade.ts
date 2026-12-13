@@ -74,6 +74,22 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
   return [{ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }];
 }
 
+/**
+ * How much of the sculpture is here, 0 to 1 (`WorldShade.keepShare`): its arrival's share where it forms, one less it where it
+ * unforms, its opacity in a fade; 1 where it stands whole, changes under vapour (one object, kind to kind) or the frame stages
+ * none. A leaving sculpture is off the frame's list from the instant its way is done, and its box with it: by this share the
+ * field has already crossed to its form with no box (kit/FAULTS.md rows 538 and 539: the box went at one frame, Now to This
+ * Week, frames 119 to 120).
+ */
+export function shadeKeepShare(objects: readonly WorldObject[]): number {
+  const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;
+  if (!arrival) return 1;
+  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : 1;
+  return Math.min(Math.max(here, 0), 1);
+}
+/** The share as a shade carries it: left out where the sculpture is whole, so a frame at rest is the object it was. */
+const kept = (objects: readonly WorldObject[]): { keepShare?: number } => { const share = shadeKeepShare(objects); return share < 1 ? { keepShare: share } : {}; };
+
 /** The shade of a staged frame: the interface's blocks as given, the sculpture's box kept, the fall-off by the frame's short side. */
 export function shadeOf(input: SceneInput, kind: string | null, staged: { camera: WorldCamera; objects: readonly WorldObject[] }): WorldShade {
   const rows = shadeRows(input.config);
@@ -82,6 +98,7 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
     keep: shadeKeep(staged.camera, input.format, staged.objects),
     fallPx: rows.fallShare * Math.min(input.format.width, input.format.height),
     depth: shadeDepth(input, kind),
+    ...kept(staged.objects),
   };
 }
 
@@ -94,7 +111,10 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
  */
 export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number): WorldShade | null | undefined {
   if (!shade) return shade;
-  return { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
+  const next: WorldShade = { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
+  const share = shadeKeepShare(staged.objects);
+  if (share < 1) next.keepShare = share; else delete next.keepShare;
+  return next;
 }
 
 /**

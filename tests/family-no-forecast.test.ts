@@ -54,7 +54,10 @@ describe('the row with no forecast', () => {
   it('the water reads no plate of such a row: no depth, no disc, no top (the family\'s foreign lines in src/world/pipeline.ts)', () => {
     const source = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     expect(source).toContain("const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;");
-    for (const read of ['standDepths(rowStood.objects,', 'plateDiscs(rowStood.objects,', 'plateTops(rowStood,']) expect(source).toContain(read);
+    // The depth read goes through stoodOf() since the leaving glass's glide (WORLD, D1013 and D1042, Dec 13, 2026; tests/world-leave-depths.test.ts): both of its reads,
+    // the whole list and the list without the leaving glass, are still of rowStood's objects, so the sense of this pin stands.
+    for (const read of ['leavingDepths(stoodOf(rowStood.objects), going ? stoodOf(rowStood.objects.filter(', 'plateDiscs(rowStood.objects,', 'plateTops(rowStood,']) expect(source).toContain(read);
+    expect(source).not.toContain('stoodOf(frame.objects');
   });
   it('a row of plates with no icon objects stands as before', () => {
     const frame = staged(), alone = { ...frame, objects: frame.objects.filter((object) => object.part !== 'small-icons') } as typeof frame;
