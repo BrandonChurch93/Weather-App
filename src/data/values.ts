@@ -79,6 +79,8 @@ export interface PlaceReplies {
   stations: Station[] | null;
   obs: Record<string, Observation | null>;
   obsList: Record<string, Observation[] | null>;
+  /** Live: a station's latest records of the rounds before, while the page stands (`withLatestSeen`, load.ts). */
+  obsSeen?: Record<string, Observation[] | null>;
   hourly: Periods | null;
   forecast: Periods | null;
   grid: Grid | null;
@@ -271,7 +273,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
     for (const station of stations) {
       if (how.only !== undefined && station.id !== how.only) continue;
       const latest = replies.obs[station.id] ?? null;
-      const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
+      const seen = replies.obsSeen?.[station.id] ?? [];
+      const records = [...(latest ? [latest] : []), ...seen, ...(how.list ? (replies.obsList[station.id] ?? []) : [])];
       for (const record of records.sort((a, b) => b.time - a.time)) {
         const value = fits(record, FRESH_MS) ? pick(record) : null;
         if (value !== null) return { value, station: station.id, time: record.time, stale: false };
