@@ -29,7 +29,10 @@ export function changedSince(root, ref = GATE_BASE_REF) {
   if (git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`) === null) return none(`${ref} is no commit of this tree`);
   const base = git(root, 'merge-base', 'HEAD', ref);
   if (!base) return none(`HEAD has no merge-base with ${ref}`);
-  const committed = git(root, 'diff', '--name-only', base);
+  // Row 516: no rename search. With it git pairs every added path with every deleted one (about 25 s a call on a
+  // slow machine, 1.7 s against 0.09 s on the tools' machine, MEASURED Dec 12, 2026); without it a moved file is
+  // told under both its names, which names the same folders or more, never fewer.
+  const committed = git(root, 'diff', '--no-renames', '--name-only', base);
   const fresh = git(root, 'ls-files', '--others', '--exclude-standard');
   if (committed === null || fresh === null) return none(`the paths changed since ${base.slice(0, 8)} could not be listed`);
   return { ref, base, paths: [...new Set(`${committed}\n${fresh}`.split('\n').filter(Boolean))].sort() };

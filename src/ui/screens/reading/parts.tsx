@@ -395,12 +395,16 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   }
   if (frame.layout === 'glance') return parts;
 
+  // A page whose reading is absent while its line stands (Sun where the sun does not rise or set: "No sunrise today.", fault row 506):
+  // the line stands in the reading's place and what follows closes up by as much, so no empty line reads as a missing number.
+  const closed = !bare && spec.reading === undefined && spec.line !== undefined ? places.line - places.reading : 0;
+
   const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
   // R49: on a reading page the data note follows the line under the reading, after a raised dot.
   if (words !== undefined || state.note !== null) {
     parts.push({
       name: 'own:line',
-      at: at(left, places.line),
+      at: at(left, places.line - closed),
       block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, state.note !== null ? 'body' : null) },
       content: (
         <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
@@ -413,7 +417,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   if (bare) return parts;
 
   if (spec.sentence !== undefined) {
-    parts.push({ name: 'own:sentence', at: at(left, places.sentence), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
+    parts.push({ name: 'own:sentence', at: at(left, places.sentence - closed), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
   }
 
   // A phone narrower than the reference frame (360 and 375 px wide, section 9) keeps the scale of 1,
@@ -435,7 +439,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     const seat = sized.seats[place]!;
     parts.push({
       name: `fact:${i}`,
-      at: at(seat.x, places.facts),
+      at: at(seat.x, places.facts - closed),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
       block: { y: -1, width: seat.width, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
       content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} grow={sized.grow} />,

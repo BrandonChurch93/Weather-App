@@ -35,7 +35,7 @@ export const DROP = {
   // picture's is 0.32 (132 of 407 px).
   power: 1.5,
   // The tip's round end, the bead's radius, the neck's (between the bead and the foot) and the neck's length.
-  tip: 0.027, bead: 0.019, neck: 0.007, neckLong: 0.006,
+  tip: 0.027, bead: 0.019, neck: 0.016, neckLong: 0,
   // The rings of the body, of the bead and of the tip's round end, and the steps round, at high, medium and low.
   cut: { high: [56, 10, 8, 72], medium: [36, 8, 6, 48], low: [22, 6, 4, 28] },
   // The dress: clear solid glass that takes next to nothing of the light on its way through, what is behind it read
@@ -54,7 +54,7 @@ export const DROP = {
   // front), a short one runs 25 px (16 degrees), a long one 55 px (28 degrees). Its look: starting numbers by eye;
   // `pale` 7 (Dec 12, 2026: at 0.35 the strokes stood dark, the picture's are pale).
   // `width` 0.045 (Dec 12, 2026: at 0.09 a stroke stood 5 px tall on Desktop at 2816 wide, the picture's are 2; now 3).
-  marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.045, share: 0.9, pale: 7 },
+  marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.03, share: 0.9, pale: 7 },
   // The bubbles (kit/spec/MOTION.md 6.2: a bubble crosses the water's height in 3 beats). Four slots, each born
   // `perLoop` times a loop of `loopBeats` beats at its own seeded place in it (`born`), rising for `beats` beats from
   // the floor of the water to its top and gone for the rest. `across` and `deep`: where it stands, shares of the half
@@ -87,7 +87,11 @@ export const DROP = {
   // Dec 12, 2026, read on Desktop at 2816 wide: at sharp 5, wide 0.03, share 0.18 the outline fell over 10 px and the
   // second line stood 12 px wide, one soft pale band together; the picture's outline is 2 px and its inner line 6.
   // Now sharp 30, wide 0.015, share 0.3: an outline of about 4 px, a dark gap, a second line of about 5.
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, thinWall: { sharp: 30, at: 0.87, wide: 0.015, share: 0.3 }, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.045, share: 0.9, pale: 7 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40, light: { sky: 30, sun: 0.3 } }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
+  // The fine bubbles (`level.fine`, row 492, Dec 12, 2026): as plain soft dots (22 cells, size 0.18, gain 3) they read
+  // as white specks, and by night like the stars outside the drop. Now each is a dark ring (`ring`: the share it takes)
+  // with a small bright dot high in it (`dot`: its share of the bubble), larger and fewer (14 cells, size 0.25); under
+  // the light `day` the dot dims with the light once more, so by night the ring is what is seen.
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, thinWall: { sharp: 30, at: 0.87, wide: 0.015, share: 0.3 }, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42, tint: [0.5, 0.74, 1] }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 }, fine: { cells: 14, size: 0.25, gain: 14, ring: 0.6, dot: 0.5, day: 0.2 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.03, share: 0.9, pale: 7 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40, light: { sky: 30, sun: 0.3 } }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */

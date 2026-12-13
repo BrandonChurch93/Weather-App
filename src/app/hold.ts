@@ -17,12 +17,38 @@
 
 import type { InjectedClock } from '../core/time';
 import { advanceLiveMotion, liveMotionBars, liveSecondsOfBars } from '../motion';
+import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 
 /**
  * Motion time one frame on, live (kit/spec/MOTION.md 2.1, A page that was not being drawn): by the real time since
  * the frame before, and by no more than the cap (`advanceLiveMotion`, src/motion/clock.ts). Never back.
  */
 export const liveAdvance = (seconds: number, sinceSeconds: number): number => liveSecondsOfBars(advanceLiveMotion(liveMotionBars(seconds), sinceSeconds));
+
+/** The reader's pace is read from its last gaps between drawn frames, this many. START. */
+export const PACE_FRAMES = 5;
+/** A pace is said only from this many gaps on; before, a frame goes on by the kit's cap alone. START. */
+export const PACE_FRAMES_LEAST = 3;
+/** A frame may take the clock on by the reader's own pace and this much more. START. */
+export const PACE_SLACK = 1.5;
+/** However slow the reader, a frame takes the clock on by no more than this, seconds. START. */
+export const PACE_MOST_SECONDS = 1;
+/**
+ * The most one frame may take motion time on, live, seconds (the lead's D829, Dec 12, 2026). The kit's cap (MOTION 2.1,
+ * 0.1 s for any one frame) is there so that after a hidden tab, a sleep or one frame that ran long nothing jumps. On
+ * a reader that draws fewer than ten frames a second EVERY frame is longer than the cap, so motion time ran slow by
+ * that much: SEEN at 1.2 frames a second, a page move of 2.5 s took 25 frames, 20 s of the old page under a tab pill
+ * that already said Map. So the cap follows the reader's own steady pace: the middle of its last `PACE_FRAMES` gaps
+ * and `PACE_SLACK` of it, never under the kit's cap, never over `PACE_MOST_SECONDS`. One long frame, or one gap of a
+ * hidden tab, does not move the middle of five, so it is capped as before; a reader that is slow frame after frame
+ * runs by the wall clock.
+ */
+export function paceCap(gaps: readonly number[]): number {
+  if (gaps.length < PACE_FRAMES_LEAST) return LIVE_FRAME_CAP_SECONDS;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const middle = sorted[Math.floor(sorted.length / 2)];
+  return Math.min(PACE_MOST_SECONDS, Math.max(LIVE_FRAME_CAP_SECONDS, middle * PACE_SLACK));
+}
 
 /**
  * The picture's clock: the page's own motion time, over the one injected live clock. It can stand still (the hold),
@@ -45,7 +71,10 @@ export interface HeldClock extends InjectedClock {
  * `advance(seconds, sinceSeconds)`: the clock's time one frame on, `sinceSeconds` after the frame before. Left out, the
  * clock is the one under it less what its holds took, read as it is asked (a page whose time a check steps).
  */
-export function createHeldClock(base: InjectedClock, advance?: (seconds: number, sinceSeconds: number) => number): HeldClock {
+export function createHeldClock(base: InjectedClock, advance?: (seconds: number, sinceSeconds: number) => number, capOf?: (gaps: readonly number[]) => number): HeldClock {
+  // `capOf` (the live page's `paceCap`): the most one frame takes the clock on, from the gaps of the frames before
+  // it. The time is walked on in pieces no longer than the kit's cap, so `advance` is asked nothing it would cut.
+  const gaps: number[] = [];
   let behind = 0;
   let stands: number | null = null;
   // Where it goes on frame by frame: its time at the frame drawn last, and the base's time at that frame.
@@ -57,7 +86,19 @@ export function createHeldClock(base: InjectedClock, advance?: (seconds: number,
     frame() {
       if (!advance || stands !== null) return;
       const at = base.seconds();
-      now = now === null ? at : advance(now, at - last);
+      if (now === null) now = at;
+      else if (!capOf) now = advance(now, at - last);
+      else {
+        const since = Math.max(at - last, 0);
+        let left = Math.min(since, capOf(gaps));
+        while (left > 1e-9) {
+          const piece = Math.min(left, LIVE_FRAME_CAP_SECONDS);
+          now = advance(now, piece);
+          left -= piece;
+        }
+        gaps.push(Math.min(since, PACE_MOST_SECONDS));
+        if (gaps.length > PACE_FRAMES) gaps.shift();
+      }
       last = at;
     },
     hold(atSeconds) { stands = atSeconds; },
