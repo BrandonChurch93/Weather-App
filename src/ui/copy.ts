@@ -644,6 +644,10 @@ export const copy = {
 
   /** Ruling D17: the one exact form of a length of one minute. Row 51 gives the pattern "In 48 minutes". */
   inOneMinute: 'In 1 minute',
+  /** Ruling D719: the last minute before the sun rises or sets, where the whole minutes left are 0. */
+  inUnderAMinute: 'In under a minute',
+  /** The same in the short form (Now's Sunset reading: "In under a minute" ran 8 px past its part on Desktop; TYPE's measure, Dec 12, 2026). */
+  underAMinute: 'Under a minute',
 
   /**
    * `kit/spec/SCREENS.md`, section 9, Names read aloud. A screen reader

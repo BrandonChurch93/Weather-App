@@ -21,9 +21,11 @@ const written = (root: Made) => JSON.stringify(root, (_key, value) => (typeof va
 
 let home: typeof import('../src/film/home/draw');
 let settings: typeof import('../src/film/settings');
+let OPENING_BLUE: readonly number[];
 beforeAll(async () => {
   home = await import('../src/film/home/draw');
   settings = await import('../src/film/settings');
+  OPENING_BLUE = (await import('../src/motion/settings')).OPENING_BLUE;
 });
 
 const RECT = { x: 10, y: 20, width: 52, height: 52 };
@@ -109,18 +111,128 @@ describe('film-home', () => {
     expect(all(rest).filter((one) => one.tag === 'path' && one.attributes.stroke !== undefined && one.attributes.fill === 'none').length).toBe(home.HOME_LOOK.bow.length + 1);
     expect(written(icon({ frame: 900 }))).not.toBe(written(icon({ frame: 960 })));
   });
-  it("through the swell the cloud and its sky fade and are gone before the end: the icon is then the one blue of the pane, with the pane's own corner", () => {
+  it("the blue the swelling icon fills the pane with is the app's own opening blue, so the join to the app's first frame is no cut", () => {
+    expect(settings.HOME_SCREEN.appBlue).toBe(`#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`);
+    expect(settings.HOME_SCREEN.appBlue).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  it("through the swell the icon's sky and bow fade and are gone before the end; the cloud holds to the last frame, with the pane's own corner", () => {
     let last = 2;
     for (let swell = 0; swell <= 1.0001; swell += 0.05) {
       const one = icon({ swell: Math.min(swell, 1) });
       const sky = named(one, 'icon-sky');
       const shown = sky.length === 0 ? 0 : Number(/opacity:([0-9.e-]+)/.exec(sky[0].style.cssText)?.[1]);
       expect(shown).toBeLessThan(last === 0 ? 1e-12 : last);
-      if (swell >= home.HOME_LOOK.cloudGone) expect(named(one, 'icon-app')[0].children).toHaveLength(0);
+      const arts = all(one).filter((part) => part.tag === 'svg');
+      expect(arts.filter((part) => part.attributes['data-film'] === 'icon-cloud')).toHaveLength(1);
+      expect(arts.filter((part) => part.attributes['data-film'] === 'icon-bow')).toHaveLength(shown > 0 ? 1 : 0);
       last = shown;
     }
-    expect(home.HOME_LOOK.cloudGone).toBeLessThan(1);
+    expect(last).toBe(0);
+    expect(home.HOME_LOOK.skyGone).toBeLessThan(1);
     expect(named(icon({ swell: 1 }), 'icon-app')[0].style.cssText).toContain('border-radius:40px');
     expect(named(icon({ swell: 0 }), 'icon-app')[0].style.cssText).toContain(`border-radius:${RECT.width * 0.24}px`);
+  });
+  it("the icon's cloud goes to where the app's own cloud stands: the icon's middle at rest, the place handed in at the end of the swell", () => {
+    const rect = { x: 100, y: 200, width: 300, height: 650 };
+    const cloud = { x: 160, y: 480, width: 150, height: 90 };
+    const box = home.APP_ICON_CLOUD_BOX;
+    const placed = (swell: number, to: typeof cloud | null) => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, rect, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell, opacity: 1, frame: 900, corner: 40, cloud: to });
+      const art = all(root).filter((part) => part.attributes['data-film'] === 'icon-cloud')[0]!;
+      const read = (key: string) => Number(new RegExp(`${key}:(-?[0-9.]+)px`).exec(art.attributes.style!)![1]);
+      const side = read('width');
+      return { side, middleX: rect.x + read('left') + (side * (box.x + box.width / 2)) / 100, middleY: rect.y + read('top') + (side * (box.y + box.height / 2)) / 100, width: (side * box.width) / 100 };
+    };
+    const rest = placed(0, cloud);
+    expect(rest.side).toBeCloseTo(300, 2);
+    expect(rest.middleX).toBeCloseTo(rect.x + 150 - 150 + (300 * (box.x + box.width / 2)) / 100, 2);
+    const end = placed(1, cloud);
+    expect(end.width).toBeCloseTo(cloud.width, 1);
+    expect(end.middleX).toBeCloseTo(cloud.x + cloud.width / 2, 1);
+    expect(end.middleY).toBeCloseTo(cloud.y + cloud.height / 2, 1);
+    const half = placed(0.5, cloud);
+    expect(half.side).toBeGreaterThan(Math.min(rest.side, end.side));
+    expect(half.side).toBeLessThan(Math.max(rest.side, end.side));
+    // The breath: larger by its share about the cloud's own middle, which does not move.
+    const breathing = (() => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, rect, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 1, opacity: 1, frame: 900, corner: 40, cloud, cloudBreath: 0.08 });
+      const art = all(root).filter((part) => part.attributes['data-film'] === 'icon-cloud')[0]!;
+      const read = (key: string) => Number(new RegExp(`${key}:(-?[0-9.]+)px`).exec(art.attributes.style!)![1]);
+      const side = read('width');
+      return { side, middleX: rect.x + read('left') + (side * (box.x + box.width / 2)) / 100, middleY: rect.y + read('top') + (side * (box.y + box.height / 2)) / 100 };
+    })();
+    expect(breathing.side).toBeCloseTo(end.side * 1.08, 1);
+    expect(breathing.middleX).toBeCloseTo(end.middleX, 1);
+    expect(breathing.middleY).toBeCloseTo(end.middleY, 1);
+    // With no place handed in it keeps the icon's middle.
+    expect(placed(1, null).side).toBeCloseTo(300, 2);
+    // The place is the app's own: inside the pane, as shares of it.
+    const { appCloud } = settings.HOME_SCREEN;
+    for (const share of [appCloud.x - appCloud.width / 2, appCloud.x + appCloud.width / 2, appCloud.y - appCloud.height / 2, appCloud.y + appCloud.height / 2]) {
+      expect(share).toBeGreaterThan(0);
+      expect(share).toBeLessThan(1);
+    }
+  });
+  it('while it swells the icon has a lit rim and a soft light round it, none at rest and none where it is the pane', () => {
+    const style = (swell: number) => named(icon({ swell }), 'icon-app')[0].style.cssText;
+    expect(style(0)).not.toContain('box-shadow');
+    expect(style(1)).not.toContain('box-shadow');
+    expect(style(0.5)).toContain('box-shadow:0 0 0 ');
+    const strength = (swell: number) => Number(/rgba\([0-9,]+,([0-9.]+)\)/.exec(style(swell))![1]);
+    expect(strength(0.5)).toBeCloseTo(home.HOME_LOOK.iconRim.strength, 3);
+    expect(strength(0.9)).toBeLessThan(strength(0.5));
+    expect(strength(0.9)).toBeGreaterThan(0);
+  });
+  // Dec 12, 2026 (the lead's row 2, 4:55 PM MT): on frames 1104 to 1116, where the icon lies over the app and clears,
+  // two cloud outlines stood at once: the icon's three lobes on a flat foot and the glass cloud's own.
+  it("the cloud's outline goes from the icon's own to the app's glass cloud's through the swell: one outline, drawn three times", () => {
+    const box = home.APP_ICON_CLOUD_BOX;
+    const points = (d: string) => d.slice(1, -1).split('L').map((pair) => pair.split(' ').map(Number) as [number, number]);
+    expect(home.cloudOutline(0)).toBe(home.APP_ICON_CLOUD);
+    expect(home.cloudOutline(-1)).toBe(home.APP_ICON_CLOUD);
+    const glass = points(home.cloudOutline(1));
+    expect(glass.length).toBeGreaterThanOrEqual(120);
+    expect(home.cloudOutline(2)).toBe(home.cloudOutline(1));
+    // It fills the icon's cloud's box across and stands about the same middle; it is as high as the glass cloud is.
+    const xs = glass.map(([x]) => x);
+    const ys = glass.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(box.width, 0);
+    expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(box.x + box.width / 2, 0);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(home.GLASS_CLOUD.height * box.width, 0);
+    expect((Math.max(...ys) + Math.min(...ys)) / 2).toBeCloseTo(box.y + box.height / 2, 0);
+    // Every point of it lies on the edge of the glass cloud's circles: on one, inside none.
+    const top = box.y + box.height / 2 - (home.GLASS_CLOUD.height * box.width) / 2;
+    for (const [x, y] of glass) {
+      const over = Math.max(...home.GLASS_CLOUD.circles.map(([cx, cy, r]) => r * box.width - Math.hypot(x - (box.x + cx * box.width), y - (top + cy * box.width))));
+      expect(Math.abs(over)).toBeLessThan(0.02);
+    }
+    // Halfway each point is halfway, and no step: a twentieth of the way moves no point by over a twentieth of the whole way.
+    const near = points(home.cloudOutline(1e-9));
+    const half = points(home.cloudOutline(0.5));
+    const way = glass.map(([x, y], i) => Math.hypot(x - near[i]![0], y - near[i]![1]));
+    expect(Math.max(...way)).toBeGreaterThan(2);
+    half.forEach(([x, y], i) => expect(Math.hypot(x - near[i]![0], y - near[i]![1])).toBeCloseTo(way[i]! / 2, 1));
+    const step = points(home.cloudOutline(0.55));
+    step.forEach(([x, y], i) => expect(Math.hypot(x - half[i]![0], y - half[i]![1])).toBeLessThanOrEqual(way[i]! / 20 + 0.02));
+    // At rest it is the page's own icon; the icon's first points lie on that outline's arcs (its right lobe's edge).
+    expect(Math.hypot(near[0]![0] - 66.7, near[0]![1] - 53.8)).toBeCloseTo(14.835, 1);
+    // On the page: with a place handed in the three paths are the one outline of the swell's share; with none, the icon's.
+    const paths = (swell: number, cloud: { x: number; y: number; width: number; height: number } | null) => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell, opacity: 1, frame: 900, corner: 40, cloud });
+      const art = all(root).filter((part) => part.attributes['data-film'] === 'icon-cloud')[0]!;
+      return all(art).filter((part) => part.tag === 'path').map((part) => part.attributes.d);
+    };
+    const place = { x: 20, y: 40, width: 30, height: 18 };
+    expect(paths(0, place)).toEqual([home.APP_ICON_CLOUD, home.APP_ICON_CLOUD, home.APP_ICON_CLOUD]);
+    expect(paths(1, place)).toEqual([home.cloudOutline(1), home.cloudOutline(1), home.cloudOutline(1)]);
+    expect(paths(0.4, place)).toEqual([home.cloudOutline(0.4), home.cloudOutline(0.4), home.cloudOutline(0.4)]);
+    expect(paths(1, null)).toEqual([home.APP_ICON_CLOUD, home.APP_ICON_CLOUD, home.APP_ICON_CLOUD]);
+    // The place the cloud goes to is the glass cloud's own box: as high to its width as the seven circles are, in the pane's shape.
+    const { appCloud } = settings.HOME_SCREEN;
+    const paneShape = settings.APP_FRAMES.iphone.width / settings.APP_FRAMES.iphone.height;
+    expect((appCloud.height / appCloud.width) / paneShape).toBeCloseTo(home.GLASS_CLOUD.height, 1);
   });
 });
