@@ -107,6 +107,28 @@ describe('Short: the words that name the world\'s things stand where the stage d
         expect(boxes[0]!.y, size.join('x')).toBeLessThanOrEqual(staged.y(staged.as === 'desktop' ? 668 : 716) + 1e-9);
       }
     }
+    // A phone on its side from 640 px wide: the pillars stand 40 px apart or more, so each day stands under its own pillar
+    // (at the old least step of 48 the days of 640 x 360 and 667 x 375 stood off theirs).
+    for (const size of [[640, 360], [667, 375]] as const) {
+      const frame = frameLayout(size[0], size[1]);
+      const staged = stagedOn(frame, 'week');
+      expect(156.4 * staged.scale, size.join('x')).toBeGreaterThanOrEqual(SHORT_COLUMN.width + SHORT_COLUMN.room);
+      const days = partsOf('week', propsOf(size, showcase)).filter((part) => part.name.startsWith('day:'));
+      days.forEach((part, d) => {
+        const box = boxOf(part, propsOf(size, showcase));
+        expect(box.x + box.width / 2, `${size.join('x')} day ${d}`).toBeCloseTo(staged.x(234.8 + d * 156.4), 6);
+      });
+    }
+    // The smallest: the pillars stand nearer than the type can (31.5 px at 560 x 320), and the frame's edge holds the row
+    // left of them; the row's middle stands no further than 24 px from the pillars' middle (48 px at the old least step).
+    for (const size of [[560, 320], [568, 320]] as const) {
+      const props = propsOf(size, showcase);
+      const staged = stagedOn(props.frame, 'week');
+      const boxes = partsOf('week', props).filter((part) => part.name.startsWith('day:')).map((part) => boxOf(part, props));
+      const middle = boxes[3]!.x + boxes[3]!.width / 2;
+      expect(Math.abs(middle - staged.x(234.8 + 3 * 156.4)), size.join('x')).toBeLessThanOrEqual(24);
+      expect(boxes[1]!.x - boxes[0]!.x, size.join('x')).toBeCloseTo(SHORT_COLUMN.width + SHORT_COLUMN.room, 6);
+    }
     // The two windows of the frame's short face: the days are on their pillars there.
     for (const size of [[704, 396], [852, 393]] as const) {
       const staged = stagedOn(frameLayout(size[0], size[1]), 'week');

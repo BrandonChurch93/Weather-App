@@ -10,7 +10,7 @@ import { typeClass, whiteAt } from '../../type';
 import type { Value, ValueName } from '../contract';
 import styles from './group3.module.css';
 import {
-  BAR_EDGE, BAR_GLASS, BEATS_PER_BAR, KNOB_HALO, LEGEND_BAR, MAP_TITLE_TRACKING_EM, PLAY, PLAY_EDGE, PLAY_FACE, REGION_LINES, STEPS, TICK, TICK_DIM, TICK_TALL,
+  BAR_EDGE, BAR_GLASS, BEATS_PER_BAR, KNOB_HALO, LEGEND_BAR, MAP_TITLE_TRACKING_EM, PLAY, PLAY_EDGE, PLAY_FACE, PLAY_HELD_SHARE, REGION_LINES, STEPS, TICK, TICK_DIM, TICK_TALL,
   TRACK_DAY, TRACK_NIGHT, TRACK_TURN, VIEW_WIDE, type Layer, type MapPlaces,
 } from './mapPlaces';
 
@@ -326,12 +326,30 @@ export interface TimeBarProps {
   motionBars: number;
   /** Reduced motion: the knob's light swells once a loop. */
   reduced?: boolean;
+  /**
+   * True while the Map does not play (SCREENS.md 5, row `offline`: "everything; the map does not play"). A play
+   * in hand ends at the step it reached, the play control stands dim and off, and Space on the bar plays nothing.
+   * The knob still goes to any step the bar can reach.
+   */
+  held?: boolean;
   onStep: (step: number) => void;
 }
 
+/** What the play control and Space do: nothing while the Map does not play; else a play from the step in view, or a pause. */
+export function playToggled(playedFrom: number | null, motionBars: number, step: number, held: boolean): number | null {
+  if (held) return null;
+  return playedFrom === null ? motionBars - step / BEATS_PER_BAR : null;
+}
+
 /** The time bar: a glass pill with the play button, the track with its knob, 25 ticks and the hour labels. A slider. */
-export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, reduced = false, onStep }: TimeBarProps): ReactNode {
-  const [playedFrom, setPlayedFrom] = useState<number | null>(null);
+export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, reduced = false, held = false, onStep }: TimeBarProps): ReactNode {
+  const [played, setPlayedFrom] = useState<number | null>(null);
+  // While the Map does not play, no play is in hand, whatever was begun before.
+  const playedFrom = held ? null : played;
+  // A play begun before the connection went is over: it does not start again by itself when the connection returns.
+  useEffect(() => {
+    if (held && played !== null) setPlayedFrom(null);
+  }, [held, played]);
   const dragging = useRef(false);
   const pitch = (width - at.first - at.lastIn) / STEPS;
   const xOf = (k: number): number => px(at.first + k * pitch);
@@ -350,7 +368,7 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
 
   // At rest the knob's light swells on beat 1 of each bar; while it plays the knob only runs.
   const swell = playedFrom === null ? knobSwell(motionBars, reduced) : 0;
-  const toggle = (): void => setPlayedFrom(playedFrom === null ? motionBars - step / BEATS_PER_BAR : null);
+  const toggle = (): void => setPlayedFrom(playToggled(playedFrom, motionBars, step, held));
   const stepAt = (event: PointerEvent<HTMLElement>): number => (event.clientX - event.currentTarget.getBoundingClientRect().left - xOf(0)) / px(pitch);
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.key === 'ArrowLeft') go(step - 1);
@@ -364,8 +382,8 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
 
   return (
     <span className={styles.bar} style={{ borderRadius: px(at.height / 2), background: BAR_GLASS, boxShadow: `inset 0 0 0 1px ${BAR_EDGE}` }} data-time-bar="">
-      <Press part="play" onPress={toggle} spoken={playedFrom === null ? copy.readAloud.play : copy.readAloud.pause} className={styles.close} style={{ left: px(at.playIn), top: px((at.height - at.play) / 2), width: px(at.play), height: px(at.play) }}>
-        <span className={styles.playFace} style={{ background: PLAY_FACE, boxShadow: `inset 0 0 0 1px ${PLAY_EDGE}` }} data-playing={playedFrom === null ? undefined : ''}>
+      <Press part="play" onPress={toggle} off={held} spoken={playedFrom === null ? copy.readAloud.play : copy.readAloud.pause} className={styles.close} style={{ left: px(at.playIn), top: px((at.height - at.play) / 2), width: px(at.play), height: px(at.play) }}>
+        <span className={styles.playFace} style={{ background: PLAY_FACE, boxShadow: `inset 0 0 0 1px ${PLAY_EDGE}`, opacity: held ? PLAY_HELD_SHARE : undefined }} data-playing={playedFrom === null ? undefined : ''} data-held={held ? '' : undefined}>
           {playedFrom === null ? (
             <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="currentColor" /></svg>
           ) : (

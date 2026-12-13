@@ -102,7 +102,14 @@ export default defineScene({
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the
     // next sunrise's own time). A sunrise later than the ribbon's run is held at the run's end with `held` true; with no value it stands at
     // the last hour shown with `hoursAhead` null.
+    // NO SUNRISE IN REACH (KEEPER, Dec 12, 2026; the stage's row (b), told to the stage, not asked): the values say the sun event
+    // waited for (`sun.next`) and give no `sun.rise` when no sunrise falls within 24 hours (far northern Alaska, src/data/values.ts,
+    // "sun and moon"). SCREENS.md, screen 3: "a warm glow that stands on the ribbon at the time of sunrise": with no such time
+    // there is no glow. Until now this fell to the no-value place, so the ribbon's east third stood gold through a polar night
+    // (Utqiagvik in December). The object is still handed, at the run's very end (past the last piece, outside the frame) and `held`, which the stage draws no gold for
+    // (src/world/stage/index.ts, `ribbonGlow`) and the water reads as gold from the run's end on (src/world/water/tube.ts).
     const riseRaw = input.values?.get('sun.rise')?.raw;
+    const noSunrise = typeof riseRaw !== 'number' && input.values?.get('sun.next') !== undefined;
     const nearest = Math.floor((input.worldMs + MS_PER_HOUR / 2) / MS_PER_HOUR) * MS_PER_HOUR;
     let hours: number | null = null;
     if (typeof riseRaw === 'number') {
@@ -121,8 +128,8 @@ export default defineScene({
       return centres[at].x + (centres[at + 1].x - centres[at].x) * share;
     };
     const wanted = hours === null ? centres[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)].x : columnAt(hours);
-    const glowX = Math.min(end, Math.max(-end, wanted));
-    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
+    const glowX = noSunrise ? runEnd : Math.min(end, Math.max(-end, wanted));
+    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: noSunrise || glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
