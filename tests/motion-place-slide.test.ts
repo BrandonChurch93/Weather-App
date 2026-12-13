@@ -9,9 +9,8 @@ import { KIND_BOTH, PLACE_SLIDE } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues, Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { ROOT } from './helpers';
 
-const config = loadConfig(ROOT);
+const config = loadConfig();
 /** The frames of a bar at the live rate. */
 const FRAMES_PER_BAR = 60 * config.motion.liveBeatSeconds * 4;
 /** The bar the move starts on. */
