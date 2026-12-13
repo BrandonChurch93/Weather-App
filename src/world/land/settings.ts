@@ -541,8 +541,11 @@ export const STORM_GLASS = {
  * light turned toward `to` (even over the three colours, so the land's own colour lifted and no cyan core), `share` of
  * the way at its middle (under 1: no flat white top), `radiusTimes` the rain glow's radius (wide and low). `grain`: what
  * the cloud's field of grains keeps of its light (0: none is drawn).
+ * THE LEVEL (D1274, Dec 13, 2026): `to` set against the rain light's on the recorded night of Saturday, December 5, SAT 6 PM.
+ * MEASURED mean level over the rain light's own patch (Desktop, iPhone): the land with no light 95, 94; the rain's light
+ * 158, 154; the snow's at 6, 6, 6.5: 133, 132; at 10, 10, 10.8: 146, 147; at 14, 14, 15: 155, 158.
  */
-export const SNOW_LIGHT = { parts: ['snow'] as readonly string[], not: ['rain'] as readonly string[], to: [6, 6, 6.5] as readonly [number, number, number], share: 0.85, radiusTimes: 1.3, grain: 0 };
+export const SNOW_LIGHT = { parts: ['snow'] as readonly string[], not: ['rain'] as readonly string[], to: [14, 14, 15] as readonly [number, number, number], share: 0.85, radiusTimes: 1.3, grain: 0 };
 
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
