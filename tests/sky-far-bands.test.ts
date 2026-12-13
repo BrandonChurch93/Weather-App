@@ -37,7 +37,7 @@ describe('the far bands: a low sight line averages the bands shorter than its ru
     // The edge's distance changes with the bearing and lies farther on the side away from the sun; the measure stays
     // over nought whatever the field reads (the noise is 0 to 1).
     expect(SKY).toContain('float rim = dist * (1.0 + ');
-    expect(SKY).toContain(', rim), 1.0, w);');
+    expect(SKY).toContain(', rim), 1.0, w * (1.0 - uDeckWhole));');
     expect(DECK.fieldEdgeRag).toBeGreaterThan(0);
     expect(DECK.fieldEdgeRag).toBeLessThan(1);
     expect(DECK.fieldEdgeAwayTimes).toBeGreaterThanOrEqual(1);
