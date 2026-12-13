@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BACK, backDress, backMesh } from '../src/world/glass/back';
 import { CAP } from '../src/world/glass/cap';
+import { GLASS } from '../src/world/glass/settings';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8'), source = readFileSync('src/world/glass/back.ts', 'utf8');
 
@@ -38,6 +39,20 @@ describe('the second cloud of Cloudy', () => {
     expect(pipeline).toContain('const share = (object.box[0] * object.at.scale[0]) / W;');
     expect(pipeline).toContain('backCloud.draw({ name: pass.name, camera: c }, capModel);');
     expect(pipeline).toContain('backDress(cloudH, cloudCy)); }');
+  });
+
+  it('leaves and comes by its own arrival, in the slate\'s own dark and not the small bodies\' pale cover (row 562)', () => {
+    // With no arrival named and no call of formed() the body stood whole until the one frame it left the list (MEASURED on main e078f60d, Cloudy, frames 119 to 120).
+    expect(backDress(0.4, 0.5).arrival).toBe(BACK.arrival);
+    const drawn = pipeline.slice(pipeline.indexOf("if (part === 'cloudy-back-cloud' && pass.objects.length > 0) {"));
+    expect(drawn.indexOf('formed(backCloud, object);')).toBeGreaterThan(0);
+    expect(drawn.indexOf('formed(backCloud, object);')).toBeLessThan(drawn.indexOf('backCloud.draw({ name: pass.name, camera: c }, capModel);'));
+    const a = BACK.arrival;
+    expect(a.cover).toBe(BACK.cover);
+    expect(a.sun).toBeCloseTo(BACK.sun * BACK.bright, 9);
+    for (const i of [0, 1, 2]) expect(a.fill[i]).toBeCloseTo(BACK.fill[i] * 2 * BACK.bright, 9);
+    expect(a.sun).toBeLessThan(GLASS.smallArrival.sun); // the white flash at frame 60 was the small bodies' sun on the gathered vapour
+    expect(a.grain[0]).toBeGreaterThan(0); expect(a.grain[1]).toBeGreaterThan(0); // lumps, so the leaving mass is no flat disc of its outline
   });
 
   it('has no shader text, no lamp and no colour of its own (D63: it is lit by light() alone)', () => {
