@@ -524,7 +524,7 @@ export const VAPOUR = {
   // at this edge is thin: 0.004 to 0.03; with 0.02 to 0.12 and with 0.2 to 0.7 the lamp fell on nothing).
   // ITS PLACE (cell 4): no named number; the frame's own sun ball (WORLD's vapourFrame.sunBall), brought along the
   // eye's line into the mass's middle plane in the text, so it follows the sun's hover and the eye.
-  lamp: { reach: 0.26, level: 0.3, skin: 0.7, threads: [0.9, 2.5] as readonly [number, number], fibre: [0.004, 0.03] as readonly [number, number], shade: [3, 0.015] as readonly [number, number] },
+  lamp: { reach: 0.19, level: 0.3, skin: 0.7, threads: [0.9, 2.5] as readonly [number, number], fibre: [0.004, 0.03] as readonly [number, number], shade: [3, 0.015] as readonly [number, number] },
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
@@ -687,8 +687,17 @@ export const VAPOUR = {
     // 600: the lit top 222,225,230, the far foot 101,121,141; before, both stood near 190,200,212). sunGain as it was.
     // WRONG STILL: the lit side is white, not the picture's warm cream by the amber sun: the glass sun is no light in
     // light() on the large cloud's desk, and the vapour has no lamp of its own.
-    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1.3 },
-    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1.3 },
+    // LAB CELL 6, A SLATE BODY UNDER GRADED LIGHT (Dec 12, 2026, 5:23 PM MT; the lead's word of 4:24 PM on cells 4 and 5: white
+    // where the picture is dark slate vapour; no head until the warm reads as graded light on a slate body). The picture's
+    // body, MEASURED (sRGB): slate low in its middle 72,86,105, grey in its middle 127,121,128, warm pale wisps 194,167,153,
+    // gold at the sun's edge 240,203,150. Ours stood 161,170,182 at the far side and 215,205,203 in the middle: the sky's fill
+    // reached every place alike. As the night's row: the fill and the sun stand on the side toward the sun only (shadeDepth
+    // 1.6 to 6, skyShade 0.005, lightFront 0.1, skyGain 0.2 to 0.12, darkBase to 0.7), and the lamp's reach is shorter
+    // (VAPOUR.lamp.reach 0.26 to 0.19) so the gold is a band at the edge and the grey between is the body's own. With it:
+    // far side 107,121,135, middle 178,161,155, edge 234,199,156. WRONG STILL: no white wisps in the middle as the
+    // picture's; the middle is a brown grey; the far side is paler than the picture's slate.
+    partly_cloudy: { dense: 2.5, darkBase: 0.7, fill: 1.3, bright: 1.9, skyGain: 0.12, shadeDepth: 6, skyShade: 0.005, lightFront: 0.1, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1.3 },
+    showers: { dense: 2.5, darkBase: 0.7, fill: 1.3, bright: 1.7, skyGain: 0.12, shadeDepth: 6, skyShade: 0.005, lightFront: 0.1, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95, lamp: 1.3 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
