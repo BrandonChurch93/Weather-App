@@ -287,7 +287,9 @@ export function skyFromShare(state: MoveState): Share {
 // `least`: how thin the icon is where its code changes (its opacity; the family's number, Dec 12, 2026). SEEN on Desktop, cold to clear night, at the hero's own least (0.2): the vapour still stood at
 // 0.45 of its whole contrast against the sea (35.7 of 79.7 levels) and the change of form was as plain a cut as before (17.6 a frame against 7 to 9 beside it); the picture is not linear in the opacity.
 // So the row's icon goes far thinner than the hero, and by the square of its way so that the picture, not the number, thins evenly.
-const WORD_CLOUDS = { part: 'small-icons', key: 'code', least: 0.03 } as const;
+// LAB (the motion's builder, Dec 13, 2026; fault row 30): the hour ring's twelve sculptures are such objects too. MEASURED on main 3bd133e7, iPhone, Denver to Nampa,
+// frames 1/30 beat apart: their codes changed hands in the one frame of the move's half (2,995 px by over 24 of 255 at 393x852, against 372 and 435 beside it).
+const WORD_CLOUDS = { parts: ['small-icons', 'hour-ring'] as readonly string[], key: 'code', least: 0.03 } as const;
 
 /**
  * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
@@ -562,7 +564,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
-      } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
+      } else if (!old.arrival && WORD_CLOUDS.parts.includes(old.part) && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
         // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its
         // code under whole vapour where the move's words change hands, and clears, as two parts under one name do above. Before, the new icon stood whole on clear glass in that one frame.
         // THE CODE CHANGES ON A THIN BODY (the family's line, Dec 12, 2026; the lead's queue of Dec 11, 3:03 PM MT, 1: "every move in your rows that still cuts in one frame"). MEASURED on Desktop, cold to
