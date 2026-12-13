@@ -105,7 +105,7 @@ export function rainUniforms(o: RainSetup) {
     uDropRim: { value: new THREE.Vector4(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]) },
     uDropWedge: { value: new THREE.Vector4(RAIN.drop.wedge.at[0], RAIN.drop.wedge.at[1], RAIN.drop.wedge.wide, RAIN.drop.wedge.tall) },
     uDropSeen: { value: new THREE.Vector2(RAIN.drop.seen[0], RAIN.drop.seen[1]) },
-    uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]) },
+    uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]).multiplyScalar(o.layout ? RAIN.drop.layoutBody[o.layout] : 1) },
     uCardBare: { value: new THREE.Vector2(RAIN.lead.cardBare, RAIN.lead.cardBareFloors) },
     uNight: { value: new THREE.Vector4(RAIN.lead.night.wide, RAIN.lead.night.taper, RAIN.lead.night.fade, RAIN.lead.night.shown) },
     uNightC: { value: new THREE.Vector4(RAIN.lead.night.top, RAIN.lead.night.end, RAIN.lead.night.soft, RAIN.lead.night.long[0]) },
@@ -325,7 +325,7 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 /**
  * The dress through a turn of layout: the numbers the rain keeps by a layout's name (the floor of a mark and the focal
  * length it is reckoned by, the sun's and the light's share, the zenith's fill, a thread's length, a lead's width, a
- * speck's light and its dash, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
+ * speck's light and its dash, the veil's light, the size a drop's body shows from) mixed by the move's own share from the layout left's to the layout arrived at's, so
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
@@ -339,6 +339,7 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
     const by = (now: number, i: 0 | 1 | 2): number => now * (1 - boxed) + (boxA[i] * (1 - share) + boxB[i] * share) * boxed;
     u.uLeadLight.value.x = by(u.uLeadLight.value.x, 0); u.uRim.value.set(by(u.uRim.value.x, 1), by(u.uRim.value.y, 2));
   }
+  u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
