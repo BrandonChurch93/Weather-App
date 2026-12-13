@@ -38,7 +38,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
 import { glassHere, plateDiscs, plateShares, slushLies, standDepths } from './water/stand';
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
-import { slabEdge, standFoot, standSlab, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
+import { slabEdge, standFoot, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { rainField } from './water/field';
 import { seaShore } from './water/shore';
@@ -48,7 +48,7 @@ import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
 import { acrossKinds, closeOf, curtainsAcross, curtainsRead, swellLow } from './water/curtains';
-import { warmDuskShare } from './water/dusk';
+import { seaNightTimes, seaOwnAtNight, warmDuskShare, warmNightShare } from './water/dusk';
 import { seaStormLook, seaStormMud, stormBodyShare, stormCloseSwell } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
@@ -992,7 +992,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
-    { const week = standWeek(frame.objects), band = week ? WATER.tightFoot.week[layout] : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
+    { const week = standWeek(frame.objects), band = week ? weekQuietBand(WATER.tightFoot.week[layout], frame.shade?.blocks, rtH / pr) : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
     bgMat.uniforms.uTightMost.value = standWeek(frame.objects) ? WATER.tightFoot.weekMost : 0; // the water's line (Dec 12, 2026): Week's ceiling on the pillars' image
     // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
     // mirrors nothing that stands at their row.
@@ -1335,7 +1335,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uStorm.value = stormLook[0]; bgMat.uniforms.uMud.value = acrossKinds(frame.air, (kind) => [seaStormMud(kind)])[0]; (bgMat.uniforms.uSwellClose.value as THREE.Vector2).fromArray(acrossKinds(frame.air, (kind) => stormCloseSwell(kind))); // the water's: the mud's share and the close swell's times by kind (./water/storm.ts, mud, closeLongerBy)
     { const body = byAlt(stormBodyShare); (bgMat.uniforms.uStormLook.value as THREE.Vector4).set(stormLook[1] * body, stormLook[2] * body, stormLook[3] * body, stormLook[4]); } // the water's: the body's light falls after dark (./water/storm.ts, body.fitSunDeg)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
-    { const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+    { const times = seaOwnAtNight(seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), acrossKinds(frame.air, (kind) => seaNightTimes(kind)), byAlt(warmNightShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined; // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, standM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0); // the family's foreign line (Dec 12, 2026): a kind's sun gone by night lights no road (./family/settings.ts, KIND_SUN_NIGHT)

@@ -58,7 +58,15 @@ const WALL = ['smoke'];
  * (2.92 to 1; kit/sheets/stage.md, cause G). This list is the config's own list restated, not a bar.
  */
 const ICE = ['ice'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL, ...ICE];
+/**
+ * The kind with the pale gap (the sky's decision of 1:33 PM MT, Dec 12, 2026, under order 278): `tornado` has a pale
+ * warm gap of sky over the line behind its type by day (`DECK_RELIEF` of src/world/sky, the approved picture's own).
+ * By day with the field off the type's judge read words under 3 to 1 on that gap on main `144dc33d`: at noon iPad 1
+ * ("8 PM" 2.74) and iPhone 1 ("80%" 1.97); at 852 by 393 at its own hour 4 (the lowest "PM" 2.03). This list is the
+ * config's own list restated, not a bar.
+ */
+const GAP = ['tornado'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL, ...ICE, ...GAP];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -256,6 +264,7 @@ describe('the soft shade: the chunk and its model', () => {
     expect(readers.map(({ path }) => path).sort()).toEqual([
       'src/world/dust/shaders.ts',
       'src/world/glass/vapour.ts',
+      'src/world/land/valleys.ts', // the Storm slab's lights give way to type by the frame's blocks (the holders of the glass's frame, read and never written; clearOfType; the lead's row of 4:38 PM and word of 4:54 PM MT, Dec 12, 2026: "accepted, that row is yours")
       'src/world/pipeline.ts',
       'src/world/sky/index.ts',
       'src/world/sky/panorama.ts',
@@ -263,7 +272,7 @@ describe('the soft shade: the chunk and its model', () => {
       'src/world/sky/shaders.ts',
       'src/world/smoke/index.ts',
       'src/world/vapour/body.ts',
-      'src/world/vapour/sheet.ts', // the Blizzard plume's cards end short of the frame's type blocks (frame.shade.blocks, read and never written; plumeShortOfType, Dec 12, 2026, order 278, decided by the vapour's builder; no ruling of the lead: OPEN)
+      'src/world/vapour/sheet.ts', // the Blizzard plume's cards end short of the frame's type blocks (frame.shade.blocks, read and never written; plumeShortOfType, Dec 12, 2026, order 278, decided by the vapour's builder; Lead's ruling D600, 1:38 PM MT Dec 12)
       'src/world/water/shaders.ts',
       'src/world/water/slush.ts',
       'src/world/weather/parts.ts',

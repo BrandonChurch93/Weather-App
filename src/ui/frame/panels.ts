@@ -222,7 +222,12 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     // The tab pill is dimmed with the screen underneath (SCREENS.md 3): it lies under the dim, once. Search's own
     // stands in for the under screen's where that screen has one, and the field alone is above the dim.
     const own = out.panels;
-    const field = own.filter((panel) => panel.id === 'search-field');
+    // The field in use is the dark glass with the lit rim (`SEARCH_FIELD_STATE`), as on iPhone Search: MEASURED Dec 12,
+    // 2026 on approved Desktop 15 and iPad 15 (device px, two to a CSS px): the body (36, 41, 64) under the upper rim,
+    // the rim (222, 222, 226) along the top, (131, 135, 148) at the sides, (127, 129, 142) along the foot. At rest it
+    // was the lighter glass of a control with a rim on its upper arc alone (the lead's row of Dec 12, 2026, 3:08 PM MT:
+    // "the field's edge dimmer than approved 15").
+    const field = own.filter((panel) => panel.id === 'search-field').map((panel) => (panel.state === 'rest' ? { ...panel, state: SEARCH_FIELD_STATE } : panel));
     const dimmed = own.filter((panel) => panel.id !== 'search-field' && !below.some((one) => one.id === `under:${panel.id}`));
     out.panels = [...below, ...dimmed, { id: 'search-dim', rect: { x: 0, y: 0, width: frame.W, height: frame.H }, radius: 0, kind: 'dim', brightness: SEARCH_DIM_BRIGHTNESS, state: 'rest', phase: 1 }, ...field];
     return out;
@@ -270,6 +275,8 @@ export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'p
  * dark glass over the dimmed scene with a lit rim, as approved iPhone 15 has it.
  */
 export const PHONE_SEARCH_STATE = 'dark';
+/** The same look for the field in use on Desktop and iPad, where it stands above the dim (approved Desktop 15 and iPad 15). */
+export const SEARCH_FIELD_STATE = PHONE_SEARCH_STATE;
 
 export const PHONE_SEARCH_PILL = {
   glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)',
@@ -310,13 +317,20 @@ export interface UnderCut {
  * picture to load, so a still is whole on its first frame): the layer whole, less the panel's rounded box at its phase.
  * Null where there is nothing to cut.
  */
-export function underCut(panel: InterfacePanel | null): UnderCut | null {
+export function underCut(panel: InterfacePanel | null, fadeTo: number | null = null, clear = 0): UnderCut | null {
   if (panel === null || panel.phase <= 0 || panel.rect.width <= 0 || panel.rect.height <= 0) return null;
   const { x, y, width: w, height: h } = panel.rect;
   const r = Math.max(0, Math.min(panel.radius, w / 2, h / 2));
   const ink = `rgb(0 0 0 / ${round4(Math.min(1, panel.phase))})`;
   const flat = `linear-gradient(${ink}, ${ink})`;
-  const corner = (cx: string, cy: string): string => `radial-gradient(circle at ${cx} ${cy}, ${ink} ${px(r - 0.5)}, transparent ${px(r + 0.5)})`;
+  // `fadeTo`: the cut goes on under the box's foot and thins to nothing at this height of the frame, CSS px
+  // (`listRoom`), whole for the first `clear` px and then by `letGoAt`: what stands close under a short panel is gone
+  // and what stands far under it is whole. The box's lower corners are then square, since the cut does not end at them.
+  const fade = fadeTo !== null && fadeTo > y + h ? fadeTo - (y + h) : 0;
+  const still = Math.max(0, Math.min(clear, fade));
+  const inkAt = (share: number): string => `rgb(0 0 0 / ${round4(Math.min(1, panel.phase) * letGoAt(share))})`;
+  const thinning = `linear-gradient(to bottom, ${ink} ${px(still)}, ${LET_GO_STOPS.map((share) => `${inkAt(share)} ${px(still + share * (fade - still))}`).join(', ')}, transparent ${px(fade)})`;
+  const corner = (cx: string, cy: string, lower = false): string => (lower && fade > 0 ? flat : `radial-gradient(circle at ${cx} ${cy}, ${ink} ${px(r - 0.5)}, transparent ${px(r + 0.5)})`);
   // The whole layer first, then the box in seven pieces that do not overlap: the middle band, the two strips, the four corners.
   const pieces: { image: string; box: [number, number, number, number] }[] = [
     { image: flat, box: [x, y + r, w, h - 2 * r] },
@@ -324,8 +338,9 @@ export function underCut(panel: InterfacePanel | null): UnderCut | null {
     { image: flat, box: [x + r, y + h - r, w - 2 * r, r] },
     { image: corner('100%', '100%'), box: [x, y, r, r] },
     { image: corner('0%', '100%'), box: [x + w - r, y, r, r] },
-    { image: corner('100%', '0%'), box: [x, y + h - r, r, r] },
-    { image: corner('0%', '0%'), box: [x + w - r, y + h - r, r, r] },
+    { image: corner('100%', '0%', true), box: [x, y + h - r, r, r] },
+    { image: corner('0%', '0%', true), box: [x + w - r, y + h - r, r, r] },
+    { image: thinning, box: [x, y + h, w, fade] },
   ].filter((piece) => piece.box[2] > 0 && piece.box[3] > 0) as { image: string; box: [number, number, number, number] }[];
   return {
     maskImage: ['linear-gradient(#000, #000)', ...pieces.map((piece) => piece.image)].join(', '),
@@ -346,6 +361,49 @@ export const SEARCH_LIST_FULL_PX = 282;
  * ran through the first line of the readings. With six rows, as approved 15 has it, none of them is seen. So what the
  * full list would cover is let go whenever a list stands, however short; the glass itself keeps its own box.
  */
+/** Under a short list the screen underneath is let go whole at least this far below the list's foot, reference px, before it thins. START. */
+export const SEARCH_LIST_CLEAR_PX = 12;
+/**
+ * The thinning takes only this much at the foot of the room, reference px; above it the room is let go whole. START.
+ * SEEN Dec 12, 2026 on a live page (the lead's eye, D644): with the thinning spread down the whole room, Desktop Now's
+ * hours stood at part strength under the short list, their icons later and fainter than their words (an icon at part
+ * strength also clouds over, src/world/small `boxForm`), and iPad Now's readings were a smudge of numbers. Nothing in
+ * the room is to stand half read: the tail is only for a thing that crosses the room's foot, so no line of type is
+ * cut through with a hard edge.
+ */
+export const SEARCH_LIST_TAIL_PX = 24;
+/** How far below the list's foot the cut is whole, CSS px: all of the room but its tail, never less than `SEARCH_LIST_CLEAR_PX`, never more than the room. */
+export function listClear(panel: InterfacePanel | null, s: number): number {
+  const room = listRoom(panel, s);
+  if (panel === null || room === null) return 0;
+  const under = room.rect.height - panel.rect.height;
+  return Math.min(under, Math.max(SEARCH_LIST_CLEAR_PX * s, under - SEARCH_LIST_TAIL_PX * s));
+}
+/** The power of the share by which the screen underneath comes back down the room under a short list. START. */
+export const SEARCH_LIST_LET_GO_POWER = 3;
+/**
+ * How much is let go at a share of the way from where the thinning starts (0) to the foot of the room (1): 1 less the
+ * share to `SEARCH_LIST_LET_GO_POWER`, so what stands near the list is gone and the last of the room is nearly whole.
+ * SEEN Dec 12, 2026 on a live page: with an even fall iPad Now's readings stood as half read ghosts right under the
+ * panel, with the square still as a faint smudge of two numbers.
+ */
+export const letGoAt = (share: number): number => 1 - Math.min(1, Math.max(0, share)) ** SEARCH_LIST_LET_GO_POWER;
+/** The shares at which the page's mask is given a stop between its ends: straight between them it stays within 0.03 of `letGoAt`. */
+const LET_GO_STOPS = [0.2, 0.4, 0.6, 0.8, 0.9] as const;
+/**
+ * How much of a thing of the screen underneath is let go at a height of the frame (CSS px) under Search's list: all
+ * of it down to the list's own foot and `listClear` more (the room but its tail), then less by `letGoAt` down to the
+ * foot of the room the full list takes (`listRoom`), none below. The page's mask (`underCut` with `fadeTo`) and the canvas's
+ * icons go by the one number.
+ */
+export function listLetGo(panel: InterfacePanel | null, s: number, y: number): number {
+  const room = listRoom(panel, s);
+  if (panel === null || room === null) return 0;
+  const foot = panel.rect.y + panel.rect.height, end = room.rect.y + room.rect.height;
+  if (y < panel.rect.y || y >= end) return 0;
+  const from = Math.min(end, foot + listClear(panel, s));
+  return y <= from ? 1 : letGoAt((y - from) / (end - from));
+}
 export function listRoom(panel: InterfacePanel | null, s: number): InterfacePanel | null {
   if (panel === null) return null;
   const height = Math.max(panel.rect.height, SEARCH_LIST_FULL_PX * s);
