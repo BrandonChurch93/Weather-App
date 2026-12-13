@@ -35,7 +35,7 @@ import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
-import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
+import { coverOf, coverWithPage, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
 import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
@@ -333,7 +333,10 @@ function start(): void {
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
   let keepVisit: (() => void) | null = null;
-  const cover = coverOf(document.getElementById(PRELOADER_ID));
+  /** Set once the page is held under the cover: how much of a fading cover is left, null when it is gone (below, `unseen`). */
+  let coverFade: ((left: number | null) => void) | null = null;
+  const coverPlain = coverOf(document.getElementById(PRELOADER_ID));
+  const cover = coverPlain === null ? null : coverWithPage(coverPlain, () => coverFade);
   const preloader = createPreloader(cover, () => liveClock?.seconds() ?? 0);
   // A tap or a key while the cover stands is dropped whole (the lead's rulings of Dec 8, 2026, 2:41 and 5:18 AM MT):
   // the first of the window's listeners, so no other hears it, and the opening plays from its start when the page is shown.
@@ -350,6 +353,8 @@ function start(): void {
    */
   let heldTyped = false;
   let heldMoved = false;
+  /** How much of the cover the held page's type stands over: 1 while it stands whole, less as it fades (`coverFade`). */
+  let heldShare = 1;
   window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
@@ -716,7 +721,7 @@ function start(): void {
             sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
             shown={shown === null ? null : laidAddress()}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
-            coverStands={heldTyped}
+            coverStands={heldTyped ? heldShare : 0}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
             ringRun={ringRun(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
@@ -1286,9 +1291,24 @@ function start(): void {
      */
     let coverStays = preloaderRuns && cover !== null;
     coverLeft = () => { if (coverStays) { coverStays = false; unseen(hiddenAsked); } };
+    /**
+     * The cover fades (a return visit, no opening): the type stays over it and the world comes in over it under the
+     * type, by the share of the cover that has gone. MEASURED Dec 12, 2026, LIVE WINDOW 1408 by 792, a return visit:
+     * the root went back under the cover the instant it began to fade, so the type that had stood for 33 s was nearly
+     * unseen for a frame and then came back (row 498).
+     */
+    let coverFades = false;
+    coverFade = (left) => {
+      coverFades = left !== null;
+      const world = rootElement.querySelector('canvas');
+      if (world) { world.style.visibility = coverFades ? 'visible' : ''; world.style.opacity = left === null ? '' : (1 - left).toFixed(4); }
+      heldShare = left ?? 1;
+      heldMoved = true;
+      unseen(hiddenAsked);
+    };
     const unseen = (asked: boolean) => {
       hiddenAsked = asked;
-      const hidden = asked || coverStays;
+      const hidden = asked || coverStays || coverFades;
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
       if (typed !== heldTyped) { heldTyped = typed; heldMoved = true; render(); }

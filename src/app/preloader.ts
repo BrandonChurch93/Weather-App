@@ -141,6 +141,26 @@ export function createPreloader(cover: PreloaderCover | null, seconds: () => num
 }
 
 /**
+ * A cover whose fade the page may take for itself (row 498, Dec 12, 2026). While `page()` answers null the cover
+ * fades as it always did. Once it answers a function the cover stands whole and the page is told how much of it is
+ * left, 1 to 0, and null when it is taken away: the page brings its world in over the cover with its type still on
+ * top, so the type is never under a cover that has just begun to go.
+ */
+export function coverWithPage(cover: PreloaderCover, page: () => ((left: number | null) => void) | null): PreloaderCover {
+  return {
+    fill: cover.fill,
+    shade(left) {
+      const told = page();
+      if (told) told(left); else cover.shade(left);
+    },
+    away() {
+      page()?.(null);
+      cover.away();
+    },
+  };
+}
+
+/**
  * index.html's cover as a `PreloaderCover`: its bar is the one `b` inside it (gone where index.html took the
  * hairline away itself). Null where the page has no cover. No timer: the fade is carried by the page's own frames.
  */
