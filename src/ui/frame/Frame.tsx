@@ -3,7 +3,7 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
@@ -31,7 +31,7 @@ import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
-import { arrivedShare, controlsShare } from './opening';
+import { arrivedShare, controlsShare, unseenInOpening } from './opening';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -370,6 +370,30 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     }
     toTitle();
   }, [route]);
+
+  // What is not seen takes no finger and no focus (D656; opening.ts, `unseenInOpening`): after every draw of the
+  // interface while an opening runs, a part whose own strength is under the half is made inert and marked, and is
+  // freed in the draw its strength passes it or the opening ends. A part inert for a reason of its own is left alone.
+  const openingRuns = opening !== null;
+  const unseenMarked = useRef(false);
+  useLayoutEffect(() => {
+    if (!root.current || (!openingRuns && !unseenMarked.current)) return;
+    let marked = false;
+    for (const part of root.current.querySelectorAll<HTMLElement>('[data-part], [data-unseen]')) {
+      const mine = part.hasAttribute('data-unseen');
+      if (unseenInOpening(part.style.opacity, openingRuns)) {
+        if (!mine && !part.inert) {
+          part.inert = true;
+          part.setAttribute('data-unseen', '');
+        }
+      } else if (mine) {
+        part.inert = false;
+        part.removeAttribute('data-unseen');
+      }
+      marked = marked || part.hasAttribute('data-unseen');
+    }
+    unseenMarked.current = marked;
+  });
 
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
