@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
-import { fitFraming, footFraming } from '../src/scenes/camera';
+import { fitFraming, footFraming, narrowShare, screenRest } from '../src/scenes/camera';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { controlPlaces } from '../src/ui/controls/places';
@@ -107,11 +107,19 @@ describe('a phone lower than the reference frame', () => {
       expect(framing.scale).toBe(1);
       expect(framing.shiftX).toBe(fitFraming(config, { layout: 'iphone', width: size[0], height: size[1] }).shiftX);
       const camera = worldOf('/week', size).camera;
-      // The horizon's row goes up by the whole of the missing height, as the words do; the lens is the reference frame's.
-      expect(camera.horizonY! - at852.horizonY!, size.join('x')).toBeCloseTo(lack, 9);
-      expect(camera.focalPx).toBe(at852.focalPx);
+      // RESTATED by the stage, Dec 12, 2026 (`narrowFraming`, tests/stage-narrow-phone.test.ts). Old: the horizon's row goes up by
+      // the whole of the missing height and the lens is the reference frame's, on every one of these frames. New: that holds where
+      // the row of pillars stands inside the frame's width (375 and 393 px); on a narrower frame (360 and 320 px) the picture is
+      // laid smaller by `narrowShare` about the row the pillars stand on, so that row goes up by the whole of the missing height,
+      // as the words do, and the horizon stands that share of its distance over it.
+      const rest = screenRest(config, 'week', 'iphone');
+      const share = narrowShare(config, { layout: 'iphone', width: size[0], height: size[1] }, rest.box);
+      const foot = rest.seen.contactY as number;
+      expect(share < 1, size.join('x')).toBe(size[0] < 375);
+      expect(camera.horizonY! - at852.horizonY!, size.join('x')).toBeCloseTo(lack + (foot - at852.horizonY!) * (1 - share), 9);
+      expect(camera.focalPx).toBeCloseTo(at852.focalPx * share, 9);
       const frame = frameLayout(size[0], size[1]);
-      expect(frame.y(699, 'bottom') - 699, size.join('x')).toBeCloseTo(camera.horizonY! - at852.horizonY!, 9);
+      expect(frame.y(699, 'bottom') - 699, size.join('x')).toBeCloseTo(lack, 9);
     }
   });
 
