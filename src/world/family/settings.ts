@@ -1539,11 +1539,27 @@ const MOON_BALL_AT = [0, -0.02, 0] as readonly [number, number, number];
 export const MOON_BALL = {
   row: 'today-night-moon', codes: ['I37', 'I38', 'I39'] as readonly string[],
   radiusShare: 0.4, coreShare: 1.02, roundShare: 0.05, turnDeg: { I37: 0, I38: 22, I39: 90 } as Readonly<Record<string, number>>,
-  rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
+  // THE SMALL BALL MOONS' PITS AND CORNERS (Dec 13, 2026, 2:45 AM MT; MEASURED on main e078f60d, iPhone, the icons' frame by day and by night, cut at 3 times): the pearls of I37, I38 and I39 held dark
+  // pits, the same places at every hour, and the clear half's outline was a polygon of 12 sides (the small ball was the sun's small cut, 12 round, 6 rings; the small pearl 16 round, 6 rings).
+  // THE CORNERS: the small ball is cut `ballFine` times the sun's (24 round, 12 rings) and the small pearl 24 round, 8 rings: a side now leaves the round by 0.9 percent of the radius, under half a
+  // pixel of a list's ball. Both bodies together stay inside a small icon's 1,200 triangles (36 and 32 round, tried first, were 2,184). The medium cuts stand.
+  // THE PITS: a finer cut alone did not cure them (2:42 AM MT, the same frame: they moved and were more). In the lab the pearl at 1.08 of the ball: none; the pearl's edge cover at 0: as many. So the
+  // two bodies meet in the depth's own grain at a plate's distance, and on Desktop's medium ball too (specks along the straight line). `nearer`: the pearl over a plate is drawn nearer the eye by this
+  // share of the ball's radius, its outline on the screen where it was (the drawer's `nearerM`, as the Moon screen's lit part has it: `screen.nearer`).
+  rings: { medium: 14, small: 8 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 24 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
+  ballFine: { medium: 1, small: 2 } as Record<'medium' | 'small', number>,
+  nearer: 0.15,
   // The clear ball bends what lies behind it (the lead's word of Dec 6, 2026, 7:00 PM MT, 2: "the dark half is an empty outline where the pictures' dark half is a clear ball that shows the sea and sky
   // turned over"): `reachM`, how far behind the ball its leaving ray is landed on the picture behind. At a finger's 0.06 (what it had) the sight went nearly straight on and the half was empty; at the sun
   // ball's 0.3 a soft paler foot; at 3 the sea's line stands turned over across the half, by day and by night. 2.5 is the glass's own for a small ball (`GLASS.smallReachM`). `sheen` 8 with it: nothing seen more.
   ball: { rim: 30, rimThin: 6, reachM: 2.5 },
+  /**
+   * THE CLEAR BALL HAS NO IMAGE IN THE SEA over a plate, a pillar or in a row (kit/FAULTS.md row 558, the lead's D1059 of Dec 13, 2026: "a blue cross" in This Week's water on iPhone under the full moon at 11 PM).
+   * FOUND by knock-out, iPhone, /week?kind=full_moon&time=23:00, frame 372: the cross was the sea's image of this ball's rim light (`ball.rim`), where the rippled image of the ball's outline stood out past the
+   * pearl's; the ball out, or its rim at 0: gone; the pearl out: stronger. `false`: the ball is not drawn in the mirror's pass and the pearl alone has an image, as the moon had before the ball. The Moon
+   * screen's ball keeps its image (`screen.imageNear`).
+   */
+  plateImage: false,
   pearl: { rim: 4, rimThin: 2, blur: 1 },
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
