@@ -23,6 +23,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { glassOfFrame } from '../glass/dress';
 import { TYPE_PX_AT } from '../glass/vapour';
+import { GUARD } from '../shared/glsl';
 import { SHADE_GLSL } from '../shared/shade';
 import { bodyModel } from './parts';
 
@@ -189,8 +190,8 @@ export const WINDY = {
  * flecks, cut at the glass's edge). By stills there: strands 0.3 to 0.2 of 4 tiles across (were 3) and cover 0.7 to
  * 0.65 (at 0.12 and 0.5 the bands stood mottled, more holes than cloud); the tile drawn out along the run 0.25 to
  * 0.18 (at 0.12 the rags stood as square dashes), so they streak the way the arm winds; the cards 1.5 to 2.2 arm
- * widths wide, so the cloud stands past the glass's rim and fades there in rags. WRONG STILL: no body between the
- * arms, no shade in the cloud, dark flecks in it.
+ * widths wide, so the cloud stands past the glass's rim and fades there in rags. WRONG STILL then: no body between the
+ * arms, no shade in the cloud, dark flecks in it (the wound body and the bands' shade, `wound`, Dec 13, 2026).
  */
 export const BANDS = {
   /** The part whose objects it lies along. */
@@ -201,8 +202,8 @@ export const BANDS = {
   card: [0.18, 1, 0, 0.7],
   /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
   cover: 0.65, thin: 0.45,
-  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's three cards an arm (two stood as straight slabs across the arm's bend), no body between and no rags. */
-  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 3 },
+  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here two cards an arm and no rags. THE OUTER HALF (Dec 13, 2026, D1339): the wound body (`wound`) is the cloud round the eye now, so the arms' cards stand on the outer half of each arm alone, three an arm at most (were five on the whole run 0.06 to 0.95, and three at medium and low). */
+  run: [0.5, 0.95], per: { final: 3, high: 3, medium: 2, low: 2 },
   /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
   over: 1.8, wide: 2.2, before: 0.05,
   /** A card's seed: the first, the step a card and the step an arm. */
@@ -210,13 +211,26 @@ export const BANDS = {
   /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
   ride: 0.13,
   /**
-   * THE BODY BETWEEN THE ARMS (Dec 12, 2026, 5:00 AM MT, order 278; the row's WRONG STILL: no body between the arms, no
-   * shade in the cloud). A second pair of bands on the arms' own line turned about the eye by `turnDeg`, so they wind
-   * where the glass leaves a gap: the share of the run they stand on, their cards an arm at each level, their cover
-   * for the arms' and their tone (under 1: greyer than the bands on the arms, so the disc reads as a body with the
-   * arms' bands lit on it). Drawn before the arms' own cards. A first form: flat cards still, no march.
+   * THE WOUND BODY (Dec 13, 2026, 3:36 PM MT, the lead's D1339, item 3: Hurricane's bands; picture Hurricane: white
+   * bands of cloud wound in to the eye, round and between the two glass arms, with shade between them). SEEN on main
+   * 5bde33d2: a flat mottled white patch with dark flecks and straight streaks, the cards being chords of the arms.
+   * Now ONE card over the disc, laid about the eye in the spiral's own plane, whose pattern the sheet's text reads
+   * along a wound line: `arms` bands, each turning `wind` of a turn about the eye for every e-fold of its distance
+   * from it (the way the glass's arms wind: out clockwise), from the eye's ring (`eye`, of the card's half) to the
+   * card's rim, where it fades (`span`: the share of the card's run the text reads from the ring to the rim; the
+   * text's own fall at a card's end thins the rim; `edge`: over how much of the card's half it comes in at the ring,
+   * and from where to the rim the card ends whatever the pattern). The pattern runs IN toward the eye. Its tile across a band and
+   * its strands' width (`across`, `strand`: wide and soft, a band is a few lumps across; at the cards' 4 and 0.2 it
+   * stood combed in fine ticks), the card's four, its cover for the bands'. `layers`: the card is drawn once a layer,
+   * each its turn about the eye in degrees, its tone and its seed, the under one first (greyer and turned half a
+   * band, so it stands in the gaps of the upper one as the shade between the bands); a level draws the last `per` of
+   * them. `shade`: the share of its light every card of the bands loses where the pattern's puffs are thin, and the
+   * two ends of that step. It takes the place of the body between the arms (a second pair of chord cards on the
+   * arms' line turned a quarter turn, Dec 12): the arms' own cards stand on the outer half of each arm alone.
+   * WRONG STILL: brushed and soft, not the picture's heaped torn cloud; its rim a round blur; evenly white, where the
+   * picture is brightest lower right; blocky soft patches in the close view (film frame 5700).
    */
-  between: { turnDeg: 90, run: [0.06, 0.62], per: { final: 4, high: 4, medium: 2, low: 0 }, cover: 0.9, tone: 0.76 },
+  wound: { arms: 4, wind: 0.6, radius: 0.36, eye: 0.29, edge: [0.04, 0.9], span: [0.25, 0.9], across: 0.4, strand: 0.45, card: [1, 2, 1, 0.8], cover: 1, layers: [[45, 0.7, 0.63], [0, 1, 0.35]], per: { final: 2, high: 2, medium: 2, low: 1 }, shade: [0.7, 0.3, 0.7] },
   /**
    * THE RAGS OFF THE RIMS (Dec 12, 2026, 6:15 AM MT, order 278; MOTION 3.20: "rags of cloud tear off the arms' outer
    * edges and trail behind"; picture Hurricane: thin torn rags curling off the outer rims; the row's lack: no rags).
@@ -448,7 +462,7 @@ export function lullOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): num
  * the whirls read neither.
  * THE HURRICANE'S BANDS (Dec 12, 2026, 11:18 AM MT; kit/spec/MOTION.md 3.20, Events: "`gust`, bands x 1.3 and a sheet of
  * spray crosses the water, 3 beats, 4 per schedule"; "Reduced motion: ... no `gust`"; the film's `closeups:tear`): the
- * bands, the body between them and the rags run ahead by the same whole length a gust, as Windy's streams do.
+ * bands, the wound body under them and the rags run ahead by the same whole length a gust, as Windy's streams do.
  * WRONG STILL there: a whole length in three beats is far over the picture's 1.3 times (the bands' own travel is one
  * length in eight beats); x 1.3 itself is not a whole length and so would not close on the loop; no cover changes.
  */
@@ -624,24 +638,43 @@ flat varying vec4 vOne, vCard;
 #define uSeed vOne.x
 #define uBright vOne.y
 #define uTone vOne.z
-#define uCard vCard
-#else
+#define uCard vCard${GUARD}#else
 uniform float uSeed, uBright, uTone; uniform vec4 uCard;
 #endif
 ${SHADE_GLSL}
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
-  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
+  float u = vUv.x, v = vUv.y, back = 0.0, cut = 1.0, tile = 1.0, slim = 1.0;
+#ifdef SHEET_MANY
+  // THE WOUND BODY (BANDS.wound; a card that says its bands in vOne.w): the card's two places become a place across
+  // a band and the way out from the eye's ring, along a line that winds about the card's middle; each band its own
+  // share of the pattern, the run turned back so it goes in toward the eye (twice the loop's and the gust's way, added
+  // to the place along the read), nothing inside the ring and at the card's rim.
+  if(vOne.w > 0.0){
+    vec2 c = vec2(u, 2.0 * v - 1.0);
+    float r = length(c), ph = vOne.w * (safeAtan(c.y, c.x) / 6.2832 + ${f(B.wound.wind)} * log(max(r, 1e-3)));
+    u = 2.0 * (ph - floor(ph)) - 1.0; v = mix(${f(B.wound.span[0])}, ${f(B.wound.span[1])}, clamp((r - ${f(B.wound.eye)}) / ${f(1 - B.wound.eye)}, 0.0, 1.0));
+    back = 2.0 * (uLoop * uStreak.z + uAhead) + 0.37 * mod(floor(ph), vOne.w); tile = ${f(B.wound.across / B.across)}; slim = ${f(B.strand / B.wound.strand)};
+    cut = smoothstep(0.0, ${f(B.wound.edge[0])}, r - ${f(B.wound.eye)}) * (1.0 - smoothstep(${f(B.wound.edge[1])}, 1.0, r));
+  }
+#endif
+  float q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
+  q += back;
   vec4 w = texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5));
   vec2 p = vec2(x, q) + ${f(S.warp)} * (w.rg - 0.5);
+  p.x *= tile;
   vec4 n = texture(uVapourNoise, vec3(p.x * uCard.x * uStreak.x + uSeed * 1.7, p.y * uCard.y, uSeed));
   float t = 6.2832 * uCard.z * q;
   float d = (u - ${f(S.off)} * sin(uSeed * 9.0) + ${f(2 * S.warp)} * uCard.x * (w.r - 0.5) - (1.0 - ${f(S.still)} * foot) * (${f(S.a1)} * sin(t + uSeed * 5.0) + ${f(S.a2)} * sin(2.0 * t + uSeed * 9.0))) / uCard.w;
   float g = smoothstep(0.3, 0.8, n.r);
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
-  s *= s;
+  s *= slim; s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
   gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), min(a * uBright, 1.0) * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+#ifdef SHEET_MANY
+  // The bands' shade (BANDS.wound.shade): grey where the pattern's puffs are thin; and the wound body's two ends.
+  gl_FragColor.rgb *= 1.0 - ${f(B.wound.shade[0])} * (1.0 - smoothstep(${f(B.wound.shade[1])}, ${f(B.wound.shade[2])}, n.g)); gl_FragColor.a *= cut;
+#endif
   // A ROW THAT LIES BEHIND TYPE GIVES UP ITS COVER WHERE TYPE STANDS (uUnder: the share it gives up at a block's own
   // place, falling to none over the shade's own fall round it; 0 for every row but the gust's spray, which then runs
   // none of this). By the blocks alone, with no depth in it: Hurricane's frame has blocks and a depth of 0 (MEASURED).
@@ -858,12 +891,12 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   }
 }, true);
 
-/** The most cards a spiral's bands are at any level: its two arms' bands, the body between and the rags. They are ONE draw (the lead's D781, fault row 163: at high they were 24 draws of iPhone's 140). */
-export const BANDS_MOST = 2 * (Math.max(...Object.values(B.per)) + Math.max(...Object.values(B.between.per)) + Math.max(...Object.values(B.rags.per)));
+/** The most cards a spiral's bands are at any level: the wound body's layers, its two arms' bands and the rags. They are ONE draw (the lead's D781, fault row 163: at high they were 24 draws of iPhone's 140). */
+export const BANDS_MOST = Math.max(...Object.values(B.wound.per)) + 2 * (Math.max(...Object.values(B.per)) + Math.max(...Object.values(B.rags.per)));
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
 export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw, flush) => {
   (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
-  u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST; MOTION 3.20: "`gust`, bands x 1.3 ... 3 beats"): the bands, the body between and the rags run ahead, a whole length a gust
+  u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST; MOTION 3.20: "`gust`, bands x 1.3 ... 3 beats"): the bands, the wound body and the rags run ahead, a whole length a gust
   (u.uCard!.value as Vector4).set(...B.card);
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
@@ -872,20 +905,22 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
     ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = B.before * w;
-    // The body between the arms first (B.between: the arms' line turned about the eye), then the arms' own bands on it.
-    const mid = B.between.per[pass.frame.format.tier], ca = Math.cos(B.between.turnDeg * RAD), sa = Math.sin(B.between.turnDeg * RAD), [ex, ey] = HURRICANE.eye;
-    for (const set of [1, 0] as const) {
-      const count = set ? mid : per, run = set ? B.between.run : B.run;
-      u.uTone!.value = set ? B.between.tone : 1;
-      for (const way of [1, -1] as const) for (let n = 0; n < count; n += 1) {
-        const u0 = run[0] + (run[1] - run[0]) * n / count, u1 = run[0] + (run[1] - run[0]) * (n + 1) / count, um = (u0 + u1) / 2;
-        let [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way); const [, , half] = armAt(um, way);
-        if (set) { [x0, y0] = [ex + (x0 - ex) * ca - (y0 - ey) * sa, ey + (x0 - ex) * sa + (y0 - ey) * ca]; [x1, y1] = [ex + (x1 - ex) * ca - (y1 - ey) * sa, ey + (x1 - ex) * sa + (y1 - ey) * ca]; }
-        const long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
-        u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0) + (set ? 0.29 : 0); u.uBright!.value = k * (set ? B.between.cover : 1) * (1 - B.thin * um);
-        matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
-        draw();
-      }
+    // The wound body first (B.wound: a card over the disc about the eye, a layer a card, the under one first), then the arms' own bands on it.
+    const D = B.wound, [ex, ey] = HURRICANE.eye;
+    (u.uCard!.value as Vector4).set(...D.card); u.uWound!.value = D.arms; u.uBright!.value = k * D.cover;
+    for (const [deg, tone, seed] of D.layers.slice(D.layers.length - D.per[pass.frame.format.tier])) {
+      u.uTone!.value = tone; u.uSeed!.value = seed;
+      matrix.multiplyMatrices(ride, card.makeRotationZ(deg * RAD).setPosition(ex * w, ey * w, 0).scale(size.set(2 * D.radius * w, 2 * D.radius * w, 1)));
+      draw();
+    }
+    (u.uCard!.value as Vector4).set(...B.card); u.uWound!.value = 0; u.uTone!.value = 1;
+    for (const way of [1, -1] as const) for (let n = 0; n < per; n += 1) {
+      const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
+      const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), [, , half] = armAt(um, way);
+      const long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
+      u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * (1 - B.thin * um);
+      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
+      draw();
     }
     // THE RAGS OFF THE RIMS (B.rags): from the outer edge, back toward the tip and outward.
     const R = B.rags, rags = R.per[pass.frame.format.tier];
@@ -920,7 +955,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
 function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false, many = 0): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, defines: many > 0 ? { SHEET_MANY: '' } : {},
-    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uUnder: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+    uniforms: { uSeed: { value: 0 }, uWound: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uUnder: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   // MANY (`many` over 0: the most cards of one draw): the row's cards are held as it asks for them and drawn as ONE
   // instanced draw, in the order asked, when the row ends, when it says `flush` (before it changes a word every card
   // of the draw shares: uNear, uAhead, uThin, uUnder, the streaks' four) or when `many` are held. A card holds what
@@ -943,7 +978,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
     const u = material.uniforms;
     if (held === 0 && camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); // as the renderer does before it reads the eye
     place.toArray(cards.instanceMatrix.array, 16 * held); before.multiplyMatrices(camera.matrixWorldInverse, place).toArray(views.array, 16 * held);
-    ones.setXYZW(held, u.uSeed!.value as number, u.uBright!.value as number, u.uTone!.value as number, 0); (u.uCard!.value as Vector4).toArray(fours.array, 4 * held);
+    ones.setXYZW(held, u.uSeed!.value as number, u.uBright!.value as number, u.uTone!.value as number, u.uWound!.value as number); (u.uCard!.value as Vector4).toArray(fours.array, 4 * held);
     held += 1; if (held === many) flush();
   } : (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
