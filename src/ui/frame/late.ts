@@ -11,6 +11,11 @@ export interface LateRead {
   taken: boolean;
   /** From the beat: 0 to 1 over 1 beat. */
   share: number;
+  /**
+   * Row 573 (the data's line, Dec 13, 2026; src/data/fadeLive.ts): a changed answer of a state already on the screen.
+   * The values as they stood before it; left out, the screen before is the one without values (`valuesBefore`).
+   */
+  before?: Values;
 }
 
 /** Never late: taken, whole. A frame in capture, and a state whose values were on hand when the page met it. */
@@ -31,11 +36,19 @@ export function lateRead(answer: unknown): LateRead {
  */
 export function lateShares(late: LateRead): { before: number; numbers: number } {
   if (!late.taken) return { before: 1, numbers: 0 };
+  // Row 573: two screens that hold the same words but for the ones that changed. The new comes whole over the old in
+  // the first half, the old goes under it in the second: a word both hold never dips, a changed one crosses.
+  if (late.before) return { before: Math.min(1, 2 - 2 * late.share), numbers: Math.min(1, 2 * late.share) };
   return { before: 1 - late.share, numbers: late.share };
 }
 
 /** The state a screen stands in while its values have not come (SCREENS.md 5), where the values name no other. */
 export const STATE_BEFORE = 'loading';
+
+/** The values the screen before is drawn from: the answer that stood (row 573), else the state without its values. */
+export function valuesStood(late: LateRead | null | undefined, values: Values): Values {
+  return late?.before ?? valuesBefore(values);
+}
 
 /**
  * The values as the screen had them before the state's own came: no value by name, no hour, day, city or storm, no

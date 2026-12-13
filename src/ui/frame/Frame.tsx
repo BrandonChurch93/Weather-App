@@ -36,7 +36,7 @@ import { createLitRow, openFocus, opensAtSearch, rowAfterKey, rowForEnter, type 
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
-import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
+import { lateShares, NEVER_LATE, valuesStood, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
@@ -231,7 +231,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
   const land = landGiven === null ? 1 : Math.min(1, Math.max(0, landGiven));
   const valuesTaken = valuesGiven;
-  const values = lateNow.numbers > 0 ? valuesGiven : valuesBefore(valuesGiven);
+  const values = lateNow.numbers > 0 ? valuesGiven : valuesStood(late, valuesGiven);
   // The third argument is the same read for a render with no page under it (a test's static markup).
   const held = useSyncExternalStore(store.subscribe, store.address, store.address);
   // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
@@ -571,7 +571,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
-  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesStood(late, valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
   const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
   // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.

@@ -432,6 +432,14 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await slow.to(3000);
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
+    // Row 573 (src/data/fadeLive.ts): that one replacement is not a cut. The answer that stood (30°) is kept for one
+    // beat of the page, to lie under the new one while they cross; after the beat nothing is kept.
+    const beat = config.motion.liveBeatSeconds * 1000;
+    const fade = slow.source.fading(address, RECORDED_AT + 3000);
+    expect(fade?.before.get('now.temp')?.text).toBe('30°');
+    expect(fade?.share).toBe(0);
+    expect(slow.source.fading(address, RECORDED_AT + 3000 + beat / 2)?.share).toBeCloseTo(0.5, 6);
+    expect(slow.source.fading(address, RECORDED_AT + 3000 + beat)).toBeNull();
   });
   /** A faked Live with warnings: the data repo answered with the fields of the showcase day, read as plain replies; `warnings` gives the ALERTS reply of the moment. */
   // Phoenix's chip at a step, read here from the field's own pictures and not typed: the day's forecast pictures
