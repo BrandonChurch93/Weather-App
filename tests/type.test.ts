@@ -263,7 +263,8 @@ describe('the CSS the three layouts read', () => {
     // Restated with the near ground (settings.ts): the one soft shadow, and the three near rules' own lines, each of which begins with the same shadow.
     // Restated again Dec 11, 2026 (the lead's word of 5:09 PM MT, the numeral's dark smudge): 2 lines became 4; the fog words' shadow was 0.4em four times at 90% with 6 px twice at 90%, and is 0.7em three times at 55%.
     // Restated Dec 11, 2026: 4 became 5 with the close shadow of a place's words on Places under fog (settings.ts, NEAR_CELL_SHADOW).
-    expect(css.match(/text-shadow/g)!.length).toBe(5);
+    // Restated Dec 12, 2026: 5 became 6 with the small line under the numeral on a phone on its side (settings.ts, NEAR_SHORT_LINE_KINDS; tests/type-short-hero-line.test.ts).
+    expect(css.match(/text-shadow/g)!.length).toBe(6);
     expect(NEAR_SHADOW).toEqual({ blurEm: 0.7, share: 0.55, times: 3 });
     expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
     expect(NEAR_VEIL.share).toBe(0.15);

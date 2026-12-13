@@ -59,22 +59,53 @@ export function archLights(all: readonly ArchThing[], sun: readonly number[] | n
 }
 
 /**
- * THE SUN'S GLOW BY NIGHT (settings: ARCH_LIGHTS.glow; MOTION 6.4: outside sunrise to sunset the sun rests just under the water at a foot "as a glow beneath the surface"): one
- * standing light in the leg's glass at the water line (`waterY`, the world's height of the resting water) under the first mark, the foot the sun will rise from, rising and
- * falling by `breath` once a loop. None while a sun stands on the arch.
+ * THE SUN'S GLOW BY NIGHT (settings: ARCH_LIGHTS.glow; MOTION 6.4: outside sunrise to sunset the sun rests just under the water "at the nearer foot as a glow beneath the
+ * surface"): a standing light in the leg's glass at the water line (`waterY`, the world's height of the resting water), rising and falling by `breath` once a loop. None while
+ * a sun stands on the arch.
+ * WHICH FOOT (Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER, ruled YES by the lead, D610, between MOTION's "nearer foot" and SCREENS' "the foot it will rise from"):
+ * `riseShare`, the share of the glow that stands at the foot the sun will rise from (the first mark's, the left one); the rest stands at the other foot, where it set. Left out:
+ * all of it at the rise foot, as it stood before.
  */
-export function archGlow(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, sunDeg: unknown = null, waterY = 0): GlassInnerLight[] {
+export function archGlow(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, sunDeg: unknown = null, waterY = 0, riseShare = 1): GlassInnerLight[] {
   const ticks = archTicks(all);
-  if (sun || ticks.length < 2) return [];
+  // A sun held under the water line (the stage's sunk sun by night, agent/stage-sun-sinks, told Dec 12, 2026, 4:13 PM MT) does not stand on the arch: the glow stays.
+  if ((sun && !(sun[1] < waterY)) || ticks.length < 2) return [];
   const G = ARCH_LIGHTS.glow, origin = all[all.length >> 1].at.position, short = Math.min(...ticks.map((mark) => mark.box[1]));
-  // The leg the first mark stands by: of the arch's pieces (the things that are no mark) on the first mark's side, the lowest; its middle line is where the glow stands.
-  const first = ticks[0].at.position, side = Math.sign(first[0] - origin[0]) || -1;
-  const legs = all.filter((one) => typeof one.values.tick !== 'number' && Math.sign(one.at.position[0] - origin[0]) === side).sort((a, b) => a.at.position[1] - b.at.position[1]);
-  const x = legs.length ? legs[0].at.position[0] : first[0];
-  return [{ at: [x - origin[0], waterY - origin[1], 0], radiusM: short * G.radius, amount: G.amount * ownShareOf(sunDeg) * (1 + G.breath * Math.sin(Math.PI * 2 * loop)) }];
+  const whole = G.amount * ownShareOf(sunDeg) * (1 + G.breath * Math.sin(Math.PI * 2 * loop)), rise = Math.min(1, Math.max(0, riseShare));
+  // The leg a foot's first mark stands by: of the arch's pieces (the things that are no mark) on that mark's side, the lowest; its middle line is where the glow stands.
+  const middle = (ticks[0].at.position[0] + ticks[ticks.length - 1].at.position[0]) / 2;
+  const at = (mark: ArchThing): number => {
+    const side = Math.sign(mark.at.position[0] - middle) || -1;
+    const legs = all.filter((one) => typeof one.values.tick !== 'number' && Math.sign(one.at.position[0] - middle) === side).sort((a, b) => a.at.position[1] - b.at.position[1]);
+    return legs.length ? legs[0].at.position[0] : mark.at.position[0];
+  };
+  const lights: GlassInnerLight[] = [];
+  for (const [mark, share] of [[ticks[0], rise], [ticks[ticks.length - 1], 1 - rise]] as const) if (share > 0) lights.push({ at: [at(mark) - origin[0], waterY - origin[1], 0], radiusM: short * G.radius, amount: whole * share });
+  return lights;
 }
 
-/** All the arch's lights of its own for a draw: by night the glow at the foot first, then the running points (never more than the glass's most). */
-export function archInner(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null): GlassInnerLight[] {
-  return [...archGlow(all, sun, loop, sunDeg), ...archLights(all, sun, loop, reduced, sunDeg)];
+/**
+ * The share of the night's glow at the foot the sun will rise from, by where the sun stands under the horizon (`sunAzimuthDeg`: its bearing, 0 north, 90 east): 0 while it is
+ * west of the line through north and south (it has set and is nearer its setting), 1 while east of it (nearer its rising), and across `ARCH_LIGHTS.glow.cross` (the sine of
+ * the bearing's distance from that line, either side) it goes over smoothly, so the glow never jumps from foot to foot. The sine serves both halves of the earth: under the
+ * horizon the sun crosses north in the north and south in the south. No bearing: 1 (the rise foot, as before).
+ */
+export function glowRiseShare(sunAzimuthDeg: unknown): number {
+  if (typeof sunAzimuthDeg !== 'number' || !Number.isFinite(sunAzimuthDeg)) return 1;
+  return smooth((Math.sin((sunAzimuthDeg * Math.PI) / 180) / ARCH_LIGHTS.glow.cross + 1) / 2);
+}
+
+/**
+ * WHETHER THE ARCH IS LIT AT ALL (the lead's ruling of Dec 12, 2026, 5:28 PM MT, from the keeper's polar-night sheets; kit/spec/SCREENS.md, Sun: "If there is no sunset
+ * or sunrise in the next 24 hours"): with no sunrise and no sunset in reach the arch's lights are off, the glow at the foot with them. Read off the staged sun
+ * (src/scenes/sun/index.ts, with the stage's builder's yes of 4:28 PM MT that day): by day it carries the `share` of its day that has passed, by night it is `sunk` (1) at
+ * a foot; on a polar night none is staged, and on a polar day (and before any value has come) it stands with no share and not sunk. So: lit with a share or sunk, else off.
+ */
+export function archLit(sun: { values: Readonly<Record<string, unknown>> } | null | undefined): boolean {
+  return Boolean(sun) && (typeof sun!.values.share === 'number' || sun!.values.sunk === 1);
+}
+
+/** All the arch's lights of its own for a draw: by night the glow at the foot first, then the running points (never more than the glass's most). `lit` false (`archLit`): none. */
+export function archInner(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null, sunAzimuthDeg: unknown = null, lit = true): GlassInnerLight[] {
+  return lit ? [...archGlow(all, sun, loop, sunDeg, 0, glowRiseShare(sunAzimuthDeg)), ...archLights(all, sun, loop, reduced, sunDeg)] : [];
 }
