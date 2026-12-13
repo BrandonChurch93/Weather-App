@@ -328,9 +328,10 @@ export const STAR = {
 export const RIBBON = {
   part: 'ribbon', sides: 24, steps: 4, round: 1,
   /** LAB (row 612, cell T1): the tube's own words over the rod's dress. `clear`: the body is never darker than what stands straight behind it. */
-  dress: { clear: true },
+  /** LAB (row 612, cell C4, the three cells together): not `clear`; of `ior` 1.1, so its middle shows the ground behind nearly where it stands and its upper edge, where the sight grazes, stays a dark line (1.2: a broad dark band; 1.05: none). */
+  dress: { ior: 1.1 },
   /** LAB (row 612, cell T2): the tube's standing line, of the bead's colour: `bands` lights end to end from the west end to the sunrise (the dress takes 8 lights: the gold's bands are 4 for it), `radius` in times of the tube's, `amount` its light. Starting numbers. */
-  line: { bands: 4, radius: 0.07, amount: 3, on: 3 }, // LAB cell C3: `on` chords more carry the line on from the sunrise to the east end, in the gold's colour
+  line: { bands: 8, radius: 0.05, amount: 3, on: 3, onAmount: 5, onRgb: [1, 0.72, 0.4] }, // LAB cell C4: 8 chords, thinner; `on` chords more carry it on from the sunrise to the east end, a warm white there (`onRgb`, `onAmount`); the lab's innerMost 20
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
@@ -341,7 +342,7 @@ export const RIBBON = {
    * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
    * Starting numbers, read by eye on approved Desktop 02.
    */
-  glow: { part: 'sunrise-glow', bands: 3, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+  glow: { part: 'sunrise-glow', bands: 7, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
   /**
    * THE TRAVELLING BEAD (kit/spec/MOTION.md 7.3, Leading: "A soft bead of light travels inside the tube from the left end to the right
    * end, the way the night runs, once per loop. Each hour sculpture catches a `glint` as the bead passes under it"; Tests: "The bead

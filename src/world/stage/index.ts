@@ -233,9 +233,9 @@ export function ribbonLine(pieces: readonly WorldObject[], sunrise: WorldObject 
   const whole = ribbonPath(pieces).path, west = whole.filter((point) => point[0] <= to);
   // LAB cell C3: the line runs on from the sunrise to the east end, there of the gold's colour (`RIBBON.line.on` chords); it starts at the west reach's last point, so no gap stands between the two.
   const east = west.length ? [west[west.length - 1], ...whole.filter((point) => point[0] > to)] : [];
-  return [...lineOn(west, L.bands, tubeM, RIBBON.bead.rgb), ...lineOn(east, L.on, tubeM, RIBBON.glow.rgb)];
+  return [...lineOn(west, L.bands, tubeM, RIBBON.bead.rgb, L.amount), ...lineOn(east, L.on, tubeM, L.onRgb, L.onAmount)];
 }
-function lineOn(path: [number, number][], bands: number, tubeM: number, tint: readonly [number, number, number]): GlassInnerLight[] {
+function lineOn(path: [number, number][], bands: number, tubeM: number, tint: readonly [number, number, number], amount: number): GlassInnerLight[] {
   const L = RIBBON.line;
   if (path.length < 2) return [];
   // The chords: from a point of the line the farthest point whose chord leaves the line by no more than `within`; the least `within` that takes `bands` chords or fewer.
@@ -244,7 +244,7 @@ function lineOn(path: [number, number][], bands: number, tubeM: number, tint: re
   let low = 0, high = tubeM * 64;
   for (let turn = 0; turn < 24; turn++) { const mid = (low + high) / 2; if (chords(mid).length - 1 <= bands) high = mid; else low = mid; }
   const knots = chords(high);
-  return knots.slice(1).map((b, k) => { const w = path[knots[k]], e = path[b]; return { at: [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2, 0] as const, along: [(e[0] - w[0]) / 2, (e[1] - w[1]) / 2, 0] as const, radiusM: tubeM * L.radius, amount: L.amount, tint }; });
+  return knots.slice(1).map((b, k) => { const w = path[knots[k]], e = path[b]; return { at: [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2, 0] as const, along: [(e[0] - w[0]) / 2, (e[1] - w[1]) / 2, 0] as const, radiusM: tubeM * L.radius, amount, tint }; });
 }
 
 /**

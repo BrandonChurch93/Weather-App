@@ -584,7 +584,7 @@ export const GLASS = {
   piecesCap: 32,
   // The most lights of its own one dressed body may be given for a draw (GlassDress.inner): the length of the
   // fragment shader's list of them.
-  innerMost: 12, // LAB (row 612, cells C2 and C3; a foreign line of the stage's, the world told): was 8; the tube's line wants more chords than 4
+  innerMost: 20, // LAB (row 612, cells C2 and C3; a foreign line of the stage's, the world told): was 8; the tube's line wants more chords than 4
   // The large cloud's cover at its outline, device pixels: the width its face fades into the picture behind by
   // (outlineCover in shaders.ts). MEASURED on a Desktop still, Dec 5, 2026: the outline's crossings that are partial
   // (lab/glass/outline-partial.py) 4.4 % with none, 30.6 % at 1, the approved picture 43.5 %; the frame's time the same.
