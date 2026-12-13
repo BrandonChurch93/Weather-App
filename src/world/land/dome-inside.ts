@@ -41,10 +41,12 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
   const cloud = (JARS.clouds as Record<string, { part: string; wide: number; high: number }>)[kind];
   // The code the jar's icon is made of: the place's own, or the kind's own where it has one (JARS.inside); with no code of the place, none.
   const shown = typeof code === 'string' ? (JARS.inside as Record<string, string>)[kind] ?? code : code;
+  // ONE RAIN IN A JAR (the family's line, the lead's D1350, Dec 13, 2026): the jar that gets the rain's fall hands its icon `drops: 0`, and the family's drawer then leaves the icon's own
+  // drops out: MEASURED before it, three drops of the icon stood over the fall and hung on under the cloud after the fall had left. A rainy code in a jar with no fall keeps its drops.
+  const rateMmH = kinds[kind]?.rateMmH, wet = !cloud && !!rateMmH && !objects.some((one) => one.part === 'rain');
   if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], {});
-  else if (typeof shown === 'string') put('icon', (makeOf(shown) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code: shown });
-  const rateMmH = kinds[kind]?.rateMmH;
-  if (!cloud && rateMmH && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
+  else if (typeof shown === 'string') put('icon', (makeOf(shown) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code: shown, ...(wet ? { drops: 0 } : {}) });
+  if (wet && rateMmH) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
 }
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */

@@ -867,6 +867,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         for (const [piece, row, share, nearerM] of worn) {
           // A piece that has no image in the sea (`imaged`: a plate's ball moon's clear ball) is not drawn, dressed or met in the mirror's pass.
           if (unseen(piece, pass)) continue;
+          // ONE RAIN IN A JAR (the lead's D1350, Dec 13, 2026): an icon staged with `drops: 0` (a jar of Places that holds the rain's own fall, src/world/land/dome-inside.ts) has no drops of its
+          // own: they are not drawn and no dress is made for them. MEASURED before it (iPhone, Places to Now): the icon's three drops stood over the fall and hung under the cloud after the fall had left.
+          if (piece.place === 'drop' && icon.values.drops === 0) continue;
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
