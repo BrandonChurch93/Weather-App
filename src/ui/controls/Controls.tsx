@@ -56,15 +56,24 @@ export interface TabPillProps<T extends string> {
   litWord?: T;
 }
 
-/** The white under the word stood on, and of the outline round the three, while the canvas's glass has not arrived (D756): the flat fill's own two numbers (standIn.ts, `FLAT.glassLit` and `FLAT.edge`). START. */
-const FLAT_LIT = 0.3;
-const FLAT_EDGE = 0.3;
+/**
+ * The flat stand-in of the tab pill while the canvas's glass has not arrived (D756), at the glass pill's own weight
+ * (row 512, the lead's D830 and D883). MEASURED on approved Desktop 01 at 1 to 1 (2816 wide), white over the ground by
+ * share: the pill's upper edge 0.74, its sides 0.19, its lower edge 0.34; its body 0.20 under the upper edge, 0.06 at
+ * the middle, 0.10 at the foot; the lit word's upper edge 0.79, its sides 0.45, its body 0.37, 0.22, 0.18. Before, the
+ * stand-in was one line of 0.30 all round (FLAT_EDGE) and a flat 0.30 under the lit word (FLAT_LIT). The upper edge is
+ * laid over the side's line, so 0.65 and 0.2 read as the measured 0.74 and 0.19. STARTS.
+ */
+export const FLAT_EDGE = { side: 0.2, top: 0.65, foot: 0.18, body: [0.2, 0.06, 0.1] } as const;
+export const FLAT_LIT = { side: 0.3, top: 0.5, body: [0.37, 0.22, 0.18] } as const;
+const white = (share: number): string => `rgba(255, 255, 255, ${share.toFixed(3)})`;
+const fallOf = (body: readonly [number, number, number], lit: number): string => `linear-gradient(180deg, ${white(body[0] * lit)} 0%, ${white(body[1] * lit)} 50%, ${white(body[2] * lit)} 100%)`;
 
 export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit, flatLit = 0 }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
   const pill = CONTROL.pillHeight * s;
   return (
-    <nav className={styles.pill} style={{ ...glass(s, pill), ...(flatLit > 0 ? { boxShadow: `inset 0 0 0 1px rgba(255, 255, 255, ${(FLAT_EDGE * flatLit).toFixed(3)})` } : null), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav className={styles.pill} style={{ ...glass(s, pill), ...(flatLit > 0 ? { background: fallOf(FLAT_EDGE.body, flatLit), boxShadow: `inset 0 0 0 1px ${white(FLAT_EDGE.side * flatLit)}, inset 0 1px 0 0 ${white(FLAT_EDGE.top * flatLit)}, inset 0 -1px 0 0 ${white(FLAT_EDGE.foot * flatLit)}` } : null), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
       {fills
         ? fills.map((fill, i) => (
             <span
@@ -87,7 +96,8 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
-            background: tab.id === litWord && flatLit > 0 ? `rgba(255, 255, 255, ${(FLAT_LIT * flatLit).toFixed(3)})` : tab.id === litWord && !fills ? PAGE.glassLit : 'none',
+            background: tab.id === litWord && flatLit > 0 ? fallOf(FLAT_LIT.body, flatLit) : tab.id === litWord && !fills ? PAGE.glassLit : 'none',
+            boxShadow: tab.id === litWord && flatLit > 0 ? `inset 0 0 0 1px ${white(FLAT_LIT.side * flatLit)}, inset 0 1px 0 0 ${white(FLAT_LIT.top * flatLit)}` : undefined,
           }}
         >
           <span className={typeClass('tabWord', { lit: tab.id === litWord })}>{tab.word}</span>
