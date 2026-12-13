@@ -88,10 +88,10 @@ export function bodyLen(scene: BodyScene, section = Infinity): number {
   return Math.min(s.length(), section * Math.hypot(s.y * scene.flat, s.z)) * scene.scale;
 }
 
-/** How far the read has travelled through the body, left to right, the march's own metres (its frame goes that far the other way): `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
 /**
  * A body's gain as the sun goes down (settings.ts, a body's sunLow): the row's table of the sun's height in degrees and a
- * gain, read along straight lines between its rows; under its lowest row that row's gain, over its highest 1.
+ * gain, read along straight lines between its rows; under its lowest row and over its highest, that row's own gain (the
+ * highest row's is 1, so the body by day is the body as made).
  */
 export function bodySunLow(table: readonly (readonly [number, number])[], sunDeg: number): number {
   if (table.length === 0 || sunDeg >= table[table.length - 1][0]) return table.length === 0 ? 1 : table[table.length - 1][1];
@@ -100,6 +100,7 @@ export function bodySunLow(table: readonly (readonly [number, number])[], sunDeg
   return 1;
 }
 
+/** How far the read has travelled through the body, left to right, the march's own metres (its frame goes that far the other way): `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
 export function bodyTravel(travel: number, loop: number, tileM: number): number {
   return travel * loop * tileM / VAPOUR.baseScale;
 }
