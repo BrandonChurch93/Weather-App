@@ -102,3 +102,4 @@ T-light-47|typed|first|tests/water-close-sky.test.ts tests/water-close-swell.tes
 T-light-48|typed|first|tests/family-thermo-liquid.test.ts tests/frame-held-page-takes-press.test.ts tests/needle-fade.test.ts tests/now-text-size.test.ts tests/pressure-word.test.ts tests/rain-blown.test.ts tests/rain-ring-lean.test.ts tests/screens-map-chips-kind.test.ts
 T-light-49|typed|first|tests/sky-band-sun.test.ts tests/sky-day-by-sun.test.ts tests/sky-sun-glow.test.ts tests/stage-sun-ends.test.ts tests/type-warning-line.test.ts tests/water-glow-road.test.ts
 P-place-names|plain|12|tests/place-names.test.mjs
+T-light-50|typed|first|tests/now-lines-size-1.test.ts
