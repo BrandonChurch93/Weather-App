@@ -27,8 +27,8 @@ const values = {
 /** The opening with the tab pill this far arrived and nothing else yet: the cover is up, or has just gone. */
 const opening = (pill: number): OpeningView => ({ state: 'opening', parts: { condition: 0, readings: 0, hours: 0, week: 0, 'tab-pill': pill }, numbers: true, words: false });
 const SIZES = [[393, 852], [1194, 834], [1408, 792]] as const;
-/** The page at this address and size, with this opening (null: none runs); `coverStands`: held under the cover. */
-const drawn = (href: string, [W, H]: readonly [number, number], view: OpeningView | null, coverStands = false): string => {
+/** The page at this address and size, with this opening (null: none runs); `coverStands`: the share of the cover it is held under (restated Dec 12, 2026, row 498: a share, was true or false). */
+const drawn = (href: string, [W, H]: readonly [number, number], view: OpeningView | null, coverStands = 0): string => {
   const host: StoreHost = { href: () => href, push: () => undefined, replace: () => undefined, listen: () => () => undefined };
   return renderToStaticMarkup(createElement(Frame, { W, H, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values, worldMinutes: 600, motionBars: 0, reducedMotion: false, opening: view, coverStands }));
 };
@@ -95,14 +95,19 @@ describe('while the cover stands the flat stand-in holds whole (`coverStands`, f
   // reads arrived from the start: by the opening's share alone the words would stand bare on the cover's ground.
   it('the opening over, or none at all, and the cover still up: the fill and the outline are whole', () => {
     for (const view of [opening(1), null]) {
-      const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], view, true));
+      const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], view, 1));
       expect(fillsOf(all)).toEqual([0, 0.3, 0]);
       expect(outlineOf(all)).toBe(0.3);
     }
   });
   it('the cover gone, the share the page lays takes over: half at half the pill\'s arrival, none with no opening', () => {
-    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5), false)).all)).toEqual([0.15, 0, 0]);
-    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null, false)).all)).toEqual([0, 0, 0]);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5), 0)).all)).toEqual([0.15, 0, 0]);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null, 0)).all)).toEqual([0, 0, 0]);
+  });
+  it('the cover fading (a return visit): the fill and the outline go by the share of it that is left (row 498)', () => {
+    const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], null, 0.5));
+    expect(fillsOf(all)).toEqual([0, 0.15, 0]);
+    expect(outlineOf(all)).toBe(0.15);
   });
   it('the word stood on is the one that is current, and the outline is a hairline of 1 px', () => {
     const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], opening(0)));
@@ -112,7 +117,7 @@ describe('while the cover stands the flat stand-in holds whole (`coverStands`, f
     expect(all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1)).toContain('box-shadow:inset 0 0 0 1px rgba(255, 255, 255, 0.300)');
   });
   it('capture is never held: with the word given it wears nothing', () => {
-    const { all } = pillOf(drawn(CAPTURE, SIZES[2], null, true));
+    const { all } = pillOf(drawn(CAPTURE, SIZES[2], null, 1));
     expect(fillsOf(all)).toEqual([0, 0, 0]);
     expect(outlineOf(all)).toBe(0);
   });
