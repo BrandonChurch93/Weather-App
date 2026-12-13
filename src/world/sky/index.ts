@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckGrey, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, ownGlow, lowSunColour, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -109,17 +109,20 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The sheet at twilight (DECK_SHEET.duskByKind): shares of the clear zenith's light, 0, 0, 0 in a kind not named.
   const dusk = clear ? ([0, 0, 0] as [number, number, number]) : deckDusk(kind, state.sunAltitudeDeg);
   put(u.uDeckDusk, dusk);
-  put(u.uDeckSeen, clear ? [1, 1, 1] : deckSeen(kind));
+  put(u.uDeckSeen, clear ? [1, 1, 1] : deckSeen(kind, state.sunAltitudeDeg));
   // A day sheet's relief and its band (DECK_RELIEF): 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
-  const relief = clear ? undefined : DECK_RELIEF.byKind[kind];
+  // A kind fitted at a low sun (DECK_SHEET.highByKind) has its high sun's sheet's relief by the share of that sheet it has: none of it at its own hour.
+  const upShare = clear ? 0 : deckHigh(kind, state.sunAltitudeDeg);
+  const relief = clear ? undefined : DECK_RELIEF.byKind[upShare > 0 ? DECK_SHEET.highByKind[kind]!.as : kind];
   // A row with sun heights of its own (day) comes in between them: nothing at the first and under, the row's shares from the second up.
   const reliefIn = relief?.day ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - relief.day[0]) / (relief.day[1] - relief.day[0]))) : 1;
-  const reliefDay = reliefIn * reliefIn * (3 - 2 * reliefIn);
-  put(u.uDeckRelief, relief && reliefDay > 0 ? (relief.day ? [1 + (relief.dark - 1) * reliefDay, 1 + (relief.light - 1) * reliefDay, relief.up] : [relief.dark, relief.light, relief.up]) : [0, 0, 0]);
+  const reliefDay = reliefIn * reliefIn * (3 - 2 * reliefIn) * (upShare > 0 ? upShare : 1);
+  put(u.uDeckRelief, relief && reliefDay > 0 ? (relief.day || upShare > 0 ? [1 + (relief.dark - 1) * reliefDay, 1 + (relief.light - 1) * reliefDay, relief.up] : [relief.dark, relief.light, relief.up]) : [0, 0, 0]);
   // The line band of a kind with a twilight row is the row's hour's (ice's warm line): it goes out as the day turns.
-  const bandDay = kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1;
+  const bandDay = (kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1) * (upShare > 0 ? upShare : 1);
   put(u.uDeckBand, relief ? relief.band.map((v) => v * bandDay) : [0, 0, 0]);
-  u.uDeckLit.value = relief ? relief.lit : 1;
+  // The lit masses stand where no type stands, which only a frame with a shade can say (look.shade.kinds): a kind with its high sun's sheet has none of them.
+  u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;
   u.uDeckLean.value = relief?.lean ?? DECK_RELIEF.lean;
   // A heavy deck over its slot (DECK_RELIEF heavy): 0, 0, 0 and 1, 1, 1 in a kind with none.
   const heavy = relief?.heavy;

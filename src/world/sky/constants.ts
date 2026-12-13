@@ -437,6 +437,28 @@ export const LOW_SUN = {
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
+  // highByKind (Dec 12, 2026; the named fault of D701 and D766: with the lilac bar gone the rain-with-rainbow day at
+  // 1:00 and 3:00 PM is one flat dark navy under a sun 73.7 degrees up, the night at midday that every other deck
+  // kind had before it was given a depth). A kind FITTED at a low sun keeps that fit: at its own hour its sheet has
+  // no sun through it, to the bit, and it takes the sheet of the kind named in `as` (that kind's depth, its seen
+  // colour and its relief with the band: depthByKind, seenByKind, DECK_RELIEF.byKind; not its lit masses, see below) as the sun
+  // climbs between the two heights of sunDeg: none of it under the first, the whole of it over the second.
+  // rainbow: the heights are LOW_GLOW.sunDeg's own, so the day's light comes through the sheet as the low sun's glow
+  // leaves; its sheet by day is `rain`'s, the one raining sheet with a picture of its day (approved Rain), since no
+  // picture of this kind under a high sun exists. Why the relief too: with the depth and the colour alone the sheet
+  // stood flat and pale (Desktop Now at 1:00 PM 115, 140, 167 at x300 y330 of 1408 by 792 where Rain has 69, 92,
+  // 119) and the type's judge named 11 words of Desktop Now under 3 to 1, lowest "in" at 2.28 (MEASURED on a
+  // trial), where the Rain kind at the same hour has none under 3.
+  // No lit masses: they keep off the type only in a frame with a soft shade (config look.shade.kinds), and a kind
+  // named here has none: with Rain's lit 2.4 a mass stood behind the Desktop readings ("Gusts 17" 2.12 and "mph"
+  // 2.46 to 1, MEASURED on a third trial; 3.24 and 3.56 without). LACKS: the day sheet's bright masses.
+  // seen: a row's own seen colour in place of the named kind's. rainbow: under a high sun its sky stands
+  // paler than Rain's with the same sheet (its deck is the one with the break, BREAK; which of that deck's parts
+  // lifts it is NOT FOUND): with Rain's own row 0.58, 0.91, 1.47 and the relief the
+  // same spot read 97, 121, 148 and the judge named 12 words of Desktop Now, lowest "Gusts 17" at 1.71 (MEASURED on
+  // a second trial). FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (69, 92, 119 at x300 y330 and
+  // 64, 87, 114 at x1000 y300; see the head's report for what this row reads there). AUTHORED, as seenByKind is.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.33, 0.5, 0.88] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
