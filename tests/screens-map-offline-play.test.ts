@@ -101,8 +101,9 @@ describe('the Map with no connection does not play (SCREENS.md 5, row `offline`)
     }
   });
 
-  it('the dim is the bar\'s own: a tick that cannot be reached over a tick', () => {
+  it('the dim is the ruled one (D673): 0.55, above the bar\'s own tick that cannot be reached over a tick', () => {
     const share = (paint: string): number => Number(/\/ ([0-9.]+)\)/.exec(paint)?.[1]);
-    expect(PLAY_HELD_SHARE).toBeCloseTo(share(TICK_DIM) / share(TICK), 6);
+    expect(PLAY_HELD_SHARE).toBe(0.55);
+    expect(PLAY_HELD_SHARE).toBeGreaterThan(share(TICK_DIM) / share(TICK));
   });
 });
