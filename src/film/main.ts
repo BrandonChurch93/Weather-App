@@ -6,7 +6,7 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
-import { echoSize, frostField, grainField, grainSize } from './stage';
+import { echoSize, frostCells, frostField, grainField, grainSize } from './stage';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -136,34 +136,26 @@ async function start(): Promise<void> {
   let panesFrom: { base: string; frames: Record<string, number[]> } | null = null;
   // The pane as it lies on the page in the frame last shown (through a size step the app's own frame gives its shape).
   let paneShown: { x: number; y: number; width: number; height: number } | null = null;
-  // The frosted stage's echo: the app's own picture of the frame, read as a few cells of colour (made small in two
-  // steps, so each cell is the mean of its part of the picture), and drawn as the frost's pools (src/film/stage.ts).
-  // One canvas, drawn again each frame.
+  // The frosted stage's echo: the app's own picture of the frame, taken small, read as a few cells of colour and
+  // drawn as the frost's pools (src/film/stage.ts). One canvas, drawn again each frame.
   const echo = document.createElement('canvas');
   const small = document.createElement('canvas');
-  const cells = document.createElement('canvas');
   const takeEcho = (bars: number): HTMLCanvasElement | null => {
     const from = appBox.querySelector('canvas');
     const pen = echo.getContext('2d');
-    const smallPen = small.getContext('2d');
-    const cellPen = cells.getContext('2d', { willReadFrequently: true });
-    if (from === null || from.width === 0 || from.height === 0 || pen === null || smallPen === null || cellPen === null || appBox.style.visibility !== 'visible') return null;
+    const smallPen = small.getContext('2d', { willReadFrequently: true });
+    if (from === null || from.width === 0 || from.height === 0 || pen === null || smallPen === null || appBox.style.visibility !== 'visible') return null;
     const { width, height } = echoSize();
-    const { columns, rows } = STAGE.echo.cells;
-    small.width = 64;
-    small.height = 36;
+    const take = STAGE.echo.take;
+    small.width = take.width;
+    small.height = take.height;
     smallPen.imageSmoothingEnabled = true;
     smallPen.imageSmoothingQuality = 'high';
-    smallPen.drawImage(from, 0, 0, small.width, small.height);
-    cells.width = columns;
-    cells.height = rows;
-    cellPen.imageSmoothingEnabled = true;
-    cellPen.imageSmoothingQuality = 'high';
-    cellPen.drawImage(small, 0, 0, columns, rows);
+    smallPen.drawImage(from, 0, 0, take.width, take.height);
     echo.width = width;
     echo.height = height;
     const field = new ImageData(width, height);
-    field.data.set(frostField(cellPen.getImageData(0, 0, columns, rows).data, bars));
+    field.data.set(frostField(frostCells(smallPen.getImageData(0, 0, take.width, take.height).data, take.width, take.height), bars));
     pen.putImageData(field, 0, 0);
     return echo;
   };

@@ -442,15 +442,17 @@ export const STAGE = {
   edge: 'rgba(255,255,255,0.14)',
   /**
    * The echo of the app's colours in the frost (MOTION.md, 10: "a soft blurred echo of the app's colours, moving as
-   * the app moves"). The second form, Dec 12, 2026 (the first laid the app's picture over the whole stage and blurred
-   * it: its level bands ran out of the pane's sides). The app's picture of the frame is read as `cells` cells of
-   * colour; each is a soft pool, `soft` of the frame's height wide; a row of the picture is a spoke of a wheel about
-   * the frame's middle, from `near` to `far` of the frame's height out, turned by `turnDeg` and by `twistDeg` more for
-   * each frame's height out; the wheel goes once round in `turnBars` bars. The picture of it is `width` px wide, at
+   * the app moves"). The third form, Dec 12, 2026 (the first laid the app's picture over the whole stage and blurred
+   * it: its level bands ran out of the pane's sides; the second stood its colours on a wheel: the frost was nearly
+   * one blue). The app's picture of the frame is read as `cells` cells of colour; each is a soft pool at its own
+   * place over the frame, `softAcross` of the frame's height wide and `softDown` high, so the stage is rose where the
+   * app is rose and navy where it is navy, with no edge; a row of pools is bent by `rowBend` of the frame's height on a
+   * wave of `bendWaves` to the frame's width, each row `rowLag` of a wave behind the row above, and the wave travels once
+   * in `bendBars` bars, so no glow lies level and each rises and falls. The picture of it is `width` px wide, at
    * `light` of its brightness and `saturate` of its colour, `strength` over the frost; the pools are mixed as light
    * mixes (`gamma`), so a bright band of the picture is not lost among dark ones. See src/film/stage.ts.
    */
-  echo: { width: 96, cells: { columns: 4, rows: 9 }, soft: 0.17, near: 0.3, far: 1.1, turnDeg: 20, twistDeg: 60, turnBars: 16, strength: 0.85, light: 0.85, saturate: 1.6, gamma: 2.2 },
+  echo: { width: 96, take: { width: 64, height: 36 }, cells: { columns: 4, rows: 12 }, weigh: { colour: 1, light: 2 }, softAcross: 0.35, softDown: 0.1, rowBend: 0.08, bendWaves: 1, rowLag: 0.07, bendBars: 4, strength: 0.85, light: 1.15, saturate: 2, gamma: 2.2 },
   /** The frosted pane's own grain: one grain to `size` film px, each at most `strength` of the way to white or to black. It stands still. */
   grain: { size: 2, strength: 0.06 },
   /**
@@ -461,9 +463,10 @@ export const STAGE = {
   line: { bars: 8, colour: '255,255,255', strength: 1, share: 0.2, width: 4, glow: { blur: 10, width: 14, strength: 0.7 } },
   /**
    * "Slow drifts of light across the frost": one soft band, `width` of the frame wide to each side of its middle,
-   * across once in `bars` bars (the first form, once in 8 bars at 0.07, was not seen to move in 2 s).
+   * across once in `bars` bars (the first form, once in 8 bars at 0.07, was not seen to move in 2 s; the second,
+   * once in 4 bars at 0.13 and 0.22 wide, was not seen in a 2 s clip either: the lead, Dec 12, 2026, 5:38 PM MT).
    */
-  drift: { bars: 4, colour: '168,186,240', strength: 0.13, width: 0.22 },
+  drift: { bars: 4, colour: '168,186,240', strength: 0.2, width: 0.14 },
 } as const;
 
 /**

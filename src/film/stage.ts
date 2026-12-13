@@ -3,13 +3,14 @@
 // the pane's edge once per loop. Slow drifts of light across the frost." Each is a function of the frame's bars and
 // of the app's own picture of that frame; nothing is kept between frames.
 //
-// Dec 12, 2026, the second form (the lead's rows of 2:13 PM MT: "frost, not a stretch: blur both ways and add the
-// grain, until no level band can be followed out of the pane's horizon"). The first form laid the app's picture over
-// the whole frame and blurred it, so the picture's level bands (sky, horizon, sea) ran out of the pane to both sides.
-// Now the app's picture is read as a few cells of colour, each cell is a wide soft pool, and the pools stand on a
-// wheel round the pane: a row of the picture is a spoke of the wheel, not a level line, the spokes are bent (the
-// further out, the further turned) and the wheel turns slowly. Over it lies a grain that stands still, as a frosted
-// pane's own.
+// Dec 12, 2026, the third form. The first laid the app's picture over the whole frame and blurred it: the picture's
+// level bands (sky, horizon, sea) ran out of the pane to both sides as hard lines. The second stood the picture's
+// colours on a wheel round the pane: no band, and no picture either; the frost was nearly one blue and the app's dusk
+// rose did not reach the stage (the lead, 5:38 PM MT). Now the app's picture is read as a few cells of colour and
+// each cell is a wide soft pool at its own place over the frame, so the stage is rose where the app is rose and navy
+// where it is navy; a pool is much wider than it is high and still several rows high, so a band of the picture is a
+// glow with no edge; and each row of pools is bent by a slow wave that travels, so no glow lies level and each rises
+// and falls. Over it lies a grain that stands still, as a frosted pane's own.
 import { FILM_PAGE, STAGE } from './settings';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
@@ -23,29 +24,72 @@ export function echoSize(): { width: number; height: number } {
 }
 
 /**
+ * The app's picture as the echo's cells of colour: `picture` is the picture taken small (`width` by `height`, red,
+ * green, blue, alpha a point, row by row). Each of `STAGE.echo.cells` cells is the mean of its part of the picture,
+ * and a point counts in that mean by its colour (the gap between its strongest and weakest of red, green, blue, to
+ * the power `weigh.colour`) and by its light (its strongest, to the power `weigh.light`): a thin band of dusk rose
+ * among much dark sea is still the cell's colour, and a grey or a black point hardly counts (Dec 12, 2026: by the
+ * plain mean the stage beside the phone was nearly all navy). Red, green, blue, alpha a cell, row by row.
+ */
+export function frostCells(picture: ArrayLike<number>, width: number, height: number): Uint8ClampedArray {
+  const { cells: grid, weigh } = STAGE.echo;
+  const out = new Uint8ClampedArray(grid.columns * grid.rows * 4);
+  for (let j = 0; j < grid.rows; j += 1) {
+    const top = Math.floor((j * height) / grid.rows);
+    const bottom = Math.max(top + 1, Math.floor(((j + 1) * height) / grid.rows));
+    for (let i = 0; i < grid.columns; i += 1) {
+      const left = Math.floor((i * width) / grid.columns);
+      const right = Math.max(left + 1, Math.floor(((i + 1) * width) / grid.columns));
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let sum = 0;
+      for (let y = top; y < bottom && y < height; y += 1) {
+        for (let x = left; x < right && x < width; x += 1) {
+          const o = (y * width + x) * 4;
+          const r = picture[o] ?? 0;
+          const g = picture[o + 1] ?? 0;
+          const b = picture[o + 2] ?? 0;
+          const most = Math.max(r, g, b);
+          const w = ((most - Math.min(r, g, b)) / 255) ** weigh.colour * (most / 255) ** weigh.light + 1e-4;
+          red += w * r;
+          green += w * g;
+          blue += w * b;
+          sum += w;
+        }
+      }
+      const k = (j * grid.columns + i) * 4;
+      out[k] = sum > 0 ? Math.round(red / sum) : 0;
+      out[k + 1] = sum > 0 ? Math.round(green / sum) : 0;
+      out[k + 2] = sum > 0 ? Math.round(blue / sum) : 0;
+      out[k + 3] = 255;
+    }
+  }
+  return out;
+}
+
+/**
  * The echo's picture: `cells` is the app's picture as `STAGE.echo.cells` cells of colour (red, green, blue, alpha a
- * cell, row by row), `bars` the film's bars. Each cell is a pool of its colour; a point of the stage takes the mix of
- * the pools by how near each stands (a bell `soft` of the frame's height wide). The pools stand on a wheel about the
- * frame's middle: a row of the picture is a spoke (the rows go once round, the first after the last), a cell's place
- * along its row is how far out it stands (`near` to `far` of the frame's height), a spoke is turned by `turnDeg` and
- * by `twistDeg` more for each frame's height out, and the wheel goes once round in `turnBars` bars. The mix (made as
- * light mixes, by `gamma`) is then
- * given `saturate` of its colour and `light` of its brightness. Red, green, blue, alpha a point, row by row,
- * `echoSize()` in size, opaque.
+ * cell, row by row), `bars` the film's bars. Each cell is a pool of its colour at its own place over the frame (the
+ * picture's left at the frame's left, its top at the frame's top); a point of the stage takes the mix of the pools by
+ * how near each stands (a bell `softAcross` of the frame's height wide and `softDown` high). A row of pools does not
+ * lie level: each pool is higher or lower by `rowBend` of the frame's height on a wave of `bendWaves` to the frame's width,
+ * each row `rowLag` of a wave behind the row above, and the wave travels once in `bendBars` bars. The mix (made as
+ * light mixes, by `gamma`) is then given `saturate` of its colour and `light` of its brightness. Red, green, blue,
+ * alpha a point, row by row, `echoSize()` in size, opaque.
  */
 export function frostField(cells: ArrayLike<number>, bars: number): Uint8ClampedArray {
-  const { cells: grid, soft, near, far, turnDeg, twistDeg, turnBars, light, saturate, gamma } = STAGE.echo;
+  const { cells: grid, softAcross, softDown, rowBend, bendWaves, rowLag, bendBars, light, saturate, gamma } = STAGE.echo;
   const { width, height } = echoSize();
   const aspect = FILM_PAGE.width / FILM_PAGE.height;
   const count = grid.columns * grid.rows;
   const at = new Float64Array(count * 2);
   for (let j = 0; j < grid.rows; j += 1) {
     for (let i = 0; i < grid.columns; i += 1) {
-      const reach = near + ((far - near) * (i + 0.5)) / grid.columns;
-      const angle = ((turnDeg + twistDeg * reach) * Math.PI) / 180 + 2 * Math.PI * ((j + 0.5) / grid.rows + turnOf(bars, turnBars));
+      const across = (i + 0.5) / grid.columns;
       const k = j * grid.columns + i;
-      at[2 * k] = aspect / 2 + reach * Math.cos(angle);
-      at[2 * k + 1] = 0.5 + reach * Math.sin(angle);
+      at[2 * k] = across * aspect;
+      at[2 * k + 1] = (j + 0.5) / grid.rows + rowBend * Math.sin(2 * Math.PI * (across * bendWaves + turnOf(bars, bendBars) + j * rowLag));
     }
   }
   // The pools are mixed as light is mixed (each byte to the power `gamma` first, the mix back): a bright band of
@@ -53,7 +97,8 @@ export function frostField(cells: ArrayLike<number>, bars: number): Uint8Clamped
   const lit = new Float64Array(count * 3);
   for (let k = 0; k < count; k += 1) for (let c = 0; c < 3; c += 1) lit[3 * k + c] = ((cells[4 * k + c] ?? 0) / 255) ** gamma;
   const out = new Uint8ClampedArray(width * height * 4);
-  const fall = 1 / (2 * soft * soft);
+  const fallAcross = 1 / (2 * softAcross * softAcross);
+  const fallDown = 1 / (2 * softDown * softDown);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const u = ((x + 0.5) / width) * aspect;
@@ -65,7 +110,7 @@ export function frostField(cells: ArrayLike<number>, bars: number): Uint8Clamped
       for (let k = 0; k < count; k += 1) {
         const dx = u - at[2 * k]!;
         const dy = v - at[2 * k + 1]!;
-        const w = Math.exp(-(dx * dx + dy * dy) * fall);
+        const w = Math.exp(-(dx * dx * fallAcross + dy * dy * fallDown));
         red += w * lit[3 * k]!;
         green += w * lit[3 * k + 1]!;
         blue += w * lit[3 * k + 2]!;
