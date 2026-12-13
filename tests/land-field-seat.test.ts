@@ -57,7 +57,7 @@ describe('the seat of the rain\'s field', () => {
   it('the land\'s maker keeps nothing of the frames before: it lays by the seat alone', () => {
     const text = readFileSync(resolve(process.cwd(), 'src/world/land/index.ts'), 'utf8');
     expect(text).toMatch(/const seat = set \? fieldSeat\(x, z, widthM\)/);
-    expect(text).toMatch(/if \(one\.at !== at\) \{ one\.drawn\.fill\(/);
+    expect(text).toMatch(/if \(held\.at !== at\) \{ held\.drawn\.fill\(/);
     expect(text).not.toMatch(/one\.asked/);
   });
 });

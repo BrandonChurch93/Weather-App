@@ -399,8 +399,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // top where the cell's light falls; ONE for a cell (by its name), made once and laid again where the cell has moved
       // or changed its width (a move between layouts moves it every frame): no buffer is made for that. The few last
       // cells' are kept, the oldest let go.
-      const bursts = new Map<string, { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4 }>();
-      const grains = new Map<string, { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4 }>();
+      type Kept = { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4; /** The seat's lay owed: done where the field is next drawn or warmed, so a field off the frame is not laid. */ owed: (() => void) | null };
+      const bursts = new Map<string, Kept>();
+      const grains = new Map<string, Kept>();
       const seatedModel = new Matrix4();
       const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set): TownsDrawn => {
         // The rain's field (a `set` handed) is too many specks for every frame of a move: it is laid at its seat, a function
@@ -413,12 +414,15 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (!one) {
           if (kept.size >= BURSTS_KEPT) { const [oldest, gone] = kept.entries().next().value!; gone.drawn.dispose(); kept.delete(oldest); }
           const drawn = drawBurst(context.renderer, seat.widthM, night.shown, slabTop.uv, ground, most), lay = new Matrix4();
-          // The same drawer, drawn through the seat's matrix (the land's own times it).
-          one = { at: most === set ? at : '', drawn, lay, seated: { get specks() { return drawn.specks; }, get towns() { return drawn.towns; }, get triangles() { return drawn.triangles; }, warm: () => drawn.warm(), fill: (of) => drawn.fill(of), dispose: () => drawn.dispose(), draw: (camera, model, show) => drawn.draw(camera, seatedModel.multiplyMatrices(model, lay), show) } };
-          kept.set(cell, one);
+          const made: Kept = { at: most === set ? at : '', drawn, lay, owed: null, seated: drawn };
+          const settle = (): void => { made.owed?.(); made.owed = null; };
+          // The same drawer, laid where it is owed and drawn through the seat's matrix (the land's own times it).
+          made.seated = { get specks() { return drawn.specks; }, get towns() { return drawn.towns; }, get triangles() { return drawn.triangles; }, warm: () => { settle(); return drawn.warm(); }, fill: (of) => drawn.fill(of), dispose: () => drawn.dispose(), draw: (camera, model, show) => { settle(); drawn.draw(camera, seatedModel.multiplyMatrices(model, lay), show); } };
+          kept.set(cell, one = made);
         }
-        if (one.at !== at) { one.drawn.fill(burstSpecks(seat.widthM, set, ground)); one.at = at; }
-        if (!set) return one.drawn;
+        const held = one, lays = (): void => { if (held.at !== at) { held.drawn.fill(burstSpecks(seat.widthM, set, ground)); held.at = at; } };
+        if (!set) { lays(); return one.drawn; }
+        one.owed = lays;
         one.lay.fromArray(seatLay(ground.x, ground.z, x - middle[0], z - middle[1], seat.scale));
         return one.seated;
       } : null;
