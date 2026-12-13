@@ -361,8 +361,24 @@ export const SEARCH_LIST_FULL_PX = 282;
  * ran through the first line of the readings. With six rows, as approved 15 has it, none of them is seen. So what the
  * full list would cover is let go whenever a list stands, however short; the glass itself keeps its own box.
  */
-/** Under a short list the screen underneath is let go whole this far below the list's foot, reference px, before it thins. START. */
+/** Under a short list the screen underneath is let go whole at least this far below the list's foot, reference px, before it thins. START. */
 export const SEARCH_LIST_CLEAR_PX = 12;
+/**
+ * The thinning takes only this much at the foot of the room, reference px; above it the room is let go whole. START.
+ * SEEN Dec 12, 2026 on a live page (the lead's eye, D644): with the thinning spread down the whole room, Desktop Now's
+ * hours stood at part strength under the short list, their icons later and fainter than their words (an icon at part
+ * strength also clouds over, src/world/small `boxForm`), and iPad Now's readings were a smudge of numbers. Nothing in
+ * the room is to stand half read: the tail is only for a thing that crosses the room's foot, so no line of type is
+ * cut through with a hard edge.
+ */
+export const SEARCH_LIST_TAIL_PX = 24;
+/** How far below the list's foot the cut is whole, CSS px: all of the room but its tail, never less than `SEARCH_LIST_CLEAR_PX`, never more than the room. */
+export function listClear(panel: InterfacePanel | null, s: number): number {
+  const room = listRoom(panel, s);
+  if (panel === null || room === null) return 0;
+  const under = room.rect.height - panel.rect.height;
+  return Math.min(under, Math.max(SEARCH_LIST_CLEAR_PX * s, under - SEARCH_LIST_TAIL_PX * s));
+}
 /** The power of the share by which the screen underneath comes back down the room under a short list. START. */
 export const SEARCH_LIST_LET_GO_POWER = 3;
 /**
@@ -376,8 +392,8 @@ export const letGoAt = (share: number): number => 1 - Math.min(1, Math.max(0, sh
 const LET_GO_STOPS = [0.2, 0.4, 0.6, 0.8, 0.9] as const;
 /**
  * How much of a thing of the screen underneath is let go at a height of the frame (CSS px) under Search's list: all
- * of it down to the list's own foot and `SEARCH_LIST_CLEAR_PX` more, then less by `letGoAt` down to the foot of the
- * room the full list takes (`listRoom`), none below. The page's mask (`underCut` with `fadeTo`) and the canvas's
+ * of it down to the list's own foot and `listClear` more (the room but its tail), then less by `letGoAt` down to the
+ * foot of the room the full list takes (`listRoom`), none below. The page's mask (`underCut` with `fadeTo`) and the canvas's
  * icons go by the one number.
  */
 export function listLetGo(panel: InterfacePanel | null, s: number, y: number): number {
@@ -385,7 +401,7 @@ export function listLetGo(panel: InterfacePanel | null, s: number, y: number): n
   if (panel === null || room === null) return 0;
   const foot = panel.rect.y + panel.rect.height, end = room.rect.y + room.rect.height;
   if (y < panel.rect.y || y >= end) return 0;
-  const from = Math.min(end, foot + SEARCH_LIST_CLEAR_PX * s);
+  const from = Math.min(end, foot + listClear(panel, s));
   return y <= from ? 1 : letGoAt((y - from) / (end - from));
 }
 export function listRoom(panel: InterfacePanel | null, s: number): InterfacePanel | null {

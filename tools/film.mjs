@@ -931,6 +931,8 @@ async function record() {
   mkdirSync(PREVIEWS, { recursive: true });
   mkdirSync(FRAMES, { recursive: true });
   const started = Date.now();
+  // What this turn itself made: frames of shots, frames of panes, order pins. A turn that made none makes the file.
+  let madeInTurn = 0;
   say(`film: ${NAME}`);
   say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; ${every === 1 ? 'every frame' : `every ${every}th frame`}, ${fps} fps`);
 
@@ -1223,6 +1225,7 @@ async function record() {
           rmSync(frameFile(shot, f), { force: true });
           fresh += 1;
           made += 1;
+          madeInTurn += 1;
         }
         if (made > 0) say(`pane ${name}: ${made} frames in its own pass, ${((Date.now() - passStarted) / 1000 / made).toFixed(2)} s a frame`);
       }
@@ -1255,6 +1258,7 @@ async function record() {
       const freshFile = join(PIN, `shot-${String(shot.shot).padStart(2, '0')}-f${String(frame).padStart(6, '0')}.${FRAME.ext}`);
       mkdirSync(PIN, { recursive: true });
       const began = Date.now();
+      madeInTurn += 1;
       const fresh = await openPage(SIZE.scale);
       try {
         if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);
@@ -1339,6 +1343,7 @@ async function record() {
         await page.screenshot({ path: part, ...FRAME.shot });
         execFileSync('mv', [part, frameFile(shot, f)]);
         recordedNow += 1;
+        madeInTurn += 1;
         if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
       }
       const seconds = (Date.now() - shotStarted) / 1000;
@@ -1369,8 +1374,10 @@ async function record() {
       saveTurns();
       await pinShot(shot, frames);
     }
-    // In turns the file is made by a turn that has recorded little: the encode is not short.
-    if (inTurns && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn('every frame is recorded and pinned; the file is made by the next turn');
+    // In turns the file is made by a turn that has recorded little: the encode is not short. A turn that recorded
+    // nothing makes it however long its start took (Dec 12, 2026, Preview 13: with a second browser up, the start alone
+    // took 62 s, and turn after turn ended here with every frame on disk and no file).
+    if (inTurns && madeInTurn > 0 && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn('every frame is recorded and pinned; the file is made by the next turn');
     if (flag('panes')) {
       // What the page holds on the last frame recorded that has panes: each laid pane is a picture, not a label.
       const withPanes = Object.values(panesLaid).flat().sort((a, b) => a - b)[0];
