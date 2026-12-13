@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
-import { LOW_GLOW } from '../src/world/sky/constants';
+import { LOW_GLOW, REFLOW_TURN } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -191,6 +191,18 @@ describe('the authored low glow', () => {
         last = way;
       }
       expect(last).toBeCloseTo(tail.share[2], 6);
+    }
+    // The share goes by the move's share alone and not by the short cross at the flip (REFLOW_TURN.whole; row 563): in
+    // the shortest move's 120 even steps none takes more than 4.1 / 120 of the way (a square over half the move at the most).
+    expect(REFLOW_TURN.whole).toContain('uLowGlowTail');
+    for (const [from, to] of [['ipad', 'desktop'], ['desktop', 'ipad'], ['iphone', 'ipad'], ['ipad', 'iphone']] as const) {
+      let before = -1;
+      for (let i = 0; i <= 120; i++) {
+        setSky(u, { ...stateOf(to), reflow: { from, to, share: i / 120 } });
+        const blue = three(u.uLowGlowTail.value)[2]!;
+        if (before >= 0) expect(Math.abs(blue - before), `${from} to ${to} at ${i}`).toBeLessThanOrEqual((4.1 / 120) * tail.share[2] + 1e-9);
+        before = blue;
+      }
     }
     // A share of the glow, none of it over the glow's own light, and bluer than it is red (the picture's lilac grey).
     for (const v of tail.share) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1); }
