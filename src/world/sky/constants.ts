@@ -1151,6 +1151,16 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // picture 175, 124, 120). The strip under 2 degrees keeps its light as before (hideFromKm).
 export const LOW_GLOW = {
   farKm: 30, fall: 3, hideFromKm: 15,
+  // sunDeg: the sun's heights between which the authored glow leaves as the sun climbs, whole under the first and
+  // gone over the second (Dec 12, 2026; the lead's ask of 6:36 PM MT). The glow is a light of the LOW sun under the
+  // break, FITTED to the approved Rainbow at its own hour (the sun 7.5 degrees up), and it is drawn in the sun's own
+  // band light, which grows several times over as the sun climbs: on the made day's 1:00 PM (the sun 73.7 degrees up)
+  // the same gain stood as a bright lilac bar on the line under a dark navy sky, the Sun page's Desktop pixel x100
+  // y520 177, 170, 220 against 46, 66, 88 with the glow off (MEASURED by knock-out on main 80977ca5). The fall
+  // follows the sun's height, not the clock (D608's rule). AUTHORED: the first height stands over the Rainbow's own,
+  // so its own hour is as it was, to the bit; a warm light on the line is of the first and last hour of the day
+  // (https://en.wikipedia.org/wiki/Golden_hour_(photography)).
+  sunDeg: [9, 18] as readonly [number, number],
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
