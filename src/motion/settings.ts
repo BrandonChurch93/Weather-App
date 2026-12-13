@@ -310,14 +310,14 @@ export const HELD_TURN_M = 0.018;
 export const HELD_TURN_OPENS_BY = 0.15;
 /**
  * A held thing's SIZE between its two ends leads its way across (stageMove.ts, `heldSize`): the share of its size's change is
- * 1 less (1 less its share across) to this power, counted from its held end, so it is its held size to the bit while it is held,
- * leaves that size with no step (the way across starts at rest) and has more of its week size early, while the crown carries it
- * up fastest for its width. MEASURED on a model of every frame (three sizes, seven days, both ways, the Clear and the rain icon):
- * at 1 (the size by the way across itself) the Clear icon of iPad's tallest day goes up 9.95 in 100 of its own width in a frame
- * and no width steps over 1.51 in 100; at 1.2, 9.75 and 1.79; at 1.6 the width steps 2.3 (tests/family-carry.test.ts asks under
- * a tenth and under 2 in 100).
+ * 1 less (1 less the traveller's word from the crown at the sea) to this power, counted from its held end, so it is its held size
+ * to the bit while it is held, leaves that size with no step (the way across starts at rest) and has more of its week size early,
+ * while the crown carries it up fastest for its width. MEASURED on every frame (three sizes, seven days, both ways, the Clear and
+ * the rain icon) with `HELD_LEAVES_SOFT` 1.1, the most a frame goes up in 100 of its own width, then the most its width steps in
+ * 100: at 1, 9.95 and 1.68; at 1.1, 9.84 and 1.83; at 1.2, 9.83 and 1.99 (tests/family-carry.test.ts asks under a tenth and under
+ * 2 in 100).
  */
-export const HELD_SIZE_LEADS = 1.2;
+export const HELD_SIZE_LEADS = 1.1;
 /**
  * A held thing leaves its held end softly (stageMove.ts, `acrossOf`): its share across the ground is the traveller's own word to
  * this power, counted from the held end; its SIZE goes by the word itself (`heldSize`), so it is not smaller for leaving softly.
