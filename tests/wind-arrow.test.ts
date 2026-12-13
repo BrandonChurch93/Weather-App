@@ -8,7 +8,7 @@ import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import type { SceneValues } from '../src/scenes/contract';
 import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE } from '../src/scenes/instruments.settings';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { FIRST_PLACE_AT, KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
@@ -19,7 +19,9 @@ const WITHIN_PX = 4;
 
 const partsOf = (layout: Layout, fromDeg: number | null) => {
   const address = parseAddress('/wind', config);
-  const values = { get: (name: string) => (name === 'wind.deg' && fromDeg !== null ? { raw: fromDeg } : undefined), ids: () => [], count: () => 0 } as unknown as SceneValues;
+  // RESTATED Dec 12, 2026 (the stage's builder; src/scenes/settings.ts, `NO_WEATHER.reads`). OLD: the fixture's values hold no kind. NEW: they hold
+  // the showcase's kind: a Live page with no kind and none of the values Wind reads has no weather known and stages no ring, no arrow and no figure.
+  const values = { get: (name: string) => (name === KIND_VALUE ? { raw: SHOWCASE_KIND } : name === 'wind.deg' && fromDeg !== null ? { raw: fromDeg } : undefined), ids: () => [], count: () => 0 } as unknown as SceneValues;
   const frame = stageFrame({ address, format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values, config });
   const find = (id: string) => frame.objects.find((object) => object.id === id)!;
   return { ring: find('wind.ring'), arrow: find('wind.arrow'), head: find('wind.arrow.head') };
