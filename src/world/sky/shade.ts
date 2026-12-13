@@ -36,7 +36,7 @@ float shadeBlockPool(vec4 r){
 }
 // The least share of the field's depth a block stands in, by the pool.
 float shadeBlockAway(vec4 r, float pool){
-  if(uSoftShadePool.z <= 0.0) return 1.0;
+  if(uSoftShadePool.z * softShadeBoxed <= 0.0) return 1.0;
   float least = softShadeOut(clamp(uSoftShadePool.xy, r.xy, r.xy + r.zw), pool);
   for(int a = 0; a < 3; a++) for(int b = 0; b < 3; b++) least = min(least, softShadeOut(r.xy + r.zw * vec2(float(a), float(b)) * 0.5, pool));
   return softShadeCurve(least / max(uSoftShadeFallPx, 1e-6));
