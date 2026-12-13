@@ -180,6 +180,19 @@ export const NEAR_PATCH_KINDS: readonly string[] = ['northern_lights'];
 export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
 
 /**
+ * The hours under a blizzard (row 499; the words a visitor reads): the sky's pale band stands behind the hours at the
+ * ring's sides and the snow's light lies over it. Under this kind an hour's words alone stand on the patch of
+ * `NEAR_PATCH` at its full share; the readings and NOW keep what they wear. MEASURED on iPad Now (1194 x 834, frame
+ * 600) on the build before it: 6 words under 4.5 to 1, the worst "100%" of the 3 o'clock hour at 3.33 (the ground
+ * 0.152) and "8 PM" at 3.46. With the light patch (0.1) 4 words under 4.5, the worst 3.94 (0.121); with this one
+ * none, the worst 4.72 (0.092: 0.61 of the ground before). No cut of the sky's pale band, and the ring's own shadow
+ * is not touched. Desktop does not wear it: its hours are a list on glass at the right, every word there over 4.5 to 1
+ * without it, and with it the judge's still showed hours 2 to 7 of the list on a ground a third darker for no gain
+ * (MEASURED Dec 13, 2026, frame 600: "2 PM" 0.0243 to 0.0166).
+ */
+export const NEAR_PATCH_HOUR_KINDS: readonly string[] = ['blizzard'];
+
+/**
  * The light patch behind an hour (the words a visitor reads, each at 3 to 1 or more): under an overcast sky the pale
  * band of the horizon stands behind the hours at the ring's sides, and one hour's name read at the line itself or
  * under it. An hour's words on Now stand on the same patch as `NEAR_PATCH` at `share` of the shadow's colour, light
