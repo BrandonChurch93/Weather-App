@@ -33,7 +33,8 @@ export function layoutClass(layout: TypeLayout): string {
  */
 export function nearClass(route: string, kind: string | null | undefined, part?: string, layout?: string): string | undefined {
   // A phone on its side: the facts of a reading page and of Storm wear the one close shadow, under every kind (settings.ts, NEAR_SHORT_FACT_ROUTES).
-  if (layout === NEAR_SHORT_LAYOUT && part !== undefined && NEAR_SHORT_FACT_PARTS.test(part) && NEAR_SHORT_FACT_ROUTES.includes(route)) return styles.nearWarning;
+  // Storm's lower facts stand on the lit ground on the lowest frames (568 x 320, 640 x 360): they wear a place's three close shadows (fault 598).
+  if (layout === NEAR_SHORT_LAYOUT && part !== undefined && NEAR_SHORT_FACT_PARTS.test(part) && NEAR_SHORT_FACT_ROUTES.includes(route)) return route === 'storm' ? styles.nearCell : styles.nearWarning;
   if (kind == null || !NEAR_ROUTES.includes(route)) return undefined;
   if (NEAR_KINDS.includes(kind)) {
     // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the close shadow, its whites kept.
