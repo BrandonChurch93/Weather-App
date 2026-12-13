@@ -252,7 +252,10 @@ export const VEIL = {
   /** The cover of a card at its densest (the cards' shares stand over 1 because the text's cover runs low across a soft card; the text holds the sum at 1), how fast it thins to its edge, and how far before the sculpture's middle plane it is read, of the sculpture's width (the glass is half that deep to a side). */
   cover: 1, thin: 0.5, before: 0.35,
   /** The cards, each: its middle from the sculpture's (shares of its half width and half height), its length (of the sculpture's width) and width (of its height), its seed, its share of the cover, its grey (the share of the horizon's light it gives back: about the bank's). */
-  cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
+  /* THE RIM READS THROUGH IT (Dec 13, 2026, 8:22 AM MT; the lead's D1152, item 3a: a level grey veil hid the glass's lower left rim, on
+   * main too). MEASURED on Desktop Now at frame 240, the column x 515 through the left lobe's lower rim, 11 rows of rim: at shares 2 and
+   * 2.3 five of them stood within 15 of 255 of the ground beside it (125); at 1 and 1.1 all eleven stand 57 or more over it. */
+  cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 1, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 1.1, 0.36]],
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /**
