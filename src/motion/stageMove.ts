@@ -514,8 +514,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // One thing with two names: whole all the way, its name the old screen's until the words change hands.
       // Where its part changes with its name, it arrives in the new part from that frame to the end, its glass whole.
       const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
-      const carried = carriedBetween(old, far.next, far.way, late);
       // Held (travellers.ts, `HELD_ACROSS`): across by its own share, and up with the crown from the frame the crown is at the sea.
+      // Its SIZE goes by that share too: at its held end it is the size it has there until it leaves. By the traveller's whole way it
+      // had grown a tenth while it still stood over its plate, and the family, which sizes it from its plate while it is near, took
+      // it to the stage's size in eleven frames (iPhone, frames 83 to 94: 3.9 in 100 a frame, tests/family-carry.test.ts asks under 2).
+      const carried = carriedBetween(old, far.next, far.held ? far.held.across : far.way, late);
       // Its FOOT is what is held and carried up, since it changes size on the way: a centre held would sink its foot into its plate.
       const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
       const flown = far.held ? mixHeld(old.at.position, far.next.at.position, far.held.up, far.held.across) : null;
