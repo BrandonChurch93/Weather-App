@@ -198,8 +198,11 @@ await withApp(async ({ browser, origin }) => {
     if (letters !== null) {
       const labelOf = (i) => page.evaluate((n) => document.querySelector(`[data-interface] [data-part="own:row:${n}"] button`)?.getAttribute('aria-label') ?? null, i);
       const second = await labelOf(1), first = await labelOf(0);
+      const saidRow = () => page.evaluate(() => { const status = document.querySelector('[data-interface] [data-said-row]'); return status === null ? null : { words: status.textContent ?? '', role: status.getAttribute('role'), live: status.getAttribute('aria-live') }; });
+      const saidBefore = await saidRow();
       await page.keyboard.press('ArrowDown');
       const afterDown = await where();
+      const saidDown = await saidRow();
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('ArrowUp');
       if (count === 2) await page.keyboard.press('ArrowDown');
@@ -213,6 +216,9 @@ await withApp(async ({ browser, origin }) => {
       await page.keyboard.press('Enter');
       const toFirst = await place();
       record.steps.push({ key: 'Down, Down, Up, Enter in the field of Search, desktop', letters, count, first, second, toFirst, toSecond, ...opened });
+      // The focus stays in the field, so the move is told by a polite status: the lit row's own spoken words (src/ui/frame/Frame.tsx, `SAID_ROW`).
+      check(saidBefore !== null && saidBefore.words === '' && saidBefore.role === 'status' && saidBefore.live === 'polite', `desktop: before a key the polite status of the lit row stands empty (${JSON.stringify(saidBefore)})`);
+      check(saidDown !== null && second !== null && saidDown.words === second, `desktop: Down says the second row's own words "${second}" (${JSON.stringify(saidDown)})`);
       check(afterDown.focus === 'search-input' && stillIn.route === 'search' && stillIn.focus === 'search-input', `desktop: Down and Up keep the focus in the field and Search open (${afterDown.focus}, ${stillIn.route}, ${stillIn.focus})`);
       check(opened.route === 'now' && toSecond !== toFirst, `desktop: Down, Down, Up, Enter opens the second row "${second}", not the first "${first}" (${opened.route}; second ${toSecond}; first ${toFirst})`);
     }
@@ -237,16 +243,20 @@ await withApp(async ({ browser, origin }) => {
     await rowOne();
     const rowsNow = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
     const ringed = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-interface] [data-part^="own:row:"]')).filter((part) => part.querySelector('[data-focus]') !== null).map((part) => part.dataset.part));
-    const none = await ringed();
+    const saidNow = () => page.evaluate(() => document.querySelector('[data-interface] [data-said-row]')?.textContent ?? null);
+    const firstWords = await page.evaluate(() => document.querySelector('[data-interface] [data-part="own:row:0"] button')?.getAttribute('aria-label') ?? null);
+    const none = await ringed(), saidNone = await saidNow();
     await page.keyboard.press('ArrowDown');
-    const one = await ringed();
+    const one = await ringed(), saidOne = await saidNow();
     await page.keyboard.press('ArrowDown');
     const two = await ringed(), held = await where();
     await page.keyboard.type('n');
     const afterLetter = await ringed();
+    const saidLetter = await saidNow();
     record.steps.push({ key: 'Down, Down in the field of Search, iphone', rowsNow, none, one, two, afterLetter, ...held });
     check(rowsNow >= 1 && none.length === 0 && one.join() === 'own:row:0' && (rowsNow < 2 || two.join() === 'own:row:1') && held.focus === 'search-input', `iphone: no row is marked until Down; Down marks the first, Down again the second, the focus stays in the field (rows ${rowsNow}; ${JSON.stringify(none)}, ${JSON.stringify(one)}, ${JSON.stringify(two)}, focus ${held.focus})`);
     check(afterLetter.length === 0, `iphone: a letter typed after Down leaves no row marked (${JSON.stringify(afterLetter)})`);
+    check(saidNone === '' && firstWords !== null && saidOne === firstWords && saidLetter === '', `iphone: the polite status is empty until Down, says the first row's own words "${firstWords}" on Down, and is empty again after a letter (${JSON.stringify([saidNone, saidOne, saidLetter])})`);
   }
 
   for (const problem of problems) failures.push(problem);

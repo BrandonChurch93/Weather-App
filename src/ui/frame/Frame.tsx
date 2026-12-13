@@ -168,14 +168,23 @@ export function statusClock(worldMinutes: number): string {
 }
 
 /**
+ * THE LIT ROW IS SAID. Down and Up in Search's field move the lit row and the focus stays in the field (row 518), so
+ * a screen reader that follows the focus hears nothing of the move. READ Dec 13, 2026: no line of the page told it.
+ * The row's own spoken words stand in a polite status, as the place in view does (src/ui/screens/shared/announce.tsx):
+ * in the page, not on the screen, one px, cut away. Empty until a key has lit a row; a letter typed empties it.
+ */
+export const SAID_ROW = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', pointerEvents: 'none' } as const;
+
+/**
  * `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole.
  * `land`: how much of what stands on the Map's land is drawn (land.ts); at 0 those parts are not on the page at all.
  * `slide`: the slide of a step of layout, where one runs: each part is drawn in its pose (slide.ts).
  * `pose`: outside such a slide, a part's pose by its name (the Warning sheet on its way, sheet.ts); null for a part at its place.
  * `shownOf`: how much of a part is there by its name, over the rest (what only Storm's side has, in the sheet's move); 1 or left out, whole.
  * `only`: the one part drawn, by its name; left out, every part.
+ * `saidRow`: Search's own host alone: the row the keys have lit, or null; left out, the host says nothing (`SAID_ROW`).
  */
-function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose = null, shownOf = null, only = null }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null; pose?: ((name: string) => Slid | null) | null; shownOf?: ((name: string) => number) | null; only?: string | null }) {
+function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose = null, shownOf = null, only = null, saidRow }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null; pose?: ((name: string) => Slid | null) | null; shownOf?: ((name: string) => number) | null; only?: string | null; saidRow?: number | null }) {
   const all = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
   const drawn = only === null ? all : all.filter((one) => one.part.name === only);
   const parts = drawn.map((one) => one.part);
@@ -183,8 +192,10 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
   const first = new Map<string, string>();
   for (const part of parts) if (part.group && part.press && !first.has(part.group)) first.set(part.group, part.name);
+  const said = typeof saidRow === 'number' ? parts.find((part) => part.name === `own:row:${saidRow}`)?.spoken ?? '' : '';
   return (
     <>
+      {saidRow === undefined ? null : <span role="status" aria-live="polite" data-said-row="" style={SAID_ROW}>{said}</span>}
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
@@ -729,7 +740,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
