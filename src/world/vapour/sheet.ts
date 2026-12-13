@@ -18,7 +18,7 @@ import { eventGone, eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
-import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
+import { Camera, DoubleSide, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { glassOfFrame } from '../glass/dress';
@@ -572,16 +572,39 @@ export function spillAt(n: number, widthM: number, heightM: number): [number, nu
 const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, Y = SPRAY, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
+#ifdef SHEET_MANY
+// MANY CARDS IN ONE DRAW (the bands; Dec 12, 2026, order 278, the lead's D781): a card's model and its place before the
+// eye come a card (the second made on the CPU as the renderer makes modelViewMatrix, so the sums here are the same
+// sums), and its seed, cover, tone and card's four go to the fragment as they stand, never blended across the card.
+attribute mat4 aView; attribute vec4 aOne, aCard; flat varying vec4 vOne, vCard;
+#define SHEET_MODEL instanceMatrix
+#define SHEET_VIEW aView
+#else
+#define SHEET_MODEL modelMatrix
+#define SHEET_VIEW modelViewMatrix
+#endif
 void main(){
   // THE SEA'S FADE: beside the card's two places goes the point's height over the sea (the world's level 0) in the
   // card's own widths (its model's first column), so the fade is the same share of the pillar on every layout.
-  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));
-  vec4 m = modelViewMatrix * vec4(position, 1.0);
+  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (SHEET_MODEL * vec4(position, 1.0)).y / length(SHEET_MODEL[0].xyz));
+  vec4 m = SHEET_VIEW * vec4(position, 1.0);
   m.xyz *= 1.0 - uNear / length(m.xyz);
   gl_Position = projectionMatrix * m;
+#ifdef SHEET_MANY
+  vOne = aOne; vCard = aCard;
+#endif
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight, uUnder; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uThin, uNight, uUnder; uniform vec4 uStreak; uniform vec3 uSunCol, uHorizonLight;
+#ifdef SHEET_MANY
+flat varying vec4 vOne, vCard;
+#define uSeed vOne.x
+#define uBright vOne.y
+#define uTone vOne.z
+#define uCard vCard
+#else
+uniform float uSeed, uBright, uTone; uniform vec4 uCard;
+#endif
 ${SHADE_GLSL}
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
@@ -618,8 +641,8 @@ export function wispOverSea(card: Matrix4, x: number, y: number): number {
 export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === S.of);
 
 /** A row's cards of one pass: it sets the card's words and its place, then asks for the draw. */
-type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void) => void;
-const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler();
+type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void, flush: () => void) => void;
+const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler(), before = new Matrix4();
 
 /**
  * THE FAN AND THE TYPE (P.type): the share of a card's length left where the frame holds type on the open scene (the
@@ -812,8 +835,10 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   }
 }, true);
 
+/** The most cards a spiral's bands are at any level: its two arms' bands, the body between and the rags. They are ONE draw (the lead's D781, fault row 163: at high they were 24 draws of iPhone's 140). */
+export const BANDS_MOST = 2 * (Math.max(...Object.values(B.per)) + Math.max(...Object.values(B.between.per)) + Math.max(...Object.values(B.rags.per)));
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
-export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
+export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw, flush) => {
   (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST; MOTION 3.20: "`gust`, bands x 1.3 ... 3 beats"): the bands, the body between and the rags run ahead, a whole length a gust
   (u.uCard!.value as Vector4).set(...B.card);
@@ -849,8 +874,9 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
     (u.uCard!.value as Vector4).set(...B.card); u.uTone!.value = 1;
+    flush(); // a spiral's cards are one draw: the next spiral's stand at its own depth before the glass (uNear)
   }
-}, true);
+}, true, BANDS_MOST);
 
 /** The wisp's drawer: one card a pillar of the frame. */
 export function createWispSheetDrawer(context: PartContext): PartDrawer {
@@ -869,14 +895,34 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 }
 
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
-function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
-  const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false, many = 0): PartDrawer {
+  const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, defines: many > 0 ? { SHEET_MANY: '' } : {},
     uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uUnder: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
-  const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  // MANY (`many` over 0: the most cards of one draw): the row's cards are held as it asks for them and drawn as ONE
+  // instanced draw, in the order asked, when the row ends, when it says `flush` (before it changes a word every card
+  // of the draw shares: uNear, uAhead, uThin, uUnder, the streaks' four) or when `many` are held. A card holds what
+  // stood at its ask: its model, its place before the eye, its seed, cover and tone, the card's four.
+  const plane = new PlaneGeometry(1, 1), cards = many > 0 ? new InstancedMesh(plane, material, many) : null, mesh: Mesh = cards ?? new Mesh(plane, material);
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  const views = new InstancedBufferAttribute(new Float32Array(16 * many), 16), ones = new InstancedBufferAttribute(new Float32Array(4 * many), 4), fours = new InstancedBufferAttribute(new Float32Array(4 * many), 4);
+  if (cards) { plane.setAttribute('aView', views); plane.setAttribute('aOne', ones); plane.setAttribute('aCard', fours); }
+  const place = cards ? new Matrix4() : mesh.matrix;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
-  let made = false, camera: Camera = door;
-  const draw = (): void => { renderer.render(scene, camera); made = true; };
+  let made = false, camera: Camera = door, held = 0;
+  const flush = (): void => {
+    if (!cards || held === 0) return;
+    cards.count = held; held = 0;
+    cards.instanceMatrix.needsUpdate = true; views.needsUpdate = true; ones.needsUpdate = true; fours.needsUpdate = true;
+    renderer.render(scene, camera); made = true;
+  };
+  const draw = cards ? (): void => {
+    const u = material.uniforms;
+    if (held === 0 && camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); // as the renderer does before it reads the eye
+    place.toArray(cards.instanceMatrix.array, 16 * held); before.multiplyMatrices(camera.matrixWorldInverse, place).toArray(views.array, 16 * held);
+    ones.setXYZW(held, u.uSeed!.value as number, u.uBright!.value as number, u.uTone!.value as number, 0); (u.uCard!.value as Vector4).toArray(fours.array, 4 * held);
+    held += 1; if (held === many) flush();
+  } : (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   // THE LOOP'S SHARE of a row that says `own` (the plume, Windy's vapour, the bands) is the vapour's own (uVLoop,
   // ../pipeline.ts: the loop's at full motion; under the reduced-motion word half rate, closing over two loops), as
@@ -892,7 +938,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
     passes,
     draw(pass: PartPass) {
       camera = pass.camera;
-      if (lit()) row(pass, material.uniforms, mesh.matrix, draw);
+      if (lit()) { row(pass, material.uniforms, place, draw, flush); flush(); }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
     // drawn: the program and the card's buffers are made here, and none on the frame where the pillars arrive.
@@ -900,8 +946,8 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
       if (step === 'fill' || made) return false;
       if (!lit()) return true;
       const auto = renderer.autoClear;
-      renderer.autoClear = false; mesh.matrix.makeScale(0, 0, 0);
-      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      renderer.autoClear = false; place.makeScale(0, 0, 0); camera = door;
+      try { draw(); flush(); } finally { renderer.autoClear = auto; }
       return false;
     },
     dispose() { material.dispose(); mesh.geometry.dispose(); },
