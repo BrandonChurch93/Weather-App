@@ -71,7 +71,7 @@ describe('the curtains\' image on the sea', () => {
     for (let i = 0; i <= 400; i++) { const now = closeOf(0, 10 - (i / 400) * 10, 10); expect(Math.abs(now - last)).toBeLessThan(0.02); last = now; }
   });
   it('is read by the sea only with the camera close: a screen\'s bytes cannot move', () => {
-    expect(frag.split('uSkyLow').length - 1).toBe(3); // the uniform and its one read
+    expect(frag.split('uSkyLow').length - 1).toBe(3); // the uniform, its one read for the sky, and the close join (times exactly 1 with the camera at rest); before the close join: the uniform and its one read
     expect(frag).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))');
   });
   it('makes no copy of the curtains: the sea\'s program does not name them', () => {
