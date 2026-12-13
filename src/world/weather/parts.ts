@@ -9,7 +9,8 @@ import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeome
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { fireShare, kindSunDress } from '../family';
+import { bySun, fireShare, kindSunDress } from '../family';
+import { kindSunBody } from '../family/settings';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
@@ -581,6 +582,13 @@ export function emberStreak(slot: SlotAlone, across: number, stands: number): { 
 }
 
 /**
+ * How much of an ember stands at a sun height: the smoke sun's own body's share (the family's `kindSunBody`). An ember
+ * is a crumb of that sun's coal, so where the body leaves the sky by night the crumbs leave with it, by the same ease,
+ * and none is drawn with it gone (fault row 515: a lone orange crumb stood over the dark sea after the body had left).
+ */
+export const emberBody = (sunDeg: unknown): number => kindSunBody('smoke', sunDeg);
+
+/**
  * The drawer of smoke's embers (`smoke-embers`): each a crumb of the smoke sun's own coal, a small glass ball through
  * the family's own dress of that sun (kindSunDress; its colour and its light are the sun's, nothing is laid over them
  * but a small body's own edge cover). The dress reckons its coal from the mesh's own origin, so a grain is a draw of
@@ -604,13 +612,15 @@ export function createEmbersDrawer(context: PartContext): PartDrawer {
     passes: EMBERS.passes,
     draw(pass: PartPass) {
       const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, tier = frame.format.tier, one = dressOf(lightOf(frame).sunAltitudeDeg);
+      const body = bySun(pass, emberBody); // the crumbs go as the sun's body goes (emberBody)
+      if (!(body > 0)) { shown = 0; return; }
       for (const object of pass.objects) {
         const box = snowBox(object), across = snowAir(frame.air, frame.camera.headingDeg, null).across;
         shown = embersShown(tier, rainBirths(object, { loopSeconds: loopS }).countK, frame.reducedMotion);
         const gust = embersGust(frame.events, frame.reducedMotion === true);
         slots.forEach((slot, id) => {
           if (!slotInUse(id, shown, slots.length)) return;
-          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1);
+          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1) * body;
           if (!(k > 0)) return;
           if (gust > 0) { // in a gust the crumb is drawn long along its own way (EMBERS.gust)
             const streak = emberStreak(slot, across, gust);
