@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import type { WorldObject } from '../src/core/frame';
 import { NEEDLE_FADE, NEEDLE_TAP } from '../src/scenes/instruments.settings';
-import { NEEDLE_ID, NEEDLE_WAS_ID, needleFaded, needleFadeShare, needleHeld, needleSeen, needleTurned } from '../src/scenes/pressure/alive';
+import { NEEDLE_ID, NEEDLE_WAS_ID, needleCross, needleFaded, needleFadeShare, needleHeld, needleSeen, needleTurned } from '../src/scenes/pressure/alive';
 import { needleTipLights } from '../src/world/small/rodlight';
 import { NEEDLE_TIP } from '../src/world/small/settings';
 
@@ -39,20 +39,50 @@ describe("the needle's fade with reduced motion", () => {
     expect(1 - last).toBeLessThan(0.01);
   });
 
-  it('never moves the needle: one on the new mark comes, one on the old mark goes, and together they are one', () => {
+  it("crosses unevenly (the lead's ruling D805): the old needle holds whole past the half, the new one comes late and quick, and one always reads strong", () => {
+    expect(NEEDLE_FADE).toMatchObject({ holds: 0.625, comes: 0.5, quick: 0.25 });
+    const held = needleHeld(needleHeld(null, 10, 0, false, true), 25, 4, false, true)!;
+    const at = (part: number) => needleCross(held, 4 + part * BEAT)!;
+    // The lab strip's own frames (8:58 PM MT, row B), an eighth of the beat apart.
+    for (const part of [0, 0.125, 0.25, 0.375, 0.5]) expect(at(part)).toEqual({ comes: 0, goes: 0 });
+    expect(at(0.625).comes).toBeCloseTo(0.5, 12);
+    expect(at(0.625).goes).toBe(0);
+    expect(at(0.75).comes).toBe(1);
+    expect(1 - at(0.75).goes).toBeCloseTo(0.741, 3);
+    expect(1 - at(0.875).goes).toBeCloseTo(0.259, 3);
+    expect(needleCross(held, 4 + BEAT)).toBeNull();
+    expect(needleCross(held, 3.9)).toBeNull();
+    expect(needleCross(null, 4)).toBeNull();
+    // No step, each way only, and the stronger of the two never under 0.89 of a needle.
+    let last = { comes: 0, goes: 0 };
+    for (let n = 1; n < 240; n += 1) {
+      const now = at(n / 240);
+      expect(now.comes).toBeGreaterThanOrEqual(last.comes);
+      expect(now.goes).toBeGreaterThanOrEqual(last.goes);
+      expect(now.comes - last.comes).toBeLessThan(0.03);
+      expect(now.goes - last.goes).toBeLessThan(0.03);
+      expect(Math.max(now.comes, 1 - now.goes)).toBeGreaterThan(0.89);
+      last = now;
+    }
+    expect(1 - last.goes).toBeLessThan(0.01);
+    expect(last.comes).toBe(1);
+  });
+
+  it('never moves the needle: one on the new mark comes, one on the old mark goes, each by the cross', () => {
     const held = needleHeld(needleHeld(null, 10, 0, false, true), 25, 4, false, true)!;
     const frame = [other, needle(25)];
-    for (const part of [0, 0.25, 0.5, 0.9]) {
-      const bars = 4 + part * BEAT, share = needleFadeShare(held, bars)!;
+    for (const part of [0, 0.25, 0.5, 0.6, 0.7, 0.9]) {
+      const bars = 4 + part * BEAT, cross = needleCross(held, bars)!;
       const out = needleFaded(frame, held, bars);
       expect(out.length).toBe(3);
       expect(out[0]).toBe(other);
       const now = out.find((one) => one.id === NEEDLE_ID)!, was = out.find((one) => one.id === NEEDLE_WAS_ID)!;
       expect(now.at).toEqual(frame[1].at); // on its mark, not turned
       expect(now.arrival).toMatchObject({ way: 'fade', glass: 1, vapour: 1 });
-      expect(now.arrival!.opacity).toBeCloseTo(share, 12);
+      expect(now.arrival!.opacity).toBeCloseTo(cross.comes, 12);
+      expect(now.arrival!.share).toBeCloseTo(needleFadeShare(held, bars)!, 12);
       expect(was.arrival).toMatchObject({ way: 'fade', glass: 1, vapour: 1 });
-      expect(now.arrival!.opacity + was.arrival!.opacity).toBeCloseTo(1, 12);
+      expect(was.arrival!.opacity).toBeCloseTo(1 - cross.goes, 12);
       // The one going stands where a needle on the old mark stands.
       const old = needle(10);
       expect(was.part).toBe('pressure-needle');
@@ -75,9 +105,10 @@ describe("the needle's fade with reduced motion", () => {
 
   it('begins a change told in a fade from the dial as it stands: every needle seen then goes from its own share, and nothing steps', () => {
     const first = needleHeld(needleHeld(null, 10, 0, false, true), 25, 4, false, true)!;
-    const at = 4 + BEAT * 0.4, before = needleSeen(first, at);
+    const at = 4 + BEAT * 0.7, before = needleSeen(first, at);
     expect(before.map((one) => one.deg)).toEqual([25, 10]);
-    expect(before[0].seen + before[1].seen).toBeCloseTo(1, 12);
+    expect(before[0].seen).toBeCloseTo(0.896, 9); // both on the dial, the new one nearly come, the old one just going
+    expect(before[1].seen).toBeCloseTo(0.896, 9);
     const second = needleHeld(first, -5, at, false, true)!;
     expect(second).toMatchObject({ deg: -5, fromDeg: 25, atBars: at });
     // The frame of the second change: the dial is as it was the frame before, and the newest needle is not seen yet.
@@ -87,19 +118,24 @@ describe("the needle's fade with reduced motion", () => {
     expect(seenAt(25)).toBeCloseTo(before[0].seen, 12);
     expect(seenAt(10)).toBeCloseTo(before[1].seen, 12);
     expect(out.map((one) => one.id)).toEqual(['pressure.hub', NEEDLE_ID, NEEDLE_WAS_ID, `${NEEDLE_WAS_ID}.1`]);
-    // All the way: they add up to one needle, the newest only grows, each going one only goes, and at the end one whole needle is left.
+    // All the way: the newest only grows, each going one only goes from what it was seen by, both hold while the newest is not yet come, and at the end one whole needle is left.
     let last = { new: 0, a: before[0].seen, b: before[1].seen };
     for (let n = 1; n < 40; n += 1) {
       const then = needleFaded(frame, second, at + (BEAT * n) / 40);
-      const sum = then.filter((one) => one.part === 'pressure-needle').reduce((total, one) => total + one.arrival!.opacity, 0);
-      expect(sum).toBeCloseTo(1, 9);
+      if (n / 40 <= NEEDLE_FADE.comes) expect(then.find((one) => one.id === NEEDLE_WAS_ID)!.arrival!.opacity).toBeCloseTo(before[0].seen, 12);
       const now = { new: then.find((one) => one.id === NEEDLE_ID)!.arrival!.opacity, a: then.find((one) => one.id === NEEDLE_WAS_ID)?.arrival!.opacity ?? 0, b: then.find((one) => one.id === `${NEEDLE_WAS_ID}.1`)?.arrival!.opacity ?? 0 };
       expect(now.new).toBeGreaterThanOrEqual(last.new);
       expect(now.a).toBeLessThanOrEqual(last.a);
       expect(now.b).toBeLessThanOrEqual(last.b);
       last = now;
     }
+    expect(last.new).toBe(1);
+    expect(last.a + last.b).toBeLessThan(0.03); // a 40th of the beat before its end
     expect(needleFaded(frame, second, at + BEAT)).toBe(frame);
+    // A change told before the new needle shows: it was never seen, so it is not carried on (nothing under `gone` is).
+    const early = needleHeld(first, -5, 4 + BEAT * 0.4, false, true)!;
+    expect(early.going).toEqual([{ deg: 25, seen: 0 }, { deg: 10, seen: 1 }]);
+    expect(needleFaded(frame, early, 4 + BEAT * 0.4).map((one) => one.id)).toEqual(['pressure.hub', NEEDLE_ID, NEEDLE_WAS_ID]);
     // A small change is none; a move running or a still takes the new mark at once with nothing to fade.
     expect(needleHeld(first, 25 + NEEDLE_TAP.least / 2, 6, false, true)!.atBars).toBe(4);
     expect(needleHeld(first, 40, 6, true, true)).toEqual({ deg: 40, fromDeg: 40, atBars: null });

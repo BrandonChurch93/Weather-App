@@ -192,8 +192,13 @@ export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
  * On arrival nothing (there is no angle before). A change told while a fade runs begins from the dial as it stands (the lead's term, Dec 12, 2026,
  * 5:28 PM MT): every needle seen then goes from its own share as the newest comes. `gone`: the share under which a going needle is dropped.
  * The tip's light goes and comes with its needle: src/world/small/settings.ts, NEEDLE_TIP.fade.
+ * THE UNEVEN CROSS (the lead's ruling D805 of Dec 12, 2026, 9:20 PM MT, row B of the lab strip of 8:58 PM MT; before it the two crossed evenly and at the
+ * half of the beat each stood at a half, two faint needles, the lead's row D762): the needle on the old mark stands whole for the share `holds` of the
+ * beat and goes over the rest of it; the needle on the new mark begins at the share `comes` and is whole `quick` of the beat later. So the stronger of the
+ * two is never under 0.896 of a needle (at 0.7 of the beat), and between `comes` and the end two are on the dial (together at most 1.8 needles, at 0.715).
+ * Nothing shows for the first `comes` of the beat. `needleCross` there.
  */
-export const NEEDLE_FADE = { beats: 1, gone: 0.004 } as const;
+export const NEEDLE_FADE = { beats: 1, gone: 0.004, holds: 0.625, comes: 0.5, quick: 0.25 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;

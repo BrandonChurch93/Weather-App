@@ -73,7 +73,7 @@ export function needleTurned(objects: readonly WorldObject[], more: number): rea
  * that was, or null while no change is told.
  */
 export interface NeedleHeld { deg: number; fromDeg: number; atBars: number | null; going?: readonly NeedleGoing[] }
-/** With reduced motion: a needle still on the dial when the mark last changed, at its mark `deg`, seen by `seen` (0 to 1) on that frame. They add up to 1. */
+/** With reduced motion: a needle still on the dial when the mark last changed, at its mark `deg`, seen by `seen` (0 to 1) on that frame. */
 export interface NeedleGoing { deg: number; seen: number }
 
 /**
@@ -92,15 +92,28 @@ export function needleHeld(held: NeedleHeld | null, markDeg: number | null, moti
 
 /**
  * With reduced motion: the needles on the dial at `motionBars` and how far each is seen, the one on the mark held first. At rest one, whole. In a fade
- * (the lead's term of Dec 12, 2026, 5:28 PM MT: "a change mid-fade starts from the present state") the coming one by the fade's share and every going
- * one by its own share of the rest, so that a change told then begins from exactly this and nothing steps. A needle seen under `NEEDLE_FADE.gone` is
- * left out and its share handed to the one on the mark held.
+ * (the lead's term of Dec 12, 2026, 5:28 PM MT: "a change mid-fade starts from the present state") the coming one by the cross's `comes` and every going
+ * one by what it was seen by at the change less the cross's `goes` (`needleCross`), so that a change told then begins from exactly this and nothing
+ * steps. A needle seen under `NEEDLE_FADE.gone` is left out. They no longer add up to one needle: the old one holds while the new one comes (D805).
  */
 export function needleSeen(held: NeedleHeld, motionBars: number): readonly NeedleGoing[] {
-  const share = needleFadeShare(held, motionBars);
-  if (share === null) return [{ deg: held.deg, seen: 1 }];
-  const going = (held.going ?? [{ deg: held.fromDeg, seen: 1 }]).map((one) => ({ deg: one.deg, seen: one.seen * (1 - share) })).filter((one) => one.seen >= NEEDLE_FADE.gone);
-  return [{ deg: held.deg, seen: 1 - going.reduce((sum, one) => sum + one.seen, 0) }, ...going];
+  const cross = needleCross(held, motionBars);
+  if (cross === null) return [{ deg: held.deg, seen: 1 }];
+  const going = (held.going ?? [{ deg: held.fromDeg, seen: 1 }]).map((one) => ({ deg: one.deg, seen: one.seen * (1 - cross.goes) })).filter((one) => one.seen >= NEEDLE_FADE.gone);
+  return [{ deg: held.deg, seen: cross.comes }, ...going];
+}
+
+/**
+ * THE UNEVEN CROSS of the fade (settings: NEEDLE_FADE, `holds`, `comes`, `quick`; the lead's ruling D805 of Dec 12, 2026, 9:20 PM MT) at `motionBars`
+ * in a change held: `comes`, how far the needle on the new mark is seen (0 until the share `comes` of the beat, 1 `quick` later); `goes`, how far every
+ * needle that stood on the dial at the change has gone (0 until `holds`, 1 at the beat's end). Both eased, no step at either end. Null as `needleFadeShare`.
+ */
+export function needleCross(held: NeedleHeld | null, motionBars: number): { comes: number; goes: number } | null {
+  if (held === null || held.atBars === null) return null;
+  const since = ((motionBars - held.atBars) * BEATS_PER_BAR) / NEEDLE_FADE.beats;
+  if (!(since >= 0) || since >= 1) return null;
+  const eased = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+  return { comes: eased((since - NEEDLE_FADE.comes) / NEEDLE_FADE.quick), goes: eased((since - NEEDLE_FADE.holds) / (1 - NEEDLE_FADE.holds)) };
 }
 
 /**
@@ -135,7 +148,7 @@ export const NEEDLE_WAS_ID = 'pressure.needle.was';
 
 /**
  * The frame's objects in a fade at `motionBars`: the needle on its new mark, and AFTER it in the list a needle on each mark that is going
- * (`needleSeen`), each seen by its share, so that together they are one needle's worth and nothing moves. Each carries the arrival the stage's rods
+ * (`needleSeen`), each seen by its share (the uneven cross: the stronger of them is always near a whole needle), and nothing moves. Each carries the arrival the stage's rods
  * are drawn by (`way: 'fade'`, whole glass, the opacity). No needle in the frame, or no fade running: the objects themselves.
  */
 export function needleFaded(objects: readonly WorldObject[], held: NeedleHeld, motionBars: number): readonly WorldObject[] {
