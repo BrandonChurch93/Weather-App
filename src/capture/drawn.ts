@@ -1009,7 +1009,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The objects of the frame drawn last, as handed to the world: what a page proof reads beside the pixels. */
   let objectsDrawn: readonly WorldObject[] = [];
   /** The format and the camera of the frame drawn last, as handed to the world (the camera with its own life on it): the ring's page proof reads them (O13). */
-  let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera']; place: WorldFrame['place']; air: WorldFrame['air']; worldMs: number; skyFrom: WorldFrame['skyFrom'] } | null = null;
+  let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera']; place: WorldFrame['place']; air: WorldFrame['air']; worldMs: number; skyFrom: WorldFrame['skyFrom']; shade: WorldFrame['shade'] | null } | null = null;
   /** The face of the frame drawn last, as handed to the world; null when no face is given. */
   let faceDrawn: Face | null = null;
   /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
@@ -1091,7 +1091,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo], address.route);
     objectsDrawn = objects;
-    seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs, skyFrom: frame.skyFrom ?? null };
+    seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs, skyFrom: frame.skyFrom ?? null, shade: frame.shade ?? null };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
     return { ...frame, objects, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
@@ -1575,6 +1575,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // In a move they are the instant's own (the place and the world time glide with the sky); null before a frame is drawn.
           // `skyFrom` is the leaving sky of a cross-over (O27), null outside one and while the cross-over is not handed.
           return seenDrawn ? { place: seenDrawn.place, worldMs: seenDrawn.worldMs, camera: seenDrawn.camera, air: seenDrawn.air, layout: seenDrawn.format.layout, skyFrom: seenDrawn.skyFrom } : null;
+        case 'shade':
+          // The soft shade of the frame drawn last exactly as handed to the world (the showcase's seen box `keep`, the fall, the depth and
+          // the interface's blocks laid on): measured on that frame's own camera, at rest as in a move, nothing kept from a frame before
+          // (the lead's D1233, B: the one read that tells the frame's box from the world's holders). Null before a frame is drawn or with no shade.
+          return seenDrawn ? seenDrawn.shade : null;
         case 'objects':
           // The objects of the frame drawn last, as handed to the world: where each stands, its box, its values (the place a dome
           // stands for among them), and what the mover wrote on it.
@@ -1600,7 +1605,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'frame', 'shade', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
