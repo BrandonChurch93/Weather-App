@@ -115,6 +115,13 @@ describe('the Sun page: the sun goes under by the clock', () => {
     }
   });
 
+  it('a clock outside the night the values name eases nothing: the sun rests whole under the line', () => {
+    // The values of 11:00 PM staged at the clock of 7:42 PM (tests/sun-night.test.ts does so): 48 minutes before the sunset they name.
+    const set = MOMENT + 48 * MINUTE_MS, rise = set + NIGHT_MINUTES * MINUTE_MS;
+    const sun = sunOf(staged({ get: (name: string) => (name === 'sun.rise' ? { raw: rise, text: '' } : name === 'sun.set' ? { raw: set, text: '' } : undefined), ids: () => [] }, 'desktop'));
+    expect(sun.at.position[1]).toBeCloseTo(-sun.box[1] * ARCH_SUN_UNDER_SHARE, 12);
+  });
+
   it('from 45 minutes before sunset to 45 after, no minute moves the sun more than a twentieth of its width up or down', () => {
     for (const layout of LAYOUTS) {
       const at = (minute: number): WorldObject => (minute <= 0 ? sunAt(1 + minute / DAY_MINUTES, layout) : afterSet(minute, layout));
