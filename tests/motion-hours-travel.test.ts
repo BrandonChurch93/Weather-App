@@ -10,7 +10,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldIcon, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
-import { CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HELD_FORM_BEATS, HELD_READ_PER_BEAT, REDUCED_TURNS, REDUCED_TURN_AT } from '../src/motion/settings';
+import { CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HELD_FORM_BEATS, HELD_READ_PER_BEAT, REDUCED_TURNS, REDUCED_TURN_AT, TURN_MIRRORS } from '../src/motion/settings';
 import { BORN, BORN_STARTED, BORN_STOPPED } from '../src/motion/stageMove';
 import { HAND_OVER, MATCHED } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
@@ -239,7 +239,17 @@ for (const layout of RINGED) {
         const mover = motion.moverFollow(motion.moverOfMove(now, tonight, START_BARS), now, turned);
         expect(mover.legs.length, `turned at ${at}`).toBe(2);
         const turnBars = motion.legState(mover.legs[1], turned).endBars - turned, turnFrames = Math.round(turnBars * FRAMES_PER_BAR);
-        expect(turnFrames).toBeGreaterThanOrEqual(count);
+        if (TURN_MIRRORS) {
+          // LAB, the third cell: the way back takes as long as the move had run, and its first frame is the frame the move stood on, thing for thing.
+          expect(turnBars, `turned at ${at}`).toBeCloseTo(at * lengthBars, NINTH_PLACE);
+          const before = motion.moverStaged(motion.moverOfMove(now, tonight, START_BARS), turned, real), after = motion.moverStaged(mover, turned, real);
+          expect(after.objects.map((one) => one.id).sort(), `turned at ${at}`).toEqual(before.objects.map((one) => one.id).sort());
+          for (const one of before.objects) {
+            const two = byId(after, one.id)!;
+            const said = (thing: WorldObject): number[] => [...thing.at.position, ...thing.at.scale, arrivalOf(thing)?.opacity ?? 1, arrivalOf(thing)?.glass ?? 1, arrivalOf(thing)?.vapour ?? 1];
+            said(one).forEach((value, k) => expect(said(two)[k], `${one.id} turned at ${at}, number ${k}`).toBeCloseTo(value, 6));
+          }
+        } else expect(turnFrames).toBeGreaterThanOrEqual(count);
         for (let i = 1; i < turnFrames; i += 1) {
           const staged = motion.moverStaged(mover, turned + (i / turnFrames) * turnBars, real);
           const ids = staged.objects.map((one) => one.id);

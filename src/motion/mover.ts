@@ -15,7 +15,7 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { HELD_READ_PER_BEAT, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { HELD_READ_PER_BEAT, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER, TURN_MIRRORS } from './settings';
 import { changedHands, fallStops, hoursBefore, skyCrosses, skyFromShare, stageMove, travelPlace, type HoursHeld, type StagedMove } from './stageMove';
 import { MATCHED, numberIn } from './travellers';
 
@@ -116,7 +116,12 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
   // and not lengthened to a beat: every clock that reads the newest move reads the mirror of the instant it turned at, so no body
   // goes back to its first beat and none stands whole in one frame. Under reduced motion the fade is as before.
   const last = mover.legs[mover.legs.length - 1];
-  const ran = last && !mover.reducedMotion && last.move.name === move.name && move.name === 'size-to-size' && sameShown(last.from, to) ? legState(last, nowBars) : null;
+  // LAB, a third cell (keeper, Dec 13, 2026; offered to the lead under D1073): the same for a move between two screens whose way back is its
+  // mirror (`MoveSpec.back`: one of the two is the other run the other way). SEEN on the live page, iPhone and iPad, Now to Tonight turned back at
+  // share 0.2: as two legs one over the other the showcase and the ring went in one frame, the whole interface of Tonight stood in one frame, and
+  // the visitor waited about 5 beats to be home.
+  const mirrors = move.name === 'size-to-size' || (TURN_MIRRORS && last !== undefined && !move.back !== !last.move.back);
+  const ran = last && !mover.reducedMotion && last.move.name === move.name && mirrors && sameShown(last.from, to) ? legState(last, nowBars) : null;
   if (ran?.running) {
     const arrived: Leg = { ...last, startedAtBars: last.startedAtBars - barsOfBeats(last.move.lengthBeats), film: true };
     const back: Leg = { from, to, move, startedAtBars: nowBars - barsOfBeats((1 - ran.share) * move.lengthBeats), film: true };

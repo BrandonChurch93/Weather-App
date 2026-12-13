@@ -132,6 +132,12 @@ export const REDUCED_FADE_BEATS = 1;
  */
 export const REDUCED_TURNS: boolean = false;
 export const REDUCED_TURN_AT = 0.5;
+/**
+ * LAB, a third cell (keeper, Dec 13, 2026; offered to the lead under D1073): a move between two screens turned back inside itself goes on from
+ * where the bodies stand, as a change of size does (mover.ts, `startLeg`; the lead's ruling of Dec 10, 2026 under D316), where the way back is the
+ * move's mirror. On: the cell is being tried.
+ */
+export const TURN_MIRRORS: boolean = true;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */
 export const BOW_LONG_MOVE_BEATS = 4;
 export const BOW_LEAD_BEATS = 2;
