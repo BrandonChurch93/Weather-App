@@ -227,12 +227,16 @@ export const iconGapShare = (layout: Layout): number => ICON_STAND_SHARE - PLATE
  * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
  * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot
  * they stand 0.66 to 0.73 of the plate's width on Desktop (suns 89 px of 132.3), 0.68 to 0.71 on iPhone (suns 34.2 px of 49.35)
- * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). Desktop and iPhone keep
- * `ICON_SIDE_SHARE`. iPad's reading is 0.64 (the mean of its suns and its rain cloud) and iPad stands at it (the lead's D128): a move
- * between two layouts eases the icon's share between the two layouts' own (`src/motion/`, the keeper's `d0dcb63`).
+ * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). iPad's reading is 0.64
+ * (the mean of its suns and its rain cloud; the lead's D128), kept here as a number.
+ * LAB (kit/FAULTS.md row 594, Dec 13, 2026): the staged side is `ICON_SIDE_SHARE` on every layout, the one number the family draws
+ * the icon at over its plate (`ICON.spanShare`; it draws iPad's lone sun smaller by its own `SUN.aloneTimes`). At 0.64 the stage's
+ * box on iPad was a sixteenth smaller than the icon drawn at rest, so an icon carried off its plate (Now to This Week) was taken
+ * DOWN a sixteenth to the box and up again (40.3 mm to 39.6 mm by frame 89), and the Clear icon of iPad's tallest day then rose
+ * 10.4 in 100 of its own width in a frame where tests/family-carry.test.ts asks under a tenth.
  */
 export const ICON_SIDE_SHARE_IPAD_MEASURED = 0.64;
-export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE_IPAD_MEASURED, iphone: ICON_SIDE_SHARE };
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE, iphone: ICON_SIDE_SHARE };
 
 /**
  * FITTED (the lead's D111, Dec 5, 2026): how much of the lens's lean the row takes back, 0 to 1. A level disc off the camera's
