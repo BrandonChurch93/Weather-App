@@ -648,12 +648,12 @@ export function curtainMesh(spanM: number, scale: Scale, tint: number): FamilyMe
 
 /** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, pointed at its foot and at its top (the cut's form), [foot across, foot up, height, wave's reach, which way it first leans] in shares of the span; one mesh. */
 export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
-  const S = SMOKE, steps = S.steps[scale];
+  const S = SMOKE, steps = S.steps[scale], waves = scale === 'small' ? S.small.waves : S.waves;
   return merge(S.strands.map(([x, y, tall, wave, lean]) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare) / 2;
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * (scale === 'small' ? S.small.thickShare : S.thickShare)) / 2;
     for (let k = 0; k <= steps; k++) {
       const u = k / steps;
-      path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]);
+      path.push([(x + lean * wave * Math.sin(TURN * waves * u)) * spanM, (y + tall * u) * spanM]);
       radius.push(thick * Math.min(S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy), S.endShare + (1 - S.endShare) * Math.min(1, (1 - u) / (1 - S.tipFrom))));
     }
     return tubeMesh(path, radius, S.around[scale], S.depth);
