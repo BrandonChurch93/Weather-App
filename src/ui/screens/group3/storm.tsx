@@ -8,6 +8,7 @@ import { loadConfig } from '../../../core/config';
 import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
+import { NEAR_CELL_SHADOW, TYPE_SHADOW } from '../../type/settings';
 import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
@@ -24,6 +25,28 @@ const ONE = { lineHeight: 1 } as const;
 const LIT = { '--type-white': 0.85 } as CSSProperties;
 /** Short: a unit's share of white. MEASURED Dec 13, 2026 at 568 x 320: at 0.74 the ground's bright end under "ft" and "in" gave 3.68 and 4.08 to 1 (fault 609). */
 const LIT_UNIT = { '--type-white': 0.92 } as CSSProperties;
+/**
+ * The shadow of a word that stands on the storm's lit slab (fault 617). The slab is glass and takes no shade from
+ * the scene, and by day it runs pale under the lower facts and the rod's lower numbers. The type's one soft shadow
+ * and the close one of a place's cell over it, `times` times (src/ui/type/settings.ts), set at the word itself as
+ * the hour words of Now are (TYPE's word, Dec 13, 2026: it stays here, in no class of the type's sheet).
+ */
+function slabShadow(times: number): CSSProperties {
+  const scale = 'var(--type-s) * var(--type-shade, 1)', shade = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `, gain = 'var(--type-shade-gain, 1)';
+  return {
+    textShadow: [
+      `0 calc(${TYPE_SHADOW.downPx}px * ${scale}) calc(${TYPE_SHADOW.blurPx}px * ${scale}) ${shade}calc(${TYPE_SHADOW.share} * ${gain}))`,
+      ...Array.from({ length: times }, () => `0 0 calc(${NEAR_CELL_SHADOW.blurPx}px * ${scale}) ${shade}calc(${NEAR_CELL_SHADOW.share} * ${gain}))`),
+    ].join(', '),
+  };
+}
+/**
+ * The fewest that leave no word under 3 to 1 by the type judge at its noon, MEASURED Dec 13, 2026, with the least word
+ * of each. Short's facts (label, value, unit, third line), four: "in" 3.40 at 568 x 320 and "Quarter size" 3.45 at
+ * 640 x 360; at three "in" gave 2.97. Short's rod numbers, two: "10,000" 3.44 and 3.48; at one, 2.95 at 568 x 320.
+ * iPhone's rod numbers, one: "10,000" 3.22; at none, 2.65. Desktop and iPad wear none.
+ */
+const SLAB_FACT = slabShadow(4), SLAB_ROD = slabShadow(2), SLAB_ROD_PHONE = slabShadow(1);
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
 /** The unit at the rod's top mark: written as it is, at the mark's own size (Desktop 13: "ft" at 12 px beside "50,000"). */
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1, fontSize: 'inherit' } as const;
@@ -110,14 +133,14 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
 export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
-      <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
-      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
+      <span className={`${styles.row} ${typeClass('label')}`} style={lit ? { ...ONE, ...SLAB_FACT } : ONE} data-fact-label="">{fact.label}</span>
+      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE, ...(lit ? SLAB_FACT : null) }} data-fact-value="">
         {factPieces(fact.texts.join(' ')).map((piece, i) =>
-          piece.unit ? <span key={i} className={unitClass()} style={lit ? LIT_UNIT : undefined}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
+          piece.unit ? <span key={i} className={unitClass()} style={lit ? { ...LIT_UNIT, ...SLAB_FACT } : undefined}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
         )}
       </span>
       {fact.third !== undefined ? (
-        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE, ...(lit ? LIT : null) }} data-fact-third="">{fact.third}</span>
+        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE, ...(lit ? { ...LIT, ...SLAB_FACT } : null) }} data-fact-third="">{fact.third}</span>
       ) : null}
     </span>
   );
@@ -221,8 +244,8 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
     content: (
       <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft}>
         <span className={styles.rule} style={{ width: frame.px(at.rule), marginRight: frame.px(at.ruleGap) }} />
-        <span className={typeClass('label')} style={ONE} data-rod-text="">
-          {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={UNIT_AS_WRITTEN}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
+        <span className={typeClass('label')} style={layout === 'iphone' ? { ...ONE, ...SLAB_ROD_PHONE } : ONE} data-rod-text="">
+          {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={layout === 'iphone' ? { ...UNIT_AS_WRITTEN, ...SLAB_ROD_PHONE } : UNIT_AS_WRITTEN}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
         </span>
       </span>
     ),
@@ -332,8 +355,8 @@ export function shortRodParts({ frame, values, state }: ScreenProps): ScreenPart
     content: (
       <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft} data-rod-side={mark.side}>
         {mark.side === 'right' ? <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginRight: SHORT_ROD.ruleGap }} /> : null}
-        <span className={typeClass('label')} style={ONE} data-rod-text="">
-          {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={UNIT_AS_WRITTEN}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
+        <span className={typeClass('label')} style={{ ...ONE, ...SLAB_ROD }} data-rod-text="">
+          {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={{ ...UNIT_AS_WRITTEN, ...SLAB_ROD }}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
         </span>
         {mark.side === 'left' ? <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginLeft: SHORT_ROD.ruleGap }} /> : null}
       </span>

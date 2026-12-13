@@ -427,6 +427,37 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     expect(drawn(warning, 'short')).not.toContain('--type-white:0.92');
   });
 
+  it('Storm on the lit slab: on Short the facts wear the close shadow four times and the rod\'s numbers twice; on iPhone the rod\'s numbers once; nothing else changes', () => {
+    // MEASURED Dec 13, 2026 by the type judge's own run at its noon (fault 617), main 4b7d0fe1 and then this: at 568 x 320 nine words
+    // under 3 to 1 ("ft" 1.91, "in" 1.98, "10,000" 2.42) and then none ("in" 3.40 the least); at 640 x 360 five and then none
+    // ("Quarter size" 3.45 the least); on iPhone "10,000" 2.65 and then 3.22. The slab is glass and takes no shade from the scene.
+    // The counts are the fewest that pass: one fewer of each failed ("in" 2.97 at three, "10,000" 2.95 at one and 2.65 at none).
+    const close = (text: string): number => text.match(/0 0 calc\(6px \* var\(--type-s\) \* var\(--type-shade, 1\)\)/g)?.length ?? 0;
+    const spans = (screen: ScreenDefinition, layout: Layout, start: string): string[] => partsOf(screen, layout, day).filter((part) => part.name.startsWith(start)).map((part) => html(part)).join('').match(/<span[^>]*text-shadow[^>]*>/g) ?? [];
+    const facts = spans(storm, 'short', 'fact:');
+    // Every label, value, unit and third line of the page, and no other span.
+    const all = partsOf(storm, 'short', day).filter((part) => part.name.startsWith('fact:')).map((part) => html(part)).join('');
+    const kinds = ['data-fact-label=""', 'data-fact-value=""', 'data-fact-third=""', '--type-white:0.92'].map((mark) => all.split(mark).length - 1);
+    expect(kinds.every((count) => count > 0), kinds.join(' ')).toBe(true);
+    expect(facts.length, kinds.join(' ')).toBe(kinds.reduce((a, b) => a + b, 0));
+    for (const span of facts) expect(close(span)).toBe(4);
+    const rodShort = spans(storm, 'short', 'own:rod-');
+    expect(rodShort.length).toBeGreaterThan(0);
+    for (const span of rodShort) expect(close(span)).toBe(2);
+    const rodPhone = spans(storm, 'iphone', 'own:rod-');
+    // Five numbers and the top mark's unit.
+    expect(rodPhone.length).toBe(6);
+    for (const span of rodPhone) expect(close(span)).toBe(1);
+    for (const span of [...facts, ...rodShort, ...rodPhone]) expect(span).toContain('calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)))');
+    expect(spans(storm, 'iphone', 'fact:')).toEqual([]);
+    for (const layout of ['desktop', 'ipad'] as const) expect(spans(storm, layout, ''), layout).toEqual([]);
+    // The Warning sheet's facts stand on its glass and keep the role's own shadow; its rod is the same rod on the same slab.
+    for (const layout of [...REFERENCE, 'short'] as const) expect(spans(warning, layout, 'fact:'), layout).toEqual([]);
+    for (const span of spans(warning, 'short', 'own:rod-')) expect(close(span)).toBe(2);
+    for (const span of spans(warning, 'iphone', 'own:rod-')) expect(close(span)).toBe(1);
+    for (const layout of ['desktop', 'ipad'] as const) expect(spans(warning, layout, ''), layout).toEqual([]);
+  });
+
   it('13 and 14: the place line is tracked -0.018 em, and the end line stands 63.4 px under the block\'s top on Desktop and iPad', () => {
     // MEASURED Dec 5, 2026, 7:45 PM MT by the ink, ours minus the picture's: the right edge of "Atlanta, Georgia" +1.0 px before the
     // mend and 0.0 after on Desktop 13 and 14 (the drawings behind the pictures track the place -0.018 em); "Until 11:00 PM EDT"
