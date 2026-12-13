@@ -15,7 +15,7 @@ import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
-import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
+import { interfacePanels, listRoom, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
 import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
 import { sheetMove } from './sheet';
 import { addressDrawn, stateView } from './states';
@@ -356,7 +356,7 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands
   // under the list is not handed either, or the list's glass would show it as a soft smear.
-  const list = out.panels.find((panel) => panel.id === UNDER_CUT_BY)?.rect ?? null;
+  const list = listRoom(out.panels.find((panel) => panel.id === UNDER_CUT_BY) ?? null, frame.s)?.rect ?? null;
   const cut = (rect: Box): boolean => list !== null && centreIn(rect, list);
   // Every icon names the panel it stands on, among the panels handed in this frame.
   // A ground lent from Search is under this screen's icons, not their glass: they are drawn as at rest and go soft with the scene.
