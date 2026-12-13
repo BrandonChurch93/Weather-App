@@ -341,6 +341,17 @@ export function playToggled(playedFrom: number | null, motionBars: number, step:
   return playedFrom === null ? motionBars - step / BEATS_PER_BAR : null;
 }
 
+/**
+ * The step a key of the bar asks for, or null for a key that is no step's: one from the step LAST ASKED, not from
+ * the step last drawn. MEASURED Dec 12, 2026 on a live page that drew a frame in about a second: the bar's step
+ * reached it 0.8 to 3.2 s after a key, and a second Right key inside that wait (22, 84 and 271 ms after the first)
+ * read the old step and asked the same hour again, so two keys moved one hour.
+ */
+export function stepForKey(key: string, asked: number, last: number): number | null {
+  const to = key === 'ArrowLeft' ? asked - 1 : key === 'ArrowRight' ? asked + 1 : key === 'Home' ? 0 : null;
+  return to === null ? null : Math.max(0, Math.min(last, to));
+}
+
 /** The time bar: a glass pill with the play button, the track with its knob, 25 ticks and the hour labels. A slider. */
 export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, reduced = false, held = false, onStep }: TimeBarProps): ReactNode {
   const [played, setPlayedFrom] = useState<number | null>(null);
@@ -354,9 +365,16 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
   const pitch = (width - at.first - at.lastIn) / STEPS;
   const xOf = (k: number): number => px(at.first + k * pitch);
   const middle = at.track + at.trackHeight / 2;
+  // The step last asked of the page: the step drawn, until a key or the pointer asks another (stepForKey).
+  const asked = useRef(step);
+  useEffect(() => {
+    asked.current = step;
+  });
   const go = (next: number): void => {
     const to = Math.max(0, Math.min(last, Math.round(next)));
-    if (to !== step) onStep(to);
+    if (to === asked.current) return;
+    asked.current = to;
+    onStep(to);
   };
 
   // R27: while it plays, the knob is on the step the motion time gives.
@@ -371,9 +389,8 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
   const toggle = (): void => setPlayedFrom(playToggled(playedFrom, motionBars, step, held));
   const stepAt = (event: PointerEvent<HTMLElement>): number => (event.clientX - event.currentTarget.getBoundingClientRect().left - xOf(0)) / px(pitch);
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === 'ArrowLeft') go(step - 1);
-    else if (event.key === 'ArrowRight') go(step + 1);
-    else if (event.key === 'Home') go(0);
+    const to = stepForKey(event.key, asked.current, last);
+    if (to !== null) go(to);
     else if (event.key === ' ') toggle();
     else return;
     if (event.key !== ' ') setPlayedFrom(null);
