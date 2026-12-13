@@ -217,7 +217,7 @@ describe('the soft shade: the chunk and its model', () => {
     expect(glsl).toContain('float softShadeNear(float off, float fall){ float t = clamp(1.0 - off / max(fall, 1e-6), 0.0, 1.0); return t * t * (3.0 - 2.0 * t);');
     expect(glsl).toContain('block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx));');
     expect(glsl).toContain('keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i]));');
-    expect(glsl).toContain('return uSoftShadeDepth * block * (1.0 - keep);');
+    expect(glsl).toContain('return uSoftShadeDepth * block * (1.0 - keep * (1.0 - uSoftShadeGone));');
     expect(glsl).toContain(`#define SHADE_BLOCKS_MOST ${SHADE_BLOCKS_MOST}`);
     expect(glsl).toContain(`#define SHADE_KEEPS_MOST ${SHADE_KEEPS_MOST}`);
   });
