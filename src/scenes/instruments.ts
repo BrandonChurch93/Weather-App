@@ -33,12 +33,12 @@ export function instrumentFraming(config: AppConfig, format: FitFrame): Framing 
   return roomFraming(config, format, INSTRUMENT_PHONE_ROOM);
 }
 
-/** Where a page's hero stands under the shared camera: across by its seen box's centre column, and nearer or farther by its own distance. Its height is the caller's. */
-export function instrumentPlace(config: AppConfig, layout: Layout, screen: string): { x: number; z: number; mPerPx: number } {
+/** Where a page's hero stands under the shared camera: across by its seen box's centre column, and nearer or farther by its own distance. Its height is the caller's. `rest`: the page's own rest it was read from, handed on so a page reads it once. */
+export function instrumentPlace(config: AppConfig, layout: Layout, screen: string): { x: number; z: number; mPerPx: number; rest: ReturnType<typeof screenRest> } {
   const shared = screenRest(config, SHARED_CAMERA_SCREEN, layout);
   const own = screenRest(config, screen, layout);
   const mPerPx = metresPerPx(config, layout, own.distanceM);
-  return { x: ((own.box.x0 + own.box.x1) / 2 - shared.axisX) * mPerPx, z: shared.distanceM - own.distanceM, mPerPx };
+  return { x: ((own.box.x0 + own.box.x1) / 2 - shared.axisX) * mPerPx, z: shared.distanceM - own.distanceM, mPerPx, rest: own };
 }
 
 export const at = (place: { x: number; z: number }, y: number): Vec3 => [place.x, y, place.z];

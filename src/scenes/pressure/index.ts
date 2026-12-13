@@ -4,7 +4,7 @@
 // 0.66 m across and 0.70 m tall, without its four pointed marks.
 
 import { defineScene } from '../contract';
-import { cameraConfig, screenRest } from '../camera';
+import { cameraConfig } from '../camera';
 import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
 import { HUB_DEPTH_SHARE, HUB_SHARE, NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_TIP_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
@@ -22,7 +22,7 @@ export default defineScene({
     const layout = format.layout;
     const ring = cameraConfig(config).heroes.instrumentRing;
     const place = instrumentPlace(config, layout, UNIT);
-    const rest = screenRest(config, UNIT, layout), seen = rest.seen;
+    const rest = place.rest, seen = rest.seen;
     // The hover is that of the lowest point, the pointed mark under the ring; the ring's own glass ends that much higher.
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
