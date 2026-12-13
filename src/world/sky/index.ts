@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { auroraGain, breakOf, glowHeld, ownGlow, lowSunColour, sunGlow, dayTurn, deckDusk, deckGrey, deckHigh, deckLateLight, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, fillsWithLate, greyed, hazeDepth, hazeLight, ownLightTinted, swallowOf, wallOwnLight, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, AURORA, MILKY, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, SUN_GLOW, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
@@ -189,7 +189,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // It leaves as the sun climbs (LOW_GLOW.sunDeg): whole under the first height, to the bit, and 0 over the second.
   const glowT = Math.max(0, Math.min(1, (state.sunAltitudeDeg - LOW_GLOW.sunDeg[0]) / (LOW_GLOW.sunDeg[1] - LOW_GLOW.sunDeg[0])));
   const glowLow = 1 - glowT * glowT * (3 - 2 * glowT);
-  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow, glow.gain * glow.tint[1] * glowLow, glow.gain * glow.tint[2] * glowLow] : [0, 0, 0]);
+  // Where the layout names a height (levelDeg), the glow keeps that height's light while the sun stands higher (glowHeld).
+  const held = glowHeld(glow ? glow.levelDeg : 0, state.sunAltitudeDeg, heightM, visibilityKm);
+  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow * held[0], glow.gain * glow.tint[1] * glowLow * held[1], glow.gain * glow.tint[2] * glowLow * held[2]] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
   // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
