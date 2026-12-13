@@ -5,7 +5,7 @@ import { KIND_MOON, kindMoon, kindMoonShow } from '../src/scenes/kind-moon';
 import { KIND_SUN_NIGHT, kindSunBody } from '../src/world/family/settings';
 import { moonState, sunPosition } from '../src/data/astro';
 import { readFileSync } from 'node:fs';
-import { VEIL, VEIL_FRAG, veilByLit, veilToLit } from '../src/world/haze/veil';
+import { VEIL, VEIL_FRAG, veilAir, veilKeeps } from '../src/world/haze/veil';
 
 const DENVER = { latDeg: 39.7392, lonDeg: -104.9903 };
 /** June 18, 2026 in Denver (UTC-6): the instant of a local hour. */
@@ -59,41 +59,44 @@ describe('the Moon in a kind\'s place by night', () => {
   });
 });
 
-describe('the veil before the Moon (D687, D790)', () => {
-  /** The veil's light at a place (ball radii from the ball's middle, x to the frame's right), a share of its most, for a moon that grows. */
-  const light = (x: number, y: number): number => {
-    const r = Math.hypot(x, y), t = Math.min(1, Math.max(0, (r - VEIL.holdEdge[0]) / (VEIL.holdEdge[1] - VEIL.holdEdge[0])));
-    const held = 1 - VEIL.hold * (1 - t * t * (3 - 2 * t)), px = (x - veilToLit(true)) / VEIL.wide;
-    const e = Math.min(1, Math.max(0, (1 - r / VEIL.reach) / VEIL.edge)), rim = e * e * (3 - 2 * e); // the card's half width is `reach` ball radii
-    return 2 ** (-VEIL.fall * (px * px + y * y)) * held * rim;
-  };
-  const hidden = (r: number): number => 2 ** (-VEIL.hide * r ** 4);
-
-  it('never lights the unlit side more than the sky beside it (D790): across the dark side the light is under the light just outside the rim and a ball radius farther out', () => {
-    for (const y of [-0.3, 0, 0.3]) for (const x of [-0.8, -0.6, -0.4, -0.2]) {
-      expect(light(x, y)).toBeLessThan(light(-1.25, y));
-      expect(light(x, y)).toBeLessThan(light(-1.6, y));
+describe('the veil before the Moon (D687, D790, D819)', () => {
+  it('takes light across the ball and gives back there a share of the sky behind it, never more than it took: no halo of the veil\'s own (D819), the unlit side under the sky by measure (D790)', () => {
+    const veil = readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8');
+    // Two draws of one card: the frame times what the air lets through, then the sky behind the ball times what the air took times the air's share.
+    expect(veil).toContain('blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor');
+    expect(veil).toContain('material.blendSrc = give ? OneFactor : ZeroFactor; material.blendDst = give ? OneFactor : SrcColorFactor;');
+    expect(VEIL_FRAG).toContain('vec3 keep = mix(uVeil.rgb, vec3(1.0), past);');
+    expect(VEIL_FRAG).toContain('texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * (1.0 - keep) * uVeil.a');
+    // The air gives back no more than it took: so it is no lamp. With no Moon here it gives back all, so no disc stands in the sky; from `airBy` of the Moon on, the kind's own share.
+    for (const look of Object.values(VEIL.kinds)) {
+      expect(look.air).toBeGreaterThan(0.5); expect(look.air).toBeLessThanOrEqual(1);
+      expect(veilAir(look.air, 0)).toBe(1); expect(veilAir(look.air, VEIL.airBy)).toBeCloseTo(look.air, 12); expect(veilAir(look.air, 1)).toBeCloseTo(look.air, 12);
+      expect(veilAir(look.air, VEIL.airBy / 2)).toBeCloseTo((1 + look.air) / 2, 12);
     }
-    expect(VEIL.hold).toBeGreaterThan(0); expect(VEIL.hold).toBeLessThan(1);
-    expect(VEIL.holdEdge[0]).toBeLessThan(1); expect(VEIL.holdEdge[1]).toBeGreaterThan(1);
+    // The Moon is 0.37 here at dusk (the sun 4.1 degrees down): the air's share is whole by then.
+    expect(VEIL.airBy).toBeGreaterThan(0); expect(VEIL.airBy).toBeLessThan(0.37);
+    for (const look of Object.values(VEIL.kinds)) for (const share of look.through) for (const r of [0, 0.5, 1, 1.05, 1.2]) {
+      expect(veilKeeps(share, r)).toBeLessThanOrEqual(1); expect(veilKeeps(share, r)).toBeGreaterThan(0);
+    }
   });
 
-  it('glows about the lit side: its middle stands toward the crescent, right for a moon that grows and left for one that wanes, inside the ball', () => {
-    expect(veilToLit(true)).toBe(VEIL.toLit); expect(veilToLit(null)).toBe(VEIL.toLit); expect(veilToLit(false)).toBe(-VEIL.toLit);
-    expect(VEIL.toLit).toBeGreaterThan(0); expect(VEIL.toLit).toBeLessThan(1);
-    expect(light(1.3, 0)).toBeGreaterThan(light(-1.3, 0));
-    expect(veilByLit(0)).toBe(VEIL.byLit[0]); expect(veilByLit(1)).toBe(VEIL.byLit[1]);
+  it('lets the Moon through by colour: amber under Smoke (red most, blue least), pale and dimmer under Haze (blue most, every colour under a half)', () => {
+    const { haze, smoke } = VEIL.kinds;
+    expect(smoke.through[0]).toBeGreaterThan(2 * smoke.through[1]); expect(smoke.through[1]).toBeGreaterThan(2 * smoke.through[2]);
+    expect(haze.through[2]).toBeGreaterThan(haze.through[1]); expect(haze.through[1]).toBeGreaterThan(haze.through[0]);
+    for (const share of haze.through) expect(share).toBeLessThan(0.5);
+    for (const look of [haze, smoke]) for (const share of look.through) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThan(1); }
   });
 
-  it('hides the ball evenly and nothing far from it, and its light is gone before the card ends', () => {
-    expect(hidden(0)).toBe(1);
-    expect(hidden(1)).toBeGreaterThan(0.8);
-    expect(hidden(2.2)).toBeLessThan(0.05);
-    // No edge of the card is seen: over its last tenth the light is under a fiftieth of its most, on both sides.
-    for (const side of [-1, 1]) expect(light(side * 0.9 * VEIL.reach, 0)).toBeLessThan(0.02);
-    expect(light(0, 0.9 * VEIL.reach)).toBeLessThan(0.02);
-    for (const look of Object.values(VEIL.kinds)) { expect(look.cover).toBeGreaterThan(0); expect(look.cover).toBeLessThan(1); }
-    expect(VEIL_FRAG).toContain('uVeilAt');
+  it('is whole across the ball and none in the sky beside it, with no edge of the card seen, and as thick at dusk as by night', () => {
+    expect(VEIL.edge[0]).toBeGreaterThan(0.9); expect(VEIL.edge[1]).toBeGreaterThan(VEIL.edge[0]); expect(VEIL.edge[1]).toBeLessThan(1.05);
+    // The card's half width is `reach` ball radii: it ends past where the veil takes nothing.
+    expect(VEIL.reach).toBeGreaterThan(VEIL.edge[1]);
+    expect(veilKeeps(0.3, 0)).toBeCloseTo(0.3, 12); expect(veilKeeps(0.3, VEIL.edge[0])).toBeCloseTo(0.3, 12);
+    expect(veilKeeps(0.3, VEIL.edge[1])).toBe(1); expect(veilKeeps(0.3, VEIL.reach)).toBe(1);
+    // The share does not go by how much of the Moon is here (the lead's D848: eased by it, the crescent stood cream at dusk and orange by night).
+    expect(veilKeeps.length).toBe(2);
+    expect(readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8')).toContain('material.uniforms.uVeil!.value = [...look.through, veilAir(look.air, show)];');
   });
 
   it("is drawn by a kind's drawer only in a frame with that kind's own row: Haze's veil never lies over Smoke's Moon or the Moon screen's ball", () => {
