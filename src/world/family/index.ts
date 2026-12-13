@@ -8,7 +8,7 @@ import { Camera, Matrix4 } from 'three';
 import type { AppConfig } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { cameraConfig } from '../../scenes/camera';
-import { HEIGHT_SHARES, ICON_SIDE_SHARE, PITCH_M } from '../../scenes/week/settings';
+import { HEIGHT_SHARES, ICON_SIDE_SHARES, PITCH_M } from '../../scenes/week/settings';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
@@ -562,7 +562,7 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
 export function rungsAhead(icon: WorldObject, code: string, plateWidthM: number, frame: WorldFrame): { span: number; scale: Scale; row: boolean }[] {
   if (!made) return [];
   const layout = frame.format.layout, alone = code === 'I01' ? SUN.aloneTimes[layout] : 1;
-  const own = plateWidthM * ICON.spanShare, side = cameraConfig(made).heroes.pillars.widthM * ICON_SIDE_SHARE, box = icon.box[0] * icon.at.scale[0];
+  const own = plateWidthM * ICON.spanShare, side = cameraConfig(made).heroes.pillars.widthM * ICON_SIDE_SHARES[layout], box = icon.box[0] * icon.at.scale[0];
   const [x0, , z0] = icon.at.position, index = typeof icon.values.index === 'number' ? icon.values.index : 0, xWeek = (index - (HEIGHT_SHARES.length - 1) / 2) * PITCH_M[layout];
   const rungOf = (metres: number) => Math.round(Math.log(metres) / Math.log(CARRY.ladder)), first = rungOf(own), last = rungOf(side), by = last < first ? -1 : 1, half = Math.sqrt(CARRY.ladder);
   const wordAt = (drawn: number, home: string): Scale => { const along = side === box ? 1 : Math.min(1, Math.max(0, (drawn - box) / (side - box))); return scaleAt(frame, drawn * alone, x0 + (xWeek - x0) * along, z0 * (1 - along), home); };
