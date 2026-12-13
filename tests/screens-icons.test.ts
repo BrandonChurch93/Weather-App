@@ -10,7 +10,7 @@ import { createSource } from '../src/data/source';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { OpeningView, ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { screenIcons, screenPanels } from '../src/ui/screens/icons';
+import { READING_GLYPH_CARRIED, screenIcons, screenPanels } from '../src/ui/screens/icons';
 import { LIST_GLASS, PAGE_DRAWS_GLASS } from '../src/ui/screens/search';
 import { PAGE_FILLS_PANELS } from '../src/ui/screens/contract';
 import { moveNow, moverOfMove } from '../src/motion';
@@ -111,10 +111,29 @@ describe('the small icons of a screen', () => {
     expect(screenIcons(propsOf('#/sun', 'iphone', recorded))[0]?.code).toBe('sunrise');
   });
 
-  it('iPad and iPhone Now show no list icon and no glyph; a bare state shows none on Desktop', () => {
+  it('iPad and iPhone Now show no list icon and no glyph: the four readings hand a box with nothing of it standing; a bare state shows none on Desktop', () => {
     // Restated Dec 11, 2026 (the screens' builder): before, Short stood in this list. Short's hours row carries a 24 px
     // icon to each hour (SCREENS 2, Short layout); tests/now-short-hours.test.ts holds them.
-    for (const layout of ['ipad', 'iphone', 'glance'] as const) expect(screenIcons(propsOf('#/', layout, showcase))).toEqual([]);
+    // Restated Dec 12, 2026 (fault row 25, D801): before, iPad and iPhone handed nothing, so the move to a reading's page
+    // had no glyph to carry and its half was an empty frame. Each reading hands its glyph's box at phase 0 (nothing is drawn
+    // at rest, as approved iPad 01 and iPhone 01 have it), a square at the head of its part, inside it.
+    expect(screenIcons(propsOf('#/', 'glance', showcase))).toEqual([]);
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const props = propsOf('#/', layout, showcase);
+      const icons = screenIcons(props);
+      const parts = partsOf(props);
+      expect(icons.map((icon) => [icon.id, icon.code, icon.phase]), layout).toEqual([
+        ['reading:wind:glyph', 'wind', 0], ['reading:humidity:glyph', 'drop', 0], ['reading:pressure:glyph', 'gauge', 0], ['reading:sun:glyph', 'sunset', 0],
+      ]);
+      for (const icon of icons) {
+        const box = boxOf(parts.get(icon.id.replace(/:glyph$/, ''))!, props);
+        expect(icon.rect.width, icon.id).toBe(icon.rect.height);
+        expect(icon.rect.width, icon.id).toBe(props.frame.px(READING_GLYPH_CARRIED[layout]));
+        expect(icon.rect.x, icon.id).toBeCloseTo(box.x, 6);
+        expect(icon.rect.y, icon.id).toBeGreaterThanOrEqual(box.y - 1e-6);
+        expect(icon.rect.y + icon.rect.height, icon.id).toBeLessThanOrEqual(box.y + box.height + 1e-6);
+      }
+    }
     const bare = { name: 'offline-none', words: ['x'], slot: 'condition', note: null, bare: true } as unknown as ScreenProps['state'];
     expect(screenIcons(propsOf('#/', 'desktop', showcase, { state: bare }))).toEqual([]);
   });

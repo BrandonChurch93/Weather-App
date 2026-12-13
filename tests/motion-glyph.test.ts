@@ -70,7 +70,9 @@ describe('the glyph carried between Now and an instrument (9.4)', () => {
     }
   });
 
-  it("the carried glyph among the frame's icons: Now's own on the first frame, at the middle at the end of its way, its size and id kept", () => {
+  it("the carried glyph among the frame's icons: Now's own on the first frame, at the middle at the end of its way, its id kept, grown as it goes", () => {
+    // Restated Dec 12, 2026 (fault row 25, D801; the interface's keeper, a lab): before, the glyph kept its size, and at the half
+    // of the move it stood alone as a speck in the frame. It grows by its way to GLYPH_GROWS times its size about its own middle.
     const icon = (id: string, x: number): WorldIcon => ({ id, rect: { x, y: 300, width: 24, height: 20 }, code: 'wind', state: 'rest', phase: 1 });
     const home = icon(motion.readingGlyphId('wind'), 100);
     const face = [icon('search-field:glyph', 10), home, icon('reading:sun:glyph', 400)];
@@ -79,14 +81,32 @@ describe('the glyph carried between Now and an instrument (9.4)', () => {
     expect(motion.withGlyphCarried(face, home, middle, carry(0, 1))).toEqual(face);
     const half = motion.withGlyphCarried(face, home, middle, carry(0.5, 1));
     expect(half.map((one) => one.id)).toEqual(face.map((one) => one.id));
-    expect(half[1].rect).toEqual({ x: (112 + 700) / 2 - 12, y: (310 + 400) / 2 - 10, width: 24, height: 20 });
+    const grown = 1 + (motion.GLYPH_GROWS - 1) * 0.5;
+    expect(half[1].rect).toEqual({ x: (112 + 700) / 2 - 12 * grown, y: (310 + 400) / 2 - 10 * grown, width: 24 * grown, height: 20 * grown });
     expect([half[0], half[2]]).toEqual([face[0], face[2]]);
     // On the instrument's face, which has no such icon, it is added last.
     const there = motion.withGlyphCarried([icon('title:glyph', 50)], home, middle, carry(1, 0.25));
     expect(there).toHaveLength(2);
-    expect(there[1]).toEqual({ ...home, rect: { x: 688, y: 390, width: 24, height: 20 }, phase: 0.25 });
-    // The middle not in view: it stays home.
+    expect(there[1]).toEqual({ ...home, rect: { x: 700 - 12 * motion.GLYPH_GROWS, y: 400 - 10 * motion.GLYPH_GROWS, width: 24 * motion.GLYPH_GROWS, height: 20 * motion.GLYPH_GROWS }, phase: 0.25 });
+    // The middle not in view: it stays home, at its own size.
     expect(motion.withGlyphCarried(face, home, null, carry(0.5, 1))[1].rect).toEqual(home.rect);
+  });
+
+  it('a home that holds no glyph at rest: the glyph comes over the first share of its way and is whole after it', () => {
+    const none: WorldIcon = { id: motion.readingGlyphId('wind'), rect: { x: 100, y: 300, width: 16, height: 16 }, code: 'wind', state: 'rest', phase: 0 };
+    const carry = (way: number, phase: number): motion.GlyphCarry => ({ instrument: 'wind', code: 'wind', home: 'from', way, phase });
+    const at = (way: number, phase = 1): number => motion.withGlyphCarried([none], none, { xPx: 200, yPx: 400 }, carry(way, phase))[0].phase;
+    // The first frame is the face's own: nothing of the glyph stands.
+    expect(at(0)).toBe(0);
+    expect(at(motion.GLYPH_COMES_BY / 2)).toBeCloseTo(0.5, 9);
+    expect(at(motion.GLYPH_COMES_BY)).toBe(1);
+    expect(at(1)).toBe(1);
+    // Clouding into the instrument is the move's own share, as it is for a glyph that stands at home.
+    expect(at(1, 0.25)).toBe(0.25);
+    // A glyph that stands at home (Desktop) is whole from the first frame.
+    const whole = { ...none, phase: 1 };
+    expect(motion.withGlyphCarried([whole], whole, { xPx: 200, yPx: 400 }, carry(0, 1))[0]).toEqual(whole);
+    expect(motion.withGlyphCarried([whole], whole, { xPx: 200, yPx: 400 }, carry(0.01, 1))[0].phase).toBe(1);
   });
 
   it("the instrument's middle is the middle of the box that holds its own objects", () => {

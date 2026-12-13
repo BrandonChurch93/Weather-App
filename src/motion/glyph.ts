@@ -79,7 +79,7 @@ export function withGlyphCarried(icons: readonly WorldIcon[], home: WorldIcon, m
   const HALF = 0.5;
   const centre = { x: home.rect.x + home.rect.width * HALF, y: home.rect.y + home.rect.height * HALF };
   const at = middle ? { x: mix(centre.x, middle.xPx, carry.way), y: mix(centre.y, middle.yPx, carry.way) } : centre;
-  const grown = mix(1, GLYPH_GROWS, carry.way);
+  const grown = middle ? mix(1, GLYPH_GROWS, carry.way) : 1;
   const stands = home.phase + (1 - home.phase) * Math.min(1, carry.way / GLYPH_COMES_BY);
   const carried: WorldIcon = { ...home, rect: { x: at.x - home.rect.width * grown * HALF, y: at.y - home.rect.height * grown * HALF, width: home.rect.width * grown, height: home.rect.height * grown }, phase: carry.phase * stands };
   // The page may hand the leaving side's icons beside the arriving side's, their ids begun `other:` (the frame's builder, Dec 5, 2026): the glyph is the move's, so that copy is left out.
