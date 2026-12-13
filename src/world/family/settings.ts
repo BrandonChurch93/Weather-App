@@ -94,8 +94,10 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
   // I20 Snow: the white cloud with three flakes under it (`flake`: a flake's height as a share of the span; a lane's drop is a flake, `FLAKE`), each in its own time.
   I20: { lanes: [{ x: -0.2, start: 0, reach: 1, head: 1 }, { x: 0.01, start: 0.36, reach: 1, head: 1 }, { x: 0.2, start: 0.7, reach: 1, head: 1 }], flake: 0.17 },
   // I16 Rain with a rainbow: the grey cloud with three hanging drops of unlike lengths, and the bow behind its right shoulder (`BOW`).
-  // `cloud`: the cloud's width as a share of the span where it is not I12's (the picture's cloud and bow together are 1.16 spans wide: both are drawn at 0.76 of the picture's, so the bow ends at the span's edge).
-  I16: { lanes: [{ x: -0.3, start: 0, reach: 0.8, head: 0.8 }, { x: -0.14, start: 0.36, reach: 1.15, head: 0.9 }, { x: 0.01, start: 0.7, reach: 0.75, head: 0.8 }], bright: 0.6, cloud: 0.7 },
+  // `cloud`: the cloud's width as a share of the span where it is not I12's. Dec 13, 2026 (the lead's D873: "I16's bow is small"; MEASURED on approved I16 at 2816 px beside the close-up, in cloud widths:
+  // the bow's outer radius 0.58, its middle 0.12 right of and 0.42 under the cloud's, drops 0.245 left, 0.024 left and 0.19 right): the cloud 0.7 to 0.9 of the span and the bow springing from behind its
+  // right shoulder, cloud and bow together 1.08 spans about the plate's middle; the drops `clear` glass (as the rain rows' smoke they stood near black at this head's width).
+  I16: { lanes: [{ x: -0.31, start: 0, reach: 0.8, head: 0.8 }, { x: -0.11, start: 0.36, reach: 1.15, head: 0.9 }, { x: 0.08, start: 0.7, reach: 0.75, head: 0.8 }], bright: 0.6, cloud: 0.9, clear: true },
   // THE LAST SIX OF THE GUEST CODES (the lead's word of Dec 11, 2026, 5:35 PM MT: so that no code stands on the stand-in row), first forms, by eye on the approved cuts at a quarter size.
   // I22 Rain and snow: the white cloud with a hanging drop at each side and a flake between them (a lane's own `flake`: that lane's drop is a flake of this height); `clear`: the drops are clear glass, not
   // the rain rows' smoke. I23 Sleet: the white cloud with three round beads of clear glass, two under its foot and the third lower between them (as I11's lower three: it lets go two thirds of a cycle before).
@@ -412,11 +414,11 @@ export const CURTAIN = {
 /**
  * I16's bow: bands of glass side by side on arcs about one middle (`at`, shares of the span about the icon's middle), the outermost at `radiusShare`, each `bandShare` thick and `stepShare` of that inside the
  * one before, from `fromDeg` round to `toDeg`. Each band is the family's clear small solid with a tint of its own: what it takes of the light across its own thickness (`takes`), so its colour is light()'s
- * through coloured glass and no light of its own. Three bands in the first form (the picture has seven colours).
+ * through coloured glass and no light of its own. Three bands in the first form (the picture has seven colours). Dec 13, 2026: `takes` 1.6 times as deep (the bands stood dusty beside the picture's).
  */
-export const BOW = { at: [0, -0.16], radiusShare: 0.518, bandShare: 0.036, stepShare: 0.92, fromDeg: 68, toDeg: -4, depth: 0.6, steps: { medium: 18, small: 9 }, around: { medium: 6, small: 4 },
+export const BOW = { at: [0.018, -0.208], radiusShare: 0.522, bandShare: 0.036, stepShare: 0.92, fromDeg: 100, toDeg: -4, depth: 0.6, steps: { medium: 18, small: 9 }, around: { medium: 6, small: 4 },
   // As clear tinted glass alone the bands were near black over the dusk sea (MEASURED by eye, Dec 11, 2026, 4:33 PM MT): each has a pale body lit by light() (the bolt's, `cover` its share of the bolt's cover), seen through its tint.
-  takes: [[0.1, 1.6, 2.0], [1.5, 0.12, 1.4], [1.7, 0.8, 0.1]], cover: 1,
+  takes: [[0.16, 2.56, 3.2], [2.4, 0.19, 2.24], [2.7, 1.28, 0.16]], cover: 1,
   // THE GLEAM (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `bow`: "A gleam runs along the rainbow arc from the water up and over, once per loop", small "Not shown. The bow is steady",
   // reduced motion "Kept"). Until now the bow of the week row's and Today's I16 stood dead. One band of light inside each band of the bow, lying along the arc, from the bow's foot at the water
   // (`toDeg`) up and over to its other end (`fromDeg`), `perLoop` times a loop; it swells in at the foot and out at the end, so a pass's end is no cut. Its colour is the body's sun of light(), no
@@ -1609,7 +1611,7 @@ export const PLACES = {
   // Group 2 (`RAINS`): the cloud where I12's stands.
   I11: { cloud: [0, 0.18, 0] }, I13: { cloud: [0, 0.18, 0] },
   // The guest codes' own bodies, group 1: I20's cloud where I12's stands; I16's a little left, its bow behind (the bow's own middle is `BOW.at`); I27's cloud over its bars; I25's ribbons about the icon's middle.
-  I20: { cloud: [0, 0.18, 0] }, I16: { cloud: [-0.14, 0.17, 0], bow: [0, 0, -0.12] }, I27: { cloud: [0, 0.15, 0], bars: [0, 0, 0] }, I25: { wind: [0, 0, 0] },
+  I20: { cloud: [0, 0.18, 0] }, I16: { cloud: [-0.09, 0.17, 0], bow: [0, 0, -0.12] }, I27: { cloud: [0, 0.15, 0], bars: [0, 0, 0] }, I25: { wind: [0, 0, 0] },
   // Group 2 of the guests: I21's cloud up and left, its ribbons and flakes about the icon's middle before it; I24's cloud where I12's stands, its icicles under it; I28's and I29's sun behind, the bars and the strands before it.
   I21: { cloud: [-0.08, 0.2, 0], wind: [0, 0, 0.05], flakes: [0, 0, 0.1] }, I24: { cloud: [0, 0.18, 0], icicles: [0, 0, -0.02] }, I28: { sun: [0, 0, -0.2], bars: [0, 0, 0.14] }, I29: { sun: [0, 0.0, -0.12], strands: [0, 0, 0.1] },
   // Group 3 of the guests: I30's ribbons about the icon's middle; I31's sun and I32's flake left of the thermometer; I33's dark cloud over its funnel.
