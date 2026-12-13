@@ -95,9 +95,9 @@ describe('the type blocks of a frame', () => {
     const far = [part('label:a', 100, 100, 60, 40), part('label:b', 500, 300, 60, 40)];
     const got = shadeBlocksOf(made([...row, ...far]), null, [], SHADE_BLOCKS_MOST);
     expect(got).toEqual([
-      { rect: { x: 100, y: 700, width: 612, height: 48 }, limit: SHADE_LIMIT_WHITE },
-      { rect: { x: 100, y: 100, width: 60, height: 40 }, limit: SHADE_LIMIT_WHITE },
-      { rect: { x: 500, y: 300, width: 60, height: 40 }, limit: SHADE_LIMIT_WHITE },
+      { rect: { x: 100, y: 700, width: 612, height: 48 }, limit: SHADE_LIMIT_WHITE, name: 'day:0 + day:1 + day:2 + day:3' },
+      { rect: { x: 100, y: 100, width: 60, height: 40 }, limit: SHADE_LIMIT_WHITE, name: 'label:a' },
+      { rect: { x: 500, y: 300, width: 60, height: 40 }, limit: SHADE_LIMIT_WHITE, name: 'label:b' },
     ]);
     expect(TILES_WITHIN).toBeGreaterThan(1);
   });
@@ -112,7 +112,7 @@ describe('the type blocks of a frame', () => {
 
   it('a merged block keeps the strictest of its limits', () => {
     const got = shadeBlocksOf(made([part('a', 0, 0, 100, 20, { block: { limit: 0.115 } }), part('b', 0, 20, 100, 20), part('c', 0, 40, 100, 20, { block: { limit: 0.141 } })]), null, [], SHADE_BLOCKS_MOST);
-    expect(got).toEqual([{ rect: { x: 0, y: 0, width: 100, height: 60 }, limit: 0.115 }]);
+    expect(got).toEqual([{ rect: { x: 0, y: 0, width: 100, height: 60 }, limit: 0.115, name: 'a + b + c' }]);
   });
 
   it('never more than the most: beyond it the two that stand nearest are made one', () => {
@@ -133,17 +133,17 @@ describe('the type blocks of a frame', () => {
     const glass: InterfacePanel = { id: 'search-list', rect: { x: 1000, y: 100, width: 300, height: 200 }, radius: 8, kind: 'glass', brightness: 1, state: 'rest', phase: 1 };
     const dim: InterfacePanel = { id: 'search-dim', rect: { x: 0, y: 0, width: 1408, height: 792 }, radius: 0, kind: 'dim', brightness: 0.72, state: 'rest', phase: 1 };
     const parts = [part('title', 1010, 110, 280, 40), part('place', 50, 47, 200, 40)];
-    expect(shadeBlocksOf(made(parts), null, [dim, glass], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE }]);
+    expect(shadeBlocksOf(made(parts), null, [dim, glass], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE, name: 'place' }]);
     // A panel that has not begun to arrive is no ground yet.
     expect(shadeBlocksOf(made(parts), null, [{ ...glass, phase: 0 }], SHADE_BLOCKS_MOST)).toHaveLength(2);
   });
 
   it('the tab pill is one block, its own rectangle at its words\' limit (fault 165; the lead, 10:58 PM MT, Dec 6, 2026; before: no block)', () => {
     const pill: InterfacePanel = { id: 'tab-pill', rect: { x: 500, y: 20, width: 300, height: 44 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1 };
-    expect(shadeBlocksOf(made([]), null, [pill], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: limitUnder('tabWord', 'tabWord.lit') }]);
+    expect(shadeBlocksOf(made([]), null, [pill], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: limitUnder('tabWord', 'tabWord.lit'), name: 'tab-pill' }]);
     expect(limitUnder('tabWord', 'tabWord.lit')).toBe(SHADE_LIMIT_WHITE);
     // Arriving, it carries its share; not yet there, or another glass panel, it is none.
-    expect(shadeBlocksOf(made([]), null, [{ ...pill, phase: 0.4 }], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: SHADE_LIMIT_WHITE, share: 0.4 }]);
+    expect(shadeBlocksOf(made([]), null, [{ ...pill, phase: 0.4 }], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: SHADE_LIMIT_WHITE, share: 0.4, name: 'tab-pill' }]);
     expect(shadeBlocksOf(made([]), null, [{ ...pill, phase: 0 }], SHADE_BLOCKS_MOST)).toEqual([]);
     expect(shadeBlocksOf(made([]), null, [{ ...pill, id: 'search-pill' }], SHADE_BLOCKS_MOST)).toEqual([]);
     // A part whose middle lies on the pill is still left out: the pill's block holds it.
@@ -154,8 +154,8 @@ describe('the type blocks of a frame', () => {
     const parts = [part('place', 50, 47, 200, 40), part('reading:wind', 1058, 394, 140, 56), part('reading:humidity', 1208, 394, 140, 56), part('day:0', 152, 696, 120, 48)];
     const got = shadeBlocksOf(made(parts, { opening: opening({ readings: 0.4, week: 0 }) }), null, [], SHADE_BLOCKS_MOST);
     expect(got).toEqual([
-      { rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE },
-      { rect: { x: 1058, y: 394, width: 290, height: 56 }, limit: SHADE_LIMIT_WHITE, share: 0.4 },
+      { rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE, name: 'place' },
+      { rect: { x: 1058, y: 394, width: 290, height: 56 }, limit: SHADE_LIMIT_WHITE, share: 0.4, name: 'reading:wind + reading:humidity' },
     ]);
   });
 
@@ -168,7 +168,7 @@ describe('the type blocks of a frame', () => {
     expect(leaving[0]!.share).toBeGreaterThan(0);
     expect(leaving[0]!.share).toBeLessThan(1);
     // No move, or a move that has ended: whole, and the share is left out.
-    expect(shadeBlocksOf(made([part('place', 50, 47, 200, 40)], { move: null }), null, [], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE }]);
+    expect(shadeBlocksOf(made([part('place', 50, 47, 200, 40)], { move: null }), null, [], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 50, y: 47, width: 200, height: 40 }, limit: SHADE_LIMIT_WHITE, name: 'place' }]);
   });
 
   it('the two sides of a cross in one box are one block with both shares together, 1 at most', () => {
@@ -220,7 +220,7 @@ describe('the type blocks of the real screens', () => {
     // the hours hold a chance of rain in #9ad6ff; the week row here writes none, and its lows are the second line's 74%.
     expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine'), limitUnder('tabWord', 'tabWord.lit')]);
     expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109, 0.183]);
-    for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
+    for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'name', 'rect']);
   });
 
   it('iPad Now: the place over the hero, the ring\'s twelve labels and the word NOW, the readings, the week row and the tab pill; 17 for a most of 16, so the pill and the label nearest under it are one', () => {
