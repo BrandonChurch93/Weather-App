@@ -530,6 +530,11 @@ export function mapLayerAlone(a: { route: string; layer: string; step: number; k
 export interface ChipCross {
   share: number;
   was: readonly PlacedChip[];
+  /**
+   * A change of kind: the words that left have gone with the part's own dip and the words that come arrive by it
+   * (src/ui/screens/shared/move.tsx, `MAP_KIND_DIP`). Only the glass eases from the width left, and a storm's look turns.
+   */
+  bare?: boolean;
 }
 
 /** True where what stands after the name differs: the value, its unit or the note. */
@@ -556,7 +561,7 @@ export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipF
   };
 }
 
-function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number } }): ReactNode {
+function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross, label = 1, dot = true }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number; bare?: boolean }; label?: number; dot?: boolean }): ReactNode {
   const look = CHIP_LABEL[layout];
   const k = scale;
   const { words, kind } = chip;
@@ -616,31 +621,32 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
     >
       <span
         className={styles.chipDot}
-        style={{ position: turning ? 'relative' : undefined, width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
+        style={{ position: turning ? 'relative' : undefined, width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined, visibility: dot ? undefined : 'hidden' }}
         data-chip-dot=""
         data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
       >
         {turning ? <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: storm ? '#fff' : STORM_DOT, boxShadow: dotLeft, opacity: 1 - turning.share }} data-chip-dot-left="" /> : null}
       </span>
       <span
-        style={{ flex: 'none', width: lead, height: led ? Math.max(1, k) : 0, background: led ? LEADER : undefined, opacity: turning ? (storm ? turning.share : 1 - turning.share) : undefined }}
+        style={{ flex: 'none', width: lead, height: led ? Math.max(1, k) : 0, background: led ? LEADER : undefined, opacity: turning ? (storm ? turning.share : 1 - turning.share) * label : label < 1 ? label : undefined }}
         data-chip-leader={led ? '' : undefined}
         data-chip-turn={turning ? Math.floor(turning.share * 1000 + 0.5) / 1000 : undefined}
       />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
-        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE }}
+        style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE, opacity: label < 1 ? label : undefined }}
         data-chip-label=""
+        data-chip-label-fade={label < 1 ? Math.floor(label * 1000 + 0.5) / 1000 : undefined}
       >
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
         {crossing && was ? (
           <span style={{ position: 'relative', display: 'flex', flex: 'none', alignItems: 'center', gap, height, marginLeft: bare ? -gap : undefined, marginRight: wide }} data-chip-cross={Math.floor(crossing.share * 1000 + 0.5) / 1000}>
-            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>
-            <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, clipPath: cutWas, pointerEvents: 'none' }} data-chip-tail="was">
+            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.bare ? undefined : crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>
+            {crossing.bare ? null : <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, clipPath: cutWas, pointerEvents: 'none' }} data-chip-tail="was">
               {was.words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }}>{was.words.value}</span> : null}
               {was.words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }}>{was.words.unit}</span> : null}
               {was.note !== undefined ? <span {...whiteAt(NOTE_WHITE)}>{was.note}</span> : null}
-            </span>
+            </span>}
           </span>
         ) : tail}
       </span>
@@ -679,6 +685,20 @@ export interface ChipFade {
   leaving: readonly PlacedChip[];
 }
 
+/**
+ * A label that changes its side in a fade (the lead's find of Dec 12, 2026, D673 row c: on a step of the time bar Los Angeles
+ * stood twice, a label on each side of its dot, each at half). The dot is one dot and stays whole; the label of the side left
+ * goes in the fade's first part and the label of the new side comes in the rest, so a city never has two labels. START: no page
+ * gives the share; the half.
+ */
+export const CHIP_SIDE_TURN_AT = 0.5;
+
+/** How much of a turning chip's label shows at a fade's share, 0 to 1: the label that leaves, or the one that comes. */
+export function sideTurnLabel(share: number, leaving: boolean): number {
+  const at = Math.max(0, Math.min(1, share));
+  return leaving ? Math.max(0, 1 - at / CHIP_SIDE_TURN_AT) : Math.max(0, (at - CHIP_SIDE_TURN_AT) / (1 - CHIP_SIDE_TURN_AT));
+}
+
 const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
   chip.side === 'right'
     ? { x: chip.dot.x - chip.dot.size / 2, y: chip.label.y, space: 'frame' }
@@ -693,9 +713,16 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
 export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion, cross?: ChipCross): ScreenPart[] {
   const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
-  const within = (chip: PlacedChip): { was: PlacedChip; share: number } | undefined => {
+  const within = (chip: PlacedChip): { was: PlacedChip; share: number; bare?: boolean } | undefined => {
     const was = crossedFrom(cross, chip);
-    return was && cross ? { was, share: cross.share } : undefined;
+    return was && cross ? { was, share: cross.share, bare: cross.bare } : undefined;
+  };
+  // A city both ends of the fade have, its label on another side (sideTurnLabel): one dot, one label at a time.
+  // A form that changes on the same side (a note that comes or goes after a rest) still crosses whole, the one over the other.
+  const turn = (id: string): number | null => {
+    if (!fading || !fade.fresh.includes(id)) return null;
+    const now = chips.find((chip) => chip.id === id);
+    return now && fade.leaving.some((old) => old.id === id && old.side !== now.side) ? fade.share : null;
   };
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({
@@ -703,7 +730,9 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
         at: chipAt(chip),
         // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
         block: false as const,
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} /></span>,
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>{turn(chip.id) !== null
+          ? <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={chip.shown ?? 1} swell={swell(chip)} label={sideTurnLabel(fade.share, true)} dot={false} />
+          : <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} />}</span>,
       }))
     : [];
   return [
@@ -715,7 +744,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) && turn(chip.id) === null ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} label={sideTurnLabel(turn(chip.id) ?? 1, false)} />,
     })),
   ];
 }

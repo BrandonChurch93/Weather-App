@@ -52,7 +52,7 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
 const rowOf = (name: string | undefined): number[] => {
   const k: VapourKind = kindOf(name);
   return [k.dense, k.darkBase, k.fill, k.bright, k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain, k.skyShade ?? VAPOUR.skyShade,
-    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade, k.haze ?? 1, k.milk ?? 0, k.air ?? 0, k.grain ?? 0];
+    k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth, k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade, k.haze ?? 1, k.milk ?? 0, k.air ?? 0, k.grain ?? 0, k.clear ?? 0];
 };
 /**
  * BETWEEN TWO KINDS (Dec 11, 2026; the lead's order of 6:41 PM MT, MOTION 11.1 M11): `to` and `share` are the air's own
@@ -72,6 +72,7 @@ const setKind = (name: string | undefined, u: VapourUniforms, to?: string, share
   u.uVMilk.value = n[16]!;
   u.uVAir.value = n[17]!;
   u.uVGrain.value = n[18]!;
+  u.uVClear.value = n[19]!;
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -85,7 +86,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVEven: { value: 0 }, uVWide: { value: 1 }, uVUp: { value: new THREE.Vector2() }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() }, uVHaze: { value: 1 }, uVMilk: { value: 0 }, uVAir: { value: 0 }, uVGrain: { value: 0 }, uVClear: { value: 0 },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },

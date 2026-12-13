@@ -28,7 +28,7 @@ import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_DAY, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
@@ -253,7 +253,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress });
     const topOf = (normal: DataTexture, lines: DataTexture, size: readonly [number, number], uv: Matrix3, most?: number): NonNullable<GlassDressOptions['slabTop']> => ({
       normal, lines, size, uv, tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
-      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow } }),
+      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow, wallDay: WALL_DAY } }),
     });
     // THE HOLDERS (./door.ts, HOLDER): a dress of each side and a body of one speck of the towns' (a burst is drawn by the
     // towns' program), kept for the drawer's life. `held`: their doors still to be met (./door.ts, oneDoor).

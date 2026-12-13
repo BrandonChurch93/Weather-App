@@ -9,6 +9,7 @@ import { BILLOWS, BILLOWS_FRAG, billowBright, billowGlow, billowHue, billowLayer
 import { exposureOf } from '../src/world/sky/air';
 import { MOTION } from '../src/world/shared/motion';
 import { VAPOUR } from '../src/world/vapour/settings';
+import { KIND_SUNS } from '../src/world/family/settings';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
@@ -18,6 +19,19 @@ const world = readFileSync('src/world/index.ts', 'utf8');
 const event = (name: string, share: number, more: Partial<WorldEvent> = {}): WorldEvent => ({ name, share, startBars: 0, strength: 1, by: 'schedule', fade: false, ...more });
 
 describe("smoke's billows", () => {
+  it('the sun in it is an ember, not a red disc: its light sits low in the body and falls above it, the even light is less than the threads carry, and the body is nearer the picture\'s share of its ball', () => {
+    // The lead's row of 5:28 PM MT, Dec 12, 2026 ("a flat dull red disc beside the picture's dark ember with threads").
+    const S = KIND_SUNS.smoke, F = S.fire!;
+    expect(F.low).toBeGreaterThan(0);
+    expect(F.low!).toBeLessThan(S.bodyShare);
+    expect(F.reach).toBeGreaterThan(0);
+    expect(F.reach!).toBeLessThan(2 * S.bodyShare);
+    expect(F.swirl!.amount).toBeGreaterThan(KIND_SUNS.sunny.fire!.swirl!.amount / 2);
+    expect(S.glow).toBeLessThan(KIND_SUNS.hot.glow / 10);
+    expect(S.bodyShare).toBeGreaterThan(KIND_SUNS.sunny.bodyShare);
+    expect(S.bodyShare).toBeLessThan(0.55);
+  });
+
   it('stand in at least 4 depth layers behind the sculpture and one before it, the near ones faster', () => {
     expect(BILLOWS.layers.length).toBeGreaterThanOrEqual(4);
     expect(billowLayers('final')).toBe(BILLOWS.layers.length);
@@ -53,6 +67,25 @@ describe("smoke's billows", () => {
     expect(BILLOWS_FRAG).toContain('mix(field(q, l), field(q, l - 1.0), l)');
     expect(BILLOWS_FRAG).toContain('q.x - uFlow.x * t');
     expect(BILLOWS_FRAG).toContain('uLayer.z + uFlow.y * t');
+  });
+
+  it('wears every billow\'s rim with the tile\'s grain: finer than the field, travelling with its layer, the loop closed by two reads', () => {
+    const F = BILLOWS.fray;
+    expect(F.fine).toBeGreaterThan(BILLOWS.fine[0]);
+    expect(F.wear).toBeGreaterThan(0);
+    // It moves the level by less than the cover's own rise, so it wears a rim and makes no billow of its own.
+    expect(F.wear * 0.5).toBeLessThan(BILLOWS.edge[1] - BILLOWS.edge[0]);
+    expect(F.lit).toBeGreaterThan(0);
+    expect(F.lit).toBeLessThan(1);
+    expect(F.mid).toBeGreaterThan(0.4);
+    expect(F.mid).toBeLessThan(0.6);
+    // The two reads are a whole loop apart and travel at the layer's speed; their mix keeps its spread.
+    expect(BILLOWS_FRAG).toContain('fq - vec3(uFlow.x * uFlow.z * ' + F.fine.toFixed(1) + ', 0.0, 0.0)');
+    expect(BILLOWS_FRAG).toContain('fq - vec3(uFlow.x * (uFlow.z - 1.0) * ' + F.fine.toFixed(1) + ', 0.0, 0.0)');
+    expect(BILLOWS_FRAG).toContain('/ sqrt(uFlow.z * uFlow.z + (1.0 - uFlow.z) * (1.0 - uFlow.z));');
+    // The cover reads the worn level; the light reads a share of the wear.
+    expect(BILLOWS_FRAG).toContain('float d0 = d; d += ' + String(F.wear) + ' * fray;');
+    expect(BILLOWS_FRAG).toContain('(d0 + ' + String(F.wear * F.lit) + ' * fray - smoke(');
   });
 
   it('goes with the wind across the view, and to the right where the frame has no wind', () => {
