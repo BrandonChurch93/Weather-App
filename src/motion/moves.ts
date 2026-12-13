@@ -155,7 +155,7 @@ export const WEEK_CAMERA_FROM_BEAT = 0.5;
  *   lift's end.
  * Going back is the mirror: the plate comes up round the dome as the crown goes under.
  */
-export const WEEK_PLATES_SINK_TIMES = 2;
+export const WEEK_PLATES_SINK_TIMES = 2.5;
 export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + WEEK_PLATES_SINK_TIMES * timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
