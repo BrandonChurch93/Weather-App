@@ -337,6 +337,21 @@ export function underCut(panel: InterfacePanel | null): UnderCut | null {
   };
 }
 
+/** The list of Search on Desktop and iPad with its six rows, reference px tall (kit/spec/SCREENS.md, Screen 15, List: "300 x 282 px under the field"). */
+export const SEARCH_LIST_FULL_PX = 282;
+/**
+ * The room the list takes when it is full, for the cut of the screen underneath: the list's own box, never shorter than
+ * its six rows. SEEN Dec 12, 2026 on a live page (the lead's eye): with one row in the list ("Use my location") the
+ * hours of Desktop Now stood whole right under the short panel, as if they were its rows, and on iPad the panel's edge
+ * ran through the first line of the readings. With six rows, as approved 15 has it, none of them is seen. So what the
+ * full list would cover is let go whenever a list stands, however short; the glass itself keeps its own box.
+ */
+export function listRoom(panel: InterfacePanel | null, s: number): InterfacePanel | null {
+  if (panel === null) return null;
+  const height = Math.max(panel.rect.height, SEARCH_LIST_FULL_PX * s);
+  return height === panel.rect.height ? panel : { ...panel, rect: { ...panel.rect, height } };
+}
+
 const round4 = (value: number): number => Math.round(value * 10000) / 10000;
 const px = (value: number): string => `${Math.round(value * 100) / 100}px`;
 

@@ -3,7 +3,7 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
-import { markLayoutOf, markParts } from './reading/marks';
+import { figureCame, markLayoutOf, markParts } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { WIND_MARKS } from './reading/places';
 import { moved } from './shared/move';
@@ -11,6 +11,8 @@ import { pictureParts } from './shared/picture';
 import { instrumentName } from './shared/pictureNames';
 
 const SIDES = ['north', 'east', 'south', 'west'] as const;
+/** The values the ring and its arrow are the figures of (the stage's `NO_WEATHER.reads.wind`). */
+export const WIND_FIGURE = ['wind.speed', 'wind.deg'] as const;
 
 /**
  * The sides of the ring the wind comes from: "W" lights west, "NW" north and
@@ -36,7 +38,8 @@ const wind: ScreenDefinition = {
     const lit = speed !== undefined && speed.raw === 0 ? [] : litSides(dir?.text);
     const layout = markLayoutOf(props.frame);
     const places = layout === undefined ? undefined : WIND_MARKS[layout];
-    const marks = places === undefined ? [] : SIDES.map((side) => ({ id: side, text: copy.windMark[side], place: places[side], lit: lit.includes(side) }));
+    // The four letters stand round a ring: with no speed and no bearing the stage draws none, and the letters go with it.
+    const marks = places === undefined || !figureCame(values, WIND_FIGURE) ? [] : SIDES.map((side) => ({ id: side, text: copy.windMark[side], place: places[side], lit: lit.includes(side) }));
     const parts = readingParts(props, {
       page: 'wind',
       label: copy.readingLabel.wind,

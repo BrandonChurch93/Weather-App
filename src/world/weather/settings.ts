@@ -811,8 +811,12 @@ export const ICE = {
    * `dripShare` of the whole are the icicles' drips (a dozen, about 16 icicles) and what is left is the freezing rain's drops.
    */
   pelletShare: 0.4, dripShare: 0.15,
-  /** A drop of the freezing rain: `sizeM` across, "falling as rain does here (about 2.1 m/s at the plate)", seen as the fleck the shutter leaves of it; it is gone where it lands. */
-  rain: { sizeM: [0.0006, 0.0014] as const, fallMS: 2.1 },
+  /**
+   * A drop of the freezing rain: `sizeM` across, "falling as rain does here (about 2.1 m/s at the plate)", seen as the stroke it leaves; it is gone where it lands.
+   * `lenM`: the stroke's own length, least to most by the slot's seed, and never under what the shutter draws of it. MEASURED beside the approved picture
+   * at one icicle length (Dec 12, 2026, the close view, a frame 1408 px wide): its strokes are 21 to 38 px long where the shutter's fleck alone drew 8 to 17 px.
+   */
+  rain: { sizeM: [0.0006, 0.0014] as const, fallMS: 2.1, lenM: [0.021, 0.038] as const },
   /** Real gravity, m/s2; the picture's time runs at MOTION.S, so what is shown falls by this times S squared. */
   gravityMS2: 9.81,
   /**
