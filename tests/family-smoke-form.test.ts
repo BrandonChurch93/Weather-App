@@ -28,9 +28,9 @@ describe('I29\'s strands: the cut\'s form', () => {
   });
 
   it('no hook: a strand ends at its own top; the mesh is closed and inside the span at both scales', () => {
-    const top = Math.max(...SMOKE.strands.map(([, y, tall]) => y + tall)), foot = Math.min(...SMOKE.strands.map(([, y]) => y)), tip = (SMOKE.thickShare * Math.max(SMOKE.endShare, SMOKE.footShare)) / 2;
+    const top = Math.max(...SMOKE.strands.map(([, y, tall]) => y + tall)), foot = Math.min(...SMOKE.strands.map(([, y]) => y));
     for (const scale of SCALES) {
-      const mesh = strandsMesh(SPAN, scale), b = box(mesh.positions);
+      const mesh = strandsMesh(SPAN, scale), b = box(mesh.positions), tip = ((scale === 'small' ? SMOKE.small.thickShare : SMOKE.thickShare) * Math.max(SMOKE.endShare, SMOKE.footShare)) / 2;
       expect(openEdges(mesh)).toBe(0);
       expect(b.y1).toBeLessThanOrEqual(top + tip + 1e-9); expect(b.y1).toBeGreaterThanOrEqual(top - 1e-9);
       expect(b.y0).toBeGreaterThanOrEqual(foot - tip - 1e-9); expect(b.y0).toBeGreaterThanOrEqual(-0.5); expect(b.y1).toBeLessThanOrEqual(0.5);
@@ -39,19 +39,32 @@ describe('I29\'s strands: the cut\'s form', () => {
     }
   });
 
-  it('the same thickness at both scales: the small mesh is as wide as the medium', () => {
+  // AT ROW SIZE (the lead's order of Dec 12, 2026, 2:37 PM MT, item d: "the wisps striped at row size"): the small scale's wisp is a little thicker than the medium's and of one wave, never `heft`'s 1.45.
+  it('at the small scale a wisp is a little thicker and of one wave; the three stay inside the span', () => {
     const medium = box(strandsMesh(SPAN, 'medium').positions), small = box(strandsMesh(SPAN, 'small').positions);
-    // To a fiftieth: the two scales cut the wave at other steps. `heft` (1.45 at the small scale) would be far outside it.
-    expect(Math.abs((small.x1 - small.x0) / (medium.x1 - medium.x0) - 1)).toBeLessThan(0.02);
+    expect(SMOKE.small.thickShare).toBeGreaterThan(SMOKE.thickShare); expect(SMOKE.small.thickShare / SMOKE.thickShare).toBeLessThanOrEqual(1.35);
+    expect(SMOKE.small.waves).toBe(1);
+    // All three lean one way there (with the middle wisp against its neighbours the three of one wave met as a letter M): a clear gap between neighbours at every height both have.
+    expect(SMOKE.small.oneLean).toBe(true);
+    for (let n = 0; n + 1 < SMOKE.strands.length; n++) expect(SMOKE.strands[n + 1][0] - SMOKE.strands[n][0] - SMOKE.small.thickShare).toBeGreaterThan(0.03);
+    // Wider by the thicker wisp alone, to a fiftieth of the medium's width (the two scales cut the wave at other steps).
+    expect(Math.abs((small.x1 - small.x0) - (medium.x1 - medium.x0) - (SMOKE.small.thickShare - SMOKE.thickShare))).toBeLessThan(0.02 * (medium.x1 - medium.x0));
+    expect(Math.max(Math.abs(small.x0), Math.abs(small.x1))).toBeLessThanOrEqual(0.5);
   });
 
-  it('wears the bars\' frosted gloss at both scales, and still holds the light that climbs', () => {
-    for (const scale of SCALES) {
-      const dress = dressOf(strands(scale), scale) as { tube?: unknown; blur?: number; rim?: number; inner?: unknown };
-      expect(dress.tube).toEqual(GLOSS.bar.tube);
-      expect(dress.blur).toBe(GLOSS.bar.blur);
-      expect(dress.rim).toBe(GLOSS.bar.rim);
-      expect(dress.inner).toEqual({ own: SMOKE.climb.rgb });
-    }
+  it('wears the bars\' frosted gloss at the medium scale; at the small scale a plain pale body with no rim line and no gloss band; both hold the light that climbs', () => {
+    const medium = dressOf(strands('medium'), 'medium') as { tube?: unknown; blur?: number; rim?: number; inner?: unknown };
+    expect(medium.tube).toEqual(GLOSS.bar.tube);
+    expect(medium.blur).toBe(GLOSS.bar.blur);
+    expect(medium.rim).toBe(GLOSS.bar.rim);
+    expect(medium.inner).toEqual({ own: SMOKE.climb.rgb });
+    const small = dressOf(strands('small'), 'small') as { tube?: unknown; blur?: number; rim?: number; sheen?: number; inner?: unknown };
+    expect(small.tube).toBeUndefined();
+    expect(small.sheen).toBeUndefined();
+    expect([small.rim, small.blur]).toEqual([SMOKE.small.rim, SMOKE.small.blur]);
+    expect([SMOKE.small.rim, SMOKE.small.blur, SMOKE.small.cover]).toEqual([0, 1, 1]);
+    expect(strands('small').milk!.cover).toBe(1);
+    expect(strands('small').milk!.cover).toBeGreaterThan(strands('medium').milk!.cover);
+    expect(small.inner).toEqual({ own: SMOKE.climb.rgb });
   });
 });
