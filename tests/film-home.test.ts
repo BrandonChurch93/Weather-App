@@ -235,4 +235,78 @@ describe('film-home', () => {
     const paneShape = settings.APP_FRAMES.iphone.width / settings.APP_FRAMES.iphone.height;
     expect((appCloud.height / appCloud.width) / paneShape).toBeCloseTo(home.GLASS_CLOUD.height, 1);
   });
+  it("with the app's own picture handed in the icon is that picture: its cloud is the icon's cloud at rest, and by the end of the swell it lies on the pane point for point", () => {
+    const pane = { x: 100, y: 200, width: 300, height: 650 };
+    const { appCloud } = settings.HOME_SCREEN;
+    const cloud = { x: pane.x + (appCloud.x - appCloud.width / 2) * pane.width, y: pane.y + (appCloud.y - appCloud.height / 2) * pane.height, width: appCloud.width * pane.width, height: appCloud.height * pane.height };
+    const box = home.APP_ICON_CLOUD_BOX;
+    const canvas = () => make('canvas') as unknown as HTMLCanvasElement;
+    const drawn = (rect: typeof pane, swell: number, more: { cloudBreath?: number; glint?: number } = {}) => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, rect, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell, opacity: 1, frame: 900, corner: 40, cloud, picture: { canvas: canvas(), pane }, ...more });
+      const picture = named(root, 'icon-picture')[0]!;
+      const read = (key: string) => Number(new RegExp(`${key}:(-?[0-9.]+)px`).exec(picture.style.cssText)![1]);
+      return { root, left: read('left'), top: read('top'), width: read('width'), height: read('height') };
+    };
+    // At the end of the swell the icon is the pane and the picture lies on it whole.
+    const end = drawn(pane, 1);
+    expect(end.left).toBeCloseTo(0, 1);
+    expect(end.top).toBeCloseTo(0, 1);
+    expect(end.width).toBeCloseTo(pane.width, 1);
+    expect(end.height).toBeCloseTo(pane.height, 1);
+    // No sky, bow or cloud of the icon's own with it; one picture, inside the icon.
+    for (const name of ['icon-sky', 'icon-bow']) expect(named(end.root, name)).toHaveLength(0);
+    expect(all(end.root).filter((part) => part.attributes['data-film'] === 'icon-bow' || part.attributes['data-film'] === 'icon-cloud')).toHaveLength(0);
+    expect(named(end.root, 'icon-picture')).toHaveLength(1);
+    expect(named(end.root, 'icon-app')[0]!.children).toContain(named(end.root, 'icon-picture')[0]);
+    // At rest: the picture covers the whole icon, and its glass cloud is as wide as the icon's cloud, about the same middle.
+    const rest = { x: 160, y: 420, width: 48, height: 48 };
+    const at = drawn(rest, 0);
+    expect(at.left).toBeLessThanOrEqual(0);
+    expect(at.top).toBeLessThanOrEqual(0);
+    expect(at.left + at.width).toBeGreaterThanOrEqual(rest.width);
+    expect(at.top + at.height).toBeGreaterThanOrEqual(rest.height);
+    const k = at.width / pane.width;
+    expect(at.height / pane.height).toBeCloseTo(k, 4);
+    expect(k * cloud.width).toBeCloseTo((rest.width * box.width) / 100, 1);
+    expect(at.left + k * (cloud.x + cloud.width / 2 - pane.x)).toBeCloseTo((rest.width * (box.x + box.width / 2)) / 100, 1);
+    expect(at.top + k * (cloud.y + cloud.height / 2 - pane.y)).toBeCloseTo((rest.height * (box.y + box.height / 2)) / 100, 1);
+    // The drawn vapour still drifts, faint, inside the glass cloud's own outline at rest; a glint still crosses.
+    const vapour = all(at.root).filter((part) => part.attributes['data-film'] === 'icon-cloud');
+    expect(vapour).toHaveLength(1);
+    expect(all(vapour[0]!).filter((part) => part.tag === 'ellipse')).toHaveLength(2);
+    expect(all(vapour[0]!).filter((part) => part.tag === 'path').map((part) => part.attributes.d)).toEqual([home.cloudOutline(1)]);
+    expect(named(drawn(rest, 0, { glint: 0.4 }).root, 'icon-glint')).toHaveLength(1);
+    // Halfway the picture is between the two sizes; the breath makes it larger about the cloud's middle.
+    const midRect = { x: 130, y: 310, width: 174, height: 349 };
+    const half = drawn(midRect, 0.5);
+    expect(half.width).toBeGreaterThan(at.width);
+    expect(half.width).toBeLessThan(end.width);
+    const breath = drawn(pane, 1, { cloudBreath: 0.08 });
+    expect(breath.width).toBeCloseTo(pane.width * 1.08, 1);
+    expect(breath.left + 1.08 * (cloud.x + cloud.width / 2 - pane.x)).toBeCloseTo(cloud.x + cloud.width / 2 - pane.x, 1);
+    // With no picture, or no place for the cloud, the icon is the drawn one.
+    const plain = make('div');
+    home.drawAppIcon(plain as unknown as HTMLElement, rest, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 0, opacity: 1, frame: 900, corner: 40, cloud, picture: null });
+    expect(named(plain, 'icon-picture')).toHaveLength(0);
+    expect(named(plain, 'icon-sky')).toHaveLength(1);
+    const placeless = make('div');
+    home.drawAppIcon(placeless as unknown as HTMLElement, rest, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 0, opacity: 1, frame: 900, corner: 40, picture: { canvas: canvas(), pane } });
+    expect(named(placeless, 'icon-picture')).toHaveLength(0);
+  });
+  it("the film's page takes the icon's picture from the app once, on the cue's frame, before the frame's own draw", () => {
+    const main = readFileSync('src/film/main.ts', 'utf8');
+    const layer = readFileSync('src/film/layer.ts', 'utf8');
+    expect(settings.HOME_SCREEN.iconPicture).toEqual({ on: true, cue: 'opens:arrive' });
+    expect(main).toContain('if (iconPicture) return iconPicture;');
+    expect(main).toContain('const at = cueFrame(HOME_SCREEN.iconPicture.cue);');
+    expect(main).toContain('await showApp(shotState(at), at);');
+    const take = main.indexOf("const icon = state.part === 'home' || state.layer.icon ? await takeIcon() : null;");
+    const show = main.indexOf('await showApp(state, n);', take);
+    expect(take).toBeGreaterThan(0);
+    expect(show).toBeGreaterThan(take);
+    expect(main.slice(take, show).split('\n')).toHaveLength(2);
+    expect(main).toContain('pane: paneShown } : undefined, icon);');
+    expect(layer).toContain('picture: icon && layer.phone ? { canvas: icon, pane: layer.phone.pane } : null });');
+  });
 });

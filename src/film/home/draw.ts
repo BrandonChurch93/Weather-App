@@ -2,8 +2,10 @@
 // wallpaper, dark glass icons each with a plain glyph of our own (no company's mark), the status marks,
 // a search pill and a dock at the foot,
 // and the app's icon the one in colour: a glass cloud with a bow on the deep sky, vapour drifting in it.
-// A first form, well below the bar: the app's icon is drawn here, not yet the build's own render of its
-// glass cloud. No approved picture exists for the home screen; the working picture is
+// A first form, well below the bar. The app's icon is the build's own render of its glass cloud where the
+// film's page hands that picture in (Dec 12, 2026: the app's own picture of the frame it arrives on); the
+// icon drawn here, with its sky and bow, stands where no picture is handed in (the tests, and
+// `HOME_SCREEN.iconPicture.on` false). No approved picture exists for the home screen; the working picture is
 // `references/drafts/pictures/Weather App - Home Screen iPhone - 1179x2556.png`, not a target.
 // Drawn whole from what it is handed; it keeps nothing between frames and puts no word on the page.
 
@@ -36,6 +38,12 @@ export const HOME_LOOK = {
   /** The vapour in the cloud drifts this far each way (of the icon's 100 units), once in this many frames. */
   drift: 3,
   driftFrames: 548,
+  /**
+   * Where the icon is the app's own picture (`look.picture`): how much of the drawn drifting vapour still lies over
+   * the picture's glass cloud at rest (of its own strength; gone by the end of the swell). The picture is one still
+   * of the app, so without it nothing in the icon's cloud would drift.
+   */
+  pictureVapour: 0.5,
 } as const;
 
 /** The dark icons' glyphs, counted along the rows: plain shapes on a 24 by 24 field. `ring`: a toothed ring (the gear), `globe`: lines. */
@@ -243,9 +251,15 @@ export function cloudOutline(share: number): string {
  * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour; `cloudBreath`
  * makes the cloud that share larger about its own middle. With a place handed in (`cloud`) the cloud's outline goes
  * to the glass cloud's own through the swell (`cloudOutline`), so that the two are one outline where the icon lies
- * over the app. The label is the layer's.
+ * over the app. With the app's own picture of its first frame handed in too (`picture`: the canvas, and the pane it
+ * is a picture of, film px) the icon is that picture (kit/spec/MOTION.md, 10: "The app's icon is the build's own
+ * render of its glass cloud on the deep sky"): no drawn sky, bow or cloud. The label is the layer's.
  */
-export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null; cloudBreath?: number }): void {
+export function drawAppIcon(
+  parent: HTMLElement,
+  rect: Rect,
+  look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null; cloudBreath?: number; picture?: { canvas: HTMLCanvasElement; pane: Rect } | null },
+): void {
   const { blue, glint, swell, opacity, frame, corner } = look;
   const round = rect.width * 0.24 * (1 - swell) + corner * swell;
   // While it swells the icon is dark blue on a dark wallpaper: a thin lit rim and a soft light round it, none at rest
@@ -255,7 +269,10 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
   const icon = div(parent, rect, `background:${blue};border-radius:${px(round)};overflow:hidden;opacity:${opacity};${rim}`, 'icon-app');
   const whole = { x: 0, y: 0, width: rect.width, height: rect.height };
   const shown = Math.max(0, 1 - swell / HOME_LOOK.skyGone);
-  if (shown > 0) div(icon, whole, `background:${HOME_LOOK.sky};opacity:${shown};`, 'icon-sky');
+  // The app's own picture of its first frame, where the film hands it in with the cloud's place: the icon is then a
+  // window on that picture and draws no sky, bow or cloud of its own.
+  const own = look.picture && look.cloud ? look.picture : null;
+  if (shown > 0 && !own) div(icon, whole, `background:${HOME_LOOK.sky};opacity:${shown};`, 'icon-sky');
   // The cloud's own square (100 units a side): at rest the icon's middle, as large as the icon is wide; by the end
   // of the swell where the app's glass cloud stands on its first frame (`look.cloud`, film px), so the cloud holds
   // through the join. With no place handed in it keeps the middle and grows with the icon.
@@ -273,6 +290,30 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
   const middle = { x: (box.x + box.width / 2) / 100, y: (box.y + box.height / 2) / 100 };
   const at = { x: led.x - (larger - 1) * led.side * middle.x, y: led.y - (larger - 1) * led.side * middle.y, side: led.side * larger };
   const place = `left:${px(at.x)};top:${px(at.y)};width:${px(at.side)};height:${px(at.side)};`;
+  if (own && look.cloud) {
+    // The picture lies so that its glass cloud is the icon's cloud: as wide as the icon's cloud is at this instant,
+    // about the same middle. At rest the cloud fills the icon as the drawn one did; by the end of the swell the
+    // picture lies on the pane, point for point on the app under it, so the join is the same picture twice.
+    const k = (at.side * box.width) / 100 / look.cloud.width;
+    const centre = { x: at.x + at.side * middle.x, y: at.y + at.side * middle.y };
+    const from = { x: look.cloud.x + look.cloud.width / 2 - own.pane.x, y: look.cloud.y + look.cloud.height / 2 - own.pane.y };
+    own.canvas.dataset.film = 'icon-picture';
+    own.canvas.style.cssText = `position:absolute;left:${px(centre.x - k * from.x)};top:${px(centre.y - k * from.y)};width:${px(k * own.pane.width)};height:${px(k * own.pane.height)};`;
+    icon.appendChild(own.canvas);
+    const faint = HOME_LOOK.pictureVapour * (1 - Math.min(1, swell));
+    if (faint > 0) {
+      // The drawn vapour, faint, inside the glass cloud's own outline: it drifts while the picture stands still.
+      const art = picture(icon, '0 0 100 100', place);
+      art.setAttribute('data-film', 'icon-cloud');
+      shape(shape(shape(art, 'defs', {}), 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: cloudOutline(1) });
+      const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
+      const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
+      shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 * faint });
+      shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 * faint });
+    }
+    if (glint > 0) div(icon, whole, `background:linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%);`, 'icon-glint');
+    return;
+  }
   if (shown > 0) {
     // The bow, behind the cloud: six bands falling from under its right lobe. It goes with the icon's sky.
     const bow = picture(icon, '0 0 100 100', `${place}opacity:${shown};`);
