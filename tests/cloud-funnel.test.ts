@@ -121,7 +121,9 @@ describe("the tornado's two wisps", () => {
       let least = 1, last = funnelWispAt(-1 / 480, n);
       for (let i = 0; i < 480; i += 1) {
         const now = funnelWispAt(i / 480, n), [, z, tilt, long, shown] = now;
-        if (z >= 0) expect(shown).toBe(1);
+        // Restated Dec 12, 2026, 10:55 PM MT (D867). Old: before the funnel it is whole (toBe(1)). New: before the funnel it keeps
+        // `front` of its cover where its middle is on the axis (end on to the eye: a grey patch across the funnel when whole) and is whole beside it.
+        if (z >= 0) { expect(shown).toBeGreaterThanOrEqual(T.front - 1e-9); if (Math.abs(now[0]) >= T.hide[1]) expect(shown).toBe(1); if (Math.abs(now[0]) <= T.hide[0]) expect(shown).toBeCloseTo(T.front, 9); }
         least = Math.min(least, shown);
         expect(Math.abs(shown - last[4])).toBeLessThan(0.1);
         expect(Math.abs(long - last[3])).toBeLessThan(0.03 * far);
@@ -132,6 +134,8 @@ describe("the tornado's two wisps", () => {
         last = now;
       }
       expect(least).toBe(0);
+      expect(T.front).toBeGreaterThan(0); // a veil before the funnel still, never a cut
+      expect(T.front).toBeLessThan(0.5);
     });
     // An eighth of a loop past the quarter the first arm is end on behind the axis and nothing is asked for it; at the quarter both are.
     const behind = stand(0.375), beside = stand(0.25);
