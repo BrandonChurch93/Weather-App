@@ -59,7 +59,7 @@ uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, f
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uStreak;      // how much of its light a crown's image keeps: 0 where the frame has no rain (see settings, streak)
-uniform float uBlaze;       // the share of its own light the bright image under the Moon screen's ball keeps: 0 on every other frame (./blaze.ts)
+uniform vec4 uBlazeBall; uniform vec3 uBlazeLight; uniform vec2 uBlazeFace; // the Moon screen's ball as the sea reads it for the blaze under it: its middle and the lit part's radius (0 on every other frame), the light, the lit part's face (./blaze.ts)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
