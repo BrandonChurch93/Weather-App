@@ -131,16 +131,17 @@ export function framePxPerM(camera: EyeOfFrame | null | undefined, x: number, y:
 }
 
 /** A glow kept whole: one object, not one a frame. */
-export const WHOLE_GLOW = { share: 1, to: 1, field: 1, cores: 1 } as const;
+export const WHOLE_GLOW = { share: 1, to: 1, field: 1, cores: 1, number: 1 } as const;
 
 /**
  * THE GLOW ON A SMALL FRAME (GlowSmall, ./settings.ts; kit/FAULTS.md row 569; LAB): what of its share and of its light a
  * Map cloud's glow keeps where the frame holds `pxPerM` CSS pixels to a metre, and what the field of grains under it keeps
  * of its light (`field`: every grain; `cores`: the wide soft ones at its middle, of what `field` left them). Whole with no
- * rule, with no scale known (0) and at the full scale and over.
+ * rule, with no scale known (0) and at the full scale and over. `number` (LAB, D1355 point 4): the share of the grains drawn,
+ * the first laid; fewer grains, each with more of its light (`field` over 1), stand as dust where all of them sum to a wash.
  */
-export function glowOnSmall(pxPerM: number, set: GlowSmall | null | undefined = MAP_CLOUDS.cloud.glow.small): { share: number; to: number; field: number; cores: number } {
+export function glowOnSmall(pxPerM: number, set: GlowSmall | null | undefined = MAP_CLOUDS.cloud.glow.small): { share: number; to: number; field: number; cores: number; number: number } {
   if (!set || !(pxPerM > 0)) return WHOLE_GLOW;
   const k = Math.min(1, Math.max(0, (pxPerM - set.fromPxPerM) / (set.fullPxPerM - set.fromPxPerM)));
-  return k >= 1 ? WHOLE_GLOW : { share: set.share + (1 - set.share) * k, to: set.to + (1 - set.to) * k, field: set.field + (1 - set.field) * k, cores: set.cores + (1 - set.cores) * k };
+  return k >= 1 ? WHOLE_GLOW : { share: set.share + (1 - set.share) * k, to: set.to + (1 - set.to) * k, field: set.field + (1 - set.field) * k, cores: set.cores + (1 - set.cores) * k, number: (set.number ?? 1) + (1 - (set.number ?? 1)) * k };
 }
