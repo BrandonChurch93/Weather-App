@@ -327,11 +327,13 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * Desktop, Denver to Nampa, with each body going 0.75 of the wider box instead (Dec 13, 2026, 10:32 AM MT): the two stood 0.365 m apart at their nearest
  * where their boxes are 0.600 and 0.389 m wide, and the world's one marched body (the cloud that goes) cut a straight-edged bite from the lower left of
  * the sun that comes, from beat 1.4 to about 2.0.
+ * `least`: how thin each body is at the turn, its opacity, where the two stand apart: the number the turn in place had on main 4b7d0fe1 (`KIND_BODIES.least`, 0.2,
+ * ./travellers.ts), held here by its own name so that a change of the turn in place does not empty the slide.
  * No least glass is held: both bodies cloud over whole, as the kit says, under which the sun came in as a flat grey disc (the lead's line of Dec 13, 2026,
  * 8:52 AM MT). The lead's D1196 (Dec 13, 2026, 9:48 AM MT) did not grant a floor of glass; the cure asked of the world is the arriving sun's own lit
  * forming state at glass 0.
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
 /** The slide's law at its nearest: the least of ((1 + s) / 2)^2 + s'^2 with s' = 1 - s over the vapour's beat (at s = 3/5), the share of the slide's whole way the two bodies stand apart there (./stageMove.ts, `carry`, `come`). */
 export const PLACE_SLIDE_NEAREST = 4 / 5;
 
