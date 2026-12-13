@@ -46,9 +46,11 @@ describe('sky-shade', () => {
     expect(count(SKY, 'uSkyFrame')).toBe(0);
     const field = SHADE_GLSL.slice(SHADE_GLSL.indexOf('float softShadeOut(vec2 p, float pool){'));
     // The scene's field: the frame's numbers from the need picture's two texels. No block and no keep-out's side is read.
-    expect(field).toContain('vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0);');
+    // Two rows of them since the cross (rows 538 and 539): the fit with the showcase's box in row 0, the fit with none in row 1.
+    expect(field).toContain('int row = softShadeBoxed > 0.0 ? 0 : 1;');
+    expect(field).toContain('vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, row), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, row), 0);');
     // The oval where the frame hands a side fall (wider than tall), the pool's form where it hands none.
-    expect(field).toContain('if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, more, light);');
+    expect(field).toContain('if(uSoftShadeRise.y * softShadeBoxed > 0.0) return softShadeOval(p, form, more, light);');
     expect(field).toContain('float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);');
     expect(field).toContain('return amount * away * mix(low, 1.0, softShadeUp(p.y)) * softShadeUnder(p.y);');
     // The older side form of two upright fields is gone from the chunk (the lead's word of 1:09 PM MT: no upright edge).
@@ -79,7 +81,7 @@ describe('sky-shade', () => {
     expect(count(SHADE_GLSL, 'float softShadeStands(vec2 p){')).toBe(1);
     const field = SHADE_GLSL.slice(SHADE_GLSL.indexOf('float softShadeField(vec2 p){'), SHADE_GLSL.indexOf('float softShadeCurve('));
     expect(field).toContain('float block = softShadeStands(p);');
-    expect(field).toContain('return uSoftShadeDepth * block * (1.0 - keep);');
+    expect(field).toContain('return uSoftShadeDepth * block * (1.0 - keep * (1.0 - uSoftShadeGone));');
     // The blocks are walked once in the chunk, in the function of their own.
     expect(count(field, 'uSoftShadeBlocks')).toBe(0);
     expect(count(SHADE_GLSL, 'uSoftShadeBlocks[i]')).toBe(1);
@@ -299,7 +301,8 @@ describe('sky-shade', () => {
     expect(count(SHADE_NEED_FRAG, SHADE_FIT_GLSL)).toBe(1);
     expect(SHADE_NEED_FRAG).toContain('needs[j] = j < uSoftShadeBlockCount ? own.x * uSoftShadeBlockShares[j] : 0.0;');
     expect(SHADE_NEED_FRAG).toContain('lights[j] = own.z;');
-    expect(SHADE_NEED_FRAG).toContain('bool sides = uSoftShadeRise.y > 0.0;');
+    expect(SHADE_NEED_FRAG).toContain('softShadeBoxed = gl_FragCoord.y < 1.0 ? 1.0 : 0.0;');
+    expect(SHADE_NEED_FRAG).toContain('bool sides = uSoftShadeRise.y * softShadeBoxed > 0.0;');
     expect(SHADE_NEED_FRAG).toContain('vec4 first = sides ? shadeFitSides(needs, lights, more) : vec4(fit.x, fit.y / max(uSoftShadeRise.z, 1e-6), fit.z, 1.0);');
     expect(SHADE_NEED_FRAG).toContain('gl_FragColor = gl_FragCoord.x < 1.0 ? first : more;');
     expect(SHADE_NEED_FRAG).not.toContain('uSoftShadeLinks');
@@ -307,7 +310,10 @@ describe('sky-shade', () => {
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     // No pixel of the frame is read: the pass reads the lights' texels alone, once, and they the sky's formula and its noise.
-    expect(own).not.toMatch(/texture\(|texture2D\(|gl_FragCoord\.y/);
+    // Its own place it reads twice: the row, which says whether the kept box counts (rows 538 and 539), and the texel in the row.
+    expect(own).not.toMatch(/texture\(|texture2D\(/);
+    expect(count(own, 'gl_FragCoord.y')).toBe(1);
+    expect(count(own, 'gl_FragCoord.x')).toBe(1);
     expect(own).toContain('vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);');
     expect(SHADE_LIGHTS_FRAG.slice(SHADE_LIGHTS_FRAG.indexOf('vec3 shadeRay'))).not.toMatch(/texture\(|texture2D\(|\bpow\(|\bnormalize\(|\batan\(/);
     expect(count(own, 'texelFetch(')).toBe(1);
@@ -805,7 +811,7 @@ describe('sky-shade', () => {
         expect(SHADE_FORM.sideCountAt).toBeGreaterThanOrEqual(0); expect(SHADE_FORM.sideCountAt).toBeLessThanOrEqual(1);
         // The oval holds its sides a little further under the limit than the pool does (the lead's word of 1:27 PM MT).
         expect(SHADE_NEED.ovalUnder).toBe(0.9); expect(SHADE_NEED.ovalUnder).toBeLessThan(SHADE_NEED.under);
-        expect(SHADE_NEED_FRAG).toContain(`float limit = uSoftShadeLimits[j] * (uSoftShadeRise.y > 0.0 ? ${SHADE_NEED.ovalUnder.toFixed(4)} : ${SHADE_NEED.under.toFixed(4)});`);
+        expect(SHADE_NEED_FRAG).toContain(`float limit = uSoftShadeLimits[j] * (uSoftShadeRise.y * softShadeBoxed > 0.0 ? ${SHADE_NEED.ovalUnder.toFixed(4)} : ${SHADE_NEED.under.toFixed(4)});`);
       });
     });
   });
