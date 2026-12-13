@@ -3,6 +3,7 @@
 // sea; the pillar stands under its icon on every frame; the icon's foot is never under the pillar's top; going back is the
 // mirror. With STAGE_RISE_ROWS set to a folder, the frame's own numbers are written there (the lab's rows; nothing else reads them).
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { HELD_TURN_M } from '../src/motion/settings';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
@@ -26,6 +27,8 @@ type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
 /** How near the sea the plate's top and the crown's top stand where one hands the icon to the other, metres. */
 const MEET_M = 0.002;
+/** The most the icon's foot may bend in one frame, metres a frame a frame: the kink of the first cell F was 1.1 and 1.26 mm at frames 80 and 81; the lift's own bend is under 0.1 mm. */
+const BEND_MOST_M = 0.0006;
 /** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
 function frames(from: string, to: string, layout: Layout): Frame[] {
   let mover = motion.moverFollow(motion.moverAt({ address: address(from), layout }), { address: address(to), layout }, START);
@@ -72,7 +75,8 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
         if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
         if (under && !plate) wrong.push(`day ${day}, frame ${f}: no plate and the crown under the sea`);
         if (under && plate && topOf(plate) <= 0) wrong.push(`day ${day}, frame ${f}: the plate's top is under the sea before the crown is at it`);
-        if (under && plate && Math.abs(footOf(icon) - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - topOf(plate) - overPlate} m off its height over its plate with the crown under the sea`);
+        if (under && plate && (footOf(icon) - topOf(plate) - overPlate < -NEAR || footOf(icon) - topOf(plate) - overPlate > HELD_TURN_M / 6 + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - topOf(plate) - overPlate} m off its height over its plate with the crown under the sea`);
+        if (f < FRAMES / 4 && plate && Math.abs(footOf(icon) - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is off its plate before the lift`);
         if (!under && plate) wrong.push(`day ${day}, frame ${f}: the plate is still staged with the crown at the sea`);
         if (!under && crowned === f && (topOf(pillar!) > MEET_M || topOf(find(there[f - 1], `now.plate.${day}`)!) > MEET_M)) wrong.push(`day ${day}, frame ${f}: the crown's top ${topOf(pillar!)} m, the plate's top a frame before ${topOf(find(there[f - 1], `now.plate.${day}`)!)} m: they do not meet at the sea`);
         if (pillar && across(pillar.at.position, icon.at.position) > NEAR) wrong.push(`day ${day}, frame ${f}: the pillar is ${across(pillar.at.position, icon.at.position)} m off its icon`);
@@ -83,6 +87,19 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
       if (rows) out.push({ day, crowned, left });
     }
     if (rows) { mkdirSync(rows, { recursive: true }); writeFileSync(`${rows}/rise-${layout}.json`, JSON.stringify(out)); }
+    expect(wrong).toEqual([]);
+  });
+
+  it('the icon\'s foot has no frame at which its path bends: value and slope run on through the hand-over, both ways', () => {
+    const wrong: string[] = [];
+    for (const [name, frames] of [['there', there], ['back', back]] as const) {
+      for (let day = 0; day < DAYS; day += 1) {
+        const feet = frames.map((frame) => footOf(iconOf(frame, day)!));
+        let most = 0, at = -1;
+        for (let f = 1; f < FRAMES; f += 1) { const bend = Math.abs(feet[f + 1] - 2 * feet[f] + feet[f - 1]); if (bend > most) { most = bend; at = f; } }
+        if (most > BEND_MOST_M) wrong.push(`${name}, day ${day}: the foot bends ${most} m at frame ${at}`);
+      }
+    }
     expect(wrong).toEqual([]);
   });
 

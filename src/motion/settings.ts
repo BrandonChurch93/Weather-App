@@ -285,6 +285,14 @@ export const UNDER_SEA_SHARE = 0.02 / 0.41;
  */
 export const CROWN_AT_SEA_WAY = UNDER_SEA_SHARE / (1 + UNDER_SEA_SHARE);
 /**
+ * A held thing's foot is handed from what sinks under it to what rises under it (travellers.ts, `HELD_ACROSS`): the height, in
+ * metres, over which its path turns from the one to the other (stageMove.ts, `higherTurned`). The plate ends its sinking at rest
+ * and the crown comes to the sea at about 2 mm a frame, so at 0 the foot's step went -0.16, +0.94, +2.2 mm in three frames, a bend
+ * in one frame (the lead's D1167 of 9:15 AM MT, Dec 13, 2026, term a: "the icon's height must be continuous in value and in slope
+ * across 79 to 81"). At 0.012 the turn is spread over about ten frames and the foot is 2 mm over the glass where the two are level.
+ */
+export const HELD_TURN_M = 0.012;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.

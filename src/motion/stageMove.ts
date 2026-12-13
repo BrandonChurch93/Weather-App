@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_TURN_M, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -44,6 +44,14 @@ const mixVec = (a: Vec3, b: Vec3, way: number): Vec3 => [mix(a[0], b[0], way), m
 const mixHeld = (a: Vec3, b: Vec3, way: number, across: number): Vec3 => [mix(a[0], b[0], across), mix(a[1], b[1], way), mix(a[2], b[2], across)];
 /** How far of its rise above the sea a crown is, by the way of the thing that rises (settings.ts, `CROWN_AT_SEA_WAY`): 0 while it is under. */
 const aboveSea = (way: Share): Share => clamp01((way - CROWN_AT_SEA_WAY) / (1 - CROWN_AT_SEA_WAY));
+/** As `aboveSea`, not stopped at the sea: under 0 while the crown is still under, the line its rise runs on carried back. */
+const fromSea = (way: Share): number => (way - CROWN_AT_SEA_WAY) / (1 - CROWN_AT_SEA_WAY);
+/**
+ * The higher of two heights, turned round where they cross (settings.ts, `HELD_TURN_M`): the higher one itself where they are
+ * `turnM` apart or more, and between, over it by a cube that is 0 with its slope and its bend at the edges and `turnM` / 6 where
+ * the two are level. So a foot handed from what sinks to what rises has no frame at which its path bends.
+ */
+const higherTurned = (a: number, b: number, turnM: number): number => { const near = Math.max(turnM - Math.abs(a - b), 0) / turnM; return Math.max(a, b) + (near * near * near * turnM) / 6; };
 /**
  * How far across a held thing has gone (travellers.ts, `HELD_ACROSS`; settings.ts, `CROWN_AT_SEA_WAY`): nothing until the crown is
  * at the sea, then the traveller's own word over the rest of its time. `leaving`: it goes from its held end (Now to This Week);
@@ -388,7 +396,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; up: Share } | null }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; up: Share; line: number; leaving: boolean } | null }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -402,7 +410,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           const held = HELD_ACROSS.find((one) => one.traveller === pair.traveller);
           const leaving = held ? numberIn(held.held, old.id) !== null : false;
           const across = held ? acrossBy(pair.traveller, leaving) : null;
-          pairs.set(old.id, { next, way, held: across === null ? null : { across, up: leaving ? aboveSea(way) : 1 - aboveSea(1 - way) } });
+          pairs.set(old.id, { next, way, held: across === null ? null : { across, up: leaving ? aboveSea(way) : 1 - aboveSea(1 - way), line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving } });
           carriedTo.add(next.id);
           break;
         }
@@ -506,15 +514,25 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // Its FOOT is what is held and carried up, since it changes size on the way: a centre held would sink its foot into its plate.
       const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
       const flown = far.held ? mixHeld(old.at.position, far.next.at.position, far.held.up, far.held.across) : null;
-      // It rides what it stands on at its held end (`on`): by as much as that thing of the sea is under its place on this frame.
-      const rides = (one: MovedObject, other: ReadonlyMap<string, MovedObject>, sinking: boolean): number => {
+      // It rides what it stands on at its held end (`on`): by as much as that thing of the sea is under its place on this frame
+      // (`now`), and by as much as it is under when it has sunk (`sunk`).
+      const rides = (one: MovedObject, other: ReadonlyMap<string, MovedObject>, sinking: boolean): { now: number; sunk: number } => {
         const row = HELD_ACROSS.find((each) => numberIn(each.held, one.id) !== null);
         const on = row ? (sinking ? fromById : toById).get(idOf(row.on, numberIn(row.held, one.id)!)) : undefined;
         const sea = on ? ofTheSea(on, other, false, !sinking) : null;
-        return on && sea ? (sea.under[1] - on.at.position[1]) * (sinking ? sea.way : 1 - sea.way) : 0;
+        const sunk = on && sea ? sea.under[1] - on.at.position[1] : 0;
+        return { now: sunk * (sea ? (sinking ? sea.way : 1 - sea.way) : 0), sunk };
       };
-      const feet = far.held ? [footOf(old) + rides(old, toById, true), footOf(far.next) + rides(far.next, fromById, false)] : null;
-      objects.push(withArrival(far.held && flown && feet ? posed(carried, [flown[0], mix(feet[0], feet[1], far.held.up) + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
+      // Two lines for its foot: riding what sinks at its held end, and the line the crown's rise runs on from where what sinks is
+      // under (carried back under the sea before the crown is there). Its foot is on the higher, turned round where they cross.
+      const foot = (): number => {
+        const [here, there] = far.held!.leaving ? [old, far.next] : [far.next, old];
+        const ride = rides(here, far.held!.leaving ? toById : fromById, far.held!.leaving);
+        const sunkFoot = footOf(here) + ride.sunk;
+        const line = far.held!.leaving ? mix(sunkFoot, footOf(there), far.held!.line) : mix(footOf(there), sunkFoot, far.held!.line);
+        return higherTurned(footOf(here) + ride.now, line, HELD_TURN_M);
+      };
+      objects.push(withArrival(far.held && flown ? posed(carried, [flown[0], foot() + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);
