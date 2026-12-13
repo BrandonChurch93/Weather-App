@@ -32,7 +32,10 @@ describe('a ball that holds a wide upright picture (seenWide)', () => {
   it('reads the picture well inside the frame and the soft sky and the sea toward the side, never the picture turned over', () => {
     expect(GLASS.wideJoin).toBe(0.15);
     expect(GLASS.wideSoft).toBe(3);
-    expect(wide).toContain('  if(!isSlab) trans = mix(envLod(dsee, 3.0), trans, smoothstep(0.0, 0.15, min(min(uvs.x, 1.0 - uvs.x), min(uvs.y, 1.0 - uvs.y))));\n');
+    // Under the level sight the picture gives way to the soft sea, wholly from a fall of 0.3: the picture's sea put the
+    // ball's own image in the sea into the ball as a dark flat shape (SEEN on the iPhone by day; main has none).
+    expect(GLASS.wideSea).toBe(0.3);
+    expect(wide).toContain('  if(!isSlab) trans = mix(envLod(dsee, 3.0), trans, smoothstep(0.0, 0.15, min(min(uvs.x, 1.0 - uvs.x), min(uvs.y, 1.0 - uvs.y))) * smoothstep(-0.30, 0.0, dsee.y));\n');
   });
 
   it('stands only in the program of a dress that names it: every other text is the same to the letter', () => {

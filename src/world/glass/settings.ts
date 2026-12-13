@@ -40,6 +40,7 @@ export const GLASS = {
   edgeHold: [0.3, 0.6] as readonly [number, number], // a sight bent past the frame's side reads the picture turned over at that side up to the first share of the frame outside it, and the sky's formula from the second on (between: a mix); before, the formula from the side on (a plain band in the outermost pillars of This Week)
   wideJoin: 0.15, // a ball's wide sight (the dress's seenWide) reads the picture from this share of the frame inside its side and the sky's and the sea's own rule at the side and past it (by eye, Moon, Desktop, frame 0)
   wideFrame: 1.77, // a ball's wide sight is read whole in a frame this wide for its height or wider (Desktop is 1.778) and squeezed about the ball's middle by the share a frame is narrower (by eye, Moon, iPhone and iPad, frame 0)
+  wideSea: 0.3, // a ball's wide sight reads the picture's sea only just under the level sight: from this fall of the sight down (its y) it reads the sea of the sky's soft copy alone (by eye, Moon, iPhone, 1 PM by day)
   wideSoft: 3, // the level of the sky's soft copy a ball's wide sight reads past the picture (0: the copy as it is, where the low light's glow stood in the Moon screen's ball as a pale patch with its image in the sea; by eye)
   farHold: 0.3, // a read of the picture through the glass is not taken where it would land further from its pixel than this share of the frame: the wall's bent read past it keeps the sky (row 318)
   // The small bodies' glass (lead's ruling D80; kept by the family's builder, src/world/family). Each is a default that
