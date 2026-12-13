@@ -35,10 +35,16 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   // The streaks: the ridges of a noise drawn out along the width; the body is thinner between them.
   const ridge = 1 - Math.abs(2 * lumps(1.3 * wx + 31, 3.4 * wy + 17, 4) - 1), streak = 1 - set.streak + set.streak * ridge * ridge;
   const body = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * streak); // never flat at its most
-  const wisps = smooth(1 - set.wispThin, 1, ridge) * Math.exp(-far * set.fall * set.wispReach);
+  // The wisps: threads of their own, drawn out long along the width, whole in the west and `wispEast` of that in the east
+  // (approved 09's thin tails run west from the core toward the mountains; its east is dust alone).
+  const thread = 1 - Math.abs(2 * lumps(set.wispLong[0] * wx + 53, set.wispLong[1] * wy + 71, 8) - 1);
+  const wisps = smooth(1 - set.wispThin, 1, thread) * Math.exp(-far * set.fall * set.wispReach) * (set.wispEast + (1 - set.wispEast) * smooth(0.4, -0.6, wx));
   // The milk and the knots stand on a calmer body (the streaks taken out of it by the share calm): a wide core, not bands.
   const still = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * (streak + (1 - streak) * set.calm));
-  return { light: Math.min(1, 1.25 * body * smooth(0.03, 0.35, body) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
+  // The haze: a wide soft bell under all of it, lumpy, so the body has no outline (approved 09's light fades into a blue haze, D870).
+  const haze = set.haze[0] * Math.exp(-far * set.fall * set.haze[1]) * (0.55 + 0.9 * lumps(0.9 * wx + 61, 0.9 * wy + 29, 7));
+  const lit = 1.25 * body * smooth(0.03, 0.35, body);
+  return { light: Math.min(1, lit + (set.wisps * wisps + haze) * (1 - lit)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
 }
 
 /**

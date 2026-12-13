@@ -49,6 +49,30 @@ describe("the rain's light on a picture of its own", () => {
     expect(east).toBeGreaterThan(1.1 * west);
   });
 
+  it('lies in a haze: with it the light outside the body is more than without, and never less anywhere', () => {
+    const bare = { ...OWN, haze: [0, OWN.haze[1]] as const };
+    let withIt = 0, without = 0;
+    for (let k = 0; k < 90; k++) {
+      const a = (2 * Math.PI * k) / 90, x = 1.6 * Math.cos(a), y = 1.3 * Math.sin(a), one = rainLightAt(x, y, OWN).light, two = rainLightAt(x, y, bare).light;
+      expect(one).toBeGreaterThanOrEqual(two);
+      withIt += one / 90; without += two / 90;
+    }
+    expect(withIt).toBeGreaterThan(without + 0.03);
+  });
+
+  it('keeps its wisps in the west: the share wispEast of them in the east', () => {
+    const all = { ...OWN, haze: [0, 1] as const, full: 0, warp: 0, swirl: 0, wisps: 0.5, wispEast: 1 }, west = { ...all, wispEast: 0 }; // nothing carried: a point's side is its own
+    let eastAll = 0, eastWest = 0, westAll = 0, westWest = 0;
+    for (let j = -20; j <= 20; j++) for (let i = 14; i <= 50; i++) {
+      eastAll += rainLightAt(i * 0.05, j * 0.05, all).light; eastWest += rainLightAt(i * 0.05, j * 0.05, west).light;
+      westAll += rainLightAt(-i * 0.05, j * 0.05, all).light; westWest += rainLightAt(-i * 0.05, j * 0.05, west).light;
+    }
+    expect(westAll).toBeGreaterThan(0);
+    expect(westWest).toBeCloseTo(westAll, 9);
+    expect(eastAll).toBeGreaterThan(0);
+    expect(eastWest).toBe(0);
+  });
+
   it('lays its patch about the place of the light under a Map cloud, and gives none for another part', () => {
     const cloud = { id: 'c', part: 'map-clouds', box: [0.4, 0.2, 0.3], at: { position: [0.1, 0.05, -0.2], scale: [1.5, 1.5, 1.5] }, values: {} } as unknown as WorldObject;
     const place = rainLightPlace(cloud, '')!;

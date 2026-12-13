@@ -24,7 +24,10 @@ describe('the rain\'s light under a Map cloud as a spray', () => {
     for (const layout of ['', 'ipad', 'iphone']) {
       const [cloud, cell] = cloudGlows([body('map-clouds'), body('storm-cells')], UV, SIZE[0], SIZE[1], layout);
       // Restated Dec 13, 2026 (lab (b), D947). Old: the tablet's and the phone's spray is the one spray but for its wash and rag. New: but for its light's own dust too (more of it there, held less).
-      expect(cloud!.spray, layout).toEqual(layout ? { ...SPRAY, wash: 1, rag: cloud!.spray!.rag, own: { ...SPRAY.own!, dustFade: cloud!.spray!.own!.dustFade, dustGain: cloud!.spray!.own!.dustGain } } : SPRAY);
+      // Restated Dec 13, 2026 (lab (b), own6). Old: the own light there differs by dustFade and dustGain alone. New: by its wisps, tear, streak, haze, milk and knotAt too (the phone's has no wisps: at 3 device pixels to 1 they read as marbling).
+      const there = cloud!.spray!.own!;
+      expect(cloud!.spray, layout).toEqual(layout ? { ...SPRAY, wash: 1, rag: cloud!.spray!.rag, own: { ...SPRAY.own!, wisps: there.wisps, tear: there.tear, streak: there.streak, haze: there.haze, milk: there.milk, knotAt: there.knotAt, dustFade: there.dustFade, dustGain: there.dustGain } } : SPRAY);
+      if (layout) { expect(there.wisps, layout).toBeLessThan(SPRAY.own!.wisps); expect(there.haze[0], layout).toBeGreaterThan(SPRAY.own!.haze[0]); }
       if (layout) { expect(cloud!.spray!.own!.dustFade, layout).toBeLessThan(SPRAY.own!.dustFade); expect(cloud!.spray!.own!.dustGain, layout).toBeGreaterThan(SPRAY.own!.dustGain); }
       expect(cloud!.spray!.rag, layout).toBeGreaterThan(0);
       expect(cell!.spray, layout).toBeUndefined();
