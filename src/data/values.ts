@@ -23,6 +23,8 @@ export const LADDER_STATIONS = 4;
  * the list's first station. A place whose four hold an airport's station asks nothing more. A first form.
  */
 export const PRESSURE_STATION_MILES = 50;
+/** The forecast grid's feels like is shown beside a reading only when the grid's temperature for the hour is this near the reading (row 606). */
+export const FEELS_GRID_WITHIN_F = 2;
 const AIRPORT_ID = /^[A-Z]{4}$/;
 type Listed = { id: string; latitude: number | null; longitude: number | null };
 /** The pressure station of a list of stations (nearest first, as it comes), or null: the four hold an airport's, or none stands near enough. */
@@ -379,7 +381,18 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // A wind chill is worked from the wind and stays.
   const own = temp ? { only: temp.station } : {};
   const feelsReading = ladder((o) => (dewSound(o) ? fahrenheit(o.heatIndex) : null), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
-  const feelsF = feelsReading?.value ?? fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+  // THE FORECAST'S FEELS LIKE BELONGS TO THE FORECAST'S TEMPERATURE (row 606, the lead's ruling D1208). A station that
+  // sends neither a heat index nor a wind chill (50° to 80°, or a calm) left feels like to the grid, which is worked
+  // from the temperature the forecast expected for the hour. SEEN from the sources, Dec 13, 2026, 9:49 AM MT: Adak
+  // 19° with "Feels like 30°" in a calm, Jacksonville 67° with 72°. The grid's is shown only when the grid's own
+  // temperature for the hour stands within `FEELS_GRID_WITHIN_F` of the reading shown, both as shown; else the words
+  // and the number are hidden together. It is never moved towards the temperature.
+  const gridFeelsF = ((): number | null => {
+    const ahead = fahrenheit(layerAt(grid, 'temperature', instantMs));
+    if (!temp || ahead === null || Math.abs(u.roundTemp(ahead) - u.roundTemp(temp.value)) > FEELS_GRID_WITHIN_F) return null;
+    return fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+  })();
+  const feelsF = feelsReading?.value ?? gridFeelsF;
 
   // -- the hours (3.5): h0 is the whole hour nearest the instant --
   const h0 = Math.floor((instantMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
