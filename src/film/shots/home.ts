@@ -16,11 +16,11 @@ export function homePane(frame: number): Rect {
   return phonePane(paneHeightAt(HOME_LENS_MM, HOME_DISTANCE_M) * drift(frame, cueFrame('home:tap')), walkAt(frame));
 }
 
-/** The cloud's breath on a frame (HOME_MOTION.breathBeats): 0 before and after, `breathSize` on `opens:arrive`, no step at either end. */
+/** The cloud's breath on a frame (HOME_MOTION.breathBeats): 0 before and after, `breathSize` at its largest, `breathLead` beats before `opens:arrive`; no step at either end. */
 export function cloudBreathAt(frame: number): number {
   const half = (BEAT_FRAMES * HOME_MOTION.breathBeats) / 2;
-  const arrive = cueFrame('opens:arrive');
-  return HOME_MOTION.breathSize * Math.sin(Math.PI * share(frame, arrive - half, arrive + half)) ** 2;
+  const largest = cueFrame('opens:arrive') - BEAT_FRAMES * HOME_MOTION.breathLead;
+  return HOME_MOTION.breathSize * Math.sin(Math.PI * share(frame, largest - half, largest + half)) ** 2;
 }
 
 /** The app's icon at rest on a pane, in film px. */

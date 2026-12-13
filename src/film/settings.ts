@@ -330,10 +330,12 @@ export const HOME_MOTION = {
   clearBeats: 0.75,
   /**
    * The cloud's breath across the join: it is larger about its own middle by up to `breathSize` of its size, over
-   * `breathBeats` beats with `opens:arrive` in their middle, so something still moves while the icon's growth comes
-   * to rest and before the app shows under it. Dec 12, 2026: nothing moved for a quarter second, frames 1084 to 1100.
+   * `breathBeats` beats, largest `breathLead` beats before `opens:arrive`: on that cue it is falling at its fastest,
+   * so something still moves while the icon's growth comes to rest and before the app shows under it, and it is its
+   * own size again as the app's cloud comes up. Dec 12, 2026: nothing moved for a quarter second, frames 1084 to 1100.
    */
   breathBeats: 1,
+  breathLead: 0.25,
   breathSize: 0.08,
 } as const;
 

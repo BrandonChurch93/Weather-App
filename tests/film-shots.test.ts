@@ -130,17 +130,24 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
   });
 
-  it("the cloud breathes across the join: no step at either end, largest on the app's first frame, and it moves on every frame between", () => {
+  it("the cloud breathes across the join: no step at either end, largest before the app's first frame, falling at its fastest on it", () => {
     const arrive = cueFrame('opens:arrive');
-    const half = ((137 / 4) * HOME_MOTION.breathBeats) / 2;
+    const beat = 137 / 4;
+    const half = (beat * HOME_MOTION.breathBeats) / 2;
+    const largest = arrive - beat * HOME_MOTION.breathLead;
     const at = (frame: number) => shotState(frame).layer.icon?.cloudBreath ?? 0;
     expect(at(cueFrame('home:tap'))).toBe(0);
-    expect(at(Math.floor(arrive - half))).toBeLessThan(0.001);
-    expect(at(arrive)).toBeCloseTo(HOME_MOTION.breathSize, 6);
-    expect(at(Math.ceil(arrive + half))).toBeLessThan(0.001);
-    for (let frame = Math.ceil(arrive - half) + 1; frame <= arrive; frame += 1) expect(at(frame)).toBeGreaterThan(at(frame - 1));
-    for (let frame = arrive + 1; frame < arrive + half; frame += 1) expect(at(frame)).toBeLessThan(at(frame - 1));
-    // The clearing starts at speed: a tenth of the icon is gone within three frames of the app's first.
+    expect(at(Math.floor(largest - half))).toBeLessThan(0.001);
+    expect(at(Math.round(largest))).toBeGreaterThan(HOME_MOTION.breathSize * 0.99);
+    expect(at(Math.ceil(largest + half))).toBeLessThan(0.001);
+    for (let frame = Math.ceil(largest - half) + 1; frame <= Math.floor(largest); frame += 1) expect(at(frame)).toBeGreaterThan(at(frame - 1));
+    for (let frame = Math.ceil(largest) + 1; frame < largest + half; frame += 1) expect(at(frame)).toBeLessThan(at(frame - 1));
+    // On the cue the breath is half gone and moving: a frame of it is not under a 30th of the whole.
+    expect(at(arrive)).toBeGreaterThan(HOME_MOTION.breathSize * 0.3);
+    expect(at(arrive)).toBeLessThan(HOME_MOTION.breathSize * 0.7);
+    expect(at(arrive - 1) - at(arrive + 1)).toBeGreaterThan(HOME_MOTION.breathSize / 15);
+    // It is over while the icon still lies on the app, and the clearing starts at speed.
+    expect(largest + half).toBeLessThan(arrive + beat * HOME_MOTION.clearBeats);
     expect(shotState(arrive + 3).layer.icon!.cover!).toBeLessThan(0.9);
     expect(HOME_MOTION.breathSize).toBeGreaterThan(0.03);
     expect(HOME_MOTION.breathSize).toBeLessThanOrEqual(0.12);

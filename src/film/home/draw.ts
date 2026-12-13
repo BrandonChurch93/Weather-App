@@ -29,9 +29,10 @@ export const HOME_LOOK = {
   /**
    * The swelling icon's rim and the soft light round it (film px, colours as red, green, blue): none at rest and none
    * where the icon is the pane, most halfway; `hold` under 1 keeps them up for more of the swell. Dec 12, 2026: with
-   * the app's own opening blue the swell was dark on dark.
+   * the app's own opening blue the swell was dark on dark. The same day, on the strip at 960x540: the rim was thin
+   * (1.5 film px at 0.5); it is 3 at 0.75.
    */
-  iconRim: { width: 1.5, colour: '196,210,255', strength: 0.5, glow: '96,128,232', glowStrength: 0.55, glowBlur: 44, hold: 0.6 },
+  iconRim: { width: 3, colour: '196,210,255', strength: 0.75, glow: '96,128,232', glowStrength: 0.55, glowBlur: 44, hold: 0.6 },
   /** The vapour in the cloud drifts this far each way (of the icon's 100 units), once in this many frames. */
   drift: 3,
   driftFrames: 548,
