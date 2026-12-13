@@ -4,6 +4,7 @@
 // pillars still wholly under the sea. Now a foot of a part that rises (FEET.rises) carries the share of its height that
 // stands over the water (`up`): none, no stamp; else its dark is that deep and its packets reach that share of their way.
 // Walked through the real stage and mover, as tests/stage-crowns.test.ts walks them.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
@@ -144,5 +145,16 @@ describe('the feet\'s rings come with each pillar\'s rise', () => {
     const week = feetOf(staged(shown('/week', layout), START_BARS).objects);
     expect(riseSquare(week, reach, false)).toEqual(footSquare(week, reach)); // This Week at rest: the feet's own square, as it stood
     expect(feetOf(staged(shown('/', layout), START_BARS).objects).every((f) => f.up === undefined)).toBe(true); // Now at rest: no rising part, so the rain's square as it stood
+  });
+
+  it('keeps the rain\'s field and its far rings about the rain\'s own place while the rings\' square goes to the rising feet', () => {
+    const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
+    const field = read('../src/world/water/field.ts'), strays = read('../src/world/water/strays.ts'), pipeline = read('../src/world/pipeline.ts');
+    expect(field).toContain('vec2 fq = p.xz - uRingAt.xy;');
+    expect(strays).toContain('vec2 gq = p.xz - uRingAt.xy - uStrayRings[i].xy;');
+    expect(field + strays).not.toContain('p.xz - uRingRect.xy'); // the square's middle is not the rain's place once a pillar rises
+    expect(read('../src/world/water/shaders.ts')).toContain('uniform vec3 uRingRect, uRingAt;');
+    expect(pipeline).toContain('bgMat.uniforms.uRingAt = { value: ringAt };');
+    expect(pipeline).toContain('ringAt.copy(ringRect); if (rain) { ringRect.x += feetRings.square.x; ringRect.y += feetRings.square.y; }'); // ringAt is copied before the square's middle is added
   });
 });

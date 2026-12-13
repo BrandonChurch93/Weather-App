@@ -44,7 +44,7 @@ export function backgroundFrag(levels: number, footTaps: readonly number[] = WAT
 ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
-uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect, uRingAt;
 uniform vec4 uBeadRing; // the ring where Humidity's bead lands (./bead.ts): x, z, age in real seconds, strength
 uniform vec4 uRainField; // the rings that leave the rain's field (./field.ts): the half width and half depth of the place they leave, m, their strength, their turn
 ${STRAY_RINGS_UNIFORMS_GLSL}

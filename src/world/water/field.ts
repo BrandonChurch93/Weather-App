@@ -61,10 +61,10 @@ export function rainField(): { u: Vector4; far: Vector4[]; set(rain: Stood | und
 
 const f = (v: number) => v.toFixed(4);
 
-/** The sea's text for the field's rings: their slope added to the waves' (sl) and to the slow part (slow) at the place p, about the rain's place (uRingRect.xy). uRainField: half width, half depth, strength, turn. None on a storm's sea (uStorm). */
+/** The sea's text for the field's rings: their slope added to the waves' (sl) and to the slow part (slow) at the place p, about the rain's place (uRingAt.xy; uRingRect is the rings' square, which goes to the rising feet). uRainField: half width, half depth, strength, turn. None on a storm's sea (uStorm). */
 export const RAIN_FIELD_GLSL = /* glsl */ `
     if(uRainField.z > 0.0){
-      vec2 fq = p.xz - uRingRect.xy; vec2 fo = max(abs(fq) - uRainField.xy, 0.0); float fd = length(fo);
+      vec2 fq = p.xz - uRingAt.xy; vec2 fo = max(abs(fq) - uRainField.xy, 0.0); float fd = length(fo);
       if(fd > 1e-4 && fd < ${f(RAIN_FIELD.reachM)}){
         float fIn = smoothstep(0.0, ${f(RAIN_FIELD.riseM)}, fd) * (1.0 - smoothstep(${f(RAIN_FIELD.reachM * (1 - RAIN_FIELD.endShare))}, ${f(RAIN_FIELD.reachM)}, fd));
         // Broken, not a ruled train: a slow pattern that stands on the water thins the rings in patches and shifts their turn.

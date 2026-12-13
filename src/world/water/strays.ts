@@ -67,7 +67,7 @@ export const STRAY_RINGS_GLSL = /* glsl */ `
       vec2 gPx = dFdx(p.xz), gPy = dFdy(p.xz); // the water a pixel covers, taken once here (not inside the loop)
       for(int i = 0; i < ${STRAY_RINGS.most}; i++){
         if(uStrayRings[i].w > 0.0){
-          vec2 gq = p.xz - uRingRect.xy - uStrayRings[i].xy; float gr = max(length(gq), 1e-4);
+          vec2 gq = p.xz - uRingAt.xy - uStrayRings[i].xy; float gr = max(length(gq), 1e-4);
           float gFront = ${f(STRAY_RINGS.startM)} + ${f(RINGS.speedMS)} * uStrayRings[i].z;
           float gBack = (gFront - gr) / ${f(STRAY_RINGS.gapM)};
           if(gBack > 0.0 && gBack < ${f(STRAY_RINGS.crests)}){
