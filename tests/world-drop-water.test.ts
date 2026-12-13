@@ -63,7 +63,7 @@ describe('the water in the drop', () => {
     expect(dropRadiusAt(WIDE, TALL, TALL)).toBe(0);
   });
 
-  it('is in the glass\'s text only for a dress that names it, and takes no colour of its own', () => {
+  it('is in the glass\'s text only for a dress that names it, and writes no colour into that text (the tint it keeps is the dress\'s)', () => {
     const plain = glassFrag(0, false, 'solid', true, { small: true }), water = glassFrag(0, false, 'solid', true, { small: true, level: true });
     expect(plain).not.toContain('uLevel');
     expect(water).toContain('uniform vec4 uLevel; uniform vec4 uLevelLook;');
@@ -72,7 +72,7 @@ describe('the water in the drop', () => {
     expect(own).not.toMatch(/vec3\(\s*[0-9.]+\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*\)/); // no colour written into it: the sky and the picture behind alone
     expect(water).toContain('col *= 1.0 - lvLine;'); // the line is taken off the whole colour: it runs to the outline
     expect(plain).not.toContain('lvLine');
-    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } });
+    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42, tint: [0.5, 0.74, 1] }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 }, fine: { cells: 22, size: 0.18, gain: 3 } });
   });
 
   it('is lit by light() alone: a share of the overhead light and the sun, and the sun gathered where the bent sight leaves toward it', () => {
@@ -82,7 +82,12 @@ describe('the water in the drop', () => {
     // It leans: more of the sun on the side whose bent sight leaves toward it, more of the overhead light on the far side.
     expect(water).toContain('float lvSide = uLevelEdge.x * (2.0 * max(dot(dout, L.sunDir), 0.0) - 1.0);');
     expect(water).toContain('vec3 lvLit = L.zenith * (uLevelLit.x * (1.0 - lvSide)) + sunNow * (uLevelLit.y * (1.0 + lvSide));');
-    expect(water).toContain('trans = mix(trans, lvLit, uLevelLit.z * lvWet);');
+    // The water keeps a share of each colour (uLevelTint) of what is seen through it and of the light it takes: a tint, no light of its own.
+    expect(water).toContain('trans = mix(trans, mix(trans, lvLit, uLevelLit.z) * uLevelTint, lvWet);');
+    // The fine bubbles on the wall: under the water only, lit by the water's light alone, none where the dress names none.
+    expect(water).toContain('uniform vec3 uLevelTint; uniform vec3 uLevelFine;');
+    expect(water).toContain('if(uLevelFine.z > 0.0){');
+    expect(water).toContain('trans += lvLit * (uLevelFine.z * lvUnder * step(0.5, fh.x) * (1.0 - smoothstep(0.5 * fw, fw, length(fq - fc - 0.25 - 0.5 * fh))));');
     // The pale band of the top under its dark line is that light too, added where the dark line is taken off.
     expect(water).toContain('lvShine = lvLit * (uLevelEdge.y * (1.0 - smoothstep(0.0, uLevelEdge.z * lvW, abs(lvH + (1.0 + uLevelEdge.z) * lvW))));');
     expect(water).toContain('col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine;');
@@ -100,6 +105,8 @@ describe('the water in the drop', () => {
     // A dress that names no light for its water has none: both shares fall to 0.
     const dress = read('src/world/glass/dress.ts');
     expect(dress).toContain('own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };');
+    expect(dress).toContain('own.uLevelTint = { value: new THREE.Vector3(...(opts.level.lit?.tint ?? [1, 1, 1])) };');
+    expect(dress).toContain('own.uLevelFine = { value: new THREE.Vector3(opts.level.fine?.cells ?? 1, opts.level.fine?.size ?? 0, opts.level.fine?.gain ?? 0) };');
     expect(dress).toContain('own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };');
     expect(dress).toContain('own.uLevelEdge = { value: new THREE.Vector3(opts.level.edge?.lean ?? 0, opts.level.edge?.shine ?? 0, opts.level.edge?.wide ?? 1) };');
   });

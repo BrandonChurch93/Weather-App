@@ -2,7 +2,7 @@
 // Dec 11, 2026: a part that is missing is built first). Pinned here: that the row is built by the glass's own file
 // and has left the stand-in drawer's table, that the mesh is ONE closed body at each of its three cuts with the
 // counts it was made at, that it stands in the scene's box and fills it, that its outline is the picture's (widest
-// three tenths of the way up, a bead on a thin neck under the foot, a round tip), and that the pipeline draws it
+// three tenths of the way up, a pendant bead joined to the foot, a round tip), and that the pipeline draws it
 // through the glass's own dress with an arrival. No pixel is read.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -71,19 +71,21 @@ describe('the glass drop of Humidity', () => {
     expect(left).toBeCloseTo(-right, 5); expect(far).toBeCloseTo(right, 3); expect(near).toBeCloseTo(-right, 3);
   });
 
-  it('has the picture\'s outline: widest a third of the way up, a bead on a thin neck under the foot, a round tip, and no step in it', () => {
+  it('has the picture\'s outline: widest a third of the way up, a pendant bead joined to the foot, a round tip, and no step in it', () => {
     for (const level of ['high', 'medium', 'low'] as const) {
       const line = outline(level), widest = line.reduce((best, one) => (one[1] > best[1] ? one : best));
       // Read on picture Desktop 05 Humidity: widest 0.32 of the way from the foot of the bead to the tip (132 of 407 px).
       expect((widest[0] + TALL / 2) / TALL).toBeGreaterThan(0.29);
       expect((widest[0] + TALL / 2) / TALL).toBeLessThan(0.35);
-      // The bead: within its own height from the foot the outline swells to the bead's radius and draws in to the neck's.
-      const beadTop = -TALL / 2 + 2 * TALL * DROP.bead, bead = line.filter(([y]) => y <= beadTop);
+      // The bead: from the foot up to where its ball is as thin as the neck the outline swells to the bead's radius and draws in to the neck's.
+      const beadTop = -TALL / 2 + TALL * DROP.bead * (1 + Math.sqrt(1 - (DROP.neck / DROP.bead) ** 2)), bead = line.filter(([y]) => y <= beadTop + 1e-9);
       expect(Math.max(...bead.map(([, r]) => r))).toBeGreaterThan(0.9 * TALL * DROP.bead);
       expect(Math.max(...bead.map(([, r]) => r))).toBeLessThanOrEqual(TALL * DROP.bead + 1e-9);
-      const neck = line.filter(([y]) => y > -TALL / 2 + TALL * DROP.bead && y < beadTop + TALL * DROP.neckLong * 1.5);
+      const neck = line.filter(([y]) => y > -TALL / 2 + TALL * DROP.bead && y <= beadTop + TALL * DROP.neckLong * 1.5 + 1e-9);
       expect(Math.min(...neck.map(([, r]) => r))).toBeLessThan(1.3 * TALL * DROP.neck);
       expect(Math.min(...neck.map(([, r]) => r))).toBeGreaterThan(0.5 * TALL * DROP.neck); // never pinched off: one body
+      // A pendant (the picture's): the neck is most of the bead's width and has no length, so the ball runs into the foot.
+      expect(DROP.neck / DROP.bead).toBeGreaterThan(0.7); expect(DROP.neckLong).toBe(0);
       // Over the neck the outline only widens to the widest, then only narrows to the tip.
       const body = line.filter(([y]) => y > beadTop + TALL * DROP.neckLong * 1.5);
       for (let k = 1; k < body.length; k++) {
