@@ -497,6 +497,8 @@ export const DECK_SHEET = {
   // No lit masses: they keep off the type only in a frame with a soft shade (config look.shade.kinds), and a kind
   // named here has none: with Rain's lit 2.4 a mass stood behind the Desktop readings ("Gusts 17" 2.12 and "mph"
   // 2.46 to 1, MEASURED on a third trial; 3.24 and 3.56 without). LACKS: the day sheet's bright masses.
+  // The bank's far feet: by the same share the bank no longer runs on past the field's open edge (shaders.ts,
+  // uDeckWhole): no number of its own.
   // seen: a row's own seen colour in place of the named kind's. rainbow: under a high sun its sky stands
   // paler than Rain's with the same sheet (its deck is the one with the break, BREAK; which of that deck's parts
   // lifts it is NOT FOUND): with Rain's own row 0.58, 0.91, 1.47 and the relief the

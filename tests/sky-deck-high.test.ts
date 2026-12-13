@@ -3,7 +3,7 @@
 // bit; as the sun climbs between the row's two heights its sheet goes over to the sheet of the kind the row names.
 import { describe, expect, it } from 'vitest';
 import { DECK_RELIEF, DECK_SHEET, LOW_GLOW } from '../src/world/sky/constants';
-import { setSky, skyUniforms } from '../src/world/sky';
+import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import { deckHigh, deckSeen, deckThrough } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -91,6 +91,26 @@ describe('a low sun\'s deck under a high sun', () => {
       }
       expect(deckHigh(kind, (row.sunDeg[0] + row.sunDeg[1]) / 2)).toBeCloseTo(0.5, 12);
     }
+  });
+
+  it('lets the bank\'s far feet go out past the field\'s open edge by the share of the high sheet, and not at all at the own hour', () => {
+    const whole = (kind: string, deg: number, direction: readonly [number, number, number] = [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)]) => {
+      const u = skyUniforms();
+      setSky(u, { sunDirection: direction, sunAltitudeDeg: deg, loop01: 0, kind, layout: 'desktop' });
+      return u.uDeckWhole.value as number;
+    };
+    for (const [kind, row] of Object.entries(DECK_SHEET.highByKind)) {
+      const sun = own(kind);
+      expect(whole(kind, sun.altitudeDeg, sun.direction)).toBe(0);
+      expect(whole(kind, row.sunDeg[0])).toBe(0);
+      expect(whole(kind, (row.sunDeg[0] + row.sunDeg[1]) / 2)).toBeCloseTo(0.5, 12);
+      for (const deg of [row.sunDeg[1], 45, 73.7]) expect(whole(kind, deg)).toBe(1);
+    }
+    for (const kind of ['rain', 'cloudy', 'thunderstorm', 'snow', 'sunny', 'partly_cloudy']) for (const deg of [-10, 7.5, 60]) expect(whole(kind, deg), kind).toBe(0);
+    // Its declaration, the note over its use and the one use: the bank's weight past the field's edge, nothing else of the sky.
+    expect(SKY.split('uDeckWhole').length - 1).toBe(3);
+    expect(SKY).toContain('uniform float uDeckWhole;');
+    expect(SKY).toContain('rim), 1.0, w * (1.0 - uDeckWhole));');
   });
 
   it('is nothing in a kind not named, and the rainbow\'s heights are the low glow\'s own', () => {
