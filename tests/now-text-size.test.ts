@@ -2,6 +2,8 @@
 // the label PRESSURE ran into its value; on Short the date line ended 4 px before the tab pill; on iPad the date line
 // stood against the name's descenders. Held here: the readings' rows keep their label and value apart at any f, the
 // Short date line is fitted to its room at the f in force, and the date line's row goes down with the name's height.
+// FOUND Dec 13, 2026 at f 1.3: on short upright phones the date line met the numeral. Held too: there the line goes
+// down by the name's size only and the fitted numeral goes down with f.
 import { readFileSync } from 'node:fs';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -14,7 +16,7 @@ import { controlPlaces } from '../src/ui/controls/places';
 import { labelWide, lineWide, roleSize, roleWide } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { placeOn, placePart, readings, SHORT_LINE_CLEAR, textSizeNow } from '../src/ui/screens/now/desktop';
+import { BODY_OF_TABLE, heroRowsOn, lineDown, NUMERAL_DOWN, placeOn, placePart, readings, SHORT_LINE_CLEAR, textSizeNow } from '../src/ui/screens/now/desktop';
 import { phoneParts, READING_ROW_GAP, readingsGrow } from '../src/ui/screens/now/phone';
 import { READING_WIDE } from '../src/ui/screens/now/readingWords';
 import { SHORT_PILL_HALF } from '../src/ui/screens/reading/marks';
@@ -102,6 +104,35 @@ describe('Now at a raised text size (R44)', () => {
     expect(shorter).toBeGreaterThan(0);
   });
 
+  // FOUND on a live still of main at 320 x 640 with f 1.3, Dec 13, 2026: the showcase's date line ran under the search button.
+  it('iPhone: the date line is fitted beside the search button at the f in force, with no note too', () => {
+    const shown = { ...propsOf([393, 852]).address, mode: 'live' } as ScreenProps['address'];
+    const line = (size: readonly [number, number]): string =>
+      renderToStaticMarkup(placePart({ ...propsOf(size), values: { ...values, mode: 'showcase' } as Values, address: shown })[0]!.content as ReactElement).replace(/<h1.*?<\/h1>/, '').replace(/<[^>]+>/g, '');
+    let shorter = 0;
+    for (const size of [[320, 640], [360, 780], [375, 667], [393, 852], [430, 932]] as const) {
+      const { frame } = propsOf(size);
+      const on = placeOn(frame);
+      const button = controlPlaces(frame, 'now', false).searchButton!;
+      const room = (button.x - (on.at as { x: number }).x) / frame.s - SHORT_LINE_CLEAR;
+      const at1 = line(size);
+      rootAt(1.3);
+      const at13 = line(size);
+      rootAt(null);
+      const tag = `${size.join('x')} "${at1}" then "${at13}"`;
+      // At text size 1 the whole line stands, the day's mode with it, as it did.
+      expect(at1, tag).toContain(', ');
+      expect(at1, tag).toContain(SEPARATOR);
+      expect(at13.length, tag).toBeGreaterThan(0);
+      expect(at1.endsWith(at13), tag).toBe(true);
+      if (at13.length < at1.length) shorter += 1;
+      // What is written ends before the button at 1.3, clear of it by SHORT_LINE_CLEAR.
+      expect(roleWide(at13, 'body', 'iphone') * BODY_OF_TABLE * 1.3, tag).toBeLessThanOrEqual(room + 1e-6);
+    }
+    // The fault as found: only the narrowest phone gives words up.
+    expect(shorter).toBe(1);
+  });
+
   it('iPhone and Short: the feels line goes down with the condition\'s height, by the gap between their rows times (f - 1)', () => {
     const shiftOf = (size: readonly [number, number]): number | null => {
       const hero = SCREENS.now.parts(propsOf(size)).find((part) => part.name === 'hero')!;
@@ -144,9 +175,37 @@ describe('Now at a raised text size (R44)', () => {
       const props = propsOf(size);
       const html = renderToStaticMarkup(placePart(props)[0]!.content as ReactElement);
       const lineY = placeOn(props.frame).lineY;
-      // The row at f 1 is the row it had (the Put), and the shift on top of it is the row times (f - 1).
+      // The row at f 1 is the row it had (the Put), and the shift on top of it is the row times (f - 1); on an upright
+      // phone the name's size times (f - 1), so the gap under the name keeps its px (`lineDown`).
+      const down = props.frame.layout === 'iphone' ? roleSize('title', 'iphone') : lineY;
+      expect(lineDown(props.frame, lineY), size.join('x')).toBe(down);
       expect(html, size.join('x')).toContain(`top:${props.frame.px(lineY)}px`);
-      expect(html, size.join('x')).toContain(`top:calc(${props.frame.px(lineY)}px * (clamp(1, var(--f, 1), 1.3) - 1))`);
+      expect(html, size.join('x')).toContain(`top:calc(${props.frame.px(down)}px * (clamp(1, var(--f, 1), 1.3) - 1))`);
+    }
+  });
+
+  // FOUND on live stills of main with f 1.3, Dec 13, 2026: at 375 x 667 the date line's descenders met the numeral's
+  // top (0 px between the inks), at 320 x 640 1.5 px. The numeral of a short upright phone goes down with f.
+  it('iPhone: the fitted numeral goes down with f, and a numeral at its full size stays', () => {
+    const hero = (size: readonly [number, number]): string => drawn(propsOf(size), 'hero');
+    const tall = propsOf([393, 852]).frame;
+    expect(heroRowsOn('iphone', tall).fit).toBeUndefined();
+    expect(heroRowsOn('iphone', tall).numeralDown).toBeUndefined();
+    expect(hero([393, 852])).not.toContain('--hero-fit');
+    // The feels line's own shift is written with `display:block` between; the numeral's is not.
+    expect(hero([393, 852])).not.toContain('position:relative;top:calc(');
+    for (const size of [[375, 667], [320, 640]] as const) {
+      const frame = propsOf(size).frame;
+      const rows = heroRowsOn('iphone', frame);
+      expect(rows.fit, size.join('x')).toBeLessThan(1);
+      // At f 1.3 the way down is NUMERAL_DOWN by the share the numeral is fitted: 3 px and more on these two.
+      const most = rows.numeralDown! * 0.3;
+      expect(most, size.join('x')).toBeCloseTo(NUMERAL_DOWN * (1 - rows.fit!), 6);
+      expect(most, size.join('x')).toBeGreaterThan(3);
+      expect(most, size.join('x')).toBeLessThan(5);
+      // Nothing at f 1: the shift is the way down times (f - 1), and the fit is still written.
+      expect(hero(size), size.join('x')).toContain(`position:relative;top:calc(${frame.px(rows.numeralDown!)}px * (clamp(1, var(--f, 1), 1.3) - 1))`);
+      expect(hero(size), size.join('x')).toContain('--hero-fit');
     }
   });
 });

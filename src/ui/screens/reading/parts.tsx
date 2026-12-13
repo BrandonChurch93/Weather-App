@@ -251,50 +251,50 @@ export const FACTS_ACROSS = 3;
 /**
  * A phone's fact wider than its column (FOUND Dec 12, 2026, at 360 x 640: Humidity's label LOWEST TONIGHT broke in two and
  * its value stood a line lower than its neighbours'): the facts then stand each as wide as its own words, the room that is
- * left shared between them, the first at the left margin and the last ending where the row ends. `least`: the least room
- * between two facts, reference px; with less the columns stay as they were.
+ * left shared between them, the first at the left margin and the last ending where the row ends (`factSeats`). `least`:
+ * the least room between two facts, reference px.
  */
 export const FACT_BY_NEED = { least: 8 } as const;
 
-/** Where a phone's facts stand when one is wider than its column: each fact's x and width, reference px, in the row from `left` to `end`; null where the even columns hold them all, and where their own widths do not fit the row. */
-export function factsByNeed(needs: readonly number[], column: number, left: number, end: number): { x: number; width: number }[] | null {
-  if (needs.length < 2 || !needs.some((need) => need > column)) return null;
-  const span = end - left;
-  const total = needs.reduce((sum, need) => sum + need, 0);
-  const between = (span - total) / (needs.length - 1);
-  if (between < FACT_BY_NEED.least) return null;
-  let x = left;
-  return needs.map((width) => {
-    const one = { x, width };
-    x += width + between;
-    return one;
-  });
-}
-
 /**
- * The facts at a larger text size (R44; FOUND live Dec 12, 2026, on iPhone 393 x 852 at f 1.3: Wind's second fact
- * "Moderate breeze" ran off the page's right edge). `needs` are the facts' widths at the factor 1, `seats` where the
- * row stands them at 1 (`x` and `width`, reference px), `end` where the row ends. At f a fact keeps its seat, or
- * starts later where the fact before it needs the room, the least room between them (`FACT_BY_NEED`); where the
- * last would pass the row's end so, the facts stand by their own widths at f, the last ending where the row ends;
- * where the row does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1.
- * `grow` is that factor where it is under f. At the factor 1 the seats stand unless a fact is wider than its own.
+ * Where the facts stand (R44; FOUND live Dec 12, 2026, on iPhone 393 x 852 at f 1.3: Wind's second fact
+ * "Moderate breeze" ran off the page's right edge). `needs` are the facts' widths at the factor 1, `seats` the
+ * layout's even columns (`x` and `width`, reference px), `end` where the row ends, `f` the text size factor.
+ *
+ * At the factor 1 the columns stand while every fact fits its own. One that does not (a phone's "Moderate breeze";
+ * fault row 534: the moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide or on its side) is given its
+ * room: on a phone (`byWidths`) the facts stand by their own widths, the room left shared between them; elsewhere
+ * a fact keeps its seat or starts later, the least room (`FACT_BY_NEED`) after the label that passes its seat; and
+ * where the row does not hold them with that least room it is shared by their widths, so the widest has the most
+ * (the widths are the type's safe ones, a little over the type as drawn: src/ui/frame/typeBox.ts).
+ *
+ * At f a fact keeps that seat, or starts later where the fact before it passes its own; where the last would pass
+ * the row's end so, the facts stand by their own widths at f, the last ending where the row ends; where the row
+ * does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1. `grow` is
+ * that factor where it is under f.
+ *
+ * `labels` are the widths of the facts' labels alone. A label's width is the type as drawn, so the least room
+ * follows it; a value's is the safe one, wider than the type as drawn by more than that room wherever the value
+ * passes a seat, so the next fact may start where it ends (SEEN Dec 13, 2026, iPad and Desktop at 1.15: MOONRISE
+ * moved 7.9 px off its seat beside a MOONSET that stood 12.4 px clear of it). Left out, every width is held a label's.
  */
-export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number): { seats: readonly { x: number; width: number }[]; grow?: number } {
+export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number, byWidths = false, labels = needs): { seats: readonly { x: number; width: number }[]; grow?: number } {
   if (needs.length === 0) return { seats };
   const left = seats[0]!.x;
   const total = needs.reduce((sum, need) => sum + need, 0);
   const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
-  /** Each fact at its seat, or later where the fact before it needs the room; null where the last would pass the row's end. */
-  const pushed = (factor: number): { x: number; width: number }[] | null => {
-    let from = -Infinity;
-    const made = needs.map((need, i) => {
-      const seat = seats[i]!;
-      const x = Math.max(seat.x, from);
-      from = x + need * factor + FACT_BY_NEED.least;
-      return { x, width: Math.max(need * factor, seat.x + seat.width - x) };
+  /** Each fact at its seat, or later where the fact before it passes its own; null where the last would pass the row's end. */
+  const pushed = (factor: number, from: readonly { x: number; width: number }[]): { x: number; width: number }[] | null => {
+    let next = -Infinity;
+    let last = 0;
+    const made = from.map((seat, i) => {
+      const x = Math.max(seat.x, next);
+      const ends = seat.x + seat.width;
+      last = x + needs[i]! * factor;
+      next = Math.max(ends, last, x + labels[i]! * factor + FACT_BY_NEED.least);
+      return { x, width: Math.max(last, ends) - x };
     });
-    return from - FACT_BY_NEED.least <= end ? made : null;
+    return last <= end ? made : null;
   };
   /** Each fact its own width at the factor, the room left shared between them. */
   const byNeed = (factor: number): { x: number; width: number }[] => {
@@ -306,30 +306,21 @@ export function factSeats(needs: readonly number[], seats: readonly { x: number;
       return one;
     });
   };
-  /**
-   * The row at the factor 1. It is the layout's own while every fact fits its seat. One that does not (fault row 534:
-   * the moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide or on its side) is given its room by the same
-   * rule; and where the row does not hold the three with the least room between, it is shared by their widths, so the
-   * widest has the most (the widths are the type's safe ones, a little over the type as drawn: src/ui/frame/typeBox.ts).
-   */
-  const plain = (): readonly { x: number; width: number }[] => {
-    if (needs.every((need, i) => need <= seats[i]!.width)) return seats;
-    const later = pushed(1);
-    if (later !== null) return later;
-    if (total <= room) return byNeed(1);
+  let plain = seats;
+  if (needs.some((need, i) => need > seats[i]!.width)) {
     let x = left;
-    return needs.map((need) => {
+    plain = (byWidths ? null : pushed(1, seats)) ?? (total <= room ? byNeed(1) : needs.map((need) => {
       const one = { x, width: (need * (end - left)) / total };
       x += one.width;
       return one;
-    });
-  };
-  if (f <= 1) return { seats: plain() };
-  const later = pushed(f);
+    }));
+  }
+  if (f <= 1) return { seats: plain };
+  const later = pushed(f, plain);
   if (later !== null) return { seats: later };
   const grow = textSizeIn(total, room, f);
   if (grow >= f) return { seats: byNeed(f) };
-  if (grow <= 1) return { seats: plain(), grow: 1 };
+  if (grow <= 1) return { seats: plain, grow: 1 };
   return { seats: byNeed(grow), grow };
 }
 
@@ -429,12 +420,12 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
 
   // A fact with an absent value is left out and the facts after it close up.
   const shown = spec.facts.map((fact, i) => ({ fact, i, texts: fact.values.map((value) => value?.text ?? '') })).filter(({ fact }) => !fact.values.some((value) => value === undefined));
-  // A phone's fact wider than its column: the facts stand by their own widths (`factsByNeed`); else three even columns.
-  const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
+  const labels = shown.map(({ fact }) => labelWide(fact.label, frame.layout));
+  const needs = shown.map(({ texts }, place) => Math.ceil(Math.max(labels[place]!, roleWide(texts.join(' '), 'value', frame.layout))));
+  // Three even columns, or as the facts' widths and the text size need (`factSeats`).
+  const phone = frame.layout === 'iphone';
   const f = textSizeNow();
-  const needs = shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout))));
-  // R44: at a larger text size a fact keeps its seat or starts later, else all stand by their own widths, the row's own factor held where it must be (`factSeats`).
-  const sized = factSeats(needs, shown.map((_, place) => (own ? own[place]! : { x: left + factWidth * place, width: factWidth })), frame.layout === 'iphone' ? room - factsRight : left + FACTS_ACROSS * factWidth, f);
+  const sized = factSeats(needs, shown.map((_, place) => ({ x: left + factWidth * place, width: factWidth })), phone ? room - factsRight : left + FACTS_ACROSS * factWidth, f, phone, labels);
   shown.forEach(({ fact, i, texts }, place) => {
     const seat = sized.seats[place]!;
     parts.push({
