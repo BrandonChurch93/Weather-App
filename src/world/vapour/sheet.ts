@@ -263,7 +263,10 @@ export const VEIL = {
    * WRONG STILL: the frame's wind does not scale the speed; they do not part round the cloud nor cling to it; they
    * ride with the glass.
    */
-  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.3, 1.05, 1.4, 0.6], [-0.3, -0.35, 2.0, 0.24, 1.4, 1.2, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
+  /* THINNER (Dec 12, 2026, 4:07 PM MT; the lead's order of 3:08 PM, Fog's cause before a form). MEASURED on the close view with a
+   * black body of full cover: these two wisps, not the veil's cards, stood 25 to 50 of 255 pale over the body's heart (97 without
+   * them, 122 to 146 with), a wide band and no thin wisp. Their widths 0.3 and 0.24 to 0.2 and 0.18, their shares 1.4 and 1.2 to 0.6. */
+  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.2, 1.05, 0.6, 0.6], [-0.3, -0.35, 2.0, 0.18, 1.4, 0.6, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -279,6 +282,13 @@ export const VEIL = {
  * frame's sky at a grey share of the sheet's level. A card faces the eye and never turns over: it is seen short where
  * its run points at the eye (`endOn`) and tilts up outward on either side; behind the funnel its cover falls to none
  * (`hide`) and it is tested before the funnel's own card all the way round, so nothing of the funnel cuts it.
+ * THE RAG STREAMS OUT FROM THE FUNNEL (Dec 12, 2026, 6:10 PM MT, order 278; the world's builder's measure of 5:23 PM
+ * and the lead's row: at the loop's quarter the upper wisp stood nearest the eye whole, level, pale and at its full
+ * length, a pale level bar wider than the funnel across it, MEASURED on Desktop Now at frame 120). Three things, no
+ * new text: its run is outward from the axis, as the picture's rags, so it is whole beside the funnel and short where
+ * it is before or behind it (it was whole before it and short beside it); its tone is dark as the funnel, where a
+ * pale one stood out before the funnel and one at the horizon's own light was not seen at all (tone 0.03, MEASURED);
+ * and a dark thread of this text covers little, so its cover is raised (the card's own is still capped at whole).
  * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
  * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
  */
@@ -289,12 +299,12 @@ export const WISPS = {
   across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
   /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
   card: [0.3, 1, 1, 0.6],
-  /** The cover of a card at its densest; how far nearer the eye than its orbit's near side it is tested, of the box's width. */
-  cover: 0.85, before: 0.6,
-  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT). */
-  two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
-  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
-  turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
+  /** The cover of a card (over 1: the text's threads are thin, and a dark one at 0.85 was a faint scratch, MEASURED; what is drawn is capped at whole); how far nearer the eye than its orbit's near side it is tested, of the box's width. */
+  cover: 2, before: 0.6,
+  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark since 6:10 PM MT: they were 0.065 and 0.08, 4.4 and 3.6 long, 1.2 and 1.0 wide, on orbits of 1.4 and 1.2; the orbits are wider so that a rag whole beside the funnel has its inner end at it, as the picture's). */
+  two: [[0.3, 1.9, 4.0, 0.9, 0.23, 1, 0.010], [0.52, 1.6, 3.4, 0.8, 0.67, 0.85, 0.011]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees (24 until 6:20 PM MT: the picture's rise more steeply); the share of its length seen where its run points at the eye (before and behind the axis: it runs outward; 0.45 left a short grey level smear across the funnel at the loop's quarter, MEASURED, at 0.2 it is narrower than the funnel there); behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
+  turns: 1, tiltDeg: 32, endOn: 0.2, hide: [0.3, 0.75],
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -309,7 +319,7 @@ export const WISPS = {
 export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
   const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
   const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
-  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * s * s), s < 0 ? t * t * (3 - 2 * t) : 1];
+  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * c * c), s < 0 ? t * t * (3 - 2 * t) : 1];
 }
 
 /**
@@ -477,14 +487,25 @@ export const SPRAY = {
    */
   long: 0.8, rags: [[0, 0.06, 0.38, 0.06, 0, 1], [-0.22, 0.09, 0.3, 0.05, 0.31, 0.8], [0.2, 0.045, 0.3, 0.045, 0.57, 0.7]], seed: 0.37, step: 0.21,
   per: { final: 3, high: 3, medium: 2, low: 1 },
+  /**
+   * A GUST THAT BEGAN BEFORE THE MOTION DID HAS NO SHEET (Dec 12, 2026, 6:40 PM MT, order 278, D677; the water's
+   * builder's measure on main, Desktop Now: the far sea's box held 10,847 px over level 170 at frame 0, 1,788 at
+   * frame 30, 413 at frame 479). The sheet did come and go by the gust's own shape; what stood whole on the first
+   * frame was a gust the schedule began half a bar BEFORE bar 0 (MEASURED in capture: share 0.667 at frame 0, start
+   * bar -0.5; src/motion/events.ts, eventsOfFrame: the kind's natural schedule repeats and capture has no opening
+   * to hold it off), so its way in from past the left edge was never drawn and the sheet stood there at once. The
+   * page a visitor opens holds the schedule off through its opening (MEASURED: no gust there). The motion's bars
+   * begin at this one: a gust that began before it is not drawn.
+   */
+  fromBars: 0,
   /** The pass it is drawn in: after the glass, tested against its depth; not in the sea's mirror. */
   passes: ['front'],
 } as const;
 
-/** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
+/** The spray's sheets of a frame in plain numbers for the drawer and the tests: for each gust that runs (none under reduced motion, none that waits, none that began before the motion did: `fromBars`) the sheet's middle across from the frame's middle, for a frame `frameM` wide and a sheet `longM` long (the drawer hands both in frame widths: 1 and `SPRAY.long`); its share of the cover; its seed. At a gust's start the whole sheet is past the left edge, at its end past the right. */
 export function sprayAt(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>, frameM: number, longM: number): [number, number, number][] {
   const out: [number, number, number][] = [];
-  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting && !(event.startBars < SPRAY.fromBars)) out.push([(event.share - 0.5) * (frameM + longM), eventStands(event.share, GUST.ease), SPRAY.seed + SPRAY.step * event.startBars]);
   return out;
 }
 

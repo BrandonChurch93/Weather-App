@@ -133,6 +133,11 @@ export interface Values {
    * layer the chips cross from what they read on the layer left. Undefined where the values cannot say.
    */
   layer?(of: 'rain' | 'temperature' | 'wind' | 'cloud'): Values | undefined;
+  /**
+   * The same values under another kind, at that kind's hour and in its place: in a change of kind the Map's chips of one side are told from
+   * the other side's. Undefined where the values cannot say (values built by hand, a kind whose set is not held).
+   */
+  kind?(of: string | null, time?: number | null, place?: string): Values | undefined;
   /** True when the rows of `result` are the last six places opened (R31, under "RECENT"), not matches of the typed text. */
   recent?: boolean;
   /** Showcase or Live, as the address says. */

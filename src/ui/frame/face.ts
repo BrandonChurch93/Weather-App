@@ -15,7 +15,7 @@ import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
-import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
+import { interfacePanels, listLetGo, listRoom, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
 import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
 import { sheetMove } from './sheet';
 import { addressDrawn, stateView } from './states';
@@ -356,13 +356,16 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands
   // under the list is not handed either, or the list's glass would show it as a soft smear.
-  const list = out.panels.find((panel) => panel.id === UNDER_CUT_BY)?.rect ?? null;
-  const cut = (rect: Box): boolean => list !== null && centreIn(rect, list);
+  // Under a short list the room the full list would take is let go too, thinning only at its foot (`listLetGo`): an
+  // icon there is handed at the share the page's words keep at its centre's height, none in the room's whole part.
+  const listPanel = out.panels.find((panel) => panel.id === UNDER_CUT_BY) ?? null;
+  const list = listRoom(listPanel, frame.s)?.rect ?? null;
+  const kept = (rect: Box): number => (list !== null && centreIn(rect, list) ? 1 - listLetGo(listPanel, frame.s, rect.y + rect.height / 2) : 1);
   // Every icon names the panel it stands on, among the panels handed in this frame.
   // A ground lent from Search is under this screen's icons, not their glass: they are drawn as at rest and go soft with the scene.
   const stood = lentGround ? out.panels.filter((panel) => panel.id !== GROUND_PANEL) : out.panels;
   const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, stood);
-  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
+  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).map((icon) => ({ icon, share: kept(icon.rect) })).filter(({ share }) => share > 0).map(({ icon, share }) => named({ ...icon, id: `${UNDER_ID}${icon.id}`, ...(share < 1 ? { phase: icon.phase * share } : {}) })) : [];
   // Every icon of the screen in view is handed: one that stands on a glass panel is drawn over it (`icons-on-panels`).
   const own = (cover < 1 ? iconsOf(props).map((icon) => ({ ...icon, phase: icon.phase * cover })) : iconsOf(props)).map(named);
   // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share

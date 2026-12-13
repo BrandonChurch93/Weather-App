@@ -2,6 +2,8 @@
 // numbers (kit/sheets/stage.md, Q7, Q9, Q10, Q19): the lead rules on them after
 // Preview 02. Lengths are in metres as the kit writes them (0.40 m, 0.55 m).
 
+import { OPENING_BLUE } from '../motion/settings';
+
 /** The film page, CSS px. The recorder gives it device scale 2, 1 or 0.5. */
 export const FILM_PAGE = { width: 1920, height: 1080 } as const;
 
@@ -53,8 +55,20 @@ export const HOME_SCREEN = {
   gapY: 38,
   /** The app's icon: column and row from 0. */
   appIcon: { column: 1, row: 2 },
-  /** The colour the swelling icon fills the pane with: the app's deep blue, a stand-in value. */
-  appBlue: '#1f4f8f',
+  /**
+   * The colour the swelling icon fills the pane with: the app's own opening blue (`OPENING_BLUE` of src/motion/settings.ts,
+   * kit/spec/SCREENS.md, R46: "the icon's deep blue fills the frame"), so the last frame of the swell and the app's first
+   * frame are one colour and the join is no cut. It was a lighter blue of the film's own ('#1f4f8f'): READ on Preview 12,
+   * frames 1096 and 1098, the pane fell from 31, 79, 143 to 12, 31, 74 on the join.
+   */
+  appBlue: `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`,
+  /**
+   * Where the app's glass cloud stands on the app's first frame, as shares of the pane (middle and size; `x` and
+   * `width` of the pane's width, `y` and `height` of its height). FITTED to a still of frame 1124 at 1920x1080 (the glass alone, its warm rim light left out; the
+   * seven circles of GLASS_CLOUD, src/film/home/draw.ts), main 08267f0e, Dec 12, 2026; READ before on a still of frame
+   * 1098 as 0.494, 0.508, 0.483, 0.135. The icon's cloud is brought there through the swell, so the cloud holds through the join.
+   */
+  appCloud: { x: 0.4943, y: 0.5103, width: 0.4909, height: 0.1402 },
   darkIcon: '#23272e',
   wallpaper: '#0c0e12',
   asleep: '#050506',
@@ -309,6 +323,21 @@ export const HOME_MOTION = {
   /** As the icon swells the other icons slide away from it by this share of the pane's width, and are gone by `gone` of the swell. */
   slide: 0.6,
   gone: 0.6,
+  /**
+   * After the swell the icon, by then the pane's own blue with the cloud on it, stays over the app's first frames
+   * and clears in this many beats: the app's place, date and degrees come up under it and the icon's cloud gives
+   * way to the app's glass cloud where it stands. Dec 12, 2026: they stood whole at once on frame 1098, a cut.
+   */
+  clearBeats: 0.75,
+  /**
+   * The cloud's breath across the join: it is larger about its own middle by up to `breathSize` of its size, over
+   * `breathBeats` beats, largest `breathLead` beats before `opens:arrive`: on that cue it is falling at its fastest,
+   * so something still moves while the icon's growth comes to rest and before the app shows under it, and it is its
+   * own size again as the app's cloud comes up. Dec 12, 2026: nothing moved for a quarter second, frames 1084 to 1100.
+   */
+  breathBeats: 1,
+  breathLead: 0.25,
+  breathSize: 0.08,
 } as const;
 
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
