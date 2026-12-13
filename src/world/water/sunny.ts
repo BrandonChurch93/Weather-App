@@ -56,7 +56,7 @@ export const RAINBOW_SEA = {
   // The deep colour's lift toward blue, by channel, as a share of the sea's own deep colour ADDED to it by the
   // sky's own share (`steep` in ./shaders.ts): whole where the sea gives the whole sky back, nothing at the
   // frame's foot, so the foot keeps the picture's level. The red is taken from (never to nothing: over -1).
-  deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0.9, 2.2, 2.2] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
+  deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0, 0, 0] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
 } as const;
 
 // The sea of `dust` and of `smoke` (fault 285; the lead, Dec 8, 2026, 6:04, 7:10 and 7:59 PM MT, on the sky's sheet
