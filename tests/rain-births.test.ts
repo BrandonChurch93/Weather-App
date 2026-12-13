@@ -105,7 +105,7 @@ describe('the births of the rain', () => {
         if (clockS - 0.01 * RAIN.births.leaveBeats * beatS > letsS) expect(now - was).toBeCloseTo(0.01 * RAIN.births.leaveBeats * beatS, 9); // what has let go falls at its own speed
         was = now;
       }
-      expect(stopped(gapM, RAIN.births.outShare)).toBeGreaterThanOrEqual(RAIN.hangShownS + fallS - 1e-9); // the last drop to let go has landed
+      const landShare = Math.min(RAIN.births.outShare, (RAIN.hangShownS + fallS) / (RAIN.births.leaveBeats * beatS)); expect(stopped(gapM, landShare)).toBeCloseTo(RAIN.hangShownS + fallS, 9); expect(stopped(gapM, landShare - 0.01)).toBeLessThan(RAIN.hangShownS + fallS); // the last drop to let go lands at this share: by `outShare`, and not before its hang and its own fall
     }
     // The open rain keeps the clock's own stop.
     expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.leaveBeats * beatS, 9);
