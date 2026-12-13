@@ -11,9 +11,14 @@ describe('the hours under a blizzard', () => {
     expect(NEAR_PATCH.share).toBe(0.2);
     for (const kind of NEAR_PATCH_HOUR_KINDS) expect([...NEAR_PATCH_KINDS, ...NEAR_PATCH_LIGHT_KINDS], kind).not.toContain(kind);
   });
-  it('every hour wears the patch, on every layout', () => {
+  // Restated Dec 13, 2026: "on every layout" became every layout but Desktop. Its hours are a list on glass, every word
+  // over 4.5 to 1 without the patch, and the judge's still showed the patch there as a darker ground for no gain.
+  it('every hour wears the patch, on every layout but Desktop', () => {
     expect(patch).toBeDefined();
-    for (const layout of [undefined, 'desktop', 'ipad', 'iphone', 'short', 'glance']) for (let hour = 0; hour < 12; hour += 1) expect(nearClass('now', 'blizzard', `hour:${hour}`, layout), `${layout} ${hour}`).toBe(patch);
+    for (const layout of [undefined, 'ipad', 'iphone', 'short', 'glance']) for (let hour = 0; hour < 12; hour += 1) expect(nearClass('now', 'blizzard', `hour:${hour}`, layout), `${layout} ${hour}`).toBe(patch);
+  });
+  it('Desktop\'s hours wear none, as on main', () => {
+    for (let hour = 0; hour < 12; hour += 1) expect(nearClass('now', 'blizzard', `hour:${hour}`, 'desktop'), `${hour}`).toBeUndefined();
   });
   it('the readings, NOW, the hero and the place do not; a day keeps the week row\'s ground', () => {
     for (const part of ['reading:wind', 'reading:sun', 'own:now-mark', 'hero', 'place', 'own:ring']) expect(nearClass('now', 'blizzard', part, 'ipad'), part).not.toBe(patch);
