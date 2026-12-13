@@ -36,7 +36,7 @@ const LEFT = [[620, 430], [667, 375], [704, 396], [720, 360], [736, 414], [740, 
 /** The lowest of them: the picture is small under type of the same size, and the top mark's number would lie on the anvil. */
 const OVER = [[560, 320], [560, 340], [568, 320], [580, 320], [600, 340], [640, 360]] as const;
 /** Between them: the number would lie on the anvil at the left and under the search button over the rod, so it is left out. */
-const OUT = [[600, 320], [660, 320], [700, 340], [750, 350]] as const;
+const OUT = [[600, 320], [660, 320], [720, 320], [610, 330], [740, 330], [630, 340], [700, 340], [750, 340], [650, 350]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
 
 function propsOf(size: readonly [number, number], route: string, values: Values, bare = false): ScreenProps {

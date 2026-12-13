@@ -289,7 +289,7 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   // picture is small under type of the same size and the number lies on the anvil's spheres (SEEN on a still at
   // 568 x 320, Dec 12, 2026: the lower half of "50,000"); there the number stands over the rod's top, no rule, its
   // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil.
-  // Where it is not (from 600 to 750 px wide at 320 to 350 px high the rod's top stands close under the button) the
+  // Where it is not (from 600 to 750 px wide at 320 to 340 px high the rod's top stands close under the button) the
   // number is left out, as the one on the anvil under it is: the rod keeps its ticks and CLOUD TOP stands in the facts.
   const topMark = left[0];
   if (topMark === undefined || !topMark.top || !cap) return left;
