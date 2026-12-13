@@ -113,7 +113,16 @@ export const LAB_ARCH_TICKS = {
 export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
-export const ARCH_SUN_UP_SHARE = 0.39;
+export const ARCH_SUN_UP_SHARE = 0.43;
+/**
+ * The path's two ends and its top (the lead's D691 and D707, Dec 12, 2026). `ARCH_SUN_ENDS_SHARE`: the share of the day, at each
+ * end, over which the sun comes down from resting whole on the water to its middle on the water line (0.05 of the made day's 898
+ * minutes is 45 minutes: 7:42 PM, 0.947 of the day, stands outside it, so approved 07's place holds). `ARCH_SUN_UP_SHARE` was 0.39:
+ * MEASURED at 1:00 PM from the top mark's lower end to the sun's middle, in sun widths: 0.66 Desktop, 0.67 iPad, 1.16 iPhone at
+ * 0.39; 0.55 Desktop and 1.0 iPhone at 0.43, the top ray's tip just under the marks' line; at 0.47 the upper rays stood among the
+ * marks. At 7:42 PM 0.43 lifts the sun about 5 px of Desktop's 2816, inside the 6 px either way of the grid approved 07 was read on.
+ */
+export const ARCH_SUN_ENDS_SHARE = 0.05;
 /**
  * The sun at night (./sun/index.ts, THE SUN UNDER THE WATER): how far under the water line its middle rests, a share of its width.
  * The family draws the sun 1.06 of the box across with its rays, so 0.6 puts the highest ray tip 0.07 of the width under the line
