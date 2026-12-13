@@ -242,7 +242,7 @@ export const GLASS = {
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  // fog (LAB, Dec 13, 2026, the lead's D1357 of 3:17 PM MT): the share of the gain left in fog (by the air's share of fog's drops, written in ../pipeline.ts beside the clear body's
+  // fog (Dec 13, 2026, the lead's D1357 of 3:17 PM MT): the share of the gain left in fog (by the air's share of fog's drops, written in ../pipeline.ts beside the clear body's
   // blue). MEASURED on Desktop Now, Fog at 7:42 PM, frame 240, with the blue already off: the dome's clear patch (x 578-598, y 160-185) over the sky beside it (x 420-470, y 150-220)
   // 1.60 with the gain whole, 1.43 at a half, 1.34 at 0.3, 1.14 at 0. A starting number.
   faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5, fog: 0 },
@@ -523,7 +523,7 @@ export const GLASS = {
   // from and to this far inside the outline. day, sunDeg: by day the sky behind is as bright as the zenith and the
   // whole gain stood as a pale milk in the glass (iPad partly cloudy, drawn): with the sun over sunDeg[1] the share
   // `day` of it is left, all of it under sunDeg[0]. Starting numbers.
-  // fog (LAB, Dec 13, 2026, the lead's ruling of 2:36 PM MT): the share of the blue left in fog (by the air's share of fog's drops, written in ../pipeline.ts). MEASURED on main
+  // fog (Dec 13, 2026, the lead's ruling of 2:36 PM MT): the share of the blue left in fog (by the air's share of fog's drops, written in ../pipeline.ts). MEASURED on main
   // 4b7d0fe1, Desktop Now, Fog at 7:42 PM, frame 240: the dome's clear patch (x 578-598, y 160-185) 165,170,171 with the sky behind it 89,89,94; 143,143,148 with the blue off.
   // A starting number.
   clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25], fog: 0 },

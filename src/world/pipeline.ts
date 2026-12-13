@@ -1370,14 +1370,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
-    // LAB (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT; Fog's pale patch at dusk): in fog the sky above is the air's own pale, not a
+    // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
     // blue, at every hour, and the whole gain stood as a pale patch in the dome where no vapour stands behind. The blue keeps the share GLASS.clearBlue.fog of itself
     // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
     // between a move's two kinds by the share of the way.
     const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
     const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
-    // LAB (the same day, on the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
+    // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
     // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
     (glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
