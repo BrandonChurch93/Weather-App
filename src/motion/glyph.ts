@@ -50,10 +50,10 @@ export const GLYPH_COMES_BY = 0.25;
 export const GLYPH_WAITS = 0.75;
 /**
  * The share of its clouding span (the moves' table: beats 3 and 4) by which the glyph has clouded away whole, so that it is gone
- * while the instrument's vapour is still thin (D807 2). 0.125: a quarter of a beat (at 0.1875 a ghost of it lay over the needle
- * at beat 2.25, seen on the lab's strips of all three layouts).
+ * before the instrument's needle is seen (D807 2; D887 2: "the glyph gone by about 2.125 so needle and glyph never cross").
+ * 0.0625: an eighth of a beat.
  */
-export const GLYPH_CLOUDED_BY = 0.125;
+export const GLYPH_CLOUDED_BY = 0.0625;
 
 export interface GlyphCarry {
   /** The instrument's route: `wind`, `humidity`, `pressure`, `sun`. */
