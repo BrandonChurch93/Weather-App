@@ -783,10 +783,22 @@ await withApp(async ({ browser, origin }) => {
   // difference a channel no more than SIZE_STOP0_LEVELS. It is held against the window's height: SIZE_STOP0_SHARE of its rows
   // at the least. What stands for the world and is not its picture (a ground of the sky's colours, a copy of the frame before
   // laid small with its edge drawn out) does not count as the world drawn.
+  // THE WORLD'S CLOCK IS HELD FOR BOTH STILLS (the lead's ruling D1058, Dec 13, 2026): a still of this page takes seconds, and the
+  // world of Sunny at noon moves in them, so two stills a tick apart differed by more than 4 levels in the horizon's and the sea's rows (186 to 274) and the count
+  // moved with the world's time (831 to 835 of 852 rows on one build). `__hold()` stops the page's clock (`performance.now`, the one the live
+  // clock reads: src/core/liveClock.ts) two frames before the window is made the iPhone's, so the frame the walk leaves and the frame
+  // the first tick draws are one instant of the world, and what differs between the stills is what was not the world's picture.
+  // WHAT THE HOLD ALSO STOPS, so nobody reads more into this line: every reader of that clock stands with it. The walk of the doors
+  // (src/app/main.tsx, `warmUp`) has no end of a turn by time; the frame gate (src/app/frameGate.ts, `mayDraw`) measures a card that
+  // took no time and holds no tick back; the level's rule (src/app/level.ts) cannot step, and this page names its level besides.
+  // None of them draws another picture at the two stops, but a fault of theirs that comes by time does not show here: their own
+  // tests hold them. The page is closed at the block's end, so the hold is never let go.
   {
     const SIZE_STOP0_STRIP = 10;
     const SIZE_STOP0_LEVELS = 4;
-    const SIZE_STOP0_SHARE = 0.98;
+    // 0.995 (848 of 852 rows) with the clock held, where the count no longer moves with the world's time; it was 0.98 (835 rows) while it did.
+    // The lead's term (D1081, Dec 13, 2026): three reads on the cover head's own build read 852 of 852. MEASURED: nine reads of 852 on three builds.
+    const SIZE_STOP0_SHARE = 0.995;
     const FROM = { width: 1194, height: 834 }, TO = { width: 393, height: 852 };
     const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -796,6 +808,10 @@ await withApp(async ({ browser, origin }) => {
     await page.addInitScript(() => {
       const own = window.requestAnimationFrame.bind(window);
       const kept = [];
+      const real = window.performance.now.bind(window.performance);
+      let heldAt = null;
+      window.performance.now = () => (heldAt === null ? real() : heldAt);
+      window.__hold = () => { heldAt = real(); return heldAt; };
       window.__park = false;
       window.__until = Infinity;
       const frames = () => (window.drawn && window.drawn.info ? window.drawn.info().framesDrawn : 0);
@@ -829,6 +845,9 @@ await withApp(async ({ browser, origin }) => {
       if (rested === null && !again.opening && again.move === null) rested = again.frames;
       return rested !== null && again.frames >= rested + 2;
     }, 'two frames at rest');
+    // The clock is held, then two more frames are drawn at the held instant, so the picture at rest is that instant's before the size changes.
+    const heldFrom = await page.evaluate(() => { window.__hold(); return window.drawn.info().framesDrawn; });
+    await until((one) => one.frames >= heldFrom + 2, 'two frames at the held instant');
     const sizeWas = await page.evaluate(() => { window.__park = true; window.__until = 0; const canvas = document.querySelector('canvas'); return `${canvas.width}x${canvas.height}`; });
     await page.setViewportSize(TO);
     const walked = await until((one) => one.ended && one.canvas !== null && one.canvas !== sizeWas, 'the walk\'s end');

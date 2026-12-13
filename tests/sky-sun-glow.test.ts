@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { DECK_WALL, SUN_GLOW } from '../src/world/sky/constants';
 import { sunGlow } from '../src/world/sky/air';
-import { SKY, setSky, skyUniforms } from '../src/world/sky';
+import { SKY, setSky, setSkyCross, setSkyShade, skyUniforms, sunGlowNear } from '../src/world/sky';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -12,6 +12,7 @@ import showcase from '../config/showcase.json';
 const config = showcase as unknown as { kinds: Record<string, { testTime: string; headingDeg: number }> };
 
 const RAD = Math.PI / 180;
+const COUNT = 19;
 const row0 = SUN_GLOW.byKind.hot!.sunDeg[0];
 // The sun straight behind the camera at rest (the evening of the picture), and straight before it.
 const at0 = (deg: number): [number, number, number] => [0, Math.sin(deg * RAD), Math.cos(deg * RAD)];
@@ -79,7 +80,7 @@ describe('the warm light in the middle of a kind\'s sky', () => {
     for (const c of SUN_GLOW.core) expect(c).toBeGreaterThan(0);
     expect(SUN_GLOW.hid).toBeGreaterThanOrEqual(0);
     expect(SUN_GLOW.hid).toBeLessThanOrEqual(1);
-    expect(SKY.split('uSunGlow').length - 1).toBe(8); // its declaration (the light and its place), the place read twice for each of its two angles, the bells' light, and the seen sky's last line
+    expect(SKY.split('uSunGlow').length - 1).toBe(COUNT); // its declaration (the light and its place), the place read twice for each of its two angles, the bells' light, and the seen sky's last line; and the close form's eleven (its declaration, its guard, the place four times, its own numbers five times)
     expect(SKY).toContain('(uSunGlow.x > 0.0 ? skySunGlow(up) * (1.0 - ');
     expect(SKY).toContain('float az = (safeAtan(d.x, -d.z) - safeAtan(uSunGlowAt.x, -uSunGlowAt.z)) * ');
     expect(SKY).toContain('float el = (safeAtan(d.y, length(d.xz)) - safeAtan(uSunGlowAt.y, length(uSunGlowAt.xz))) * ');
@@ -95,5 +96,67 @@ describe('the warm light in the middle of a kind\'s sky', () => {
     expect(SUN_GLOW.byLayout.iphone).toBe(0);
     expect(glow('hot', SUN_GLOW.levelDeg, 'iphone')).toEqual([0, 0, 0]);
     expect(SUN_GLOW.byLayout.ipad).toBeGreaterThan(0);
+  });
+
+  // THE LIGHT IN A CLOSE VIEW (SUN_GLOW.near). The film's fault of Dec 13, 2026 (Preview 16 on main 35741145, film
+  // frame 5004, Hot's close-up on Desktop): "a pale shaft of light stands from the sun sculpture straight down to the
+  // sea". The light kept its rest size and height while the camera came 2.2 times nearer.
+  it('at every rest camera of the config the close form has no share: the light is as authored to the bit', () => {
+    const cam = (showcase as unknown as { camera: { now: Record<string, { heightM: number; distanceM: number }>; screens: Record<string, Record<string, { heightM?: number | null; distanceM?: number | null }>> } }).camera;
+    const rests: Array<{ heightM: number; distanceM: number }> = Object.values(cam.now);
+    for (const screen of Object.values(cam.screens)) for (const r of Object.values(screen)) if (typeof r.distanceM === 'number' && typeof r.heightM === 'number') rests.push({ heightM: r.heightM, distanceM: r.distanceM });
+    expect(rests.length).toBeGreaterThanOrEqual(30);
+    for (const r of rests) {
+      expect(cam.now.desktop!.distanceM / r.distanceM).toBeLessThan(SUN_GLOW.near[0]);
+      expect(sunGlowNear([0, r.heightM, r.distanceM])).toEqual([0, 1, 0]);
+    }
+    expect(sunGlowNear()).toEqual([0, 1, 0]);
+    expect(sunGlowNear(null)).toEqual([0, 1, 0]);
+    expect(sunGlowNear([0, 0.1, 0])).toEqual([0, 1, 0]); // on the stage's upright: no distance to measure by
+    expect(skyUniforms().uSunGlowNear.value).toEqual([0, 1, 0]);
+    // The authored form's two lines stand as they were, and the close form is read only behind its own guard.
+    expect(SKY).toContain('  vec2 q = vec2(az * az, el * el);\n  if (uSunGlowNear.x > 0.0) {');
+  });
+
+  it('nearer than that it comes in smoothly, grows as the showcase does and stands at the stage\'s own point', () => {
+    const rest = (showcase as unknown as { camera: { now: { desktop: { heightM: number; distanceM: number } } } }).camera.now.desktop;
+    let last = 0;
+    for (let d = rest.distanceM; d >= 0.3; d -= 0.01) {
+      const [share, times, rise] = sunGlowNear([0, 0.2, d]);
+      expect(share).toBeGreaterThanOrEqual(last);
+      expect(share - last).toBeLessThan(0.08); // no step as the camera travels (the close view's share, Q47)
+      last = share;
+      if (share > 0) { expect(times).toBeCloseTo(rest.distanceM / d, 12); expect(rise).toBeCloseTo((rest.heightM - 0.2) / d, 12); }
+    }
+    expect(last).toBe(1);
+    expect(SUN_GLOW.near[0]).toBeLessThan(SUN_GLOW.near[1]);
+    // Hot's close view as the frame shows it (the camera about 0.64 m from the upright, 0.205 m up): whole, 2.2 times,
+    // and the light's place the point over the showcase it stands over at rest, now lower over the line than at rest.
+    const [share, times, rise] = sunGlowNear([0, 0.205, -0.64]);
+    expect(share).toBe(1);
+    expect(times).toBeCloseTo(2.203, 3);
+    const up = SUN_GLOW.byKind.hot!.upDeg, seen = Math.atan(rise + times * Math.tan(up * RAD)) / RAD;
+    expect(seen).toBeGreaterThan(0);
+    expect(seen).toBeLessThan(up);
+    // From the rest camera itself the point is seen at the authored height: the two forms meet.
+    expect(Math.atan(0 + 1 * Math.tan(up * RAD)) / RAD).toBeCloseTo(up, 12);
+    // Sideways the camera's distance is from the upright, whichever way it stands.
+    expect(sunGlowNear([0.64, 0.205, 0])[1]).toBeCloseTo(times, 12);
+  });
+
+  it('is the frame\'s: setSkyShade fills it by the frame\'s camera with or without a shade, and no end of a cross-over keeps it', () => {
+    const u = skyUniforms();
+    const camera = { yawDeg: 0, pitchDeg: 0, focalPx: 1046, axisX: 672, horizonY: 492 };
+    setSkyShade(u, null, 792, 1, { ...camera, position: [0, 0.205, 0.64] }, 1408);
+    expect(u.uSunGlowNear.value).toEqual(sunGlowNear([0, 0.205, 0.64]));
+    expect((u.uSunGlowNear.value as number[])[0]).toBe(1);
+    const state = { sunDirection: at0(SUN_GLOW.levelDeg), sunAltitudeDeg: SUN_GLOW.levelDeg, loop01: 0, kind: 'hot' };
+    const cross = setSkyCross(u, state, { ...state, kind: 'sunny' }, 0.5);
+    for (const end of [cross.to, cross.from, cross.light]) expect('uSunGlowNear' in end).toBe(false);
+    expect((u.uSunGlowNear.value as number[])[0]).toBe(1); // the ends' numbers written back leave the frame's own
+    setSkyShade(u, null, 792, 1, { ...camera, position: [0, 0.098, 1.41] }, 1408);
+    expect(u.uSunGlowNear.value).toEqual([0, 1, 0]);
+    setSkyShade(u, null, 792, 1, camera, 1408); // a camera with no place given (a test's): the authored light
+    expect(u.uSunGlowNear.value).toEqual([0, 1, 0]);
   });
 });
