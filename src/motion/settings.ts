@@ -279,12 +279,15 @@ export const UNDER_SEA_M = 0.02;
  */
 export const UNDER_SEA_SHARE = 0.02 / 0.41;
 /**
- * LAB (row 565). A row of things that rises beneath a closer row (This week's pillars beneath Now's plates) keeps under the
- * sea until its own pitch has opened to this share of a thing's width (1: neighbours just clear each other), and never
- * later than this share of the way (so there is always way left to rise in). Starting numbers.
+ * LAB (row 565). A row of things that rises beneath a closer row (This week's pillars beneath Now's plates): while its own
+ * pitch is under this share of a thing's width (1: neighbours just clear each other at the water), a thing shows no more of
+ * its round crown than is as wide at the water as the pitch; the row has opened no later than this share of the way (so there
+ * is always way left to rise in). `ROUND_KEY`: the value by which a thing says how round its top is, as a share of half its
+ * width (the pillar's `round`, src/scenes/week/index.ts; none: a half ball). Starting numbers.
  */
 export const SEA_ROW_CLEAR = 1;
 export const SEA_ROW_LATEST = 0.7;
+export const ROUND_KEY = 'round';
 /**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
