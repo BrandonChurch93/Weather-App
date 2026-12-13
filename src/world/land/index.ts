@@ -19,7 +19,7 @@ import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type
 import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainNear, rainRates } from './field';
-import { FIELD } from './settings';
+import { FIELD, GRAIN_DRIFT } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { framePxPerM, glowOnSmall, linesKeptInFrame, WHOLE_GLOW } from './reach';
@@ -644,7 +644,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
             // On a small frame (kit/FAULTS.md row 569; ./reach.ts, `glowOnSmall`) a cloud's field keeps the share of its light told, its wide soft ones theirs.
             const small = cell ? WHOLE_GLOW : glowOnSmall(framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height));
-            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number });
+            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number, ...(pass.frame.reducedMotion ? {} : { drift: [GRAIN_DRIFT.roundM, (pass.frame.motionBars / GRAIN_DRIFT.loopBars) % 1, GRAIN_DRIFT.light, GRAIN_DRIFT.lightTurns] as const }) });
           }
         });
       },

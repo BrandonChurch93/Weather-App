@@ -5,7 +5,7 @@
 // sun's share of its place, so the specks fade up where the edge of night has passed and nowhere else, and no clock is
 // read here. A town takes its turn to brighten by an event `twinkle` of the frame's; which town is the event's own start,
 // so the same frame is the same picture.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Mesh, Scene, ShaderMaterial, Vector2, Vector3, type Camera, type Matrix4, type Texture, type WebGLRenderer } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Mesh, Scene, ShaderMaterial, Vector2, Vector3, Vector4, type Camera, type Matrix4, type Texture, type WebGLRenderer } from 'three';
 import type { WorldEvent } from '../../core/frame';
 import type { FieldGrid } from '../../data/fields';
 import type { LandSamplers } from './baked';
@@ -126,15 +126,21 @@ export function fieldLight(halfPx: number, leastPx: number, pxPerM: number, full
 export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
-uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform float uFull; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
+uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform float uFull; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}]; uniform vec4 uDrift;
 varying vec2 vCorner; varying float vLight;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
   float sun = texture2D(uLight, (uUv * vec3(world.x, world.z, 1.0)).xy).a; // the sun's share of the place
+  // A FIELD'S DRIFT (LAB; kit/spec/MOTION.md 8.2, the rain layer: a moving patch of light). uDrift: the round's radius in
+  // metres, the loop's share gone by, how far a grain's light rises and falls, its turns of light a loop. Each grain goes
+  // once round its own small round a loop from its own start and is where it was laid at the loop's ends; all 0: none.
+  float own = fract(speck.y * 53.0 + speck.x * 9973.0) * 6.2831853;
+  world.xz += uDrift.x * (vec2(cos(own + 6.2831853 * uDrift.y), sin(own + 6.2831853 * uDrift.y)) - vec2(cos(own), sin(own)));
+  float breath = 1.0 + uDrift.z * (sin(1.7 * own + 6.2831853 * uDrift.w * uDrift.y) - sin(1.7 * own));
   float turn = 0.0;
   for (int i = 0; i < ${TOWNS.turns}; i++) if (abs(speck.z - uTurn[i].x) < 0.5) turn += uTurn[i].y;
   // Out where the day is, under the water while the land rises, and before the country's own lines have grown in.
-  vLight = speck.y * (1.0 - smoothstep(uLit.y, uLit.x, sun)) * uShow.x * (1.0 + turn) * uShow.z * ${TOWNS_HOLD};
+  vLight = speck.y * (1.0 - smoothstep(uLit.y, uLit.x, sun)) * uShow.x * (1.0 + turn) * uShow.z * breath * ${TOWNS_HOLD};
   vec4 view = viewMatrix * world;
   vec4 clip = projectionMatrix * view;
   vec4 side = projectionMatrix * (view + vec4(speck.x, 0.0, 0.0, 0.0));
@@ -162,7 +168,7 @@ void main() {
 export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** A field's drift (LAB): the round's radius in metres, the loop's share gone by, how far a grain's light rises and falls, its turns of light a loop; none said: none. */ drift?: readonly [number, number, number, number]; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
@@ -200,10 +206,10 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   geometry.setAttribute('speck', new BufferAttribute(speck, 3));
   geometry.setIndex(new BufferAttribute(index, 1));
   const turns = Array.from({ length: set.turns }, () => new Vector2(-1, 0));
-  const least = new Vector2(), show = new Vector3(), size = new Vector2();
+  const least = new Vector2(), show = new Vector3(), size = new Vector2(), drift = new Vector4();
   const material = new ShaderMaterial({
     vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
-    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFull: { value: 0 }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFull: { value: 0 }, uShow: { value: show }, uTurn: { value: turns }, uDrift: { value: drift }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -222,6 +228,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       // Under reduced motion no town takes a turn: every speck swells once a loop.
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
       show.set(at.share, at.cutM, swell);
+      if (at.drift) drift.set(at.drift[0], at.drift[1], at.drift[2], at.drift[3]); else drift.set(0, 0, 0, 0);
       const now = at.reducedMotion ? [] : townsTurns(at.events, of.towns.length, set);
       turns.forEach((turn, i) => { const one = now[i]; if (one) turn.set(one[0], one[1]); else turn.set(-1, 0); });
       body.matrix.copy(model); body.matrixWorld.copy(model);
