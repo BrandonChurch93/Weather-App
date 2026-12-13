@@ -20,17 +20,18 @@ export function streamPasses(mph: unknown, reduced = false): number {
 }
 
 /** A stream's line by its length: the point at `share` (0 the tail, 1 the curl's inner end) and the line's way there, in shares of the ring's radius. */
-function along(path: readonly Point[], lengths: readonly number[], share: number): { at: Point; way: Point } {
+export function along(path: readonly Point[], lengths: readonly number[], share: number): { at: Point; way: Point } {
   const total = lengths[lengths.length - 1], want = Math.min(1, Math.max(0, share)) * total;
   let k = 0;
   while (k < path.length - 2 && lengths[k + 1] < want) k += 1;
   const a = path[k], b = path[k + 1], run = lengths[k + 1] - lengths[k] || 1, t = (want - lengths[k]) / run;
   return { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], way: [(b[0] - a[0]) / run, (b[1] - a[1]) / run] };
 }
-const LINES = STREAMS.lines.map((line) => {
-  const { path } = streamLine(line), lengths = [0];
+/** The three streams' lines as they are read here and by the bubbles (./windbubbles.ts): the path, its running length, and `curlFrom`, the share of the path's points where the curl begins. */
+export const LINES = STREAMS.lines.map((line) => {
+  const { path, curlFrom } = streamLine(line), lengths = [0];
   for (let k = 1; k < path.length; k += 1) lengths.push(lengths[k - 1] + Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]));
-  return { path, lengths };
+  return { path, lengths, curlFrom };
 });
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 

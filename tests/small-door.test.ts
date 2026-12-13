@@ -272,8 +272,8 @@ describe('the icon boxes at the door by name (the world\'s `partsOf` and `warmPa
     expect(without({ ...boxed(1), icons: [] })).toBe(false);
     expect(without({ ...boxed(1), icons: boxed(1).icons.map((icon) => ({ ...icon, code: 'no-such-code' })) })).toBe(false);
     expect(without(boxed(1, OFF_VIEW))).toBe(false);
-    // Only the boxes' part and the tube's bubbles (./tube.ts: they read the stage's tube and have no object of their own) have the word: the others are named by a frame's objects.
-    expect([...words].filter(([, word]) => word).map(([name]) => name)).toEqual([ICON_BOX_PART, TUBE_BUBBLES.part]);
+    // Only the boxes' part, the tube's bubbles (./tube.ts: they read the stage's tube and have no object of their own) and the streams' bubbles on Wind (./windbubbles.ts: they read the stage's figure) have the word: the others are named by a frame's objects.
+    expect([...words].filter(([, word]) => word).map(([name]) => name)).toEqual([ICON_BOX_PART, TUBE_BUBBLES.part, 'wind-bubbles']);
     const tubed = words.get(TUBE_BUBBLES.part)!;
     expect(tubed(boxed(1))).toBe(boxed(1).objects.some((object) => object.part === TUBE_BUBBLES.tube));
   });
