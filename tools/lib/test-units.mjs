@@ -62,6 +62,17 @@ export function againstTree(units, treeFiles) {
   return { unlisted: treeFiles.filter((file) => !listed.has(file)), missing: [...listed].filter((file) => !tree.has(file)) };
 }
 
+/**
+ * A HANDED TABLE (`--units <file>` other than the tree's own) is a PART of the tests by its maker's word. Of the tree's
+ * test files it does not name (`notInTable`), those the tree's OWN table names (`ownUnits`) are LEFT OUT: not run, and
+ * no red; those neither table names are `unnamed` and are run in units made for them, as under the tree's own table.
+ * With no own units (the tree's own table is the one in hand) nothing is left out.
+ */
+export function leftOutByHanded(notInTable, ownUnits = []) {
+  const own = new Set(ownUnits.flatMap((unit) => unit.files));
+  return { leftOut: notInTable.filter((file) => own.has(file)), unnamed: notInTable.filter((file) => !own.has(file)) };
+}
+
 /** How many typed test files the table does not name go into one unit made for them. */
 export const UNNAMED_TYPED = 8;
 

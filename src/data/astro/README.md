@@ -24,7 +24,7 @@ Every function is a pure function of those two. None reads a clock, draws a rand
 | `moonPhaseName(phaseAngleDeg)` | one of the eight names of 5.5 | the same |
 | `moonBrightSideDeg(ms, place)` | degrees counter-clockwise from straight up, as seen in the sky | the lit side of every drawn moon (5.6) |
 | `moonState(ms, place)` | `MoonState`: the position, the phase and the bright side in one | the sky and the sculptures |
-| `moonTimes(ms, place)` | `MoonTimes`: `moonriseMs`, `moonsetMs` (null when none in the next 24 hours), `nextFullMoonMs` | the Moon facts (3.7) |
+| `moonTimes(ms, place)` | `MoonTimes`: `moonriseMs`, `moonsetMs` (null when none in the next 36 hours), `nextFullMoonMs` | the Moon facts (3.7) |
 | `nextMoonrise`, `nextMoonset` `(ms, place, limitDays?)`, `nextFullMoon(ms)` | an instant | the same |
 | `sunTrack`, `moonTrack` `(fromMs, toMs, steps, place)` | `TrackPoint[]`, `steps + 1` points with both ends | the Sun page's arch and the Moon page's arc (5.6) |
 | `subsolarPoint(ms)`, `sunAltitudeFromSubsolar(sub, latDeg, lonDeg)` | the point under the sun; the sun's true height at any point from it | the map's line between day and night, where the height reads -0.833 (5.6) |
