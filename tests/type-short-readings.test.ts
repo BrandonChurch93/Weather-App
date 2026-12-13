@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { nearClass } from '../src/ui/type';
 import { LAYOUTS } from '../src/ui/layout/layout';
-import { NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_ROW_KINDS, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_PARTS } from '../src/ui/type/settings';
+import { NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_ROW_KINDS, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_PARTS } from '../src/ui/type/settings';
 
 describe('the near ground of the readings on a phone on its side', () => {
   const row = nearClass('now', 'hurricane', 'day:0');
@@ -29,8 +29,10 @@ describe('the near ground of the readings on a phone on its side', () => {
     for (const kind of NEAR_SHORT_KINDS) {
       for (const layout of [undefined, ...LAYOUTS.filter((name) => name !== 'short')]) for (const part of readings) expect(nearClass('now', kind, part, layout), `${kind} ${part} ${layout}`).toBeUndefined();
       // Every other part of Now wears on Short what it wears on every layout (an hour under ice its light patch), the hero and the place nothing.
-      for (const part of ['hero', 'place', 'hour:2', 'own:now-mark']) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBe(nearClass('now', kind, part));
-      for (const part of ['hero', 'place']) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBeUndefined();
+      for (const part of ['place', 'hour:2', 'own:now-mark']) expect(nearClass('now', kind, part, 'short'), `${kind} ${part}`).toBe(nearClass('now', kind, part));
+      expect(nearClass('now', kind, 'place', 'short'), `${kind} place`).toBeUndefined();
+      // The hero: nothing, but for the kinds whose small line wears its own (tests/type-short-hero-line.test.ts).
+      if (!NEAR_SHORT_LINE_KINDS.includes(kind)) expect(nearClass('now', kind, 'hero', 'short'), `${kind} hero`).toBeUndefined();
       // A day of the week row goes by its own list, on Short as on every layout.
       expect(nearClass('now', kind, 'day:3', 'short'), kind).toBe(NEAR_ROW_KINDS.includes(kind) ? row : undefined);
       for (const route of ['week', 'tonight', 'wind', 'map', 'places']) expect(nearClass(route, kind, 'reading:wind', 'short'), `${route} ${kind}`).toBeUndefined();

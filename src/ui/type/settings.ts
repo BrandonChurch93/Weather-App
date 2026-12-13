@@ -116,6 +116,16 @@ export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'h
 /** The layout it is for, and the parts that wear it there: the readings on Now. */
 export const NEAR_SHORT_LAYOUT = 'short';
 export const NEAR_SHORT_PARTS = /^reading:[a-z]+$/;
+/**
+ * The same near ground on the small line under the large numeral ("Feels like 74° · H 82° L 60°") on a phone held on
+ * its side, in a kind whose low light stands behind that line on the smallest of those frames. MEASURED by the judge
+ * at 560 x 320 under Tornado, frame 600: the line at 2.34 to 1 on a ground of 0.357 (main d881decf, and the readings'
+ * head on main 80977ca5 alike); at 667 x 375 and 852 x 393 it stands over 3 to 1. The line alone wears it
+ * (`.nearLine .line`): the numeral and the condition keep their one soft shadow.
+ */
+export const NEAR_SHORT_LINE_KINDS: readonly string[] = ['tornado'];
+/** The part whose line wears it in the Short layout: the hero on Now. */
+export const NEAR_SHORT_LINE_PARTS = /^hero$/;
 
 /**
  * The patch behind a word (fault 367): in a kind whose sky carries bright curtains that move behind the type, a word of
