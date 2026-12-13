@@ -148,11 +148,12 @@ const BURSTS_KEPT = 6;
  * the burst's maker (`burst`): the grain under a rain cloud, by the layout's count and its own numbers, and the band
  * through a storm cell's burst. Null for any other rider.
  */
-function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string): TownsDrawn | null {
-  const cell = body.part === 'storm-cells';
+function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: string, layout: string, snows = false): TownsDrawn | null {
+  const cell = body.part === 'storm-cells', snow = snows && !cell;
   if (!cell && body.part !== 'map-clouds') return null;
-  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
-  return burst(cell ? id + ' band' : id, x, z, widthM, set, most);
+  // Under a snow (./snow-light.ts) the cloud's field is the rain's own (the same footprint, every grain at the same place) in the snow's tone: its own drawer, kept under its own name.
+  const most: BurstSet = { ...GRAIN, ...(cell ? GRAIN.band : GRAIN.by[layout]), ...(snow ? { light: SNOW_LIGHT.grainLight } : {}) }, set = cell ? most : { ...most, specks: GRAIN.count[layout]! }, { x, z, widthM } = burstPlace(body, set);
+  return burst(cell ? id + ' band' : snow ? id + ' snow' : id, x, z, widthM, set, most);
 }
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
@@ -637,7 +638,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
           // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
-            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
+            const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout, snows);
             if (!field) continue;
             const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : wetOf(body)) * hour * grow * grow * (3 - 2 * grow);
             if (light * come.glow <= 0) continue;
@@ -713,7 +714,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (one.towns?.warm()) return true;
         if (one.burst && frame) for (const rider of frame.objects) {
           // The rain's field is made here, behind the cover, as the burst is: nothing of it is made in a live frame.
-          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout)?.warm()) return true;
+          if (rainField(one.burst, given.riding?.(rider) ?? rider, rider.id, layout, fallIsSnow(frame.objects))?.warm()) return true;
           if (rider.part !== 'storm-cells') continue;
           const { x, z, widthM } = burstPlace(given.riding?.(rider) ?? rider);
           if (one.burst(rider.id, x, z, widthM).warm()) return true;
