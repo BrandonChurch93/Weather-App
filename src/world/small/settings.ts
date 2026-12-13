@@ -150,8 +150,11 @@ export const ROD_LIGHT = { amount: 0.6, radius: 0.7, ends: 0.1, top: 0.3, topRad
  * `radius`: its reach as a share of the needle's length. `back`: how far short of the very end it stands, the same share. `rgb`: its colour over 1, a warm amber
  * (the kit calls the needle amber). Starting numbers, by eye. MENDED Dec 12, 2026 (the lead's look of 2:08 PM MT: near white where the picture's needle is orange-red):
  * `amount` 1.4 to 0.9 and `rgb` from 2.2, 1.45, 0.7, so the light stays under white and reads amber.
+ * `fade`: in the needle's fade to a new angle (src/scenes/instruments.settings.ts, NEEDLE_FADE) the light is cut by the needle's own share to this power, over
+ * the share the drawer cuts the whole body by (the lead's term of Dec 12, 2026, 5:28 PM MT: "tip and body fade as one"; SEEN before it: a light over 1 cut
+ * by the share alone still read strong when the pale body was gone). By eye.
  */
-export const NEEDLE_TIP = { part: 'pressure-needle', amount: 0.9, radius: 0.16, back: 0.06, rgb: [2.4, 0.85, 0.22] } as const;
+export const NEEDLE_TIP = { part: 'pressure-needle', amount: 0.9, radius: 0.16, back: 0.06, rgb: [2.4, 0.85, 0.22], fade: 1 } as const;
 /**
  * THE RINGS OF LIGHT ON PRESSURE'S HUB (./hublights.ts; kit/spec/MOTION.md 6.3, Supporting: "Rings of light travel across the ribs of the centre disc: outward when pressure is rising,
  * inward when it is falling, standing and gently swelling when it is steady. The glass disc itself does not move"; Numbers and data: "Rings on the disc: 4 per loop when rising or

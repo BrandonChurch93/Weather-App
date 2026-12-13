@@ -96,6 +96,11 @@ export interface SourceValues extends Values, SceneValues {
    * layer in view, so in a change of layer the Map's chips cross from what they read on the layer left.
    */
   layer(of: Address['layer']): SourceValues;
+  /**
+   * The same address under another kind, at that kind's hour and in its place (the keeper's seam of Dec 12, 2026): in a change
+   * of kind the Map's chips of one side are told from the other side's. Undefined while that kind's set is not held.
+   */
+  kind(of: Address['kind'], time?: Address['time'], place?: Address['place']): SourceValues | undefined;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -1385,7 +1390,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1418,6 +1423,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         layers.set(of, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
       }
       return layers.get(of)!;
+    };
+    // The same address under another kind and its hour, made once for these values; nothing is told to the world's drawers.
+    const kinds = new Map<string, SourceValues | undefined>();
+    const kind = (of: Address['kind'], time: Address['time'] = address.time, place: Address['place'] = address.place): SourceValues | undefined => {
+      const id = `${of ?? ''}|${time ?? ''}|${place}`;
+      if (!kinds.has(id)) {
+        const there = { ...address, kind: of, time, place };
+        const thereKey = keyOf(there);
+        const thereClock = clockOf(there, thereKey, live);
+        kinds.set(id, isHeld(held.get(thereKey)) ? withRows(there, thereKey, live, make(there, thereKey, live, seen, thereClock), seen, thereClock) : undefined);
+      }
+      return kinds.get(id);
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1491,11 +1508,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       of,
       step,
       layer,
+      kind,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1560,7 +1578,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || cutOff || outside === null));

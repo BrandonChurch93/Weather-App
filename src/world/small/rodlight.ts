@@ -41,8 +41,9 @@ export function rodLights(box: readonly number[], marks: readonly number[], loop
  * reduced-motion word one light near its far end, none at the loop's seam and whole at its middle, by the hour as the small things' own lights are; without the
  * word none (the needle then quivers and taps: its own motion).
  */
-export function needleTipLights(box: readonly number[], loop: number, reduced: boolean, sunDeg: unknown = null): GlassInnerLight[] {
+export function needleTipLights(box: readonly number[], loop: number, reduced: boolean, sunDeg: unknown = null, seen = 1): GlassInnerLight[] {
   if (!reduced) return [];
-  const T = NEEDLE_TIP, long = box[1], amount = T.amount * onceALoop(loop) * ownShareOf(sunDeg);
+  // `seen`: the needle's own share in a fade (1 at rest): the light goes and comes with its needle (settings: NEEDLE_TIP.fade).
+  const T = NEEDLE_TIP, long = box[1], amount = T.amount * onceALoop(loop) * ownShareOf(sunDeg) * Math.pow(Math.min(1, Math.max(0, seen)), T.fade);
   return amount > 0 ? [{ at: [0, (0.5 - T.back) * long, 0], radiusM: long * T.radius, amount }] : [];
 }

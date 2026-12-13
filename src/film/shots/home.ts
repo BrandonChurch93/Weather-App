@@ -16,6 +16,13 @@ export function homePane(frame: number): Rect {
   return phonePane(paneHeightAt(HOME_LENS_MM, HOME_DISTANCE_M) * drift(frame, cueFrame('home:tap')), walkAt(frame));
 }
 
+/** The cloud's breath on a frame (HOME_MOTION.breathBeats): 0 before and after, `breathSize` at its largest, `breathLead` beats before `opens:arrive`; no step at either end. */
+export function cloudBreathAt(frame: number): number {
+  const half = (BEAT_FRAMES * HOME_MOTION.breathBeats) / 2;
+  const largest = cueFrame('opens:arrive') - BEAT_FRAMES * HOME_MOTION.breathLead;
+  return HOME_MOTION.breathSize * Math.sin(Math.PI * share(frame, largest - half, largest + half)) ** 2;
+}
+
 /** The app's icon at rest on a pane, in film px. */
 export function iconRect(pane: Rect): Rect {
   const k = pane.height / APP_FRAMES.iphone.height;
@@ -55,10 +62,13 @@ export function shotState(frame: number): ShotState {
           glint: glintAt >= 0 && glintAt < 1 ? glintAt : 0,
           swell: grow,
           press,
+          cloudBreath: cloudBreathAt(frame),
         };
   const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
   layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;
-  layer.touch = frame >= cueFrame('home:tap') ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')) } : null;
+  // The ripple of the press runs for one beat from the tap and is then gone: it no longer stands on the plain blue
+  // at the end of the swell (SEEN on the stills of Dec 12, 2026, frames 1082 to 1092).
+  layer.touch = frame >= cueFrame('home:tap') && frame < cueFrame('home:tap') + BEAT_FRAMES ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('home:tap') + BEAT_FRAMES) } : null;
   // The thumb: from rest to the icon over the beat before the tap, down through the press, back over the next beat.
   const tap = cueFrame('home:tap');
   const pressEnd = tap + BEAT_FRAMES * HOME_MOTION.pressBeats;

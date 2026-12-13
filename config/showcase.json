@@ -9376,7 +9376,8 @@
         "showers",
         "windy",
         "cold",
-        "ice"
+        "ice",
+        "tornado"
       ],
       "nightKinds": [
         "northern_lights"
