@@ -3,7 +3,7 @@
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { heroPart, placePart, readings, weekRow } from './desktop';
+import { heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
 const COLUMN = 300;
@@ -44,6 +44,13 @@ export function shortHourIcons(props: Pick<ScreenProps, 'frame' | 'values'>): { 
   });
 }
 
+/**
+ * R12 on Short: the top of the warning's label line under the top of the feels line, px of the frame. The readings'
+ * boxes begin 32 px under the feels line's top; at 17 the line's capitals stand about 8 px under the feels line's
+ * foot and 10 px over the readings' labels. No picture shows it.
+ */
+export const SHORT_WARNING_UNDER_FEELS = 17;
+
 /** Short: the hero block and the four readings in the left column, six hours in one row under the tab pill, seven days along the foot. */
 export function shortParts(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -54,6 +61,8 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const out: ScreenPart[] = [
     ...placePart(props),
     ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
+    // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the readings.
+    ...warningPart(props, { x: left, y: top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
   ];
   readings(props).forEach((r, i) => {
     out.push({
