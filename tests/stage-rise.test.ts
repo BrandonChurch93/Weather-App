@@ -25,8 +25,14 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
 type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] } };
 type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
-/** How near the sea the plate's top and the crown's top stand where one hands the icon to the other, metres. */
-const MEET_M = 0.002;
+/** How near in height the plate's top and the crown's top stand on the frame the crown first stands over the plate, metres (the crown rises 2 to 2.6 mm a frame there). */
+const MEET_M = 0.003;
+/**
+ * Glass that is seen: a plate cut by the sea, or a crown, with its top this far over the sea, metres. SEEN on stills of the first
+ * cell F at 1 to 1 (iPhone and iPad): a plate with its top 2.8 mm up is a faint ring, at 1.7 mm it is not seen; a crown 0.9 mm up is
+ * a small bright pill, at 2.9 mm a cap.
+ */
+const SEEN_M = 0.0028;
 /** The most the icon's foot may bend in one frame, metres a frame a frame: the kink of the first cell F was 1.1 and 1.26 mm at frames 80 and 81; the lift's own bend is under 0.1 mm. */
 const BEND_MOST_M = 0.0006;
 /** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
@@ -59,12 +65,12 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
     expect(there[FRAMES].share).toBe(1);
   });
 
-  it('until the crown is at the sea the icon stands over its plate and rides it down; the plate\'s top is at the sea where the crown takes the icon; glass is under the icon on every frame', () => {
+  it('until the crown is at the sea the icon stands over its plate and rides it down; the crown passes the plate\'s top at one height; glass that is seen is under the icon on every frame', () => {
     const wrong: string[] = [];
     const out: unknown[] = [];
     for (let day = 0; day < DAYS; day += 1) {
       const plateAt = find(there[0], `now.plate.${day}`)!.at.position, overPlate = footOf(iconOf(there[0], day)!) - topOf(find(there[0], `now.plate.${day}`)!);
-      let crowned = -1, left = -1;
+      let crowned = -1, left = -1, passed = -1;
       there.forEach((frame, f) => {
         const icon = iconOf(frame, day), pillar = find(frame, `week.pillar.${day}`), plate = find(frame, `now.plate.${day}`);
         if (!icon) { wrong.push(`day ${day}, frame ${f}: no icon`); return; }
@@ -74,17 +80,21 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
         if (off > NEAR && left < 0) left = f;
         if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
         if (under && !plate) wrong.push(`day ${day}, frame ${f}: no plate and the crown under the sea`);
-        if (under && plate && topOf(plate) <= 0) wrong.push(`day ${day}, frame ${f}: the plate's top is under the sea before the crown is at it`);
+        if (Math.max(plate ? topOf(plate) : -1, pillar ? topOf(pillar) : -1) < SEEN_M) wrong.push(`day ${day}, frame ${f}: no glass that is seen under the icon (the plate's top ${plate ? topOf(plate) : 'gone'}, the crown's ${pillar ? topOf(pillar) : 'none'})`);
+        if (passed < 0 && pillar && (!plate || topOf(pillar) >= topOf(plate))) {
+          passed = f;
+          if (!plate || topOf(pillar) - topOf(plate) > MEET_M) wrong.push(`day ${day}, frame ${f}: the crown's top ${topOf(pillar)} m first stands over the plate's ${plate ? topOf(plate) : 'gone'}: they do not meet at one height`);
+        }
         if (under && plate && (footOf(icon) - topOf(plate) - overPlate < -NEAR || footOf(icon) - topOf(plate) - overPlate > HELD_TURN_M / 6 + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - topOf(plate) - overPlate} m off its height over its plate with the crown under the sea`);
         if (f < FRAMES / 4 && plate && Math.abs(footOf(icon) - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is off its plate before the lift`);
-        if (!under && plate) wrong.push(`day ${day}, frame ${f}: the plate is still staged with the crown at the sea`);
-        if (!under && crowned === f && (topOf(pillar!) > MEET_M || topOf(find(there[f - 1], `now.plate.${day}`)!) > MEET_M)) wrong.push(`day ${day}, frame ${f}: the crown's top ${topOf(pillar!)} m, the plate's top a frame before ${topOf(find(there[f - 1], `now.plate.${day}`)!)} m: they do not meet at the sea`);
+        if (plate && f > FRAMES / 2) wrong.push(`day ${day}, frame ${f}: the plate is still staged in the move's second half`);
         if (pillar && across(pillar.at.position, icon.at.position) > NEAR) wrong.push(`day ${day}, frame ${f}: the pillar is ${across(pillar.at.position, icon.at.position)} m off its icon`);
         if (pillar && footOf(icon) < topOf(pillar) - NEAR) wrong.push(`day ${day}, frame ${f}: the pillar stands through its icon`);
         if (rows) out.push({ day, f, share: frame.share, icon: icon.at.position, foot: footOf(icon), plate: plate ? plate.at.position : null, plateTop: plate ? topOf(plate) : null, plateWide: plate ? plate.box[0] * plate.at.scale[0] : null, pillar: pillar ? pillar.at.position : null, pillarTop: pillar ? topOf(pillar) : null, camera: day === 0 ? frame.camera : undefined });
       });
       if (crowned < 0 || left < crowned) wrong.push(`day ${day}: the icon leaves its plate at frame ${left}, the crown is at the sea at frame ${crowned}`);
-      if (rows) out.push({ day, crowned, left });
+      if (passed < crowned) wrong.push(`day ${day}: the crown passes the plate's top at frame ${passed}, before it is at the sea at frame ${crowned}`);
+      if (rows) out.push({ day, crowned, left, passed });
     }
     if (rows) { mkdirSync(rows, { recursive: true }); writeFileSync(`${rows}/rise-${layout}.json`, JSON.stringify(out)); }
     expect(wrong).toEqual([]);

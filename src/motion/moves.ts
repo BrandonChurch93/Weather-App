@@ -142,14 +142,21 @@ export const WEEK_LIFT_BEATS = [1, 3.5] as const;
  */
 export const WEEK_CAMERA_FROM_BEAT = 0.5;
 /**
- * Now to This Week, the beat by which the plates are under (kit/FAULTS.md rows 580 and 594, the lead's D1167 item 6, agreed with
- * the family's builder, Dec 13, 2026, 9:00 AM MT): the beat the pillars' crowns are at the sea (settings.ts, `CROWN_AT_SEA_WAY`,
- * on the lift's own word). 9.4: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the
- * water." The plate sank over the whole lift and its top was 7 to 9 mm over the sea when the crown came to the sea beneath it;
- * the crown's top passed the plate's top 3 to 9 frames later by the day. Now the plate's top is at the sea on the frame the crown
- * is, on all seven days: one hand-over, at one height. Going back is the mirror: the plate comes up as the crown goes under.
+ * Now to This Week, the plates' sinking (kit/FAULTS.md rows 580 and 594, the lead's D1167, worked with the family's builder, Dec 13,
+ * 2026). 9.4: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water." `WEEK_PLATES_SINK_TIMES`:
+ * how long a plate takes to go under, in times of what the crown takes to come to the sea (settings.ts, `CROWN_AT_SEA_WAY`, on the
+ * lift's own word). At 2 the plate's top is half its way down on the frame the crown is at the sea beneath it (the word is `swell`,
+ * half its way at half its time), the crown's top passes the plate's top a frame or two on, and the plate is under a third of a beat
+ * after the crown came. So the crown wells up inside a plate that is still seen, and there is glass to see under the icon on every
+ * frame. Tried and refused, by frames drawn on three sizes:
+ * - 1 (the plate's top at the sea on the crown's frame): a plate cut by the sea is clear glass with next to no wall, SEEN as a faint
+ *   ring at 2.8 mm over the sea and as nothing at 1.7 mm, so the icon stood over bare water for six frames before the crown's.
+ * - the whole lift (as main had it): the plate's top was 7 to 9 mm up when the crown came and it stood through the dome until the
+ *   lift's end.
+ * Going back is the mirror: the plate comes up round the dome as the crown goes under.
  */
-export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
+export const WEEK_PLATES_SINK_TIMES = 2;
+export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + WEEK_PLATES_SINK_TIMES * timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
 const screen = (from: string, to: string, travels: Traveller[], source = S94, cameraFromBeat = 0): MoveSpec => ({

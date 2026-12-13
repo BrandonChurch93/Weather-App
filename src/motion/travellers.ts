@@ -37,7 +37,7 @@ export const CARRIED: readonly CarriedPair[] = [
  */
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
-  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0 }, // its top at the sea and no deeper: there the crown takes its icon (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
+  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0 }, // its top at the sea and no deeper: the sea cuts it and nothing of it is left to see (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];
 /**
