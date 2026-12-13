@@ -38,13 +38,18 @@ describe('haze-night', () => {
 
   it('the light added is little: every share of the glow is over none and under a tenth, and the text adds it by the night and the cover alone, eased so the band is graded', () => {
     for (const share of HAZE.night.glow) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThan(0.1); }
-    // Graded (the lead's term of 5:37 PM MT, Dec 12, 2026: no flat stripe): the light is eased by the band's own cover, none where it is thin, whole along its middle.
-    const [from, to] = HAZE.night.band;
+    // Graded (the lead's term of 5:37 PM MT, Dec 12, 2026: no flat stripe): the light is eased by the band's own thickness (the natural logarithm of what it lets through, turned over), none where it is thin, whole only where it is
+    // thickest, so it has no flat middle: the cover itself is near whole across the band's middle and read as one stripe at 1 to 1 (SEEN 6:25 PM MT).
+    const [from, to] = HAZE.night.band, least = HAZE.night.least;
     expect(from).toBeGreaterThan(0);
     expect(to).toBeGreaterThan(from);
-    expect(to).toBeLessThanOrEqual(1);
+    // The thickest the two layers get is under `to`, so the ease never ends in a flat top; and `least` keeps the logarithm from nothing, under what the thickest lets through.
+    const thickest = -Math.log(HAZE.layers.reduce((through, layer) => through * (1 - layer.cover), 1));
+    expect(thickest).toBeLessThan(to);
+    expect(least).toBeGreaterThan(0);
+    expect(-Math.log(least)).toBeGreaterThan(to);
     const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-    expect(HAZE_FRAG).toContain('uNight > 0.0 ? vec4(vec3(' + HAZE.night.glow.join(', ') + ') * (uNight * smoothstep(' + f(from) + ', ' + f(to) + ', cover)), 1.0) : vec4(mix(vec3(1.0), vec3(');
+    expect(HAZE_FRAG).toContain('uNight > 0.0 ? vec4(vec3(' + HAZE.night.glow.join(', ') + ') * (uNight * smoothstep(' + f(from) + ', ' + f(to) + ', -log(max(1.0 - cover, ' + f(least) + ')))), 1.0) : vec4(mix(vec3(1.0), vec3(');
     expect(HAZE_FRAG).not.toMatch(/sampler|texture\(/);
   });
 
