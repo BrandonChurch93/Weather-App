@@ -41,6 +41,14 @@ export function rodDress(radiusM: number): GlassDressOptions {
 }
 
 /**
+ * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
+ * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
+ */
+export function archDress(radiusM: number): GlassDressOptions {
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, clear: true, blur: ARCH.body.blur, rim: ARCH.body.rim, inner: { own: ARCH_LIGHTS.rgb } };
+}
+
+/**
  * How finely the rod is made on a format (fault 144): whole in every capture and at Desktop's `high` and `medium`;
  * fewer faces and points at Desktop's `low` and on iPad and iPhone at `high` and `medium`; fewest at their `low`.
  */
@@ -319,7 +327,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
   // the arch's own run from the mark nearest the sun to each foot, once a loop.
-  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true, inner: { own: ARCH_LIGHTS.rgb } }),
+  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => archDress(pieces[0].box[1] / 2),
     (pass) => archLights(pass.objects, pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun)?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg)));
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.

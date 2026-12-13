@@ -353,8 +353,14 @@ export const RIBBON = {
  * `archBody`). TURN 6, the ticks' form (./geometry.ts, `sliversMesh`): `innerValue`: the value a tick carries for its inner end's
  * width, metres. `sliver`: `sides` faces round a tick; `dome`: the joints of its round outer end, each [how far back from the end,
  * how wide], in half widths of the outer end, read on approved Desktop 07 at 6 to 1 (a round end, not a square one). Starting numbers.
+ * `body` (the lead's D753 of Dec 12, 2026, a first form): the tube's thickness is the picture's, yet it read as two thin lines, for
+ * a clear solid with no body shows the sky unchanged between its edges. `blur`: the share of what is seen through the tube that is
+ * the sky's and the sea's soft light and no image (the glass's own `blur`); `rim`: the amount of its bright lines (the glass's own
+ * `rim`). It stays clear (D413: never darker than what stands behind it). MEASURED on Desktop at 7:42 PM, the tube's middle at the
+ * crown, levels of 255 over the same place with no body (20 to 22): 2 to 3 at blur 0.2, 4 to 6 at 0.35, 3 to 8 at 0.5, where it
+ * read as frosted glass; 0.35 is the least of the three that still gives the tube a body at the crown. Starting numbers.
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 2 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
