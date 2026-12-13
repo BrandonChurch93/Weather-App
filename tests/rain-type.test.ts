@@ -79,7 +79,7 @@ describe('the snow before type', () => {
   it('is read by the drawer for the open fall before a level eye alone, the flake scaled whole by it, and through the one reader by import', () => {
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
     expect(code).toContain("import { shadeStandsAt } from '../shared/shade';");
-    expect(code).toContain('const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;'); // not a box under a cloud on the Map
+    expect(code).toContain('const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;'); // not a box under a cloud on the Map
     // A driven fleck that keeps a half or less is not drawn (the lead's ruling of Dec 8, 2026, 1:28 PM MT: scaled down under it, it
     // drew as a bright point beside the type); a flake of the falling snow is scaled down to nothing as before.
     expect(code).toContain('if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;');
