@@ -3,11 +3,13 @@
 // not there (opacity 0, their part inert) and only Add could be pressed. Ruled: on a live page the three words stand
 // from the first paint and answer; until the canvas's glass has arrived the word stood on wears a flat lit fill and
 // the three a faint outline, and both go as it comes. Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
+import { FLAT_EDGE, FLAT_LIT } from '../src/ui/controls/Controls';
 import { Frame } from '../src/ui/frame/Frame';
 import { unseenInOpening } from '../src/ui/frame/opening';
 import type { OpeningView, Values } from '../src/ui/screens/contract';
@@ -53,11 +55,12 @@ const fillsOf = (all: string): number[] => {
   for (let at = all.indexOf('data-control="tab:'); at > -1; at = all.indexOf('data-control="tab:', at + 1)) tags.push(all.slice(all.lastIndexOf('<', at), all.indexOf('>', at) + 1));
   expect(tags).toHaveLength(3);
   return tags.map((tag) => {
-    const found = /background:rgba\(255, 255, 255, ([\d.]+)\)/.exec(tag);
+    // Restated Dec 12, 2026 (row 512, D883): the fill is a fall of three whites down the word; its first is read here.
+    const found = /background:linear-gradient\(180deg, rgba\(255, 255, 255, ([\d.]+)\) 0%/.exec(tag);
     return found ? Number(found[1]) : 0;
   });
 };
-/** The white of the outline round the three words; 0 where the pill wears none of its own. */
+/** The white of the outline round the three words (its sides' line); 0 where the pill wears none of its own. */
 const outlineOf = (all: string): number => {
   const nav = all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1);
   const found = /box-shadow:inset 0 0 0 [\d.]+px rgba\(255, 255, 255, ([\d.]+)\)/.exec(nav);
@@ -73,14 +76,14 @@ describe('the tab words on the cover, live (D682 (c), D756)', () => {
       for (const word of ['Now', 'Map', 'Places']) expect(all).toContain(`>${word}<`);
     });
     it(`${size[0]}x${size[1]}: the word stood on wears the flat lit fill, the other two none; on the Map it is Map`, () => {
-      expect(fillsOf(pillOf(drawn(LIVE, size, opening(0))).all)).toEqual([0.3, 0, 0]);
-      expect(fillsOf(pillOf(drawn(LIVE_MAP, size, opening(0))).all)).toEqual([0, 0.3, 0]);
+      expect(fillsOf(pillOf(drawn(LIVE, size, opening(0))).all)).toEqual([0.37, 0, 0]);
+      expect(fillsOf(pillOf(drawn(LIVE_MAP, size, opening(0))).all)).toEqual([0, 0.37, 0]);
     });
   }
   it('the fill and the outline go as the glass comes: half of each at half the pill\'s arrival, none once it has arrived or where no opening runs', () => {
-    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toEqual([0.15, 0, 0]);
-    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0))).all)).toBe(0.3);
-    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toBe(0.15);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toEqual([0.185, 0, 0]);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0))).all)).toBe(0.2);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toBe(0.1);
     expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toBe(0);
     expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], null)).all)).toBe(0);
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toEqual([0, 0, 0]);
@@ -96,25 +99,37 @@ describe('while the cover stands the flat stand-in holds whole (`coverStands`, f
   it('the opening over, or none at all, and the cover still up: the fill and the outline are whole', () => {
     for (const view of [opening(1), null]) {
       const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], view, 1));
-      expect(fillsOf(all)).toEqual([0, 0.3, 0]);
-      expect(outlineOf(all)).toBe(0.3);
+      expect(fillsOf(all)).toEqual([0, 0.37, 0]);
+      expect(outlineOf(all)).toBe(0.2);
     }
   });
   it('the cover gone, the share the page lays takes over: half at half the pill\'s arrival, none with no opening', () => {
-    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5), 0)).all)).toEqual([0.15, 0, 0]);
+    expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5), 0)).all)).toEqual([0.185, 0, 0]);
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null, 0)).all)).toEqual([0, 0, 0]);
   });
   it('the cover fading (a return visit): the fill and the outline go by the share of it that is left (row 498)', () => {
     const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], null, 0.5));
-    expect(fillsOf(all)).toEqual([0, 0.15, 0]);
-    expect(outlineOf(all)).toBe(0.15);
+    expect(fillsOf(all)).toEqual([0, 0.185, 0]);
+    expect(outlineOf(all)).toBe(0.1);
   });
   it('the word stood on is the one that is current, and the outline is a hairline of 1 px', () => {
     const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], opening(0)));
     const current = all.slice(all.lastIndexOf('<', all.indexOf('aria-current="page"')), all.indexOf('>', all.indexOf('aria-current="page"')) + 1);
     expect(current).toContain('data-control="tab:map"');
-    expect(current).toContain('background:rgba(255, 255, 255, 0.300)');
-    expect(all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1)).toContain('box-shadow:inset 0 0 0 1px rgba(255, 255, 255, 0.300)');
+    // Restated Dec 12, 2026 (row 512, D883; was a flat 0.300 and one line of 0.300): the glass pill's own weight.
+    expect(current).toContain('background:linear-gradient(180deg, rgba(255, 255, 255, 0.370) 0%, rgba(255, 255, 255, 0.220) 50%, rgba(255, 255, 255, 0.180) 100%)');
+    expect(current).toContain('box-shadow:inset 0 0 0 1px rgba(255, 255, 255, 0.300), inset 0 1px 0 0 rgba(255, 255, 255, 0.500)');
+    const nav = all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1);
+    expect(nav).toContain('box-shadow:inset 0 0 0 1px rgba(255, 255, 255, 0.200), inset 0 1px 0 0 rgba(255, 255, 255, 0.650), inset 0 -1px 0 0 rgba(255, 255, 255, 0.180)');
+    expect(nav).toContain('background:linear-gradient(180deg, rgba(255, 255, 255, 0.200) 0%, rgba(255, 255, 255, 0.060) 50%, rgba(255, 255, 255, 0.100) 100%)');
+  });
+  it('FLAT_EDGE and FLAT_LIT are pinned: the shares measured on approved Desktop 01 (row 512, D883)', () => {
+    expect(FLAT_EDGE).toEqual({ side: 0.2, top: 0.65, foot: 0.18, body: [0.2, 0.06, 0.1] });
+    expect(FLAT_LIT).toEqual({ side: 0.3, top: 0.5, body: [0.37, 0.22, 0.18] });
+  });
+  it('the hand-over is a plain swap (D883): the page lays no fade of its own for the stand-in once the cover has left at once', () => {
+    const main = readFileSync(new URL('../src/app/main.tsx', import.meta.url), 'utf8');
+    expect(main).toMatch(/coverStands=\{heldTyped \? heldShare : 0\}/);
   });
   it('capture is never held: with the word given it wears nothing', () => {
     const { all } = pillOf(drawn(CAPTURE, SIZES[2], null, 1));
