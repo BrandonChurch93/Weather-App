@@ -231,14 +231,17 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain(SHADE_GLSL);
     expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeGreaterThan(0);
     expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(mix(wLit * wCover + aLit'));
-    // Where type stands (the blocks' own nearness, with no depth in it), the lit fringe is the wall's shade and the air gives up a share of its light: whatever the frame of the loop and whatever the sky behind asks.
+    // Where type stands (the blocks' own nearness, with no depth in it), the lit fringe and the air each give up a share of their light: whatever the frame of the loop and whatever the sky behind asks.
     expect(W.word.fringe).toBeGreaterThan(0);
-    expect(W.word.fringe).toBeLessThanOrEqual(1);
+    expect(W.word.fringe).toBeLessThan(1);
     expect(W.word.air).toBeGreaterThan(0);
     expect(W.word.air).toBeLessThan(1);
     expect(W.pxLeast).toBeGreaterThan(0);
     expect(RUN_FRAG).toContain('float word = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));');
-    expect(RUN_FRAG).toContain('inShade = max(smoothstep(0.0, uRunWallLook.y, toward.x), uRunWallWord.x * word);');
+    // Where type stands the lit fringe gives up `fringe` of its own light; no part of it turns to the wall's shade there (D1047: a fold turned to shade behind type was a dark blot).
+    expect(RUN_FRAG).toContain('inShade = smoothstep(0.0, uRunWallLook.y, toward.x);');
+    expect(RUN_FRAG).toContain('vec3 wLit = mix(uRunWallPale * (wFill * (uRunWallLight.x * (1.0 - uRunWallWord.x * word))), uRunBrown.rgb');
+    expect(RUN_FRAG).not.toContain('max(smoothstep(0.0, uRunWallLook.y, toward.x)');
     expect(RUN_FRAG).toContain('aLit *= 1.0 - uRunWallWord.y * word;');
     // Its measure is the frame's height at the glass, not the box's width.
     expect(RUN_FRAG).toContain('vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;');
