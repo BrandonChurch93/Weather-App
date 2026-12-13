@@ -82,7 +82,8 @@ describe('settings by kind: uniforms, one program', () => {
     const full = ['cloudy', 'snow', 'ice', 'blizzard'];
     // Restated Dec 12, 2026, 1:24 PM MT (order 278: Fog's body full and even, Partly Cloudy and Showers with rows of their own; old: fog named no haze, the two had no row).
     expect(kindSet('fog').haze).toBe(3); expect(kindSet('partly_cloudy').haze).toBe(0.6); expect(kindSet('showers').haze).toBe(0.6); expect(kindSet('partly_cloudy_night').haze).toBe(2); // restated 1:38 PM MT, Dec 12, 2026 (old: 2 and 2, the night's kind none)
-    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', 'fog', 'partly_cloudy', 'showers', 'partly_cloudy_night', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', 'fog', 'fog-heart', 'partly_cloudy', 'showers', 'partly_cloudy_night', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    expect(kindSet('fog-heart').haze).toBe(3); // restated Dec 13, 2026, 10:20 AM MT (old: every kind but the named ones had no haze): the fog's heart is a new kind and takes the fog's own three
     for (const name of full) { const k = kindSet(name); expect(k.haze).toBe(3); expect(k.dense).toBeGreaterThanOrEqual(2.5); expect(k.milk).toBe(0.8); expect(k.grain).toBe(0.4); }
     // THE SUN READS THROUGH (1:50 PM MT, Dec 12, 2026; the lead's order of 1:40 PM): the two kinds whose cloud stands before the sun thin their bodies away toward its lobe; no other kind does, so every other body is as it was.
     for (const name of Object.keys(VAPOUR.kinds)) expect(kindSet(name).clear, name).toBe(name === 'partly_cloudy' || name === 'showers' ? 0.95 : 0);
@@ -204,7 +205,7 @@ describe('settings by kind: uniforms, one program', () => {
   it("the fog's bank is thin enough that its edge fades and dark by its light: denser than no free haze, under the density at which a line stood under it, and with more light than the heart of the fog's own cloud, as the picture's band has", () => {
     const bank = VAPOUR.kinds['fog-bank']!;
     expect(bank.dense).toBeLessThan(2.5); expect(bank.dense).toBeGreaterThan(VAPOUR.kinds['hot-haze']!.dense); // 2.5 and over drew a line under the bank (settings.ts, THE LINE UNDER THE BANK)
-    expect(bank.bright).toBeGreaterThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBe(0.04); // restated Dec 12, 2026, 4:11 PM MT (old: toBeLessThan the cloud's, and over 0): the bank is as it was; the cloud's heart is now the darker of the two, as in the picture (heart 83 to 97, band about 120 to 140, sky 215)
+    expect(bank.bright).toBeGreaterThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBe(0.054); expect(bank.dense).toBe(1); // restated Dec 13, 2026, 10:20 AM MT (old: bright 0.04, at dense 2.2; the lead's D1200: the bank outside the glass paler, its firm top line gone). Before that: restated Dec 12, 2026, 4:11 PM MT (old: toBeLessThan the cloud's, and over 0): the bank is as it was; the cloud's heart is now the darker of the two, as in the picture (heart 83 to 97, band about 120 to 140, sky 215)
     expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
   });
 
@@ -214,6 +215,21 @@ describe('settings by kind: uniforms, one program', () => {
     for (const name of ['hot-haze', 'cold-sea-smoke', 'clear-night-mist']) expect(VAPOUR.bodies[name]!.airDay).toBeUndefined();
     const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
     expect(text).toContain('made.own.uVAir.value *= row.airDay + (1 - row.airDay) * (1 - night);'); // 1 by day (uNight 1): airDay of the floor; by night the whole of it
+  });
+
+  // THE FOG'S HEART (Dec 13, 2026; D1039, D1048, D1124, D1200): the bank through the glass.
+  it("the fog's heart is a row in the glass's own shape, drawn before the glass by day alone, led by the bank: its words stand, it names no masses, and no other row asks the front pass, the day, the glass's shape or the lower box", () => {
+    const heart = VAPOUR.bodies['fog-heart']!;
+    expect(heart.masses).toBeUndefined(); expect(heart.glass).toBe(0.85); expect(heart.lie).toEqual([0.28, 0.42, 1.5]);
+    expect(heart.front).toBe(1); expect(heart.day).toBe(1); expect(heart.of).toBe('fog-bank'); expect(heart.skyWay).toBe(1); expect(heart.airDay).toBe(0);
+    for (const share of heart.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    for (const share of VAPOUR.bodies['fog-bank']!.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'fog-heart') { expect(row.front, name).toBeUndefined(); expect(row.day, name).toBeUndefined(); expect(row.glass, name).toBeUndefined(); expect(row.lie, name).toBeUndefined(); expect(row.skyWay, name).toBeUndefined(); expect(row.of, name).toBeUndefined(); if (name !== 'fog-bank') expect(row.tint, name).toBeUndefined(); }
+    const k = kindSet('fog-heart');
+    expect(k.dense).toBe(2.8); expect(k.bright).toBe(0.0175); expect(k.bright).toBeLessThan(kindSet('fog-bank').bright); // the heart the darker of the two, as in the picture (0.44 and 0.70 of its sky)
+    expect(k.sunGain).toBe(0.3); expect(k.sunGain).toBeLessThan(VAPOUR.sunGain); // the sun's gain is not raised
+    const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
+    expect(text).toContain('if (row.lie) {'); expect(text).toContain("row.front && pass.name === 'front'");
   });
 
   it("partly cloudy night's body is dark under and lit on top (Dec 12, 2026, 4:59 PM MT, order 278; old row: darkBase 0.7, bright 10, milk 0.8 and VAPOUR's own shade): by night its whole light is the sky's fill, and the row leaves that on the skin toward the light's way", () => {
