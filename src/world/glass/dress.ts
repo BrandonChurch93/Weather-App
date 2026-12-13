@@ -22,6 +22,8 @@ export const GLASS_PASSES: readonly GlassPass[] = ['mirror', 'glass-back', 'glas
  * the scene with its panels (the pipeline copies it before the pass).
  */
 export const GLASS_OVER_PASS = 'over-glass';
+/** LAB (D1226): the bodies drawn this frame whose dress asks to stay out of the glow (`glowOut`): each one's geometry and its model. The pipeline draws them black into the glow's first copy and empties the list. */
+export const GLOW_OUT: { geometry: THREE.BufferGeometry; model: THREE.Matrix4 }[] = [];
 
 export interface GlassMesh {
   /** Object space, metres. Closed, outward normals, counter-clockwise faces. */
@@ -268,6 +270,13 @@ export interface GlassDressOptions {
    * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
    */
   sized?: true;
+  /**
+   * LAB (the lead's D1226 of Dec 13, 2026): the body's own light is left out of the glow (src/world/light/bloom.ts). The glow is cut
+   * from the whole finished scene and knows no draw; a body that asks this is drawn once more, in plain black, into the glow's first
+   * soft copy after the cut (pipeline.ts, drawGlow), so nothing of its footprint reaches the three copies. That copy has no depth:
+   * whatever stands in front of the body loses its glow in those texels too.
+   */
+  glowOut?: true;
 }
 
 export interface GlassDress {
@@ -676,6 +685,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       });
     }
     renderer.render(scene, pass.camera);
+    if (opts.glowOut && as === 'glass') GLOW_OUT.push({ geometry: object.geometry, model: object.matrix.clone() });
     if (ringPx > 0 && as === 'glass') {
       // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
       // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
