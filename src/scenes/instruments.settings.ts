@@ -215,7 +215,15 @@ export const MOON_STARS: readonly MoonStar[] = [
 ];
 /** One star of the Moon's ball: its middle and its width, shares of the ball's width. */
 export type MoonStar = { across: number; up: number; width: number };
-export const MOON_STARS_NEARER_SHARE = 0.5;
+/**
+ * How far nearer the camera than the ball's middle the stars stand, a share of the ball's width (`src/scenes/moon/index.ts`: each star
+ * is drawn along the camera's line to its place in the ball's plane, so it is seen where the table puts it, at its table's width).
+ * 0.6, one number at every phase and on both tables (the lead's ruling of Dec 12, 2026, 5:28 PM MT on the lab's sheet). It was 0.5,
+ * the ball's front face: the ball's lit part is drawn nearer than that face (the family's, tests/family-moon-screen.test.ts), so
+ * READ in lab stills at lit 0.80 and 1.00 it hid the upper star and cut the two others, on Desktop and on iPhone; at 0.6 the three
+ * stand whole at lit 0.20, 0.50, 0.80 and 1.00 on both.
+ */
+export const MOON_STARS_NEARER_SHARE = 0.6;
 /**
  * The stars on iPhone, where approved iPhone 08 draws them in other places than Desktop 08 and iPad 08 (the lead's rulings of Dec 9, 2026,
  * 12:13 AM and 12:51 AM MT). The three's middles MEASURED on iPhone 08 with a grid, about 10 px either way: the ball 654 px wide about

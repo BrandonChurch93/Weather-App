@@ -9,7 +9,7 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { MOON_STARS, MOON_STARS_PHONE } from '../src/scenes/instruments.settings';
+import { MOON_STARS, MOON_STARS_NEARER_SHARE, MOON_STARS_PHONE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
 import { rodDress, starCore, starDress } from '../src/world/stage';
@@ -49,6 +49,20 @@ describe('the Moon\'s stars: the part', () => {
     }
     expect(MOON_STARS.length).toBe(3);
     expect(MOON_STARS_PHONE.length).toBe(3);
+  });
+
+  it('the three stand nearer the camera than the ball\'s front face, by one share at every phase and on both tables (the lead\'s ruling of Dec 12, 2026, 5:28 PM MT)', () => {
+    expect(MOON_STARS_NEARER_SHARE).toBe(0.6);
+    for (const layout of LAYOUTS) {
+      const objects = staged(layout);
+      const ball = objects.find((object) => object.part === 'moon-ball')!;
+      const stars = objects.filter((object) => object.part === STAR.part);
+      expect(stars.length, layout).toBe(3);
+      for (const star of stars) {
+        expect(star.at.position[2] - ball.at.position[2], layout).toBeCloseTo(MOON_STARS_NEARER_SHARE * ball.box[0], 9);
+        expect(star.at.position[2], layout).toBeGreaterThan(ball.at.position[2] + ball.box[0] / 2);
+      }
+    }
   });
 
   it('iPhone\'s three are the one table\'s stars at their one real size, in their own places (kit/spec/MOTION.md line 1523)', () => {
@@ -132,6 +146,10 @@ describe('the Moon\'s stars: the dress and the heart', () => {
     const half = 0.05, dress = starDress(half);
     expect(dress).toMatchObject({ ...rodDress(half * STAR.wide * STAR.deep), ...ROD.domed, ...STAR.dress, arrival: { radiusM: half * Math.max(STAR.up, STAR.down, 1) }, inner: { own: STAR.core.rgb } });
     expect(dress.body).toBe('solid');
+  });
+
+  it('the heart is a small bead: half the radius it had, the amount kept (the lead\'s ruling of Dec 12, 2026, 5:28 PM MT)', () => {
+    expect([STAR.core.radius, STAR.core.amount]).toEqual([0.0075, 30]);
   });
 
   it('the heart brightens by 15 percent once a loop at the star\'s own turn, never dims under its rest, and the loop closes', () => {
