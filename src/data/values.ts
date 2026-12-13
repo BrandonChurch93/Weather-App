@@ -45,6 +45,26 @@ export function pressureStation<T extends Listed>(list: readonly T[] | null): T 
   }
   return null;
 }
+/** A station of the ladder stands at the place's height when it is within this many feet of it (row 607, the lead's ruling D1216). */
+export const LADDER_HEIGHT_FT = 1500;
+/**
+ * THE ORDER THE LADDER'S FOUR ARE WALKED IN (fault row 607). The weather service lists a place's stations nearest
+ * first and knows nothing of height. SEEN from the sources, Dec 13, 2026: Honokaa, Hawaii (the forecast grid's height
+ * for it 755 ft) read 44 degrees from Bradshaw Army Airfield in the saddle at 6,138 ft while Hilo's airport, second in
+ * its list, stood at 36 ft; North Lakeport, California (1,375 ft) read a ridge station at 4,807 ft with Ukiah's
+ * airport (597 ft) third. The ladder walks first the stations of its four that stand within `LADDER_HEIGHT_FT` of the
+ * place's height (the station's own height against the forecast grid's height for the place), in the list's order,
+ * and then the others in the list's order. No value is hidden for height: a place none of whose four stands near its
+ * height (Upper Bear Creek, Colorado, 7,612 ft over Denver's airports) reads as before. With no height on either
+ * side (the forecast not come, a station that states none) the list's order stands. MEASURED on 130 places drawn at
+ * random, Dec 13, 2026, 10:17 AM MT: the first station stood more than 1,500 ft off the place at 4, and at 2 of them
+ * another of the four stood near.
+ */
+export function ladderOrder<T extends { elevation: u.Quantity | null }>(four: readonly T[], placeM: number | null): T[] {
+  if (placeM === null) return [...four];
+  const near = (station: T): boolean => station.elevation === null || station.elevation.unit !== 'wmoUnit:m' || Math.abs(station.elevation.value - placeM) <= LADDER_HEIGHT_FT * 0.3048;
+  return [...four.filter(near), ...four.filter((station) => !near(station))];
+}
 /** The stations a place's readings are asked of: the ladder's four (3.2) and its pressure station, when it has one. */
 export function askedStations<T extends Listed>(list: readonly T[] | null): T[] {
   const more = pressureStation(list);
@@ -263,9 +283,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const from = (r: Reading): Partial<Written> => ({ station: r.station, time: r.time, stale: r.stale });
 
   // -- the frame values (3.3) --
-  const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
-  /** The ladder for the pressure alone: the four and, behind them, the pressure station (`pressureStation`). */
-  const pressureLadder = askedStations(replies.stations);
+  // The four, those at the place's height first (`ladderOrder`, row 607): one order for every reading of the ladder.
+  const stations = ladderOrder((replies.stations ?? []).slice(0, LADDER_STATIONS), replies.hourly?.elevationM ?? replies.forecast?.elevationM ?? null);
+  /** The ladder for the pressure alone: the four and, behind them, the pressure station (`pressureStation`), always last. */
+  const pressureMore = pressureStation(replies.stations);
+  const pressureLadder = [...stations, ...(pressureMore ? [pressureMore] : [])];
   // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
   // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
   // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
