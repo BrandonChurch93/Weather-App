@@ -11,11 +11,11 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
-import { STAGE, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, HOME_SCREEN, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
-import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
+import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, cueFrame, timelineAt, type TimelineAt } from './timeline';
 
 export interface FilmDescription {
   schema: 'weather-app/film 1';
@@ -340,6 +340,28 @@ async function start(): Promise<void> {
       appBox.style.visibility = 'visible';
     };
 
+    // The home screen's icon (kit/spec/MOTION.md, 10: "The app's icon is the build's own render of its glass cloud
+    // on the deep sky"): the app's own picture of the frame it arrives on (`HOME_SCREEN.iconPicture.cue`), drawn once a page,
+    // before the first frame that shows the icon, and kept. A frame's picture stays a function of its number: the
+    // icon's is the same frame of the app whichever film frame asks first.
+    let iconPicture: HTMLCanvasElement | null = null;
+    const takeIcon = async (): Promise<HTMLCanvasElement | null> => {
+      if (iconPicture) return iconPicture;
+      if (!HOME_SCREEN.iconPicture.on) return null;
+      const at = cueFrame(HOME_SCREEN.iconPicture.cue);
+      await showApp(shotState(at), at);
+      const from = appBox.querySelector('canvas');
+      if (from === null || from.width === 0 || from.height === 0 || appBox.style.visibility !== 'visible') return null;
+      const made = document.createElement('canvas');
+      made.width = from.width;
+      made.height = from.height;
+      const pen = made.getContext('2d');
+      if (pen === null) return null;
+      pen.drawImage(from, 0, 0);
+      iconPicture = made;
+      return made;
+    };
+
     const film: FilmDrawn = {
       ...app,
       ready,
@@ -389,6 +411,9 @@ async function start(): Promise<void> {
       },
       async frame(n) {
         const state = shotState(n);
+        // The home screen's icon is the app's own picture of its first frame: taken before this frame's own draw, and
+        // from the home screen's first frame on (not from the icon's), so every frame of it leaves the app as it found it.
+        const icon = state.part === 'home' || state.layer.icon ? await takeIcon() : null;
         await showApp(state, n);
         const pictures: Record<string, HTMLImageElement> = {};
         for (const device of state.layer.devices) {
@@ -400,7 +425,7 @@ async function start(): Promise<void> {
         }
         // The frosted stage shows the app's own colours of this frame and a line of light on the pane's edge.
         const frosted = state.layer.stage !== null || (state.layer.frost ?? 0) > 0;
-        layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);
+        layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined, icon);
         // The ripple of a touch goes where the app says the touched control is (`info().touch`, the centre of the
         // part the screen marks); while the app marks none it stays where the film put it.
         const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null

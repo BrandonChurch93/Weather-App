@@ -52,7 +52,7 @@ import { seaNightTimes, seaOwnAtNight, warmDuskShare, warmNightShare } from './w
 import { seaStormLook, seaStormMud, stormBodyShare, stormCloseSwell } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
-import { TUBE, tubeLine, tubeShare } from './water/tube';
+import { TUBE, tubeLine } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
 import { glitterRead, glitterSpots, roadShare, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
@@ -905,12 +905,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
     const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
     const bowRn = BOW.noRing.radiusShare * W * (1 - ringWay) + BOW.ring.radiusM * ringWay, bowLiftN = BOW.noRing.liftM * (1 - ringWay) + BOW.ring.liftM * ringWay;
-    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
+    // The bow's circle stands in the sculpture's own place (`offset`, as the cloud's model above takes it; the lead's D1185 of Dec 13, 2026, kit/spec/MOTION.md line 79): through a change of place the leaving
+    // cloud slides off and its bow goes with it. At a rest the offset is nothing and the circle is where it was, to the bit.
+    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
     // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
-    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);
-    bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);
+    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];
+    bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
@@ -918,7 +920,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
-        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
       }, aEnd);
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
@@ -926,7 +928,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
     const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.z = bowZ; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
@@ -1006,7 +1008,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
     // The family's foreign line (Dec 11, 2026): a row with no forecast does not stand (the family's `rowBare`), so the water reads no plate of it: no depth, no disc, no top.
     const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;
-    const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    // The world's line (Dec 13, 2026; the lead's D1042, row 374): the large sculpture leaves the list on the one frame its way is done and comes on the one frame its
+    // way begins (src/motion/stageMove.ts), and the far depth fell from its own to the plates' in that frame. In a move the depths are read with it and without it
+    // and stand between the two by how much of it is left (its own arrival share), so they are the plates' alone by the frame it is gone. Nothing is carried from
+    // frame to frame; a frame with no arrival on the sculpture, and the opening, read as they did.
+    const stoodOf = (objects: readonly WorldObject[]) => standDepths(objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    const going = frame.opening == null ? rowStood.objects.find((object) => object.part === 'glass' && (object.arrival?.way === 'unform' || object.arrival?.way === 'form')) : undefined;
+    const stood = leavingDepths(stoodOf(rowStood.objects), going ? stoodOf(rowStood.objects.filter((object) => object !== going)) : null, going?.arrival ? (going.arrival.way === 'unform' ? 1 - going.arrival.share : going.arrival.share) : 1);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     { const week = standWeek(frame.objects), band = week ? weekQuietBand(WATER.tightFoot.week[layout], frame.shade?.blocks, rtH / pr) : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
@@ -1283,7 +1291,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
     state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
-    { const tube = bgMat.uniforms.uTube.value as THREE.Vector4; tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number); } // the water's: the tube's image by the frame's exposure, read after `state` has set it (./water/tube.ts)
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -1621,6 +1628,16 @@ export function madeFor(format: { layout: string; capture: boolean }): string {
  */
 export function fitStartHeightM(config: { world: { sculptureWidthM: number } }): number {
   return config.world.sculptureWidthM * GLASS.fitStartShare;
+}
+
+/**
+ * The mirror read's two depths while the large sculpture leaves or comes in a move: between the read with it (`whole`) and the read without it (`bare`) by how
+ * much of it is left (`left`: 1 whole, 0 gone). With no such sculpture (`bare` null), and at either end, the read is the one or the other to the bit.
+ */
+export function leavingDepths(whole: { nearM: number; farM: number }, bare: { nearM: number; farM: number } | null, left: number): { nearM: number; farM: number } {
+  if (bare === null || left >= 1) return whole;
+  if (!(left > 0)) return bare;
+  return { nearM: bare.nearM + (whole.nearM - bare.nearM) * left, farM: bare.farM + (whole.farM - bare.farM) * left };
 }
 
 /**
