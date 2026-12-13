@@ -559,7 +559,8 @@ describe('glass dressed on any closed mesh', () => {
     expect(text).toContain('if(n < 1.0) continue;'); // a layer with no threads is left out
     // The arms gather the threads' strength along the first layer's own turn; the sparks stand along the threads and there is no grid of them.
     expect(text).toContain(`if(k == 0){ e = 0.5 + 0.5 * cos(6.2831853 * u * ${FIRE_SWIRL.arms[0].toFixed(1)} / n + 1.0); e *= e; }`);
-    expect(text).toContain('fireHash(floor(q) * 37.7 + id * 91.3 + c)');
+    // Restated Dec 13, 2026 (the swirl's own flow, D1187; tests/glass-swirl-flow.test.ts): the sparks' cell is taken within the run where the swirl flows, and as it was where it does not. Old: 'fireHash(floor(q) * 37.7 + id * 91.3 + c)'.
+    expect(text).toContain('fireHash((flows ? mod(floor(q), qp) : floor(q)) * 37.7 + id * 91.3 + c)');
     expect(text).not.toContain('vec2 sg = ');
     expect(FIRE_SWIRL.arms[1]).toBeGreaterThan(0); expect(FIRE_SWIRL.arms[1]).toBeLessThan(1);
     // It only adds to the fire, times the dress's amount.
@@ -640,7 +641,8 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('own.uFireCore = { value: new THREE.Vector3(f.coreReach ?? 0, f.coreLeast ?? 1, f.coreDeep ?? 0) };');
     expect(dress).toContain('own.uFireGold = { value: new THREE.Vector3(...(f.gold ?? [0, 0, 0])) };');
     // The core's place unturned (the lead's rulings of Dec 8, 9:28 PM, and Dec 9, 12:02 AM MT): between the body's axes and the world's by a named share, in the slot of uFireEdge no text read. At 0 the place is the body's own, as before.
-    expect(core).toContain('+ mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y));');
+    // Restated Dec 13, 2026 (D1187): a swirl that flows stands in the world's axes and its core with it, so the share is whole there; with no flow it is uFireEdge.y as before. Old end of the line: 'uFireEdge.y));'.
+    expect(core).toContain('+ mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), max(uFireEdge.y, uFireSwirlFlow.y > 0.0 ? 1.0 : 0.0)));');
     expect(fired.split('uFireEdge.y').filter((_, n) => n > 0).length).toBe(2); // the line, and the note over it
     expect(dress).toContain('own.uFireEdge = { value: new THREE.Vector4(f.raySide ?? 0, f.coreUnturned ?? 0, f.mirror ?? 1, f.under ?? 0) };');
   });
