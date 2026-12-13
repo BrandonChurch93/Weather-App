@@ -1,9 +1,9 @@
-// LAB (kit/FAULTS.md row 579; the lead's D1120 (3) and D1137): THE FALL UNDER THE PLACE'S CLOUD BY THE PLACE'S OWN CELL
-// (src/world/land/field.ts, `rainOver`, `fallBySize`). The land's patch under the cloud is told by the number the place's
-// chip is told by: the hour's rate at the place itself, rain from the one line; and by the cloud's own size.
+// THE FALL UNDER THE PLACE'S CLOUD BY THE PLACE'S OWN CELL (kit/FAULTS.md row 579; the lead's D1120 (3), D1137 and D1193;
+// src/world/land/field.ts, `rainOver`). The land's patch under the cloud is told by the number the place's chip is told
+// by: the hour's rate at the place itself, rain from the one line.
 import { describe, expect, it } from 'vitest';
 import { gridPosition, valueAt, type FieldGrid, type FieldLayer, type Picture } from '../src/data/fields';
-import { fallBySize, rainOver } from '../src/world/land/field';
+import { rainOver } from '../src/world/land/field';
 import { FIELD } from '../src/world/land/settings';
 
 // A grid of the data's own kind about Denver, 3 km a cell; a layer of one byte a cell, 0.1 mm an hour a step.
@@ -38,13 +38,5 @@ describe('the fall under the place\'s cloud reads the place\'s own cell (row 579
       expect(rainOver({ picture: pictureOf(about(c + off, r, 250)), layer }, grid, DENVER.latitude, DENVER.longitude)).toBe(0);
       expect(rainOver({ picture: pictureOf(about(c, r - off, 250)), layer }, grid, DENVER.latitude, DENVER.longitude)).toBe(0);
     }
-  });
-  it('by the cloud\'s size: none at the least cloud, whole at the whole one, between in a line', () => {
-    expect(fallBySize(0.45, 0.45)).toBe(0);
-    expect(fallBySize(0.3, 0.45)).toBe(0);
-    expect(fallBySize(1, 0.45)).toBe(1);
-    expect(fallBySize(1.4, 0.45)).toBe(1);
-    expect(fallBySize(0.725, 0.45)).toBeCloseTo(0.5, 9);
-    expect(fallBySize(0.5, 1)).toBe(1);
   });
 });

@@ -18,8 +18,7 @@ import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, 
 import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstSet } from './burst';
 import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
-import { fallBySize, fieldLight, rainLight, rainOver, rainRates } from './field';
-import { CLOUD_BY_HOUR } from '../../scenes/map/settings';
+import { fieldLight, rainLight, rainOver, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
@@ -559,19 +558,18 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
             const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld;
             light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
-            // LAB (kit/FAULTS.md row 579; the lead's D1120 (3) and D1137): the fall under the place's cloud reads THE PLACE'S OWN CELL
-            // of the hour's picture, by the data's own blend and under the one line (./field.ts, `rainOver`), not the most rain
-            // within a reach of the fall's place: a rain 10 texels off no longer lights the city whose chip reads a dry word.
-            // And by the cloud's own size (`fallBySize`): none under the stage's least cloud, whole under its whole one.
-            const grid = given.fields(pass.frame)?.grid ?? null, city = pass.frame.place, fullM = context.config.world.sculptureWidthM;
+            // THE PLACE'S OWN CELL (kit/FAULTS.md row 579; the lead's D1120 (3), D1137 and D1193): the fall under the place's
+            // cloud reads the place's own cell of the hour's picture, by the data's own blend and under the one line
+            // (./field.ts, `rainOver`), not the most rain within a reach of the fall's place: a rain some cells off no longer
+            // lights the city whose chip reads a dry word.
+            const grid = given.fields(pass.frame)?.grid ?? null, city = pass.frame.place;
             const nearOf = (of: Temp): number => (grid ? rainOver(of, grid, city.latDeg, city.lonDeg) : 0);
             // A glass cloud's fall comes with the hour's picture (fault of Dec 12, 2026: with no picture yet read a live visitor saw
             // the whole fall under the cloud, gone in one frame as the picture came and told no rain there): none with no picture
             // held, then by the rain's own cross as the land's light of it is. What is no glass cloud is left whole.
             wetOf = (rider) => {
               if (rider.part !== 'map-clouds') return 1;
-              const sized = fallBySize(rider.box[0] / fullM, CLOUD_BY_HOUR.leastSize);
-              return sized * fallThere(!held ? null : now && left && left !== now ? nearOf(left) + (nearOf(now) - nearOf(left)) * span.share : nearOf(held), far);
+              return fallThere(!held ? null : now && left && left !== now ? nearOf(left) + (nearOf(now) - nearOf(left)) * span.share : nearOf(held), far);
             };
           }
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
