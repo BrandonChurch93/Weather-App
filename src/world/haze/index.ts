@@ -138,7 +138,9 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
     draw(pass: PartPass) {
       if (pass.name === HAZE.passes[0]) last = { bands: pass.objects.length, draws: 0 };
       // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
-      if (pass.name === VEIL.pass) { last.draws += veil.draw(pass, VEIL.kinds.haze); return; }
+      // Only in a frame with a band of Haze's own: every drawer is called in its passes whatever the frame holds, and
+      // without this Haze's pale veil lay over Smoke's Moon as well (SEEN Dec 12, 2026, 8:36 PM MT).
+      if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze); return; }
       const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
