@@ -510,7 +510,15 @@ export const STORM_GLASS = {
  * the cell's middle as the eye sees it).
  */
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
-type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
+/**
+ * A thrown light as a ragged spray of grains (approved 09: the rain's light under the cloud is a streaked, grainy blue white
+ * spray, no smooth oval): `ragTexels`, the size of the lumps its outline is torn by, texels of the land's light picture
+ * (along the picture's width times the light's own `wideTimes`); `rag`, how far a lump draws the outline in or lets it out
+ * (0 none; at 1 from none of the radius's square to twice it); `grain`, the share of the light that lies in grains (0: all
+ * smooth); `dense`, how many of the texels are lit as grains at the middle (1 and over: all), fewer outward as the light falls.
+ */
+export type GlowSpray = { ragTexels: number; rag: number; grain: number; dense: number };
+type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number; spray?: GlowSpray };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
@@ -541,9 +549,9 @@ export const MAP_CLOUDS = {
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
-    // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
+    // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a blue white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
-    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
+    glow: { to: [6, 11, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, spray: { ragTexels: 6, rag: 0.95, grain: 0.85, dense: 1.1 }, by: { ipad: { to: [5, 10.5, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [4.5, 10.5, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
