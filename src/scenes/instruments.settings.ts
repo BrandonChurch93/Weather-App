@@ -114,6 +114,12 @@ export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
 export const ARCH_SUN_UP_SHARE = 0.39;
+/**
+ * The sun at night (./sun/index.ts, THE SUN UNDER THE WATER): how far under the water line its middle rests, a share of its width.
+ * The family draws the sun 1.06 of the box across with its rays, so 0.6 puts the highest ray tip 0.07 of the width under the line
+ * and its small hover never lifts a tip over it. A starting number.
+ */
+export const ARCH_SUN_UNDER_SHARE = 0.6;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it
@@ -220,7 +226,18 @@ export const TICK_STEP_DEG = 6;
  * 0.148, 0.143 and 0.113 of the ball became 0.151, 0.146 and 0.115, the same real sizes within 0.3 percent (ours 187, 181 and 142 px
  * on Desktop). The middles are shares of the ball still: with its middle 4.4 px lower on Desktop they stand 3 to 5 px lower.
  */
-const MOON_STAR_WIDTHS = [0.151, 0.146, 0.115] as const;
+/**
+ * The stars' widths as the pictures show them: shares of the ball's width at the ball's front face on Desktop 08 (the comment above).
+ * `MOON_STAR_SIZE_SHARE`: the share of those the one real size is (the lead's ruling D649 of Dec 12, 2026, 6:07 PM MT): the stars stand
+ * nearer than the front face (`MOON_STARS_NEARER_SHARE`), where one real size is seen wider, by 6.3 percent on Desktop, 4.3 on iPad
+ * and 2.8 on iPhone; at 0.959 the three layouts' seen widths stand 1.9 percent over, level with and 1.4 percent under what they were
+ * at the front face (tests/stage-star.test.ts holds each within 2 percent). One size on every layout still (SP35).
+ */
+export const MOON_STAR_SEEN_WIDTHS = [0.151, 0.146, 0.115] as const;
+export const MOON_STAR_SIZE_SHARE = 0.959;
+/** The front face, a share of the ball's width nearer the camera than its middle: where `MOON_STAR_SEEN_WIDTHS` were fit. */
+export const MOON_STAR_FIT_SHARE = 0.5;
+const MOON_STAR_WIDTHS = [MOON_STAR_SEEN_WIDTHS[0] * MOON_STAR_SIZE_SHARE, MOON_STAR_SEEN_WIDTHS[1] * MOON_STAR_SIZE_SHARE, MOON_STAR_SEEN_WIDTHS[2] * MOON_STAR_SIZE_SHARE] as const;
 export const MOON_STARS: readonly MoonStar[] = [
   { across: -0.11, up: 0.1, width: MOON_STAR_WIDTHS[0] },
   { across: -0.31, up: -0.01, width: MOON_STAR_WIDTHS[1] },
@@ -228,7 +245,17 @@ export const MOON_STARS: readonly MoonStar[] = [
 ];
 /** One star of the Moon's ball: its middle and its width, shares of the ball's width. */
 export type MoonStar = { across: number; up: number; width: number };
-export const MOON_STARS_NEARER_SHARE = 0.5;
+/**
+ * How far nearer the camera than the ball's middle the stars stand, a share of the ball's width (`src/scenes/moon/index.ts`: each star
+ * is drawn along the camera's line to its place in the ball's plane, so it is seen where the table puts it, at its table's width).
+ * 0.6, one number at every phase and on both tables (the lead's ruling of Dec 12, 2026, 5:28 PM MT on the lab's sheet). It was 0.5,
+ * the ball's front face: the ball's lit part is drawn nearer than that face (the family's, tests/family-moon-screen.test.ts), so
+ * READ in lab stills at lit 0.80 and 1.00 it hid the upper star and cut the two others, on Desktop and on iPhone; at 0.6 the three
+ * stand whole at lit 0.20, 0.50, 0.80 and 1.00 on both. THE COST: a star of one real size, standing nearer, is wider on the frame than at
+ * 0.5: 6.3 percent on Desktop (the eye 1.42 m from the ball's middle), 4.3 on iPad (1.91 m), 2.8 on iPhone (2.69 m); its middle
+ * keeps its place on the frame. The one real size is made smaller for it (`MOON_STAR_SIZE_SHARE`, D649).
+ */
+export const MOON_STARS_NEARER_SHARE = 0.6;
 /**
  * The stars on iPhone, where approved iPhone 08 draws them in other places than Desktop 08 and iPad 08 (the lead's rulings of Dec 9, 2026,
  * 12:13 AM and 12:51 AM MT). The three's middles MEASURED on iPhone 08 with a grid, about 10 px either way: the ball 654 px wide about

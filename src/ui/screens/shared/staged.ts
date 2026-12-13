@@ -5,7 +5,11 @@
 // it stands with the thing. One place: a change of the stage's rule changes this file and no screen.
 import { loadConfig } from '../../../core/config';
 import { fitFraming, screenRest, shortFraming, type Framing } from '../../../scenes/camera';
+import { stormFraming } from '../../../scenes/storm/framing';
 import { REFERENCES, type FrameLayout } from '../../layout/layout';
+
+/** The screen whose picture has a framing of its own on a short phone. */
+const STORM = 'storm';
 
 export type Staging = 'desktop' | 'ipad' | 'iphone';
 const STAGINGS: readonly Staging[] = ['desktop', 'ipad', 'iphone'];
@@ -34,10 +38,14 @@ export interface Staged {
 
 /**
  * The picture of `screen` on the frame. On one of the three layouts it is the layout's own, from the centre and the
- * middle. On a Short or a Glance frame it is the stage's framing of the nearest reference frame: Short's own where
+ * middle, but the Storm page's on a phone lower than the reference frame, which is the stage's own there. On a Short or a Glance frame it is the stage's framing of the nearest reference frame: Short's own where
  * the stage gives the screen one, else the fitted.
  */
 export function stagedOn(frame: FrameLayout, screen: string): Staged {
+  // A phone lower than the reference frame: the Storm page's picture is laid by the stage's own framing there (src/scenes/storm/framing.ts,
+  // the tower in the room between the heading and the facts); null on every other frame and for every other screen.
+  const phone = frame.layout === 'iphone' && screen === STORM ? stormFraming(loadConfig(), { layout: 'iphone', width: frame.W, height: frame.H }) : null;
+  if (phone) return { as: 'iphone', scale: phone.scale, x: (n) => n * phone.scale + phone.shiftX, y: (n) => n * phone.scale + phone.shiftY };
   if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') {
     return { as: frame.layout, scale: frame.s, x: (n) => frame.x(n, 'centre'), y: (n) => frame.y(n, 'middle') };
   }
