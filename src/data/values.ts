@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isFallingKind, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
@@ -612,6 +612,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     // A kind's set (`carryPressure`): no step of the field; the past 3 hours' change carried on, hour by hour.
     return input.carryPressure === true && past3 !== null ? within(pressure.value + (past3 * k * HOUR_MS) / PAST3_NEAREST_MS, BOUNDS.inHg) : null;
   };
+  /** The grid's amount of rain or melted snow over the span that holds `ms`, as a rate in inches an hour; null with no span of 6 hours or less. */
+  const gridRainInH = (ms: number): number | null => {
+    const span = grid?.layers.quantitativePrecipitation?.values.find((v) => v.start <= ms && ms < v.end) ?? null;
+    const hoursOfSpan = span ? (span.end - span.start) / HOUR_MS : 0;
+    return span && isMm(grid?.layers.quantitativePrecipitation?.unit ?? null) && span.value >= 0 && hoursOfSpan > 0 && hoursOfSpan <= AIR_RAIN_SPAN_MOST_H ? u.mmhToInh(span.value / hoursOfSpan) : null;
+  };
   // The names (SCREENS.md, Now and the hour charts): hour[0] is NOW itself, the
   // readings; hour[1] is h0 and hour[k] the whole hour k - 1 after it. NOW stands
   // in for h0 on the charts, so hour[1] has no chart value of its own: the eight
@@ -628,6 +634,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (h.tempF !== null) put(`hour[${k}].temp`, u.writeTemp(h.tempF), h.tempF, u.speakTemp(h.tempF));
     const pop = popShown(h.pop, h.look?.icon);
     if (pop !== null) put(`hour[${k}].pop`, u.writePercent(pop), pop, u.speakPercent(pop));
+    // WHAT FALLS IN THE HOUR, FOR THE MAP'S STAGE ALONE (no screen shows it; the lead's D1280, item 3): where the hour's
+    // own forecast names a fall (`isFallingKind`), the grid's amount for the hour as a rate, inches an hour. The model
+    // picture the Map's hour is read from steps by 0.5 mm an hour, so a light snow reads 0 in it and the stage left the
+    // fall out under a chip that said "Light snow" (READ on the recorded night, Denver, SAT 10 PM: 2.032 mm in 6 hours).
+    if (isFallingKind(h.look?.kind)) {
+      const fall = gridRainInH(h.start);
+      if (fall !== null && fall > 0) put(`hour[${k}].fall`, u.writeRainRate(fall), fall);
+    }
     if (index < CHART_COLUMNS) {
       const chart = index === 0 ? 0 : k;
       if (h.windMph !== null) put(`hour[${chart}].wind`, u.writeSpeedNumber(h.windMph), h.windMph, u.speakSpeed(h.windMph));
@@ -764,10 +778,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const rainInH = ((): number | null => {
     const lastHour = iconRecord?.precipitationLastHour ?? null;
     if (lastHour && isMm(lastHour.unit) && lastHour.value >= 0) return u.mmhToInh(lastHour.value);
-    const span = grid?.layers.quantitativePrecipitation?.values.find((v) => v.start <= instantMs && instantMs < v.end) ?? null;
-    const hoursOfSpan = span ? (span.end - span.start) / HOUR_MS : 0;
-    if (span && isMm(grid?.layers.quantitativePrecipitation?.unit ?? null) && span.value >= 0 && hoursOfSpan > 0 && hoursOfSpan <= AIR_RAIN_SPAN_MOST_H) return u.mmhToInh(span.value / hoursOfSpan);
-    return null;
+    return gridRainInH(instantMs);
   })();
   if (rainInH !== null) put('air.rain', u.writeRainRate(rainInH), rainInH);
   if (kind === 'snow' || kind === 'blizzard') {

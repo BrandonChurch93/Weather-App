@@ -1543,7 +1543,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
             const now = name === 'map.cloud_share' ? (typeof cover === 'number' ? cover / 100 : null) : rate;
             return now === null ? undefined : { text: String(now), spoken: String(now), raw: now };
           }
-          const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
+          const hour = hourOf(key, address), read = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
+          // THE RATE WHERE THE PICTURE READS 0 AND THE HOUR'S OWN FORECAST NAMES A FALL (D1280, item 3): the grid's amount
+          // for that hour (`hour[k].fall`, ./values.ts), so a light snow under the picture's step of 0.5 mm an hour is staged.
+          const fall = name === 'map.rain_rate' && read === 0 ? base.get(`hour[${address.step + 1}].fall`)?.raw : undefined;
+          const value = typeof fall === 'number' && fall > 0 ? fall : read;
           return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
         }
         const asked = typeof name === 'string' && name.startsWith('result[') ? RESULT.exec(name) : null;
