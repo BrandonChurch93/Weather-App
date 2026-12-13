@@ -13,7 +13,7 @@ import { createSource } from '../src/data/source';
 import { valuesBefore } from '../src/ui/frame/late';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { CHIP_CROSS_BEATS, chipParts, crossFade, crossedFrom, labelWidth, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { CHIP_CROSS_BEATS, CHIP_SIDE_TURN_AT, chipParts, crossFade, crossedFrom, labelWidth, sideTurnLabel, tailDiffers, type PlacedChip } from '../src/ui/screens/group3/chips';
 import map from '../src/ui/screens/map';
 import { fromDisk } from './dataSet';
 
@@ -59,6 +59,7 @@ function drawn(given: ScreenProps) {
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const crossOf = (markup: string): number | null => { const m = /data-chip-cross="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
 const fadeOf = (markup: string): number | null => { const m = /data-chip-fade="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
+const labelFadeOf = (markup: string): number | null => { const m = /data-chip-label-fade="([0-9.]+)"/.exec(markup); return m ? Number(m[1]) : null; };
 const was = (markup: string): string => { const m = /data-chip-tail="was"[^>]*>(.*?)<\/span><\/span>/.exec(markup); return m ? text(m[1]!) : ''; };
 
 const chip = (id: string, side: 'right' | 'left', value: string | undefined, note?: string): PlacedChip =>
@@ -86,6 +87,62 @@ describe('the parts of a cross', () => {
     expect(fade.share).toBe(0.4);
     expect(fade.fresh).toEqual(['b', 'd']);
     expect(fade.leaving.map((one) => `${one.id} ${one.side}`)).toEqual(['b right', 'c left']);
+  });
+});
+
+describe('a label that changes its side in a fade', () => {
+  // The lead's find of Dec 12, 2026 (D673 row c): mid step Los Angeles stood twice, a label on each side of its dot, each at half.
+  const before = [chip('a', 'right', '9'), chip('b', 'right', '5'), chip('c', 'left', '7')];
+  const after = [chip('a', 'right', '12'), chip('b', 'left', '5'), chip('d', 'right', '3')];
+  const at = (share: number) => {
+    const cross = { share, was: before };
+    const parts = chipParts(after, 'desktop', 1, () => 0, () => undefined, crossFade(cross, after), undefined, cross);
+    return new Map(parts.map((part) => [part.name, renderToStaticMarkup(part.content as never)]));
+  };
+  it('the label left goes first and the new one comes after: never the two at once', () => {
+    expect(CHIP_SIDE_TURN_AT).toBe(0.5);
+    expect([0, 0.25, 0.5, 0.75, 1].map((share) => sideTurnLabel(share, true))).toEqual([1, 0.5, 0, 0, 0]);
+    expect([0, 0.25, 0.5, 0.75, 1].map((share) => sideTurnLabel(share, false))).toEqual([0, 0, 0, 0.5, 1]);
+    for (let share = 0; share <= 1; share += 0.01) expect(Math.min(sideTurnLabel(share, true), sideTurnLabel(share, false)), `share ${share}`).toBe(0);
+    expect(sideTurnLabel(-1, true)).toBe(1);
+    expect(sideTurnLabel(2, false)).toBe(1);
+  });
+  it('the dot is one dot at full through the turn; the label that leaves has no dot of its own', () => {
+    for (const share of [0, 0.2, 0.4, 0.5, 0.6, 0.8]) {
+      const now = at(share);
+      const [comes, goes] = [now.get('chip:b')!, now.get('own:chip-leaving:b')!];
+      // The chip that stands: whole, its dot seen, its label at the turn's share.
+      expect(fadeOf(comes), `share ${share}`).toBeNull();
+      expect(comes, `share ${share}`).not.toMatch(/visibility:hidden/);
+      expect(comes, `share ${share}`).toContain('data-chip-side="left"');
+      expect(labelFadeOf(comes), `share ${share}`).toBeCloseTo(sideTurnLabel(share, false), 3);
+      // The label left: under it, no dot, on its own side.
+      expect(fadeOf(goes), `share ${share}`).toBeNull();
+      expect(goes, `share ${share}`).toMatch(/visibility:hidden[^>]*data-chip-dot/);
+      expect(goes, `share ${share}`).toContain('data-chip-side="right"');
+      expect(labelFadeOf(goes) ?? 1, `share ${share}`).toBeCloseTo(sideTurnLabel(share, true), 3);
+      // Never both labels: one of the two is at nothing.
+      expect(Math.min(labelFadeOf(comes) ?? 1, labelFadeOf(goes) ?? 1), `share ${share}`).toBe(0);
+    }
+  });
+  it('a chip that only comes or only goes fades whole as before, and a chip that stays is not touched', () => {
+    const now = at(0.4);
+    expect(fadeOf(now.get('chip:d')!)).toBe(0.4);
+    expect(labelFadeOf(now.get('chip:d')!)).toBeNull();
+    expect(fadeOf(now.get('own:chip-leaving:c')!)).toBe(0.6);
+    expect(labelFadeOf(now.get('own:chip-leaving:c')!)).toBeNull();
+    expect(now.get('own:chip-leaving:c')!).not.toMatch(/visibility:hidden/);
+    expect(fadeOf(now.get('chip:a')!)).toBeNull();
+    expect(labelFadeOf(now.get('chip:a')!)).toBeNull();
+    expect(crossOf(now.get('chip:a')!)).toBe(0.4);
+    // With the fade over, the chips are the placing's own.
+    // A form that changes on its own side (a note that leaves after a rest) is no turn: the two forms cross whole, as before.
+    const same = chipParts([chip('a', 'right', '9')], 'desktop', 1, () => 0, () => undefined, { share: 0.25, fresh: ['a'], leaving: [chip('a', 'right', '9', 'gusts')] });
+    expect(same.map((part) => fadeOf(renderToStaticMarkup(part.content as never)))).toEqual([0.75, 0.25]);
+    for (const part of same) expect(labelFadeOf(renderToStaticMarkup(part.content as never))).toBeNull();
+    const done = at(1);
+    expect([...done.keys()]).toEqual(['chip:a', 'chip:b', 'chip:d']);
+    for (const markup of done.values()) expect(labelFadeOf(markup)).toBeNull();
   });
 });
 
@@ -134,6 +191,7 @@ describe('a step of the time bar on the showcase day', () => {
 
   it('on its first frame every chip reads what it read at the step left, and nothing of the new step is seen yet', () => {
     let crossed = 0;
+    const turned: string[] = [];
     for (const size of SIZES) for (const layer of LAYERS) for (const [from, to] of [[0, 1], [1, 2], [2, 1], [1, 0]] as const) {
       const here = values.get(`${layer} ${to}`)!;
       const before = drawn(props(values.get(`${layer} ${from}`)!, FRAMES[size], layer, from));
@@ -152,8 +210,20 @@ describe('a step of the time bar on the showcase day', () => {
           expect(text(old!), `${where} ${id}`).toContain(was(markup));
           expect(markup, `${where} ${id}`).toMatch(/opacity:0[;"][^>]*data-chip-tail="now"/);
         } else if (fadeOf(markup) !== null) {
-          // A chip that comes, or whose label changed its side, comes whole.
+          // A chip that comes, comes whole.
           expect(fadeOf(markup), `${where} ${id}`).toBe(0);
+        } else if (labelFadeOf(markup) !== null) {
+          // A chip whose label changed its side: its dot stands, its new label is not seen yet, and the label left stands whole with no dot of its own.
+          turned.push(`${where} ${id}`);
+          expect(labelFadeOf(markup), `${where} ${id}`).toBe(0);
+          expect(first.leaving.get(id), `${where} ${id}`).toBeDefined();
+          expect(labelFadeOf(first.leaving.get(id)!), `${where} ${id}`).toBeNull();
+          expect(fadeOf(first.leaving.get(id)!), `${where} ${id}`).toBeNull();
+          expect(first.leaving.get(id)!, `${where} ${id}`).toMatch(/visibility:hidden[^>]*data-chip-dot/);
+          // The label left reads what the chip read at the step left. Back to step 0 this harness's values hold no other step
+          // (MEASURED: a source that loaded step 0 alone says no city's number at step 1), so the label left is the name alone there.
+          if (to === 0) expect(text(old ?? ''), `${where} ${id}`).toContain(text(first.leaving.get(id)!));
+          else expect(text(first.leaving.get(id)!), `${where} ${id}`).toBe(text(old ?? ''));
         } else {
           // A chip with no cross and no fade reads at the new step what it read at the old one.
           expect(markup, `${where} ${id}`).toBe(rest.chips.get(id));
@@ -165,6 +235,8 @@ describe('a step of the time bar on the showcase day', () => {
     }
     // The showcase day's hours differ: the cross is seen.
     expect(crossed).toBeGreaterThan(20);
+    // And a label changes its side on it (the lead's find, D673 row c, was Los Angeles on a live page): Chicago, iPad, Cloud, the second step.
+    expect(turned).toContain('ipad cloud 1 to 2 chicago-il');
   });
 
   it('half way through the quarter beat the two stand at a half each; from a quarter beat on the chips are the step\'s own', () => {
@@ -175,6 +247,8 @@ describe('a step of the time bar on the showcase day', () => {
       for (const markup of half.chips.values()) {
         if (crossOf(markup) !== null) expect(crossOf(markup)).toBe(0.5);
         if (fadeOf(markup) !== null) expect(fadeOf(markup)).toBe(0.5);
+        // A label that changed its side has not come yet at the half; the one left is just gone.
+        if (labelFadeOf(markup) !== null) expect(labelFadeOf(markup)).toBe(0);
       }
       for (const beat of [CHIP_CROSS_BEATS, 0.5, 1]) {
         const after = drawn(props(here, FRAMES[size], layer, 1, 0, beat));

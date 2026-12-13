@@ -20,3 +20,32 @@ export function warmDuskShare(sunAltitudeDeg: number): number {
 export function isWarmKind(kind: string | null): boolean {
   return kind != null && WARM_DUSK.kinds.includes(kind);
 }
+
+// THE WARM KINDS' SEA AFTER DARK (the lead, Dec 12, 2026: "at 10 PM Dust's sea is navy under a brown-black sky").
+// With the sun under the line a warm kind's deep colour has fallen back to the sea's own (above), and the night's
+// exposure shows that as navy; the sky of Dust at night is brown-black. MEASURED on Desktop Now under dust, frame
+// 120, main 80977ca5: 10 PM sky 25, 11, 3 of 255 over a near sea of 16, 19, 30; 9:10 PM 14, 5, 2 over 11, 12, 19.
+// A FIRST FORM: after dark the sea's own deep colour is taken by the kind's night colour, times, by channel; none
+// of it with the sun at fromDeg and over (no frame of the day or the dusk moves, to the bit), all of it at byDeg
+// and under, a smooth step between. A kind with no row is not moved at any hour. Smoke has no row yet: nobody has
+// looked at its night.
+export const WARM_NIGHT = { fromDeg: 0, byDeg: -6, times: { dust: [1.5, 0.45, 0.1] } as Readonly<Record<string, readonly [number, number, number]>> } as const;
+
+const NIGHT_OWN: readonly [number, number, number] = [1, 1, 1];
+
+/** The share of a warm kind's night colour that stands with the sun at this height: 0 at fromDeg and over, 1 at byDeg and under. */
+export function warmNightShare(sunAltitudeDeg: number): number {
+  if (!Number.isFinite(sunAltitudeDeg) || sunAltitudeDeg >= WARM_NIGHT.fromDeg) return 0;
+  const t = Math.min(1, (WARM_NIGHT.fromDeg - sunAltitudeDeg) / (WARM_NIGHT.fromDeg - WARM_NIGHT.byDeg));
+  return t * t * (3 - 2 * t);
+}
+
+/** A kind's night colour of the sea, times, by channel: 1, 1, 1 for every kind with no row. */
+export function seaNightTimes(kind: string | null): readonly [number, number, number] {
+  return (kind != null && Object.prototype.hasOwnProperty.call(WARM_NIGHT.times, kind) ? WARM_NIGHT.times[kind] : undefined) ?? NIGHT_OWN;
+}
+
+/** The sea's numbers of a frame (the deep colour's three first) taken by the night colour by its share: the same numbers, to the bit, with no share; times the night colour itself with the whole share. */
+export function seaOwnAtNight(times: number[], night: readonly number[], share: number): number[] {
+  return share > 0 ? times.map((t, i) => (i < 3 ? t * (share >= 1 ? night[i] ?? 1 : 1 + ((night[i] ?? 1) - 1) * share) : t)) : times;
+}

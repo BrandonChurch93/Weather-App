@@ -70,7 +70,10 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   // iPhone Search's field on the dimmed scene (the interface's `PHONE_SEARCH_STATE`; approved iPhone 15: dark glass
   // (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height, a rim of (222, 222, 226) along the top and
   // (133, 136, 149) at the sides). START numbers: the scene kept a little under the ground's 0.58, a small blue lift, the rim of a control.
-  dark: { ...REST, keep: 0.5, tint: [0.011, 0.0103, 0.021], sheen: [0.0085, 0.0103, 0.0163], rim: 0.76, rimLeast: 0.45 },
+  // The rim (Dec 12, 2026, D728): the field in use on Desktop read (183, 188, 208) along its top against the approved
+  // picture's (212, 212, 217), and (150, 155, 175) at its sides against (115, 118, 132): the top goes to the line's
+  // ceiling and the least falls, so the upper arc is the lit one and the rest stands back.
+  dark: { ...REST, keep: 0.5, tint: [0.011, 0.0103, 0.021], sheen: [0.0085, 0.0103, 0.0163], rim: 0.92, rimLeast: 0.24 },
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
 /**

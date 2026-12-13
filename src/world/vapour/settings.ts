@@ -29,6 +29,8 @@ export type VapourKind = {
   milk?: number;
   /** The share of a step by which this kind's rays are offset at their start, on top of VAPOUR.jitterShare (0 for the thin threaded kinds, where the offset shows as dots). A dense even body shows its steps as ruled rings round every lobe: this turns them to a fine grain. Left out: none. */
   grain?: number;
+  /** The share by which this kind's body thins away toward the lobe the sun stands behind (VAPOUR.clearWay), so the sun's disc and glow read through clear glass there. Left out: none. */
+  clear?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
 };
@@ -494,6 +496,10 @@ export const VAPOUR = {
   //     bodies join fuller), the ring of five 0.45 to 0.49 wide (its bodies stand to the left wall). veilSoft 0.3
   //     closed the wall whole but took the fine number to 1.60 (its fence 2.1): not used.
   //   TO HOLD THE THIRDS under that cover: the dome's body 0.28 to 0.25, lightFront 0.5 to 0.48.
+  // clearWay [from, to, up, rough] (Dec 12, 2026, 1:42 PM MT; the lead's order of 1:40 PM on bodies-2: the body stays out of
+  // the lobe the sun stands behind, or thins there): a kind's own share `clear` of its bodies falls away as the place
+  // goes right and up in the mass's box, graded from `from` to `to` of x + up * y + rough * (the body's own bumps), so its edge is billows and no ruled line. The lobe's haze is not touched.
+  clearWay: [-0.1, 0.3, 0.7, 0.35],
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
     [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
@@ -642,6 +648,22 @@ export const VAPOUR = {
     // other kinds keep the whole haze: the dark ones' right lobes read emptier without it (SEEN, thunderstorm).
     rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, haze: 0.27 },
     fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
+    // Partly Cloudy's and Showers' cloud (Dec 12, 2026, 1:23 PM MT, order 278, the quality queue; decided by the vapour's
+    // builder): each had no row and drew by rainbow's, thin white swirls round a grey thread, where the pictures hold
+    // a full white cumulus. Their own rows: a dense soft white mass, Showers' a little darker at its foot. WRONG STILL:
+    // no warm light of the sun on the mass's near side; no cauliflower heads.
+    // haze 2 to 0.6 (1:38 PM MT, the same day): at 2 the mass filled the right lobes before the sun; the picture's glass
+    // is clear there.
+    // THE SUN READS THROUGH, THE SUN'S SIDE LIT (Dec 12, 2026, 1:50 PM MT; the lead's order of 1:40 PM on bodies-2:
+    // the glow through the right lobe, won under fault 312, is not given up). clear 0.95: the bodies thin away toward
+    // the lobe the sun stands behind (VAPOUR.clearWay), SEEN on the close view: the amber disc and its glow through
+    // clear glass as on main. skyGain 0.4 to 0.2 with bright up (1.1 to 1.9, 1 to 1.7) and shadeDepth 0.9 to 1.6: the
+    // sun's own light leads on the side turned to it and the sky's on the far side (MEASURED on the close view, frame
+    // 600: the lit top 222,225,230, the far foot 101,121,141; before, both stood near 190,200,212). sunGain as it was.
+    // WRONG STILL: the lit side is white, not the picture's warm cream by the amber sun: the glass sun is no light in
+    // light() on the large cloud's desk, and the vapour has no lamp of its own.
+    partly_cloudy: { dense: 2.5, darkBase: 0.3, fill: 1.3, bright: 1.9, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
+    showers: { dense: 2.5, darkBase: 0.45, fill: 1.3, bright: 1.7, skyGain: 0.2, shadeDepth: 1.6, haze: 0.6, milk: 0.7, grain: 0.4, clear: 0.95 },
     cloudy: { dense: 3, darkBase: 0.5, fill: 1.5, bright: 0.9, haze: 3, milk: 0.8, grain: 0.4 },
     // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
     // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
@@ -704,11 +726,36 @@ export const VAPOUR = {
     // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
     // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
     // where the picture is blue-grey is the frame's own light: no tint here.
-    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 },
+    // A FULL EVEN BODY (Dec 12, 2026, 1:23 PM MT, order 278, the quality queue; decided by the vapour's builder): dense
+    // 2.2 to 3.5, haze 3, milk 0.85, grain 0.4, as the rain's rows: the cloud holds one even grey mass where it was
+    // near empty with the bank's strip seen through it. MEASURED on the close view (the body's box against the air
+    // beside it, mean grey): 0.86 with this row; halving bright (0.025) gave 0.85 and air 0.25 gave 0.86, so neither
+    // is what holds the body pale (the glass's own pale and the veil before it do): both left as they were.
+    // THE BODY'S HEART DARKER (Dec 12, 2026, 4:02 PM MT; the lead's order of 3:08 PM, the cause before a form). MEASURED on the
+    // close view, the glass's middle against the sky's 165: a black body of full cover with nothing before it 97 (the glass's own
+    // light over it: not the vapour's), with the near wisps before it 122, with the body's own light as it stood 143; the picture's
+    // heart 83 to 97 under a sky of 215. What is the vapour's: its own light (bright 0.05 to 0.02, air 0.45 to 0.2: 131) and the
+    // near wisps before the glass (sheet.ts, VEIL.wisps: they, not the veil's two cards, were the 25).
+    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
-    partly_cloudy_night: { dense: 0.9, darkBase: 0.3, fill: 1, bright: 14 },
+    // A FULL SOFT BODY (Dec 12, 2026, 1:38 PM MT, order 278, the quality queue; decided by the vapour's builder; SEEN
+    // on the close view beside the picture: pale lilac threads where the picture holds one soft moonlit mass). Old
+    // row: dense 0.9, darkBase 0.3, fill 1, bright 14. WRONG STILL: the picture's mass is greyer, dark underneath.
+    // DARK UNDER, LIT TOP (Dec 12, 2026, 4:59 PM MT, order 278; the lead's row of 4:24 PM: one pale lilac mass where the
+    // picture's is slate, dark underneath, lit on top). THE CAUSE, MEASURED on the close view, frame 600 (sRGB; heart, underside,
+    // top): as it stood 123,133,168 / 96,107,141 / 131,142,173; with the sky's gain at nothing the body is black (2,3,7), with
+    // the moon's at nothing it is as before: by night the body's whole light is the sky's fill, which reaches every place
+    // alike, so no row of bright alone gives a top. The fill does fall with the shade toward the light's way (skyShade, the
+    // share left in the deepest shade): shadeDepth 12 and skyShade 0.01 leave it on the skin toward the moon's way only,
+    // lightFront 0 ends the lift of the face the eye sees (it made the whole face a lit side), darkBase 1 takes the fill
+    // from the foot, and bright 30 holds the top (the old row's 10 lit a body that was all top). With it: 88,99,133 /
+    // 46,56,83 / 155,165,193; the picture's 55,82,106 / 63,72,82 / 223,224,227. milk 0.65: at 0.8 the shade's deepest
+    // place stood as one black knot in the left lobe, at 0.5 the body was threads. WRONG STILL: the top is lilac and under
+    // the picture's silver white (the frame's light: no tint here); the lit side is the body's upper right (SEEN),
+    // and the picture's is on the crescent's side, the upper left; a dark knot is left low in the left lobe.
+    partly_cloudy_night: { dense: 2.5, darkBase: 1, fill: 1.3, bright: 30, shadeDepth: 12, skyShade: 0.01, lightFront: 0, haze: 2, milk: 0.65, grain: 0.4 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
@@ -958,6 +1005,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0,
   };
 }
