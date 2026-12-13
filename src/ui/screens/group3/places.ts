@@ -95,9 +95,11 @@ export const SHORT_ROD_UNDER_BUTTON = 6;
  * crown), and the room its number then keeps over the rod's top, px of the frame. START: SEEN on stills Dec 12,
  * 2026: on the spheres at 568 x 320, 560 x 320 and 600 x 320 (0.21, 0.22 and 0.20 of the height), touching them at
  * 640 x 360 (0.177), a pixel off their rim at 667 x 375 and 700 x 350 (0.167, 0.168), clear of them at 1024 x 600
- * (0.114). `rest`: the share a top mark kept at the left is raised to, where the button over it leaves the room.
+ * (0.114). `rest`: the share a top mark kept at the left is raised to; where the button over it leaves no room for
+ * that the number is left out. MEASURED on stills Dec 13, 2026, the number's lowest ink to the nearest pixel of the
+ * spheres under it: at 0.12 it stood 2 px clear at 700 x 350, 740 x 360 and 620 x 430 (ruling D1215: 3 px or out).
  */
-export const SHORT_ROD_TOP = { onAnvil: 0.17, over: 3, rest: 0.12 } as const;
+export const SHORT_ROD_TOP = { onAnvil: 0.17, over: 3, rest: 0.1 } as const;
 
 /** iPhone: the room a rod mark keeps from the frame's right edge on a phone narrower than the reference frame. START: chosen so 390 px keeps "ft". */
 export const PHONE_ROD_CLEAR = 6;

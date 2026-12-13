@@ -420,6 +420,11 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     for (const third of thirdsOf(storm, 'short')) expect(third).toContain('--type-white:0.85');
     for (const layout of REFERENCE) for (const screen of [storm, warning]) for (const third of thirdsOf(screen, layout)) expect(third, `${screen.route} ${layout}`).not.toContain('--type-white');
     for (const third of thirdsOf(warning, 'short')) expect(third).not.toContain('--type-white');
+    // The units beside the values, the same way (fault 609; at 568 x 320 "ft" and "in" gave 3.68 and 4.08 to 1 at 0.74).
+    const drawn = (screen: ScreenDefinition, layout: Layout): string => partsOf(screen, layout, day).filter((part) => part.name.startsWith('fact:')).map((part) => html(part)).join('');
+    expect(drawn(storm, 'short').match(/--type-white:0\.92/g)?.length).toBe(4);
+    for (const layout of REFERENCE) expect(drawn(storm, layout), layout).not.toContain('--type-white:0.92');
+    expect(drawn(warning, 'short')).not.toContain('--type-white:0.92');
   });
 
   it('13 and 14: the place line is tracked -0.018 em, and the end line stands 63.4 px under the block\'s top on Desktop and iPad', () => {

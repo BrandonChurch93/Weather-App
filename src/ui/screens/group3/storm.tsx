@@ -22,6 +22,8 @@ import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STE
 const ONE = { lineHeight: 1 } as const;
 /** Short: a third line's share of white, the label's. MEASURED Dec 13, 2026 at 568 x 320 and 640 x 360: at 0.74 the ground's bright end under it gave 3.79 and 3.70 to 1. */
 const LIT = { '--type-white': 0.85 } as CSSProperties;
+/** Short: a unit's share of white. MEASURED Dec 13, 2026 at 568 x 320: at 0.74 the ground's bright end under "ft" and "in" gave 3.68 and 4.08 to 1 (fault 609). */
+const LIT_UNIT = { '--type-white': 0.92 } as CSSProperties;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
 /** The unit at the rod's top mark: written as it is, at the mark's own size (Desktop 13: "ft" at 12 px beside "50,000"). */
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1, fontSize: 'inherit' } as const;
@@ -102,7 +104,8 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
 
 /**
  * One fact: the label, the value with its unit set small, and a third line when it has one. `lit`: the third line
- * at the label's share of white, for the Short layout, whose lower facts stand on the lit ground (fault 598).
+ * at the label's share of white and the unit near the value's, for the Short layout, whose lower facts stand on the
+ * lit ground (faults 598 and 609).
  */
 export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
   return (
@@ -110,7 +113,7 @@ export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact
       <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
       <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
         {factPieces(fact.texts.join(' ')).map((piece, i) =>
-          piece.unit ? <span key={i} className={unitClass()}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
+          piece.unit ? <span key={i} className={unitClass()} style={lit ? LIT_UNIT : undefined}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
         )}
       </span>
       {fact.third !== undefined ? (
@@ -301,11 +304,14 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   const crown = staged.y(cap.y0);
   if (topMark.x - topMark.width >= staged.x(cap.x1)) return left;
   // Kept at the left, the number's foot stood within a pixel of the end spheres' rim (SEEN on stills at 667 x 375
-  // and 700 x 350, Dec 13, 2026): the mark is raised to its rest over them, by no more than its room under the button.
+  // and 700 x 350, Dec 13, 2026): the mark is raised to its rest over them. Where the button over it leaves no room
+  // for the whole raise (670 to 760 px wide at 350 px high) the number is left out, as on the lower frames.
   const foot = topMark.y + half - crown;
   const tall = staged.y(cap.y1) - crown;
   if (foot <= SHORT_ROD_TOP.onAnvil * tall) {
-    topMark.y -= Math.max(0, Math.min(foot - SHORT_ROD_TOP.rest * tall, button ? topMark.y - half - SHORT_ROD_UNDER_BUTTON - button.y - button.height : 0));
+    const raise = Math.max(0, foot - SHORT_ROD_TOP.rest * tall);
+    if (button && raise > topMark.y - half - SHORT_ROD_UNDER_BUTTON - button.y - button.height) return left.slice(1);
+    topMark.y -= raise;
     return left;
   }
   const width = labelWide(topMark.text, frame.layout);
