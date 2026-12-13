@@ -103,3 +103,5 @@ T-light-48|typed|first|tests/family-thermo-liquid.test.ts tests/frame-held-page-
 T-light-49|typed|first|tests/sky-band-sun.test.ts tests/sky-day-by-sun.test.ts tests/sky-sun-glow.test.ts tests/stage-sun-ends.test.ts tests/type-warning-line.test.ts tests/water-glow-road.test.ts
 P-place-names|plain|12|tests/place-names.test.mjs
 T-light-50|typed|first|tests/now-lines-size-1.test.ts
+T-light-51|typed|first|tests/family-icons-scene.test.ts tests/family-kind-moon.test.ts tests/far-now-column.test.ts tests/frame-pace-cap.test.ts tests/frame-tabs-on-cover.test.ts tests/glass-seen-wide.test.ts tests/land-field-seat.test.ts tests/past3-window.test.ts
+T-light-52|typed|first|tests/screens-short-warning-raised.test.ts tests/sky-deck-high.test.ts tests/sun-wait-day.test.ts tests/sunset-short.test.ts tests/today-high-evening.test.ts tests/type-short-facts.test.ts

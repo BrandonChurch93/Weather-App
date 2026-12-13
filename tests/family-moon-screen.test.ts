@@ -249,9 +249,11 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
 
   // THE HOT POINT'S HALO (the lead's row of Dec 12, 2026, 3:29 PM MT: a hot round point inside the ball at the upper left; the picture has none). MEASURED on the live page: the wide warm halo was
   // the ball's own glint. The ball mirrors no sun of its own; the crescent keeps the glint it had (its light is Brandon's).
-  it('the screen\'s ball has no glint of its own; the crescent keeps the one it had; a half ball\'s pearl is as it was', () => {
+  // Restated by the world's builder (the lead's ruling D672 of Dec 12, 2026, 6:30 PM MT on the lab sheet of the ball's wide read): the ball keeps a faint glint, gain 10 (0 left the limb a hairline,
+  // further from the picture's lit limb; 60 was the broad smooth streak and the halo).
+  it('the screen\'s ball keeps only a faint glint of its own; the crescent keeps the one it had; a half ball\'s pearl is as it was', () => {
     const S = MOON_BALL.screen;
-    expect(S.ball.glint.gain).toBe(0);
+    expect(S.ball.glint.gain).toBe(10);
     expect(S.crescent.glint).toEqual({ gain: 60, tight: 150 });
     for (const code of ['0.16', '-0.3', '0.5', '1']) expect(moonBallPieces(code, SPAN, 'medium')[0].glint, code).toEqual(S.ball.glint);
     for (const code of ['0.16', '-0.3']) expect(litPart(code)!.glint, code).toEqual(S.crescent.glint);
