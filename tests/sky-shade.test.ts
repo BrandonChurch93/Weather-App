@@ -310,7 +310,10 @@ describe('sky-shade', () => {
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     // No pixel of the frame is read: the pass reads the lights' texels alone, once, and they the sky's formula and its noise.
-    expect(own).not.toMatch(/texture\(|texture2D\(|gl_FragCoord\.y/);
+    // Its own place it reads twice: the row, which says whether the kept box counts (rows 538 and 539), and the texel in the row.
+    expect(own).not.toMatch(/texture\(|texture2D\(/);
+    expect(count(own, 'gl_FragCoord.y')).toBe(1);
+    expect(count(own, 'gl_FragCoord.x')).toBe(1);
     expect(own).toContain('vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);');
     expect(SHADE_LIGHTS_FRAG.slice(SHADE_LIGHTS_FRAG.indexOf('vec3 shadeRay'))).not.toMatch(/texture\(|texture2D\(|\bpow\(|\bnormalize\(|\batan\(/);
     expect(count(own, 'texelFetch(')).toBe(1);
