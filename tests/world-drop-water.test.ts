@@ -72,7 +72,7 @@ describe('the water in the drop', () => {
     expect(own).not.toMatch(/vec3\(\s*[0-9.]+\s*,\s*[0-9.]+\s*,\s*[0-9.]+\s*\)/); // no colour written into it: the sky and the picture behind alone
     expect(water).toContain('col *= 1.0 - lvLine;'); // the line is taken off the whole colour: it runs to the outline
     expect(plain).not.toContain('lvLine');
-    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42, tint: [0.5, 0.74, 1] }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 }, fine: { cells: 22, size: 0.18, gain: 3 } });
+    expect(DROP.dress.level).toEqual({ lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42, tint: [0.5, 0.74, 1] }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 }, fine: { cells: 14, size: 0.25, gain: 14, ring: 0.6, dot: 0.5, day: 0.2 } });
   });
 
   it('is lit by light() alone: a share of the overhead light and the sun, and the sun gathered where the bent sight leaves toward it', () => {
