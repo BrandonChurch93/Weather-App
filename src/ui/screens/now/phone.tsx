@@ -5,7 +5,8 @@ import { copy } from '../../copy';
 import type { CSSProperties } from 'react';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
-import { labelWide, roleWide } from '../../frame/typeBox';
+import { labelWide, roleSize, roleWide } from '../../frame/typeBox';
+import { capitalsHigh, lettersHigh } from '../../type/font';
 import { TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE, UNIT_GAP_PERCENT_PX, UNIT_GAP_PX } from '../../type/settings';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { splitUnit } from '../shared/words';
@@ -22,6 +23,41 @@ const RING_TUBE = 10;
 const WIDTH = READING_WIDE.iphone;
 /** R12: the top of the warning's label line under the top of the feels line, px of the reference frame. */
 export const WARNING_UNDER_FEELS = 20;
+
+/** R12 at a raised text size: the px a grown label keeps clear over the ring's top hour. */
+export const WARNING_CLEAR = 1;
+/** The label's words start this far right of the line's left edge: the dot and its gap (`WARNING_BOX.dot` + 8), px of the reference frame. */
+const WARNING_LABEL_LEAD = 14;
+
+/**
+ * R12 at a raised text size (R44; row 523, FOUND Dec 12, 2026, on a live page at 393 x 852 with text size 1.3: the
+ * feels line goes down with the condition's height and lay on the label, which stayed). The label's line follows
+ * the feels line: its top stands as far under the feels line's foot as at text size 1. Under it stands the ring's
+ * top hour, which does not move, so the room is what is left between the two:
+ *   - the label at the device's text size where it stands in that room with `WARNING_CLEAR` px to spare, and its
+ *     end before the right margin (393 x 852: text size 1.15, 15 px in 20.7);
+ *   - else at text size 1, the same gap under the feels line where the room holds it, set in the room's middle
+ *     where it does not (393 x 852 at 1.3: 14 px in 14.2). The label is capitals: where the room is less than its
+ *     line but holds its capitals, the two lines' boxes cross and the letters do not (390 x 844 at 1.3: 8 px of
+ *     capitals in 10.4);
+ *   - with no room for its capitals either (320 x 640, at every text size: row 529, open), under the feels line
+ *     as before.
+ * One place for every event, never smaller than at text size 1; at text size 1 the label stands where it stood,
+ * to the px, on every frame whose room holds it with its gap. Lengths in px of the page: `base` the label line's
+ * top at text size 1, `feelsUnder` the feels line's top under the condition's at text size 1, `ringTop` the top of
+ * the ring's top hour's words, `wide` the label's words with their dot at text size 1 and `most` the room for them.
+ */
+export function warningLabelSeat(f: number, s: number, base: number, feelsUnder: number, ringTop: number, wide: number, most: number): { y: number; grow: number } {
+  const line = roleSize('line', 'iphone') * s, label = roleSize('label', 'iphone') * s;
+  // The label's top where it follows the feels line: down by the feels line's own way and by what its letters grow.
+  const follows = base + feelsUnder * (f - 1) + lettersHigh(line * f) - lettersHigh(line);
+  const gap = (28 + WARNING_UNDER_FEELS) * s - feelsUnder - lettersHigh(line);
+  const room = ringTop - (follows - gap);
+  if (f > 1 && gap + lettersHigh(label * f) + WARNING_CLEAR <= room && wide * f <= most) return { y: follows, grow: f };
+  const high = lettersHigh(label);
+  if (gap + high <= room || capitalsHigh(label) > room) return { y: follows, grow: 1 };
+  return { y: follows - gap + (room - high) / 2, grow: 1 };
+}
 
 /**
  * iPhone 01: the picture sets each hour's type by hand. How far each stands from the reach's own place, by the hour
@@ -68,6 +104,42 @@ export function readingsGrow(rows: readonly ReadingLines[]): number {
   return widest > 0 ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, (WIDTH - READING_ROW_GAP) / widest)) : TEXT_SIZE_FACTOR.max;
 }
 
+/**
+ * The readings' rows on a short phone. The frame's first short step sets the numeral 88 px high where it was 112
+ * (layout.ts, `heroNumeralShort`), so the condition's word begins 21.9 px higher, while the readings kept their four
+ * rows of 23.5 px: the last row then ends under the top of the condition's word. FOUND on a live still of main
+ * e078f60d at 320 x 640, text size 1, Dec 13, 2026: Thunderstorms lay on SUNSET, 13.2 px of its width and 2.9 px
+ * of its height.
+ *
+ * Where the widest word the condition can read (`conditionMost`) at the text size in force comes nearer than
+ * `before` px to the readings' column, the rows close up, so that the last row's ink ends `over` px above the top
+ * of the condition's capitals; a row is never under `least` px. The first row stays where it was. The window and
+ * the text size decide, never the word of the hour, so the rows do not move while the hours are turned (R50).
+ *
+ * MEASURED on that still and on one at text size 1.3, px of the reference frame: from a row's top a value's ink
+ * ends 18 px down at text size 1 and 20 px at the rows' held growth of 1.13 (`inkFoot`, `inkGrows` for each 1 of
+ * growth); the condition's capitals begin 5 px under its line's top at every text size (`capitals`).
+ */
+export const READINGS_CLOSE = { before: 8, over: 6, least: 19.5, inkFoot: 18, inkGrows: 16, capitals: 5 } as const;
+/** The widest word the hero's condition can read, px of the reference frame at text size 1: the Showcase's words and Live mode's closed list (copy.ts, row 60). */
+export function conditionMost(): number {
+  return Math.max(0, ...[...Object.values(copy.condition), ...Object.values(copy.conditionWord)].map((word) => roleWide(word, 'condition', 'iphone')));
+}
+/**
+ * The step from one reading's row to the next, px of the reference frame (`READINGS_CLOSE`): 23.5 wherever the
+ * condition's widest word stays clear of the column or the last row ends over it as it is. `f` the text size in
+ * force, `grow` the growth the rows' own type has, `count` the rows.
+ */
+export function readingsStep(frame: ScreenProps['frame'], f: number, grow: number, count = 4): number {
+  const bands = frame.bands;
+  if (!bands || count < 2) return ROW;
+  const s = frame.s, c = READINGS_CLOSE;
+  if (frame.margin + (conditionMost() * f + c.before) * s <= frame.W - frame.margin - WIDTH * s) return ROW;
+  const fit = bands.heroNumeral / (112 * s);
+  const under = (count - 1) * ROW + c.inkFoot + c.inkGrows * (grow - 1) - (102 * fit + c.capitals - c.over);
+  return under > 0 ? Math.max(c.least, ROW - under / (count - 1)) : ROW;
+}
+
 /** The four readings in one column: label left, value right. One control for the four (R14). */
 function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const { frame, nav } = props;
@@ -75,17 +147,19 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   if (rows.length === 0) return [];
   // The rows' type is held to the growth that keeps them apart, only where the root's f is over it: at f 1 the page is written as it was.
   const grow = readingsGrow(rows);
+  // On a short phone the rows close up where the condition's widest word would reach under the last of them (`readingsStep`).
+  const step = readingsStep(frame, textSizeNow(), Math.min(textSizeNow(), grow), rows.length);
   const held = textSizeNow() > grow ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : null;
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
     sized: sizedIn(flowOf(props, `reading:${r.name}`)),
-    at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
+    at: { x, y: y + frame.px(i * step), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: held ? <span data-held-f="" style={held}><ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} /></span> : <ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} />,
   }));
   out.push({
     name: 'own:readings',
-    at: { x, y, width: frame.px(WIDTH), height: frame.px(rows.length * ROW), space: 'frame' },
+    at: { x, y, width: frame.px(WIDTH), height: frame.px((rows.length - 1) * step + ROW), space: 'frame' },
     press: () => nav.go('wind'),
     spoken: rows.map((r) => r.spoken.split('. ')[0]).join('. ') + `. ${copy.readAloud.opens(copy.page.wind)}`,
     content: <Box fill />,
@@ -103,6 +177,11 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const fit = bands.heroNumeral / (112 * s);
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   const heroRows = heroRowsOn('iphone', frame);
+  const ringParts = ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } });
+  // The ring's top hour: the top of its words' box (ring.tsx: 2 px over the part's own place).
+  const ringTop = ringParts.reduce((top, part) => (part.name.startsWith('hour:') && part.at ? Math.min(top, part.at.y) : top), Infinity);
+  const f = textSizeNow();
+  const seat = warningLabelSeat(f, s, bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, (heroRows.feels! - heroRows.condition) * s, ringTop, (WARNING_LABEL_LEAD + labelWide(props.values.get('place.warning')?.text, 'iphone')) * s, frame.W - 2 * frame.margin);
   return [
     ...placePart(props),
     // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
@@ -112,10 +191,10 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     // condition's top; MEASURED 7.3 px under the line's ink): no reader of that box moves (the lead's ruling, 6:35 AM MT).
     // The numeral ends NUMERAL_ROOM px before the readings' column (it stands `inset` left of the margin).
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { ...heroRows, most: (frame.W - 2 * frame.margin) / s - WIDTH - NUMERAL_ROOM + (heroRows.inset ?? 0) }),
-    // R12: one label line under the feels line.
-    ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
+    // R12: one label line under the feels line, which it follows at a raised text size (`warningLabelSeat`).
+    ...warningPart(props, { x: frame.margin, y: seat.y, space: 'frame' }, 'label', seat.grow < f ? seat.grow : undefined),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } }),
+    ...ringParts,
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, ...DAY_ON_NOW.iphone, inFrame: true }),
   ];
