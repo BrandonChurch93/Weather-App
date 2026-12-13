@@ -972,7 +972,9 @@ export const VAPOUR = {
     // swells every mass to a disc over the whole glass whatever its depth. MEASURED heart 60,65,71 on a sky of 147:
     // 0.45 of the sky, blue over red 1.18. On iPhone the 3 o'clock icon's box 5 levels off at most, the 9 o'clock 19.
     // WRONG STILL: no pale lit top; it ends at the side lobes and does not stream past the glass; a fixed cast.
-    'fog-heart': { free: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 2.4, flat: 0.75, long: 2.25, section: 1.25, tile: 1.28, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
+    // ONE BODY WITH THE BANK OVER A MOVE (STAGE's term of Dec 13, 2026, 5:57 AM MT): no ramp of its own; `of` names
+    // the part whose object's arrival it comes and goes by, the bank's, and where no bank stands it draws nothing.
+    'fog-heart': { free: 1, of: 'fog-bank', airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 2.4, flat: 0.75, long: 2.25, section: 1.25, tile: 1.28, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -1032,7 +1034,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; of?: string; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

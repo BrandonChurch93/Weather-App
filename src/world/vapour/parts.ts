@@ -61,7 +61,10 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         if (!one) { one = { body: spare ?? createVapourBody(context, name), given: givenOf(object), key }; spare = null; bodies.set(object.id, one); }
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
-        const a = object.arrival;
+        // A row that names a part (./settings.ts, `of`) comes and goes by that part's object, not by its own: none there, nothing drawn.
+        const lead = row.of ? pass.frame.objects.find((other) => other.part === row.of) : object;
+        if (!lead) continue;
+        const a = lead.arrival;
         one.given.arrival = a ? { glass: a.glass, vapour: a.vapour, opacity: a.opacity } : null;
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.

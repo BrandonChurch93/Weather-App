@@ -23,3 +23,12 @@ export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.5 };
  * vapour sets its shares inside it.
  */
 export const FOG: AirShare = { x: 0, z: -1.5, w: 8, d: 2, top: 1 };
+
+/**
+ * The fog's heart: the vapour's body at the sculpture's own plane (z 0), across its lower glass (the vapour's lab of
+ * Dec 13, 2026; a line of the vapour's in STAGE's ground, by STAGE's yes of 5:57 AM MT). READ on the picture `Showcase Fog`:
+ * the streak crosses the sculpture from 0.55 to 0.91 of its height from its top; the shares here were then set by eye on
+ * the built frame at Desktop, iPad and iPhone so that the body stays inside x 300 to 880 of 1200 and clear of the hours'
+ * icons. The box is a limit: the body's masses are shares of it (src/world/vapour/settings.ts, HEART_FOG).
+ */
+export const HEART: InShare = { x: 0, y: -0.18, z: 0, w: 0.9, h: 0.6, d: 0.3 };

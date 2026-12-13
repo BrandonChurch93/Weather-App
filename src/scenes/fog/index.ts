@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { inAir, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, FOG } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, FOG, HEART } from './settings';
 
 const UNIT = 'fog';
 
@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           inAir(ctx, 'world.fog', 'fog-bank', FOG, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
-          inSculpture(ctx, 'now.fog', 'fog-heart', { x: 0, y: -0.18, z: 0, w: 0.9, h: 0.6, d: 0.3 }, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inSculpture(ctx, 'now.fog-heart', 'fog-heart', HEART, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

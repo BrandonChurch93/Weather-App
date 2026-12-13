@@ -17,6 +17,7 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
   'fog-bank': 'still',
+  'fog-heart': 'still',
   'haze-band': 'still',
   'smoke-billows': 'still',
   'windy-high-cloud': 'still',
@@ -42,6 +43,7 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'fog-bank': 0xb0b8c0,
+  'fog-heart': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
   'windy-high-cloud': 0xf4f4f8,
@@ -141,6 +143,7 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'cold-sea-smoke': 0.25,
   'hot-haze': 0.25,
   'fog-bank': 0.25,
+  'fog-heart': 0.25,
   // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.
 };
 
