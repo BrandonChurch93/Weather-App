@@ -84,6 +84,11 @@ export const ROD: Record<Group3Layout, RodPlaces> = {
 export const SHORT_ROD = { out: 3, rule: 6, ruleGap: 4 } as const;
 /** Short: the room a rod mark keeps from the frame's edge and from a control (section 9). */
 export const SHORT_ROD_CLEAR = 8;
+/**
+ * Short: the room a mark at the left of the rod keeps under the search button. Its line box stands some 3 px over
+ * its capitals, so 6 px of box is 9 px of ink. START: chosen so 630 to 690 x 320 keep their top mark.
+ */
+export const SHORT_ROD_UNDER_BUTTON = 6;
 
 /** iPhone: the room a rod mark keeps from the frame's right edge on a phone narrower than the reference frame. START: chosen so 390 px keeps "ft". */
 export const PHONE_ROD_CLEAR = 6;

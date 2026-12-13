@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { BILLOWS, BILLOWS_FRAG, billowBright, billowGlow, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
+import { MOTION } from '../src/world/shared/motion';
+import { VAPOUR } from '../src/world/vapour/settings';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
@@ -39,6 +41,14 @@ describe("smoke's billows", () => {
       expect(layer.travel).toBeGreaterThan(0);
       expect(layer.roll).toBeGreaterThan(0);
     }
+    // "a billow turns over once in 6 to 10 beats": the tile's second lump, the billow a visitor reads.
+    const beats = MOTION.loopBars * MOTION.beatsPerBar, lumps = VAPOUR.noise.bodyPeriods[1]!;
+    for (const layer of [...BILLOWS.layers, BILLOWS.front]) {
+      expect(beats / (layer.roll * lumps)).toBeGreaterThanOrEqual(6);
+      expect(beats / (layer.roll * lumps)).toBeLessThanOrEqual(10);
+    }
+    // The finer read is as deep as the first: it turns over with its billow, not faster.
+    expect(BILLOWS_FRAG).toContain('vec3(p.xy * ' + BILLOWS.fine[0].toFixed(1) + ', p.z)');
     // Both reads of the loop move at the layer's speed; the loop's share only mixes them.
     expect(BILLOWS_FRAG).toContain('mix(field(q, l), field(q, l - 1.0), l)');
     expect(BILLOWS_FRAG).toContain('q.x - uFlow.x * t');

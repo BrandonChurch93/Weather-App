@@ -16,6 +16,7 @@ import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './ho
 
 import { deskFront, mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, roomFlash, wallWash } from './wash';
+import { driftCss, echoCss, lineCss } from './stage';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -41,7 +42,11 @@ const LABEL = "font:500 22px/1.3 'Inter',system-ui,sans-serif;color:#aeb4bd;lett
 
 export interface Layer {
   /** `panes`: the pictures of the panes' own passes for this frame, by pane name, already decoded. */
-  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>): void;
+  /**
+   * `stage`: the frosted stage's own parts for this frame: `echo`, the app's picture of the frame taken small (or
+   * null), `bars`, the film's motion bars, and `pane`, the pane as it lies on the page.
+   */
+  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>, stage?: { echo: HTMLCanvasElement | null; bars: number; pane: Rect | null }): void;
   drawPrompt(state: PromptState): void;
   /** The words the layer has on the page now, in the order drawn. */
   textsOnPage(): string[];
@@ -54,7 +59,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
   };
 
   return {
-    draw(state, panes = {}) {
+    draw(state, panes = {}, stage) {
       clear();
       const { layer } = state;
       const expected = layerTexts(state, names, Object.keys(panes));
@@ -69,6 +74,17 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       if (layer.stage) box(under, WHOLE, `background:${STAGE.frost};`, 'frosted-stage');
       // The same frost over the street as the camera goes into the phone's screen, so the stage is there when the pane is the frame.
       if (layer.frost !== null && layer.frost > 0) box(under, WHOLE, `background:${STAGE.frost};opacity:${layer.frost};`, 'frost-over-street');
+      // The frost shows the app's colours, soft, and moves as the app moves; where the frost comes over the street,
+      // by the frost's own share, so the echo does not jump in with the stage. Over it one slow band of light.
+      const frosted = layer.stage ? 1 : (layer.frost ?? 0);
+      if (stage && frosted > 0) {
+        if (stage.echo) {
+          stage.echo.dataset.film = 'stage-echo';
+          stage.echo.style.cssText = echoCss(frosted);
+          under.appendChild(stage.echo);
+        }
+        box(under, WHOLE, `${driftCss(stage.bars)}opacity:${frosted};`, 'stage-drift');
+      }
       if (layer.glow !== null) {
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
         // It lies low and wide on the line where the desk begins, with a bluer heart (the approved desk scene).
@@ -234,6 +250,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           'phone-shine',
         );
       }
+      // The line of light that runs round the pane's edge on the stage, over the pane.
+      if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

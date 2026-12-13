@@ -41,19 +41,20 @@ export const BILLOWS = {
   /**
    * The layers behind the sculpture, far to near. MOTION 3.14's starting numbers: "near smoke 4% of the frame's width per
    * beat, far smoke 1.5%", and a loop is 8 beats: the card is about two frames wide, so 0.06 and 0.16 of the card a loop.
-   * "a billow turns over once in 6 to 10 beats": the tile holds four of its largest lumps a depth, so a quarter of a
-   * depth a loop is one lump every 8 beats.
+   * "a billow turns over once in 6 to 10 beats": the billow a visitor reads on the screen is the tile's second lump
+   * (eight a depth; the first, four a depth, is half a frame wide), so 0.1 to 0.12 of a depth a loop turns it over
+   * once in 8 to 10 beats. At a quarter of a depth a loop the small lumps were new every beat and the smoke flickered.
    */
   layers: [
-    { at: 1, across: 1.1, travel: 0.06, roll: 0.25, cover: 0.92, seed: 0.13, dark: 0.5 },
-    { at: 0.8, across: 0.95, travel: 0.09, roll: 0.25, cover: 0.85, seed: 0.37, dark: 0.75 },
-    { at: 0.62, across: 0.8, travel: 0.12, roll: 0.3, cover: 0.8, seed: 0.61, dark: 0.95 },
-    { at: 0.46, across: 0.7, travel: 0.16, roll: 0.3, cover: 0.75, seed: 0.83, dark: 1 },
+    { at: 1, across: 1.1, travel: 0.06, roll: 0.1, cover: 0.92, seed: 0.13, dark: 0.5 },
+    { at: 0.8, across: 0.95, travel: 0.09, roll: 0.1, cover: 0.85, seed: 0.37, dark: 0.75 },
+    { at: 0.62, across: 0.8, travel: 0.12, roll: 0.12, cover: 0.8, seed: 0.61, dark: 0.95 },
+    { at: 0.46, across: 0.7, travel: 0.16, roll: 0.12, cover: 0.75, seed: 0.83, dark: 1 },
   ] as readonly BillowLayer[],
   /** How many of them a level draws (far ones first to go); a capture draws all. */
   count: { high: 4, medium: 3, low: 2 },
   /** The card before the sculpture ("some passing in front of the orb"): thin, so the orb dims and is never hidden. It stands at this share of the eye's distance to the sculpture's axis. */
-  front: { at: 0.5, across: 0.55, travel: 0.2, roll: 0.3, cover: 0.3, seed: 0.29, dark: 0.6 } as BillowLayer,
+  front: { at: 0.5, across: 0.55, travel: 0.2, roll: 0.12, cover: 0.3, seed: 0.29, dark: 0.6 } as BillowLayer,
   /** The wind the travel is written for; the travel goes with the wind over it, held between these two shares. A frame with no wind: the written travel, to the right. */
   windMph: 9, windK: [0.5, 2],
   /** MOTION 3.14, Reduced motion: "smoke at half speed". */
@@ -79,7 +80,7 @@ export const BILLOWS = {
   coreFlare: 0.2, coreCoal: 0.5,
   /** The field: the tile's body, puffs and threads, by these shares; its middle level (measured on the tile: 0.58, a tenth of it under 0.45 and a tenth over 0.69); how far the place is bent by a second read (tiles); how far the field rises a loop (tiles). */
   mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
-  /** The finer read over the first: how many times finer, and its share of the field. */
+  /** The finer read over the first: how many times finer across and up (it is as deep as the first, so it turns over with its billow and no faster), and its share of the field. */
   fine: [2.3, 0.34],
   /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
   top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
@@ -186,7 +187,7 @@ float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
   vec4 w = texture(uVapourNoise, p * 0.5 + vec3(0.37, 0.11, 0.53));
   p.xy += ${f(B.warp)} * (w.rg - 0.5);
-  vec4 n = texture(uVapourNoise, p), m = texture(uVapourNoise, p * ${f(B.fine[0])} + vec3(0.19, 0.71, 0.43));
+  vec4 n = texture(uVapourNoise, p), m = texture(uVapourNoise, vec3(p.xy * ${f(B.fine[0])}, p.z) + vec3(0.19, 0.71, 0.43));
   float a = ${f(B.fine[1])};
   return ${f(B.mean)} + (dot(mix(n.rgb, m.rgb, a), ${v3(B.mix)}) - ${f(B.mean)}) / sqrt(a * a + (1.0 - a) * (1.0 - a));
 }
