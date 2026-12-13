@@ -4,6 +4,8 @@
 // this size: one of its texels is many pixels of the frame near the eye, and a line in it breaks into points there
 // (MEASURED by a look, Dec 6, 2026, 4:30 PM MT). Nothing here reads a file or a clock.
 import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type BlendingDstFactor, type BlendingSrcFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { glassOfFrame } from '../glass/dress';
+import { SHADE_BLOCKS_MOST } from '../shared/shade';
 import { warmScene } from './door';
 
 /**
@@ -18,6 +20,13 @@ export interface ValleySet {
   most?: number;
   /** A light alone: the frame's height in pixels at and over which the line has its whole light; on a shorter frame it has as much less (`lightOnFrame`). None: the whole light on every frame. */
   fullAtPx?: number;
+  /**
+   * A light that gives way to type: inside a text block of the frame that stands on the open scene (the soft shade's blocks,
+   * `WorldShade.blocks`, read off the frame's own holders and never written) the line keeps `keep` of its light, 0 to 1, and it
+   * has the whole of it from `fallPx` CSS px off a block; a block that stands in part takes as much less. None: the same light
+   * under type as beside it.
+   */
+  clear?: { fallPx: number; keep: number };
   /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
   uneven?: readonly [number, number]; unevenM?: number;
   /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
@@ -86,12 +95,42 @@ void main() {
   }
   gl_Position = at;
 }`;
-const FRAG = (dark: boolean, covers = false): string => `
+/**
+ * How much of its light a line keeps at a place `offPx` CSS px off a text block that stands by `share`: `keep` on the block, the
+ * whole from `fallPx` off it, level at both ends between. The fragment's own lines below, in script, for the proof.
+ */
+export function clearOfType(offPx: number, share: number, clear: { fallPx: number; keep: number }): number {
+  const t = Math.min(Math.max(1 - offPx / Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX), 0), 1);
+  return 1 - (1 - clear.keep) * share * t * t * (3 - 2 * t);
+}
+/** The least fall the division is guarded with, CSS px, and the least CSS px a pixel of the target. */
+const CLEAR_FALL_LEAST_PX = 1e-3;
+
+/** The type's blocks by the soft shade's own names (../shared/shade.ts), and this body's frame: the target's height in its own pixels and the CSS px one of them is. */
+const CLEAR_GLSL = (clear: { fallPx: number; keep: number }): string => `
+uniform vec4 uSoftShadeBlocks[${SHADE_BLOCKS_MOST}];
+uniform float uSoftShadeBlockShares[${SHADE_BLOCKS_MOST}];
+uniform int uSoftShadeBlockCount;
+uniform vec2 uClearFrame;
+float clearOfType() {
+  vec2 p = vec2(gl_FragCoord.x, uClearFrame.x - gl_FragCoord.y) * uClearFrame.y;
+  float type = 0.0;
+  for (int i = 0; i < ${SHADE_BLOCKS_MOST}; i++) {
+    if (i >= uSoftShadeBlockCount) break;
+    vec4 r = uSoftShadeBlocks[i];
+    vec2 h = r.zw * 0.5;
+    float t = clamp(1.0 - length(max(abs(p - (r.xy + h)) - h, 0.0)) / ${Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX).toFixed(3)}, 0.0, 1.0);
+    type = max(type, uSoftShadeBlockShares[i] * t * t * (3.0 - 2.0 * t));
+  }
+  return 1.0 - ${(1 - clear.keep).toFixed(3)} * type;
+}`;
+
+const FRAG = (dark: boolean, covers = false, clear?: { fallPx: number; keep: number }): string => `
 uniform vec4 uColour; // the line's light (a crack's: what it leaves of the frame's), and the share of it shown
-varying float vAcross; varying float vThin;
+varying float vAcross; varying float vThin;${clear ? CLEAR_GLSL(clear) : ''}
 void main() {
   float soft = 1.0 - vAcross * vAcross; // strongest along its middle, nothing at its sides
-  float by = uColour.a * vThin * soft * soft;
+  float by = uColour.a * vThin * soft * soft${clear ? ' * clearOfType()' : ''};
   gl_FragColor = ${dark ? 'vec4(mix(vec3(1.0), uColour.rgb, clamp(by, 0.0, 1.0)), 1.0)' : covers ? 'vec4(uColour.rgb * clamp(by, 0.0, 1.0), clamp(by, 0.0, 1.0))' : 'vec4(uColour.rgb * by, 1.0)'};
 }`;
 
@@ -124,11 +163,13 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   geometry.setIndex(new BufferAttribute(of.index, 1));
   const least = new Vector2(), size = new Vector2();
   const dark = set.dark === true, most = set.over ? (set.most ?? 1) : 1, covers = most > 1;
+  // A light alone gives way to type (a crack takes light and is no ground too pale for it).
+  const clear = dark ? undefined : set.clear, clearFrame = new Vector2(0, 1);
   const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
   const custom = (blendSrc: BlendingSrcFactor, blendDst: BlendingDstFactor) => ({ blending: CustomBlending, blendEquation: AddEquation, blendSrc, blendDst, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }) as const;
   const blend = dark ? custom(ZeroFactor, SrcColorFactor) : covers ? custom(OneFactor, OneMinusSrcAlphaFactor) : set.over ? custom(OneFactor, OneMinusSrcColorFactor) : ({ blending: AdditiveBlending } as const);
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark, covers), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark, covers, clear), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least }, ...(clear ? { uSoftShadeBlocks: { value: new Array<number>(SHADE_BLOCKS_MOST * 4).fill(0) }, uSoftShadeBlockShares: { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) }, uSoftShadeBlockCount: { value: 0 }, uClearFrame: { value: clearFrame } } : {}) } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();
@@ -149,6 +190,15 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
       colour.w = dark ? share * set.gain : share * lightOnFrame(set.fullAtPx, size.y);
       least.set(set.leastPx / size.x, set.leastPx / size.y);
+      if (clear) {
+        // The frame's own blocks: the very holders the sky fills once a frame (the glass's uniforms of the frame, read and never written). No frame: no block.
+        const frame = glassOfFrame(renderer), u = material.uniforms, told = frame?.uSoftShadeFrame?.value as ArrayLike<number> | undefined;
+        if (frame?.uSoftShadeBlocks && frame.uSoftShadeBlockShares && frame.uSoftShadeBlockCount && told) {
+          u.uSoftShadeBlocks = frame.uSoftShadeBlocks; u.uSoftShadeBlockShares = frame.uSoftShadeBlockShares; u.uSoftShadeBlockCount = frame.uSoftShadeBlockCount;
+          // The told frame is the layers' target, its height in its own pixels and its pixels a CSS px: this target's pixel is as many CSS px as the two heights say.
+          clearFrame.set(size.y, told[0]! / Math.max(told[1]!, CLEAR_FALL_LEAST_PX) / Math.max(size.y, 1));
+        }
+      }
       body.matrix.copy(model); body.matrixWorld.copy(model);
       warmed = true;
       renderer.render(scene, camera);
