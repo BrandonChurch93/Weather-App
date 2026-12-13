@@ -52,8 +52,8 @@ const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.fro
 const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
 /** The fog's bank: the reckoned row, each place then higher or lower and larger or smaller by turns, so its top and foot billow (Dec 11, 2026, 9:51 PM MT). */
 const BANK_FOG = bank(0.275, 0.4, 0.46, -0.03, 0.1, 0.055).map(([x, y, z, r], i) => [x, y + [0, 0.08, -0.12, 0.12, -0.1, 0.1, -0.1, 0][i]!, z, r * [1, 0.85, 1.1, 0.75, 1.1, 0.8, 1, 1][i]!] as const);
-/** The fog through the glass (lab, Dec 13, 2026): the bank's row, thickest at its middle and thin at both ends. */
-const HEART_FOG = bank(0.275, 0.1, 0.5).map(([x, y, z, r], i) => [x, y + [0, 0.1, -0.08, 0.06, -0.06, 0.08, -0.1, 0][i]!, z, r * [1, 0.55, 0.9, 1.15, 1.15, 0.9, 0.55, 1][i]!] as const);
+/** The fog through the glass (lab, Dec 13, 2026): the bank's row, thickest at its middle and thinner at both ends, its places up and down by turns. */
+const HEART_FOG = bank(0.275, 0.1, 0.5).map(([x, y, z, r], i) => [x, y + [0, -0.1, 0.02, 0.16, 0.04, 0.12, -0.08, 0][i]!, z, r * [1, 0.7, 0.95, 1.2, 1.05, 1.1, 0.7, 1][i]!] as const);
 /** Cold's row of heaps: tall and low by turns, so the smoke stands in tufts over one low band (Dec 11, 2026, 9:34 PM MT). */
 const HEAPS_COLD = heaps([0.5, 0.3, 0.46, 0.26, 0.5, 0.28, 0.38, 0.5]);
 /** Hot's row of heaps: two tall ones side by side, then low and tall by turns, so some plumes join into a wide patch and some stand thin; the places stay evenly apart, so the masses step (Dec 11, 2026, 11:03 PM MT). */
@@ -808,7 +808,7 @@ export const VAPOUR = {
     // frame's light is grey at 1 PM and the sea's own share gave no blue (zenithShare 20, seaShare 6: 6, 6, 7, near
     // black), so the body's row carries its own cast (bodies, `tint`), the picture's heart 92, 101, 111 as shares of
     // its blue; bright 0.04 to 0.044 gives back the light the cast takes. MEASURED: 63, 68, 74 on the lower glass.
-    'fog-heart': { dense: 0.36, darkBase: 0.6, fill: 0.5, bright: 0.044, sunGain: 0.3, air: 1.4 },
+    'fog-heart': { dense: 0.7, darkBase: 0.6, fill: 0.5, bright: 0.044, sunGain: 0.3, air: 1.4, milk: 1 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -949,7 +949,15 @@ export const VAPOUR = {
     // inside and the march stops at the glass's depth (MEASURED: at the sculpture's plane it showed only beside the
     // glass). `day`: it stands by day alone, its cover falling with the frame's night share (uNight), so the night's
     // frame is the one that stood (MEASURED at 10 PM: no pixel differs from 1a4b9fb7).
-    'fog-heart': { free: 1, airDay: 0, front: 1, day: 1, tint: [0.83, 0.91, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
+    // AT THE SCULPTURE'S OWN PLANE, SOFT (lab, Dec 13, 2026, 5:10 AM MT; D1068: the firm dark top line must go). By nine
+    // stills on Desktop Now, frame 240: the scene's box at z 0 (was 0.65, whole before the face, where it covered the
+    // rim), so the rim reads over the bank and the lower glass under it; a box taller than 0.6 swells the masses out
+    // before the face again (h 0.7 and 0.8: an opaque lens over the rim). grain 4.5 to 2.4 with tile 2.4 to 1.28 (the
+    // read's size kept) and the kind's milk 1: an even mist with no threads and no top line (at grain 4.5 a furred
+    // spindle with a dark top edge). dense 0.36 to 0.7 for the softer edge's loss (0.8 with grain 3: opaque). MEASURED
+    // heart on the lower glass 56,62,68 on a sky of 147: 0.42 of the sky, blue over red 1.21 (the picture's 0.44, 1.20).
+    // WRONG STILL: one smooth lens, no billows and no pale lit top; a fixed cast, not the frame's light.
+    'fog-heart': { free: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 2.4, flat: 0.6, long: 2.25, section: 1.25, tile: 1.28, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
