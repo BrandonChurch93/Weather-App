@@ -169,7 +169,7 @@ describe('film-home', () => {
     expect(style(1)).not.toContain('box-shadow');
     expect(style(0.5)).toContain('box-shadow:0 0 0 ');
     const strength = (swell: number) => Number(/rgba\([0-9,]+,([0-9.]+)\)/.exec(style(swell))![1]);
-    expect(strength(0.5)).toBeCloseTo(home.HOME_LOOK.swellRim.strength, 3);
+    expect(strength(0.5)).toBeCloseTo(home.HOME_LOOK.iconRim.strength, 3);
     expect(strength(0.9)).toBeLessThan(strength(0.5));
     expect(strength(0.9)).toBeGreaterThan(0);
   });

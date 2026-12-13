@@ -31,7 +31,7 @@ export const HOME_LOOK = {
    * where the icon is the pane, most halfway; `hold` under 1 keeps them up for more of the swell. Dec 12, 2026: with
    * the app's own opening blue the swell was dark on dark.
    */
-  swellRim: { width: 1.5, colour: '196,210,255', strength: 0.5, glow: '96,128,232', glowStrength: 0.55, glowBlur: 44, hold: 0.6 },
+  iconRim: { width: 1.5, colour: '196,210,255', strength: 0.5, glow: '96,128,232', glowStrength: 0.55, glowBlur: 44, hold: 0.6 },
   /** The vapour in the cloud drifts this far each way (of the icon's 100 units), once in this many frames. */
   drift: 3,
   driftFrames: 548,
@@ -177,8 +177,8 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
   const round = rect.width * 0.24 * (1 - swell) + corner * swell;
   // While it swells the icon is dark blue on a dark wallpaper: a thin lit rim and a soft light round it, none at rest
   // and none where it is the pane.
-  const lit = Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, swell)))) ** HOME_LOOK.swellRim.hold;
-  const rim = lit > 0.001 ? `box-shadow:0 0 0 ${px(HOME_LOOK.swellRim.width)} rgba(${HOME_LOOK.swellRim.colour},${(HOME_LOOK.swellRim.strength * lit).toFixed(4)}),0 0 ${px(HOME_LOOK.swellRim.glowBlur)} rgba(${HOME_LOOK.swellRim.glow},${(HOME_LOOK.swellRim.glowStrength * lit).toFixed(4)});` : '';
+  const lit = Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, swell)))) ** HOME_LOOK.iconRim.hold;
+  const rim = lit > 0.001 ? `box-shadow:0 0 0 ${px(HOME_LOOK.iconRim.width)} rgba(${HOME_LOOK.iconRim.colour},${(HOME_LOOK.iconRim.strength * lit).toFixed(4)}),0 0 ${px(HOME_LOOK.iconRim.glowBlur)} rgba(${HOME_LOOK.iconRim.glow},${(HOME_LOOK.iconRim.glowStrength * lit).toFixed(4)});` : '';
   const icon = div(parent, rect, `background:${blue};border-radius:${px(round)};overflow:hidden;opacity:${opacity};${rim}`, 'icon-app');
   const whole = { x: 0, y: 0, width: rect.width, height: rect.height };
   const shown = Math.max(0, 1 - swell / HOME_LOOK.skyGone);
