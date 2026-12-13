@@ -375,7 +375,9 @@ await withApp(async ({ browser, origin }) => {
   const drawnLook = join(folder, 'Weather App - Drawn camera and hours - five instants - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', drawnLook]);
   console.log(`${drawnLook}: ${Math.round(statSync(drawnLook).size / 1000)} kB`);
-  check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
+  // Row 579: the refusal of a recorded day this build does not serve is thrown in the page too, with its line; nothing else may be.
+  const unasked = app.errors.filter((one) => !String(one).includes('did not play in this build'));
+  check(unasked.length === 0, `the page threw nothing but the refusal of a recorded day it does not serve (${unasked.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
   if (moves) writeRecord();
