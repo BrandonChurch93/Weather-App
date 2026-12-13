@@ -61,6 +61,8 @@ describe('the Moon\'s stars: the part', () => {
       for (const star of stars) {
         expect(star.at.position[2] - ball.at.position[2], layout).toBeCloseTo(MOON_STARS_NEARER_SHARE * ball.box[0], 9);
         expect(star.at.position[2], layout).toBeGreaterThan(ball.at.position[2] + ball.box[0] / 2);
+        // Its real size is the table's (SP35): nearer, it is wider on the frame than at the ball's front face, by under 7 percent.
+        expect(star.box[0] / ball.box[0], layout).toBeCloseTo([0.151, 0.146, 0.115][star.values.index as number]!, 9);
       }
     }
   });

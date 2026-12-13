@@ -221,7 +221,9 @@ export type MoonStar = { across: number; up: number; width: number };
  * 0.6, one number at every phase and on both tables (the lead's ruling of Dec 12, 2026, 5:28 PM MT on the lab's sheet). It was 0.5,
  * the ball's front face: the ball's lit part is drawn nearer than that face (the family's, tests/family-moon-screen.test.ts), so
  * READ in lab stills at lit 0.80 and 1.00 it hid the upper star and cut the two others, on Desktop and on iPhone; at 0.6 the three
- * stand whole at lit 0.20, 0.50, 0.80 and 1.00 on both.
+ * stand whole at lit 0.20, 0.50, 0.80 and 1.00 on both. THE COST: a star keeps its real size and stands nearer, so it is wider on the frame than at
+ * 0.5: 6.3 percent on Desktop (the eye 1.42 m from the ball's middle), 4.3 on iPad (1.91 m), 2.8 on iPhone (2.69 m); its middle
+ * keeps its place on the frame.
  */
 export const MOON_STARS_NEARER_SHARE = 0.6;
 /**
