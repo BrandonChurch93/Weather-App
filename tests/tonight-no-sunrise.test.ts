@@ -22,10 +22,17 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const MS_PER_HOUR = 3600000;
 const moment = Date.parse(config.showcase.moment);
 
+/** One value Tonight's own bodies read (`NO_WEATHER.reads.tonight`): the temperature now, degrees. With it the forecast is not down. */
+const FORECAST_CAME = { name: 'now.temp', raw: 20 } as const;
+
 /** Tonight's frame with these raw values (null: no values at all, the first open). */
 function tonight(layout: Layout, raws: Record<string, number | string> | null, worldMs = moment, whole: SceneValues | null = null): WorldFrame {
   const size = config.sizes[layout];
-  const values: SceneValues | null = whole ?? (raws === null ? null : { get: (name) => (name in raws ? { raw: raws[name] } : undefined), count: () => 0, ids: () => [] });
+  const told: SceneValues | null = whole ?? (raws === null ? null : { get: (name) => (name in raws ? { raw: raws[name] } : undefined), count: () => 0, ids: () => [] });
+  // The forecast came (the stage's rule of the forecast alone down, src/scenes/settings.ts, `NO_WEATHER.reads`: where the page holds
+  // values and not one of those Tonight's own bodies read came, the ribbon and its glow are not staged at all). These cases are of
+  // the sunrise alone, so each set of values holds one of the ribbon's own, `FORECAST_CAME`, beside what the case tells of the sun.
+  const values: SceneValues | null = told && { ...told, get: (name) => told.get(name) ?? (name === FORECAST_CAME.name ? { raw: FORECAST_CAME.raw } : undefined), count: (of) => told.count(of), ids: (of) => told.ids(of) };
   return stageFrame({
     address: parseAddress('/tonight', config),
     format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
