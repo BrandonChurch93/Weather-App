@@ -79,13 +79,16 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   let stoppedBeats = 0, startedBeats = Infinity;
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
   else if (a && a.way === 'unform' && !a.weatherBorn) {
-    // An open fall leaves with its page (RAIN.births.leaveBeats); a boxed one with its cloud, read below by the unform's own.
-    stoppedBeats = a.share * (num(rain.values[RAIN.box.states]) != null ? RAIN.births.unformBeats : RAIN.births.leaveBeats);
+    // A fall that has only its arrival leaves with its page, open or boxed, and the stage plays that unform over `RAIN.births.leaveBeats`
+    // (in a change of kind the stage says the beats itself, read above). Read by the shorter `unformBeats` a boxed fall's clock ran at
+    // half speed: drops were still let go in the second beat and all were cut with the object (the land's count, Dec 13, 2026).
+    stoppedBeats = a.share * RAIN.births.leaveBeats;
     // A boxed fall hangs from its cloud and runs out with it: the drops in the air land at their own speed, the beads still hanging
-    // go with the cloud, the youngest first, and the last to let go lands at `outShare` of the unform. Nothing new is born.
+    // go with the cloud, the youngest first, and the last to let go has landed by `outShare` of the unform. Nothing new is born: where
+    // the leaving is longer than the hang and the fall, no bead is held back and all let go on the clock.
     const gapM = num(rain.values[RAIN.box.states]);
     if (gapM != null) {
-      const hang = RAIN.hangShownS / beatS, lets = Math.max(RAIN.births.outShare * RAIN.births.unformBeats - Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, 0);
+      const hang = RAIN.hangShownS / beatS, lets = Math.min(Math.max(RAIN.births.outShare * RAIN.births.leaveBeats - Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, 0), hang);
       stoppedBeats = stoppedBeats < lets ? (stoppedBeats * hang) / lets : hang + stoppedBeats - lets;
     }
   }

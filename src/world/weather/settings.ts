@@ -37,7 +37,7 @@ export const RAIN = {
   // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
   // which still stands there).
   // `leaveBeats`: the beats the stage plays an unform over where a page is left (the stage's FORM_BEATS; tests/rain-births.test.ts
-  // ties the two): the open fall under a leaving cloud reads its share by these, so the births stopped as the unform began and
+  // ties the two): a fall under a leaving cloud, open or boxed, reads its share by these, so the births stopped as the unform began and
   // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
   // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
   births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
