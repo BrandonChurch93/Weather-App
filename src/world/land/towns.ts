@@ -110,10 +110,23 @@ export function speckOverCut(worldYM: number, cutM: number): boolean { return wo
  */
 export function townsCutM(share: number, cutM: number, liftM: number = TOWNS.liftM): number { return share < 1 ? cutM + liftM : cutM; }
 
+/**
+ * A FIELD ON A SMALL FRAME, in plain numbers (the vertex program's own rule, TOWNS_VERT): the share of its light a speck
+ * keeps. `halfPx`: its own half side on the frame, pixels; `leastPx`: the least half side it is drawn at; `pxPerM`: the
+ * frame's pixels to a metre of the stage where it lies; `fullPxPerM`: the set scale (0: none, the towns: always whole).
+ * Whole where the speck is not held, and where the frame stands at or over the set scale; under it, as much fainter as
+ * the held speck's drawn area is larger than it was at the set scale (never fainter than its own area's share).
+ */
+export function fieldLight(halfPx: number, leastPx: number, pxPerM: number, fullPxPerM: number): number {
+  if (!(fullPxPerM > 0)) return 1;
+  const held = Math.max(halfPx / leastPx, pxPerM / fullPxPerM);
+  return Math.min(1, held * held);
+}
+
 export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
-uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
+uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform float uFull; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
 varying vec2 vCorner; varying float vLight;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
@@ -126,6 +139,13 @@ void main() {
   vec4 clip = projectionMatrix * view;
   vec4 side = projectionMatrix * (view + vec4(speck.x, 0.0, 0.0, 0.0));
   float wide = abs(side.x / side.w - clip.x / clip.w);
+  // A FIELD ON A SMALL FRAME (fullPxPerM of the set; 0: none, the towns). A speck held at its least size is drawn wider
+  // than it is. Down to the set scale of the frame (pixels a metre of the stage) a field keeps its light as it was
+  // judged; on a smaller frame a held speck is as much fainter as its drawn area is larger than it was there, so the
+  // thousands of a field do not sum to a white patch (seen at 667x375: the rain's grain under Denver, one white oval).
+  // uFull: half the frame's width in pixels over fullPxPerM, so wide * uFull / speck.x is the frame's scale over the set one.
+  float held = max(wide / uLeast.x, wide * uFull / max(speck.x, 0.000001));
+  if (uFull > 0.0) vLight *= min(1.0, held * held);
   clip.xy += corner * max(vec2(wide, wide * uLeast.y / uLeast.x), uLeast) * clip.w;
   gl_Position = vLight > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
   vCorner = corner;
@@ -183,7 +203,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const least = new Vector2(), show = new Vector3(), size = new Vector2();
   const material = new ShaderMaterial({
     vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
-    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFull: { value: 0 }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -198,6 +218,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       if (!renderer || count === 0 || at.share <= 0) return;
       drawnSize(renderer, size);
       least.set((2 * set.leastPx) / size.x, (2 * set.leastPx) / size.y);
+      material.uniforms.uFull!.value = set.fullPxPerM > 0 ? size.x / (2 * set.fullPxPerM) : 0;
       // Under reduced motion no town takes a turn: every speck swells once a loop.
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
       show.set(at.share, at.cutM, swell);

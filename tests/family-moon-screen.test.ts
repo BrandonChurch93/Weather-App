@@ -108,7 +108,7 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
     for (const lit of [0.5, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeGreaterThan(R * Math.sqrt(1 - MOON_BALL.screen.share ** 2));
     // And under the stage's stars, which stand half a ball's width nearer the eye than the ball's middle, while the moon is under 35 percent lit.
     for (const lit of [0.05, 0.16, 0.3, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeLessThan(2 * R * MOON_STARS_NEARER_SHARE);
-    for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, SPAN, 'medium')) expect(piece.nearerM ?? 0, code).toBe(0);
+    for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, SPAN, 'medium')) expect(piece.nearerM ?? 0, code).toBe(piece.name === 'moon-pearl' ? MOON_BALL.nearer * (SPAN * MOON_BALL.radiusShare) : 0); // the pearl alone, nearer by MOON_BALL.nearer of the ball's radius (it was 0: pits where pearl and ball met in the depth)
     // A large body of METHOD's table (120,000 triangles, 12 draws): two draws.
     for (const lit of ['0.16', '0.8']) {
       const pieces = moonBallPieces(lit, SPAN, 'medium');
