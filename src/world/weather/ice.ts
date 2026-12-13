@@ -165,7 +165,7 @@ export function iceAt(slot: IceSlot, loop: number, loopS: number, box: IceBox, p
   const place = (k: number): [number, number] => placeOf(slot, k, box);
   const [x, z] = place(n), lands = box.floor == null && onPlate(x, z, plate), foot = footOf(box), floor = lands ? plate.top : foot, fallM = Math.max(box.top - floor, 0), half = slot.sizeM / 2;
   if (slot.rain) {
-    const y = foot + fallOf(box) * (1 - t / roundS), long = 1 + ((fallOf(box) / roundS) * MOTION.shutterS) / slot.sizeM;
+    const y = foot + fallOf(box) * (1 - t / roundS), long = 1 + Math.max((fallOf(box) / roundS) * MOTION.shutterS, mix(ICE.rain.lenM, slot.wayRad / TURN)) / slot.sizeM; // the stroke: ICE.rain.lenM by the slot's own seed (a drop has no other use of `wayRad`), never under the shutter's
     if (y - (slot.sizeM * long) / 2 < floor) return { stage: 'gone', ageS: t, bodies: [] };
     return { stage: 'fall', ageS: t, bodies: [{ x, y, z, wideM: slot.sizeM, high: long, grown: smooth(t / roundS / ICE.pellet.grow), frost: true, star: false }] };
   }

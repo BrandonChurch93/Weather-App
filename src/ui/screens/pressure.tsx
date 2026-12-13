@@ -3,12 +3,15 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
-import { markLayoutOf, markParts } from './reading/marks';
+import { figureCame, markLayoutOf, markParts } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { PRESSURE_MARKS } from './reading/places';
 import { moved } from './shared/move';
 import { pictureParts } from './shared/picture';
 import { instrumentName } from './shared/pictureNames';
+
+/** The value the dial and its needle are the figure of (the stage's `NO_WEATHER.reads.pressure`). */
+export const PRESSURE_FIGURE = ['pres.value'] as const;
 
 const pressure: ScreenDefinition = {
   route: 'pressure',
@@ -18,7 +21,8 @@ const pressure: ScreenDefinition = {
     const { values } = props;
     const layout = markLayoutOf(props.frame);
     const places = layout === undefined ? undefined : PRESSURE_MARKS[layout];
-    const marks = places === undefined ? [] : (['low', 'high'] as const).map((end) => ({ id: end, text: copy.pressureMark[end], place: places[end] }));
+    // LOW and HIGH stand on a dial: with no reading the stage draws none, and the two words go with it.
+    const marks = places === undefined || !figureCame(values, PRESSURE_FIGURE) ? [] : (['low', 'high'] as const).map((end) => ({ id: end, text: copy.pressureMark[end], place: places[end] }));
     const parts = readingParts(props, {
       page: 'pressure',
       label: copy.readingLabel.pressure,

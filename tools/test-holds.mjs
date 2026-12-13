@@ -9,7 +9,9 @@
 // takes the lock (/tmp/heavy.lock, kit/agents/RULES.md) for each hold.
 //
 // A UNIT OF ITS OWN (the table's `own:<seconds>`) has a hold to itself with the limit the table names, and that
-// hold is LONGER than the others: tests/twice-same.test.ts, 300 s (row 461). The run says so before its first hold.
+// hold is LONGER than the others. The run says so before its first hold. The table names NONE today: its one such
+// unit, tests/twice-same.test.ts at 300 s (row 461), is cut into three files that each begin a hold and end in it
+// (the lead's row of Dec 12, 2026, 5:28 PM MT).
 //
 // NO RETRY: a unit that ended red, or ran out of a whole hold or of its own limit, is recorded and never run again
 // by this tool on this tree. Only a unit cut by a hold's end when it began with less than a whole hold is run once
