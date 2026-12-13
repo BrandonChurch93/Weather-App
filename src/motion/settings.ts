@@ -144,6 +144,14 @@ export const ANSWER_BEATS = 2;
 export const MAX_RUNNING_MOVES = 6;
 /** The screen that is a list over another (kit/spec/MOTION.md 9.4, Any screen to Search): choosing a row of it closes the list, then place to place (./mover.ts, `listClosesOver`). */
 export const LIST_ROUTE = 'search';
+/**
+ * A row of Search: when the bar of place to place starts. `end`: when the list has closed, the kit's "then" (kit/spec/MOTION.md 9.4).
+ * `half`: at the half of the list's close. `tap`: with the close, at the tap, so that the place is changed in the kit's own bar
+ * (9.3, Place to place, 1 bar). LAB (the lead's D1298 and D1306 item 6, Dec 13, 2026: a tapped row took 6.5 beats to rest).
+ */
+export const LIST_ROW_BAR = 'tap' as 'tap' | 'half' | 'end';
+/** The half of the list's close, where `half` starts the bar: the share at which the face turns (src/app/settings.ts, `MOVE_HALF`). */
+export const LIST_ROW_HALF = 0.5;
 /** Minutes in an hour, for the hours an hour move crosses. */
 export const MINUTES_PER_HOUR = 60;
 

@@ -15,7 +15,8 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { LIST_ROUTE, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { LIST_ROUTE, LIST_ROW_BAR, LIST_ROW_HALF, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { KIND_BODIES } from './travellers';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
@@ -30,7 +31,8 @@ export interface Shown {
   held?: number;
 }
 /** One move running. */
-export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
+/** `row`: the close of the list by a row of Search (`listClosesOver`): the place asked for runs after it or beside it (`LIST_ROW_BAR`). */
+export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean; row?: true }
 export interface Mover {
   /** The state under every running move: the one shown when none runs. */
   shown: Shown;
@@ -45,14 +47,16 @@ export interface Mover {
    */
   landed?: readonly Leg[];
   /**
-   * The state waiting (`queued`) waits for the END of the move running, not for room: "Choosing a row closes the list, then place to
-   * place" (kit/spec/MOTION.md 9.4, Any screen to Search; `listClosesOver`). Absent where it waits for room alone.
+   * The state waiting (`queued`) waits on the list's close and not for room: "Choosing a row closes the list, then place to
+   * place" (kit/spec/MOTION.md 9.4, Any screen to Search; `listClosesOver`), for its end or its half (`LIST_ROW_BAR`). Absent where
+   * it waits for room alone.
    */
   waits?: true;
 }
 /**
- * What a screen reads of the frame's move. `leads`: another state waits for this move's end (`Mover.waits`), so past its half the
- * page stands on this move's own `to` and not yet on the address asked for.
+ * What a screen reads of the frame's move. `leads`: the list's close by a row of Search (`Leg.row`), read alone to its end though
+ * the place's own bar may run beside it: past its half the page stands on this `to`, the place the list stood over, or with the
+ * bar started at the tap the place asked for (`LIST_ROW_BAR`).
  */
 export interface MoveNow { from: Address; to: Address; move: MoveSpec; state: MoveState; leads?: true }
 
@@ -171,7 +175,10 @@ export function moverSettle(mover: Mover, nowBars: MotionBars, underFinger = fal
   const landed = [...(mover.landed ?? []), ...mover.legs.slice(0, lastDone + 1)].filter((leg) => fallInTheAir(legState(leg, nowBars)));
   const kept: Mover = landed.length ? { ...mover, landed } : withoutLanded(mover);
   let next: Mover = lastDone < 0 ? kept : { ...kept, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
-  if (next.queued && next.legs.length < (underFinger || next.waits ? 1 : MAX_RUNNING_MOVES)) next = withoutWait(startLeg(next, next.queued, nowBars, underFinger));
+  // A row of Search whose bar starts at the half of the list's close (`LIST_ROW_BAR`): the place waits for that half and no longer.
+  const lead = next.waits && LIST_ROW_BAR === 'half' ? next.legs[next.legs.length - 1] : undefined;
+  const room = lead ? legState(lead, nowBars).share >= LIST_ROW_HALF : next.legs.length < (underFinger || next.waits ? 1 : MAX_RUNNING_MOVES);
+  if (next.queued && room) next = withoutWait(startLeg(next, next.queued, nowBars, underFinger));
   return next;
 }
 
@@ -181,11 +188,15 @@ export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars, opti
   if (sameShown(moverTarget(settled), next)) return settled;
   // Under the finger only one change runs at a time (9.5): the newest kind waits for the one running.
   if (settled.legs.length >= (options.underFinger ? 1 : MAX_RUNNING_MOVES)) return { ...settled, queued: next };
-  // A row of Search: the list closes over the place it stood on, and the place changes when it has closed (9.4).
-  const over = listClosesOver(moverTarget({ ...settled, queued: null }), next);
+  // A row of Search: the list closes over the place it stood on, and the place changes when it has closed (9.4), or from the
+  // close's half, or beside the close from the tap (`LIST_ROW_BAR`). Under reduced motion it is one fade from the old to the new (9.2).
+  const over = settled.reducedMotion ? null : listClosesOver(moverTarget({ ...settled, queued: null }), next);
   if (over) {
     const closing = withoutWait(startLeg(settled, over, nowBars, options.underFinger));
-    if (closing.legs.length > settled.legs.length) return { ...closing, queued: next, waits: true };
+    if (closing.legs.length > settled.legs.length) {
+      const led: Mover = { ...closing, legs: [...closing.legs.slice(0, -1), { ...closing.legs[closing.legs.length - 1], row: true }] };
+      return LIST_ROW_BAR === 'tap' ? startLeg(led, next, nowBars, options.underFinger) : { ...led, queued: next, waits: true };
+    }
   }
   return withoutWait(startLeg(settled, next, nowBars, options.underFinger));
 }
@@ -264,11 +275,23 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     return after && plain.air.kind === after.kind ? stage(shown, after.words) : plain;
   };
   let staged: StagedMove = plainOf(mover.shown);
+  // A place's bar that runs beside the close of the list (`LIST_ROW_BAR`): what the close is still gathering by `form` (the ring, the hero, the week's row, which
+  // Search does not hold on a phone) keeps the close's gathering under the bar's own word. MEASURED without it (Dec 13, 2026, 2:00 PM MT, live, iPhone): the bar's
+  // word replaced the close's and all of it stood whole in the one frame of the list's half, 28,821 px by over 24 of 255 (form A), 19,310 px (form B).
+  let gathering: StagedMove['objects'] | null = null;
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
     staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place, ...(leg.to.swipe === -1 ? { back: true } : {}), ...(leg.to.held ? { held: leg.to.held } : {}) });
+    const under = gathering;
+    if (under) staged = { ...staged, objects: staged.objects.map((one) => {
+      const was = under.find((old) => old.id === one.id || `${old.id}${KIND_BODIES.was}` === one.id)?.arrival;
+      if (!was || was.way !== 'form') return one;
+      const mine = one.arrival;
+      return { ...one, arrival: mine ? { ...mine, vapour: Math.min(mine.vapour, was.vapour), glass: Math.min(mine.glass, was.glass), opacity: mine.opacity * was.opacity } : was };
+    }) };
+    gathering = leg.row && !state.done ? staged.objects : null;
   }
   return staged;
 }
@@ -359,7 +382,12 @@ export function moveNow(mover: Mover, nowBars: MotionBars): MoveNow | null {
   for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
     const leg = mover.legs[i];
     const state = legState(leg, nowBars);
-    if (state.running) return { from: leg.from.address, to: leg.to.address, move: leg.move, state, ...(mover.waits && i === mover.legs.length - 1 ? { leads: true as const } : {}) };
+    if (!state.running) continue;
+    // A row of Search: while the list closes the interface reads the close alone, whatever the place's bar does beside it.
+    const lead = leg.row ? leg : i > 0 && mover.legs[i - 1].row ? mover.legs[i - 1] : null;
+    const closing = lead === leg ? state : lead ? legState(lead, nowBars) : null;
+    if (lead && closing?.running) return { from: lead.from.address, to: (LIST_ROW_BAR === 'tap' && lead !== leg ? leg : lead).to.address, move: lead.move, state: closing, leads: true };
+    return { from: leg.from.address, to: leg.to.address, move: leg.move, state };
   }
   return null;
 }
