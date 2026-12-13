@@ -607,6 +607,8 @@ function heldByASizeMove(frames, sizes, clear = CLEAR_OF_A_SIZE_MOVE) {
 // A move of size takes a turn of its own: a turn that has run longer than this when it comes to the first frame of a
 // move ends there, so the turn that holds through the move is no longer than the move's stretch (the lead's D1220:
 // turns of 15 minutes at most). The frames a move begins on are the free frames whose next frame is held.
+// Only a turn that has recorded a frame ends there: a turn that begins on a move's first frame goes on, however long
+// the page took to open (else a slow start, over 60 s, would end turn after turn on the same frame with nothing drawn).
 const A_MOVE_BEGINS_A_TURN_AFTER = 60;
 function beginsAMove(frames, held) {
   return new Set(frames.filter((f, i) => !held.has(f) && held.has(frames[i + 1])));
@@ -976,6 +978,7 @@ async function record() {
   const sizeMoves = [];
   let turnsHeldOpen = 0;
   let roadsDrawnAgain = 0;
+  let recordedThisTurn = 0;
   say(`film: ${NAME}`);
   say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; ${every === 1 ? 'every frame' : `every ${every}th frame`}, ${fps} fps`);
 
@@ -1366,7 +1369,7 @@ async function record() {
       let heldOpen = false;
       const moveBegins = beginsAMove(frames, held);
       for (const f of missing) {
-        if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {
+        if (inTurns && moveBegins.has(f) && recordedThisTurn > 0 && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {
           if (recordedNow > 0) addTiming(shot, recordedNow, (Date.now() - shotStarted) / 1000);
           endTurn(`shot ${shot.shot} is recorded up to frame ${f}; a move of size begins there and takes a turn of its own (faults row 595); ${missing.length - recordedNow} of its ${frames.length} frames are left`);
         }
@@ -1409,6 +1412,7 @@ async function record() {
         await page.screenshot({ path: part, ...FRAME.shot });
         execFileSync('mv', [part, frameFile(shot, f)]);
         recordedNow += 1;
+        recordedThisTurn += 1;
         madeInTurn += 1;
         if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
       }
