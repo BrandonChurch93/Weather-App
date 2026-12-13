@@ -524,7 +524,16 @@ export const DECK_SHEET = {
   // allows 0.109, and runs at 3:00 PM on the three layouts, where main's navy midday had none. The row is that
   // row times 0.56, the palest tried that the judge passes with room ("Gusts 17" 4.69 to 1 on 0.101; at 0.6 it
   // stood at 4.51 on 0.108). LACKS: the day is a dark slate, darker than the Rain kind's. AUTHORED, as seenByKind is.
-  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
+  // band, lean: the high sheet's own band over the line and what is left of it at the frame's right (in place of
+  // the `as` kind's DECK_RELIEF row's). Dec 13, 2026 (D929, fault row 536): with Rain's row 1.2, 1.05, 0.95 the open
+  // air between the field's far edge and the line read as a grey-tan band under the navy sheet at 5:00 PM on
+  // Desktop Now (89, 95, 104 at x20-300 y470; the sheet over it 60, 78, 97), where the approved Rain's strip on the
+  // line is paler than its deck and cool (136, 156, 170 under 119, 143, 165). The row lifts the green and the blue
+  // and not the red; the right keeps less, since the readings stand on it with no shade behind them. bandUp: the
+  // height (a sine) over which the band falls to 1/e, in place of the `as` row's up: with Rain's 0.07 the lifted
+  // band reached the hero's two lines at 7:00 PM on Desktop Now and the kit's judge named "Rainbow in the eastern
+  // sky." (4.43 to 1 on 0.187 where white allows 0.183; MEASURED). AUTHORED.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493], band: [1.3, 1.55, 1.9], bandUp: 0.04, lean: 0.12 } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number]; band?: readonly [number, number, number]; bandUp?: number; lean?: number }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,

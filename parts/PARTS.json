@@ -158,7 +158,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "fbb39c0b6fd2f785264cda1edb2aad47939118a27c8f8f513aee0db0aae11209",
+      "sha256": "d5750b9d90b6d88ef4d88e7f9ccb495f6155626b5f8d15fa13b2d885b2adcf3c",
       "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "d3527b8ad8774e9022ce2d3b47dfcf1f1d8b090c712f6c55ce76dde752202576",
+      "sha256": "18ef3db96225026b92637683b6d6efa1462122625b20a674bb26be39c9667031",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. Dust's lean falls with the height (Dec 9, 2026) so no level dark bar stands on its horizon, with its own mid and light on iPad and iPhone for the type's ground; its air low over the line is one even tan. Hot's evening air rides the same road as one row (Dec 9, 2026): the low sun's amber on the clear air, whole with the sun from 0 to 12 degrees up, gone by 20 degrees and by 6 under the horizon, so a hot noon and a hot night are the clear sky as it was; it lacks the picture's blown gold round the ball (the world's glare) reads a dusty mauve in the passage between its heights and reads red in the morning. Snow and Ice have a day (fault 349, Dec 9, 2026): their twilight row turns from the dawn's set to a day set over the sun's first 8 degrees and holds it, so no hour from sunrise to noon is darker than the dawn before it; Ice by day is an even steel sheet, not its picture's dark heaped overcast, and its warm line over the horizon stands at the picture's hour alone. In a change of size (faults 327 and 340, Dec 10, 2026) every set the sky keeps by a layout's name is the layout left, whole, up to a short soft cross that stands round the place where the layout's name flips (REFLOW_TURN), and the one arrived at after it, so the sky does not step there; at rest nothing is changed. It is live only where the frame gives the move (WorldFormat.reflow). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -1142,7 +1142,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "e47c1ca81640fdb7c9b8b31e0a833d2e5900f0b43c2351d4f94144170f68621a",
+      "sha256": "6fd948da743af5d6e0ec395845dc8ab7e3cd385d80e677f616d24ce1caaed37d",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
