@@ -63,9 +63,11 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
     // Behind the spine's root the distance is to the root itself, so nothing steps.
     const across = Math.abs(off) > Math.PI / 2 ? r : r * Math.abs(Math.sin(off)), wide = arm.wide * Math.max(0.25, 1 - set.armTaper * t), bell = Math.exp(-(across * across) / (wide * wide));
     const torn = smooth(0, set.armTorn[0], 1 - t + set.armTorn[1] * (2 * lumps(2.4 * sx + 17 * k + 3, 2.4 * sy + 29 * k + 7, 9) - 1));
-    dark *= 1 - Math.min(1, arm.gain * bell * torn);
-    plain *= 1 - Math.min(1, arm.gain * bell * torn) * set.armMilk[0] * (1 - smooth(0, set.armMilk[1], t)); // its milk: whole at its root, none from that share of its length
-    spine = Math.max(spine, set.armSpine[0] * Math.exp(-(across * across) / (set.armSpine[1] * set.armSpine[1] * wide * wide)) * torn * (1 - smooth(0.4 * set.armSpine[2], set.armSpine[2], t)));
+    // Its fibres: the ridges of a noise laid along the arm (across it by its own width, along it by its length).
+    const fibreAt = 1 - Math.abs(2 * lumps(set.armFibre[1] * (r * Math.sin(off)) / wide + 11 * k + 5, set.armFibre[2] * r + 7 * k + 3, 10) - 1), fibre = 1 - set.armFibre[0] + set.armFibre[0] * fibreAt * fibreAt;
+    dark *= 1 - Math.min(1, arm.gain * bell * torn * fibre);
+    plain *= 1 - Math.min(1, arm.gain * bell * torn * fibre) * set.armMilk[0] * (1 - smooth(0, set.armMilk[1], t)); // its milk: whole at its root, none from that share of its length
+    spine = Math.max(spine, set.armSpine[0] * Math.exp(-(across * across) / (set.armSpine[1] * set.armSpine[1] * wide * wide)) * torn * fibreAt * fibreAt * fibreAt * fibreAt * (1 - smooth(0.4 * set.armSpine[2], set.armSpine[2], t)));
     ends = Math.max(ends, Math.exp(-(across * across) / (4 * wide * wide + 0.02)) * smooth(0.45, 0.85, t) * (1 - smooth(1.05, 1.5, t)));
   }
   const arms = 1 - dark, base = 1 - (1 - lit) * dark, stands = 1 - (1 - still) * plain;
