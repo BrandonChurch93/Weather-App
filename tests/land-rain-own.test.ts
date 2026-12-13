@@ -76,7 +76,8 @@ describe("the rain's light on a picture of its own", () => {
   });
 
   // THE ARMS (D1114, steps 1 and 2). One arm alone, nothing carried and no lumps in its end, so a point's place is its own.
-  const ONE_ARM = { ...OWN, haze: [0, 1] as const, full: 0, wisps: 0, warp: 0, swirl: 0, armCarry: 0, armTorn: [0.5, 0] as const, armTaper: 0 };
+  // Restated with own8: no fibres in it and no dust taken off the heart, so the arm is the one bell these lines hold.
+  const ONE_ARM = { ...OWN, haze: [0, 1] as const, full: 0, wisps: 0, warp: 0, swirl: 0, armCarry: 0, armTorn: [0.5, 0] as const, armTaper: 0, armFibre: [0, 1, 1] as const, heart: [OWN.heart[0], 0] as const };
   const inArms = (ax: number, ay: number, set: typeof OWN): ReturnType<typeof rainLightAt> => rainLightAt(ax / set.armSpace[0], ay / set.armSpace[1], set);
 
   it('carries most of its light in its arms: without them less than half of it stands', () => {
