@@ -1,7 +1,7 @@
 // The fine bubbles inside Tonight's tube (settings: TUBE_BUBBLES; kit/spec/MOTION.md 7.3, Ambient). One draw of small soft
 // rounds after the glass, the pillars' bubbles' own speck program (src/world/weather/shaders.ts, by import). No object of
 // their own: they read the frame's tube pieces (the stage's part, read and never written), so a speck is where the tube is.
-import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector4 } from 'three';
+import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -9,7 +9,8 @@ import { lightOf } from '../light/frame';
 import { stream } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { ribbonHeightAt } from '../stage';
-import { BUBBLE_FRAG, BUBBLE_VERT } from '../weather/shaders';
+import { BUBBLE_FRAG } from '../weather/shaders';
+import { OWN_SPECK_VERT, nightSpeckLight } from './specks';
 import { TUBE_BUBBLES } from './settings';
 
 /** A speck's own seeds, each 0 to 1: where along the tube it is born, how far off the tube's line it stands (and to which side), when in the loop, and its size and light. */
@@ -65,7 +66,9 @@ export function createTubeBubblesDrawer(context: PartContext): PartDrawer {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
   geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
   const own = new Vector4(0, B.fill, B.key, B.soft);
-  const material = new ShaderMaterial({ uniforms: { uBub: { value: own } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  // The speck's own light by night (./specks.ts, settings NIGHT_SPECKS): the pillars' vertex text with one more light, given anew each draw.
+  const night = new Vector3();
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uOwn: { value: night } }, vertexShader: OWN_SPECK_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
   const rounds = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
   rounds.frustumCulled = false; scene.add(rounds); geometry.instanceCount = 0;
   let held: object | null = null, shown = 0, made = false;
@@ -80,6 +83,7 @@ export function createTubeBubblesDrawer(context: PartContext): PartDrawer {
     draw(pass: PartPass) {
       if (!lit()) return;
       const frame = pass.frame, tube = tubeOf(frame), loop = share(frame.motionBars / MOTION.loopBars);
+      night.fromArray(nightSpeckLight(pass.shared?.light?.sunAltitudeDeg ?? lightOf(frame).sunAltitudeDeg));
       let n = 0;
       if (tube && tube.here > 0) {
         const count = tubeSpeckCount(tube.east - tube.west, tube.wideM, frame.reducedMotion === true, specks.length), z = tube.pieces[0]!.at.position[2];

@@ -164,6 +164,12 @@ export const isWetIcon = (icon: string | null | undefined): boolean => !!icon &&
 const RAIN_KINDS: Kind[] = ['rain', 'showers', 'rainbow', 'heavy_rain'];
 const LOUD_KINDS: Kind[] = [...RAIN_KINDS, 'thunderstorm', 'snow', 'blizzard', 'ice', 'windy', 'tornado', 'hurricane'];
 export const isRainKind = (kind: Kind | null | undefined): boolean => !!kind && RAIN_KINDS.includes(kind);
+/**
+ * The kinds in which something falls: rain, snow, sleet or hail. Under one of them the Map at NOW is never told a rate of
+ * 0, which the stage reads as "nothing falls" and so left the snow and the sleet out from under their cloud (D603).
+ */
+const FALLING_KINDS: Kind[] = [...RAIN_KINDS, 'thunderstorm', 'snow', 'blizzard', 'ice', 'tornado', 'hurricane'];
+export const isFallingKind = (kind: Kind | null | undefined): boolean => !!kind && FALLING_KINDS.includes(kind);
 /** A rain, snow, thunder or wind kind: such a place is not "quiet" (3.11, places headline). */
 export const isLoudKind = (kind: Kind | null | undefined): boolean => !!kind && LOUD_KINDS.includes(kind);
 
