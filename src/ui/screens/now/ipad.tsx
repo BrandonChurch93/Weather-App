@@ -56,6 +56,12 @@ function readingBlock(props: ScreenProps): ScreenPart[] {
   });
 }
 
+/** The four readings' boxes as the block places them, CSS px of the frame, by name. */
+export function ipadReadingBoxes(props: ScreenProps): { name: ReadingName; x: number; y: number; width: number; height: number }[] {
+  const { frame } = props;
+  return readings(props).map((r) => ({ name: r.name, x: frame.x(AT[r.name].x, 'left'), y: frame.y(AT[r.name].y, 'top'), width: frame.px(WIDTH), height: frame.px(44) }));
+}
+
 export function ipadParts(props: ScreenProps): ScreenPart[] {
   const { frame } = props;
   // The ring as the layout places it: the one arithmetic the world's ring is staged from too (D153).

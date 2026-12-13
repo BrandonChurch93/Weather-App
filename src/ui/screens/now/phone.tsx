@@ -6,7 +6,7 @@ import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { Box, inksWithUnit } from '../shared/Type';
-import { DAY_ON_NOW, NUMERAL_ROOM, desktopParts, heroRowsOn, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
+import { DAY_ON_NOW, NUMERAL_ROOM, desktopParts, heroRowsOn, heroPart, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_BOX, ringType } from './ring';
@@ -65,6 +65,15 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
     content: <Box fill />,
   });
   return out;
+}
+
+/** The four readings' rows as the column places them, CSS px of the frame, by name; none where the layout has no bands. */
+export function phoneReadingBoxes(props: ScreenProps): { name: ReadingName; x: number; y: number; width: number; height: number }[] {
+  const { frame } = props;
+  const bands = frame.bands;
+  if (!bands) return [];
+  const x = frame.W - frame.margin - WIDTH * frame.s;
+  return readings(props).map((r, i) => ({ name: r.name, x, y: bands.heroTop + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW) }));
 }
 
 export function phoneParts(props: ScreenProps): ScreenPart[] {

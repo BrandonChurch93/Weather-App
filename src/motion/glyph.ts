@@ -28,6 +28,18 @@ export const OTHER_SIDE_START = 'other:';
 /** The id the interface gives the reading's glyph on Now (src/ui/, read on the face: `reading:wind:glyph`). */
 export const readingGlyphId = (instrument: string): string => `reading:${instrument}:glyph`;
 
+/**
+ * How many times its size at home the carried glyph stands at the instrument's middle (fault row 25, D801: at the half of the
+ * move the glyph is all that stands, and at its size on Now it was a speck in an empty frame). It grows as it goes. START: no
+ * page gives it.
+ */
+export const GLYPH_GROWS = 4;
+/**
+ * A home that holds no glyph at rest (iPad's and iPhone's Now: the reading is words alone; the face hands the box with nothing
+ * of it standing): the glyph comes out of the words over this share of its way and goes back into them over the same share.
+ */
+export const GLYPH_COMES_BY = 0.25;
+
 export interface GlyphCarry {
   /** The instrument's route: `wind`, `humidity`, `pressure`, `sun`. */
   instrument: string;
@@ -67,7 +79,9 @@ export function withGlyphCarried(icons: readonly WorldIcon[], home: WorldIcon, m
   const HALF = 0.5;
   const centre = { x: home.rect.x + home.rect.width * HALF, y: home.rect.y + home.rect.height * HALF };
   const at = middle ? { x: mix(centre.x, middle.xPx, carry.way), y: mix(centre.y, middle.yPx, carry.way) } : centre;
-  const carried: WorldIcon = { ...home, rect: { ...home.rect, x: at.x - home.rect.width * HALF, y: at.y - home.rect.height * HALF }, phase: carry.phase };
+  const grown = mix(1, GLYPH_GROWS, carry.way);
+  const stands = home.phase + (1 - home.phase) * Math.min(1, carry.way / GLYPH_COMES_BY);
+  const carried: WorldIcon = { ...home, rect: { x: at.x - home.rect.width * grown * HALF, y: at.y - home.rect.height * grown * HALF, width: home.rect.width * grown, height: home.rect.height * grown }, phase: carry.phase * stands };
   // The page may hand the leaving side's icons beside the arriving side's, their ids begun `other:` (the frame's builder, Dec 5, 2026): the glyph is the move's, so that copy is left out.
   const rest = icons.filter((one) => one.id !== `${OTHER_SIDE_START}${home.id}`);
   return rest.some((one) => one.id === home.id) ? rest.map((one) => (one.id === home.id ? carried : one)) : [...rest, carried];

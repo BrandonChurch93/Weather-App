@@ -12,6 +12,8 @@ import type { WorldIcon } from '../../core/frame';
 import type { InterfacePanel } from '../frame/panels';
 import type { Route, ScreenProps } from './contract';
 import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, addPanelBox, listedHours, readings, type ReadingName } from './now/desktop';
+import { ipadReadingBoxes } from './now/ipad';
+import { phoneReadingBoxes } from './now/phone';
 import { shortHourIcons } from './now/small';
 import { removePanels } from './places';
 import { labelGlyphBox } from './reading/parts';
@@ -23,6 +25,11 @@ const GLYPH_OF: Record<Exclude<ReadingName, 'sun'> | 'moon', string> = { wind: '
 /** The Moon's glyph is `clear-night` mirrored (SCREENS, screen 8): the state says so. */
 const MIRRORED = 'mirrored';
 const REST = 'rest';
+
+/** The side of the glyph a reading's move carries from iPad's and iPhone's Now, px of the reference frame, at its start. START: no page gives it. */
+export const READING_GLYPH_CARRIED = { ipad: 20, iphone: 16 } as const;
+/** The height of a reading's label line there, px of the reference frame: the glyph starts on the label. */
+const READING_LABEL_LINE = 20;
 
 const sunGlyph = (props: ScreenProps): string => (props.values.get('sun.next')?.raw === 'sunrise' ? 'sunrise' : 'sunset');
 
@@ -36,6 +43,21 @@ function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
   if (frame.layout === 'short') {
     const phase = shown * (opening ? opening.parts.hours : 1);
     return shortHourIcons(props).map(({ k, code, rect }) => ({ id: `hour:${k}:icon`, rect, code, state: REST, phase }));
+  }
+  if (frame.layout === 'ipad' || frame.layout === 'iphone') {
+    // No glyph stands beside a reading here (approved iPad 01, iPhone 01). The box is handed all the same, with nothing of it
+    // standing, at the head of the reading's label: the move to the reading's page carries it from there (src/motion/glyph.ts;
+    // fault row 25, D801), so the tapped reading goes to its figure as Desktop's does and the half of the move is not empty.
+    const boxes = frame.layout === 'ipad' ? ipadReadingBoxes(props) : phoneReadingBoxes(props);
+    const side = frame.px(READING_GLYPH_CARRIED[frame.layout]);
+    const line = frame.px(READING_LABEL_LINE);
+    return boxes.map(({ name, ...box }) => ({
+      id: `reading:${name}:glyph`,
+      rect: { x: box.x, y: box.y + (Math.min(box.height, line) - side) / 2, width: side, height: side },
+      code: name === 'sun' ? sunGlyph(props) : GLYPH_OF[name],
+      state: REST,
+      phase: 0,
+    }));
   }
   if (frame.layout !== 'desktop') return [];
   const out: WorldIcon[] = [];
