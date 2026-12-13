@@ -96,6 +96,15 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, nowDaysPx: 70, nowLinePx: 55, nowLineFromPx: 366, nowFallClearPx: 8, nowSkyPx: 304, nowLeastShare: 0.75, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
+ * A narrow phone (./camera.ts, `narrowShare`, `narrowFraming`). `marginPx`: the room kept, px of the frame, between a row of
+ * objects' box and each edge of the frame: a day's word is wider than its pillar by 7 px a side and wants a clear edge (at 375 px
+ * of width the reference picture's row stands 16 px in, so that frame and every wider one keep the fitted picture, to the bit).
+ * `leastShare`: the least share of its fitted size the picture is laid at; the layout goes down to 320 px of width (SCREENS R03),
+ * where the share is 0.84, and under this one the picture is cut by the edges again rather than made smaller.
+ */
+export const NARROW_PHONE = { marginPx: 16, leastShare: 0.8 } as const;
+
+/**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a
  * frame only while no values of the place in view have come (the first frames of a page, a place with no reply):
  * once they have, `stageFrame` stands the place where its own values say (src/scenes/place.ts, the `place-at` part).
