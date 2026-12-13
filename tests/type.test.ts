@@ -265,7 +265,8 @@ describe('the CSS the three layouts read', () => {
     // Restated Dec 11, 2026: 4 became 5 with the close shadow of a place's words on Places under fog (settings.ts, NEAR_CELL_SHADOW).
     // Restated Dec 12, 2026: 5 became 6 with the small line under the numeral on a phone on its side (settings.ts, NEAR_SHORT_LINE_KINDS; tests/type-short-hero-line.test.ts).
     // Restated Dec 12, 2026: 6 became 7 with the readings' lighter rim on a phone on its side (settings.ts, NEAR_SHORT_LIGHT_KINDS; tests/type-short-readings.test.ts).
-    expect(css.match(/text-shadow/g)!.length).toBe(7);
+    // Restated Dec 12, 2026: 7 became 8 with the warning's words on Now (settings.ts, NEAR_WARNING_SHADOW; tests/type-warning-line.test.ts).
+    expect(css.match(/text-shadow/g)!.length).toBe(8);
     expect(NEAR_SHADOW).toEqual({ blurEm: 0.7, share: 0.55, times: 3 });
     expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
     expect(NEAR_VEIL.share).toBe(0.15);
