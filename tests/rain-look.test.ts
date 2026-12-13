@@ -83,4 +83,26 @@ describe('the rain of the first look', () => {
       if (layout === 'desktop') expect(now()).toEqual(was); // Desktop's two are one number
     }
   });
+  test('row 503, step two: a speck is a short dash on iPad and iPhone, Desktop\'s is as it was, and a driven rain keeps the dot (D901, D931)', () => {
+    expect(RAIN.streak.layoutSpeckShutter.desktop).toBe(RAIN.streak.speckShutter);
+    expect(RAIN.streak.layoutSpeckRound.desktop).toBe(RAIN.streak.speckRound);
+    for (const layout of ['ipad', 'iphone'] as const) {
+      expect(RAIN.streak.layoutSpeckShutter[layout]).toBeGreaterThan(2); // MEASURED: at 2 the marks were still dots (61 of 103 under 6 px on iPad)
+      expect(RAIN.streak.layoutSpeckShutter[layout]).toBeLessThan(4); // MEASURED: at 4 the median mark is over the pictures' (10.4 px to 7.1 on iPad)
+      expect(RAIN.streak.layoutSpeckRound[layout]).toBeGreaterThanOrEqual(RAIN.streak.layoutSpeckShutter[layout]); // the cap never cuts the dash the shutter draws
+    }
+    const air = (windMph: number) => ({ windMph, windFromDeg: 270, headingDeg: 0, visibilityM: 8000, objects: [{ part: RAIN.funnel.ringed.part }] as never });
+    const bare = rainUniforms({ shutterS: 1 / 48, minDrawPx: 1, focalPx: 1000, pixelRatio: 1, level: 'high' });
+    expect([bare.uSpeckShut.value, bare.uSpeckRound.value.x]).toEqual([RAIN.streak.speckShutter, RAIN.streak.speckRound]); // no layout told: the settings' own
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const set = () => rainUniforms({ shutterS: 1 / 48, minDrawPx: 1, focalPx: 1000, pixelRatio: 1, layout, level: 'high' });
+      const own = set(), u = set(), now = () => [u.uSpeckShut.value, u.uSpeckRound.value.x];
+      expect(now()).toEqual([RAIN.streak.layoutSpeckShutter[layout], RAIN.streak.layoutSpeckRound[layout]]);
+      expect(u.uSpeckRound.value.y).toBe(RAIN.streak.speckTail);
+      updateRainUniforms(u, air(RAIN.gust.toMph)); rainDress(u, own, own, 0);
+      expect(now()).toEqual([RAIN.streak.layoutSpeckShutter[layout], RAIN.streak.layoutSpeckRound[layout]]); // the ring's light rain through its gust: the layout's dash
+      updateRainUniforms(u, air(81)); rainDress(u, own, own, 0);
+      expect(now()).toEqual([RAIN.streak.speckShutter, RAIN.streak.speckRound]); // a hurricane: the dot that stood before
+    }
+  });
 });

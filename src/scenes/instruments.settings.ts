@@ -96,7 +96,7 @@ export const LAB_ARCH_LEG_IN = { wide: { right: [0], left: [0] }, narrow: { righ
  */
 export const LAB_ARCH_TICKS = {
   wide: { round: 29, stepDeg: 6, legs: 0, radiusShare: 0.875, gap: 0.0156, plain: [0.0206, 0.0049, 0.0036], top: [0.0241, 0.0052, 0.0039], ends: [0.0206, 0.0049, 0.0036] },
-  narrow: { round: 27, stepDeg: 180 / 26, legs: 4, radiusShare: 0.836, gap: 0.0123, plain: [0.0272, 0.0032, 0.0025], top: [0.0395, 0.0078, 0.0042], ends: [0.0335, 0.006, 0.0028] },
+  narrow: { round: 27, stepDeg: 180 / 26, legs: 4, radiusShare: 0.836, gap: 0.0123, plain: [0.0272, 0.0045, 0.0035], top: [0.0395, 0.0078, 0.0042], ends: [0.0335, 0.006, 0.0028] },
 } as const;
 
 // The objects of kit/spec/SCREENS.md section 4 staged as named stand-ins (kit/sheets/stage.md section 11). Starting numbers, none measured,
@@ -129,6 +129,12 @@ export const ARCH_SUN_ENDS_SHARE = 0.05;
  * and its small hover never lifts a tip over it. A starting number.
  */
 export const ARCH_SUN_UNDER_SHARE = 0.6;
+/**
+ * The minutes after sunset, and before sunrise, over which the sun eases between the water line and its rest under it (fault row
+ * 477, Dec 12, 2026). 30: with its rays the sun is 1.06 of its box across, so its last ray tip goes under about 25 minutes after
+ * sunset, and a step of the hour that crosses sunset at its half still ends whole under the line. A starting number.
+ */
+export const ARCH_SUN_UNDER_MINUTES = 30;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it

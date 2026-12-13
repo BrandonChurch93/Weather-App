@@ -484,6 +484,11 @@ export interface ScreenProps {
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
+  /**
+   * Search alone: the row the keys have lit (kit/spec/SCREENS.md line 563, "Down and Up move the lit row"), counted
+   * among the places' rows. Left out: the layout's own, the first row on Desktop and iPad and none elsewhere.
+   */
+  litRow?: number;
   /** The change of size the frame drawn is in; absent at rest and outside a size move, and the markup is then the layout's own. */
   reflow?: Reflow;
   /**
