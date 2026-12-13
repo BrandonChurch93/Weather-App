@@ -784,8 +784,8 @@ await withApp(async ({ browser, origin }) => {
   // at the least. What stands for the world and is not its picture (a ground of the sky's colours, a copy of the frame before
   // laid small with its edge drawn out) does not count as the world drawn.
   // THE WORLD'S CLOCK IS HELD FOR BOTH STILLS (the lead's ruling D1058, Dec 13, 2026): a still of this page takes seconds, and the
-  // sky of Sunny at noon drifts in them, so two stills a tick apart differed by 4 to 6 levels in the cloud band's rows and the count
-  // moved with the sky (831 to 835 of 852 rows on one build). `__hold()` stops the page's clock (`performance.now`, the one the live
+  // world of Sunny at noon moves in them, so two stills a tick apart differed by more than 4 levels in the horizon's and the sea's rows (186 to 274) and the count
+  // moved with the world's time (831 to 835 of 852 rows on one build). `__hold()` stops the page's clock (`performance.now`, the one the live
   // clock reads: src/core/liveClock.ts) two frames before the window is made the iPhone's, so the frame the walk leaves and the frame
   // the first tick draws are one instant of the world, and what differs between the stills is what was not the world's picture.
   {
