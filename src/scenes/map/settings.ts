@@ -226,7 +226,7 @@ export const CLOUD_LAYERS: readonly string[] = ['rain'];
  * kind in view holds none and the hour rains (the rain kind's own id, part and unit). Working numbers of a first form, no
  * picture's: no approved picture shows the Map at another hour.
  */
-export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.1, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
+export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.125, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;

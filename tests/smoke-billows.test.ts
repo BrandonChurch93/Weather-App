@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowBright, billowFoot, billowGlow, billowShade, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowBright, billowFoot, billowGlow, billowShade, billowHue, billowWord, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
 import { MOTION } from '../src/world/shared/motion';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -254,7 +254,8 @@ describe("smoke's billows", () => {
     expect(BILLOWS.glowRightPale).toBeGreaterThan(0);
     expect(BILLOWS.glowRightGain).toBeGreaterThan(1);
     // It stands only clear of type: by the blocks' own nearness at the pixel, with no depth in it.
-    expect(BILLOWS_FRAG).toContain('float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));');
+    expect(BILLOWS_FRAG).toContain('float typed = softShadeStands(px);');
+    expect(BILLOWS_FRAG).toContain('float peach = right * (1.0 - high) * uBright * (1.0 - typed);');
     expect(BILLOWS.pxLeast).toBeGreaterThan(0);
     expect(BILLOWS.glowRightSunDeg[0]).toBeGreaterThan(BILLOWS.glowSunDeg[0]);
     expect(BILLOWS.glowRightSunDeg[0]).toBeLessThan(BILLOWS.glowRightSunDeg[1]);
@@ -264,6 +265,17 @@ describe("smoke's billows", () => {
     expect(billowBright(BILLOWS.glowRightSunDeg[0])).toBe(0);
     expect(billowBright(-20)).toBe(0);
     expect(billowBright(0.5 * (BILLOWS.glowRightSunDeg[0] + BILLOWS.glowRightSunDeg[1]))).toBeCloseTo(0.5, 9);
+    // Fault row 567: where type stands a bank keeps its light up to one level before the screen's curve and gives up only what is over it, toward dusk and by night only
+    // (the share the bright right has not), after the bright right's gain and before the scene's shade. The level goes by the sky's own exposure, so it is one number at every hour.
+    expect(BILLOWS.wordSeen).toBeGreaterThan(0);
+    expect(BILLOWS.wordLuma.reduce((sum, n) => sum + n, 0)).toBeCloseTo(1, 9);
+    expect(billowWord(undefined)).toBe(1);
+    expect(billowWord(10) * exposureOf(10)).toBeCloseTo(BILLOWS.wordSeen, 12);
+    expect(billowWord(-20) * exposureOf(-20)).toBeCloseTo(BILLOWS.wordSeen, 12);
+    expect(billowWord(-20)).toBeLessThan(billowWord(10));
+    const wordLine = BILLOWS_FRAG.indexOf('col *= 1.0 - typed * (1.0 - uBright) * (1.0 - min(1.0, uWord / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.000001)));');
+    expect(wordLine).toBeGreaterThan(BILLOWS_FRAG.indexOf('* peach;'));
+    expect(wordLine).toBeLessThan(BILLOWS_FRAG.indexOf(shadeSceneLine('col')));
     // The shade's one chunk and one line, on the colour before the fragment is written.
     expect(BILLOWS_FRAG).toContain(SHADE_GLSL);
     expect(BILLOWS_FRAG.indexOf(shadeSceneLine('col'))).toBeGreaterThan(0);
