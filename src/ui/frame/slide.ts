@@ -72,6 +72,24 @@ const CONTROLS = [['tabPill', 'tab-pill'], ['searchField', 'search-field'], ['se
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 /** LAB RIDING: the ring's travel from its iPhone place to its iPad place over which the six words only iPad has are seen: from `from` over `span`, each word over `each` of it. */
 const RIDE = { from: 0.8, span: 0.2, each: 0.1 } as const;
+/**
+ * THE SIX WORDS' CLOCK ON A VISITOR'S OWN WINDOW (the lead's D1223, 4, Dec 13, 2026). MEASURED on two live runs of tests/size-slide.mjs,
+ * iPhone to iPad: at share 0.7255 of the move "hour:3" stood at 0.063, at share 0.7542 at 0.477. There the ring does not travel (it stands in
+ * the window arrived at from the first frame), so `RIDE` was read on the move's eased word, which passes `RIDE.from` at share 0.713: the
+ * first of the six was seen before the move's last quarter, where nothing that comes in may be (kit/spec/MOTION.md, Size to size; the
+ * check "is not seen before 0.75 of the move" was red or green by where a live frame fell). On that road, going to iPad, the six are
+ * seen over the move's LAST QUARTER, the clock every other part that comes in has (`late` below), laid on `RIDE`'s span so the order
+ * clockwise from NOW and each word's own length keep their shares. The film's road, where the ring does travel, and the way to iPhone keep
+ * the travel handed.
+ */
+export function loneTravel(travel: number, live: boolean, toPad: boolean, share: number): number {
+  return live && toPad ? RIDE.from + RIDE.span * clamp(share * 4 - 3) : travel;
+}
+/** How much of the word `at` of `count` words only iPad has is seen at the ring's travel `travel`: over `RIDE`, each word its own part of it, eased. */
+export function loneSeen(travel: number, at: number, count: number): number {
+  const c = clamp((travel - RIDE.from - (RIDE.span - RIDE.each) * (at / Math.max(1, count - 1))) / RIDE.each);
+  return c * c * (3 - 2 * c);
+}
 /** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
 const RING_RISE = 14;
 /** A plate's own point as the stage reads it out stands this far under the row of its top face, px of the layout's reference frame (MEASURED at rest, Dec 9, 2026). */
@@ -421,7 +439,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const travel = seat && now.seat && along && phoneRing && !now.live ? clamp(((seat.x - phoneRing.x) * along[0] + (seat.y - phoneRing.y) * along[1]) / (along[0] ** 2 + along[1] ** 2)) : toPad ? way : left;
   const lone = column ? [...(toPad ? here : was).keys()].filter((name) => HOUR.test(name) && !(toPad ? was : here).has(name)).sort((a, b) => Number(a.slice(5)) - Number(b.slice(5))) : [];
   /** How much of a word only iPad has is seen: the ring's travel over its last fifth, each word's own half of it, clockwise from NOW. */
-  const loneShown = (name: string): number => { const c = clamp((travel - RIDE.from - (RIDE.span - RIDE.each) * (lone.indexOf(name) / Math.max(1, lone.length - 1))) / RIDE.each); return c * c * (3 - 2 * c); };
+  const loneShown = (name: string): number => loneSeen(loneTravel(travel, now.live === true, toPad, now.share), lone.indexOf(name), lone.length);
   if (seat && !toPad) for (const part of left0) {
     const at = was.get(part.name), to = seatOf(part.name);
     if (!at || !to || here.has(part.name) || !HOUR.test(part.name)) continue;
