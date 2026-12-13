@@ -141,6 +141,8 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
   return (
     <ol className={styles.chart} style={{ width, height }} aria-label={copy.readAloud.hours} data-chart="">
       {/* The curve's box ends where the curve does, so the fade at its two ends is a mask across the box (reading.module.css). */}
+      {/* One column has no curve: a line says how a reading changes from hour to hour, and one reading says nothing of that. */}
+      {points.length < 2 ? null : (
       <svg className={styles.curve} width={last.x + lead} height={height} aria-hidden="true">
         <defs>
           {/* Its colour is its height's, as the approved pictures have it (Desktop 04, 05, 06): warm at the band's top, blue at its foot. */}
@@ -152,6 +154,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         </defs>
         <path d={path} fill="none" stroke="url(#reading-curve)" strokeWidth={px(2)} strokeLinecap="round" />
       </svg>
+      )}
       {columns.map((column, i) => {
         const lit = i === 0;
         const labelled = places.labelled.includes(i) && column.label !== undefined;
@@ -356,14 +359,16 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
 
   if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || shortChartFits(frame))) {
     const columns = chartColumns(values, spec.chart);
-    if (columns.length >= 2) {
+    // One column is a chart too: a place outside the pressure grid, or a day whose forecast fields are missing, shows the
+    // reading now alone (kit/spec/DATA.md 3.5 and 12.6; fault row 526: such a place had no chart at all).
+    if (columns.length >= 1) {
       const chart = frame.layout === 'iphone' ? { ...places.chart, step: Math.min(places.chart.step, (room - 2 * places.chart.x) / CHART_COLUMNS) } : places.chart;
       parts.push({
         name: 'own:chart',
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
-        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
+        block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
         content: <HourChart columns={columns} places={chart} px={px} />,
       });
     }
