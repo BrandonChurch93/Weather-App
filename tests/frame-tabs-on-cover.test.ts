@@ -1,8 +1,8 @@
 // The tab words on the cover (the lead's rulings D682 (c) and D756, Dec 12, 2026). MEASURED before, LIVE WINDOW, a
 // first visit at 393x852, 1194x834 and 1408x792: for about 37 s under the cover the words Now, Map and Places were
 // not there (opacity 0, their part inert) and only Add could be pressed. Ruled: on a live page the three words stand
-// from the first paint and answer; until the canvas's glass has arrived the word stood on wears a flat lit fill, and
-// it goes as the glass comes. Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+// from the first paint and answer; until the canvas's glass has arrived the word stood on wears a flat lit fill and
+// the three a faint outline, and both go as it comes. Capture's opening is as it was, frame for frame: there the words arrive with their glass.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +57,13 @@ const fillsOf = (all: string): number[] => {
     return found ? Number(found[1]) : 0;
   });
 };
+/** The white of the outline round the three words; 0 where the pill wears none of its own. */
+const outlineOf = (all: string): number => {
+  const nav = all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1);
+  const found = /box-shadow:inset 0 0 0 [\d.]+px rgba\(255, 255, 255, ([\d.]+)\)/.exec(nav);
+  return found ? Number(found[1]) : 0;
+};
+
 describe('the tab words on the cover, live (D682 (c), D756)', () => {
   for (const size of SIZES) {
     it(`${size[0]}x${size[1]}: with nothing of the pill arrived the three words stand whole, and no rule of the opening makes them inert`, () => {
@@ -70,8 +77,12 @@ describe('the tab words on the cover, live (D682 (c), D756)', () => {
       expect(fillsOf(pillOf(drawn(LIVE_MAP, size, opening(0))).all)).toEqual([0, 0.3, 0]);
     });
   }
-  it('the fill goes as the glass comes: half of it at half the pill\'s arrival, none once it has arrived or where no opening runs', () => {
+  it('the fill and the outline go as the glass comes: half of each at half the pill\'s arrival, none once it has arrived or where no opening runs', () => {
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toEqual([0.15, 0, 0]);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0))).all)).toBe(0.3);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(0.5))).all)).toBe(0.15);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toBe(0);
+    expect(outlineOf(pillOf(drawn(LIVE, SIZES[2], null)).all)).toBe(0);
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toEqual([0, 0, 0]);
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null)).all)).toEqual([0, 0, 0]);
     expect(opacityOf(pillOf(drawn(LIVE, SIZES[2], null)).tag)).toBe(1);
@@ -84,6 +95,7 @@ describe('capture\'s opening is as it was: the words arrive with their glass', (
     expect(opacityOf(none.tag)).toBe(0);
     expect(unseenInOpening(String(opacityOf(none.tag)), true)).toBe(true);
     expect(fillsOf(none.all)).toEqual([0, 0, 0]);
+    expect(outlineOf(none.all)).toBe(0);
     const half = pillOf(drawn(CAPTURE, SIZES[2], opening(0.5)));
     expect(opacityOf(half.tag)).toBe(0.5);
     expect(fillsOf(half.all)).toEqual([0, 0, 0]);

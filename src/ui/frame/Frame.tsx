@@ -493,7 +493,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // the first paint, on the cover too, and answer, so a visitor can go to Map or Places while the world loads
   // (MEASURED before, LIVE WINDOW, three sizes: for about 37 s only Add could be pressed). The pill's glass is the
   // canvas's and still arrives last in the opening, under them (face.ts); until it has, the word stood on wears a
-  // flat lit fill (`earlyLit`), going as the glass comes. Capture's opening is as it
+  // flat lit fill, and the three a faint outline (`earlyLit`), going as the glass comes. Capture's opening is as it
   // was, frame for frame: there the words arrive with their glass.
   const wordsEarly = held.mode !== 'capture';
   const earlyLit = wordsEarly ? 1 - controlsShare(opening) : 0;
