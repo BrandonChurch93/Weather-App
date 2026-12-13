@@ -15,6 +15,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
+import { SHADE_GLSL } from '../src/world/shared/shade';
 import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars, wispOverSea } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
@@ -187,7 +188,7 @@ describe("the pillars' wisp", () => {
     expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
     expect(SHEET_FRAG).toContain(`min(a * uBright, 1.0) * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
     expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
-    expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
+    expect(SHEET_FRAG.split(SHADE_GLSL).join('').match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG.split(SHADE_GLSL).length - 1).toBe(1); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // Restated Dec 12, 2026 (order 278; old: 4 in the whole text): the stage's chunk stands in the text, imported whole, with its own holders (the gust's spray gives way where type stands, ./cloud-spray.test.ts); the sheet's own lines are 4 still. No new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
     const cardOf = (ask: { matrix: number[] }) => new Matrix4().fromArray(ask.matrix);
     // The reach is the wisp's own measure: a share of the card's width, so the same share of the pillar on every layout
@@ -237,7 +238,7 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uVapourNoise']); // Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
+    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uUnder', 'uVapourNoise']); // Restated Dec 12, 2026 (order 278; old: no uUnder): the share of its cover a sheet gives up where type stands, 0 on the wisp (./cloud-spray.test.ts). Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
     // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
     expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
     expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);
