@@ -104,6 +104,9 @@ export const MAKES_GLASS_LEAST = 0.5;
  * box stood larger than its rest and shrank, and a cloud arriving bit the leaving sun.
  * `turn` (a first form, Dec 11, 2026; src/motion/stageMove.ts): every other change of part goes by turns through that beat, the old body
  * thinning to `least` of itself up to this share of it and the new one gathering from `least` after it, each in its own box, so no frame is empty.
+ * `least` 1/60 (the world's line, Dec 13, 2026, the lead's D1275 and the stage's written yes of 12:58 PM MT; 0.2 before): at 0.2 the two bodies were changed at a fifth of themselves in one frame (MEASURED on Desktop,
+ * rainbow to sunny: 17,801 px change by more than 32 at the turn, 967 and 890 in the frames beside it); at 0 the turn's frame held neither body; at 1/60 the new body stands on the turn's frame at what 0 gave it one
+ * frame later on a beat of 60 frames, and the turn reads 1,932.
  * `thin`: the share of itself the old body is thinned to by the time its glass has clouded over, and the new one stands at when its glass begins to clear.
  * `stays` (kit/spec/MOTION.md 9.3, Kind to kind: "If both kinds use the same sculpture, the glass stays"): two parts that are one form under two
  * names, the old part first. The glass does not cloud over: it goes whole from its old seat to its new one through the vapour's own beat.
