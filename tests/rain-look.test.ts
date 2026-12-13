@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
-import { rainDress, rainUniforms } from '../src/world/weather/setup';
+import { rainDress, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
 
 // The first look on rainbow (kit/FAULTS.md 70): the rain drew white beside an orange glow on the glass, in streaks
@@ -71,14 +71,14 @@ describe('the rain of the first look', () => {
     expect(RAIN.driven.mph[0]).toBeGreaterThanOrEqual(RAIN.gust.toMph);
     expect(RAIN.driven.mph[1]).toBeGreaterThan(RAIN.driven.mph[0]);
     for (const layout of ['ipad', 'iphone'] as const) expect(RAIN.lead.layoutCover[layout]).toBeLessThan(1); // a wider line carries more light: its cover is less
-    const windMS = (mph: number) => mph * RAIN.mphMS * RAIN.windAtSculpture;
+    const air = (windMph: number) => ({ windMph, windFromDeg: 270, headingDeg: 0, visibilityM: 8000, objects: [{ part: RAIN.funnel.ringed.part }] as never }); // under the hour ring, where a hold on the lean may stand
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const set = () => rainUniforms({ shutterS: 1 / 48, minDrawPx: 1, focalPx: 1000, pixelRatio: 1, layout, level: 'high' });
       const own = set(), u = set(), was = [own.uStreak.value.w, own.uLead.value.z, own.uLeadSky.value.y];
       const now = () => [u.uStreak.value.w, u.uLead.value.z, u.uLeadSky.value.y];
-      u.uLeanK.value.y = windMS(RAIN.gust.toMph); rainDress(u, own, own, 0);
+      updateRainUniforms(u, air(RAIN.gust.toMph)); rainDress(u, own, own, 0);
       expect(now()).toEqual(was); // the ring's light rain at its gust's top: the layout's own, whole
-      u.uLeanK.value.y = windMS(81); rainDress(u, own, own, 0);
+      updateRainUniforms(u, air(81)); expect(u.uDrivenBy.value).toBe(1); rainDress(u, own, own, 0);
       expect(now()).toEqual(own.uDriven.value.toArray()); // a hurricane: what stood before
       if (layout === 'desktop') expect(now()).toEqual(was); // Desktop's two are one number
     }

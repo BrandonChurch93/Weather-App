@@ -147,7 +147,7 @@ export const RAIN = {
   // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), the wind from which the lean is the
   // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
   // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
-  mphMS: 0.44704, windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
@@ -195,7 +195,7 @@ export const RAIN = {
   // `driven` (row 503, the lead's word of Dec 12, 2026, 10:37 PM MT): what a driven rain keeps of a layout's dress,
   // the numbers that stood before row 503 for a thread's length (`streak.layoutLen`), a lead's width
   // (`lead.layoutWide`) and a lead's cover (`lead.layoutCover`). The layout's own give way to these from the first
-  // wind speed of `mph` to the second. MEASURED by eye at 1 to 1, frame 600: with the ring's long streaks the iPad's
+  // wind speed of `mph` to the second (the frame's own wind: a hold on the lean is not heard). MEASURED by eye at 1 to 1, frame 600: with the ring's long streaks the iPad's
   // hurricane (81 mph) was a sheaf of long ruled strokes across the hour ring's words. The first speed is the
   // gust's top (`gust.toMph`): the ring's light rain keeps its own whole.
   driven: { mph: [17, 50] as readonly [number, number], len: { desktop: 1.0, ipad: 1.0, iphone: 2.9 }, wide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, cover: { desktop: 1.0, ipad: 1.0, iphone: 1.0 } },

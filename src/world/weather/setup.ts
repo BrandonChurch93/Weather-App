@@ -85,6 +85,8 @@ export function rainUniforms(o: RainSetup) {
     // What a driven rain keeps of this layout's dress (RAIN.driven): a thread's length, a lead's width and a lead's
     // cover. No shader reads it: `rainDress` mixes the three toward it by the frame's wind.
     uDriven: { value: new THREE.Vector3(RAIN.streak.lenM * (o.layout ? RAIN.driven.len[o.layout] : 1), RAIN.lead.wide * (o.layout ? RAIN.driven.wide[o.layout] : 1), RAIN.lead.cover * (o.layout ? RAIN.driven.cover[o.layout] : 1)) },
+    // The driven share of the frame (RAIN.driven.mph), by the frame's own wind whole: the air's writer sets it, `rainDress` reads it.
+    uDrivenBy: { value: 0 },
     uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover * (o.layout ? RAIN.lead.layoutCover[o.layout] : 1), RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
@@ -183,6 +185,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
+  u.uDrivenBy.value = THREE.MathUtils.smoothstep(air.windMph ?? 0, RAIN.driven.mph[0], RAIN.driven.mph[1]); // the frame's wind itself: no gust and no hold on the lean is heard here
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
@@ -297,9 +300,9 @@ export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<t
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
-  // A driven rain (RAIN.driven): by the frame's wind at the sculpture (`uLeanK`, the gust in it) the three give way to
+  // A driven rain (RAIN.driven): by the frame's own wind (`uDrivenBy`, the air's writer's) the three give way to
   // what the layout keeps for it. With no wind over the first speed, and where the two are one number, none moves.
-  const windMS = RAIN.mphMS * RAIN.windAtSculpture, give = THREE.MathUtils.smoothstep(u.uLeanK.value.y, RAIN.driven.mph[0] * windMS, RAIN.driven.mph[1] * windMS), d = u.uDriven.value;
+  const give = u.uDrivenBy.value, d = u.uDriven.value;
   const toward = (now: number, driven: number): number => (give <= 0 || now === driven ? now : now * (1 - give) + driven * give);
   u.uStreak.value.w = toward(u.uStreak.value.w, d.x); u.uLead.value.z = toward(u.uLead.value.z, d.y); u.uLeadSky.value.y = toward(u.uLeadSky.value.y, d.z);
 }
