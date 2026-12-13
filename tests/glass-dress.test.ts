@@ -72,7 +72,19 @@ describe('glass dressed on any closed mesh', () => {
     expect(GLASS_VERT).toContain('vN = mat3(own) * normal;');
     const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
     // Only a mesh that names pieces is built with the list; the three passes share the one list of places.
-    expect(dress).toContain("const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};");
+    expect(dress).toContain("const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: most } } : {};");
+    // The count is the dress's own where it names one (`piecesMost`, asked by the rain's builder for the snow's flecks, Dec 12, 2026), else the glass's 8: the two lists, the define and the list's check all go by it.
+    expect(dress).toContain('const most = opts.piecesMost ?? GLASS.piecesMost;');
+    expect(dress).toContain('const pieces = mesh.piece ? pieceCount(mesh.piece, count, most) : 0;');
+    expect(dress).toContain('const pieceU = { value: Array.from({ length: most }, () => new THREE.Matrix4()) };');
+    expect(dress).toContain('const lookU = { value: Array.from({ length: most }, () => new THREE.Vector2(1, 1)) };');
+    expect(dress).toContain('if (!Number.isInteger(most) || most < 1 || most > GLASS.piecesCap) throw new Error(');
+    expect(dress).toContain("if (opts.piecesMost !== undefined && !mesh.piece) throw new Error('dressGlass: `piecesMost` is for a mesh of pieces (GlassMesh.piece)');");
+    expect(dress.split('GLASS.piecesMost').length - 1).toBe(4); // two notes, pieceCount's default, the one fall-back: no list is sized by the glass's name any more
+    expect(GLASS.piecesCap).toBe(32);
+    expect(GLASS.piecesCap * 5).toBeLessThanOrEqual(256); // five vertex uniform vectors a piece, within what every WebGL2 device gives
+    expect(pieceCount(new Float32Array([0, 23]), 2, 24)).toBe(24); // a dress that names 24 may carry 24
+    expect(() => pieceCount(new Float32Array([0, 8]), 2)).toThrow(/whole number from 0 to 7/); // and one that names none keeps 8
     expect(dress).toContain('if (pieces > 0) own.uPiece = pieceU;');
     expect(dress.match(/\.\.\.pieced/g)?.length).toBe(3);
     expect(dress).toContain("if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');");

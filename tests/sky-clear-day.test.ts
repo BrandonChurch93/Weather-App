@@ -48,7 +48,7 @@ describe('sky-clear-day', () => {
     for (const deg of [45, 73.7, 90]) expect(ozoneSeen(deg), `${deg}`).toBe(AIR.ozoneSeen.high);
     let last = ozoneSeen(20);
     for (let deg = 21; deg <= 45; deg++) { const now = ozoneSeen(deg); expect(now, `${deg}`).toBeLessThan(last); last = now; }
-    expect(sky('sunny', 7.5).uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
+    expect(sky('sunny', CLEAR_DAY.topSunDeg[0]).uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
     expect(sky('sunny', 73.7).uOzoneSeen.value).toBe(AIR.ozoneSeen.high);
     expect(skyUniforms().uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
     expect(SKY).toContain('exp(-SKY_OZONE * (ms + mv * uOzoneSeen))');
@@ -67,8 +67,8 @@ describe('sky-clear-day', () => {
   it('the clear day\'s authored blue: only a clear kind takes it, only with the sun high, and only where the air is seen', () => {
     expect(v(sky('sunny', 73.7), 'uClearDay')).toEqual([...CLEAR_DAY.deepen]);
     expect(v(sky('sunny', 73.7), 'uClearDayLow')).toEqual([...CLEAR_DAY.deepenLow]);
-    for (const deg of [-30, 0, 7.5, 20]) expect(v(sky('sunny', deg), 'uClearDayLow'), `${deg}`).toEqual([1, 1, 1]);
-    for (const deg of [-30, 0, 7.5, 20]) expect(v(sky('sunny', deg), 'uClearDay'), `${deg}`).toEqual([1, 1, 1]);
+    for (const deg of [-30, 0, 3, CLEAR_DAY.sunDeg[0]]) expect(v(sky('sunny', deg), 'uClearDayLow'), `${deg}`).toEqual([1, 1, 1]);
+    for (const deg of [-30, -6, CLEAR_DAY.topSunDeg[0]]) expect(v(sky('sunny', deg), 'uClearDay'), `${deg}`).toEqual([1, 1, 1]);
     for (const kind of ['rainbow', 'thunderstorm', 'cloudy']) expect(v(sky(kind, 73.7), 'uClearDay'), kind).toEqual([1, 1, 1]);
     expect(skyUniforms().uClearDay.value).toEqual([1, 1, 1]);
     // The blue is deepened: red is taken, blue is given, and the horizon is given more of it than the height.
@@ -82,7 +82,7 @@ describe('sky-clear-day', () => {
   it('a kind with its own row takes its own gains between its own sun heights: Cold\'s pale air at its winter noon, none in the twilight', () => {
     // Found Dec 12, 2026 on main b85928e4: the approved Showcase Cold's air is a pale icy blue well up the frame and
     // ours was the common deep blue at a quarter share (its sun, 28.15 degrees, stands low in the common heights).
-    expect(Object.keys(CLEAR_DAY.byKind)).toEqual(['cold']);
+    expect(Object.keys(CLEAR_DAY.byKind)).toEqual(['cold', 'hot']);
     const row = CLEAR_DAY.byKind.cold!;
     expect(v(sky('cold', 28.15), 'uClearDay')).toEqual([...row.deepen]);
     expect(v(sky('cold', 28.15), 'uClearDayLow')).toEqual([...row.deepenLow]);
@@ -92,9 +92,9 @@ describe('sky-clear-day', () => {
     }
     // It comes in with the sun, never back: more of it the higher the sun, between its two heights.
     const g = (deg: number) => v(sky('cold', deg), 'uClearDay')[1]!;
-    expect(g(12)).toBeGreaterThan(1);
+    expect(g(8)).toBeGreaterThan(1);
+    expect(g(12)).toBeGreaterThan(g(8));
     expect(g(16)).toBeGreaterThan(g(12));
-    expect(g(20)).toBeGreaterThan(g(16));
     expect(row.sunDeg[1]).toBeLessThan(28.15);
     // Paler, not deeper: every channel is lifted, the line more than the height, and red is lifted more than the
     // common row lifts it (the common row takes red away).
@@ -123,7 +123,7 @@ describe('sky-clear-day', () => {
     for (let c = 0; c < 3; c += 1) expect(ipad[c]!).toBeCloseTo(CLEAR_DAY.deepen[c]! + (CLEAR_DAY.deepenLow[c]! - CLEAR_DAY.deepen[c]!) * 0.2, 12);
     // The high sky is the same on every layout, and with the sun low no layout has a band at all.
     expect(v(low('ipad'), 'uClearDay')).toEqual([...CLEAR_DAY.deepen]);
-    expect(v(low('ipad', 7.5), 'uClearDayLow')).toEqual([1, 1, 1]);
+    expect(v(low('ipad', CLEAR_DAY.sunDeg[0]), 'uClearDayLow')).toEqual([1, 1, 1]);
   });
 
   it('the exposure falls from the night to the showcase\'s dusk and stands near the dusk\'s through the day', () => {

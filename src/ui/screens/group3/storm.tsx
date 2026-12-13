@@ -17,7 +17,7 @@ import { stormFraming } from '../../../scenes/storm/framing';
 import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
 import { stagedOn, type Staged } from '../shared/staged';
 import styles from './group3.module.css';
-import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
 const ONE = { lineHeight: 1 } as const;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
@@ -224,9 +224,11 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
 /**
  * A Short rod mark on the frame: its text, the side of the rod it stands on, the end of its rule next to the rod
  * (at the right of the rod the rule's left end, at the left its right end) and the middle of its line, px of the frame.
+ * `over`: the top mark's number alone over the rod's top, no rule; `x` is then the right end of the number and
+ * `width` the number's own.
  */
 export interface ShortRodMark extends RodMark {
-  side: 'right' | 'left';
+  side: 'right' | 'left' | 'over';
   x: number;
   y: number;
   width: number;
@@ -239,7 +241,8 @@ export interface ShortRodMark extends RodMark {
  * alone has, it is the number alone, as the marks under it are written (the unit stands in the CLOUD TOP fact beside
  * it). Where the rod stands too near the frame's right edge for that (a phone on its side narrower than 800 px), the
  * marks stand at the left of the rod, number then rule, in the picture's half of the frame; a number that would lie
- * on the anvil there is left out (the top mark aside), so the left side has four of the showcase's five.
+ * on the anvil there is left out (the top mark aside), so the left side has four of the showcase's five. Where the
+ * top mark's own number would lie on the anvil (the lowest frames, 568 x 320, 640 x 360), it stands over the rod's top (`over`).
  */
 export function shortRodMarks(frame: FrameLayout, top: Value | undefined): ShortRodMark[] {
   if (frame.layout !== 'short') return [];
@@ -281,7 +284,22 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
     const y = staged.y(rodY(box, staged.as, first.ft, mark.ft));
     return end - lead - labelWide(mark.text, frame.layout) < staged.x(cap.x1) && end > staged.x(cap.x0) && y - half < staged.y(cap.y1) && y + half > staged.y(cap.y0);
   };
-  return stand(numbers.filter((mark) => !onAnvil(mark)), 'left');
+  const left = stand(numbers.filter((mark) => !onAnvil(mark)), 'left');
+  // The top mark keeps its place at the left while its number stands over the anvil's end. On the lowest frames the
+  // picture is small under type of the same size and the number lies on the anvil's spheres (SEEN on a still at
+  // 568 x 320, Dec 12, 2026: the lower half of "50,000"); there the number stands over the rod's top, no rule, its
+  // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil
+  // (not so from 600 to 690 x 320, where the rod's top stands close under the button: the mark keeps the left there).
+  const topMark = left[0];
+  if (topMark === undefined || !topMark.top || !cap) return left;
+  const crown = staged.y(cap.y0);
+  if (topMark.x - topMark.width >= staged.x(cap.x1) || topMark.y + half - crown <= SHORT_ROD_TOP.onAnvil * (staged.y(cap.y1) - crown)) return left;
+  const width = labelWide(topMark.text, frame.layout);
+  const over: ShortRodMark = { ...topMark, side: 'over', x: staged.x(box.x1), y: staged.y(box.y0) - SHORT_ROD_TOP.over - half, width };
+  const inFrame = over.x <= frame.W - frame.insets.right - SHORT_ROD_CLEAR && over.y - half >= SHORT_ROD_CLEAR;
+  const offAnvil = over.y + half <= crown || over.x - width >= staged.x(cap.x1);
+  const offButton = !button || over.x + SHORT_ROD_CLEAR <= button.x || over.x - width - SHORT_ROD_CLEAR >= button.x + (button.width ?? 0) || over.y - half - SHORT_ROD_UNDER_BUTTON >= button.y + button.height;
+  return inFrame && offAnvil && offButton ? [over, ...left.slice(1)] : left;
 }
 
 /** Short: the rod marks as parts, named as on the reference layouts. */
@@ -290,7 +308,7 @@ export function shortRodParts({ frame, values, state }: ScreenProps): ScreenPart
   return shortRodMarks(frame, values.get('storm.top')).map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
     at: { x: mark.x, y: mark.y, space: 'frame', from: ['left', 'top'], hang: [mark.side === 'right' ? 'left' : 'right', 'middle'] },
-    block: { x: mark.side === 'right' ? SHORT_ROD.rule + SHORT_ROD.ruleGap : -(SHORT_ROD.rule + SHORT_ROD.ruleGap), width: mark.width - SHORT_ROD.rule - SHORT_ROD.ruleGap, height: roleHigh('label', frame.layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
+    block: { x: mark.side === 'right' ? SHORT_ROD.rule + SHORT_ROD.ruleGap : mark.side === 'left' ? -(SHORT_ROD.rule + SHORT_ROD.ruleGap) : 0, width: mark.side === 'over' ? mark.width : mark.width - SHORT_ROD.rule - SHORT_ROD.ruleGap, height: roleHigh('label', frame.layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (
       <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft} data-rod-side={mark.side}>
         {mark.side === 'right' ? <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginRight: SHORT_ROD.ruleGap }} /> : null}
