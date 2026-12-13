@@ -12,7 +12,7 @@ import { labelWide, lineWide, roleHigh, roleSize, roleWide } from '../../frame/t
 import { TYPE_ROLES } from '../../type/roles';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { splitUnit } from '../shared/words';
-import { CHART_COLUMNS, CHART_LABEL_LINE, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_CLEAR, hangShare, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, CHART_LABEL_LINE, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_CLEAR, SHORT_COLUMN, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** A large value with its unit beside it. */
@@ -342,7 +342,11 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   // A fact with an absent value is left out and the facts after it close up.
   const shown = spec.facts.map((fact, i) => ({ fact, i, texts: fact.values.map((value) => value?.text ?? '') })).filter(({ fact }) => !fact.values.some((value) => value === undefined));
   // A phone's fact wider than its column: the facts stand by their own widths (`factsByNeed`); else three even columns.
-  const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
+  // A phone on its side too (row 520, FOUND Dec 12, 2026, at 667 x 375: Humidity's label LOWEST TONIGHT broke in two in
+  // its 100 px column and its value stood a line lower, close over the chart's numbers): there the row ends where the
+  // column of words ends (`SHORT_COLUMN`), which is where the chart under it ends.
+  const needs = shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout))));
+  const own = frame.layout === 'iphone' ? factsByNeed(needs, factWidth, left, room - factsRight) : frame.layout === 'short' ? factsByNeed(needs, factWidth, left, left + SHORT_COLUMN) : null;
   shown.forEach(({ fact, i, texts }, place) => {
     const seat = own ? own[place]! : { x: left + factWidth * place, width: factWidth };
     parts.push({

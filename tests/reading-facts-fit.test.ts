@@ -13,13 +13,16 @@ import { labelWide, roleWide } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { FACT_BY_NEED, factsByNeed } from '../src/ui/screens/reading/parts';
-import { READING_PLACES } from '../src/ui/screens/reading/places';
+import { READING_PLACES, SHORT_COLUMN } from '../src/ui/screens/reading/places';
 import { SCREENS } from '../src/ui/screens/registry';
 import { config } from './camera-shared';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const PHONES: readonly (readonly [number, number])[] = [[360, 640], [375, 667], [393, 700], [393, 852], [430, 932]];
 const PAGES = ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const;
+const SHORT_SIZES: readonly (readonly [number, number])[] = [[560, 320], [667, 375], [852, 393]];
+// Storm's facts are drawn by its own file and are not of this rule.
+const SHORT_PAGES = ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const;
 const never = () => undefined;
 const propsOf = (route: string, size: readonly [number, number], values: Values): ScreenProps => ({
   frame: frameLayout(size[0], size[1]),
@@ -89,6 +92,43 @@ describe('a phone: every fact fits its own width', () => {
     expect((last.block as { width: number }).width).toBeGreaterThanOrEqual(labelWide('LOWEST TONIGHT', 'iphone'));
     expect(last.at.x + (last.block as { width: number }).width).toBeCloseTo(360 - 19, 9);
     expect(low[0]!.at.x).toBe(READING_PLACES.iphone.left);
+  });
+
+  // Row 520: a phone on its side. FOUND Dec 12, 2026, at 667 x 375: Humidity's LOWEST TONIGHT broke in two in its 100 px
+  // column, and its value stood a line lower, close over the chart's numbers.
+  for (const size of SHORT_SIZES) for (const page of SHORT_PAGES) {
+    it(`${page} on a phone on its side, ${size[0]} x ${size[1]}: the label and the value fit, no two facts overlap, none passes the column's end`, () => {
+      const props = propsOf(page, size, showcase);
+      expect(props.frame.layout).toBe('short');
+      const facts = factsOf(page, props);
+      let end = -Infinity;
+      for (const fact of facts) {
+        const { label, texts } = wordsOf(fact);
+        const block = fact.block as { width: number };
+        const need = Math.max(labelWide(label, 'short'), roleWide(texts, 'value', 'short'));
+        expect(need, `${label} in ${block.width}`).toBeLessThanOrEqual(block.width + 1e-9);
+        expect(fact.at.x, label).toBeGreaterThanOrEqual(end - 1e-9);
+        end = fact.at.x + block.width;
+      }
+      if (facts.length > 0) expect(end - facts[0]!.at.x).toBeLessThanOrEqual(SHORT_COLUMN + 1e-9);
+    });
+  }
+
+  it('Humidity at 667 x 375: LOWEST TONIGHT has its own width and ends where the column ends; a page whose facts fit keeps the even columns', () => {
+    const facts = factsOf('humidity', propsOf('humidity', [667, 375], showcase));
+    const last = facts[facts.length - 1]!;
+    expect(wordsOf(last).label).toBe('LOWEST TONIGHT');
+    expect((last.block as { width: number }).width).toBeGreaterThanOrEqual(labelWide('LOWEST TONIGHT', 'short'));
+    expect(last.at.x + (last.block as { width: number }).width - facts[0]!.at.x).toBeCloseTo(SHORT_COLUMN, 9);
+    let even = 0;
+    for (const page of SHORT_PAGES) {
+      const row = factsOf(page, propsOf(page, [667, 375], showcase));
+      const fits = row.every((fact) => { const { label, texts } = wordsOf(fact); return Math.max(labelWide(label, 'short'), roleWide(texts, 'value', 'short')) <= READING_PLACES.short.fact; });
+      if (!fits) continue;
+      even += 1;
+      row.forEach((fact, place) => expect(fact.at.x - row[0]!.at.x, `${page} ${place}`).toBeCloseTo(READING_PLACES.short.fact * place, 9));
+    }
+    expect(even).toBeGreaterThan(0);
   });
 
   it('the reference frame keeps its even columns where every fact fits one', () => {
