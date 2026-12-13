@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { glassFrag } from '../src/world/glass/shaders';
 import { createKindSunDrawer, dressOf, iconPieces, kindSunDress, registerFamilyParts } from '../src/world/family/index';
-import { openEdges, sunMesh, sunRaysMesh, triangleCount } from '../src/world/family/geometry';
+import { openEdges, sunMesh, sunRaysMesh, sunReach, triangleCount } from '../src/world/family/geometry';
 import { KIND_SUNS, SUN, SUN_MIRROR, type KindSun } from '../src/world/family/settings';
 import { readJson } from './helpers';
 
@@ -51,8 +51,8 @@ describe("the kinds' suns", () => {
     // The suns' cost, pinned at the numbers authored (the lead's order of Dec 6, 2026, 9:09 PM MT): the four whole suns, and the two that stand at a cloud's shoulder.
     for (const kind of ['sunny', 'hot', 'smoke', 'haze'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(19584);
     for (const kind of ['partly_cloudy', 'showers'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(15744);
-    // Ray tip to ray tip is the width asked: the longest ray reaches half of it.
-    expect(outline(piece.mesh)).toBeCloseTo(WIDTH_M / 2, 4);
+    // Ray tip to ray tip is the width asked times the rays' one reach (D1188: every ray the mean of its list; before it the longest ray reached half the width asked).
+    expect(outline(piece.mesh)).toBeCloseTo((WIDTH_M / 2) * sunReach(SUN.rays, K.shape.reach), 4);
     expect(piece.draws).toBe(1);
     expect(piece.acrossM).toBeCloseTo(2 * WIDTH_M * K.shape.ballShare, 9);
     expect(dress.body).toBe('solid');
@@ -123,7 +123,7 @@ describe("the kinds' suns", () => {
   it('every kind is the same body: its own tint, glow, body, shape and inner light, and nothing else of its own', () => {
     for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) {
       const K: KindSun = KIND_SUNS[kind], { piece, dress } = kindSunDress(kind, WIDTH_M), tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
-      expect(outline(piece.mesh), kind).toBeCloseTo(WIDTH_M / 2, 4);
+      expect(outline(piece.mesh), kind).toBeCloseTo((WIDTH_M / 2) * sunReach(SUN.rays, K.shape.reach), 4);
       expect(openEdges(piece.mesh), kind).toBe(0);
       expect(dress.body).toBe('solid');
       expect(dress.fire!.bodyShare).toBe(K.bodyShare);

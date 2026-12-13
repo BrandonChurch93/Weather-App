@@ -2,7 +2,7 @@
 // bodies; its faces turn outward; and every icon stays under the table's triangles and draws at its scale.
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, sunReach, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { dressOf, iconPieces, makeOf, plateSparkleAmount } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
@@ -120,14 +120,14 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
-  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), of unequal reach, the longest to the sun\'s whole width', () => {
+  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), built alike, each the mean of the reaches read off I01 and none bent (the lead\'s ruling D1188 of Dec 13, 2026: before it of unequal reach, the longest to the sun\'s whole width)', () => {
     expect(SUN.rays).toBe(12);
-    expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
+    expect(SUN.reach.length).toBe(SUN.rays); expect('bend' in SUN).toBe(false);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
     const mesh = sunRaysMesh(1, 'medium');
     let widest = 0;
     for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
-    expect(widest).toBeCloseTo(SUN.rayToShare, 2);
+    expect(widest).toBeCloseTo(SUN.rayToShare * sunReach(), 6);
   });
 
   it('the row\'s small sun alone has the longer rays (the lead\'s rule of Dec 8, 2026, 8:18 PM MT): `iconPieces` asked without a shape has the one reach at both sizes, as the small icons\' seat asks it; with `SUN.rowSmall` the rays are longer and the ball is the same', () => {
