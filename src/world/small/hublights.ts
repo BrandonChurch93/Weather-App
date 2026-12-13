@@ -22,8 +22,10 @@ export function hubRing(way: unknown, loop: number, reduced = false): { at: numb
 /**
  * The hub's lights for a draw, in the hub's own space (about the middle of its box `[wide, high, deep]`: a disc `high` across, turned about the
  * upright until it is `wide` wide, as the stage makes it): the ring's eight sides, each a band along the ring, and `sunDeg` the sun's height.
+ * None while the ring is not `shown` (settings: HUB_RINGS.shown, the lead's ruling of Dec 12, 2026).
  */
-export function hubLights(box: readonly number[], way: unknown, loop: number, reduced = false, sunDeg: unknown = null): GlassInnerLight[] {
+export function hubLights(box: readonly number[], way: unknown, loop: number, reduced = false, sunDeg: unknown = null, shown: boolean = HUB_RINGS.shown): GlassInnerLight[] {
+  if (!shown) return [];
   const H = HUB_RINGS, [wide, high] = box, R = high / 2, squash = high > 0 ? wide / high : 1, sides = GLASS.innerMost;
   const ring = hubRing(way, loop, reduced), r = ring.at * R, soft = H.radius * R;
   const amount = H.amount * ring.light * ownShareOf(sunDeg) * (1 - byNight(sunDeg) * (1 - H.night));
