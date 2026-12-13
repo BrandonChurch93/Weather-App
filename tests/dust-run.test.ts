@@ -5,6 +5,7 @@ import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from
 import { HEAP, RUN } from '../src/world/dust/settings';
 import { RUN_FRAG } from '../src/world/dust/shaders';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
+import { VAPOUR } from '../src/world/vapour/settings';
 
 describe("the dust's run along the glass", () => {
   it('travels a whole number of pattern lengths a loop, never none, and more in a stronger wind', () => {
@@ -185,6 +186,21 @@ describe("the dust's run along the glass", () => {
     expect(Number.isInteger(W.laps)).toBe(true);
     expect(W.laps).toBeGreaterThanOrEqual(1);
     expect(Number.isInteger(W.cells)).toBe(true);
+    // Its billows are the vapour's own tile, whole tiles a pattern and a whole number of times finer, so the pattern that travels whole lengths is the one it began with.
+    expect(Number.isInteger(W.cells / VAPOUR.noise.bodyPeriods[0]!)).toBe(true);
+    expect(W.cells / VAPOUR.noise.bodyPeriods[0]!).toBeGreaterThanOrEqual(1);
+    expect(Number.isInteger(W.tile.fine)).toBe(true);
+    expect(W.tile.fine).toBeGreaterThan(1);
+    expect(RUN_FRAG).toContain('vec4 wide = texture(uVapourNoise, vec3(w, uRunWallTile.w));');
+    expect(RUN_FRAG).toContain('uniform highp sampler3D uVapourNoise;');
+    // The square cells are gone from the wall: its place is read from the tile alone.
+    expect(RUN_FRAG.slice(RUN_FRAG.indexOf('vec3 wallPast('), RUN_FRAG.indexOf('void main(')).includes('runNoise(')).toBe(false);
+    // The line's tear is shared whole among the three billows, the widest the most; the forms in the shade are mostly the soft billow's.
+    expect(W.tile.tear[0] + W.tile.tear[1] + W.tile.tear[2]).toBeCloseTo(1, 9);
+    expect(W.tile.tear[0]).toBeGreaterThan(W.tile.tear[1]);
+    expect(W.tile.tear[1]).toBeGreaterThan(W.tile.tear[2]);
+    expect(W.tile.grain).toBeLessThan(0.5);
+    expect(RUN_FRAG).toContain('dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w)');
     // Darker in its shade than on its fringe, hiding more there, and never all.
     expect(W.shade).toBeLessThan(W.lit);
     expect(W.thin).toBeLessThan(W.thick);
@@ -223,10 +239,29 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;');
     // The picture: the wall's rows are told by a uniform and leave the text before any other card's read; no event carries its travel.
     expect(RUN_FRAG).toContain('if (vRunAt.w > uRunWall.x) {');
-    expect(RUN_FRAG).toContain('float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w,');
+    expect(RUN_FRAG).toContain('vec2 w = vec2(at.x / uRunWall.z - uRunWall.y * uRunWall.w, at.y / uRunWall.z) * uRunWallTile.x;');
     expect(RUN_FRAG.indexOf('if (vRunAt.w > uRunWall.x) {')).toBeLessThan(RUN_FRAG.indexOf('float cloud = step(5.5, vRun.w);'));
     // It ends under the horizon, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
     expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
+  });
+
+  it('the wall\'s foot is pale: along the sea the mass is the air\'s own pale lit dust, on a line the wide billows move, and it gives up what the air gives up behind type', () => {
+    // The lead's rows of 3:29 PM MT, Dec 12, 2026: dark down to the horizon, with an upright side near the frame's middle.
+    const L = RUN.wall.low;
+    expect(L.rise[0]).toBeGreaterThanOrEqual(0);
+    expect(L.rise[1]).toBeGreaterThan(L.rise[0]);
+    expect(L.share).toBeGreaterThan(0);
+    expect(L.share).toBeLessThanOrEqual(1);
+    expect(L.tear).toBeGreaterThan(0);
+    // The line moves by less than the reach it is eased over, so no dark island stands under it.
+    expect(L.tear * 0.5).toBeLessThan(L.rise[1] - L.rise[0]);
+    // Counted from the horizon (the height the wall is whole at), after the air's light has given up its share behind type.
+    const line = 'wLit = mix(wLit, aLit, uRunWallLow.z * (1.0 - smoothstep(uRunWallLow.x, uRunWallLow.y, at.y - uRunWallLight.z - uRunWallLight.w + uRunWallLow.w * (here.z - 0.5))));';
+    expect(RUN_FRAG).toContain(line);
+    expect(RUN_FRAG.indexOf('aLit *= 1.0 - uRunWallWord.y * word;')).toBeLessThan(RUN_FRAG.indexOf(line));
+    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
+    // What it hides is as it was: the foot changes the mass's matter and light, not its cover.
+    expect(RUN_FRAG).toContain('float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
 
   it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {

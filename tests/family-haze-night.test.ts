@@ -27,7 +27,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartPass } from '../src/world';
 import { createKindSunDrawer, fireShare } from '../src/world/family/index';
-import { KIND_SUN_NIGHT, KIND_SUNS, kindSunBody, kindSunDay } from '../src/world/family/settings';
+import { KIND_SUN_NIGHT, KIND_SUNS, kindSunBody, kindSunDay, kindSunFire } from '../src/world/family/settings';
 import { withRowCodes } from './family-row';
 
 const config = loadConfig();
@@ -72,7 +72,7 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
     expect(kindSunBody(null, -40)).toBe(1);
   });
 
-  it('the drawer: one draw at whole opacity at every hour; the fire told its hour\'s own by day, half of it midway down the twilight, nothing by night; in the eye\'s pass and the sea\'s image', () => {
+  it('the drawer: one draw at whole opacity at every hour; the fire told its hour\'s own by day, half of it midway down the twilight, nothing by night (Smoke: its coal\'s share); in the eye\'s pass and the sea\'s image', () => {
     for (const kind of ['haze', 'smoke'] as const) for (const name of ['glass', 'mirror'] as const) {
       const day = drawn(kind, 30, name);
       expect(day.draws, kind).toBe(1);
@@ -80,8 +80,10 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
       expect(day.fire).toEqual([fireShare(30)]);
       const dusk = drawn(kind, -3, name);
       expect([dusk.draws, dusk.opacity]).toEqual([1, [1]]);
-      expect(dusk.fire[0]).toBeCloseTo(fireShare(-3) * 0.5, 12);
-      for (const deg of [-6, -18, -40]) expect(drawn(kind, deg, name), `${kind} ${deg}`).toEqual({ draws: 1, opacity: [1], fire: [0] });
+      // Haze's disc and Smoke's core keep their coal's share by night (`KIND_SUN_NIGHT.coal`): an ember, never an empty ring.
+      const coal = KIND_SUN_NIGHT.coal[kind] ?? 0;
+      expect(dusk.fire[0]).toBeCloseTo(fireShare(-3) * (coal + (1 - coal) * 0.5), 12);
+      for (const deg of [-6, -18, -40]) { const night = drawn(kind, deg, name); expect([night.draws, night.opacity], `${kind} ${deg}`).toEqual([1, [1]]); expect(night.fire[0], `${kind} ${deg}`).toBeCloseTo(fireShare(deg) * coal, 12); }
     }
   });
 
@@ -89,8 +91,17 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
     for (const kind of ['haze', 'smoke'] as const) {
       let before = Infinity;
       for (let deg = 2; deg >= -7; deg -= 0.25) { const now = drawn(kind, deg).fire[0]; expect(now).toBeLessThanOrEqual(before + 1e-12); before = now; }
-      expect(before).toBe(0);
+      expect(before).toBeCloseTo(fireShare(-7) * (KIND_SUN_NIGHT.coal[kind] ?? 0), 12);
     }
+  });
+
+  it('the coal: Smoke and Haze keep a share of their fire by night, less than their day\'s; the road on the sea still goes with the true sun', () => {
+    expect(Object.keys(KIND_SUN_NIGHT.coal)).toEqual(['smoke', 'haze']);
+    expect(KIND_SUN_NIGHT.coal.smoke).toBeGreaterThan(0);
+    expect(KIND_SUN_NIGHT.coal.smoke).toBeLessThan(1);
+    expect([kindSunFire('smoke', 30), kindSunFire('smoke', -6), kindSunFire('smoke', -40)]).toEqual([1, KIND_SUN_NIGHT.coal.smoke, KIND_SUN_NIGHT.coal.smoke]);
+    expect([kindSunFire('haze', 30), kindSunFire('haze', -40), kindSunFire('showers', -40), kindSunFire('sunny', -40), kindSunFire(null, -40)]).toEqual([1, KIND_SUN_NIGHT.coal.haze, 0, 1, 1]);
+    expect(kindSunDay('smoke', -40)).toBe(0);
   });
 
   it('Sunny\'s and Hot\'s fire burn at a typed night hour as they did; the showers\' sun leaves as it did', () => {
