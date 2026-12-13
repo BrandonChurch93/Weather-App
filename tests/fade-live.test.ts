@@ -5,7 +5,7 @@
 // in (the lead's D1157: never two readable values at once), and a word both hold never dips.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { createStore, type StoreHost } from '../src/app/store';
 import { loadConfig } from '../src/core/config';
@@ -14,6 +14,14 @@ import { createSource } from '../src/data/source';
 import { Frame } from '../src/ui/frame/Frame';
 import { lateShares, partCross, partsChanged, valuesStood, type LateRead } from '../src/ui/frame/late';
 import type { Values } from '../src/ui/screens/contract';
+import { unseenInOpening } from '../src/ui/frame/opening';
+
+// The frame's own compare of the two screens' parts is counted here, so a line can hold that it runs only in a cross.
+const told = vi.hoisted(() => ({ compared: 0 }));
+vi.mock('../src/ui/frame/late', async (original) => {
+  const real = await original<typeof import('../src/ui/frame/late')>();
+  return { ...real, partsChanged: (...given: Parameters<typeof real.partsChanged>) => { told.compared += 1; return real.partsChanged(...given); } };
+});
 
 type Got = { text: string };
 const slot = (texts: Record<string, string>) => Object.freeze({ get: (name: string): Got | undefined => (name in texts ? { text: texts[name]! } : undefined) });
@@ -210,6 +218,9 @@ describe('the frame drawn while a changed answer crosses', () => {
       expect(partsWith(frame, OLD).every((one) => one.under)).toBe(true);
       expect(frame).toMatch(share < 1 ? /opacity:1[^>]*data-late-before=""[^>]*aria-hidden="true"/ : /^/);
       if (share === 1) expect(frame).not.toContain('data-late-before');
+      // What is not seen takes no finger (the frame's term, D656): the new number's part is written under the half, and so
+      // held by the frame's effect, until its own strength passes it at three quarters of the cross.
+      if (share < 1) expect(partsWith(frame, NEW).every((one) => unseenInOpening(String(one.opacity), true) === share < 0.75), `share ${share}`).toBe(true);
     }
     // It did cross: whole old at the start, nothing readable of either at the half, whole new at the end.
     expect(seen[0]).toBe('0.000 1 0');
@@ -225,6 +236,15 @@ describe('the frame drawn while a changed answer crosses', () => {
       const withNumber = partsWith(frame, NEW).length > 0 && word.every((one) => one.under || one.opacity === partCross(share).numbers);
       expect(apart.length > 0 || withNumber, `share ${share}: ${JSON.stringify(word)}`).toBe(true);
     }
+  });
+  it('the two screens are told apart only while a changed answer crosses, never at rest (the frame\'s term)', () => {
+    const compared = (late: LateRead | null): number => { told.compared = 0; drawn(late); return told.compared; };
+    expect(compared(null)).toBe(0);
+    expect(compared({ taken: false, share: 0 })).toBe(0);
+    // A first arrival crosses whole, as before: no part is compared.
+    expect(compared({ taken: true, share: 0.4 })).toBe(0);
+    expect(compared({ taken: true, share: 1, before: made(OLD) })).toBe(0);
+    expect(compared({ taken: true, share: 0.4, before: made(OLD) })).toBe(1);
   });
   it('at its end the frame is the new answer\'s, as with no word of a cross', () => {
     expect(drawn({ taken: true, share: 1, before: made(OLD) })).toBe(whole);

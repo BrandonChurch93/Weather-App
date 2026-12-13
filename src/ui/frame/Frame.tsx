@@ -426,11 +426,14 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const unseenMarked = useRef(false);
   const unseenFocus = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!root.current || (!openingRuns && !unseenMarked.current)) return;
+    // Row 573 (the data's lines; the frame's term of Dec 13, 2026, 8:51 AM MT): while a changed answer crosses, a part
+    // that changed is held by the same rule, so its new form takes no finger and no focus until its own strength
+    // passes the half. A part both answers hold is never touched by it.
+    if (!root.current || (!openingRuns && changedParts === null && !unseenMarked.current)) return;
     let marked = false;
     for (const part of root.current.querySelectorAll<HTMLElement>('[data-part], [data-unseen]')) {
       const mine = part.hasAttribute('data-unseen');
-      if (unseenInOpening(part.style.opacity, openingRuns)) {
+      if (unseenInOpening(part.style.opacity, openingRuns || (changedParts !== null && changedParts.has(part.getAttribute('data-part') ?? '')))) {
         if (!mine && !part.inert) {
           const active = document.activeElement;
           if (active instanceof HTMLElement && part.contains(active)) unseenFocus.current = active;
