@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, CHOSEN_ONE, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -251,12 +251,19 @@ function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: bo
  * sculpture): it goes all the way as one object, and it changes hands under its own vapour at the half of its way, the old part
  * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
  */
-function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share): MovedObject {
+function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, bodyLast: boolean): MovedObject[] {
   const late = way >= HALF;
   const carried = carriedBetween(from, to, way, late);
-  if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
+  if (from.part === to.part) return [withArrival(carried, carriedOn(from.arrival, way))];
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
-  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
+  const cloud = (glass: number, opacity: number, weatherBorn: boolean): WorldArrival => ({ way: 'cloud', share, vapour: 1, glass, opacity, weatherBorn });
+  if (!CHOSEN_ONE) return [withArrival(carried, cloud(1 - clouded, 1, late))];
+  // ONE BODY (row 610, `CHOSEN_ONE`): how far the thing is from the holder's end, and the showcase's own body there, handed on every frame it has any opacity.
+  const out = bodyLast ? way : 1 - way;
+  const opacity = clamp01(out / CHOSEN_ONE.over);
+  const body = withArrival(carriedBetween(from, to, way, bodyLast), cloud(CHOSEN_ONE.glass ? 1 : clamp01((out - HALF) / HALF), opacity, true));
+  if (out >= HALF) return [body];
+  return opacity > 0 ? [withArrival(carried, cloud(1 - clouded, 1, false)), body] : [withArrival(carried, cloud(1 - clouded, 1, false))];
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
@@ -408,7 +415,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
   }
   // A pair carried of the place chosen (9.4, Places to Now): the one dome of the place the other screen is of, its weather Now's sculpture.
-  const chosen = new Map<string, { next: MovedObject; way: Share }>();
+  const chosen = new Map<string, { next: MovedObject; way: Share; bodyLast: boolean }>();
   // The number of the object of that name, on that side, whose value is the place the other side is of.
   const numberChosen = (side: readonly MovedObject[], name: string, key: string, place: string): string | null => {
     for (const object of side) {
@@ -428,7 +435,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const old = fromById.get(idOf(here, number));
       const next = toById.get(idOf(there, number));
       if (!old || !next || toById.has(old.id) || fromIds.has(next.id) || pairs.has(old.id) || carriedTo.has(next.id)) continue;
-      chosen.set(old.id, { next, way });
+      chosen.set(old.id, { next, way, bodyLast: leaves !== null });
       carriedTo.add(next.id);
     }
   }
@@ -497,7 +504,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const one = next ? undefined : chosen.get(old.id);
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
-      objects.push(chosenBetween(old, one.next, one.way, state.share));
+      objects.push(...chosenBetween(old, one.next, one.way, state.share, one.bodyLast));
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);

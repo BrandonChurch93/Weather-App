@@ -109,6 +109,13 @@ export const MAKES_GLASS_LEAST = 0.5;
  * names, the old part first. The glass does not cloud over: it goes whole from its old seat to its new one through the vapour's own beat.
  */
 export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will', turn: 0.5, least: 0.2, thin: 0.5 } as const;
+/**
+ * ONE BODY THROUGH THE STEP (row 610 of kit/FAULTS.md; the lead's D1338, Dec 13, 2026): the chosen thing's two ends are two parts, and the holder's end (the
+ * jar's box) draws no body, so the showcase's lump of vapour, whole at the half of the way, was gone at the next frame. With this the showcase's own body is
+ * handed all the way to the holder's end and thins there over `over` of the way, where the jar's own weather stands. `glass`: it goes as whole glass (true), or
+ * as the vapour it has clouded to by the half (false). Null: as before, one object that changes hands at the half.
+ */
+export const CHOSEN_ONE: { glass: boolean; over: number } | null = { glass: true, over: 0.25 };
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
