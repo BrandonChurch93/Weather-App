@@ -325,7 +325,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         if (inGlass?.frame !== frame) {
           const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
           for (const l of lobes) { lo.min(new THREE.Vector3(l.x - l.w, l.y - l.w, l.z - l.w)); hi.max(new THREE.Vector3(l.x + l.w, l.y + l.w, l.z + l.w)); }
-          inGlass = { frame, given: { boxM: [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z], masses: lobes.slice(0, BODY_LOBES).map((l) => [l.x, l.y, l.z, l.w] as const) } };
+          inGlass = { frame, given: { boxM: [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z], masses: lobes.slice(0, BODY_LOBES).map((l) => [l.x, l.y, l.z, l.w * row.glass!] as const) } }; // the word is the share of each lobe's radius the body takes: under 1, it stands clear of the glass's rim
         }
         inGlass.given.arrival = given.arrival; inGlass.given.travel = 0;
         given = inGlass.given; model = glassModel.copy(back).invert();

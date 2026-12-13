@@ -996,7 +996,10 @@ export const VAPOUR = {
     // lobes, model and join (./body.ts), so it ends where the vapour inside the glass ends and hovers with the glass.
     // The stage's box then gives its place in the scene and nothing of its shape. Before this the row was a bank of
     // its own (HEART_FOG, even 0.47): a level slate bar that ran past the glass's outline over a move.
-    'fog-heart': { glass: 1, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], steps: 0.5, small: 0.6 },
+    // CLEAR OF THE RIM (7:52 AM MT): the word is the share of each lobe's radius the body takes. At 1 the body stood
+    // over the glass's outer rim (SEEN at 3 times, Desktop, the left lobe's lower rim gone under a level edge); at
+    // 0.85 the rim reads whole all round. MEASURED heart 89, 94, 99 on a sky of 147: 0.61 of the sky.
+    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
