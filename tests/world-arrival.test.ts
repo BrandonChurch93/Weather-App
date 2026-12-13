@@ -64,6 +64,10 @@ describe('the shell reads the sculpture\'s arrival', () => {
     expect(lines).toContain('const arrival = glass?.arrival ?? null;');
     expect(lines).toContain('const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);');
     expect(lines).toContain("arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);");
+    // LAB (Dec 13, 2026, D1351 item 2): the shell and its vapour are cut by the opacity to a power over 1; a whole body is times exactly 1
+    expect(lines).toContain('arrivalU.uArrival.value.y = Math.pow(arrivalU.uArrival.value.y, 1 + GLASS.arrival.thin);');
+    expect(GLASS.arrival.thin).toBeGreaterThanOrEqual(0);
+    expect(Math.pow(1, 1 + GLASS.arrival.thin)).toBe(1);
     expect(lines).toContain('for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }');
     expect(lines).toContain('updateVapourUniforms(vapOwn, vapourFrame);');
   });

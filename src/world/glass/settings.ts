@@ -221,7 +221,10 @@ export const GLASS = {
   // arrival: the clouding of the glass into vapour and back (MOTION 9.1, 9.3). spread: how far the outline runs ahead
   // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
   // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
-  arrival: { spread: 1 },
+  // thin (LAB, Dec 13, 2026, D1351 item 2): the power, over the opacity itself, that the large cloud's shell and vapour are cut by while it leaves or gathers (0: by the
+  // opacity alone, as it was). MEASURED in lab on the lit vapour v2 (07b33268), rainbow to sunny, Desktop, the cloud's box x 460-780, y 140-400: the step into frame 90
+  // 45 levels at most and 17,779 px over 8 with 0; 14 and 974 with 0.5. A starting number.
+  arrival: { spread: 1, thin: 0.5 },
   // smallArrival: a small body's forming (MOTION 9.1 at the small bodies' size; the lead's ruling of Dec 6, 2026: a
   // cover of light()'s own colours inside the outline, not the vapour's march). spread: how soft the gathering's and
   // the clearing's fronts are (as arrival.spread); cover: the most the gathered vapour hides of what is behind; sun:

@@ -1265,6 +1265,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arrival = glass?.arrival ?? null;
     const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
+    // LAB (the world's builder, Dec 13, 2026, the lead's order D1351 item 2; FAMILY's measure of 2:10 PM MT): the body's light is added in linear light, so a thirtieth of a
+    // pale cloud on a dim sky still stood 22 levels over it and the leaving cloud's last frame was a step of 45 levels (rainbow to sunny, Desktop, frame 89 to 90). The shell
+    // and its vapour are cut by the opacity to the power 1 + GLASS.arrival.thin; a whole body (opacity 1) is times exactly 1.
+    arrivalU.uArrival.value.y = Math.pow(arrivalU.uArrival.value.y, 1 + GLASS.arrival.thin);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
     const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity }, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
