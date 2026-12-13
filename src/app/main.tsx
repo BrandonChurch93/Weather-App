@@ -14,6 +14,7 @@ import { createSource } from '../data/source';
 import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
+import { createLitRow } from '../ui/frame/openFocus';
 import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
@@ -448,6 +449,8 @@ function start(): void {
 
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
+  /** The row of Search the keys have lit (src/ui/frame/openFocus.ts): one holder for the page and for the canvas's face, which draws its plate. */
+  const rowLit = createLitRow();
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
   /** The props of the screen the canvas's face is drawn from, on one frame's own facts. */
   const facePropsOf = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
@@ -465,6 +468,7 @@ function start(): void {
       timeBar: runtime ? runtime.timeBar : null,
       touch: runtime ? runtime.drawn.touch : null,
       scroll: panelScroll,
+      litRow: rowLit.read(at.q),
     });
   /** The props of the other side of a cross on the same frame: no hand, no touch, no scroll. */
   const otherPropsOf = (frame: FrameLayout, other: OtherSide, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
@@ -709,6 +713,7 @@ function start(): void {
             H={frameHeight()}
             insets={insetsAt(store.address(), frameWidth(), frameHeight())}
             store={store}
+            rowLit={rowLit}
             values={valuesNow()}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}

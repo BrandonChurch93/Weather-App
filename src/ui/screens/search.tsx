@@ -176,7 +176,7 @@ export const PAGE_DRAWS_GLASS: boolean = PAGE_FILLS_PANELS;
  * stand down the screen with hairlines) and when nothing stands in the list. The first row is the lit one, by the
  * values alone (the row Return opens), so the plate follows from the props. `parts` and `screenPanels` both read it.
  */
-export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { list: RowBox; lit: RowBox | null } | null {
+export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state' | 'litRow'>): { list: RowBox; lit: RowBox | null } | null {
   const { frame, values, address } = props;
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad') return null;
   const field = controlPlaces(frame, 'search', false).searchField;
@@ -193,7 +193,8 @@ export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address
   if (inside === 0) return null;
   // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
   const height = (inside + WIDE.pad + WIDE.foot - (count + asks > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
-  const first = boxes.rows[0];
+  // The frame's line (row 518, SCREENS line 563): the row the keys have lit, or the first.
+  const first = boxes.rows[Math.min(props.litRow ?? 0, count - 1)];
   return {
     list: { x: field.x, y: field.y + field.height + 8 * s, width: field.width, height },
     lit: first ? { x: first.x, y: first.y - WIDE.plate * s, width: first.width, height: first.height + 2 * WIDE.plate * s } : null,
@@ -265,7 +266,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       });
     }
     rows.forEach((row, i) => {
-      const lit = i === 0;
+      const lit = i === Math.min(props.litRow ?? 0, rows.length - 1);
       out.push({
         name: `own:row:${i}`,
         group: 'rows',
