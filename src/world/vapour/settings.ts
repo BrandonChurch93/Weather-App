@@ -966,7 +966,13 @@ export const VAPOUR = {
     // 0.5, or long 2.7) the band is level again. WRONG STILL: its foot a level edge (the picture's fades into mist
     // over the sea; here the air under it is clear), no ragged wisps off its top.
     // airDay (Dec 13, 2026, 3:05 AM MT): the share of the kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (./body.ts). Left out: the floor at every hour.
-    'fog-bank': { free: 1, airDay: 0, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
+    // THE BANK PAST BOTH SIDES IS THE HEART'S OWN BLUE-GREY (9:03 AM MT; the lead's order of 8:54 AM: "one bank ... that
+    // streams on past both sides of the glass"; D1068 allows a tint fitted to the picture). The heart is cut by the
+    // shell (D1124), so the stream past the glass is this body's; it stood a neutral grey beside a blue-grey heart.
+    // tint 0.8, 0.9, 1. MEASURED right of the glass, rows 330 to 350 of Desktop: 101, 102, 105 to 91, 98, 105 (0.63 of
+    // a sky of 153, blue over red 1.15; the picture's bank right of its glass 144, 151, 162 on 215: 0.70 and 1.13).
+    // By night the tint moves no pixel by more than 3 of 255 (MEASURED, 10 PM, Desktop).
+    'fog-bank': { free: 1, airDay: 0, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
     // THE FOG THROUGH THE GLASS (lab, Dec 13, 2026; D1039, D1048): a second, small body of the bank's own make, stood by
     // the fog's scene in the sculpture's own box before the glass's face. `front`: it is drawn in the front pass, after
     // the glass and after the fog's veil (./parts.ts), since a body of the behind pass is hidden by the cloud's own
@@ -1010,14 +1016,18 @@ export const VAPOUR = {
     // CLEAR OF THE RIM (7:52 AM MT): the word is the share of each lobe's radius the body takes. At 1 the body stood
     // over the glass's outer rim (SEEN at 3 times, Desktop, the left lobe's lower rim gone under a level edge); at
     // 0.85 the rim reads whole all round. MEASURED heart 89, 94, 99 on a sky of 147: 0.61 of the sky.
-    // IT LIES LOW (8:47 AM MT; the lead's D1152: "an upright dark mass", "dark rock"; the picture's bank lies in the lower
+    // IT LIES LOW (8:46 AM MT; the lead's D1152: "an upright dark mass", "dark rock"; the picture's bank lies in the lower
     // glass under a clear dome). `lie`: the still mass's own form is read in a box moved down by the first number of
     // the body's height and the second number as high (./body.ts hands the two to the text's own box; no text added).
     // At 0.12 and 0.6 the body filled the front lobe to its rim; at 0.2 and 0.45 it lies under the front lobe's rim
     // with a top that fades over a width, the dome clear. MEASURED heart 63, 74, 81 at frame 240 and 66, 75, 83 at 960
     // on a sky of 153: 0.47 and 0.48 of the sky, blue over red 1.29. WRONG STILL: two dark lumps more than one bank;
     // it does not reach the right lobes; nothing of it before the rim.
-    'fog-heart': { glass: 0.85, lie: [0.2, 0.45], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
+    // ONE BANK, TO THE RIGHT LOBES (9:03 AM MT; the lead's order of 8:54 AM: "one bank, not two lumps", "reaches the
+    // right lobes"). `lie`'s third number: the box as many times as wide, so the still form's bodies are larger and
+    // join into one. At 1.5 one body crosses the glass from the left lobe to the right lobes (SEEN, frames 240 and 960).
+    // WRONG STILL: it fills the front lobe to its rim at frame 240; the picture's is lower at the left.
+    'fog-heart': { glass: 0.85, lie: [0.2, 0.45, 1.5], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -1077,7 +1087,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; of?: string; pace?: number; skyWay?: number; glass?: number; lie?: readonly [number, number]; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; of?: string; pace?: number; skyWay?: number; glass?: number; lie?: readonly [number, number, number?]; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
