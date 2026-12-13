@@ -9,7 +9,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { playToggled } from '../src/ui/screens/group3/map';
+import { playToggled, stepForKey } from '../src/ui/screens/group3/map';
 import { PLAY_HELD_SHARE, TICK, TICK_DIM } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -101,8 +101,23 @@ describe('the Map with no connection does not play (SCREENS.md 5, row `offline`)
     }
   });
 
-  it('the dim is the bar\'s own: a tick that cannot be reached over a tick', () => {
+  it('two quick keys move two hours: a key steps from the step last asked, not the step last drawn', () => {
+    // The page had drawn step 3 when both keys came (MEASURED live, Dec 12, 2026: the second 22 ms after the first).
+    const first = stepForKey('ArrowRight', 3, 24);
+    expect(first).toBe(4);
+    expect(stepForKey('ArrowRight', first ?? 3, 24)).toBe(5);
+    expect(stepForKey('ArrowLeft', first ?? 3, 24)).toBe(3);
+    // The ends hold, Home goes to now, and a key that is no step's asks none.
+    expect(stepForKey('ArrowRight', 24, 24)).toBe(24);
+    expect(stepForKey('ArrowLeft', 0, 24)).toBe(0);
+    expect(stepForKey('Home', 17, 24)).toBe(0);
+    expect(stepForKey(' ', 3, 24)).toBeNull();
+    expect(stepForKey('Enter', 3, 24)).toBeNull();
+  });
+
+  it('the dim is the ruled one (D673): 0.55, above the bar\'s own tick that cannot be reached over a tick', () => {
     const share = (paint: string): number => Number(/\/ ([0-9.]+)\)/.exec(paint)?.[1]);
-    expect(PLAY_HELD_SHARE).toBeCloseTo(share(TICK_DIM) / share(TICK), 6);
+    expect(PLAY_HELD_SHARE).toBe(0.55);
+    expect(PLAY_HELD_SHARE).toBeGreaterThan(share(TICK_DIM) / share(TICK));
   });
 });
