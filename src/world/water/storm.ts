@@ -140,7 +140,8 @@ export const STORM = {
   // 10.36 % at 3 times. The foam's two reads (the crest's fall and the ragged edge) take the copy that fits the
   // page's own pixel (the screen's pixel times the screen's pixels to one of the page's), so the sea carries the
   // same foam on every screen; at 1 time nothing moves.
-  foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
+  // `under` (LAB, fault row 519: a white crest across the hour ring's 100% on iPhone Blizzard, 0.252 over the type judge's 0.099): the share of its white the foam gives up at a block of type, falling to none over `underPx` (CSS px) round it: a reach of the foam's own, as the slush and the weather's parts have (the shade's own fall took 97% of the whitecaps on iPhone, MEASURED).
+  foam: { under: 1, underPx: 14, stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
 /** The storm's share of a kind's sea: 0 for every kind but a storm's. */
@@ -243,6 +244,11 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       }
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(clamp(log2(max(foot * footK * pageT / uTile.w, 1.0)), 0.0, top), 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
       stormFoam = uStormLook.a * stormSteep * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      // LAB (fault row 519): where type stands the foam gives up its white (settings above, foam.under), as the gust's
+      // spray gives up its cover (../vapour/sheet.ts): by the blocks alone, through the shade's own chunk in the light's text.
+      if(stormFoam > 0.0) { vec2 typeAt = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4); float standsT = 0.0;
+        for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i >= uSoftShadeBlockCount) break; standsT = max(standsT, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(typeAt, uSoftShadeBlocks[i]), ${f(STORM.foam.underPx, 1)})); }
+        stormFoam *= 1.0 - ${f(STORM.foam.under, 3)} * standsT; }
       // Before the plates (settings above, before): the foam's share under the week's words; whole with no plate (uRow.y 0).
       float beforeT = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
       stormFoam *= mix(1.0, mix(${f(STORM.before.keep, 3)}, 1.0, smoothstep(uStand.x * ${f(STORM.before.from, 3)}, uStand.x * ${f(STORM.before.by, 3)}, beforeT)), step(1e-4, uRow.y));
