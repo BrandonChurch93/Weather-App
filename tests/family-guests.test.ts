@@ -45,6 +45,11 @@ describe('family-guests: group 1 of the guest codes, each its own body', () => {
       const flake = flakeMesh(SPAN * RAINS.I20.flake!, scale), ys = Array.from(flake.positions).filter((_, n) => n % 3 === 1);
       expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(SPAN * RAINS.I20.flake!, 4);
       expect(FLAKE.arms).toBe(6);
+      // Dec 13, 2026: the three flakes hold one even pale body lit by light() (FLAKE.body) and hang clear of the cloud's foot (FLAKE.into); I22's one flake among clear drops holds none.
+      expect(pieces[1].milk!.cover).toBeGreaterThan(0);
+      expect(pieces[1].milk!.noise).toBe(0);
+      expect(FLAKE.into).toBeLessThan(0);
+      expect(iconPieces('I22', SPAN, scale, 'one')[1].milk).toBeUndefined();
     }
   });
 
