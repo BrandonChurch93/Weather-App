@@ -59,6 +59,9 @@ const { failures, check: said, sinceS } = steps(LIMIT_MINUTES);
 /** The check lines written by this run, for its count line; each is said by the steps' own `check`, unchanged. */
 let lines = 0;
 const check = (ok, text) => { lines += 1; said(ok, text); };
+/** The recorded day asked of the build (kit/FAULTS.md row 579), and the loads of it this run was refused. */
+const REFUSED_ID = '20261205T0639Z';
+let refusedLoads = 0;
 
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, format);
@@ -274,10 +277,10 @@ await withApp(async ({ browser, origin }) => {
   // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: in capture the
   // address is then refused with the line "recorded=<id> did not play in this build ...: the day shown is not the recorded one."
   // (kit/FAULTS.md row 579; src/data/source.ts, `notPlayed`), with `kind` and `time` or without, and the page plays on at the next address.
-  const recordedId = '20261205T0639Z';
+  const recordedId = REFUSED_ID;
   const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
   const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
-  const refusedAt = async (address) => recordedAt(address).then((worldTime) => `not refused: world time ${worldTime}`, (error) => String(error?.message ?? error));
+  const refusedAt = async (address) => recordedAt(address).then((worldTime) => `not refused: world time ${worldTime}`, (error) => { refusedLoads += 1; return String(error?.message ?? error); });
   const served = await app.page.evaluate((id) => fetch(`data/recorded/${id}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), recordedId);
   if (served) {
     const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
@@ -375,9 +378,14 @@ await withApp(async ({ browser, origin }) => {
   const drawnLook = join(folder, 'Weather App - Drawn camera and hours - five instants - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', drawnLook]);
   console.log(`${drawnLook}: ${Math.round(statSync(drawnLook).size / 1000)} kB`);
-  // Row 579: the refusal of a recorded day this build does not serve is thrown in the page too, with its line; nothing else may be.
-  const unasked = app.errors.filter((one) => !String(one).includes('did not play in this build'));
-  check(unasked.length === 0, `the page threw nothing but the refusal of a recorded day it does not serve (${unasked.join('; ')})`);
+  // Row 579 (the lead's D1292): the refusal of a recorded day this build does not serve is thrown in the page too. The check
+  // holds by text and by count: every page error is the refusal line of the id this script asked, and there are no more of
+  // them than the loads it was refused. Any other page error is red as before.
+  const refusalLine = `recorded=${REFUSED_ID} did not play in this build`;
+  const unasked = app.errors.filter((one) => !(String(one).includes(refusalLine) && String(one).includes('the day shown is not the recorded one')));
+  const refusals = app.errors.length - unasked.length;
+  for (const one of app.errors) console.log(`page error: ${String(one).slice(0, 400)}`);
+  check(unasked.length === 0 && refusals <= refusedLoads, `the page threw nothing but one refusal line for each recorded day it was refused (${refusals} refusal lines for ${refusedLoads} refused loads; other page errors ${unasked.length}: ${unasked.join('; ').slice(0, 600)})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
   if (moves) writeRecord();
