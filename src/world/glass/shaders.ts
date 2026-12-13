@@ -62,7 +62,7 @@ const SOLID_BODY = /* glsl */ `  // A body with no hollow: in by the near face, 
   vec3 trans = env(dout);
 #else
   vec2 uvs = proj(P2 + dout * uReach);
-  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dout);
 #endif
   // sunLine by the path again: the path is shortest for the ray that grazes the outline, and the line stands there.
   float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
@@ -95,7 +95,7 @@ const SMALL_SOLID = /* glsl */ `
   vec3 trans = env(dout);
 #else
   vec2 uvs = proj(P2 + dout * (isSlab ? uSlabReach : uOwnReach));
-  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dout);
 #endif
   // sunLine by the path, as the large solid has it; a slab's flat face carries no line (its rolled rim does).
   float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
@@ -531,7 +531,7 @@ const SMALL_LEVEL = /* glsl */ `
     trans = mix(env(safeNormalize(mix(V, dout, uLevelLook.x))), trans, lvWet);
 #else
     vec2 lvUv = mix(gl_FragCoord.xy / uRT, uvs, uLevelLook.x);
-    trans = mix(inFrame(lvUv) ? texture2D(uBehind, lvUv).rgb : env(dout), trans, lvWet);
+    trans = mix(inFrame(lvUv) ? texture2D(uBehind, lvUv).rgb : beyond(lvUv, dout), trans, lvWet);
 #endif
     float lvF = 0.02 + 0.98 * safePow(1.0 - min(abs(lvD), 1.0), 5.0);
     trans = mix(trans, env(reflect(dg, lvN)), lvTop * (1.0 - lvUnder) * min(lvF * uLevelLook.y, 1.0));
@@ -1290,6 +1290,17 @@ float touchRing(vec2 at){
   return uTouchRing.w * exp(-x * x);
 }
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
+// A sight that the glass bends past the side of the frame has no picture to read. It reads the picture turned over at
+// that side (a body cut by the frame keeps the sea and the sky that stand beside it) and goes to the formula of the
+// sky only far outside (GLASS.edgeHold, shares of the frame). Before, the formula stood from the side on: a plain
+// upright band with a dark wedge in the outermost pillars of This Week (SEEN Dec 12, 2026, iPhone, frame 600).
+vec3 beyond(vec2 u, vec3 d){
+  float o = max(max(-u.x, u.x - 1.0), max(-u.y, u.y - 1.0));
+  if(o >= ${GLASS.edgeHold[1].toFixed(2)}) return env(d);
+  vec3 over = texture2D(uBehind, clamp(1.0 - abs(1.0 - abs(u)), 0.0, 1.0)).rgb;
+  if(o <= ${GLASS.edgeHold[0].toFixed(2)}) return over;
+  return mix(over, env(d), smoothstep(${GLASS.edgeHold[0].toFixed(2)}, ${GLASS.edgeHold[1].toFixed(2)}, o));
+}
 void main(){
 ${own.waterCut ? WATER_CUT_IN : ''}  vec3 Wp = vWp;
   vec3 V = safeNormalize(Wp - cameraPosition);
@@ -1516,7 +1527,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     path += t1;
 #elif ROUTE == 2
     vec2 uv = proj(P2 + dc * uReach);
-    trans = inFrame(uv) ? texture2D(uBehind, uv).rgb : env(dc);
+    trans = inFrame(uv) ? texture2D(uBehind, uv).rgb : beyond(uv, dc);
     path += t1;
 #else
     float cav = max(bk.a - length(Wp - cameraPosition) - 2.0 * w, 0.0);
@@ -1552,7 +1563,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #else
       trans = texture2D(uBehind, uv).rgb;
 #endif
-    } else { trans = env(dout); }
+    } else { trans = beyond(uv, dout); }
     // The glass's own inside is read where it is, from the inner wall (as the light route reads it), and only the
     // world behind is read far off: the inside keeps its true size (the check glass-bend).
 #if OWN_SHAPE == 1

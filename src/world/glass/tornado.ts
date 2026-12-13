@@ -59,7 +59,8 @@ export const TORNADO = {
   // dark grey-green rope, ours a lighter grey-blue)": `grey` is the share of the body's light taken to its own
   // luminance before the tint (the sky's blue fill made a blue column at 20:30), `tint` the rope's green-grey, and
   // bright 0.16 to 0.11, sun 1.5 to 0.7, noise 0.6 to 0.3, cover 0.97 to 0.985 make it darker, less marbled and denser.
-  // MEASURED on Now, Desktop, frame 0: the body's upper part 36, 44, 42 (the picture's 43, 50, 46; before 53, 65, 76).
+  // MEASURED on Now, Desktop, frame 0, head f077b0eb: the body's upper part 37, 45, 43 (the picture's 43, 50, 46; main
+  // 08267f0e 53, 65, 76).
   air: { sigmaPerM: 160, tileM: 0.02, noise: 0.3, cover: 0.985, bright: 0.11, sun: 0.7, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3, grey: 0.85, tint: [0.82, 1, 0.9] },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
