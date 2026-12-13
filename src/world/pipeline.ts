@@ -1127,6 +1127,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       for (const object of pass.objects) {
         const share = (object.box[0] * object.at.scale[0]) / W;
         capModel.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]).multiply(capTmp.makeScale(share, share, share)).multiply(capTmp.makeTranslation(0, -cloudCy, 0));
+        formed(backCloud, object); // row 562 (Dec 13, 2026): it leaves and comes by its own arrival; with none it stood whole until the frame it left the list
         backCloud.draw({ name: pass.name, camera: c }, capModel);
       }
     }
