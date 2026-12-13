@@ -130,7 +130,11 @@ describe('the authored low glow', () => {
     // second line (4.07 to 1 at height 2.3; 2.92 at 3.5 with this reach), and iPad's reach stops short of the hour
     // ring's 8 PM on the line (3.76 to 1 at 3.1; 3.22 at 3.6).
     expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(2.5);
-    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(3.2);
+    // Since row 618 (D1311) the limit is the kit's judge at the kind's own hour, under the soft shade: at reach 7.75 and
+    // height 1.83 the ring's 8 PM stands on 0.117 of its 0.141 and the summary's second line on 0.155 of its 0.183; at
+    // height 2.175 that line stood on 0.204 and failed.
+    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(7.75);
+    expect(LOW_GLOW.byLayout.ipad.heightDeg).toBeLessThanOrEqual(1.83);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
