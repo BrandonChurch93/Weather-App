@@ -101,6 +101,16 @@ export const NEAR_CELL_SHADOW = { blurPx: 6, share: 0.9, times: 3 } as const;
  */
 export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
+/**
+ * LAB (the lead's D1387, Dec 13, 2026): the kinds whose days wear half that rim (`NEAR_SHORT_LIGHT_SHADOW`, the
+ * readings' lighter one on a phone on its side). Dust: its sea stands pale under the row, as the approved picture has
+ * it (STATED by WATER: the picture's band under our Desktop boxes is over the limit in 12 of 21 runs), so the sea does
+ * not give way and the words wear a ground of their own. STATED by KINDS and WATER on main 14579702 at 1 PM, the
+ * ground under a word against its limit: Desktop frame 870 "SAT" 0.179 of 0.141; iPad frame 900 "60°" 0.110 and
+ * "62°" 0.123 of 0.109; iPhone frame 900 "SUN" 0.158 and "MON" 0.248 of 0.141 (0.092 of that the storm icon's
+ * flash, which its own seat holds to 0.02), "59°" and "54°" 0.116 of 0.109. A fixed strength by the kind, not by need.
+ */
+export const NEAR_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**

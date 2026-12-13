@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
+import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -44,6 +44,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   }
   if (part === undefined) return undefined;
   if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;
+  // LAB (D1387): a day under a kind whose sea stands pale under the row wears half that rim (settings.ts, NEAR_ROW_LIGHT_KINDS).
+  if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_LIGHT_KINDS.includes(kind)) return styles.nearShort;
   // A phone on its side: the readings stand at the horizon's height and wear the week row's near ground (settings.ts, NEAR_SHORT_KINDS).
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_SHORT_KINDS.includes(kind)) return NEAR_SHORT_LIGHT_KINDS.includes(kind) ? styles.nearShort : styles.nearRow;
   // And the small line under the numeral there, alone of the hero's words (settings.ts, NEAR_SHORT_LINE_KINDS).
