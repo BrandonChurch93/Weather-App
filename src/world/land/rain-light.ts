@@ -27,7 +27,7 @@ const smooth = (from: number, to: number, x: number): number => { const t = Math
  * lumps (so nothing lies level and the shape curls); the body is a bell torn at its edge, longer to the east and the
  * south; thin wisps, the ridges of a noise drawn out along the width, run further out than the body.
  */
-export function rainLightAt(x: number, y: number, set: RainOwn): { light: number; milk: number; knot: number } {
+export function rainLightAt(x: number, y: number, set: RainOwn): { light: number; milk: number; knot: number; dust: number } {
   const ax = x + set.warp * (2 * lumps(0.55 * x + 3, 0.55 * y + 11, 1) - 1), ay = y + 0.6 * set.warp * (2 * lumps(0.55 * x + 23, 0.55 * y + 5, 2) - 1);
   // The second carry, smaller and closer: the curl in the streaks.
   const wx = ax + set.swirl * (2 * lumps(1.7 * ax + 41, 1.7 * ay + 3, 5) - 1), wy = ay + set.swirl * (2 * lumps(1.7 * ax + 9, 1.7 * ay + 47, 6) - 1);
@@ -44,7 +44,28 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   // The haze: a wide soft bell under all of it, lumpy, so the body has no outline (approved 09's light fades into a blue haze, D870).
   const haze = set.haze[0] * Math.exp(-far * set.fall * set.haze[1]) * (0.55 + 0.9 * lumps(0.9 * wx + 61, 0.9 * wy + 29, 7));
   const lit = 1.25 * body * smooth(0.03, 0.35, body);
-  return { light: Math.min(1, lit + (set.wisps * wisps + haze) * (1 - lit)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
+  // THE ARMS (D1114, step 1): a few broad curling arms out of the heart that carry most of the light, each a spine that
+  // turns as it runs out, a bell across it that narrows, and an end torn by lumps. The point is carried only a share
+  // `armCarry` of the body's carry, so an arm stays an arm. `ends`: the scatter about each arm's end and past it (the dust's).
+  // The arms' own space: the light's radii times `armSpace` (east, south), which is about how the patch lies in a frame (as
+  // wide as the light is wide, and seen at a slant), so a turn drawn here reads as that turn in the picture.
+  const qx = x + set.armCarry * (wx - x), qy = y + set.armCarry * (wy - y), sx = qx * set.armSpace[0], sy = qy * set.armSpace[1];
+  const r = Math.sqrt(sx * sx + sy * sy), turn = Math.atan2(sy, sx);
+  let dark = 1, plain = 1, ends = 0;
+  for (let k = 0; k < set.arms.length; k++) {
+    const arm = set.arms[k]!, t = r / arm.long;
+    if (t > 1.5) continue;
+    let off = turn - (arm.at + arm.curl * t) * (Math.PI / 180);
+    off -= 2 * Math.PI * Math.round(off / (2 * Math.PI));
+    // Behind the spine's root the distance is to the root itself, so nothing steps.
+    const across = Math.abs(off) > Math.PI / 2 ? r : r * Math.abs(Math.sin(off)), wide = arm.wide * Math.max(0.25, 1 - set.armTaper * t), bell = Math.exp(-(across * across) / (wide * wide));
+    const torn = smooth(0, set.armTorn[0], 1 - t + set.armTorn[1] * (2 * lumps(2.4 * sx + 17 * k + 3, 2.4 * sy + 29 * k + 7, 9) - 1));
+    dark *= 1 - Math.min(1, arm.gain * bell * torn);
+    plain *= 1 - Math.min(1, arm.gain * bell * torn) * set.armMilk[0] * (1 - smooth(0, set.armMilk[1], t)); // its milk: whole at its root, none from that share of its length
+    ends = Math.max(ends, Math.exp(-(across * across) / (4 * wide * wide + 0.02)) * smooth(0.45, 0.85, t) * (1 - smooth(1.05, 1.5, t)));
+  }
+  const arms = 1 - dark, base = 1 - (1 - lit) * dark, stands = 1 - (1 - still) * plain;
+  return { light: Math.min(1, base + (set.wisps * wisps + haze) * (1 - base)), milk: smooth(set.milk[0], set.milk[1], stands), knot: smooth(set.knotAt[0], set.knotAt[1], stands), dust: Math.min(1, Math.max(arms, lit * set.dustBody) + set.armEnds * ends) };
 }
 
 /**

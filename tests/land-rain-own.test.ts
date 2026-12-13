@@ -73,6 +73,44 @@ describe("the rain's light on a picture of its own", () => {
     expect(eastWest).toBe(0);
   });
 
+  // THE ARMS (D1114, steps 1 and 2). One arm alone, nothing carried and no lumps in its end, so a point's place is its own.
+  const ONE_ARM = { ...OWN, haze: [0, 1] as const, full: 0, wisps: 0, warp: 0, swirl: 0, armCarry: 0, armTorn: [0.5, 0] as const, armTaper: 0 };
+  const inArms = (ax: number, ay: number, set: typeof OWN): ReturnType<typeof rainLightAt> => rainLightAt(ax / set.armSpace[0], ay / set.armSpace[1], set);
+
+  it('carries most of its light in its arms: without them less than half of it stands', () => {
+    const bare = { ...OWN, arms: [] };
+    let withThem = 0, without = 0;
+    for (let j = -30; j <= 30; j++) for (let i = -60; i <= 60; i++) { withThem += rainLightAt(i * 0.05, j * 0.05, OWN).light; without += rainLightAt(i * 0.05, j * 0.05, bare).light; }
+    expect(OWN.arms.length).toBeGreaterThanOrEqual(3);
+    expect(OWN.arms.length).toBeLessThanOrEqual(5);
+    expect(without).toBeLessThan(0.5 * withThem);
+  });
+
+  it('draws an arm as a spine with a bell across it, ended at its length', () => {
+    const set = { ...ONE_ARM, arms: [{ at: 0, long: 4, curl: 0, wide: 0.3, gain: 0.9 }] };
+    expect(inArms(1, 0, set).light).toBeCloseTo(0.9, 9); // on the spine, before the end tears
+    expect(inArms(1, 0.3, set).light).toBeCloseTo(0.9 * Math.exp(-1), 9); // one width off it
+    expect(inArms(1, 1, set).light).toBeLessThan(0.001);
+    expect(inArms(-1, 0, set).light).toBeLessThan(0.001); // behind its root
+    expect(inArms(4.4, 0, set).light).toBe(0); // past its end
+  });
+
+  it('turns an arm as it runs out: with a curl the spine at half its length stands half the curl round', () => {
+    const set = { ...ONE_ARM, arms: [{ at: 0, long: 2, curl: 90, wide: 0.3, gain: 0.9 }] }, turn = Math.PI / 4;
+    expect(inArms(Math.cos(turn), Math.sin(turn), set).light).toBeCloseTo(0.9, 9);
+    expect(inArms(1, 0, set).light).toBeLessThan(0.9 * Math.exp(-4));
+  });
+
+  it('gathers the dust on the arms and about their ends, not evenly: none between arms, some past an end where no light stands', () => {
+    const set = { ...ONE_ARM, arms: [{ at: 0, long: 4, curl: 0, wide: 0.3, gain: 0.9 }] };
+    expect(inArms(1, 0, set).dust).toBeCloseTo(0.9, 9);
+    expect(inArms(1, 1.2, set).dust).toBeLessThan(0.001);
+    const past = inArms(4.8, 0, set);
+    expect(past.light).toBe(0);
+    expect(past.dust).toBeGreaterThan(0.5 * set.armEnds);
+    expect(inArms(4.8, 0, { ...set, armEnds: 0 }).dust).toBe(0);
+  });
+
   it('lays its patch about the place of the light under a Map cloud, and gives none for another part', () => {
     const cloud = { id: 'c', part: 'map-clouds', box: [0.4, 0.2, 0.3], at: { position: [0.1, 0.05, -0.2], scale: [1.5, 1.5, 1.5] }, values: {} } as unknown as WorldObject;
     const place = rainLightPlace(cloud, '')!;

@@ -165,7 +165,7 @@ function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: st
   const place = spray?.own ? rainLightPlace(body, layout) : null;
   // The point is the field's own: (u, v) from its middle in its own widths (the light's place and radius are shares of the same cloud's width).
   const uv = light?.uv, shape = glow && spray && uv ? { times: spray.dust.times, there: place
-    ? (u: number, v: number): number => { const at = rainLightAt((x + u * widthM - place.x) / (place.radiusM * place.wide), (z + v * widthM - place.z) / place.radiusM, place.own); return Math.min(1, spray.dust.dense * Math.pow(at.light, place.own.dustSharp) * (1 - place.own.dustOff * at.milk)); } // thin on the milk, as approved 09's dust breaks off the light's torn sides
+    ? (u: number, v: number): number => { const at = rainLightAt((x + u * widthM - place.x) / (place.radiusM * place.wide), (z + v * widthM - place.z) / place.radiusM, place.own); return Math.min(1, spray.dust.dense * Math.pow(at.dust, place.own.dustSharp) * (1 - place.own.dustOff * at.milk)); } // thin on the milk, as approved 09's dust breaks off the light's torn sides
     : (u: number, v: number): number => { const sx = x + u * widthM, sz = z + v * widthM; return sprayDust((uv[0]! * sx + uv[1]! * sz + uv[2]!) * light.width, (uv[3]! * sx + uv[4]! * sz + uv[5]!) * light.height, glow); } } : undefined;
   return burst(id, x, z, widthM, set, most, shape);
 }
