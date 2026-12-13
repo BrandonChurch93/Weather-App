@@ -30,6 +30,8 @@ export const REAL_SPEED = 1;
 /** No two flashes of a screen start within 3 beats, or within 1.1 s where 3 beats are shorter. kit/spec/MOTION.md, 2.1, Lightning is timed per screen. */
 export const LIGHTNING_GAP_BEATS = 3;
 export const LIGHTNING_GAP_SECONDS = 1.1;
+/** The most a showcase's flash is drawn again where its seeded beat stands within the gap of another (row 119): after these it walks on to the next beat that keeps the gap, so none is lost. */
+export const APART_REDRAWS = 16;
 /** A loop phase is snapped to this many steps, so that t and t plus a loop give the same number. Not a kit number: the grain of the arithmetic (8 s over 2^30 is 7 ns). */
 export const PHASE_STEPS = 2 ** 30;
 

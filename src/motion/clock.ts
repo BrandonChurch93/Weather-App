@@ -7,7 +7,7 @@ import { hashSeed, hashToUnit } from '../core/random';
 import { BEATS_PER_BAR } from '../core/settings';
 import { liveBarSeconds, motionAtFilmSeconds, motionAtSeconds, type FilmBar, type MotionBars } from '../core/time';
 import {
-  AWAY_LATER_LAUNCH_MINUTES, AWAY_TRAVEL_FROM_MINUTES, CYCLE_MARGIN, HALF_SPEED, HALF_SPEED_KINDS, LIGHTNING_GAP_BEATS,
+  APART_REDRAWS, AWAY_LATER_LAUNCH_MINUTES, AWAY_TRAVEL_FROM_MINUTES, CYCLE_MARGIN, HALF_SPEED, HALF_SPEED_KINDS, LIGHTNING_GAP_BEATS,
   LIGHTNING_GAP_SECONDS, LIVE_FRAME_CAP_SECONDS, LOOP_BARS, MAP_HOLD_BEATS, MAP_PLAY_BARS, MAP_PLAY_FALLBACK_BARS, MAP_STEPS,
   OTHER_BAR_STEP, PHASE_STEPS, REAL_SPEED, SCHEDULE_BARS, SKY_HOURS_PER_BEAT,
 } from './settings';
@@ -242,6 +242,8 @@ export function eventSchedule(seed: number, objectName: string, lines: readonly 
     for (let n = 0; n < line.timesPerSchedule; n += 1) {
       let slot = Math.floor(hashToUnit(objectSeed, lineIndex, n) * slots.length);
       let tried = 0;
+      // A flash too near another is drawn again, not walked on: walked on, it stands on the first beat the gap lets, and the flashes tick.
+      if (line.apartWith !== undefined) for (let again = 1; again <= APART_REDRAWS && !free(slots[slot]!); again += 1) slot = Math.floor(hashToUnit(objectSeed, lineIndex, n + again * line.timesPerSchedule) * slots.length);
       while (!free(slots[slot]!)) {
         tried += 1;
         if (tried >= slots.length) throw new Error(`${objectName}: no place on the schedule is left for ${line.name} ${n + 1} of ${line.timesPerSchedule} that keeps its rule.`);
