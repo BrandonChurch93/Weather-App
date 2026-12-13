@@ -92,7 +92,7 @@ const storm: ScreenDefinition = {
           height: 2 + (fact.third !== undefined ? places.third + roleHigh('secondLine', layout) : places.value + roleHigh('value', layout)),
           limit: limitUnder('label', 'value', factPieces(fact.texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null, fact.third !== undefined ? 'secondLine' : null),
         },
-        content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} />,
+        content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} lit={!reference} />,
       });
     });
 
