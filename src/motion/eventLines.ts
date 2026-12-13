@@ -19,10 +19,12 @@
 //                      every other bar); left out: any whole beat
 //   neverInside        the event its rise and hold stay out of (3.5)
 //   apartBeats         the least beats between two of its starts (3.21)
+//   apartWith          the lines (by the start of their names) whose starts count
+//                      as its own for apartBeats (2.1: a screen's flashes)
 
 import type { Beats, EventInstant, EventLine, EventName } from './clock';
 import {
-  CROWN_EVENT_BEATS, DRIP_BEATS, FROST_GROW_BEATS, FUNNEL_BURST_BEATS, GUST_BEATS, LIGHTNING_EVENT_BEATS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS,
+  CROWN_EVENT_BEATS, DRIP_BEATS, FROST_GROW_BEATS, FUNNEL_BURST_BEATS, GUST_BEATS, LIGHTNING_EVENT_BEATS, LIGHTNING_GAP_BEATS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS,
   RING_EVENT_BEATS, STORM_PAGE_FLASHES, STORM_STRIKE_APART_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
 } from './settings';
 
@@ -70,6 +72,12 @@ export const EVENT_FORMS: Readonly<Record<EventName, EventLine>> = {
   'bow.shoot': line('bow.shoot', 0, 2, { launch: 0, landing: 1 }),
 };
 const of = (name: EventName, timesPerSchedule: number, more: Partial<EventLine> = {}): EventLine => ({ ...EVENT_FORMS[name], timesPerSchedule, ...more });
+/**
+ * A showcase's flashes (2.1, line 126; row 119 of kit/FAULTS.md): its glows and its strikes are one timetable, on which no two start within
+ * `LIGHTNING_GAP_BEATS` of each other, round the schedule. The schedule is in whole beats and knows no tempo: where 3 beats are shorter than
+ * 1.1 s the world's guard (src/world/light/lightning.ts, `flashGapBeats`) still keeps the seconds.
+ */
+const FLASH = { apartBeats: LIGHTNING_GAP_BEATS, apartWith: 'lightning.' } as const;
 
 /** The event lines of each kind's showcase, from its block in section 3. */
 export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = {
@@ -82,7 +90,7 @@ export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = 
   showers: [of('burst', 2), of('sunbreak', 2, { neverInside: { name: 'burst', clearBeats: SUNBREAK_UP_BEATS } }), of('drip', 4)],
   rainbow: [of('gust', RAINBOW_GUSTS), of('drip', RAINBOW_DRIPS), of('sunbreak', RAINBOW_SUNBREAKS)],
   heavy_rain: [of('sheet', 2), of('drip', 8)],
-  thunderstorm: [of('lightning.glow', 5), of('lightning.strike', 1)],
+  thunderstorm: [of('lightning.glow', 5, FLASH), of('lightning.strike', 1, FLASH)],
   snow: [of('frost.grow', 0), of('twinkle', 12)],
   // 3.10: speed and density up for 3 beats.
   blizzard: [of('gust', 3, { lengthBeats: 3, instants: {} }), of('lull', 1), of('frost.grow', 0)],
@@ -97,7 +105,7 @@ export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = 
   hot: [of('mercury.set', 0), of('flare', 3)],
   // 3.18: brighten over 1 beat and ease back over 2.
   cold: [of('mercury.set', 0), of('glint', 8), of('twinkle', 8), of('pulse', 2, { lengthBeats: 3 })],
-  tornado: [of('funnel.touch', 0), of('lightning.glow', 3), of('gust', 2, { lengthBeats: 3, instants: {} })],
+  tornado: [of('funnel.touch', 0), of('lightning.glow', 3, FLASH), of('gust', 2, { lengthBeats: 3, instants: {} })],
   hurricane: [of('gust', 4, { lengthBeats: 3, instants: {} }), of('sheet', 2)],
   // 3.21: light runs out over half a beat and fades over 1 beat.
   clear_night: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 }, apartBeats: TWINKLE_APART_BEATS }), of('glint', 4)],

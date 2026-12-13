@@ -190,6 +190,11 @@ export interface EventLine {
   neverInside?: { name: EventName; clearBeats: Beats };
   /** "Never two in one beat" (3.21): two starts of the line stand at least this many beats apart, round the schedule. */
   apartBeats?: Beats;
+  /**
+   * One timetable for a screen's flashes (2.1, line 126; row 119 of kit/FAULTS.md): the starts of every line of the object whose name begins so
+   * count as the line's own for `apartBeats`, so a glow and a strike stand as far apart as two glows. Left out: the line's own starts alone.
+   */
+  apartWith?: string;
 }
 /** One start on the schedule: a whole beat from 0 up to the schedule's beats. */
 export interface ScheduledEvent { name: EventName; startBeat: Beats; lengthBeats: Beats }
@@ -231,7 +236,8 @@ export function eventSchedule(seed: number, objectName: string, lines: readonly 
       const out = line.neverInside;
       if (out && events.some((one) => one.name === out.name && (beatsOn(one.startBeat, beat, beats) < one.lengthBeats || beatsOn(beat, one.startBeat, beats) < out.clearBeats))) return false;
       const apart = line.apartBeats;
-      return apart === undefined || own.every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= apart);
+      const kin = line.apartWith;
+      return apart === undefined || (kin === undefined ? own : events.filter((one) => one.name.startsWith(kin)).map((one) => one.startBeat)).every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= apart);
     };
     for (let n = 0; n < line.timesPerSchedule; n += 1) {
       let slot = Math.floor(hashToUnit(objectSeed, lineIndex, n) * slots.length);
