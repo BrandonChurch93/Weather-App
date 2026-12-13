@@ -23,7 +23,7 @@ export interface VeilLook {
  */
 export const VEIL = {
   row: 'moon-ball', pass: 'front', reach: 3.6, wide: 1.4, nearer: 0.6, fall: 1.5, edge: 0.3, byLit: [0.5, 1] as readonly [number, number],
-  kinds: { haze: { tint: [0.019, 0.022, 0.03], cover: 0.4 }, smoke: { tint: [0.055, 0.017, 0.004], cover: 0.55 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
+  kinds: { haze: { tint: [0.019, 0.022, 0.03], cover: 0.4 }, smoke: { tint: [0.08, 0.026, 0.002], cover: 0.5 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
 } as const;
 
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`);
