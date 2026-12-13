@@ -13,6 +13,8 @@ import { DAY_SUN_ALTITUDE_DEG } from '../data/astro/settings';
 import type { SceneInput } from './contract';
 import { corners, seenBy } from './closeup';
 import { SCULPTURE_ID } from './plates';
+import { SHADE_CROSS_FROM } from '../world/shared/shade';
+import { SHADE_LONE_FROM } from '../world/sky/constants';
 
 /** The rows of `look.shade` in the config. */
 interface ShadeRows {
@@ -85,12 +87,19 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
  * list where the move's words change hands, at its half, or joins it there: it is here by how far the move is from its half, as
  * an unforming one is by its way. MEASURED on b24ac9ba at iPad, Now to Places under rain, frames 120 to 121: 252,902 px moved
  * over 8 levels in that one frame, 15,627 with this line as a lab (the way back, frames 119 to 120: 252,305 and 15,475).
+ * There the cross begins later (SHADE_LONE_FROM for the shared SHADE_CROSS_FROM): the share is laid out so that the field,
+ * which begins its cross at SHADE_CROSS_FROM gone, begins it when the sculpture is SHADE_LONE_FROM gone.
  */
 export function shadeKeepShare(objects: readonly WorldObject[], lone = false): number {
   const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;
   if (!arrival) return 1;
-  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? Math.abs(2 * arrival.share - 1) : 1;
+  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? loneShare(Math.abs(2 * arrival.share - 1)) : 1;
   return Math.min(Math.max(here, 0), 1);
+}
+/** A lone sculpture's share as the field reads it: 1 less SHADE_CROSS_FROM when it is SHADE_LONE_FROM gone, straight to both ends. */
+function loneShare(here: number): number {
+  const gone = 1 - here;
+  return 1 - (gone <= SHADE_LONE_FROM ? (gone * SHADE_CROSS_FROM) / SHADE_LONE_FROM : SHADE_CROSS_FROM + ((gone - SHADE_LONE_FROM) / (1 - SHADE_LONE_FROM)) * (1 - SHADE_CROSS_FROM));
 }
 /** The share as a shade carries it: left out where the sculpture is whole, so a frame at rest is the object it was. */
 const kept = (objects: readonly WorldObject[]): { keepShare?: number } => { const share = shadeKeepShare(objects); return share < 1 ? { keepShare: share } : {}; };
