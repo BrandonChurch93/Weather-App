@@ -632,6 +632,27 @@ export const DECK_SHEET = {
  * masses are Tornado's small puffs, not a storm's shelf, and nothing in them is lit by the lightning.
  * lean, a row's own share kept at the right where it names one (the rows' shared lean where it does not): the
  * picture's haze stands right across the frame.
+ * bandSun, a row's own sun heights for its band (a FIRST FORM, Dec 12, 2026): none of the band at the first and
+ * under, the whole of it from the second up, level at both ends. Tornado's names them because the band is a gain on
+ * the sheet, and at sunset the sheet is the twilight's blue and violet: at 8:30 PM, the sun 0.5 degrees under, the
+ * gap stood as a bright lavender bar across the frame with the ring's words on it (iPad 6 words under 3 to 1, the
+ * lowest 1.75; iPhone 2, the lowest 2.12; MEASURED on main 144dc33d, tests/standin-type-at.mjs). A gap under a
+ * storm's base is lit by the sun's own light from the clear air beyond the storm, so it goes with the sun (STATED;
+ * the heights are AUTHORED, not measured from a picture: there is no approved picture of this kind at dusk).
+ * bandSunBy, the power the share between the heights is raised to, by channel (1, 1, 1 where a row names none): the
+ * blue goes first and the red last, as the low sun's light does through its long way in the air
+ * ( https://en.wikipedia.org/wiki/Sunset#Colors ), so the gap turns from pale to amber as it goes. AUTHORED.
+ * bandLate, the band's gains at the first height and under (0, 0, 0 where a row names none), coming in as the day's
+ * band goes: with no band at all the gap showed the clear twilight behind the storm, a hard edged bar of pure blue
+ * (43, 57, 125 of 255 beside a deck of 60, 64, 63 at 8:30 PM, MEASURED on a trial of this head, Desktop Now with the
+ * page off). The blue's gain is under 0, a share taken off: the gap is then near the deck's own grey (STATED: far
+ * rain and cloud shut a storm's gap once the sun's own light is off it). FITTED toward that grey on three trials:
+ * with these gains the bar's middle reads 61, 57, 79 (MEASURED, the same frame); taking more of the blue off does
+ * no more, so what blue is left is not the sheet's. LACKS: the bar's upper edge is still hard. AUTHORED.
+ * bandByLayout, a row's share of its band on a layout (a FIRST FORM, Dec 12, 2026): on iPad and iPhone the hour
+ * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
+ * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
+ * numbers are in the head's mail. Desktop keeps the whole band, to the bit at its own hour.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -646,12 +667,12 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
-    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045 },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
