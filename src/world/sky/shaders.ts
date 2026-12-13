@@ -146,7 +146,7 @@ uniform sampler3D uNoise;
  */
 const FRAME_AT = 'vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4)';
 const STANDS_BLOCKS = 'if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);';
-const STANDS_SWITCH = 'if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));';
+const STANDS_SWITCH = 'if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, (1.0 - uSoftShadeGone) * softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));';
 
 export const SKY = /* glsl */ `${SKY_DECLARE}
 // The soft shade behind the type (../shared/shade.ts): the shared chunk, whole, once. The sharp sky reads the scene's
