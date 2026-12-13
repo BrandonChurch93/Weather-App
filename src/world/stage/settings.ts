@@ -77,6 +77,15 @@ export const ROD = {
    * Now to This Week under rain: no pillar at frame 60 of 240, seven whole at 61 with their tops 7 to 20 mm under).
    */
   inSea: { waterCut: { levelM: 0, softPx: 1 } },
+  /**
+   * THE CROWN'S LIT RIM AS IT COMES OUT OF THE SEA (kit/FAULTS.md row 565; MEASURED by a knock-out, Dec 13, 2026: with the
+   * rim at 0 the low cap of frames 90 to 105 of Now to This Week is clear glass, with it the cap is white from edge to
+   * edge on iPhone, since a cap seen nearly level is all outline). The pillar is dressed with `low` of its rim and the
+   * glass's own `rimTimes` gives the rest back by how far the crown's top stands over the water: whole at `fullM`,
+   * metres, and above. At rest every pillar stands higher, so the rest frame is as it was. `low` is a power of two so
+   * that the whole is the rim's own number to the bit.
+   */
+  seaRim: { low: 0.125, fullM: 0.06 },
 } as const;
 
 /**
