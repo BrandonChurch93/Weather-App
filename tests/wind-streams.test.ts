@@ -6,7 +6,7 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { FIRST_PLACE_AT, KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { WIND_STREAM } from '../src/world/small/settings';
 import { streamLights, streamPasses, streamShare } from '../src/world/small/windstream';
@@ -71,7 +71,9 @@ describe("the Wind's streams of light", () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as Layout[]) {
       for (const mph of [9, 27.4, null]) {
         const address = parseAddress('/wind', config);
-        const values = { get: (name: string) => (name === 'wind.speed' && mph !== null ? { raw: mph } : undefined), ids: () => [], count: () => 0 } as unknown as SceneValues;
+        // RESTATED Dec 12, 2026 (the stage's builder; src/scenes/settings.ts, `NO_WEATHER.reads`). OLD: the fixture's values hold no kind. NEW: they hold
+        // the showcase's kind: a Live page with no kind and none of the values Wind reads has no weather known and stages no ring, no arrow and no figure.
+        const values = { get: (name: string) => (name === KIND_VALUE ? { raw: SHOWCASE_KIND } : name === 'wind.speed' && mph !== null ? { raw: mph } : undefined), ids: () => [], count: () => 0 } as unknown as SceneValues;
         const frame = stageFrame({ address, format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values, config } as Parameters<typeof stageFrame>[0]);
         const figure = frame.objects.find((object) => object.id === 'wind.figure')!;
         expect(figure.values?.mph ?? null).toBe(mph);

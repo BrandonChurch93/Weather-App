@@ -4,7 +4,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldCamera, WorldFormat } from '../core/frame';
-import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, SHORT_ROOM } from './settings';
+import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, NARROW_PHONE, SHORT_ROOM } from './settings';
 
 export interface RestValue {
   /** The hero's box on the reference frame, CSS px. */
@@ -120,6 +120,76 @@ export function footFraming(config: AppConfig, format: FitFrame): Framing | null
   const fit = fitFraming(config, format);
   const lack = format.height - config.sizes.iphone.height * fit.scale;
   return lack < 0 ? { scale: fit.scale, shiftX: fit.shiftX, shiftY: lack } : null;
+}
+
+/**
+ * How much smaller a row of objects is laid on a narrow phone: 1 where the row's box of the reference picture (`box`, the config's
+ * rest value) stands inside the frame with `NARROW_PHONE.marginPx` to spare on each side at the fitted scale, else the share at
+ * which it does, never under `NARROW_PHONE.leastShare`. 1 on every layout but the iPhone's. The screens read it too
+ * (src/ui/screens/week.tsx), so the type that names a thing of the world closes up by the same number.
+ */
+export function narrowShare(config: AppConfig, format: FitFrame, box: PxBox | null | undefined): number {
+  if (format.layout !== 'iphone' || !box) return 1;
+  const half = (box.x1 - box.x0) * HALF * fitScale(config, format);
+  return Math.min(1, Math.max(NARROW_PHONE.leastShare, (format.width * HALF - NARROW_PHONE.marginPx) / half));
+}
+
+/**
+ * THE FRAMING OF A NARROW PHONE for a screen whose objects span the frame's width (This week's seven pillars). The iPhone layout's
+ * scale is held at 1.00 and over (SCREENS R03, line 48), so on a frame narrower than the reference frame (kit/sheets/stage.md,
+ * "Which layout a frame gets": the layout goes down to 320 px) the fitted picture was cut by both edges (READ Dec 12, 2026, on a
+ * Live page of main d881decf at 320 x 640: the first and the last pillar and their days' words cut, "ODAY" at the left edge and
+ * "FR" at the right). The reference picture is laid smaller by `narrowShare` about the frame's middle column and the row `footY`
+ * of the reference frame (the row the objects stand on), so that row keeps its place over the frame's foot, as `footFraming` lays
+ * it, and the whole row of objects stands inside the frame. Null where the share is 1: the caller keeps what it had, to the bit.
+ */
+export function narrowFraming(config: AppConfig, format: FitFrame, box: PxBox | null | undefined, footY: number): Framing | null {
+  const share = narrowShare(config, format, box);
+  if (!(share < 1)) return null;
+  const fit = fitFraming(config, format);
+  const base = footFraming(config, format) ?? fit;
+  return { scale: fit.scale * share, shiftX: format.width * HALF - (format.width * HALF - base.shiftX) * share, shiftY: base.shiftY + footY * fit.scale * (1 - share) };
+}
+
+/**
+ * The room a page's figure has on a phone lower than the reference frame, rows of the iPhone reference frame: the room between
+ * the type that keeps its distance from the top and the type that keeps its distance from the foot (`topPx` to `footPx`), the
+ * band of rows the figure and its marks take (`bandTopPx` to `bandFootPx`), and the least share of its reference size the picture
+ * is laid at (`leastShare`).
+ */
+export interface PhoneRoom {
+  topPx: number;
+  footPx: number;
+  bandTopPx: number;
+  bandFootPx: number;
+  leastShare: number;
+}
+
+/**
+ * A figure's framing on a phone lower than the reference frame (SCREENS R03, line 53: "Each block stays fixed to the corner or edge
+ * it is nearest in the reference ... The 3D objects stay centred in the room left between the blocks"). On an iPhone frame lower
+ * than its scaled reference the type at the top keeps its distance from the top and the type at the foot its distance from the
+ * foot, so the room between them is lower by the whole missing height. The band stays where the fitted framing lays it while it
+ * stands in that room; where it does not, it is moved into the room, and where the room is lower than the band the picture is laid
+ * smaller by that share, about the frame's middle column. Null on every other frame: the caller keeps Short's framing or the fitted
+ * one, to the bit. It was the instruments' own (./instruments.ts, `instrumentFraming`, Dec 12, 2026) and is here for the Storm page
+ * too (./storm/framing.ts); the sums are the same, line for line.
+ */
+export function roomFraming(config: AppConfig, format: FitFrame, room: PhoneRoom): Framing | null {
+  if (format.layout !== 'iphone') return null;
+  const fit = fitFraming(config, format);
+  const size = config.sizes.iphone;
+  const lack = format.height - size.height * fit.scale;
+  if (!(lack < 0)) return null;
+  const between = { top: room.topPx * fit.scale, foot: room.footPx * fit.scale + lack };
+  const band = (room.bandFootPx - room.bandTopPx) * fit.scale;
+  const share = Math.min(1, Math.max((between.foot - between.top) / band, room.leastShare));
+  const scale = fit.scale * share;
+  // The band's middle row: where the fitted framing has it, held inside the room.
+  const middle = (room.bandTopPx + room.bandFootPx) * HALF;
+  const half = band * share * HALF;
+  const at = Math.min(Math.max(middle * fit.scale + fit.shiftY, between.top + half), Math.max(between.foot - half, between.top + half));
+  return { scale, shiftX: format.width * HALF - size.width * HALF * scale, shiftY: at - middle * scale };
 }
 
 /**

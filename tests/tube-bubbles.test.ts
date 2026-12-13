@@ -121,7 +121,9 @@ describe("the tube's fine bubbles", () => {
     const mid = (tube.west + tube.east) / 2;
     expect(Number.isFinite(ribbonHeightAt(tube.pieces, mid))).toBe(true);
     const text = readFileSync('src/world/small/tube.ts', 'utf8');
-    expect(text).toContain("import { BUBBLE_FRAG, BUBBLE_VERT } from '../weather/shaders';");
+    // Restated Dec 12, 2026 (the specks' own light by night, ./specks.ts): the fragment text is the pillars' by import, the vertex text the pillars' with one more light (was: both by import as they are).
+    expect(text).toContain("import { BUBBLE_FRAG } from '../weather/shaders';");
+    expect(text).toContain("import { OWN_SPECK_VERT, nightSpeckLight } from './specks';");
     expect(text).not.toMatch(/gl_Position|gl_FragColor|\/\* glsl \*\//);
     expect(text.match(/new ShaderMaterial\(/g)?.length).toBe(1);
     expect(text.match(/context\.renderer\.render\(/g)?.length).toBe(1);

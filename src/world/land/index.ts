@@ -15,7 +15,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstGround, type BurstSet } from './burst';
+import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstGround, type BurstSet } from './burst';
 import { cloudCome, cloudGlowWhole, cloudGlows, fallPlace, offFrame, cellStrike, rainLightPlace } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainNear, rainRates } from './field';
@@ -163,9 +163,10 @@ function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: st
   // Where the light has a picture of its own (./rain-light.ts; lab, D860) the dust lies by THAT light's share at its own point,
   // and none where there is none of it (iPhone's dust east of the wash stood dark on the land: the lead's D860, item 2).
   const place = spray?.own ? rainLightPlace(body, layout) : null;
+  // The point is the field's own: (u, v) from its middle in its own widths (the light's place and radius are shares of the same cloud's width).
   const uv = light?.uv, shape = glow && spray && uv ? { times: spray.dust.times, there: place
-    ? (sx: number, sz: number): number => { const at = rainLightAt((sx - place.x) / (place.radiusM * place.wide), (sz - place.z) / place.radiusM, place.own); return Math.min(1, spray.dust.dense * at.light * (1 - place.own.dustOff * at.milk)); } // thin on the milk, as approved 09's dust breaks off the light's torn sides
-    : (sx: number, sz: number): number => sprayDust((uv[0]! * sx + uv[1]! * sz + uv[2]!) * light.width, (uv[3]! * sx + uv[4]! * sz + uv[5]!) * light.height, glow) } : undefined;
+    ? (u: number, v: number): number => { const at = rainLightAt((x + u * widthM - place.x) / (place.radiusM * place.wide), (z + v * widthM - place.z) / place.radiusM, place.own); return Math.min(1, spray.dust.dense * at.light * (1 - place.own.dustOff * at.milk)); } // thin on the milk, as approved 09's dust breaks off the light's torn sides
+    : (u: number, v: number): number => { const sx = x + u * widthM, sz = z + v * widthM; return sprayDust((uv[0]! * sx + uv[1]! * sz + uv[2]!) * light.width, (uv[3]! * sx + uv[4]! * sz + uv[5]!) * light.height, glow); } } : undefined;
   return burst(id, x, z, widthM, set, most, shape);
 }
 
@@ -414,24 +415,34 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // top where the cell's light falls; ONE for a cell (by its name), made once and laid again where the cell has moved
       // or changed its width (a move between layouts moves it every frame): no buffer is made for that. The few last
       // cells' are kept, the oldest let go.
-      const bursts = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
-      const grains = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
-      const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set, shape?: { times: number; there(x: number, z: number): number }): TownsDrawn => {
-        const at = [x, z, widthM, set?.specks ?? 0, shape ? 1 : 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
-        // `shape`: the share of the specks kept at a point of the stage and how many times the count may be tried (the rain's dust on its light's streaks); the ground's points are the body's own.
-        const ground: BurstGround = { x: x - middle[0], z: z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null), ...(shape ? { tries: shape.times, there: (bx: number, bz: number) => shape.there(bx + middle[0], bz + middle[1]) } : {}) };
+      type Kept = { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4; /** The seat's lay owed: done where the field is next drawn or warmed, so a field off the frame is not laid. */ owed: (() => void) | null };
+      const bursts = new Map<string, Kept>();
+      const grains = new Map<string, Kept>();
+      const seatedModel = new Matrix4();
+      const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set, shape?: { times: number; there(u: number, v: number): number }): TownsDrawn => {
+        // The rain's field (a `set` handed) is too many specks for every frame of a move: it is laid at its seat, a function
+        // of its place and width alone (./burst.ts, `fieldSeat`; fault row 495: it lay as it had lain on the frames before,
+        // so a frame was not one picture), and drawn at its own place and width by a matrix. A cell's burst is laid where it is.
+        const seat = set ? fieldSeat(x, z, widthM) : { x, z, widthM, scale: 1 };
+        const at = [seat.x, seat.z, seat.widthM, set?.specks ?? 0, shape ? 1 : 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
+        // `shape`: the share of the specks kept at a point and how many times the count may be tried (the rain's dust on its light). The point is told from the
+        // field's own middle in its own widths, the same at every seat: so the lay stays a function of the seat alone (row 495).
+        const ground: BurstGround = { x: seat.x - middle[0], z: seat.z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null), ...(shape ? { tries: shape.times, there: (bx: number, bz: number) => shape.there((bx - (seat.x - middle[0])) / seat.widthM, (bz - (seat.z - middle[1])) / seat.widthM) } : {}) };
         let one = kept.get(cell);
         if (!one) {
           if (kept.size >= BURSTS_KEPT) { const [oldest, gone] = kept.entries().next().value!; gone.drawn.dispose(); kept.delete(oldest); }
-          one = { at: most === set ? at : '', asked: at, drawn: drawBurst(context.renderer, widthM, night.shown, slabTop.uv, ground, most) };
-          kept.set(cell, one);
+          const drawn = drawBurst(context.renderer, seat.widthM, night.shown, slabTop.uv, ground, most), lay = new Matrix4();
+          const made: Kept = { at: most === set ? at : '', drawn, lay, owed: null, seated: drawn };
+          const settle = (): void => { made.owed?.(); made.owed = null; };
+          // The same drawer, laid where it is owed and drawn through the seat's matrix (the land's own times it).
+          made.seated = { get specks() { return drawn.specks; }, get towns() { return drawn.towns; }, get triangles() { return drawn.triangles; }, warm: () => { settle(); return drawn.warm(); }, fill: (of) => drawn.fill(of), dispose: () => drawn.dispose(), draw: (camera, model, show) => { settle(); drawn.draw(camera, seatedModel.multiplyMatrices(model, lay), show); } };
+          kept.set(cell, one = made);
         }
-        // A cell's burst is laid again in the frame its place moves. The rain's field (a `set` handed) is too many specks
-        // for a frame of a move: it lies as it lay, rigid with the land, until its place has stood one frame, and is laid
-        // again in that frame.
-        if (one.at !== at && (!set || one.asked === at)) { one.drawn.fill(burstSpecks(widthM, set, ground)); one.at = at; }
-        one.asked = at;
-        return one.drawn;
+        const held = one, lays = (): void => { if (held.at !== at) { held.drawn.fill(burstSpecks(seat.widthM, set, ground)); held.at = at; } };
+        if (!set) { lays(); return one.drawn; }
+        one.owed = lays;
+        one.lay.fromArray(seatLay(ground.x, ground.z, x - middle[0], z - middle[1], seat.scale));
+        return one.seated;
       } : null;
       // LAB (D860): the rain's light on a picture of its own, a sheet for each cloud (by its name) draped on this body's top
       // about the light's patch; laid again where the patch is another (the sheet is 2,701 points). The few last are kept.

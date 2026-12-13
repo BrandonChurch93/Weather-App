@@ -59,6 +59,33 @@ export function burstPlace(cell: WorldObject, set: BurstSet = MAP_CLOUDS.cell.bu
 }
 
 /**
+ * THE FIELD'S SEAT (fault row 495, Dec 12, 2026: the film's pin on the Map's hour step differed from a fresh page, since the
+ * rain's field lay as it had lain on the frames drawn before). A field is too many specks to be laid anew in every frame
+ * of a move, so it is LAID at a seat: its width on a ladder of `widthStep` and its place on a lattice of `placeShare` of that
+ * width; and it is DRAWN at its own place and width by a matrix (`seatLay`). Which seat is a function of the place and
+ * width alone: the same frame is the same picture whatever was drawn before it, and a move lays the field again a few
+ * times and not every frame. `scale`: the body's width over the seat's.
+ * THE STEP (the lead's ruling D870 of Dec 12, 2026): at 5 percent an hour's step laid the field 16 times in its 34 frames, a
+ * lay about a frame's time on a slowed phone layout; at 10 percent it was laid 5 times, and the dust stands at most a
+ * twentieth of the seat's width, each way, from the ground it was laid on.
+ */
+export const FIELD_SEAT = { widthStep: 1.1, placeShare: 0.1 } as const;
+export function fieldSeat(x: number, z: number, widthM: number, set: { widthStep: number; placeShare: number } = FIELD_SEAT): { x: number; z: number; widthM: number; scale: number } {
+  if (!(widthM > 0) || !(set.widthStep > 1) || !(set.placeShare > 0)) return { x, z, widthM, scale: 1 };
+  const wide = Math.pow(set.widthStep, Math.round(Math.log(widthM) / Math.log(set.widthStep))), cell = wide * set.placeShare;
+  return { x: Math.round(x / cell) * cell, z: Math.round(z / cell) * cell, widthM: wide, scale: widthM / wide };
+}
+
+/**
+ * The matrix that carries a field laid about (`fromX`, `fromZ`) to (`toX`, `toZ`), `scale` times as wide and as deep about
+ * its middle, its heights as laid; 16 numbers by columns, as a Matrix4 holds them. The specks' own size is the drawer's, in
+ * the eye's space, and is not scaled.
+ */
+export function seatLay(fromX: number, fromZ: number, toX: number, toZ: number, scale: number): number[] {
+  return [scale, 0, 0, 0, 0, 1, 0, 0, 0, 0, scale, 0, toX - scale * fromX, 0, toZ - scale * fromZ, 1];
+}
+
+/**
  * How far a burst's light shows under a sun `sunDeg` high. Its light is fitted where the sun stands `fitSunDeg` high
  * (the Map's own hour), and the exposure rises as the sun goes down (the sky's `exposureOf`), so the share falls by as
  * much: after the exposure the grain reads as it was fitted, by night as by day, `most` times at the most. No sun
