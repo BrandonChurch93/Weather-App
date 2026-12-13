@@ -37,11 +37,33 @@ describe('no weather known', () => {
     for (const size of ['desktop', 'ipad', 'iphone'] as const) {
       const frame = frameOf('/', NONE, size);
       expect(frame.objects.map((object) => object.id).sort(), size).toEqual([...NO_WEATHER.keeps].sort());
-      // The unit and the air stay the showcase moment's: the camera and the sky are staged as ever.
+      // The unit stays the showcase moment's: the camera is staged as ever.
+      // RESTATED Dec 12, 2026 (the stage, `NO_WEATHER.air`). Old: "The unit and the air stay the showcase moment's: the camera and
+      // the sky are staged as ever". New: the air is a clear sky's by the place's hour (the case under this one), not a rainbow's.
       expect(frame.unit, size).toBe(SHOWCASE_KIND);
       expect(frame.camera, size).toEqual(frameOf('/', null, size).camera);
       expect(stageFrame({ ...inputOf('/', null, size), fromSource: true } as Parameters<typeof stageFrame>[0]).objects, size).toEqual(frame.objects);
     }
+  });
+
+  it("the air names a clear sky by the place's own hour, not the showcase's kind, and nothing falls through it", () => {
+    const DAY = Date.parse('2026-06-18T19:00:00Z'), NIGHT = Date.parse('2026-06-18T08:00:00Z'); // 1 PM and 2 AM in Denver
+    const at = (address: string, worldMs: number, values: SceneValues | null, more: object = {}) => stageFrame({ ...inputOf(address, values), worldMs, ...more } as Parameters<typeof stageFrame>[0]);
+    for (const address of ['/', '/week', '/wind', '/tonight', '/humidity', '/pressure', '/sun', '/moon', '/map', '/storm', '/places']) {
+      expect(at(address, DAY, NONE).air.kind, address).toBe(NO_WEATHER.air.day);
+      expect(at(address, NIGHT, NONE).air.kind, address).toBe(NO_WEATHER.air.night);
+      expect(at(address, DAY, null, { fromSource: true }).air.kind, address).toBe(NO_WEATHER.air.day);
+      expect(at(address, DAY, NONE).air.rateMmH, address).toBeNull();
+      // A kind known, a bare input and Showcase data keep the kind's own air, to the bit.
+      expect(at(address, NIGHT, valuesOf({ [KIND_VALUE]: 'rain' })).air.kind, address).toBe('rain');
+      expect(at(address, NIGHT, null).air.kind, address).toBe(SHOWCASE_KIND);
+    }
+    expect(at('/?data=showcase', NIGHT, NONE).air.kind).toBe(SHOWCASE_KIND);
+    expect(at('/?kind=snow', NIGHT, NONE).air.kind).toBe('snow');
+    expect(NO_WEATHER.air.day in config.kinds && NO_WEATHER.air.night in config.kinds).toBe(true);
+    // A wind that came stays the wind; the clear kind's own stands where none came.
+    expect(at('/', DAY, valuesOf({ 'wind.speed': 23 })).air.windMph).toBe(23);
+    expect(at('/', DAY, NONE).air.windMph).toBe(config.kinds[NO_WEATHER.air.day]!.windMph);
   });
 
   it("a bare input with no values stands the showcase moment's weather, as before, and a known kind is staged whole", () => {
