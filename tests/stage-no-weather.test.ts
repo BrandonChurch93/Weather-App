@@ -54,9 +54,15 @@ describe('no weather known', () => {
   const own = (frame: WorldFrame) => frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START));
   const world = (frame: WorldFrame) => frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort();
 
+  // RESTATED Dec 12, 2026 (the stage's builder; `NO_WEATHER.reads`). OLD: every one of these screens kept its own objects under
+  // values that hold nothing at all (`NONE`), equal to those of a bare input. NEW: a screen with a line in `reads` keeps its own
+  // only where one of the values it reads came (the next case says what it loses without them); here they are given, at the config's
+  // own figures where the screen has one, so the bodies are the bare input's by id.
+  const READ = valuesOf({ 'hour[1].temp': 60, 'day[1].high': 86, 'wind.speed': 9, 'hum.value': 71, 'pres.value': 29.92, 'map.cloud_share': 0.6, 'storm.top': 50000 });
   it("with values that hold no kind another screen keeps its own objects and loses the world's weather: no rain over the week or the map", () => {
-    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places']) {
-      const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}`, null);
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places'] as const) {
+      const read = NO_WEATHER.reads[route] !== undefined;
+      const frame = frameOf(`/${route}`, read ? READ : NONE), before = frameOf(`/${route}`, null);
       expect(world(frame), route).toEqual([...NO_WEATHER.keeps].sort());
       if (route === 'places') {
         // RESTATED Dec 12, 2026 (DATA): these values hold no place in their list, and Places with nothing saved stands ONE
@@ -67,8 +73,30 @@ describe('no weather known', () => {
         for (const object of own(frame)) expect(own(before), `${route} ${object.id}`).toContainEqual(object);
         continue;
       }
+      if (read) { expect(own(frame).map((object) => object.id).sort(), route).toEqual(own(before).map((object) => object.id).sort()); continue; }
       expect(own(frame), route).toEqual(own(before));
     }
+  });
+
+  it("the forecast alone down: a screen stands as with no values at all where not one of the values its own bodies read came", () => {
+    // MEASURED on main 23dad846, Dec 12, 2026, in a Live window with the forecast's host cut: seven pillars at the config's heights under "Forecast unavailable".
+    const others = valuesOf({ 'sun.rise': 5.5, 'sun.set': 20.5, 'moon.lit': 40, 'city[denver].temp': 35 });
+    for (const [route, names] of Object.entries(NO_WEATHER.reads)) {
+      const stays = NO_WEATHER.stays[route as keyof typeof NO_WEATHER.stays] ?? [], before = own(frameOf(`/${route}`, null));
+      for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+        const frame = frameOf(`/${route}`, others, size);
+        expect(world(frame), `${route} ${size}`).toEqual([...NO_WEATHER.keeps].sort());
+        expect(own(frame).every((object) => stays.includes(object.part)), `${route} ${size}`).toBe(true);
+      }
+      expect(own(frameOf(`/${route}`, others)).length, route).toBe(before.filter((object) => stays.includes(object.part)).length);
+      // One of the values it reads is enough (a true forecast may leave some out): its own stand.
+      for (const name of names) expect(own(frameOf(`/${route}`, valuesOf({ [name]: 1 }))).some((object) => !stays.includes(object.part)), `${route} ${name}`).toBe(true);
+    }
+    // The Sun and the Moon are reckoned on the page: no line, and their own stand under values with no kind.
+    for (const route of ['sun', 'moon'] as const) { expect(NO_WEATHER.reads[route], route).toBeUndefined(); expect(own(frameOf(`/${route}`, others)).length, route).toBeGreaterThan(0); }
+    // A known kind, and a page on Showcase data: nothing is taken.
+    expect(own(frameOf('/week', valuesOf({ [KIND_VALUE]: 'sunny' }))).length).toBe(own(frameOf('/week', null)).length);
+    expect(own(frameOf('/week?data=showcase', others)).length).toBe(own(frameOf('/week', null)).length);
   });
 
   it("with no values at all another screen stands the sky and the sea alone: no pillar, arrow, needle, drop, arc, ball or dome of a reading nobody took", () => {
