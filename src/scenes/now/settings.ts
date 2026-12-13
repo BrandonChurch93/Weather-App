@@ -229,7 +229,8 @@ export const iconGapShare = (layout: Layout): number => ICON_STAND_SHARE - PLATE
  * they stand 0.66 to 0.73 of the plate's width on Desktop (suns 89 px of 132.3), 0.68 to 0.71 on iPhone (suns 34.2 px of 49.35)
  * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). iPad's reading is 0.64
  * (the mean of its suns and its rain cloud; the lead's D128), kept here as a number.
- * ONE SOURCE (kit/FAULTS.md row 594, Dec 13, 2026; the lead's D1304): the staged side is `ICON_SIDE_SHARE` on every layout, the one
+ * ONE SOURCE (kit/FAULTS.md row 594, Dec 13, 2026; the lead's D1304): the staged side is `ICON_SIDE_SHARE` on every layout (the
+ * table by layout is gone with it), the one
  * number the family draws the icon at over its plate (`ICON.spanShare`; it draws iPad's lone sun smaller by its own
  * `SUN.aloneTimes`). MEASURED by the family by hand on approved iPad 01, the five days that are not a lone sun, icon across over
  * plate across: 0.67, 0.71, 0.71, 0.68, 0.68, mean 0.69; the 0.64 above took two lone suns into its mean. At 0.64 the stage's
@@ -238,7 +239,6 @@ export const iconGapShare = (layout: Layout): number => ICON_STAND_SHARE - PLATE
  * 10.4 in 100 of its own width in a frame where tests/family-carry.test.ts asks under a tenth.
  */
 export const ICON_SIDE_SHARE_IPAD_MEASURED = 0.64;
-export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE, iphone: ICON_SIDE_SHARE };
 
 /**
  * FITTED (the lead's D111, Dec 5, 2026): how much of the lens's lean the row takes back, 0 to 1. A level disc off the camera's

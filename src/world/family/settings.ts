@@ -819,6 +819,13 @@ export const PLATE = {
    * level 0 a resting plate lost the third of its puck that stands under the sea (Now at rest against main, iPad: 14,270 px).
    */
   cutUnderShare: 0.06,
+  /**
+   * The stage's line (the lead's D1328): while a plate floats whole the cut stands this far under the sea, metres, so no px of it
+   * reads the cut. MEASURED with the cut `cutUnderShare` under the foot: 3 to 11 px on the plates' rims differed from main by 1 to
+   * 8 levels at rest. READ in src/world/glass/shaders.ts (`WATER_CUT_IN`): the cut's soft edge is as wide as the surface's height
+   * changes in a px, and that is great on a rim seen edge on.
+   */
+  cutFloatsM: 1000,
   seaRows: [[0, 3, 0, 2], [4, 12, 5, 10], [13, 24, 20, 35], [25, 38, 50, 70], [39, 60, 80, 100]],
   /** The tip leads the rise by a quarter cycle: a float tips to the slope of the swell, which is steepest as it rises. */
   tipLead: 0.25,

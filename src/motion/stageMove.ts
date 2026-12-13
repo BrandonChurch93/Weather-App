@@ -42,10 +42,10 @@ const mix = (a: number, b: number, way: number): number => (a === b ? a : a + (b
 const mixVec = (a: Vec3, b: Vec3, way: number): Vec3 => [mix(a[0], b[0], way), mix(a[1], b[1], way), mix(a[2], b[2], way)];
 /** As `mixVec`, with its own share for the two axes across (east, and toward the eye) and `way` for the height alone. */
 const mixHeld = (a: Vec3, b: Vec3, way: number, across: number): Vec3 => [mix(a[0], b[0], across), mix(a[1], b[1], way), mix(a[2], b[2], across)];
-/** How far of its rise above the sea a crown is, by the way of the thing that rises (settings.ts, `CROWN_AT_SEA_WAY`): 0 while it is under. */
-const aboveSea = (way: Share): Share => clamp01((way - CROWN_AT_SEA_WAY) / (1 - CROWN_AT_SEA_WAY));
-/** As `aboveSea`, not stopped at the sea: under 0 while the crown is still under, the line its rise runs on carried back. */
+/** How far of its rise above the sea a crown is, by the way of the thing that rises (settings.ts, `CROWN_AT_SEA_WAY`), not stopped at the sea: under 0 while the crown is still under, the line its rise runs on carried back. */
 const fromSea = (way: Share): number => (way - CROWN_AT_SEA_WAY) / (1 - CROWN_AT_SEA_WAY);
+/** As `fromSea`, 0 while it is under. */
+const aboveSea = (way: Share): Share => clamp01(fromSea(way));
 /**
  * The higher of two heights, turned round where they cross (settings.ts, `HELD_TURN_M`): the higher one itself where they are
  * `turnM` apart or more, and between, over it by a cube that is 0 with its slope and its bend at the edges and `turnM` / 6 where

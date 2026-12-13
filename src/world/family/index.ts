@@ -664,9 +664,9 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
         one.dress.arrival(...arrivalOf(plate));
         // The stage's line (rows 580 and 594; settings.ts, `PLATE.cutUnderShare`), told anew for each plate as its arrival is: the level the sea cuts this plate at. Under its lowest foot while
-        // it floats, so nothing of a resting plate is cut (a third of it stands under level 0); it comes up to the sea, eased at both ends, as the plate stops riding the swell (`plateAt`, `afloat`).
+        // it floats, so nothing of a resting plate is cut (a third of it stands under level 0), and far under while it floats whole (`PLATE.cutFloatsM`); it comes up to the sea, eased at both ends, as the plate stops riding the swell (`plateAt`, `afloat`).
         const floats = at.afloat ?? 1;
-        one.dress.waterCutAt(-(PLATE.draughtShare * at.thickM + PLATE.cutUnderShare * at.widthM) * floats * floats * (3 - 2 * floats));
+        one.dress.waterCutAt(floats < 1 ? -(PLATE.draughtShare * at.thickM + PLATE.cutUnderShare * at.widthM) * floats * floats * (3 - 2 * floats) : -PLATE.cutFloatsM);
         one.dress.rimTimes(rimOfTouch(plate));
         one.dress.draw(pass, model);
         one.dress.rimTimes(1);

@@ -19,7 +19,7 @@ import { corners, seenBox } from '../closeup';
 import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
+import { iconGapShare, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -222,7 +222,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const nearer = rest.heightM / (rest.heightM + topShare * plates.widthM);
   const plateWidth = plates.widthM * nearer;
   const thick = plateWidth * thickShare;
-  const side = plateWidth * ICON_SIDE_SHARES[layout];
+  const side = plateWidth * ICON_SIDE_SHARE;
   const z = rest.distanceM - plates.distanceM * nearer;
   // The row's middle stands on the mean of the seven middles measured on the approved picture.
   const seenX = PLATES_SEEN_X[layout];
