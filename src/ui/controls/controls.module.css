@@ -57,6 +57,13 @@
   inset: 0;
   border-radius: inherit;
 }
+/* A row of a list where no plate marks it (Search off Desktop and iPad; `data-rows-round`, Frame.tsx): the row's box
+   begins at its words, so its ring stands off them, and it is round as the field's is (row 518, D910). */
+[data-rows-round] [data-part^='own:row:'] .press:focus-visible::after,
+[data-rows-round] [data-part^='own:row:'] .press[data-focus]::after {
+  inset: calc(-3px * var(--s, 1)) calc(-6px * var(--s, 1));
+  border-radius: calc(12px * var(--s, 1));
+}
 .pill {
   display: flex;
   align-items: center;
