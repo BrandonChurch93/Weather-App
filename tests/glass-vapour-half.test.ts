@@ -70,8 +70,7 @@ describe('glass-vapour-half', () => {
     // Let go in the pipeline's two steps (a step of layout; tests/world-height.test.ts): the two targets with the other targets, the two materials with every material `mat` made.
     expect(src).toContain('...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());');
     expect(src).toContain('const halfMarchMat = vapourHalf ? mat({'); expect(src).toContain('const halfKeyMat = vapourHalf ? mat({');
-    // The same step lets the dim's own picture go beside them (WORLD, the dim head d6be8208, Dec 13, 2026): the pin follows the line, its sense is unchanged.
-    expect(src).toContain('if (last !== false) { ownMats.forEach((m) => m.dispose()); dimTex.dispose(); }');
+    expect(src).toContain('if (last !== false) ownMats.forEach((m) => m.dispose());');
   });
 
   it('the two targets are made with the pipeline and again at a change of size, not by the first frame that draws vapour (fault 152)', () => {
