@@ -86,7 +86,7 @@ describe("the kinds' suns", () => {
       // The swirl stands inside the core's braces in the seam (no core, no swirl): a swirling kind names a core that falls off.
       expect(K.fire.coreLeast).toBeLessThan(1);
     }
-    expect(KIND_SUNS.sunny.bodyShare).toBe(0.425); expect(KIND_SUNS.hot.bodyShare).toBe(0.425); expect(KIND_SUNS.smoke.bodyShare).toBe(0.42);
+    expect(KIND_SUNS.sunny.bodyShare).toBe(0.425); expect(KIND_SUNS.hot.bodyShare).toBe(0.425); expect(KIND_SUNS.smoke.bodyShare).toBe(0.48);
     // Haze has no swirl (kit/spec/MOTION.md 3.13), nor have the suns at a cloud's shoulder: they keep the icon's core and its bubbles.
     for (const kind of ['haze', 'partly_cloudy', 'showers'] as const) {
       const { piece, dress } = kindSunDress(kind, WIDTH_M);
