@@ -1177,9 +1177,9 @@ export function icicleBeadsPiece(spanM: number, scale: Scale): IconPiece {
 /** With I24's beads after the icon's own pieces. */
 const withBeads = (code: string, spanM: number, scale: Scale, pieces: IconPiece[]): IconPiece[] => (code === 'I24' ? [...pieces, icicleBeadsPiece(spanM, scale)] : pieces);
 
-/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in the icicles' own clear glass, nothing in it and no light of its own. */
+/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in clear glass of its own numbers (`ICICLES.drip.glass`: a quiet thin edge and a long reach, so it is filled by what is behind it), nothing in it and no light of its own. */
 export function icicleBeadDress(acrossM: number): { piece: IconPiece; dress: GlassDressOptions } {
-  const G = ICICLES.glass;
+  const G = ICICLES.drip.glass;
   const piece: IconPiece = { name: 'icicle-bead', place: 'cloud', body: 'solid', tint: null, mesh: sunBallMesh(acrossM / 2 / SUN.ballShare, 'medium', 0.5), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
   const dress = dressOf(piece, 'medium');
   dress.glint = G.glint;
