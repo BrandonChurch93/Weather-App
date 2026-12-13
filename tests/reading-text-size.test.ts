@@ -68,7 +68,15 @@ describe('the rule: the facts at a larger text size', () => {
   const even = [{ x: 20, width: 118 }, { x: 138, width: 118 }, { x: 256, width: 118 }];
   it('at 1, and where every fact fits its seat at f: the seats stand', () => {
     expect(factSeats([90, 70, 130], even, 374, 1)).toEqual({ seats: even });
-    expect(factSeats([90, 70, 90], even, 374, 1.3)).toEqual({ seats: even });
+    expect(factSeats([80, 70, 90], even, 374, 1.3)).toEqual({ seats: even });
+  });
+  it('a fact that fills its seat at f: the one after it starts later, the least room between, and ends where its seat did', () => {
+    // SEEN live on iPhone at 1.3, Dec 12, 2026: Pressure's labels NEXT 6 HOURS and PAST 3 HOURS stood 1 px apart.
+    const { seats, grow } = factSeats([90, 70], even.slice(0, 2), 374, 1.3);
+    expect(grow).toBeUndefined();
+    expect(seats[0]).toEqual({ x: 20, width: 118 });
+    expect(seats[1]!.x).toBeCloseTo(20 + 117 + FACT_BY_NEED.least, 9);
+    expect(seats[1]!.x + seats[1]!.width).toBeCloseTo(138 + 118, 9);
   });
   it('one wider than its seat at f, the row holds them: each its own width at f, the first at the left, the last ending where the row ends, the room shared', () => {
     const { seats, grow } = factSeats([56, 66, 102], even, 374, 1.3);
@@ -110,6 +118,7 @@ describe('the reading pages at a larger text size', () => {
         const left = frame.layout === 'short' ? frame.margin : places.left;
         const rowEnd = frame.layout === 'iphone' ? frame.area.width / frame.s - (393 - places.left - FACTS_ACROSS * places.fact) : left + FACTS_ACROSS * places.fact;
         let end = -Infinity;
+        let wordsEnd = -Infinity;
         for (const fact of facts) {
           const html = markupOf(fact);
           const { label, texts } = wordsOf(html);
@@ -121,6 +130,9 @@ describe('the reading pages at a larger text size', () => {
           // At the factor 1 the row is the layout's own (tests/reading-facts-fit.test.ts holds the phones).
           if (drawn > 1) expect(need * drawn, `${page} ${label} at ${drawn} in ${block.width}`).toBeLessThanOrEqual(block.width + 1e-6);
           expect(fact.at.x, `${page} ${label}`).toBeGreaterThanOrEqual(end - 1e-6);
+          // Where the words grew, the fact before them keeps the least room after its own words.
+          if (drawn > 1) expect(fact.at.x, `${page} ${label} after ${wordsEnd}`).toBeGreaterThanOrEqual(wordsEnd + FACT_BY_NEED.least - 1e-6);
+          wordsEnd = fact.at.x + need * drawn;
           end = fact.at.x + block.width;
         }
         expect(end, page).toBeLessThanOrEqual(rowEnd + 1e-6);

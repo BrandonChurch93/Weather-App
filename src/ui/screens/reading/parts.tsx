@@ -259,13 +259,22 @@ export function factsByNeed(needs: readonly number[], column: number, left: numb
 /**
  * The facts at a larger text size (R44; FOUND live Dec 12, 2026, on iPhone 393 x 852 at f 1.3: Wind's second fact
  * "Moderate breeze" ran off the page's right edge). `needs` are the facts' widths at the factor 1, `seats` where the
- * row stands them at 1 (`x` and `width`, reference px), `end` where the row ends. At f every fact that fits its seat
- * keeps it; else the facts stand by their own widths at f where the row holds them with the least room between
- * (`FACT_BY_NEED`); else the row holds its own factor lower, the largest at which they stand so, never under 1.
+ * row stands them at 1 (`x` and `width`, reference px), `end` where the row ends. At f a fact keeps its seat, or
+ * starts later where the fact before it needs the room, the least room between them (`FACT_BY_NEED`); where the
+ * last would pass the row's end so, the facts stand by their own widths at f, the last ending where the row ends;
+ * where the row does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1.
  * `grow` is that factor where it is under f.
  */
 export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number): { seats: readonly { x: number; width: number }[]; grow?: number } {
-  if (f <= 1 || needs.length === 0 || needs.every((need, i) => need * f <= seats[i]!.width)) return { seats };
+  if (f <= 1 || needs.length === 0) return { seats };
+  let from = -Infinity;
+  const pushed = needs.map((need, i) => {
+    const seat = seats[i]!;
+    const x = Math.max(seat.x, from);
+    from = x + need * f + FACT_BY_NEED.least;
+    return { x, width: Math.max(need * f, seat.x + seat.width - x) };
+  });
+  if (from - FACT_BY_NEED.least <= end) return { seats: pushed };
   const left = seats[0]!.x;
   const byNeed = (factor: number): { x: number; width: number }[] => {
     const between = needs.length > 1 ? (end - left - needs.reduce((sum, need) => sum + need * factor, 0)) / (needs.length - 1) : 0;
@@ -279,7 +288,7 @@ export function factSeats(needs: readonly number[], seats: readonly { x: number;
   const total = needs.reduce((sum, need) => sum + need, 0);
   const grow = textSizeIn(total, end - left - FACT_BY_NEED.least * (needs.length - 1), f);
   if (grow >= f) return { seats: byNeed(f) };
-  // At 1 the row is the layout's own: its seats stand, each fact at the factor its own seat holds.
+  // At 1 the row is the layout's own: its seats stand, each fact at the factor 1.
   if (grow <= 1) return { seats, grow: 1 };
   return { seats: byNeed(grow), grow };
 }
@@ -380,7 +389,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
   const f = textSizeNow();
   const needs = shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout))));
-  // R44: at a larger text size the facts keep their seats where they fit them, else stand by their own widths, the row's own factor held where it must be (`factSeats`).
+  // R44: at a larger text size a fact keeps its seat or starts later, else all stand by their own widths, the row's own factor held where it must be (`factSeats`).
   const sized = factSeats(needs, shown.map((_, place) => (own ? own[place]! : { x: left + factWidth * place, width: factWidth })), frame.layout === 'iphone' ? room - factsRight : left + FACTS_ACROSS * factWidth, f);
   shown.forEach(({ fact, i, texts }, place) => {
     const seat = sized.seats[place]!;
