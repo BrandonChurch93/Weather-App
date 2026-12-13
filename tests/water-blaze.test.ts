@@ -49,9 +49,10 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
     expect(BLAZE_GLSL).toContain('col += uBlazeLight * (step(0.0, along)');
   });
 
-  it('carries the read by the wave\'s own tilt, with soft edges that lie in order', () => {
+  it('carries the read by the wave\'s own tilt, draws the image nearer the ball\'s foot, with soft edges that lie in order', () => {
     expect(BLAZE.reach).toBeGreaterThanOrEqual(1);
-    expect(BLAZE_GLSL).toContain(`rb = safeNormalize(r0 + (r - r0) * ${BLAZE.reach.toFixed(3)})`);
+    expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.toFixed(3)}, rb.z));`);
+    expect(BLAZE.near).toBeGreaterThanOrEqual(1);
     expect(BLAZE.soft).toBeGreaterThan(0);
     expect(BLAZE.rim[0]).toBeGreaterThan(0);
     expect(BLAZE.rim[1]).toBeGreaterThan(BLAZE.rim[0]);
