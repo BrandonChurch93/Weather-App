@@ -215,6 +215,12 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
  * a START of Dec 6, 2026).
  */
 export const COME = { underM: 0.02 } as const;
+/**
+ * ONE ARRIVAL (./index.ts, `arrivalLit`; the lead's ruling D884 of Dec 12, 2026, row 511). `dim`: the share of its light
+ * the small first body keeps while it stands, and the country's own body begins at. LAB, A FIRST FORM, set by eye on a
+ * live window at 393 x 852 on Dec 13, 2026; no config key.
+ */
+export const ARRIVAL = { dim: 0.3 } as const;
 
 /**
  * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the
