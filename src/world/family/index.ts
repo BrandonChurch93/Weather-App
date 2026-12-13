@@ -52,7 +52,9 @@ export interface IconPiece {
   reachM?: number;
   /** A mesh of pieces under one dress (geometry.ts, `pieced`; the glass's `pieceLook`): for each piece of the mesh, in its order, the place it stands at (a name of the icon's `PLACES`) and its look,
    * [share of the dress's body (`milk`), share of its absorb colour]. One draw. The piece's own light (`inner`), where it has one, is the first part's. */
-  parts?: readonly { place: 'moon' | 'bolt'; look: readonly [number, number] }[];
+  parts?: readonly { place: 'moon' | 'bolt' | 'cloud'; look: readonly [number, number] }[];
+  /** A mesh of pieces whose model stands at its first part's place, not at the icon's middle (the small dark cloud and its bolt, `BOLT.one`): the first part's body is told about its own middle, as it is where it is drawn alone. */
+  about?: boolean;
   /** A solid that lets what is drawn before it show through: the whole body's opacity, under 1 (told to the glass with the body's forming, `GlassDress.arrival`'s third number); left out, whole. */
   opacity?: number;
   /** A solid: the sky's mirror image on its front face, as a share of Fresnel's own (the glass's `sheen`); left out, the glass's. */
@@ -70,8 +72,9 @@ export interface IconPiece {
  * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
+ * `thunder`: a small thunder icon's dark cloud and bolt as `one` mesh of two pieces, one draw (`BOLT.one`: what the week row's drawer draws, fault 163), or `two` pieces, a draw each, as before (left out).
  * `sunShape`: the sun's own shape where a caller has one (the drawer hands a shape to an icon that stands over a plate, Now's row, and to no other: `SUN.rowAlone`, its layout's, to the lone sun, and to a sun behind a cloud the row's spike, `SUN.rowBehind`, over `SUN.rowSmall`, the longer rays, where the icon is small; the lead's rules of Dec 8, 2026, 8:18 PM MT and of Dec 10, 2026, 11:05 and 11:38 PM MT, D450 (4) and D452); left out, the icon's, as before. */
-export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
+export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape, thunder: 'two' | 'one' = 'two'): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale, 1, sunShape), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
@@ -196,6 +199,13 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]), pulse: glow(boltM) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
   const boltM = spanM * BOLT.heightShare;
+  // The week row's small thunder icons (I17, I18; settings: BOLT.one, fault 163): the dark cloud and the bolt as one mesh of two pieces under the cloud's dress, one draw for two. The bolt is clear
+  // glass there (the dress's body is the cloud's smoke, of which it takes none) and is pale by its own light, which lies along its own line so the cloud over it keeps its dark.
+  if (thunder === 'one' && scale === 'small') {
+    const dark = cloud(wide, true, false, undefined, cut), O = BOLT.one, [x0, y0, x1, y1] = O.line, lit = glow(boltM);
+    return [...behind, { ...dark, name: 'cloud-bolt', mesh: pieced([dark.mesh, boltMesh(boltM)]), about: true, parts: [{ place: 'cloud', look: O.looks.cloud }, { place: 'bolt', look: O.looks.bolt }],
+      pulse: { ...lit, lights: (_at, level, share) => [{ at: [((x0 + x1) / 2) * boltM, ((y0 + y1) / 2) * boltM, 0], radiusM: O.radius * boltM, amount: BOLT.pulse.amount * level * share, along: [((x1 - x0) / 2) * boltM, ((y1 - y0) / 2) * boltM, 0] }] } }];
+  }
   return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM), pulse: glow(boltM) })];
 }
 
@@ -602,6 +612,8 @@ export function pearlFines(format: { layout: string; tier: string; capture: bool
   const whole = MOON_BALL.screen.pearlFine, less = format.capture ? {} : MOON_BALL.screen.pearlLess[format.layout] ?? {};
   return [...new Set([less[format.tier] ?? whole, whole, ...Object.values(less)])];
 }
+const NO_PLACE: readonly [number, number, number] = [0, 0, 0];
+
 /** The week row's cost at this frame's layout and level (`ROW_COST`), or null where the row is drawn whole: in a capture, and where the table names no row (Desktop). */
 export function rowCost(format: { layout: string; tier: string; capture: boolean }): RowCost | null {
   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
@@ -784,7 +796,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (keeps && !moving && seat?.rest !== undefined && seat.rest !== key) { clothes.release(); rungs.clear(); met.clear(); }
           seats.set(icon.id, (seat = { key, cuts: keeps ? rungs.get(key) ?? rungs.set(key, new Map()).get(key)! : new Map(), rest: moving ? seat?.rest : key }));
         }
-        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun))).get(fine)!);
+        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun, 'one'))).get(fine)!);
         // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
         // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
         // no fire in the other word alone (it wears one dress a word), a fire in its three other wears; and of dresses of one piece and one shape (the options' names and words and which numbers are 0;
@@ -796,7 +808,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             // The week's wear of a resting sun at its own word of size is met below, at the size the move asks it at (THE WEEK'S SUN AHEAD), and not here at the rest's.
             if ((s === scale && row === rides) || (!burns && !plain) || (s === scale && !row && rides && carry === 0)) continue;
             const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : LONE_GUESTS.includes(code) ? ROW_GUEST[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
-            const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
+            const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2, 'one'))).get(key2)!;
             for (const piece of cut) {
               if (piece.fire !== true && !plain) continue;
               const led = piece.fire === true && pass.name === 'mirror', worn = carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, s, 1, led)) : dressOf(piece, s, 1, led)), keyed = `${key2}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`;
@@ -834,7 +846,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         if (way.open && keeps && floats && rides && carry === 0) {
           for (const rung of rungsAhead(icon, code, floats.widthM, frame)) {
             const head = `${code}|${rung.scale}|${size(rung.span)}`, before = clothes.makes, fine = fines[0]!;
-            const cutOf = (at: string, shape?: SunShape) => { const cut = rungs.get(at) ?? rungs.set(at, new Map()).get(at)!; return cut.get(fine) ?? cut.set(fine, iconPieces(code as PlateCode, rung.span, rung.scale, 'one', undefined, fine || undefined, shape)).get(fine)!; };
+            const cutOf = (at: string, shape?: SunShape) => { const cut = rungs.get(at) ?? rungs.set(at, new Map()).get(at)!; return cut.get(fine) ?? cut.set(fine, iconPieces(code as PlateCode, rung.span, rung.scale, 'one', undefined, fine || undefined, shape, 'one')).get(fine)!; };
             const plain = cutOf(head), wears: [IconPiece, string, boolean][] = plain.map((piece) => [piece, head, false]);
             if (rung.row && plain.some((piece) => piece.fire === true)) {
               const rowPieces = cutOf(`${head}|row`, code === 'I01' ? SUN.rowAlone[frame.format.layout] : LONE_GUESTS.includes(code) ? ROW_GUEST[frame.format.layout] : rung.scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium), rowCut = rungs.get(`${head}|row`)!;
@@ -907,14 +919,20 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (piece.parts) {
             // A mesh of pieces under one dress (I19's crescent and bolt): the model is the icon's middle, each piece stands at its own place in the icon's space, and each is told its look; one draw.
             // The piece's own light is the first part's: its lights go where that part stands.
-            const stood = piece.parts.map((part, n) => { const at = places[part.place]; return partPlaces[n].makeTranslation(at[0] * span + leanAcross(icon, at[2] * span), at[1] * span, at[2] * span); });
+            // The model stands at the icon's middle, or where the piece says so at its first part's place (`about`).
+            const stand = places as Readonly<Record<string, readonly [number, number, number]>>, o = piece.about ? stand[piece.parts[0].place] : NO_PLACE, oLean = leanAcross(icon, o[2] * span);
+            const stood = piece.parts.map((part, n) => { const at = stand[part.place]; return partPlaces[n].makeTranslation((at[0] - o[0]) * span + leanAcross(icon, at[2] * span) - oLean, (at[1] - o[1]) * span, (at[2] - o[2]) * span); });
             if (piece.inner) {
               const e = stood[0].elements, list = piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
               // The bolt's own light, where the second part stands, while the dress has room for it (the glass's most).
               if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
               one.dress.inner(list);
+            } else if (piece.pulse && stood[1]) {
+              // A bolt's own light in a dress with no light of its own (the small dark cloud's): where the second part stands.
+              const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion);
+              one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most))).map((light) => ({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] as [number, number, number] })));
             }
-            model.makeTranslation(x, y, z);
+            model.makeTranslation(x + o[0] * span + oLean, y + o[1] * span, z + o[2] * span);
             if (put(one.dress, pass, grown(model), stood, piece.parts.map((part) => part.look))) draws += 1;
             continue;
           }

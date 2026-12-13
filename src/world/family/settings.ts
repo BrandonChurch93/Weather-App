@@ -1477,6 +1477,15 @@ export const BOLT = {
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.3, rim: 16,
   /**
+   * THE SMALL DARK CLOUD AND ITS BOLT IN ONE DRAW (fault 163: hurricane's week on a live iPhone at `low` drew 93 to 94 calls for the line's 90, four of its days I17 at two draws each). Where the
+   * week row's drawer draws a thunder icon small (I17, I18), the bolt is a second piece of the cloud's mesh under the cloud's dress. `looks`: [share of the dress's body, share of its absorb colour]
+   * for each: the cloud its own whole, the bolt none of the smoke, so it is clear glass. Its pale is its own light (`pulse`, at the pulse's own amount, level and hour's share), which here is a band
+   * along the bolt's own line (`line`: from x, y to x, y in shares of the bolt's height about its middle; `radius`: the band's, the same) and not the wide bell: the bell reached into the cloud and
+   * lit its lower half pale. Tried on iPhone at 5.6 times beside the two draws, 11 AM and 10 PM: radius 0.2 keeps the bolt whole and pale and leaves a small glow at the cloud's foot where the
+   * bolt leaves it; 0.14 at 1.6 times the amount was brighter at the foot and no better on the bolt.
+   */
+  one: { looks: { cloud: [1, 1], bolt: [0, 0] }, line: [0.05, 0.28, -0.22, -0.46], radius: 0.2 },
+  /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
    * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
    * soft mass `massShare` of the bolt's height wide, so the body is even; `depthAcross` and `cover` as the cloud's;
