@@ -865,11 +865,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
     put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
     // Each stays through the gap after it (the next one comes about 50 minutes later in the day): looked for 36 hours on,
-    // and one a day or more ahead says its day, "Mon 12:14 AM" (fault row 534).
+    // and one that does not fall on the day of the page's own clock says its day, "Mon 10:59 AM" (fault row 534; the lead's
+    // D1294, item 9: at 12:59 PM a rise of 10:59 AM the next morning read as if it were today's, after a set of 8:54 PM).
     const inReach = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 36 * HOUR_MS ? u.nearestMinute(ms) : null);
     const moonClock = (name: string, ms: number | null): void => {
       if (ms === null) return;
-      const time = u.writeClock(ms, zone), day = ms - clockMs >= 24 * HOUR_MS ? u.writeWeekday(ms, zone) : null;
+      const time = u.writeClock(ms, zone), day = dateOf(ms) !== dateOf(clockMs) ? u.writeWeekday(ms, zone) : null;
       put(name, day === null ? time : `${day.slice(0, 3)} ${time}`, ms, day === null ? time : `${day} ${time}`);
     };
     const moonTimes = sky.moonTimes(clockMs, skyPlace);
