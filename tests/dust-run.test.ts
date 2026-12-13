@@ -212,7 +212,7 @@ describe("the dust's run along the glass", () => {
     expect(G.air).toBeLessThan(1);
     expect(RUN_FRAG).toContain('vec3(at.x / uRunWall.z * uRunWallBig.x - uRunWall.y * uRunWallBig.y, at.y / uRunWall.z * uRunWallBig.x, uRunWallTile.w + uRunWallBig.z)');
     expect(RUN_FRAG).toContain(' + uRunWallBig.w * (w0 - 0.5), mix(w2, w3, uRunWallShare.w), mix(0.6 * w1 + 0.4 * w2, w0, uRunWallBigAir));');
-    expect(RUN_FRAG).toContain('dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w)');
+    expect(RUN_FRAG).toContain('dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5) + uRunWallBig.w * (w0 - 0.5), mix(w2, w3, uRunWallShare.w)');
     // Darker in its shade than on its fringe, hiding more there, and never all.
     expect(W.shade).toBeLessThan(W.lit);
     expect(W.thin).toBeLessThan(W.thick);
