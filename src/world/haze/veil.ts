@@ -1,39 +1,36 @@
-// THE VEIL BEFORE THE MOON (the lead's ruling D687, Dec 12, 2026, 6:46 PM MT: by night the Moon ball stands in Haze's and
-// Smoke's place, and "the softening is the air's: the veil in front of the ball so the glow comes from the veil, warm
-// under Smoke, pale under Haze"). One card that faces the eye, before the stage's row `moon-ball`, drawn after the glass:
-// it takes a share of the ball behind it and gives the air's own soft light about it, most at the ball's middle and none
-// a little outside it. A LAB FORM (D687: lab only until ruled). The stage says when the ball stands (src/scenes/kind-moon.ts).
+// THE VEIL BEFORE THE MOON (the lead's rulings D687, D790 and D819, Dec 12, 2026: by night the Moon ball stands in Haze's
+// and Smoke's place and is seen through the kind's air). One card that faces the eye, before the stage's row `moon-ball`,
+// drawn after the glass. It TAKES light, colour by colour, across the ball's own disc and nowhere else: the Moon comes
+// through amber under Smoke and pale and dimmer under Haze, the glass stays crisp, and there is no halo about the ball but
+// the frame's own glow of the crescent, which takes the same colour (D819: "the kind's tint sits in the body inside it, no
+// halo about the ball"). Across the disc alone it gives back a small level of the same colour, the air's own before the
+// ball, so the unlit side is not a black hole in a sky the air has lit; that level is set so the unlit side stays under
+// the sky beside it BY MEASURE (D790: never brighter than the sky).
+// The stage says when the ball stands (src/scenes/kind-moon.ts).
 
-import { Camera, CustomBlending, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector3, type WebGLRenderer } from 'three';
+import { Camera, CustomBlending, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcAlphaFactor, SrcColorFactor, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
 import type { PartPass } from '../index';
 
-/** A kind's veil: the light its air gives at its most (red, green, blue, linear) and the share of the ball it hides at the ball's middle. */
+/**
+ * A kind's veil: the share of the Moon's own light it lets THROUGH, colour by colour (red, green, blue). SEEN Dec 12,
+ * 2026, 9:26 PM MT on the family's join at 1 to 1: one share for all three left the crescent white and crisp under both
+ * kinds, since the crescent is far brighter than white, and a white Moon in an amber glow read as a fire behind the ball.
+ * Smoke lets the red through and little of the blue; Haze takes some of every colour and most of the red.
+ */
 export interface VeilLook {
-  tint: readonly [number, number, number];
-  cover: number;
+  through: readonly [number, number, number];
+  /** The air's own light before the ball, as a level of what it lets through (so it has the veil's colour): none where the sky beside the ball is as dark as the ball. */
+  air: number;
 }
 
 /**
  * `row`: the stage's row the veil stands before. `pass`: the pass it is drawn in (after the glass). `reach`: the card's
- * width, in ball widths. `wide`: how many times farther the glow reaches across than up (the air lies in layers).
- * `nearer`: how far before the ball's middle the card stands, in ball widths, so the ball's own depth does not hide it.
- * `fall`: the light's fall, two to the power of minus this times the distance in ball radii, squared, from the light's
- * middle. `toLit`: how far from the ball's middle toward its LIT side the light's middle stands, in ball radii: the air
- * glows about the lit crescent, which is the lamp, so the unlit side lies on the glow's slope, between the sky on its two
- * sides, and is never the brightest place (the lead's ruling D790, Dec 12, 2026, 8:37 PM MT: the veil may dim and tint the
- * Moon, it may not make the unlit side brighter than the sky; a light with its most at the ball's middle did).
- * `hold`: the share of the veil's light held back across the ball's own disc, and `holdEdge`: the two distances (ball
- * radii) between which that share goes from whole to none: the ball stands dark against the lit air about it, as a dark
- * moon does, so the unlit side is under the sky beside it by measure (D790).
- * `hide`: the fall of what the veil HIDES, round about the ball's middle: two to the power of minus this times the
- * distance in ball radii to the fourth power, so it is level across the ball and none a little outside it.
- * `edge`: the share of
- * the card's half width over which what is left goes to none at its rim. `byLit`: the share of the light a dark moon and
- * a full moon give. `kinds`: Haze's pale and Smoke's warm. All by eye, first tries.
+ * width, in ball widths. `edge`: the two distances from the ball's middle (ball radii) between which what the veil takes
+ * goes from whole to none: whole across the ball, none in the sky beside it. `kinds`: Haze's and Smoke's. By eye, first tries.
  */
 export const VEIL = {
-  row: 'moon-ball', pass: 'front', reach: 3.6, wide: 1.4, nearer: 0.6, fall: 1, toLit: 0.25, hold: 0.68, holdEdge: [0.88, 1.06] as readonly [number, number], hide: 0.25, edge: 0.45, byLit: [0.5, 1] as readonly [number, number],
-  kinds: { haze: { tint: [0.016, 0.019, 0.026], cover: 0.6 }, smoke: { tint: [0.04, 0.015, 0.002], cover: 0.7 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
+  row: 'moon-ball', pass: 'front', reach: 1.2, edge: [0.96, 1] as readonly [number, number],
+  kinds: { haze: { through: [0.22, 0.26, 0.34], air: 0.0036 }, smoke: { through: [0.2, 0.055, 0.008], air: 0 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
 } as const;
 
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`);
@@ -41,27 +38,18 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 export const VEIL_VERT = /* glsl */ `varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-/** uVeil: the light at its most (red, green, blue) and the share of what is behind that is hidden at the ball's middle, both already times how much of the Moon stands. uVeilAt: where the light's middle stands, in ball radii to the frame's right of the ball's middle. */
+/** uVeil: the share of what is behind that each colour keeps on the ball, and the air's level, both already by how much of the Moon stands. The frame is multiplied by the colour written, and the colour times the alpha written is added. */
 export const VEIL_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uVeil; uniform float uVeilAt;
+varying vec2 vUv; uniform vec4 uVeil;
 void main(){
-  vec2 rim = (vUv - 0.5) * 2.0, p = rim * ${f(VEIL.reach)};
-  float rimK = smoothstep(0.0, ${f(VEIL.edge)}, 1.0 - length(rim));
-  float held = 1.0 - ${f(VEIL.hold)} * (1.0 - smoothstep(${f(VEIL.holdEdge[0])}, ${f(VEIL.holdEdge[1])}, length(p)));
-  float far = dot(p, p), hide = exp2(-${f(VEIL.hide)} * far * far) * rimK;
-  p.x = (p.x - uVeilAt) / ${f(VEIL.wide)};
-  gl_FragColor = vec4(uVeil.rgb * exp2(-${f(VEIL.fall)} * dot(p, p)) * rimK * held, uVeil.a * hide);
+  float past = smoothstep(${f(VEIL.edge[0])}, ${f(VEIL.edge[1])}, length(vUv - 0.5) * ${f(2 * VEIL.reach)});
+  gl_FragColor = vec4(mix(uVeil.rgb, vec3(1.0), past), uVeil.a * (1.0 - past));
 }`;
 
-/** The share of the veil's light at a lit share of the moon (0 dark to 1 full; untold: whole). */
-export function veilByLit(lit: unknown): number {
-  const t = typeof lit === 'number' && Number.isFinite(lit) ? Math.min(1, Math.max(0, Math.abs(lit))) : 1;
-  return VEIL.byLit[0] + (VEIL.byLit[1] - VEIL.byLit[0]) * t;
-}
-
-/** Where the light's middle stands, in ball radii to the frame's right of the ball's middle: toward the lit side, which is the right of a moon that grows (as the family's ball draws it) and the left of one that wanes; untold: growing. */
-export function veilToLit(waxing: unknown): number {
-  return waxing === false ? -VEIL.toLit : VEIL.toLit;
+/** The share of a colour the frame keeps at a distance from the ball's middle (ball radii), for a share `through` and a Moon that stands by `show`. */
+export function veilKeeps(through: number, r: number, show = 1): number {
+  const t = Math.min(1, Math.max(0, (r - VEIL.edge[0]) / (VEIL.edge[1] - VEIL.edge[0]))), k = 1 + (through - 1) * show;
+  return k + (1 - k) * t * t * (3 - 2 * t);
 }
 
 export interface Veil {
@@ -71,10 +59,9 @@ export interface Veil {
 }
 
 export function createVeil(renderer: WebGLRenderer): Veil {
-  // What is drawn lies over the frame: the frame keeps one less the hidden share, and the veil's light is added.
+  // The frame keeps, colour by colour, what the air lets through, and takes that colour times the air's level; its alpha is left as it stood.
   const material = new ShaderMaterial({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, transparent: true, depthWrite: false, depthTest: false,
-    blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
-    uniforms: { uVeil: { value: [0, 0, 0, 0] }, uVeilAt: { value: 0 } } });
+    blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { uVeil: { value: [1, 1, 1, 0] } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const at = new Vector3(), eye = new Vector3(), turn = new Quaternion(), size = new Vector3(), from = new Matrix4();
@@ -89,14 +76,10 @@ export function createVeil(renderer: WebGLRenderer): Veil {
         const show = object.values.show * (object.arrival ? object.arrival.opacity : 1);
         if (!(wide > 0) || !(show > 0)) continue;
         const camera: Camera = pass.camera;
+        // At the ball's own middle, facing the eye (it is drawn with no test of depth), so a place on the card is a place on the ball.
         from.copy(camera.matrixWorld).decompose(eye, turn, size);
-        at.set(...object.at.position);
-        // Toward the eye by `nearer` ball widths.
-        at.add(eye.clone().sub(at).normalize().multiplyScalar(VEIL.nearer * wide));
-        mesh.matrix.compose(at, turn, size.set(VEIL.reach * wide, VEIL.reach * wide, 1));
-        const light = show * veilByLit(object.values.lit);
-        material.uniforms.uVeil!.value = [look.tint[0] * light, look.tint[1] * light, look.tint[2] * light, look.cover * show];
-        material.uniforms.uVeilAt!.value = veilToLit(object.values.waxing);
+        mesh.matrix.compose(at.set(...object.at.position), turn, size.set(VEIL.reach * wide, VEIL.reach * wide, 1));
+        material.uniforms.uVeil!.value = [...look.through.map((share) => 1 + (share - 1) * show), look.air * show];
         renderer.render(scene, camera); drawn += 1;
       }
       return drawn;
