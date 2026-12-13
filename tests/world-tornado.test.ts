@@ -57,7 +57,9 @@ describe('Tornado\'s funnel and spiral', () => {
     // waist is its narrowest place; before, the top was 0.29 beside a waist of 0.23, a strip of one width.
     expect(f.top).toBeGreaterThan(3 * f.waist);
     // A round body in the light (Dec 12, 2026): its masses take the sun on their own face and its far side is shaded.
-    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 1.5, bright: 0.16 });
+    // Restated Dec 12, 2026 (the lead's term: a darker body, the picture's a thick dark grey-green rope). Old: sun 1.5,
+    // bright 0.16, no grey, no tint.
+    expect(funnelDress(w, h).milk).toMatchObject({ billow: 3, shade: 3, sun: 0.7, bright: 0.11, grey: 0.85, tint: [0.82, 1, 0.9] });
     expect(spiralDress(0.263).milk!.billow).toBeUndefined();
     expect(TORNADO.spiral).toMatchObject({ radius: 0.6, soft: 0.0225, softer: 0.0026 });
     // The funnel is a rope of strands (Dec 12, 2026): its dress names streaks on its light, their tile by the box's
@@ -77,6 +79,12 @@ describe('Tornado\'s funnel and spiral', () => {
     const carded = glassFrag(1, false, 'solid', false, { small: true, body: 3, card: true }), tinted = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true });
     expect(plain).toContain('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);');
     expect(plain).not.toContain('uMilkTint');
+    // The grey share (Dec 12, 2026): one line and one uniform, only in a dress that names it; the dress hands the number.
+    const greyed = glassFrag(1, false, 'solid', false, { small: true, body: 3, grey: true });
+    expect(plain).not.toContain('uMilkGrey');
+    expect(greyed.split('uMilkGrey').length - 1).toBe(3);
+    expect(greyed).toContain('Lm = mix(Lm, vec3(dot(Lm, vec3(0.2126, 0.7152, 0.0722))), uMilkGrey);');
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.milk.grey) own.uMilkGrey = { value: opts.milk.grey };');
     expect(carded).toBe(plain.replace('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);', 'float F = 0.0;'));
     expect(tinted.split('uMilkTint').length - 1).toBe(3);
     // The lit heart goes with the tint and with nothing else: a second sum of the masses past the first `unlit`, and the share by the way from the body's own middle.
@@ -119,5 +127,14 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(cloud).toBeGreaterThan(0);
     expect(copy).toBeGreaterThan(cloud);
     expect(after).toBeGreaterThan(copy);
+  });
+
+  it('a card does not bend the sight: both dresses name an index of 1 and the dress hands it to its own program alone', () => {
+    // By the glass's own index the flat card bent the picture behind it more toward its sides: in the close view the
+    // funnel's card stood as a box on the sea, and the spiral's pushed the cloud's wall lines out to its outline.
+    expect(TORNADO.cardIor).toBe(1);
+    expect(funnelDress(1, 1).ior).toBe(1);
+    expect(spiralDress(1).ior).toBe(1);
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.ior !== undefined) own.uIor = { value: opts.ior };');
   });
 });
