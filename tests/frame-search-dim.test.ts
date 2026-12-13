@@ -46,7 +46,8 @@ describe('the dim behind Search', () => {
     expect(html(false, true)).toMatch(/background:none/);
     expect(html(false, false)).toMatch(/data-dim-by="page"/);
     expect(html(false, false)).toMatch(/data-dim="flat"/);
-    expect(html(false, false)).toMatch(/background:rgb\(0 0 0 \/ 0\.28\)/);
+    // Restated Dec 12, 2026 (D769): the flat share is 0.34 since the dim is 0.66 of the brightness, was 0.28 at 0.72.
+    expect(html(false, false)).toMatch(/background:rgb\(0 0 0 \/ 0\.34\)/);
     // The plain dark screen stands where the canvas draws no panels; where it does, the canvas draws the ground
     // (`search-ground`) and the layer is clear. Restated Dec 11, 2026: before, plain whatever the canvas did.
     expect(html(true, false)).toMatch(/data-dim="plain"/);
