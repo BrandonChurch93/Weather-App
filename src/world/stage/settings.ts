@@ -294,11 +294,15 @@ export const RING = {
  * evenly spaced; under reduced motion the cores are kept): the glass's own light within, `rgb` linear before exposure,
  * `radius` its soft radius as a share of the star's width, `amount` how many times `rgb` at the middle, `swell` the share it
  * brightens by at its turn, `sharp` how short the turn is (the power of the loop's cosine).
+ * THE HEART AT HALF ITS RADIUS AGAIN (the lead's ruling of Dec 12, 2026, 5:28 PM MT on the lab's sheets: "0 is not the answer; the
+ * heart's size is the fault, not its amount"): 0.015 to 0.0075, the amount kept at 30. MEASURED on Desktop at 2x, the px a heart
+ * changes: 163, 136 and 89 (15, 14 and 10 wide, the hottest 237, 238, 240) at 0.015; 41, 35 and 20 (7, 7 and 5 wide) at 0.0075,
+ * where approved Desktop 08 shows no bead at the stars' middles.
  */
 export const STAR = {
   part: 'moon-stars', points: 8, up: 1.31, down: 1.2, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7,
   dress: { edgeCoverPx: 1, reachM: 0.02, absorbPerM: [0, 0, 0], rimThin: 6, rimTint: [1.05, 1.2, 1.5], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
-  core: { rgb: [0.3, 0.32, 0.36], radius: 0.015, amount: 30, swell: 0.15, sharp: 8 },
+  core: { rgb: [0.3, 0.32, 0.36], radius: 0.0075, amount: 30, swell: 0.15, sharp: 8 },
   line: { edge: 0.2, ridge: 0.16, graze: 0.08, light: [-0.6, 0.8], turn: [0.3, 0] },
   face: { lit: [0.37, 0.45], shade: [0.45, 0.41] },
   heart: { share: 0.16, lift: 0.03 },

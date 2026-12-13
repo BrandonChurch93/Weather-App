@@ -605,15 +605,15 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(called.length).toBe(after);
   });
-  it('Live Search past the ceiling (D55): its calls pass the same counter; past it a row asks nothing and shows neither icon nor temperature', async () => {
+  it("Live Search past its own ceiling (D55): the rows' calls are counted by themselves; past their ceiling a row asks nothing and shows neither icon nor temperature", async () => {
     const called: string[] = [];
     const holds: (() => void)[] = [];
     const waitFor = (ms: number): Promise<void> => (ms === SEARCH_HOLD_MS ? new Promise<void>((go) => holds.push(go)) : Promise.resolve());
     const SEATTLE = 'https://api.weather.gov/points/47.6062,-122.3321';
     const outside = async (a: string) => (called.push(a), /\/points\/47\.6\d*,-122\.3\d*$/.test(a) ? answer(SEATTLE) : answer(a));
     const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
-    // A full round of one place is 14 calls; the ceiling leaves Search two more inside the minute.
-    const source = createSource(config, address, { outside, wait: waitFor, livePlaces: denver, places, ceiling: () => 16 });
+    // A full round of one place is 14 calls; the rows' own ceiling gives Search two more inside the minute.
+    const source = createSource(config, address, { outside, wait: waitFor, livePlaces: denver, places, rowCeiling: () => 2 });
     await source.load(address, RECORDED_AT);
     expect(called.length).toBe(14);
     const typing = (q: string) => ({ ...address, route: 'search' as const, q });
@@ -621,7 +621,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await vi.waitFor(() => expect(source.values(typing('Seat'), RECORDED_AT).count('result')).toBeGreaterThan(1), { timeout: 5000 });
     await vi.waitFor(() => expect(holds.length).toBeGreaterThan(0), { timeout: 5000 });
     for (const go of holds.splice(0)) go();
-    // Two calls of Search pass, the third meets the ceiling: the host is left alone.
+    // Two calls of Search pass, the third meets the rows' ceiling: the rows are left alone, the page's weather is not.
     await vi.waitFor(() => expect(called.length).toBe(16), { timeout: 5000 });
     await settle();
     expect(called.length).toBe(16);
