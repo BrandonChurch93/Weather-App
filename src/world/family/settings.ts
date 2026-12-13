@@ -1643,9 +1643,11 @@ export const ICICLES = {
    * `glass` (the lead's order of Dec 12, 2026, 2:37 PM MT, item 3; RAIN's stills): in the icicles' glass (rim 30, the reach of a thin rod) the ball stood as an empty white ring. The bead's own numbers of
    * the same glass: a quiet thin edge, sharp and whole, and a reach long enough to bend the plate and the sky into it, so it reads as a filled clear bead (SEEN, Desktop capture at 2816 wide, hung and
    * falling, 5:51 PM MT). Its one glint is the sun's by light(): at the showcase's dawn (10 minutes before sunrise) none shows.
+   * `reachM` 4 (the lead's D692, Dec 12, 2026, 6:49 PM MT; the lab's cells at 0.15, 0.5, 4 and 30 m beside the picture's bead): at 0.5 the bead held the plate's grey bands, grey over grey; at 4 it is a darker
+   * blue drop with the horizon's one bright band across its middle, nearer the picture's dark glossy drop (30 looked the same). OPEN: the picture's dark above and bright below, and its small hard light.
    * NOT YET: the film of water down each icicle and the small beads at every point (the kit's leading motion).
    */
-  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate', glass: { rim: 14, rimThin: 3, reachM: 0.5, blur: 0, opacity: 1, glint: { gain: 400, tight: 80 } } },
+  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate', glass: { rim: 14, rimThin: 3, reachM: 4, blur: 0, opacity: 1, glint: { gain: 400, tight: 80 } } },
 } as const;
 
 /**
