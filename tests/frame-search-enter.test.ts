@@ -87,6 +87,10 @@ describe('Down and Up in the field of an open Search', () => {
     expect(frame).toMatch(/if \(route !== 'search'\) rowLit\.set\(null, ''\);/);
     // Off Desktop and iPad no plate marks the row: it wears the keyboard's ring, and a capture frame's own `focus` goes first.
     expect(frame).toMatch(/<FocusShown\.Provider value=\{store\.address\(\)\.focus \?\? litRing\}>/);
+    // That ring is round and stands off the row's words (D910): the row's box begins at its words.
+    expect(frame).toMatch(/data-rows-round=\{wide \? undefined : ''\}/);
+    const css = readFileSync(new URL('../src/ui/controls/controls.module.css', import.meta.url), 'utf8');
+    expect(css).toContain("[data-rows-round] [data-part^='own:row:'] .press[data-focus]::after {\n  inset: calc(-3px * var(--s, 1)) calc(-6px * var(--s, 1));\n  border-radius: calc(12px * var(--s, 1));\n}");
     expect(main).toMatch(/const rowLit = createLitRow\(\);/);
     expect(main).toMatch(/litRow: rowLit\.read\(at\.q\),/);
     expect(main).toMatch(/rowLit=\{rowLit\}/);
