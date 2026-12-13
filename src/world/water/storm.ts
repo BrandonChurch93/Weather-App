@@ -62,6 +62,18 @@ export const STORM = {
   // middle stood in flat white and blue sheets as wide as the frame (my still of Dec 11, 2026). MEASURED by a lab
   // build on Desktop: the nearness is 0.45 to 0.65 with the dive whole and under 0.45 at three quarters of it.
   closeLonger: 2, closeFrom: [0.3, 0.45] as [number, number],
+  // `closeLongerBy`: a kind's own times, where its picture's close sea is not hurricane's rolling one. Tornado (the
+  // film's shot 18; the lead, Dec 12, 2026, 1:49 PM MT: "a pale smooth mirror for the picture's dark chop"): the
+  // approved Showcase Tornado has a chop of small wavelets, some 0.4 m long on this plane by the frame's own lens
+  // (ESTIMATED from the picture), where the swell at 2 times is 2 m long and stood as smooth streaks the frame
+  // wide. My three stills of Dec 12, 2026 with the close sky dark: 2 times long streaks, 1 time shorter crests
+  // still broad, 0.5 times a net of small wavelets with small white dabs. A FIRST MAKING.
+  closeLongerBy: { tornado: 0.5, dust: 1 } as Readonly<Record<string, number>>,
+  // `closeSteepBy`: a kind's own times the swell's slope stands steeper with the camera close (1 for a kind with
+  // none; the foam's reading is not touched). Tornado: at 0.5 times long its wavelets were a net of thin pale lines
+  // on a dark sea, their faces too level to turn the mirrored ray off the dark sky; 2 times steeper the faces that
+  // rise to the eye stand lit as areas, with dark between (my two stills of Dec 12, 2026). A FIRST MAKING.
+  closeSteepBy: { tornado: 2 } as Readonly<Record<string, number>>,
   // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
   // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
   // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
@@ -91,7 +103,8 @@ export const STORM = {
   // with the camera close, times the mirrored ray's own (over 1: the dark overhead, as a chop too fine to draw gives
   // back), in place of the layout's skyLow; by the nearness, so with the camera at rest nothing moves. A starting
   // number, by eye on one still beside the picture.
-  closeSky: { tornado: 3, blizzard: 3 } as Readonly<Record<string, number>>,
+  // Tornado, Dec 12, 2026, with its finer chop (closeLongerBy): at 3 the wavelets' lit lines were hair thin, at 1.8 broader, by eye on two stills.
+  closeSky: { tornado: 1.8, blizzard: 3 } as Readonly<Record<string, number>>,
   // `mud` (the film's shot 16, the close view under dust, judged against the approved Showcase Dust: a sea of dark
   // brown hollows under lit amber crests. Ours stood there as one level tan sheet: this kind's sky is tan all the way
   // round, its deep colour is tan and its body's light is tan, so a wave's face gave back the same tan whichever way
@@ -147,6 +160,16 @@ export function seaStormLook(kind: string | null, warmDusk = 1): [number, number
   return [share, look.body[0] * body, look.body[1] * body, look.body[2] * body, look.foam * share];
 }
 
+/** The times a kind's storm swell is read longer with the camera close (see STORM.closeLonger, closeLongerBy). */
+export function stormCloseLonger(kind: string | null): number {
+  return kind == null ? STORM.closeLonger : (STORM.closeLongerBy[kind] ?? STORM.closeLonger);
+}
+
+/** The close swell of a kind for the frame: its times longer, then its slope's times steeper (see STORM.closeLongerBy, closeSteepBy). */
+export function stormCloseSwell(kind: string | null): [number, number] {
+  return [stormCloseLonger(kind), kind == null ? 1 : (STORM.closeSteepBy[kind] ?? 1)];
+}
+
 /** The height a storm kind's sea reads the sky at with the camera close (see STORM.closeSky), or null for a kind with none. */
 export function stormCloseSky(kind: string | null): number | null {
   return kind == null ? null : (STORM.closeSky[kind] ?? null);
@@ -175,7 +198,8 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       stormSteep = mix(1.0, ${f(STORM.steep, 3)}, smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // the Map's scale (settings above, steep): 1 under a level camera
       mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
       float nearT = 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0);
-      float closeT = mix(1.0, ${f(STORM.closeLonger, 3)}, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
+      float closeT = mix(1.0, uSwellClose.x, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's longer swell (settings above, closeLonger)
+      float closeSteepT = mix(1.0, uSwellClose.y, smoothstep(${f(STORM.closeFrom[0], 3)}, ${f(STORM.closeFrom[1], 3)}, nearT)); // the close view's steeper swell, by kind (settings above, closeSteepBy)
       float longerT = ${f(STORM.swell.timesLonger, 3)} * closeT;
       float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
       vec2 qT = turnT * p.xz + vec2(${f(STORM.swell.offsetM[0], 3)}, ${f(STORM.swell.offsetM[1], 3)});
@@ -201,7 +225,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
         ownT = mix(1.0, sin(turnsH), high); otherT = high * cos(turnsH);
         swT = swT * ownT + (slU * turnU) * otherT;
       }
-      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + swT * (gainT / float(FOOTA) / TILE_GAIN_T);
+      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm * stormSteep / TILE_GAIN_T) + swT * (gainT / float(FOOTA) / TILE_GAIN_T * closeSteepT);
       // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
       // foot drew a weave in that light (seventh still).
       stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
