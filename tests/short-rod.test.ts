@@ -1,9 +1,11 @@
 // The marks of the measuring rod on the Short layout of Storm (a phone on its side, a wide low window): the cloud
 // top and every 10,000 ft under it (kit/spec/SCREENS.md 4, screen 13; R28). Before this file the rod stood bare
 // there. Held here: with room at the right of the rod as the stage's framing of the frame draws it, Storm carries
-// all its marks, the type at its own size; where the top mark as written has no room and its number alone has, it
-// is the number alone; with no room for one of them it carries none. Warning on Short, whose panel stands at the left
-// (src/ui/frame/sheet.ts, `shortPanel`), carries the same marks at the same places where they stand clear of the panel.
+// all its marks there, the type at its own size; where the top mark as written has no room and its number alone has,
+// it is the number alone; where the rod stands too near the frame's right edge for that (a phone on its side
+// narrower than 800 px, a low window 1024 px wide) the five stand at the left of the rod, number then rule (before
+// Dec 12, 2026 the rod was bare there). Warning on Short, whose panel stands at the left (src/ui/frame/sheet.ts,
+// `shortPanel`), carries the same marks at the same places where they stand clear of the panel.
 import { readFileSync } from 'node:fs';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -17,7 +19,7 @@ import { labelWide, roleHigh } from '../src/ui/frame/typeBox';
 import { shortPanel } from '../src/ui/frame/sheet';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { SHORT_ROD, SHORT_ROD_CLEAR } from '../src/ui/screens/group3/places';
+import { SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_UNDER_BUTTON } from '../src/ui/screens/group3/places';
 import { rodBox, rodMarks, rodY } from '../src/ui/screens/group3/storm';
 import { SCREENS } from '../src/ui/screens/registry';
 import { stagedOn } from '../src/ui/screens/shared/staged';
@@ -29,8 +31,8 @@ const never = () => undefined;
 const WRITTEN = [[896, 414], [915, 412], [926, 428], [932, 430], [1180, 600], [1200, 500]] as const;
 /** Phones on their side with less room at the right of the rod: the top mark is its number alone. */
 const NUMBER = [[800, 360], [812, 375], [844, 390], [852, 393]] as const;
-/** The rod stands at the frame's right edge: no marks. */
-const NONE = [[560, 340], [620, 430], [667, 375], [704, 396], [740, 360], [1024, 600]] as const;
+/** The rod stands at the frame's right edge: the marks stand at its left, the top one its number alone. */
+const LEFT = [[560, 340], [568, 320], [620, 430], [640, 360], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
 
 function propsOf(size: readonly [number, number], route: string, values: Values, bare = false): ScreenProps {
@@ -46,6 +48,8 @@ function propsOf(size: readonly [number, number], route: string, values: Values,
 }
 const partsOf = (route: string, props: ScreenProps): ScreenPart[] => (SCREENS as unknown as Record<string, ScreenDefinition>)[route]!.parts(props);
 const rodOf = (route: string, props: ScreenProps): ScreenPart[] => partsOf(route, props).filter((part) => part.name.startsWith('own:rod-'));
+/** A mark's left end, px of the frame: at the right of the rod its rule's left end, at the left of the rod the left end of its number. */
+const leftOf = (part: ScreenPart): number => (part.at.hang?.[0] === 'right' ? part.at.x - SHORT_ROD.rule - SHORT_ROD.ruleGap - labelWide(textOf(part), 'short') : part.at.x);
 /** A mark's words as written: the number and its unit are two pieces of the type, a space between them. */
 const textOf = (part: ScreenPart): string => renderToStaticMarkup(part.content as ReactElement).replace(/<[^>]+>/g, '').replace(/(\d)(ft)$/, '$1 $2');
 
@@ -56,7 +60,7 @@ describe('Short: the rod of Storm carries its marks', () => {
   });
 
   it('every size here is the Short layout and the showcase storm tops out at 50,000 ft', () => {
-    for (const size of [...WRITTEN, ...NUMBER, ...NONE]) expect(frameLayout(size[0], size[1]).layout, size.join('x')).toBe('short');
+    for (const size of [...WRITTEN, ...NUMBER, ...LEFT]) expect(frameLayout(size[0], size[1]).layout, size.join('x')).toBe('short');
     expect(rodMarks(showcase.get('storm.top')).map((mark) => mark.text)).toEqual(['50,000 ft', '40,000', '30,000', '20,000', '10,000']);
   });
 
@@ -106,12 +110,49 @@ describe('Short: the rod of Storm carries its marks', () => {
     }
   });
 
-  it('a frame with no room carries none: the rod never has four of five', () => {
-    for (const size of NONE) expect(rodOf('storm', propsOf(size, 'storm', showcase)), size.join('x')).toEqual([]);
+  it('with no room at the right the five stand at the left of the rod: number then rule, in the picture\'s half, inside the frame', () => {
+    for (const size of LEFT) {
+      const props = propsOf(size, 'storm', showcase);
+      const staged = stagedOn(props.frame, 'storm');
+      const box = rodBox(staged.as)!;
+      const half = roleHigh('label', 'short') / 2;
+      const topFt = rodMarks(showcase.get('storm.top'))[0]!.ft;
+      const marks = rodOf('storm', props);
+      expect(marks.map((part) => part.name), size.join('x')).toEqual(NAMES);
+      expect(marks.map(textOf), size.join('x')).toEqual(['50,000', '40,000', '30,000', '20,000', '10,000']);
+      let over = -Infinity;
+      for (const part of marks) {
+        const tag = `${part.name} ${size.join('x')}`;
+        const style = placeStyle(part.at, props.frame);
+        const x = style.left as number;
+        const y = style.top as number;
+        const ft = part.name === 'own:rod-top' ? topFt : Number(part.name.replace('own:rod-', ''));
+        expect(x, `${tag} x`).toBeCloseTo(staged.x(box.x0) - SHORT_ROD.out, 6);
+        expect(y, `${tag} y`).toBeCloseTo(staged.y(rodY(box, staged.as, topFt, ft)), 6);
+        expect(part.at.hang, tag).toEqual(['right', 'middle']);
+        const html = renderToStaticMarkup(part.content as ReactElement);
+        expect(html, tag).toContain('data-rod-side="left"');
+        // The rule is the last thing in the mark: it touches the rod's side.
+        expect(html.indexOf('data-rod-text'), tag).toBeLessThan(html.lastIndexOf('margin-left'));
+        const left = x - SHORT_ROD.rule - SHORT_ROD.ruleGap - labelWide(textOf(part), 'short');
+        expect(left, `${tag} left`).toBeGreaterThanOrEqual(size[0] / 2);
+        expect(y - half, `${tag} top`).toBeGreaterThanOrEqual(SHORT_ROD_CLEAR);
+        expect(y + half, `${tag} foot`).toBeLessThanOrEqual(size[1] - SHORT_ROD_CLEAR);
+        expect(y - over, `${tag} apart`).toBeGreaterThanOrEqual(2 * half);
+        over = y;
+        // Clear of the search button: beside it, or under it by the left side's own room (660 x 320 stands on it).
+        const button = controlPlaces(props.frame, 'storm', true).searchButton!;
+        const clear = x + SHORT_ROD_CLEAR <= button.x || left - SHORT_ROD_CLEAR >= button.x + (button.width ?? 0) || y - half - SHORT_ROD_UNDER_BUTTON >= button.y + button.height || y + half + SHORT_ROD_CLEAR <= button.y;
+        expect(clear, `${tag} button`).toBe(true);
+      }
+    }
+  });
+
+  it('the rod never has four of five, and no Short frame from 560 x 320 up leaves it bare', () => {
     for (let W = 560; W <= 1290; W += 10) {
       for (let H = 320; H <= 630; H += 10) {
         if (frameLayout(W, H).layout !== 'short') continue;
-        expect([0, 5], `${W}x${H}`).toContain(rodOf('storm', propsOf([W, H], 'storm', showcase)).length);
+        expect(rodOf('storm', propsOf([W, H], 'storm', showcase)).length, `${W}x${H}`).toBe(5);
       }
     }
   });
@@ -127,12 +168,12 @@ describe('Short: the rod of Storm carries its marks', () => {
         const panel = shortPanel(frame);
         if (warning.length === 0) {
           // None only where Storm has none or one would stand over the panel.
-          expect(storm.length === 0 || storm.some((mark) => mark.at.x < panel.x + panel.width + SHORT_ROD_CLEAR), `${W}x${H}`).toBe(true);
+          expect(storm.length === 0 || storm.some((mark) => leftOf(mark) < panel.x + panel.width + SHORT_ROD_CLEAR), `${W}x${H}`).toBe(true);
           continue;
         }
         written += 1;
         expect(warning.map((part) => [part.name, part.at.x, part.at.y]), `${W}x${H}`).toEqual(storm.map((part) => [part.name, part.at.x, part.at.y]));
-        for (const mark of warning) expect(mark.at.x, `${W}x${H}`).toBeGreaterThanOrEqual(panel.x + panel.width + SHORT_ROD_CLEAR);
+        for (const mark of warning) expect(leftOf(mark), `${W}x${H}`).toBeGreaterThanOrEqual(panel.x + panel.width + SHORT_ROD_CLEAR);
       }
     }
     expect(written).toBeGreaterThan(0);
