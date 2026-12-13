@@ -2,7 +2,7 @@
 // 511: "the Map's land arrives as a flat blue shape, then lines, then lights"). The small first body stands dim; the
 // country's own body takes its place as dim and comes to its light on the one share its lines and its towns' lights grow by.
 import { describe, expect, it } from 'vitest';
-import { arrivalHeld, arrivalLit } from '../src/world/land/index';
+import { arrivalHeld, arrivalLit, cameShare } from '../src/world/land/index';
 import { ARRIVAL } from '../src/world/land/settings';
 
 describe('one arrival', () => {
@@ -25,6 +25,19 @@ describe('one arrival', () => {
     expect(arrivalLit(true, 0.5)).toBeCloseTo(ARRIVAL.dim + (1 - ARRIVAL.dim) * 0.5, 12);
     expect(arrivalLit(true, -1)).toBe(ARRIVAL.dim);
     expect(arrivalLit(true, 2)).toBe(1);
+  });
+
+  it('the land of a visitor\'s first frame begins part of the way up its rise and is whole one rise less that part later (lab, D947 item 4)', () => {
+    expect(ARRIVAL.cover).toBe(true);
+    expect(ARRIVAL.from).toBeGreaterThan(0);
+    expect(ARRIVAL.from).toBeLessThan(0.5);
+    // As ./index.ts sets it: the rise is counted from `from` of its length before the frame the land is first drawn in.
+    const comeBars = 0.5, bars = 3, cameAt = bars - comeBars * ARRIVAL.from;
+    expect(cameShare(bars, cameAt, comeBars)).toBeCloseTo(ARRIVAL.from, 12);
+    expect(cameShare(bars + comeBars * (1 - ARRIVAL.from), cameAt, comeBars)).toBeCloseTo(1, 12);
+    expect(cameShare(bars + comeBars, cameAt, comeBars)).toBe(1);
+    // Reduced motion (a rise of no length): whole in the first frame.
+    expect(cameShare(bars, bars, 0)).toBe(1);
   });
 
   it('a land whose light is whole keeps the held light as it was given, the same object or none', () => {

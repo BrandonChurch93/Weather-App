@@ -237,7 +237,17 @@ export const COME = { underM: 0.02 } as const;
  * the small first body keeps while it stands, and the country's own body begins at. LAB, A FIRST FORM, set by eye on a
  * live window at 393 x 852 on Dec 13, 2026; no config key.
  */
-export const ARRIVAL = { dim: 0.3, /** Whether the land in a visitor's first frame comes as a late land does, with its lines and lights on the share of its rise (lab, D947 item 4). */ cover: true } as const;
+export const ARRIVAL = {
+  dim: 0.3,
+  /** Whether the land in a visitor's first frame comes as a late land does, with its lines and lights on the share of its rise (lab, D947 item 4). */
+  cover: true,
+  /**
+   * The share of its rise such a land begins at. MEASURED Dec 13, 2026 on a live window at 393 x 852 with the rise drawn 8
+   * times as long: from 0 the sea stood empty to a share of 0.19 and the first peaks broke the water at 0.25, so a visitor
+   * saw a Map with no land for a fifth of the rise after the cover had gone. At 0.25 the first frame holds the peaks.
+   */
+  from: 0.25,
+} as const;
 
 /**
  * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the

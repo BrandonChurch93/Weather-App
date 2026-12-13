@@ -301,8 +301,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     let late = false, cameAt: number | null = null, share = 0;
     // ONE ARRIVAL WHEN THE COVER GOES (lab; the lead's D947 of Dec 13, 2026, item 4, on row 511): whether a live frame has
     // been drawn here yet. The land that stands whole in a visitor's FIRST frame (made behind the cover) was simply there;
-    // it now comes as a late land does, from the beginning, once.
-    let began = false;
+    // it now comes as a late land does, once, begun `ARRIVAL.from` of the way up (`lead`: that much of the rise, bars, behind
+    // the frame it is first drawn in), so the first frame holds its peaks and not an empty sea.
+    let began = false, lead = 0;
     // The build in hand (one at a time), and the body each of the frame's objects is shown by, set in the frame's first pass.
     let making: { key: string; steps: Steps<Built> } | null = null;
     // THE DOOR'S OWN MAKING, apart from the frames' (kit/FAULTS.md 149): with one in hand between them, a door asked for
@@ -516,16 +517,16 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const bars = pass.frame.motionBars, comeBars = given.comeBars ?? 0;
           if (!shown.some((one) => one !== null)) {
             // No land in this frame. In a live frame the land that comes after it comes late, from the beginning.
-            if (live) { late = true; cameAt = null; began = true; }
+            if (live) { late = true; cameAt = null; began = true; lead = 0; }
             share = 0;
             given.came?.(0, pass.frame);
           } else {
-            if (live && !began) { began = true; if (ARRIVAL.cover) late = true; }
+            if (live && !began) { began = true; if (ARRIVAL.cover) { late = true; lead = comeBars * ARRIVAL.from; } }
             // The country's own body that begins its rise in this frame with no first body before it: its lines, its
             // lights and its own light come on the ONE share of that rise (D884: "the land rises once, with lines and
             // lights on one share of that rise").
-            if (live && late && cameAt === null && ARRIVAL.cover && !firstShown && grewAt === null && shown.every((one) => one === null || one.fine)) grewAt = bars;
-            if (live && late && cameAt === null) cameAt = bars;
+            if (live && late && cameAt === null && ARRIVAL.cover && !firstShown && grewAt === null && shown.every((one) => one === null || one.fine)) grewAt = bars - lead;
+            if (live && late && cameAt === null) cameAt = bars - lead;
             share = given.comeShare ?? (live ? cameShare(bars, cameAt, comeBars) : 1);
             given.came?.(share, pass.frame);
             // The country's own body after the first: its lines grow in over the same length, from none.
