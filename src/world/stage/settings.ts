@@ -329,7 +329,8 @@ export const RIBBON = {
   part: 'ribbon', sides: 24, steps: 4, round: 1,
   /** LAB (row 612, cell T1): the tube's own words over the rod's dress. `clear`: the body is never darker than what stands straight behind it. */
   /** LAB (row 612, cell C4, the three cells together): not `clear`; of `ior` 1.1, so its middle shows the ground behind nearly where it stands and its upper edge, where the sight grazes, stays a dark line (1.2: a broad dark band; 1.05: none). */
-  dress: { ior: 1.1 },
+  /** LAB (row 612, cell C7; the lead's D1253 of Dec 13, 2026: "No head until the dark lower edge is there"): `rimFacing`, the glass's own word: the rim's bright lines are less where the face turns from light()'s sun, never under `floor`, so one edge keeps its pale line and the other is left to what the glass shows there. A starting number. */
+  dress: { ior: 1.1, rimFacing: { share: 1, floor: 0.08 } },
   /** LAB (row 612, cell T2): the tube's standing line, of the bead's colour: `bands` lights end to end from the west end to the sunrise (the dress takes 8 lights: the gold's bands are 4 for it), `radius` in times of the tube's, `amount` its light. Starting numbers. */
   line: { bands: 8, radius: 0.05, amount: 3, on: 3, onAmount: 5, onRgb: [1, 0.72, 0.4] }, // LAB cell C4: 8 chords, thinner; `on` chords more carry it on from the sunrise to the east end, a warm white there (`onRgb`, `onAmount`); the lab's innerMost 20
   /**
