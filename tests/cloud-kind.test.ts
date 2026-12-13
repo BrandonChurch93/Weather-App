@@ -208,6 +208,14 @@ describe('settings by kind: uniforms, one program', () => {
     expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
   });
 
+  // THE BANK BY DAY (order 278, D927 item 3, Dec 13, 2026, 3:20 AM MT): the floor set for the night held the bank pale by day.
+  it("the fog's bank keeps its air floor for the night alone: the body's airDay is 0, the kind's air stands, no other body's floor moves, and the body's drawer scales the floor by the frame's night share", () => {
+    expect(VAPOUR.bodies['fog-bank']!.airDay).toBe(0); expect(VAPOUR.kinds['fog-bank']!.air).toBe(1.4);
+    for (const name of ['hot-haze', 'cold-sea-smoke', 'clear-night-mist']) expect(VAPOUR.bodies[name]!.airDay).toBeUndefined();
+    const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
+    expect(text).toContain('made.own.uVAir.value *= row.airDay + (1 - row.airDay) * (1 - night);'); // 1 by day (uNight 1): airDay of the floor; by night the whole of it
+  });
+
   it("partly cloudy night's body is dark under and lit on top (Dec 12, 2026, 4:59 PM MT, order 278; old row: darkBase 0.7, bright 10, milk 0.8 and VAPOUR's own shade): by night its whole light is the sky's fill, and the row leaves that on the skin toward the light's way", () => {
     const night = kindSet('partly_cloudy_night');
     expect(night.shadeDepth).toBe(12); expect(night.shadeDepth).toBeGreaterThan(VAPOUR.shadeDepth * 5); // the body's own shade counts far deeper than a day body's
