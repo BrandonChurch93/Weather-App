@@ -69,8 +69,10 @@ export const RELIEF_BAND = {
 
 /** The whole reading, as the baked land's samplers take it. */
 /** The ground's own folds (lab; ./baked.ts, `LandReading.ground`). STARTS by the pictures against approved Desktop 09. */
+// LAB (the hill country, Dec 13, 2026): under the plain's line the Appalachians' folds were wiped out whole (their standing is 107 to 187 m,
+// the West's 245 to 438 m; MEASURED on the baked heights). `hill` keeps the folds by its share where the standing is between its two ends.
 // Second cell (D1204): a wider bell so it reads as ranges, not gullies; a faint fine scale on it; a higher plain line so the basins go smooth.
-export const RELIEF_GROUND = { overTexels: 56, share: 1.5, fullM: 1500, softTexels: 1.4, nearTexels: 36, plainM: [220, 520], fine: { overTexels: 8, share: 0.25, fullM: 400 } } as const;
+export const RELIEF_GROUND = { overTexels: 56, share: 1.5, fullM: 1500, softTexels: 1.4, nearTexels: 36, plainM: [220, 520], fine: { overTexels: 8, share: 0.25, fullM: 400 }, hill: { M: [80, 140], share: 0.7, noneM: [200, 280] } } as const;
 export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, ground: RELIEF_GROUND } as const;
 
 /**

@@ -239,7 +239,7 @@ export interface LandReading {
    * `plainM[0]` metres, whole from `plainM[1]`: a plain is smooth. `fine`, where given: a second, fainter scale laid on the
    * first, the ground less itself under its own narrower bell, pressed toward its own `fullM`, kept by its own `share`.
    */
-  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number]; fine?: { overTexels: number; share: number; fullM: number } };
+  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number]; fine?: { overTexels: number; share: number; fullM: number }; /** Hill country (lab): where the standing is between `M` and `noneM` the folds are kept by `share` though it is under the plain's line, so a low range (the Appalachians) stands. */ hill?: { M: readonly [number, number]; share: number; noneM: readonly [number, number] } };
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
     crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number; noneM?: number } };
@@ -293,13 +293,15 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
     // THE GROUND'S OWN FOLDS (lab): what the ground stands over and under its own wide mean, both ways, so a valley is a
     // valley and a range has two sides; pressed toward `fullM`, and by the country about it: none on a plain.
     const g = reading.ground;
+    const ramp = (from: number, to: number, value: number): number => { const r = Math.min(1, Math.max(0, (value - from) / (to - from))); return r * r * (3 - 2 * r); };
     const under = yield* softenedBroadSteps(heights, width, height, g.overTexels);
     const over = yield* field((i) => heights[i]! - under[i]!);
     const rough = yield* softenedBroadSteps(yield* field((i) => Math.abs(over[i]!)), width, height, g.nearTexels);
     let fineOver: Float32Array | null = null;
     if (g.fine) { const fineUnder = yield* softenedBroadSteps(heights, width, height, g.fine.overTexels); fineOver = yield* field((i) => heights[i]! - fineUnder[i]!); }
     const folds = yield* softenedSteps(yield* field((i) => {
-      const t = Math.min(1, Math.max(0, (rough[i]! - g.plainM[0]) / (g.plainM[1] - g.plainM[0]))), there = t * t * (3 - 2 * t);
+      const t = Math.min(1, Math.max(0, (rough[i]! - g.plainM[0]) / (g.plainM[1] - g.plainM[0]))), plain = t * t * (3 - 2 * t);
+      const there = g.hill ? Math.max(plain, g.hill.share * ramp(g.hill.M[0], g.hill.M[1], rough[i]!) * (1 - ramp(g.hill.noneM[0], g.hill.noneM[1], rough[i]!))) : plain;
       const fine = fineOver ? (g.fine!.share * fineOver[i]!) / (1 + Math.abs(fineOver[i]!) / g.fine!.fullM) : 0;
       return there * ((g.share * over[i]!) / (1 + Math.abs(over[i]!) / g.fullM) + fine);
     }), width, height, g.softTexels);
