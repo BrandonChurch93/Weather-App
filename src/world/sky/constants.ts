@@ -1403,12 +1403,21 @@ export const LOW_GLOW = {
   // 2026). AUTHORED: 7.6 stands just over the kind's own hour, so that hour is as fitted, to the bit. With it, and
   // iPad's height at 1.725 (it was tried at 1.83), that line stands on 0.159 at 7:20 PM and 0.160 at 7:30 PM and the
   // ring's 8 PM on 0.111 and 0.119 (MEASURED in the lab of the look by the kit's judge).
+  // turn, turnDeg (LAB, the lead's D1375 cell 1, Dec 13, 2026; 1, 1, 1: none): the glow's colour by how far to the right
+  // of its foot along the horizon a sight line stands, its own up to turnDeg[0] degrees and its own times turn from
+  // turnDeg[1], smooth between. FITTED on iPad to approved iPad 01's band right above the sea's line (rows 880 to 925
+  // of 1668, medians of 200 px columns, the type off, frame 600), where the glow was short of green and blue: at x
+  // 1000, 1200, 1400 and 1600 of 2388 it stood on 140, 115, 137; 126, 104, 126; 115, 95, 119; 97, 82, 109 and stands
+  // on 139, 126, 150; 125, 118, 143; 114, 106, 133; 97, 88, 116 against the picture's 148, 131, 148; 130, 122, 145;
+  // 109, 102, 129; 91, 92, 122 (MEASURED in the lab of the look). The turn begins at 8 degrees because the hour
+  // ring's 8 PM ends 7 degrees right of the foot (x 395 of 1194; focal 1433, axis 595.5) and holds the kit judge's
+  // least ratio of the kind: the ground under it is the same to the bit.
   underDownSky: 0.4,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
-    ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },
-    iphone: { atDeg: -13, reachDeg: 13.5, heightDeg: 2.88, gain: 0.253, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0, levelDeg: 0 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number }>,
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0, turn: [1, 1, 1], turnDeg: [0, 1] },
+    ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6, turn: [1, 1.9, 2.2], turnDeg: [8, 18] },
+    iphone: { atDeg: -13, reachDeg: 13.5, heightDeg: 2.88, gain: 0.253, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0, levelDeg: 0, turn: [1, 1, 1], turnDeg: [0, 1] },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number; turn: readonly [number, number, number]; turnDeg: readonly [number, number] }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
