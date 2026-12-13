@@ -22,6 +22,8 @@ const START_BARS = 1;
 /** The two places and the kind each is staged with here (the showcase's own pair of row 30: light rain's cloud, a sun). */
 const OLD = { place: 'denver-co', kind: 'rainbow' };
 const NEW = { place: 'nampa-id', kind: 'sunny' };
+/** A third place whose kind differs from the old one's and whose sculpture is the same (a storm's cloud): the one body (`PLACE_SLIDE.one`). */
+const SAME = { place: 'atlanta-ga', kind: 'thunderstorm' };
 const HERO = 'now.sculpture';
 /** The most a body's opacity may change in one frame of the live rate. Two half-beat ramps of 0.3 over 30 frames are 0.01 a frame; the old cut was a whole 0.2. */
 const MOST_A_FRAME = 0.03;
@@ -34,7 +36,7 @@ const shown = (path: string, layout: Layout): motion.Shown => ({ address: addres
 /** A place staged with its kind: the mover is told the places alone, as a swipe tells it. */
 const stage = (state: motion.Shown, falls?: motion.FallWords): Staged => {
   const size = config.sizes[state.layout];
-  const kind = state.address.kind ?? (state.address.place === NEW.place ? NEW.kind : OLD.kind);
+  const kind = state.address.kind ?? (state.address.place === NEW.place ? NEW.kind : state.address.place === SAME.place ? SAME.kind : OLD.kind);
   const frame = stageFrame({
     address: address(`/now?place=${state.address.place}&kind=${kind}`),
     format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
@@ -411,5 +413,60 @@ describe('a kind change in place', () => {
       parts.add(bodies[0].part);
     }
     expect(parts.size).toBe(2);
+  });
+});
+
+// Two places of different kinds that hold the same sculpture (the lead's D1272 item 3, Dec 13, 2026; `PLACE_SLIDE.one`): the kit excepts only the same kind,
+// and the world marches one glass body a frame, so one body goes off and the same body comes from the other side.
+describe.each(['desktop', 'iphone'] as Layout[])('place to place between two kinds with the same sculpture, %s', (layout) => {
+  const frames = (to: string, swipe?: -1 | 1) => {
+    const mover = motion.moverOfMove(shown(`/now?place=${OLD.place}`, layout), { ...shown(to, layout), ...(swipe ? { swipe } : {}) }, START_BARS);
+    const lengthBars = motion.barsOfBeats(mover.legs[0].move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const staged = motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage);
+      const bodies = staged.objects.filter((one) => one.id === HERO || one.id.startsWith(`${HERO}.`));
+      return { beat: (i / count) * mover.legs[0].move.lengthBeats, bodies: bodies.map((one) => ({ id: one.id, part: one.part, x: one.at.position[0], opacity: (one as motion.MovedObject).arrival?.opacity ?? 1 })) };
+    });
+  };
+  const all = frames(`/now?place=${SAME.place}`);
+  it('the two places hold one part and two kinds', () => {
+    expect(stage(shown(`/now?place=${OLD.place}`, layout)).objects.find((one) => one.id === HERO)!.part).toBe(stage(shown(`/now?place=${SAME.place}`, layout)).objects.find((one) => one.id === HERO)!.part);
+    expect(SAME.kind).not.toBe(OLD.kind);
+  });
+  it('hands one body a frame, under the hero\'s own name', () => {
+    for (const frame of all) expect(frame.bodies.map((one) => one.id), `beat ${frame.beat}`).toEqual([HERO]);
+  });
+  it('starts and ends whole at rest', () => {
+    for (const end of [all[0], all[all.length - 1]]) {
+      expect(end.bodies[0].x).toBeCloseTo(0, NINTH_PLACE);
+      expect(end.bodies[0].opacity).toBe(1);
+    }
+  });
+  it('goes off the one way, ever farther, to nothing at the turn; from the turn it comes from the other side, ever nearer, to rest', () => {
+    const turn = all.findIndex((frame) => frame.bodies[0].x * PLACE_SLIDE.way < 0);
+    expect(turn).toBeGreaterThan(0);
+    expect(all[turn].bodies[0].opacity).toBe(0);
+    for (let i = 1; i < turn; i += 1) expect(all[i].bodies[0].x * PLACE_SLIDE.way, `beat ${all[i].beat}`).toBeGreaterThanOrEqual(all[i - 1].bodies[0].x * PLACE_SLIDE.way);
+    expect(all[turn - 1].bodies[0].x * PLACE_SLIDE.way).toBeGreaterThan(0);
+    for (let i = turn + 1; i < all.length; i += 1) {
+      expect(all[i].bodies[0].x * PLACE_SLIDE.way, `beat ${all[i].beat}`).toBeLessThanOrEqual(0);
+      expect(all[i].bodies[0].x * PLACE_SLIDE.way, `beat ${all[i].beat}`).toBeGreaterThanOrEqual(all[i - 1].bodies[0].x * PLACE_SLIDE.way);
+    }
+  });
+  it('its opacity never steps', () => {
+    for (let i = 1; i < all.length; i += 1) expect(Math.abs(all[i].bodies[0].opacity - all[i - 1].bodies[0].opacity), `beat ${all[i].beat}`).toBeLessThanOrEqual(MOST_A_FRAME);
+  });
+  it('a swipe to the right is its mirror', () => {
+    const back = frames(`/now?place=${SAME.place}`, -1);
+    for (let i = 0; i < all.length; i += 1) {
+      expect(back[i].bodies[0].x, `beat ${all[i].beat}`).toBeCloseTo(-all[i].bodies[0].x, NINTH_PLACE);
+      expect(back[i].bodies[0].opacity).toBe(all[i].bodies[0].opacity);
+    }
+  });
+  it('two places of the same kind: the sculpture stays (the kit\'s own exception)', () => {
+    for (const frame of frames(`/now?place=${SAME.place}&kind=${OLD.kind}`)) {
+      expect(frame.bodies.length, `beat ${frame.beat}`).toBe(1);
+      expect(frame.bodies[0].x, `beat ${frame.beat}`).toBeCloseTo(0, NINTH_PLACE);
+    }
   });
 });

@@ -332,8 +332,11 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * No least glass is held: both bodies cloud over whole, as the kit says, under which the sun came in as a flat grey disc (the lead's line of Dec 13, 2026,
  * 8:52 AM MT). The lead's D1196 (Dec 13, 2026, 9:48 AM MT) did not grant a floor of glass; the cure asked of the world is the arriving sun's own lit
  * forming state at glass 0.
+ * `one` (LAB, the lead's D1272 item 3, Dec 13, 2026): two places of different kinds that hold the same sculpture (Denver's cloud, Atlanta's) slide as one body: it
+ * goes off clouded and thins to nothing at the turn, and from the turn the same body comes from the other side. false is main's way: the glass stays and only the
+ * weather changes, which the kit gives to two places of the same kind alone.
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, one: true as boolean, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
 /** The slide's law at its nearest: the least of ((1 + s) / 2)^2 + s'^2 with s' = 1 - s over the vapour's beat (at s = 3/5), the share of the slide's whole way the two bodies stand apart there (./stageMove.ts, `carry`, `come`). */
 export const PLACE_SLIDE_NEAREST = 4 / 5;
 

@@ -379,14 +379,19 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // disc"; MEASURED on the cell b138be21: the sun's rays came in as vapour alone and its orb and core arrived by `form` at rest, in place, after them): a thing
   // of one word under the hero's screen (`attends`: the sun's orb and core, a storm's lightning) slides, thins and gathers as its hero does.
   const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
-  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * ((PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
+  // ONE BODY (LAB, `PLACE_SLIDE.one`; the lead's D1272 item 3, Dec 13, 2026): two places of different kinds that hold the SAME sculpture. The kit excepts only the
+  // same kind (9.3, "If both places have the same kind, the sculpture and its weather stay"), and the world marches one glass body a frame, so the one body goes
+  // off clouded and thinning to nothing at the turn, and from the turn the same body comes from the other side. No frame holds two.
+  const one = PLACE_SLIDE.one && heroWas?.part === heroWill?.part && from.air.kind !== to.air.kind;
+  const far = !moves || !heroWas || !heroWill || (heroWas.part === heroWill.part && !one) || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * ((PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
+  const alone = one && far !== 0;
   // Both stand only where the slide parts them (MEASURED Dec 13, 2026, 11:30 AM MT, lab 01e9034b, Desktop, kind to kind, rainbow to sunny, with both standing in one place:
   // the world marches one glass body a frame, src/world/pipeline.ts line 1238, and the sun that came showed only as a sliver and ray tips outside the going cloud's hull
   // from beat 1.7 to 1.9, then whole in one frame at beat 2.0, 50,184 px by over 24 of 255 where main's turn changes 44,022). Where nothing slides the turn is main's.
-  const both = far !== 0 ? KIND_BOTH : 0;
+  const both = far !== 0 && !alone ? KIND_BOTH : 0;
   // On the slide the two bodies thin to the slide's own least (`PLACE_SLIDE.least`), not the turn's in place: a lab of the world's (a63121d7, Dec 13, 2026) takes
   // `KIND_BODIES.least` to 0 for the turn in place, and with it both bodies of the slide stood at nothing through the turn (MEASURED on the join: no body handed at beat 1.5).
-  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = (far !== 0 ? PLACE_SLIDE.least : KIND_BODIES.least) / thin, leaves = !moves || moves.share < turn;
+  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = (alone ? 0 : far !== 0 ? PLACE_SLIDE.least : KIND_BODIES.least) / thin, leaves = !moves || moves.share < turn;
   const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
   const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
   const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
@@ -554,8 +559,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
-      else if (sameStaging(old, next) && !attends(old.id)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
-      else if (old.part !== next.part || attends(old.id)) {
+      else if (sameStaging(old, next) && !attends(old.id) && !(alone && old.id === PLACE_SLIDE.hero)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
+      else if (old.part !== next.part || attends(old.id) || (alone && old.id === PLACE_SLIDE.hero)) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
         const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
         if (moves && KIND_BODIES.stays.some(([was, will]) => was === old.part && will === next.part)) {
@@ -592,7 +597,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // from the other side"): where the move names the slide (`PLACE_SLIDE.traveller`), the old body goes off across the frame from rest, ever faster,
           // through its own beat and the vapour's, and the new one comes in from the other side through the vapour's beat and is at rest at its end.
           if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
-          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
+          // The one body is handed at the turn's own instant too, at nothing, so every frame holds the name.
+          if (will > 0 || (alone && !leaves)) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
