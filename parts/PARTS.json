@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "e7c783ece306cba55bfd527d24bf0d30186ac2234029376a8d00ee6dd6c22789",
+      "sha256": "0fe3a5c02a7e3820a24ce6a5002092ddc864299e84160aa07df055b369802c6e",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
@@ -174,7 +174,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "ecbfda7ff953acc409e1536b22546fcad8a2f9792ec4e6df59d0b8f4cbfd17da",
+      "sha256": "39153e076f9a4e80993a58c26052f50913a8eacfa73bac9426b23b877624ed5c",
       "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
@@ -182,7 +182,7 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "3b2c2457b55a9a5b73320c93eddbba7c420b362d0ea8d1aa0ecaaac13d8c4395",
+      "sha256": "4e75208168420d3f0c955c2e14d0b4b905e58b99bdda1545f128531e9ec55ecc",
       "says": "On iPhone Search the field's pill is the canvas's glass (since Dec 11, 2026): the canvas draws that screen's ground, the scene soft and dimmed (the panel `search-ground`), and the field's panel is handed after it with the state `dark` (`PHONE_SEARCH_STATE`, src/ui/frame/panels.ts; the look `dark`, src/world/panels/settings.ts, start numbers fit to approved iPhone 15; the order in src/ui/frame/face.ts, `GROUND_PANEL`). THE NAMED FALLBACK, reached only where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page'), where Search is the plain dark screen over the whole canvas (SCREENS, screen 15, Behind) and the page lays the pill itself: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Why the fallback stays: in those three cases there is no canvas glass to draw it from. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, where the canvas was not asked), tests/frame-panels-switch.test.ts, tests/panels.test.ts and tests/frame-face.test.ts (the ground first, the field's glass after it)."
     },
     {
