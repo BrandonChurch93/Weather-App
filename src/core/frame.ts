@@ -290,6 +290,11 @@ export interface WorldShadeBlock {
    * out: 1, the block whole.
    */
   share?: number;
+  /**
+   * The names of the interface's parts whose type the block shades, joined by ` + ` where blocks were made one (`tab-pill`: the
+   * switch's three words). For the judge's sheets, which say which block shades which type; the field and the drawers do not read it.
+   */
+  name?: string;
 }
 
 /**
