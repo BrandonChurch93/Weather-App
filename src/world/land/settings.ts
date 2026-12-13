@@ -183,6 +183,10 @@ export const FLAT_RADIUS_M = 100;
  * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
  * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
  * stood a little darker between them (one look beside approved 09).
+ * LAB (the relief's shade, D1257 cell a; Dec 13, 2026): the top's own light away from the glint is lowered so a face turned from
+ * the sun stands darker beside one turned to it: `slabMirror` 0.6 to 0.4, `slabFill` 0.6, 0.7 to 0.36, 0.42, `slabDew` 0.3 to 0.1.
+ * MEASURED lit over shaded on Desktop NOW (Idaho, the Sierra, the Great Basin): 1.93, 2.41, 1.68 before; 2.34, 2.76, 2.01
+ * after; approved 09: 2.68, 2.85, 2.00.
  * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
  * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
  * and 5 times as tall. At cells 2 cm wide and 3 times as tall the points stood as a few round beads. With them the wall's
@@ -192,7 +196,7 @@ export const FLAT_RADIUS_M = 100;
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
-  slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
+  slabMirror: 0.4, slabFill: [0.36, 0.42, 0], slabDew: 0.1,
   glint: { gain: 6, tight: 10 },
   slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
   slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
