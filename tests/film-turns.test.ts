@@ -51,3 +51,24 @@ describe('film tool: the panes\' part of a turn that has no pane left to record'
     expect(tool.slice(0, at)).not.toContain('await openWhole()');
   });
 });
+
+// Dec 12, 2026, Preview 13 on main 144dc33d, MEASURED: with a second browser up on the machine the tool's start
+// alone took 62 s. The file was left to "a turn that has recorded little", judged by the seconds since the tool
+// began (over 50 s: the next turn), so six turns in a row ended with every frame on disk and no file.
+describe('film tool: the turn that makes the file', () => {
+  it('a turn counts what it made itself: frames of shots, frames of panes, order pins', () => {
+    expect(tool).toContain('let madeInTurn = 0;');
+    expect(tool.split('madeInTurn += 1;').length - 1).toBe(3);
+    const pane = tool.indexOf('rmSync(frameFile(shot, f), { force: true });');
+    expect(tool.slice(pane, pane + 200)).toContain('madeInTurn += 1;');
+    const pin = tool.indexOf('const fresh = await openPage(SIZE.scale);');
+    expect(tool.slice(pin - 120, pin)).toContain('madeInTurn += 1;');
+    const shot = tool.indexOf('recordedNow += 1;');
+    expect(tool.slice(shot, shot + 80)).toContain('madeInTurn += 1;');
+  });
+
+  it('a turn that made nothing makes the file, however long its start took', () => {
+    expect(tool).toContain("if (inTurns && madeInTurn > 0 && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn('every frame is recorded and pinned; the file is made by the next turn');");
+    expect(tool).not.toContain("if (inTurns && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn(");
+  });
+});

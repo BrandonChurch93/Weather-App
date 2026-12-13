@@ -510,8 +510,22 @@ await withApp(async ({ browser, origin }) => {
     });
     const want = ['ipad map', 'ipad map', 'desktop map', 'desktop map', 'ipad map', 'iphone map', 'short map', 'glance map'];
     if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`whole window: ${JSON.stringify(steps)}`);
-    const glance = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part]').length);
-    if (glance !== 1) failures.push(`Glance holds ${glance} parts; it has no controls`);
+    // D734 (faults row 474): a part is counted when it has ink (words, or a drawn element with a box) or takes a
+    // pointer (an element in it with a box whose pointer-events is not none). The picture's spoken name
+    // (`own:picture`, src/ui/screens/shared/picture.tsx) has neither: no ink and no pointer, so it is not counted.
+    const glance = await page.evaluate(() => {
+      const boxed = (el) => { const box = el.getBoundingClientRect(); return box.width > 0 && box.height > 0; };
+      const counted = (part) => {
+        if ((part.textContent ?? '').trim() !== '') return true;
+        const inside = [part, ...part.querySelectorAll('*')];
+        if (inside.some((el) => el.matches('svg, img, canvas') && boxed(el))) return true;
+        return inside.some((el) => boxed(el) && getComputedStyle(el).pointerEvents !== 'none');
+      };
+      const parts = Array.from(document.querySelectorAll('[data-interface] [data-part]'));
+      return { counted: parts.filter(counted).map((part) => part.dataset.part), bare: parts.filter((part) => !counted(part)).map((part) => part.dataset.part) };
+    });
+    if (glance.counted.length !== 1) failures.push(`Glance holds ${glance.counted.length} parts with ink or a pointer (${glance.counted.join(', ') || 'none'}); it has no controls`);
+    if (glance.bare.some((name) => name !== 'own:picture')) failures.push(`Glance holds a part with no ink and no pointer that is not the picture's name: ${glance.bare.join(', ')}`);
     for (const problem of problems) failures.push(`whole window: ${problem}`);
     record.wholeWindow = steps;
     record.wholeWindowStepSeconds = stepSeconds;
