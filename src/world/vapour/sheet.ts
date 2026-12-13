@@ -324,6 +324,8 @@ export const WISPS = {
   turns: 1, inner: 0.2, lagDeg: 45, hide: [0.3, 0.9],
   /** How far past its inner end the card's foot stands, a share of the run (Dec 12, 2026, 10:15 PM MT: the text's own fade at a card's foot hides its first fifth, so an arm that began at the funnel was seen to begin a funnel's width off it; the foot now stands this far on, through the axis, and what is seen begins at the funnel). */
   past: 0.25,
+  /** The share of its cover an arm keeps where it is end on to the eye BEFORE the funnel (its middle within `hide`'s first of the axis on the screen), whole again from `hide`'s second (Dec 12, 2026, 10:55 PM MT, the lead's D867: near frame 180 the arm that stood end on before the funnel was a grey patch across it, whole, where behind it an arm is hidden). */
+  front: 0.25,
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -342,7 +344,7 @@ export function funnelWispAt(loop: number, n: number): [number, number, number, 
   // The card's foot stands `past` of the run beyond the inner end; the card is the straight run from that foot to the outer end.
   const x = (x0 + x1 - T.past * (x1 - x0)) / 2, z = (z0 + z1 - T.past * (z1 - z0)) / 2;
   const t = Math.min(1, Math.max(0, (Math.abs(x) - T.hide[0]) / (T.hide[1] - T.hide[0])));
-  return [x, z, Math.atan2(rise, x1 - x0) * 180 / Math.PI, (1 + T.past) * Math.hypot(x1 - x0, rise), z < 0 ? t * t * (3 - 2 * t) : 1];
+  return [x, z, Math.atan2(rise, x1 - x0) * 180 / Math.PI, (1 + T.past) * Math.hypot(x1 - x0, rise), (z < 0 ? 0 : T.front) + (z < 0 ? 1 : 1 - T.front) * t * t * (3 - 2 * t)];
 }
 
 /**
