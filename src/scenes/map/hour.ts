@@ -42,17 +42,20 @@ export function cloudSizeAt(hour: MapHourTold): number | null {
 }
 
 /**
- * The world's own objects by the hour. A rate not told: as they are. No cloud, or a rate of 0: what falls (`FALL_PARTS`) is
- * left out. A rate over 0: a rain falls at it (`rateMmH`, millimetres an hour); a snow or a sleet of the kind in view stays
+ * The world's own objects by the hour. A rate not told: as they are. No cloud: what falls (`FALL_PARTS`) is left out. A rate
+ * of 0: the rain is left out, a snow or a sleet stays. A rate over 0: a rain falls at it (`rateMmH`, millimetres an hour); a snow or a sleet of the kind in view stays
  * as the kind has it (the rate is rain's); and where nothing of the kind falls, a rain is staged for the hour (the Map's
  * own box is laid on it after, ./fall.ts `fallUnderCloud`).
  */
 export function fallsAt(objects: readonly WorldObject[], hour: MapHourTold, cloud: boolean): WorldObject[] {
   if (hour.rainInHr === null && cloud) return [...objects];
   const falls = (object: WorldObject): boolean => fallsOfWorld(object) && FALL_PARTS.includes(object.part);
-  if (!cloud || !hourRains(hour)) return objects.filter((object) => !falls(object));
+  const rains = (object: WorldObject): boolean => falls(object) && object.part === CLOUD_BY_HOUR.rain.part;
+  if (!cloud) return objects.filter((object) => !falls(object));
+  // LAB (the lead's D1282 item 9): the rate is rain's alone, so at a rate of 0 the rain is left out and a snow or a sleet of the kind in view stays under its cloud.
+  if (!hourRains(hour)) return objects.filter((object) => !rains(object));
   const rateMmH = hour.rainInHr! * MM_PER_INCH;
-  const out = objects.map((object) => (falls(object) && object.part === CLOUD_BY_HOUR.rain.part ? { ...object, values: { ...object.values, rateMmH } } : object));
+  const out = objects.map((object) => (rains(object) ? { ...object, values: { ...object.values, rateMmH } } : object));
   if (!out.some(falls)) out.push(box(CLOUD_BY_HOUR.rain.unit, CLOUD_BY_HOUR.rain.id, CLOUD_BY_HOUR.rain.part, [0, 0, 0], [1, 1, 1], { rateMmH, [BORN_VALUE]: 1 }));
   return out;
 }
