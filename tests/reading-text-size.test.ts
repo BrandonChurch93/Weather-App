@@ -108,11 +108,20 @@ describe('the rule: the facts at a larger text size', () => {
     expect(byWidth.grow).toBeUndefined();
     expect(byWidth.seats.map((seat) => seat.width)).toEqual([90, 70, 130]);
     expect(byWidth.seats[2]!.x + 130).toBeCloseTo(374, 9);
-    // The row cannot hold them at 1: the layout's seats stand.
-    expect(factSeats([130, 118, 118], even, 374, 1)).toEqual({ seats: even });
+    // The row cannot hold them with the least room between: it is shared by their widths, the widest the most.
+    const shared = factSeats([130, 118, 118], even, 374, 1);
+    expect(shared.grow).toBeUndefined();
+    expect(shared.seats[0]!.x).toBe(20);
+    expect(shared.seats.map((seat) => seat.width / 354)).toEqual([130 / 366, 118 / 366, 118 / 366].map((share) => expect.closeTo(share, 9)));
+    expect(shared.seats[1]!.x).toBeCloseTo(shared.seats[0]!.x + shared.seats[0]!.width, 9);
+    expect(shared.seats[2]!.x + shared.seats[2]!.width).toBeCloseTo(374, 9);
   });
-  it('the row does not hold them at 1 either: the seats stand and the factor is 1', () => {
-    expect(factSeats([120, 118, 118], even, 374, 1.3)).toEqual({ seats: even, grow: 1 });
+  it('the row does not hold them at 1 either: the factor is 1 and the row is as at 1', () => {
+    expect(factSeats([110, 118, 118], even, 374, 1.3)).toEqual({ seats: even, grow: 1 });
+    const held = factSeats([120, 118, 118], even, 374, 1.3);
+    expect(held.grow).toBe(1);
+    expect(held.seats).toEqual(factSeats([120, 118, 118], even, 374, 1).seats);
+    expect(held.seats[0]!.width).toBeGreaterThan(held.seats[1]!.width);
   });
 });
 
@@ -172,7 +181,7 @@ describe('the reading pages at a larger text size', () => {
       made.get = (name: ValueName): Value | undefined => (name === 'moon.set' ? said(set) : name === 'moon.rise' ? said(rise) : name === 'moon.next_full' ? said(full) : showcase.get(name));
       return made;
     };
-    it('at the factor 1: every one of the 35 forms fits its own fact on every size; the day on both too, from 393 px wide', () => {
+    it('at the factor 1: every one of the 35 forms fits its own fact on every size; the day on both too, on a frame 393 px wide or more that stands upright or is not a phone', () => {
       const fits = (size: readonly [number, number], values: Values): void => {
         atTextSize(1);
         const props = propsOf('moon', size, values);
@@ -187,8 +196,17 @@ describe('the reading pages at a larger text size', () => {
         // The day on both and the longest month: by the type's safe widths (src/ui/frame/typeBox.ts, a little over the
         // type as drawn) a phone under 393 px wide does not hold the three; there the layout's seats stand.
         const both = withMoon('Wed 12:48 AM', 'Wed 10:37 AM', 'September 30');
-        if (size[0] >= 393) fits(size, both);
+        if (size[0] >= 393 && size[1] > size[0] / 1.5) fits(size, both);
         factsHold('moon', size, 1, both);
+        // There the row is shared by the widths. MEASURED in the browser, Dec 13, 2026 (iPhone, the factor 1): "Sat
+        // 12:12 AM" is drawn 89.5 px wide, under 0.9 of its safe width, so a seat of 0.92 of it holds the words as drawn.
+        atTextSize(1);
+        const props = propsOf('moon', size, both);
+        const type = props.frame.layout === 'desktop' || props.frame.layout === 'ipad' ? props.frame.layout : 'iphone';
+        for (const fact of factsOf('moon', props)) {
+          const { label, texts } = wordsOf(markupOf(fact));
+          expect((fact.block as { width: number }).width, `${size.join('x')} ${label}`).toBeGreaterThanOrEqual(0.92 * roleWide(texts, 'value', type));
+        }
       }
     });
     for (const f of [1.15, 1.3]) {
@@ -209,6 +227,10 @@ describe('the reading pages at a larger text size', () => {
       const late = source.values(at, Date.parse(config.showcase.moment)) as unknown as Values;
       expect(late.get('moon.set' as ValueName)?.text).toBe('Sat 12:12 AM');
       for (const f of [1, 1.15, 1.3]) for (const size of SIZES) factsHold('moon', size, f, late);
+    });
+    it('the safe width of the made day\'s form is over the type as drawn: 89.5 px MEASURED, under 0.9 of it', () => {
+      expect(89.5 / roleWide('Sat 12:12 AM', 'value', 'iphone')).toBeLessThan(0.9);
+      expect(89.5 / roleWide('Sat 12:12 AM', 'value', 'iphone')).toBeGreaterThan(0.8);
     });
     it('at 1.3 on iPhone 393 x 852 the widest form is drawn whole at a factor over 1', () => {
       atTextSize(1.3);

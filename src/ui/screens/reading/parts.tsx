@@ -270,22 +270,23 @@ export function factsByNeed(needs: readonly number[], column: number, left: numb
  */
 export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number): { seats: readonly { x: number; width: number }[]; grow?: number } {
   if (needs.length === 0) return { seats };
-  // At the factor 1 the row is the layout's own while every fact fits its seat; one that does not (fault row 534: the
-  // moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide) is given its room by the same rule.
-  const plain = f <= 1;
-  if (plain && needs.every((need, i) => need <= seats[i]!.width)) return { seats };
-  const at = plain ? 1 : f;
-  let from = -Infinity;
-  const pushed = needs.map((need, i) => {
-    const seat = seats[i]!;
-    const x = Math.max(seat.x, from);
-    from = x + need * at + FACT_BY_NEED.least;
-    return { x, width: Math.max(need * at, seat.x + seat.width - x) };
-  });
-  if (from - FACT_BY_NEED.least <= end) return { seats: pushed };
   const left = seats[0]!.x;
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
+  /** Each fact at its seat, or later where the fact before it needs the room; null where the last would pass the row's end. */
+  const pushed = (factor: number): { x: number; width: number }[] | null => {
+    let from = -Infinity;
+    const made = needs.map((need, i) => {
+      const seat = seats[i]!;
+      const x = Math.max(seat.x, from);
+      from = x + need * factor + FACT_BY_NEED.least;
+      return { x, width: Math.max(need * factor, seat.x + seat.width - x) };
+    });
+    return from - FACT_BY_NEED.least <= end ? made : null;
+  };
+  /** Each fact its own width at the factor, the room left shared between them. */
   const byNeed = (factor: number): { x: number; width: number }[] => {
-    const between = needs.length > 1 ? (end - left - needs.reduce((sum, need) => sum + need * factor, 0)) / (needs.length - 1) : 0;
+    const between = needs.length > 1 ? (end - left - total * factor) / (needs.length - 1) : 0;
     let x = left;
     return needs.map((need) => {
       const one = { x, width: need * factor };
@@ -293,13 +294,30 @@ export function factSeats(needs: readonly number[], seats: readonly { x: number;
       return one;
     });
   };
-  const total = needs.reduce((sum, need) => sum + need, 0);
-  const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
-  if (plain) return total <= room ? { seats: byNeed(1) } : { seats };
-  const grow = textSizeIn(total, room, at);
-  if (grow >= at) return { seats: byNeed(at) };
-  // At 1 the row is the layout's own: its seats stand, each fact at the factor 1.
-  if (grow <= 1) return { seats, grow: 1 };
+  /**
+   * The row at the factor 1. It is the layout's own while every fact fits its seat. One that does not (fault row 534:
+   * the moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide or on its side) is given its room by the same
+   * rule; and where the row does not hold the three with the least room between, it is shared by their widths, so the
+   * widest has the most (the widths are the type's safe ones, a little over the type as drawn: src/ui/frame/typeBox.ts).
+   */
+  const plain = (): readonly { x: number; width: number }[] => {
+    if (needs.every((need, i) => need <= seats[i]!.width)) return seats;
+    const later = pushed(1);
+    if (later !== null) return later;
+    if (total <= room) return byNeed(1);
+    let x = left;
+    return needs.map((need) => {
+      const one = { x, width: (need * (end - left)) / total };
+      x += one.width;
+      return one;
+    });
+  };
+  if (f <= 1) return { seats: plain() };
+  const later = pushed(f);
+  if (later !== null) return { seats: later };
+  const grow = textSizeIn(total, room, f);
+  if (grow >= f) return { seats: byNeed(f) };
+  if (grow <= 1) return { seats: plain(), grow: 1 };
   return { seats: byNeed(grow), grow };
 }
 
