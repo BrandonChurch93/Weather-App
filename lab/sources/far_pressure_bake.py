@@ -199,7 +199,7 @@ def main():
         }},
     }
     (folder / 'meta.json').write_text(json.dumps(meta, separators=(',', ':')) + '\n')
-    family = {'generated': iso(datetime.datetime.now(datetime.timezone.utc)), 'run': key, 'meta': f'far/{key}/meta.json', 'files': files}
+    family = {'generated': iso(datetime.datetime.now(datetime.timezone.utc)), 'run': key, 'runTime': iso(run), 'meta': f'far/{key}/meta.json', 'files': files}
     (out / 'far' / 'family.json').write_text(json.dumps(family, separators=(',', ':')) + '\n')
     cells = int((~np.isnan(field)).sum())
     print(f'MEASURE far run={key} leads={lead0}..{lead0 + hours - 1} picture={cols}x{rows} cellsWithValue={cells} fetchedBytes={fetched} '

@@ -717,7 +717,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const size = Math.abs(change);
       if (size >= PRESSURE_OUTLOOK_FROM && today.hour >= PRESSURE_OUTLOOK_AFTER_HOUR) {
         const word = change > 0 ? copy.trend.rising : copy.trend.falling;
-        put('pres.outlook', `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`, change);
+        const said = `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`;
+        // D1015 (e). SEEN on a Live page of Honolulu, Dec 13, 2026: "Rising" (the station's past 3 hours) over "Falling
+        // slowly overnight." (the next 6). The two may differ only as a turn: when the word above points the other way,
+        // the sentence leads with "Then".
+        const past = trendChange === null ? null : u.trendWord(trendChange);
+        const turns = (past === copy.trend.rising && change < 0) || (past === copy.trend.falling && change > 0);
+        put('pres.outlook', turns ? `Then ${lower(said)}` : said, change);
       }
     }
   }

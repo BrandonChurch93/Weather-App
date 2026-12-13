@@ -374,7 +374,10 @@ export async function pressureStepsOf(
         // not reach. The meta says where the field lies: with no place on it, no picture is asked for.
         const meta = await metaOf(family!.meta);
         if (meta === null || !meta.layers.pres) continue;
-        if (!places.some((place) => onLayer(meta, 'pres', place.latitude, place.longitude))) continue;
+        // The two families lie on one grid (6.3): a field no place stands on ends the step, and the other family's
+        // meta is not asked for. SEEN on a Live page of Honolulu, Dec 13, 2026, 4:05 AM MT: `now/2026121311/meta.json`,
+        // 704 B, read after the forecast's meta had already said so.
+        if (!places.some((place) => onLayer(meta, 'pres', place.latitude, place.longitude))) return null;
         const bytes = await readBytes(file.path);
         if (bytes === null) continue;
         return { meta, picture: await decodePng(bytes) };

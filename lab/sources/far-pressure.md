@@ -98,3 +98,57 @@ Written Dec 13, 2026. Way 2 above, built as a lab cell on the branch `agent/data
 - Worked out, not measured: the job would bake about 18 pictures a run (hours 3 to 20), near 16 MB read and 0.6 MB written, 4 times a day.
 - UNKNOWN: how near GFS stands to the stations on other nights (one night, three stations above). UNKNOWN: Guam, American Samoa and the Northern Marianas (outside the three boxes, as before).
 - Any batch of this needs: the lead's line in `kit/spec/DATA.md` 12.6, a `far` task in the data repo's job (a change to the workflow and the published files, the lead's or Brandon's word), and the count in the schedule.
+
+## The head (rulings D1015, D1027, D1031, D1041; `kit/spec/DATA.md` 12.6, "Far-places pressure.")
+
+Written Dec 13, 2026. The branch `agent/data-far-head` holds the lab cell above, the mend of `agent/data-pres-off-field` (a place off the country's field asks for none of its pictures) and the terms of D1015. The spec's paragraph is on main (a145d0f35).
+
+### The data repo's job
+
+- The far task is in the scheduled job of `Weather-App-Data` (its main fa6983cd, merged Dec 13, 2026, 4:00 AM MT on the lead's word): `job/far.py`, its own job "far" beside rain, now and forecast, needed by no job, every step allowed to fail. `job/publish.sh` takes the newest stored far files along with each publish and leaves the last ones in place when that fails.
+- GFS 0.25 degree, PRES at the surface, by byte range from `https://noaa-gfs-bdp-pds.s3.amazonaws.com` (no key). Hours 3 to 26 of a run, 24 pictures named by the hour of the day (`far/pres-HH.png`), so a new run overwrites the old one. `far/index.json` carries `generated` (made) and `runTime` (the GFS run).
+- MEASURED on the check run 49099366677: 24 pictures, 21,204,833 B read, 762,125 B written (764,837 B with the list and the meta), largest picture 32,291 B, read back within 0.0099 hPa, bake 5 s. With 24 hours a run, one missed run still fills the 8 columns.
+- MEASURED on the check run 49099746727, by the action a publish uses: the bundle with the far field 32,176,063 B, upload step 2.33 s; without it 31,411,226 B, 2.19 s.
+- MEASURED on the first run after the merge, 49101442112 (11:01:46 UTC): far green in 23 s; publish-rain 27 s (30 s in the run before the merge); publish-now 66 s (its publish script 51 s, 49 s an hour earlier). At the public address after both: `far/index.json` made 2026-12-13T11:02:09Z, run 2026121306, 24 pictures; rain, storms, now, sky and forecast all still listed.
+
+### The app's rules (D1015 c to f)
+
+- Who asks. `isFarPlace`: the three boxes the job cuts (Alaska; Hawaii; Puerto Rico and the Virgin Islands). Only a place in a box that the country's field does not answer asks for `far/index.json`. Denver never does.
+- Staleness. The list is read when it was made 12 hours ago or less (3.5) and its run is 24 hours old or less; a list without either time is not read. Absent, old or short of S(0): the page is the one it was without the field (the reading and the word, no NEXT 6 HOURS), and the list is asked for again no sooner than 10 minutes later in that session (`FAR_ASK_AGAIN_MS`, `farGate`). A far file is asked for once, with none of the two further tries a failed call otherwise gets.
+- Schedule. `FAR_ROUND_CALLS` = 10 (the list, the meta, 8 pictures) is counted in the data repo's ceiling for a round that holds a far place: 708 calls a minute against 648. Denver's count is unchanged.
+- Word and sentence. When the word (the past 3 hours) and the sentence (the next 6) point opposite ways, the sentence leads with "Then": "Rising" over "Then falling slowly overnight." The same in the lower 48.
+- One reading per load (`withRecordsSeen`, `src/data/load.ts`). A record of a station's list that a round held stays in the list while it is under 12 hours old, and a record that comes back without its pressure keeps the one it had. So a reading changes while the page stands only for a newer observation, or for a fresh one at a nearer station.
+- The country's field. With no place on the forecast family's field the step ends there: the `now` family's meta is not asked for either (MEASURED before this: `now/2026121311/meta.json`, 704 B, on a Live page of Honolulu, 4:05 AM MT, and in the made day's reads on b233fdbd: `index.json`, the forecast's meta, the `now` meta).
+
+### What was measured
+
+- MEASURED Dec 13, 2026, 3:56 to 4:07 AM MT, Live Pressure pages, Desktop 1408 by 792, the far files served from this machine in the job's layout (run 2026121306), 0 page errors on each, one reading from 2 s after load to the end on each:
+
+| Case | Far files asked | The page |
+|---|---|---|
+| Anchorage, list absent (404) | 1 in about 85 s | "29.15 in", "Rising", PAST 3 HOURS "+0.10 in". No NEXT 6 HOURS. |
+| Anchorage, list made 13 hours ago | 1, no picture | the same |
+| Honolulu, run 25 hours old, list made 1 hour ago | 1, no picture | "30.12 in", "Steady", PAST 3 HOURS "+0.01 in". No NEXT 6 HOURS. |
+| Anchorage, list young | 10 | "29.15 in", "Rising", NEXT 6 HOURS "+0.08 in", 8 columns NOW to 9 AM: 29.15, 29.17, 29.19, 29.20, 29.21, 29.21, 29.23, 29.26. |
+| Honolulu, list young | 10 | "30.12 in", "Steady", NEXT 6 HOURS "0.00 in", 8 columns NOW to 8 AM: 30.12, 30.11, 30.10, 30.09, 30.09, 30.10, 30.12, 30.14. |
+| San Juan, list young | 10 | "30.07 in", "Steady", NEXT 6 HOURS "0.00 in", 8 columns NOW to 2 PM: 30.07, 30.09, 30.11, 30.12, 30.11, 30.10, 30.07, 30.05. |
+
+- MEASURED the same minutes at San Juan, the country's files alone: main's code 12 data repo calls, 709,053 B by content length (8 `pres` pictures, 706,859 B); with the mend 4 calls, 2,194 B.
+- The check "drawn" read false at Anchorage earlier because it stopped at 40 s: MEASURED on these pages the opening ended 45.5 to 49.6 s after load on this machine under load. With 70 s allowed it read true on each.
+- Two nights against the stations (MEASURED 3:38 AM MT, bakes of the 00 UTC runs by `job/far.py`, hours 3 to 9, the nearest cell; the station's `barometricPressure` at 03 and 09 UTC from `https://api.weather.gov`):
+
+| Night | Place | The bake's 6 hour change | The station's |
+|---|---|---|---|
+| Dec 12 (run 2026121200) | Anchorage | -6.08 hPa | PANC -7.1 hPa (999.3 to 992.2) |
+| Dec 13 (run 2026121300) | Anchorage | +6.05 hPa | PANC +5.42 hPa (979.34 to 984.76) |
+| Dec 12 | Honolulu | +2.31 hPa | UNKNOWN: PHNL, 0 of 8 records held a pressure |
+| Dec 13 | Honolulu | +3.33 hPa | UNKNOWN: PHNL held a pressure at 03 UTC only |
+| Dec 12 | San Juan | -0.97 hPa | UNKNOWN: TJSJ, no pressure in its records |
+| Dec 13 | San Juan | -1.49 hPa | UNKNOWN: TJSJ, the same |
+
+### What is wrong or not known
+
+- UNKNOWN: how near the model stands to a station at Honolulu and San Juan; their stations sent no pressure on either night at the hours asked.
+- The reading itself at San Juan and Honolulu rests on stations that often send no pressure (above). The far field carries the change, never the reading; with no reading the page shows neither.
+- NOT MEASURED: a missed GFS run in the real job (worked out from the 24 hours a run; the drill in the check run fails the bake, not the model).
+- UNKNOWN: Guam, American Samoa and the Northern Marianas (outside the three boxes, as before).

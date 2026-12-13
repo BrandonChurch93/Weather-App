@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
-import { FAR_INDEX, farStepsOf, farValueAt, parseFarIndex, parseFarMeta, pressureStepsWithFar } from '../src/data/farPressure';
+import { FAR_ASK_AGAIN_MS, FAR_INDEX, FAR_ROUND_CALLS, farGate, farIndexYoung, farStepsOf, farValueAt, isFarPlace, parseFarIndex, parseFarMeta, pressureStepsWithFar } from '../src/data/farPressure';
 import { decodePng } from '../src/data/fields';
-import { fromDisk } from './dataSet';
+import { DATA_REPO_HOST, REPO_ROUND_CALLS, ceilingOf, lawfulMinute, repoRoundCalls, screenValues, setValues } from '../src/data/load';
+import type { Values } from '../src/ui/screens/contract';
+import { diskSet, fromDisk, SHOWCASE } from './dataSet';
 
 const ROOT = join(__dirname, '..');
 const HOUR = 3600000;
@@ -79,13 +81,13 @@ const META = {
 };
 const T0 = Date.parse('2026-12-13T09:00:00Z');
 const iso = (ms: number): string => new Date(ms).toISOString().replace('.000Z', 'Z');
-/** A far field of `hours` pictures from T0, made `madeBefore` hours before T0; `without` drops those hours. */
-function far(hours = 10, madeBefore = 1, without: number[] = []) {
+/** A far field of `hours` pictures from T0, made `madeBefore` hours before T0 from a run `runBefore` hours before T0; `without` drops those hours. */
+function far(hours = 10, madeBefore = 1, without: number[] = [], runBefore: number | null = 9) {
   const files = Array.from({ length: hours }, (_, k) => ({ path: `far/x/pres-f${k}.png`, valid: iso(T0 + k * HOUR) })).filter((_, k) => !without.includes(k));
   const asked: string[] = [];
   const readJson = async (path: string): Promise<unknown | null> => {
     asked.push(path);
-    if (path === FAR_INDEX) return { schema: 1, generated: iso(T0 - madeBefore * HOUR), run: '2026121300', meta: 'far/x/meta.json', files };
+    if (path === FAR_INDEX) return { schema: 1, generated: iso(T0 - madeBefore * HOUR), run: '2026121300', ...(runBefore === null ? {} : { runTime: iso(T0 - runBefore * HOUR) }), meta: 'far/x/meta.json', files };
     return path === 'far/x/meta.json' ? META : null;
   };
   const readBytes = async (path: string): Promise<Uint8Array | null> => {
@@ -170,6 +172,120 @@ describe('LAB far pressure: the eight steps', () => {
     expect(await farStepsOf([ANCHORAGE], T0, async () => ({ families: {} }), async () => null)).toEqual({});
     expect(await farStepsOf([ANCHORAGE], T0, async () => { throw new Error('offline'); }, async () => null)).toEqual({});
     expect(await farStepsOf([], T0, async () => { throw new Error('not asked'); }, async () => null)).toEqual({});
+  });
+});
+
+// D1015 (c): 3.5's 12 hours against the made time and 24 hours against the run; after one list that is absent or old,
+// the list is asked again no sooner than 10 minutes later in the session, and never tried a second time at once.
+describe('far pressure: an old or absent list (D1015 c)', () => {
+  it('the list carries both times, and is young only by both', () => {
+    const index = parseFarIndex({ generated: '2026-12-13T08:00:00Z', runTime: '2026-12-13T00:00:00Z', meta: 'far/meta.json', files: [] })!;
+    expect([index.generatedMs, index.runMs]).toEqual([Date.parse('2026-12-13T08:00:00Z'), Date.parse('2026-12-13T00:00:00Z')]);
+    expect(farIndexYoung(index, Date.parse('2026-12-13T20:00:00Z'))).toBe(true);
+    expect(farIndexYoung(index, Date.parse('2026-12-13T20:00:01Z'))).toBe(false);
+    // made 2 hours before, from a run 25 hours old
+    expect(farIndexYoung({ ...index, generatedMs: Date.parse('2026-12-13T23:00:00Z') }, Date.parse('2026-12-14T01:00:00Z'))).toBe(false);
+    expect(farIndexYoung({ ...index, generatedMs: Date.parse('2026-12-13T22:00:00Z') }, Date.parse('2026-12-14T00:00:00Z'))).toBe(true);
+    expect(farIndexYoung({ ...index, runMs: null }, Date.parse('2026-12-13T09:00:00Z'))).toBe(false);
+    expect(farIndexYoung({ ...index, generatedMs: null }, Date.parse('2026-12-13T09:00:00Z'))).toBe(false);
+  });
+  it('a run over 24 hours old is refused though the list was made an hour before, and no picture is fetched', async () => {
+    const old = far(10, 1, [], 25);
+    expect(await farStepsOf([ANCHORAGE], T0, old.readJson, old.readBytes)).toEqual({});
+    expect(old.asked).toEqual([FAR_INDEX]);
+    const none = far(10, 1, [], null);
+    expect(await farStepsOf([ANCHORAGE], T0, none.readJson, none.readBytes)).toEqual({});
+    expect(none.asked).toEqual([FAR_INDEX]);
+  });
+  it('after one absent list the far field is not asked again for 10 minutes, then it is', async () => {
+    const gate = farGate();
+    let calls = 0;
+    const absent = async (): Promise<unknown | null> => {
+      calls += 1;
+      return null;
+    };
+    const t = 1000000;
+    expect(await farStepsOf([ANCHORAGE], T0, absent, async () => null, gate, t)).toEqual({});
+    expect(calls).toBe(1);
+    for (const later of [1000, 60000, 5 * 60000, FAR_ASK_AGAIN_MS - 1]) expect(await farStepsOf([ANCHORAGE], T0, absent, async () => null, gate, t + later)).toEqual({});
+    expect(calls).toBe(1);
+    // 10 minutes on the list is there: asked, read, and the place is answered.
+    const made = far();
+    expect(Object.keys(await farStepsOf([ANCHORAGE], T0, made.readJson, made.readBytes, gate, t + FAR_ASK_AGAIN_MS))).toEqual(['anchorage-ak']);
+    expect(made.asked).toHaveLength(FAR_ROUND_CALLS);
+    // A good list does not shut the gate: the next round asks again.
+    expect(gate.shut(t + FAR_ASK_AGAIN_MS + 1)).toBe(false);
+  });
+  it('after one old list the same: one call, and none for 10 minutes', async () => {
+    const gate = farGate();
+    const old = far(30, 1);
+    expect(await farStepsOf([ANCHORAGE], T0 + 12 * HOUR, old.readJson, old.readBytes, gate, 0)).toEqual({});
+    expect(await farStepsOf([ANCHORAGE], T0 + 12 * HOUR, old.readJson, old.readBytes, gate, 9 * 60000)).toEqual({});
+    expect(old.asked).toEqual([FAR_INDEX]);
+    expect(await farStepsOf([ANCHORAGE], T0 + 12 * HOUR, old.readJson, old.readBytes, gate, 10 * 60000)).toEqual({});
+    expect(old.asked).toEqual([FAR_INDEX, FAR_INDEX]);
+  });
+  it('the far list is read by its own reader, once, while the country\'s list keeps its reader', async () => {
+    const nearAsked: string[] = [];
+    const farAsked: string[] = [];
+    const gate = farGate();
+    const far2 = { readList: async (file: string) => { farAsked.push(file); return null; }, gate, nowMs: 0 };
+    const steps = await pressureStepsWithFar([HONOLULU], T0, async (file) => { nearAsked.push(file); return null; }, async () => null, far2);
+    expect(steps).toEqual({});
+    expect(nearAsked).toEqual(['index.json']);
+    expect(farAsked).toEqual([FAR_INDEX]);
+  });
+});
+
+// D1015 (d): the schedule counts the far files for a far place only.
+describe('far pressure: the schedule of calls (D1015 d)', () => {
+  it('the three far places lie in the boxes; Denver, Seattle, Miami and the open sea do not', () => {
+    expect([ANCHORAGE, HONOLULU, SAN_JUAN].map(isFarPlace)).toEqual([true, true, true]);
+    expect(isFarPlace({ latitude: 51.88, longitude: -176.66 })).toBe(true); // Adak
+    expect(isFarPlace({ latitude: 52.9, longitude: 172.9 })).toBe(true); // Attu, west of the date line
+    expect(isFarPlace({ latitude: 18.34, longitude: -64.93 })).toBe(true); // Charlotte Amalie
+    expect([DENVER, { latitude: 47.6062, longitude: -122.3321 }, { latitude: 25.7617, longitude: -80.1918 }, { latitude: 30, longitude: -150 }].map(isFarPlace)).toEqual([false, false, false, false]);
+  });
+  it('a far place adds the list, the meta file and 8 pictures to the round; Denver\'s count is unchanged', () => {
+    expect(FAR_ROUND_CALLS).toBe(10);
+    expect(repoRoundCalls(false)).toBe(REPO_ROUND_CALLS);
+    expect(repoRoundCalls(false)).toBe(15);
+    expect(repoRoundCalls(true)).toBe(25);
+    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 78 + 3 + 8) * 3);
+    expect(lawfulMinute(DATA_REPO_HOST, 3, false)).toBe(lawfulMinute(DATA_REPO_HOST, 3));
+    expect(lawfulMinute(DATA_REPO_HOST, 3, true)).toBe((25 + 4 + 78 + 3 + 8) * 3);
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(648);
+    expect(ceilingOf(DATA_REPO_HOST, 3, true)).toBe(708);
+  });
+  it('a place of the lower 48 never asks for the far list, even when the country\'s field does not answer', async () => {
+    const asked: string[] = [];
+    const steps = await pressureStepsWithFar([DENVER], T0, async (file) => { asked.push(file); return null; }, async () => null);
+    expect(steps).toEqual({});
+    expect(asked).toEqual(['index.json']);
+  });
+});
+
+// D1015 (e): the word above (the past 3 hours) and the sentence (the next 6) may differ only as a turn.
+describe('pressure: the word and the sentence (D1015 e)', () => {
+  it('when they point opposite ways the sentence leads with "Then"; when they agree it stands as it did', async () => {
+    const raw = await diskSet(SHOWCASE);
+    const said = (stepHpa: number): { word: string | undefined; sentence: string | undefined } => {
+      const steps = Array.from({ length: 8 }, (_, k) => 1013 + stepHpa * k);
+      const values = screenValues(setValues(raw, 'showcase', { pressureSteps: { 'denver-co': steps } }), 'denver-co') as unknown as Values;
+      return { word: values.get('pres.trend')?.text, sentence: values.get('pres.outlook')?.text };
+    };
+    const up = said(0.2);
+    const down = said(-0.2);
+    const fast = said(-1);
+    // The made day's word at its moment is one of the three; each case is written out, so the line cannot pass empty.
+    expect(['Rising', 'Falling', 'Steady']).toContain(up.word);
+    if (up.word === 'Rising') {
+      expect([up.sentence, down.sentence, fast.sentence]).toEqual(['Rising slowly overnight.', 'Then falling slowly overnight.', 'Then falling overnight.']);
+    } else if (up.word === 'Falling') {
+      expect([up.sentence, down.sentence, fast.sentence]).toEqual(['Then rising slowly overnight.', 'Falling slowly overnight.', 'Falling overnight.']);
+    } else {
+      expect([up.sentence, down.sentence, fast.sentence]).toEqual(['Rising slowly overnight.', 'Falling slowly overnight.', 'Falling overnight.']);
+    }
   });
 });
 

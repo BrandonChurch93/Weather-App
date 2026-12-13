@@ -42,12 +42,14 @@ const reader = () => {
 
 describe.skipIf(!existsSync(join(FIELDS, 'forecast')))('a place the pressure field does not reach', () => {
   it('Anchorage, Honolulu and San Juan, alone or together: the list and the meta are read, no picture, and no step is given', async () => {
+    const index = parseFieldsIndex(await fromDisk(join(FIELDS, 'index.json')));
     for (const places of [[FAR[0]!], [FAR[1]!], [FAR[2]!], FAR]) {
       const read = reader();
       const steps = await pressureStepsOf(places, INSTANT, read.readJson, read.readBytes);
       expect(read.pictures, places.map((p) => p.id).join()).toEqual([]);
-      expect(read.json[0]).toBe('index.json');
-      expect(read.json.length).toBeGreaterThan(1);
+      // The list and one meta, the forecast's: the `now` family holds this hour too, and its meta is not asked for.
+      expect(read.json).toEqual(['index.json', index.forecast!.meta]);
+      expect(index.now!.pres.some((f) => f.validMs === Math.round(INSTANT / 3600000) * 3600000)).toBe(true);
       for (const place of places) expect((steps[place.id] ?? []).filter((s) => s !== null), place.id).toEqual([]);
     }
   });

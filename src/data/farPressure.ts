@@ -1,21 +1,60 @@
-// LAB (fault row 537, ruling D974; lab/sources/far-pressure.md): the hour pressure at a place the country's `pres`
+// Far-places pressure (fault row 537, rulings D974 and D1015; lab/sources/far-pressure.md): the hour pressure at a place the country's `pres`
 // field does not reach. Alaska, Hawaii, Puerto Rico and the Virgin Islands lie outside the grid of the lower 48, so
 // their Pressure page had no NEXT 6 HOURS, no sentence and no chart. Here a second, small field is read for those
 // places alone: `far/index.json` names one picture an hour on a grid of latitude and longitude, baked from GFS
-// (lab/sources/far_pressure_bake.py). A place the country's field answers never asks for it.
+// by the data repo's job (Weather-App-Data, job/far.py). A place the country's field answers never asks for it.
 
 import { FIELDS_MAX_AGE_H, PRESSURE_STEPS, cellValue, decodePng, pressureStepsOf, type FieldLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
 
 const HOUR_MS = 3600000;
 /** The list of the far field, from the root of the data repo. */
 export const FAR_INDEX = 'far/index.json';
+/** D1015: a list whose model run is older than this many hours is not read, whenever the list itself was made. */
+export const FAR_RUN_MAX_AGE_H = 24;
+/** D1015: after a list that is absent, old or short, the far field is asked again no sooner than this, in one session. */
+export const FAR_ASK_AGAIN_MS = 10 * 60 * 1000;
+/** What one far place asks of the data repo in a round: the list, the meta file and a picture for each step. */
+export const FAR_ROUND_CALLS = 2 + PRESSURE_STEPS;
+
+/**
+ * Where the far field holds a value: the boxes the job cuts (Weather-App-Data, job/far.py), west and east in degrees
+ * east from 0 to 360. Alaska; Hawaii; Puerto Rico and the Virgin Islands. A place outside them never asks for the list.
+ */
+export const FAR_BOXES: readonly { south: number; north: number; west: number; east: number }[] = [
+  { south: 50, north: 72, west: 172, east: 230 },
+  { south: 18, north: 23.5, west: 199, east: 206 },
+  { south: 17, north: 19.5, west: 291.5, east: 296 },
+];
+/** Whether a place lies in one of the far field's boxes. No file is read. */
+export function isFarPlace(place: { latitude: number; longitude: number }): boolean {
+  const east = ((place.longitude % 360) + 360) % 360;
+  return FAR_BOXES.some((box) => place.latitude >= box.south && place.latitude <= box.north && east >= box.west && east <= box.east);
+}
+
+/** The session's memory of a far list that could not be read: while it is shut, no far file is asked for. */
+export interface FarGate {
+  shut(nowMs: number): boolean;
+  refuse(nowMs: number): void;
+}
+export function farGate(): FarGate {
+  let until = Number.NEGATIVE_INFINITY;
+  return {
+    shut: (nowMs) => nowMs < until,
+    refuse: (nowMs) => {
+      until = nowMs + FAR_ASK_AGAIN_MS;
+    },
+  };
+}
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 
 export interface FarIndex {
   meta: string;
+  /** When the list was made. */
   generatedMs: number | null;
+  /** The time of the model run the pictures come from. */
+  runMs: number | null;
   files: { path: string; validMs: number }[];
 }
 export interface FarMeta {
@@ -36,7 +75,17 @@ export function parseFarIndex(raw: unknown): FarIndex | null {
     if (!Number.isNaN(validMs)) files.push({ path: entry.path, validMs });
   }
   const made = typeof raw.generated === 'string' ? Date.parse(raw.generated) : NaN;
-  return { meta: raw.meta, generatedMs: Number.isNaN(made) ? null : made, files };
+  const run = typeof raw.runTime === 'string' ? Date.parse(raw.runTime) : NaN;
+  return { meta: raw.meta, generatedMs: Number.isNaN(made) ? null : made, runMs: Number.isNaN(run) ? null : run, files };
+}
+
+/**
+ * Whether a far list may be read at an instant (D1015): it carries both of its times, it was made no more than
+ * 12 hours before (3.5), and its model run is no more than 24 hours old.
+ */
+export function farIndexYoung(index: FarIndex, instantMs: number): boolean {
+  if (index.generatedMs === null || index.runMs === null) return false;
+  return instantMs - index.generatedMs <= FIELDS_MAX_AGE_H * HOUR_MS && instantMs - index.runMs <= FAR_RUN_MAX_AGE_H * HOUR_MS;
 }
 
 /** The far field's `meta.json`, or null when its grid is not one of latitude and longitude or its `pres` layer is not whole. */
@@ -78,25 +127,33 @@ export function farValueAt(meta: FarMeta, picture: Picture, latitude: number, lo
 
 /**
  * S(0) to S(7) in hPa at each place the far field holds, by the rules of the country's field (3.5): the whole hour
- * nearest the instant and the seven after it; a list made over 12 hours before the instant is not read; with no S(0)
- * a place gets nothing. Paths are from the root of the data repo.
+ * nearest the instant and the seven after it; with no S(0) a place gets nothing. A list that is absent, made over
+ * 12 hours before, from a run over 24 hours old, or without the hour asked is not read, and the gate is told: the
+ * list is then asked again no sooner than 10 minutes later. The list is asked once, with no second try (`readList`).
+ * Paths are from the root of the data repo.
  */
 export async function farStepsOf(
   places: readonly { id: string; latitude: number; longitude: number }[],
   instantMs: number,
-  readJson: ReadFieldJson,
+  readList: ReadFieldJson,
   readBytes: ReadFieldBytes,
+  gate?: FarGate,
+  nowMs: number = instantMs,
 ): Promise<Record<string, (number | null)[]>> {
   const out: Record<string, (number | null)[]> = {};
-  if (places.length === 0) return out;
+  if (places.length === 0 || gate?.shut(nowMs)) return out;
+  const refused = (): Record<string, (number | null)[]> => {
+    gate?.refuse(nowMs);
+    return out;
+  };
   try {
-    const index = parseFarIndex(await readJson(FAR_INDEX));
-    if (index === null || (index.generatedMs !== null && instantMs - index.generatedMs > FIELDS_MAX_AGE_H * HOUR_MS)) return out;
+    const index = parseFarIndex(await readList(FAR_INDEX));
+    if (index === null || !farIndexYoung(index, instantMs)) return refused();
     const h0 = Math.round(instantMs / HOUR_MS) * HOUR_MS;
     const first = index.files.find((f) => f.validMs === h0);
-    if (!first) return out;
-    const meta = parseFarMeta(await readJson(index.meta));
-    if (meta === null) return out;
+    if (!first) return refused();
+    const meta = parseFarMeta(await readList(index.meta));
+    if (meta === null) return refused();
     const pictures = await Promise.all(
       Array.from({ length: PRESSURE_STEPS }, async (_, k): Promise<Picture | null> => {
         const file = index.files.find((f) => f.validMs === h0 + k * HOUR_MS);
@@ -114,20 +171,25 @@ export async function farStepsOf(
       if (steps[0] !== null) out[place.id] = steps;
     }
   } catch {
-    return out;
+    return refused();
   }
   return out;
 }
 
-/** The hour pressure of a set of places: the country's field first, and the far field for the places it does not answer. */
+/**
+ * The hour pressure of a set of places: the country's field first, and the far field for the places it does not
+ * answer that lie in the far boxes. A place of the lower 48 never asks for a far file, whatever the country's field says.
+ * `far.readList` reads a far file of JSON once; left out, the country's reader is used.
+ */
 export async function pressureStepsWithFar(
   places: readonly { id: string; latitude: number; longitude: number }[],
   instantMs: number,
   readJson: ReadFieldJson,
   readBytes: ReadFieldBytes,
+  far: { readList?: ReadFieldJson; gate?: FarGate; nowMs?: number } = {},
 ): Promise<Record<string, (number | null)[]>> {
   const near = await pressureStepsOf(places, instantMs, (path) => readJson(path), readBytes);
-  const unanswered = places.filter((place) => (near[place.id]?.[0] ?? null) === null);
+  const unanswered = places.filter((place) => (near[place.id]?.[0] ?? null) === null && isFarPlace(place));
   if (unanswered.length === 0) return near;
-  return { ...near, ...(await farStepsOf(unanswered, instantMs, readJson, readBytes)) };
+  return { ...near, ...(await farStepsOf(unanswered, instantMs, far.readList ?? readJson, readBytes, far.gate, far.nowMs ?? instantMs)) };
 }
