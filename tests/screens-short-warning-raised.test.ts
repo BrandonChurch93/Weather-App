@@ -83,8 +83,13 @@ describe('R12 with R44: the warning label line on a phone on its side at a raise
       expect(box.x, `${w}x${h} ${event}`).toBeGreaterThan(before.x);
       // RESTATED (lab, D1353, 4): the line's first seat at a raised text size is beside the condition word; under the hours row where its words have no room there.
       const seat = shortWarningAt(frame, event, 1.3, (day as unknown as { get(n: string): Value | undefined }).get('now.condition')?.text);
-      expect(box.y, `${w}x${h} ${event}`).toBeCloseTo(seat.y - WARNING_BOX.leadShort * s, 6);
       if (seat.wide === undefined) expect(box.y, `${w}x${h} ${event}`).toBeCloseTo((SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS) * s, 6);
+      else {
+        // Beside the condition word: from the seat's own x, and down with the hero by what the column goes down (0 to 13 px, `shortColumnDown`).
+        expect(box.x, `${w}x${h} ${event}`).toBeCloseTo(seat.x, 6);
+        expect(box.y - (seat.y - WARNING_BOX.leadShort * s), `${w}x${h} ${event}`).toBeGreaterThanOrEqual(-1e-6);
+        expect(box.y - (seat.y - WARNING_BOX.leadShort * s), `${w}x${h} ${event}`).toBeLessThanOrEqual(13 * s);
+      }
       const others = parts.filter((part) => /^(reading|hour|day):/.test(part.name));
       expect(others.length).toBeGreaterThan(8);
       for (const other of others) {

@@ -72,3 +72,96 @@ describe('film tool: the turn that makes the file', () => {
     expect(tool).not.toContain("if (inTurns && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn(");
   });
 });
+
+// Dec 13, 2026, Preview 17 on main 3bd133e7, MEASURED (faults row 595): for about half a second after a move of size
+// ends, a page that came through the move and a fresh page draw the rain and its splash row differently (frame 2200:
+// 10,330 px by over 24 of 255), and a page begun inside a move differs for about a second. Preview 17 had four turns
+// that began there (frames 2118, 2208, 5910, 6012). The lead's D1184: no recording turn begins inside a size move,
+// nor within 60 frames after its end.
+describe('film tool: no turn begins inside a move of size nor in the 60 frames after it', () => {
+  const from = tool.indexOf('// held:start');
+  const to = tool.indexOf('// held:end');
+  const held = new Function(`${tool.slice(from, to)}; return heldByASizeMove;`)() as (frames: number[], sizes: string[], clear?: number) => Set<number>;
+  const every2 = (a: number, b: number) => Array.from({ length: (b - a) / 2 + 1 }, (_, i) => a + 2 * i);
+
+  it('--exact-joins (no end to the wake): every frame after the first moved one is held to the shot\'s end', () => {
+    const frames = every2(1510, 2468);
+    const sizes = frames.map((f) => (f <= 2056 ? '393x852' : f >= 2194 ? '1920x1080' : `${393 + (f - 2056) * 11}x${852 + (f - 2056)}`));
+    const set = held(frames, sizes, Infinity);
+    expect(set.has(2056)).toBe(false);
+    expect(set.has(2058)).toBe(false);
+    expect(set.has(2060)).toBe(true);
+    expect(set.has(2256)).toBe(true);
+    expect(set.has(2468)).toBe(true);
+    expect(set.size).toBe((2468 - 2060) / 2 + 1);
+    expect(tool).toContain("flag('exact-joins') ? Infinity : CLEAR_OF_A_SIZE_MOVE");
+  });
+
+  it('a move of size takes a turn of its own: a turn over 60 s old ends on the frame a move begins on', () => {
+    const begins = new Function(`${tool.slice(from, to)}; return beginsAMove;`)() as (frames: number[], held: Set<number>) => Set<number>;
+    const frames = every2(1510, 2468);
+    const sizes = frames.map((f) => (f <= 2056 ? '393x852' : f >= 2194 ? '1920x1080' : `${393 + (f - 2056) * 11}x${852 + (f - 2056)}`));
+    expect([...begins(frames, held(frames, sizes))]).toEqual([2058]);
+    expect([...begins(frames, held(frames, sizes, Infinity))]).toEqual([2058]);
+    expect(begins(frames, held(frames, frames.map(() => '1920x1080'))).size).toBe(0);
+    const at = tool.indexOf('if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {');
+    expect(at).toBeGreaterThan(0);
+    // It stands before the frame is drawn, and its line keeps the words the lane scripts read.
+    expect(at).toBeLessThan(tool.indexOf('if (turnOver() && held.has(f) && !heldOpen) {'));
+    expect(tool.slice(at, at + 600)).toContain('is recorded up to frame ${f}; a move of size begins there and takes a turn of its own');
+    expect(tool).toContain('const A_MOVE_BEGINS_A_TURN_AFTER = 60;');
+  });
+
+  it('a shot at one size holds no frame', () => {
+    const frames = every2(4526, 4662);
+    expect(held(frames, frames.map(() => '1920x1080')).size).toBe(0);
+  });
+
+  it('the widening of shot 3 (2057 to 2194, every 2nd frame): the first moved frame is free, the rest and the 60 after are held', () => {
+    const frames = every2(1510, 2468);
+    // At rest to 2056, a new size on every frame from 2058 to 2194, at rest after.
+    const sizes = frames.map((f) => (f <= 2056 ? '393x852' : f >= 2194 ? '1920x1080' : `${393 + (f - 2056) * 11}x${852 + (f - 2056)}`));
+    const set = held(frames, sizes);
+    expect(set.has(2056)).toBe(false);
+    expect(set.has(2058)).toBe(false);
+    expect(set.has(2060)).toBe(true);
+    expect(set.has(2194)).toBe(true);
+    expect(set.has(2208)).toBe(true);
+    expect(set.has(2254)).toBe(true);
+    expect(set.has(2256)).toBe(false);
+    expect(Math.min(...set)).toBe(2060);
+    expect(Math.max(...set)).toBe(2254);
+  });
+
+  it('the app coming into the picture, or leaving it, is not a move of size', () => {
+    const frames = every2(1000, 1200);
+    const set = held(frames, frames.map((f) => (f < 1098 ? '' : '393x852')));
+    expect(set.size).toBe(0);
+  });
+
+  it('every frame is read: the frame after a move of one step is held too', () => {
+    const set = held([10, 11, 12, 13, 73, 74], ['a', 'a', 'b', 'b', 'b', 'b'], 60);
+    expect([...set]).toEqual([13]);
+    expect(held([10, 11, 12, 13, 72, 73], ['a', 'a', 'b', 'b', 'b', 'b'], 60).has(72)).toBe(true);
+  });
+
+  it('a turn that is over on a held frame goes on; it ends on the first frame clear of it', () => {
+    expect(tool).toContain('if (turnOver() && !held.has(f)) {');
+    expect(tool).toContain('if (turnOver() && held.has(f) && !heldOpen) {');
+    expect(tool).not.toMatch(/\n        if \(turnOver\(\)\) \{\n          if \(recordedNow > 0\) addTiming\(shot, recordedNow/);
+  });
+
+  it('a first missing frame that is held: the road is drawn again from the frame before the move, and none of it is recorded', () => {
+    const at = tool.indexOf('if (held.has(missing[0])) {');
+    expect(at).toBeGreaterThan(0);
+    const part = tool.slice(at, tool.indexOf('let heldOpen = false;', at));
+    expect(part).toContain('while (held.has(frames[clear])) clear -= 1;');
+    expect(part).toContain('for (const before of frames.slice(Math.max(0, clear - 1), at)) await page.evaluate((n) => window.drawn.frame(n), before);');
+    expect(part).not.toContain('screenshot');
+  });
+
+  it('the sizes are the film\'s own state of each frame, and the record lists the held stretches and the rule', () => {
+    expect(tool).toContain("const size = window.drawn.filmState(n).appFrame; return size ? `${size.width}x${size.height}` : '';");
+    expect(tool).toContain("sizeMoves: { rule: SIZE_MOVE_RULE, exactJoins: flag('exact-joins'), held: sizeMoves, turnsHeldOpenInThisTurn: turnsHeldOpen, roadsDrawnAgainInThisTurn: roadsDrawnAgain },");
+  });
+});

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { labelWide, roleSize } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import { WARNING_BOX } from '../src/ui/screens/now/desktop';
-import { SHORT_WARNING_BESIDE, shortConditionWide, shortWarningAt } from '../src/ui/screens/now/small';
+import { SHORT_ROWS, SHORT_WARNING_BESIDE, shortConditionWide, shortWarningAt } from '../src/ui/screens/now/small';
 import { capitalsHigh } from '../src/ui/type/font';
 
 const SIZES: [number, number][] = [[560, 320], [640, 360], [667, 375], [852, 393], [932, 430]];
@@ -50,12 +50,14 @@ describe('LAB: the warning label line on a phone on its side stands beside the c
     for (const [w, h] of SIZES) for (const f of [1.15, 1.3]) for (const [condition, event] of PAIRS) {
       const frame = frameLayout(w, h);
       const s = frame.s;
-      const at = shortWarningAt(frame, event, f, condition);
+      for (const down of [0, 7, 12]) {
+      const at = shortWarningAt(frame, event, f, condition, down);
       const held = at.held ?? f;
       const foot = at.y + (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * held)) * s;
-      const baseline = frame.top + (48 + 84 + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
-      expect(foot, `${w}x${h} f ${f} ${event}`).toBeCloseTo(baseline, 6);
-      expect(foot, `${w}x${h} f ${f} ${event}`).toBeLessThan(frame.top + (48 + 110) * s);
+      const baseline = frame.top + (SHORT_ROWS.hero + down + SHORT_ROWS.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
+      expect(foot, `${w}x${h} f ${f} ${event} down ${down}`).toBeCloseTo(baseline, 6);
+      expect(foot, `${w}x${h} f ${f} ${event} down ${down}`).toBeLessThan(frame.top + (SHORT_ROWS.hero + down + SHORT_ROWS.feels) * s);
+      }
     }
   });
 
