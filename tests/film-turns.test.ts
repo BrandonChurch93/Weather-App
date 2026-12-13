@@ -84,6 +84,19 @@ describe('film tool: no turn begins inside a move of size nor in the 60 frames a
   const held = new Function(`${tool.slice(from, to)}; return heldByASizeMove;`)() as (frames: number[], sizes: string[], clear?: number) => Set<number>;
   const every2 = (a: number, b: number) => Array.from({ length: (b - a) / 2 + 1 }, (_, i) => a + 2 * i);
 
+  it('--exact-joins (no end to the wake): every frame after the first moved one is held to the shot\'s end', () => {
+    const frames = every2(1510, 2468);
+    const sizes = frames.map((f) => (f <= 2056 ? '393x852' : f >= 2194 ? '1920x1080' : `${393 + (f - 2056) * 11}x${852 + (f - 2056)}`));
+    const set = held(frames, sizes, Infinity);
+    expect(set.has(2056)).toBe(false);
+    expect(set.has(2058)).toBe(false);
+    expect(set.has(2060)).toBe(true);
+    expect(set.has(2256)).toBe(true);
+    expect(set.has(2468)).toBe(true);
+    expect(set.size).toBe((2468 - 2060) / 2 + 1);
+    expect(tool).toContain("flag('exact-joins') ? Infinity : CLEAR_OF_A_SIZE_MOVE");
+  });
+
   it('a shot at one size holds no frame', () => {
     const frames = every2(4526, 4662);
     expect(held(frames, frames.map(() => '1920x1080')).size).toBe(0);
@@ -134,6 +147,6 @@ describe('film tool: no turn begins inside a move of size nor in the 60 frames a
 
   it('the sizes are the film\'s own state of each frame, and the record lists the held stretches and the rule', () => {
     expect(tool).toContain("const size = window.drawn.filmState(n).appFrame; return size ? `${size.width}x${size.height}` : '';");
-    expect(tool).toContain('sizeMoves: { rule: SIZE_MOVE_RULE, held: sizeMoves, turnsHeldOpenInThisTurn: turnsHeldOpen, roadsDrawnAgainInThisTurn: roadsDrawnAgain },');
+    expect(tool).toContain("sizeMoves: { rule: SIZE_MOVE_RULE, exactJoins: flag('exact-joins'), held: sizeMoves, turnsHeldOpenInThisTurn: turnsHeldOpen, roadsDrawnAgainInThisTurn: roadsDrawnAgain },");
   });
 });
