@@ -31,7 +31,7 @@ export interface GlassMesh {
   /** Per vertex, metres: the radius of the ball that fits the body at that vertex (a ball: its radius; a lobe: the lobe's radius). One number stands for every vertex. */
   radius: Float32Array | number;
   /**
-   * Per vertex, a whole number from 0 to GLASS.piecesMost - 1: the piece the vertex belongs to. A mesh that names
+   * Per vertex, a whole number from 0 to GLASS.piecesMost - 1 (or to the dress's own `piecesMost` - 1): the piece the vertex belongs to. A mesh that names
    * pieces is still one mesh and one draw; `draw` then takes a place for each piece, in the model's own space, and a
    * vertex stands at model x its piece's place. A place is a turn, a shift and an even scale (the normals go by the
    * same matrix). What the glass reads of the body as a whole (its middle, its milk's lobes, its fire) stays the model's.
@@ -98,6 +98,13 @@ export interface GlassDressOptions {
    * absorb colour (0: clear, 1: the dress's colour). A piece given none: 1 and 1, the dress as it is.
    */
   pieceLook?: boolean;
+  /**
+   * A mesh of pieces only: the most pieces THIS dress's one mesh may name, the length of its own lists of places and
+   * looks (the vertex text's GLASS_PIECES). A whole number from 1 to GLASS.piecesCap. Left out: GLASS.piecesMost, as
+   * every pieced dress had. Asked by the rain's builder for the snow's flecks (Dec 12, 2026): more flecks to a draw
+   * in that one dress, with no other pieced dress's lists made longer.
+   */
+  piecesMost?: number;
   // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
   /** A small solid only: over how many pixels at its outline the body fades into what is behind it (its own cover: the cure of the rims' stair-steps, D127). 0 or unset: none. */
   edgeCoverPx?: number;
@@ -391,11 +398,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
   }
   // One mesh with moved pieces: the vertex's piece, and a place for each of them (the whole list, unmoved until drawn).
-  const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
-  const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
+  const most = opts.piecesMost ?? GLASS.piecesMost; // the dress's own count where it names one
+  if (!Number.isInteger(most) || most < 1 || most > GLASS.piecesCap) throw new Error(`dressGlass: \`piecesMost\` is ${most}: a whole number from 1 to ${GLASS.piecesCap}`);
+  if (opts.piecesMost !== undefined && !mesh.piece) throw new Error('dressGlass: `piecesMost` is for a mesh of pieces (GlassMesh.piece)');
+  const pieces = mesh.piece ? pieceCount(mesh.piece, count, most) : 0;
+  const pieceU = { value: Array.from({ length: most }, () => new THREE.Matrix4()) };
   if (opts.pieceLook && pieces === 0) throw new Error('dressGlass: `pieceLook` is for a mesh of pieces (GlassMesh.piece)');
-  const lookU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Vector2(1, 1)) };
-  const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
+  const lookU = { value: Array.from({ length: most }, () => new THREE.Vector2(1, 1)) };
+  const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: most } } : {};
   if (opts.pieceLook && pieced.defines) pieced.defines.GLASS_PIECE_LOOK = 1;
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },

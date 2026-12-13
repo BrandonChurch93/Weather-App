@@ -575,6 +575,9 @@ export const GLASS = {
   routes: ['full', 'single', 'light'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
   piecesMost: 8,
+  // The most a dress may name as its own count (GlassDressOptions.piecesMost): a piece takes five vectors of the
+  // vertex text's uniforms (a matrix and a pair), and a WebGL2 device must give 256 of them: 32 pieces take 160.
+  piecesCap: 32,
   // The most lights of its own one dressed body may be given for a draw (GlassDress.inner): the length of the
   // fragment shader's list of them.
   innerMost: 8,
