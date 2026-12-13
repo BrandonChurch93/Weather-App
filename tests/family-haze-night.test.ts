@@ -63,7 +63,10 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
     expect(KIND_SUN_NIGHT.kinds).toEqual(['showers', 'haze', 'smoke']);
     expect(KIND_SUN_NIGHT.gone).toEqual(['showers']);
     for (const kind of ['haze', 'smoke']) {
-      for (const deg of [30, 0, -3, -6, -40]) expect(kindSunBody(kind, deg), kind).toBe(1);
+      // D687 and D724 (Dec 12, 2026): the body leaves over 0 to -3 degrees, and the Moon comes after it (src/scenes/kind-moon.ts). It was 1 at every height.
+      for (const deg of [30, 0]) expect(kindSunBody(kind, deg), kind).toBe(1);
+      expect(kindSunBody(kind, -1.5), kind).toBeCloseTo(0.5, 12);
+      for (const deg of [-3, -6, -40]) expect(kindSunBody(kind, deg), kind).toBe(0);
       expect([kindSunDay(kind, 5), kindSunDay(kind, -6), kindSunDay(kind, -40)]).toEqual([1, 0, 0]);
       expect(kindSunDay(kind, -3)).toBeCloseTo(0.5, 12);
     }
@@ -78,20 +81,21 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
       expect(day.draws, kind).toBe(1);
       expect(day.opacity).toEqual([1]);
       expect(day.fire).toEqual([fireShare(30)]);
-      const dusk = drawn(kind, -3, name);
-      expect([dusk.draws, dusk.opacity]).toEqual([1, [1]]);
-      // Haze's disc and Smoke's core keep their coal's share by night (`KIND_SUN_NIGHT.coal`): an ember, never an empty ring.
+      // D687 and D724: midway down the body's own leaving (-1.5 degrees) it is drawn once, and from -3 down nothing of it is drawn (it was one draw at whole opacity at every hour, a coal by night).
+      const dusk = drawn(kind, -1.5, name);
+      expect(dusk.draws).toBe(1);
       const coal = KIND_SUN_NIGHT.coal[kind] ?? 0;
-      expect(dusk.fire[0]).toBeCloseTo(fireShare(-3) * (coal + (1 - coal) * 0.5), 12);
-      for (const deg of [-6, -18, -40]) { const night = drawn(kind, deg, name); expect([night.draws, night.opacity], `${kind} ${deg}`).toEqual([1, [1]]); expect(night.fire[0], `${kind} ${deg}`).toBeCloseTo(fireShare(deg) * coal, 12); }
+      expect(dusk.fire[0]).toBeCloseTo(fireShare(-1.5) * (coal + (1 - coal) * kindSunDay(kind, -1.5)), 12);
+      for (const deg of [-3, -6, -18, -40]) { const night = drawn(kind, deg, name); expect([night.draws, night.opacity], `${kind} ${deg}`).toEqual([0, []]); }
     }
   });
 
   it('never a step: the fire told never rises as the sun sinks through the twilight', () => {
     for (const kind of ['haze', 'smoke'] as const) {
       let before = Infinity;
-      for (let deg = 2; deg >= -7; deg -= 0.25) { const now = drawn(kind, deg).fire[0]; expect(now).toBeLessThanOrEqual(before + 1e-12); before = now; }
-      expect(before).toBeCloseTo(fireShare(-7) * (KIND_SUN_NIGHT.coal[kind] ?? 0), 12);
+      // D687 and D724: while the body stands (over -3 degrees); under that nothing is drawn. It ran to -7 and ended on the coal's share.
+      for (let deg = 2; deg > -3; deg -= 0.25) { const now = drawn(kind, deg).fire[0]; expect(now).toBeLessThanOrEqual(before + 1e-12); before = now; }
+      expect(drawn(kind, -3).draws).toBe(0);
     }
   });
 

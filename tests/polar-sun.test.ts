@@ -12,6 +12,10 @@ import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { liveSet, screenValues, setValues, type RawSet } from '../src/data/load';
 import { stageFrame } from '../src/scenes';
 import { copy } from '../src/ui/copy';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenPart, ScreenProps } from '../src/ui/screens/contract';
+import { READING_PLACES } from '../src/ui/screens/reading/places';
+import sun from '../src/ui/screens/sun';
 import { RECORDED, diskSet } from './dataSet';
 
 const config = loadConfig();
@@ -65,5 +69,36 @@ describe('the sun at Utqiagvik', () => {
     expect(values.get('sun.next')?.raw).toBe('sunrise');
     expect(values.get('sun.next_time')?.text).toMatch(/^\d{1,2}:\d\d AM$/);
     expect(lineOf(values)).toBeUndefined();
+  });
+  // Fault row 506 (Dec 12, 2026): in the polar night the title stood over an empty line where the large time stands on other
+  // days, then "No sunrise today.": it read as a missing number. The line stands in the reading's place and what follows closes up.
+  it('with no time to show, the line stands in the large time\'s place on every size, and with a time nothing moves', async () => {
+    const SIZES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], short: [740, 360] } as const;
+    const partsAt = (layout: keyof typeof SIZES, values: unknown): ScreenPart[] => {
+      const frame = frameLayout(SIZES[layout][0], SIZES[layout][1]);
+      expect(frame.layout).toBe(layout);
+      const never = () => undefined;
+      return sun.parts({ frame, address: { route: 'sun', place: UTQIAGVIK.id }, nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' }, values, state: { name: null, words: [], slot: null, note: null, bare: false }, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false } as unknown as ScreenProps);
+    };
+    const downOf = (parts: ScreenPart[], name: string): number | undefined => (parts.find((one) => one.name === name)?.at as { y: number } | undefined)?.y;
+    const night = await valuesAt(WINTER);
+    const SEATTLE = { id: 'seattle-wa', name: 'Seattle', state: 'WA', latitude: 47.6062, longitude: -122.3321 };
+    const usual = screenValues(setValues(await liveSet([SEATTLE], ask, async () => undefined), 'live', { instantMs: WINTER, currentPlace: SEATTLE.id }), SEATTLE.id);
+    for (const layout of Object.keys(SIZES) as (keyof typeof SIZES)[]) {
+      const places = READING_PLACES[layout];
+      const closed = places.line - places.reading;
+      expect(closed, layout).toBeGreaterThan(0);
+      const polar = partsAt(layout, night);
+      expect(polar.some((one) => one.name === 'own:reading'), layout).toBe(false);
+      expect(downOf(polar, 'own:line'), layout).toBe(downOf(partsAt(layout, usual), 'own:reading'));
+      const before = partsAt(layout, usual);
+      expect(downOf(before, 'own:line')! - downOf(before, 'own:reading')!, layout).toBe(closed);
+      // What follows the line closes up by as much; the title stays.
+      for (const name of ['own:sentence', 'fact:0', 'fact:1', 'fact:2']) {
+        const there = downOf(polar, name);
+        if (there !== undefined && downOf(before, name) !== undefined) expect(downOf(before, name)! - there, `${layout} ${name}`).toBe(closed);
+      }
+      expect(downOf(polar, 'title'), layout).toBe(downOf(before, 'title'));
+    }
   });
 });
