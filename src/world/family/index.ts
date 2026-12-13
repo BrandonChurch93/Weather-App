@@ -438,7 +438,17 @@ export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number
     const inner = innerAt(a), mid = (R + inner) / 2;
     // Two bands that meet end to end each end `join` soft radii short of the join, so the two bells sum to one amount there (as crescent.ts).
     const soft = Math.max((R - inner) / 2, (widest / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
-    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (glass ? glass.lightShare : 1) * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
+    const amount = look.amount * (glass ? glass.lightShare : 1) * (1 - (1 - look.horn) * off);
+    // THE STEP AT THE HORNS (faults row 472, the lead's D732, Dec 12, 2026): a band was laid along the tangent of a circle about the ball's middle, and a true phase's middle line is no such circle near
+    // its horns (it runs out to the rim: 0.89 R to R over the last 35 degrees at 21 percent), so the last band lay askew, one end in the hollow and the other by the outer rim, and the hollow's edge
+    // between the last two bands stood unlit: a dark notch. A true phase's band lies along its own piece of the middle line: from its end to its end, half the bow toward its middle. I06's own
+    // crescent (no phase: the plates') keeps the tangent, so no plate's moon moves.
+    if (phase) {
+      const on = (b: number): [number, number] => { const m = (R + innerAt(b)) / 2; return [Math.cos(axis + b) * m, Math.sin(axis + b) * m]; };
+      const p0 = on(a0), p1 = on(a1), dx = (p1[0] - p0[0]) / 2, dy = (p1[1] - p0[1]) / 2, half = Math.hypot(dx, dy), keep = half > 0 ? Math.max(0, half - join * soft) / half : 0;
+      return { at: [((p0[0] + p1[0]) / 2 + x * mid) / 2, ((p0[1] + p1[1]) / 2 + y * mid) / 2, 0] as [number, number, number], radiusM: soft, amount, along: [dx * keep, dy * keep, 0] as [number, number, number] };
+    }
+    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount, along: [-y * reach, x * reach, 0] as [number, number, number] };
   });
   return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: glass ? glass.blur : MOON.blur, rim: glass ? glass.rim : MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube, ...(glass ? { amount: glass.tubeAmount } : {}) }, ...(glass ? { sheen: glass.sheen } : {}), inner: { own: look.rgb, most: look.most,
     // The gleam (MOTION 4.4): the bands under a bell that stands `gleam.at` of the way from horn to horn are brighter by `MOON.gleam.gain` of their own amount, times `gleam.share`.
