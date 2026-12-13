@@ -46,9 +46,14 @@ void main(){
   gl_FragColor = vec4(mix(uVeil.rgb, vec3(1.0), past), uVeil.a * (1.0 - past));
 }`;
 
-/** The share of a colour the frame keeps at a distance from the ball's middle (ball radii), for a share `through` and a Moon that stands by `show`. */
+/**
+ * The share of a colour the frame keeps at a distance from the ball's middle (ball radii), for a share `through` and a Moon
+ * that stands by `show`: the share to the power of `show`, as air that thickens evenly takes light. SEEN Dec 12, 2026,
+ * 9:48 PM MT at dusk (the sun 4.1 degrees down, 0.37 of the Moon here): with the share mixed evenly toward 1 the three
+ * colours kept 0.70, 0.65 and 0.63 under Smoke and the crescent stood white; by the power they keep 0.55, 0.34 and 0.17.
+ */
 export function veilKeeps(through: number, r: number, show = 1): number {
-  const t = Math.min(1, Math.max(0, (r - VEIL.edge[0]) / (VEIL.edge[1] - VEIL.edge[0]))), k = 1 + (through - 1) * show;
+  const t = Math.min(1, Math.max(0, (r - VEIL.edge[0]) / (VEIL.edge[1] - VEIL.edge[0]))), k = through ** show;
   return k + (1 - k) * t * t * (3 - 2 * t);
 }
 
@@ -79,7 +84,7 @@ export function createVeil(renderer: WebGLRenderer): Veil {
         // At the ball's own middle, facing the eye (it is drawn with no test of depth), so a place on the card is a place on the ball.
         from.copy(camera.matrixWorld).decompose(eye, turn, size);
         mesh.matrix.compose(at.set(...object.at.position), turn, size.set(VEIL.reach * wide, VEIL.reach * wide, 1));
-        material.uniforms.uVeil!.value = [...look.through.map((share) => 1 + (share - 1) * show), look.air * show];
+        material.uniforms.uVeil!.value = [...look.through.map((share) => share ** show), look.air * show];
         renderer.render(scene, camera); drawn += 1;
       }
       return drawn;
