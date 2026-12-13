@@ -788,6 +788,11 @@ await withApp(async ({ browser, origin }) => {
   // moved with the world's time (831 to 835 of 852 rows on one build). `__hold()` stops the page's clock (`performance.now`, the one the live
   // clock reads: src/core/liveClock.ts) two frames before the window is made the iPhone's, so the frame the walk leaves and the frame
   // the first tick draws are one instant of the world, and what differs between the stills is what was not the world's picture.
+  // WHAT THE HOLD ALSO STOPS, so nobody reads more into this line: every reader of that clock stands with it. The walk of the doors
+  // (src/app/main.tsx, `warmUp`) has no end of a turn by time; the frame gate (src/app/frameGate.ts, `mayDraw`) measures a card that
+  // took no time and holds no tick back; the level's rule (src/app/level.ts) cannot step, and this page names its level besides.
+  // None of them draws another picture at the two stops, but a fault of theirs that comes by time does not show here: their own
+  // tests hold them. The page is closed at the block's end, so the hold is never let go.
   {
     const SIZE_STOP0_STRIP = 10;
     const SIZE_STOP0_LEVELS = 4;
