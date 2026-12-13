@@ -282,6 +282,13 @@ export const VEIL = {
  * frame's sky at a grey share of the sheet's level. A card faces the eye and never turns over: it is seen short where
  * its run points at the eye (`endOn`) and tilts up outward on either side; behind the funnel its cover falls to none
  * (`hide`) and it is tested before the funnel's own card all the way round, so nothing of the funnel cuts it.
+ * THE RAG STREAMS OUT FROM THE FUNNEL (Dec 12, 2026, 6:10 PM MT, order 278; the world's builder's measure of 5:23 PM
+ * and the lead's row: at the loop's quarter the upper wisp stood nearest the eye whole, level, pale and at its full
+ * length, a pale level bar wider than the funnel across it, MEASURED on Desktop Now at frame 120). Three things, no
+ * new text: its run is outward from the axis, as the picture's rags, so it is whole beside the funnel and short where
+ * it is before or behind it (it was whole before it and short beside it); its tone is dark as the funnel, where a
+ * pale one stood out before the funnel and one at the horizon's own light was not seen at all (tone 0.03, MEASURED);
+ * and a dark thread of this text covers little, so its cover is raised (the card's own is still capped at whole).
  * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
  * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
  */
@@ -292,11 +299,11 @@ export const WISPS = {
   across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
   /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
   card: [0.3, 1, 1, 0.6],
-  /** The cover of a card at its densest; how far nearer the eye than its orbit's near side it is tested, of the box's width. */
-  cover: 0.85, before: 0.6,
-  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT). */
-  two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
-  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
+  /** The cover of a card (over 1: the text's threads are thin, and a dark one at 0.85 was a faint scratch, MEASURED; what is drawn is capped at whole); how far nearer the eye than its orbit's near side it is tested, of the box's width. */
+  cover: 2, before: 0.6,
+  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark as the funnel since 6:10 PM MT, they were 0.065 and 0.08, 4.4 and 3.6 long, 1.2 and 1.0 wide). */
+  two: [[0.3, 1.4, 2.6, 0.9, 0.23, 1, 0.008], [0.52, 1.2, 2.2, 0.8, 0.67, 0.85, 0.009]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye (before and behind the axis: it runs outward); behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
   turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
@@ -312,7 +319,7 @@ export const WISPS = {
 export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
   const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
   const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
-  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * s * s), s < 0 ? t * t * (3 - 2 * t) : 1];
+  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * c * c), s < 0 ? t * t * (3 - 2 * t) : 1];
 }
 
 /**

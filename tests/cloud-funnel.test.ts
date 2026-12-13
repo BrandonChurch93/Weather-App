@@ -93,6 +93,24 @@ describe("the tornado's two wisps", () => {
     }
   });
 
+  it('runs outward from the axis: whole beside the funnel, at its short share before and behind it, and dark', () => {
+    T.two.forEach(([, far, long, , , , grey], n) => {
+      let beside = 0, before = 0, behind = 0, wide = 0, near = -Infinity, back = Infinity;
+      for (let i = 0; i < 480; i += 1) {
+        const [x, z, , seen] = funnelWispAt(i / 480, n);
+        if (Math.abs(x) > wide) { wide = Math.abs(x); beside = seen; }
+        if (z > near) { near = z; before = seen; }
+        if (z < back) { back = z; behind = seen; }
+      }
+      expect(beside).toBeCloseTo(long, 6);
+      expect(before).toBeCloseTo(T.endOn * long, 6); // nearest the eye it is not a bar across the funnel (the lead's row of Dec 12, 2026, 5:28 PM MT)
+      expect(behind).toBeCloseTo(T.endOn * long, 6);
+      expect(T.endOn * long).toBeLessThan(far); // before the axis its half length is under half its orbit's radius
+      expect(far - long / 2).toBeLessThan(0.5); // beside the funnel its inner end is within the funnel's box
+      expect(grey).toBeLessThan(0.03); // at 0.03 it stood at the horizon's own light and was not seen; over it, pale before the funnel
+    });
+  });
+
   it('is hidden when behind the funnel and whole before it, with no step between: its cover and its length change by little from one frame to the next', () => {
     for (const n of [0, 1]) {
       let least = 1, last = funnelWispAt(-1 / 480, n);
