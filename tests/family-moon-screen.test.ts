@@ -30,8 +30,8 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartFactory, PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { nearUniforms } from '../src/world/light/bodies';
-import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, pearlFines, registerFamilyParts, type IconPiece } from '../src/world/family/index';
-import { triangleCount, type FamilyMesh } from '../src/world/family/geometry';
+import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, moonPiece, pearlFines, registerFamilyParts, type IconPiece } from '../src/world/family/index';
+import { crescentForm, triangleCount, type FamilyMesh, type MoonPhase } from '../src/world/family/geometry';
 import { MOON, MOON_BALL, PLACES, type PlateCode } from '../src/world/family/settings';
 
 const config = loadConfig();
@@ -269,5 +269,39 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
       for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as PartPass);
       expect([...near.uGlowAt.value, ...near.uGlowCol.value].every((v) => v === 7), part).toBe(!writes);
     }
+  });
+});
+
+// THE STEP AT THE CRESCENT'S HORNS (faults row 472, the lead's D732, Dec 12, 2026): a band of the crescent's light is straight, and it was laid along the tangent of a circle about the ball's
+// middle. A true phase's middle line is no such circle near its horns, so the last band at each horn lay askew: at 21 percent one end stood in the hollow (0.05 of the width outside the body) and
+// the other 0.78 of the way to the outer rim, and the hollow's edge between the last two bands stood unlit, a dark notch. A true phase's band lies along its own piece of the middle line.
+describe("the crescent's bands lie along its middle line (row 472)", () => {
+  // How far across the crescent a point stands: 0 on the hollow's edge, 1 on the outer rim.
+  const across = (phase: MoonPhase | undefined, x: number, y: number): number => { const R = MOON.radiusShare, form = crescentForm(R, phase), inner = form.innerAt(Math.atan2(y, x) - form.axis); return (Math.hypot(x, y) - inner) / (R - inner); };
+  const bandsOf = (phase?: MoonPhase) => moonPiece(1, 'medium', undefined, undefined, phase).inner.lights(1);
+  it('at 21 percent every band stands in the body from end to end, near its middle line (the last was 0.78 and -0.05)', () => {
+    for (const openDeg of [0, 180]) {
+      const phase = { hollow: 0.58, openDeg }, bands = bandsOf(phase);
+      expect(bands).toHaveLength(8);
+      for (const band of bands) for (const side of [1, -1]) {
+        const end = across(phase, band.at[0] + side * band.along![0], band.at[1] + side * band.along![1]);
+        expect(end, `${openDeg} ${side}`).toBeGreaterThan(0.45);
+        expect(end, `${openDeg} ${side}`).toBeLessThan(0.55);
+      }
+      // The last band at each horn leans off the tangent, as the middle line does there.
+      const lean = (band: (typeof bands)[number]): number => (band.at[0] * band.along![0] + band.at[1] * band.along![1]) / (Math.hypot(band.at[0], band.at[1]) * Math.hypot(band.along![0], band.along![1]));
+      expect(Math.abs(lean(bands[0]))).toBeGreaterThan(0.2);
+      expect(lean(bands[7])).toBeCloseTo(-lean(bands[0]), 9);
+    }
+  });
+  it("I06's own crescent (no phase: the plates') keeps the tangent: every band at the middle of the width, at a right angle to the line from the ball's middle", () => {
+    for (const band of bandsOf()) {
+      expect(across(undefined, band.at[0], band.at[1])).toBeCloseTo(0.5, 9);
+      expect(band.at[0] * band.along![0] + band.at[1] * band.along![1]).toBeCloseTo(0, 12);
+    }
+    // The first band's two ends, as they stood before the mend (pinned so a change to the plates' moon is seen).
+    const first = bandsOf()[0];
+    expect(across(undefined, first.at[0] + first.along![0], first.at[1] + first.along![1])).toBeCloseTo(0.687, 3);
+    expect(across(undefined, first.at[0] - first.along![0], first.at[1] - first.along![1])).toBeCloseTo(0.299, 3);
   });
 });
