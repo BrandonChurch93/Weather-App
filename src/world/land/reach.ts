@@ -14,6 +14,7 @@
  * land is that small; where the picture can tell (every view at rest) the widths are as they were, to the bit.
  * Nothing here draws and nothing reads a clock.
  */
+import { MAP_CLOUDS, type GlowSmall } from './settings';
 
 /** The root of ln 255: the bell's widths the picture's 255 steps reach to. */
 const STEPS_REACH = Math.sqrt(Math.log(255));
@@ -108,4 +109,37 @@ export function linesKeptInFrame(uv: { elements?: ArrayLike<number> } | null | u
     seen[column * 4 + row] = sum;
   }
   return linesKept(mostTexelsToAPixel(top, size, seen, framePx(renderer ?? {}, format), y), bellTexels, outerPx);
+}
+
+/**
+ * The frame's CSS pixels to a metre of the stage at a place: how far apart on the frame two points a metre apart, east
+ * and west of the place, stand. `widthPx`, `heightPx`: the frame in CSS pixels. No camera, or the place behind the eye: 0
+ * (not known; the reader keeps its light whole).
+ */
+export function framePxPerM(camera: EyeOfFrame | null | undefined, x: number, y: number, z: number, widthPx: number, heightPx: number): number {
+  const p = camera?.projectionMatrix?.elements, v = camera?.matrixWorldInverse?.elements;
+  if (!p || !v) return 0;
+  for (let column = 0; column < 4; column++) for (let row = 0; row < 4; row++) {
+    let sum = 0;
+    for (let k = 0; k < 4; k++) sum += p[k * 4 + row]! * v[column * 4 + k]!;
+    seen[column * 4 + row] = sum;
+  }
+  const clip = (row: number, px: number): number => seen[row]! * px + seen[4 + row]! * y + seen[8 + row]! * z + seen[12 + row]!;
+  const westW = clip(3, x - 0.5), eastW = clip(3, x + 0.5);
+  if (westW <= 0 || eastW <= 0) return 0;
+  return Math.hypot(((clip(0, x + 0.5) / eastW - clip(0, x - 0.5) / westW) * widthPx) / 2, ((clip(1, x + 0.5) / eastW - clip(1, x - 0.5) / westW) * heightPx) / 2);
+}
+
+/** A glow kept whole: one object, not one a frame. */
+export const WHOLE_GLOW = { share: 1, to: 1, field: 1 } as const;
+
+/**
+ * THE GLOW ON A SMALL FRAME (GlowSmall, ./settings.ts; kit/FAULTS.md row 569; LAB): what of its share and of its light a
+ * Map cloud's glow keeps where the frame holds `pxPerM` CSS pixels to a metre, and what the field of grains under it keeps
+ * of its light. Whole with no rule, with no scale known (0) and at the full scale and over.
+ */
+export function glowOnSmall(pxPerM: number, set: GlowSmall | null | undefined = MAP_CLOUDS.cloud.glow.small): { share: number; to: number; field: number } {
+  if (!set || !(pxPerM > 0)) return WHOLE_GLOW;
+  const k = Math.min(1, Math.max(0, (pxPerM - set.fromPxPerM) / (set.fullPxPerM - set.fromPxPerM)));
+  return k >= 1 ? WHOLE_GLOW : { share: set.share + (1 - set.share) * k, to: set.to + (1 - set.to) * k, field: set.field + (1 - set.field) * k };
 }
