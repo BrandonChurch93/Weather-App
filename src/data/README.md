@@ -8,6 +8,7 @@ From a source's reply to the words and numbers a screen writes (`kit/spec/DATA.m
 | `parse.ts` | One parser per reply shape: POINT, STATIONS, OBS, OBSLIST, HOURLY, FORECAST, GRID, ALERTS. Full precision, the source's own unit, null stays null. A wrong shape throws `ShapeError`. |
 | `codes.ts` | From forecast codes to icons, kinds and words (DATA 4): the table of 34 codes, the computed kinds in order, the moon rule. |
 | `values.ts` | `placeValues(input)`: the value map of DATA 3 for one place, as one pure function of a set of parsed replies and an instant. |
+| `moonWords.ts` | The Moon page's sentence from the moon's own events (`moon.outlook`): what it does next (sets or rises this morning, before midnight, after midnight, or neither this night), and when "Stars after." follows. Pure; `values.ts` calls it. |
 | `storm.ts` | Storm and Warning values (3.9), the order of up to 8 storms (8.2), the Places summary (3.11). |
 | `load.ts` | The three ways in, through one path. `readSet` reads a folder (Showcase, a recorded day); `liveSet` makes the calls of section 2; both give a set, and `setValues(set, way)` gives the values. `screenValues(set, place)` puts them behind the `Values` slot of `src/ui/screens/contract.ts`. |
 | `skyPort.ts`, `sky.ts` | The one port for the sun and the moon, and the port standing on `astro/`. |

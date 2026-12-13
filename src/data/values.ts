@@ -5,6 +5,7 @@
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
 import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
@@ -765,8 +766,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
     moonClock('moon.rise', inReach(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
     if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
-    const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
-    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
+    // The sentence, from the moon's own events (src/data/moonWords.ts); "Stars after." by the kit's rule of 3.11.
+    const localAt = (dayOffset: number, hour: number): number => u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + dayOffset, hour, 0, zone);
+    const moonriseShown = inReach(moonTimes.moonriseMs);
+    const darkAt = (ms: number | null): boolean => ms !== null && (sunAt(ms)?.altitudeDeg ?? 0) <= 0;
+    const said = moonSentence({ hour: clockDay.hour, noonMs: localAt(0, 12), midnightMs: localAt(1, 0), nextNoonMs: localAt(1, 12), moonsetMs: moonset, moonriseMs: moonriseShown, moonsetDark: darkAt(moonset), moonriseDark: darkAt(moonriseShown), altitudeDeg: moon.altitudeDeg });
+    const starsAfter = said.setMs !== null && everyHour(Math.max(said.setMs - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07']);
+    put('moon.outlook', starsAfter ? `${said.words} ${MOON_WORDS.stars}` : said.words, said.setMs ?? clockMs);
   }
 
   // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.
