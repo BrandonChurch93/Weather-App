@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
+import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_HOUR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SHORT_FACT_PARTS, NEAR_SHORT_FACT_ROUTES, NEAR_SHORT_KINDS, NEAR_SHORT_LAYOUT, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_LINE_KINDS, NEAR_SHORT_LINE_PARTS, NEAR_SHORT_PARTS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS, NEAR_SKY_PARTS, NEAR_WARNING_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -23,7 +23,7 @@ export function layoutClass(layout: TypeLayout): string {
 /**
  * The class of a box whose words wear the near ground (settings.ts, `NEAR_SHADOW`), on a screen of `NEAR_ROUTES`: every
  * box where the kind in view is one of `NEAR_KINDS`; a day of the week row (`part`, one of `NEAR_ROW_PARTS`) where the
- * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
+ * kind is one of `NEAR_ROW_KINDS`, or on the Short layout one of `NEAR_SHORT_ROW_KINDS` (half the rim where it is also one of `NEAR_SHORT_ROW_LIGHT_KINDS`), with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
  * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; a reading on Now in the Short layout (`layout`,
  * `NEAR_SHORT_PARTS`) where the kind is one of `NEAR_SHORT_KINDS`, as a day of the week row, or with half that rim where the kind is also one of `NEAR_SHORT_LIGHT_KINDS`; the hero there
  * (`NEAR_SHORT_LINE_PARTS`) where the kind is one of `NEAR_SHORT_LINE_KINDS`, its small line alone wearing the same; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
@@ -43,6 +43,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   }
   if (part === undefined) return undefined;
   if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;
+  // A phone on its side: the week row stands on the ground's lit band, and under a low warm sun it wears the same (settings.ts, NEAR_SHORT_ROW_KINDS).
+  if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_ROW_PARTS.test(part) && NEAR_SHORT_ROW_KINDS.includes(kind)) return NEAR_SHORT_ROW_LIGHT_KINDS.includes(kind) ? styles.nearShort : styles.nearRow;
   // A phone on its side: the readings stand at the horizon's height and wear the week row's near ground (settings.ts, NEAR_SHORT_KINDS).
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_SHORT_KINDS.includes(kind)) return NEAR_SHORT_LIGHT_KINDS.includes(kind) ? styles.nearShort : styles.nearRow;
   // And the small line under the numeral there, alone of the hero's words (settings.ts, NEAR_SHORT_LINE_KINDS).
