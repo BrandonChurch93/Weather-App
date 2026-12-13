@@ -9,7 +9,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { archGlow, archInner, archLights, archTicks, glowRiseShare } from '../src/world/small/archlights';
+import { archGlow, archInner, archLights, archLit, archTicks, glowRiseShare } from '../src/world/small/archlights';
 import { ARCH_LIGHTS } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -71,6 +71,19 @@ describe("the sun's glow at the arch's foot by night", () => {
         expect(all.length).toBeLessThanOrEqual(GLASS.innerMost);
       }
     }
+  });
+
+  it("is off, and the running points with it, where no sunrise and no sunset is in reach (the lead's ruling of Dec 12, 2026, 5:28 PM MT)", () => {
+    expect(archLit({ values: { share: 0.4, sunk: 0 } })).toBe(true); // by day
+    expect(archLit({ values: { share: null, sunk: 1 } })).toBe(true); // by night, sunk at a foot
+    expect(archLit(undefined)).toBe(false); // a polar night: no sun is staged
+    expect(archLit({ values: { share: null, sunk: 0 } })).toBe(false); // a polar day, and before any value: the sun stands with no share
+    const { arch, sun } = stagedSun('desktop');
+    expect(archLit(sun)).toBe(false); // this file's stage is handed no values: the sun stands at the top with no share
+    expect(archInner(arch, null, 0.3, false, NIGHT, 300, false)).toEqual([]);
+    expect(archInner(arch, sun!.at.position, 0.3, false, DAY, 180, false)).toEqual([]);
+    expect(archInner(arch, null, 0.3, false, NIGHT, 300, true).length).toBeGreaterThan(1);
+    expect(readFileSync('src/world/stage/index.ts', 'utf8')).toContain('pass.shared.light?.sunAzimuthDeg, archLit(sun));');
   });
 
   it("is the stage's own word for the arch's lights (one line of the stage's drawer)", () => {
@@ -137,7 +150,7 @@ describe('the foot the glow stands at', () => {
     }
   });
   it("is told the sun's bearing by the stage's drawer (one argument more on the stage's line)", () => {
-    expect(readFileSync('src/world/stage/index.ts', 'utf8')).toContain('pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg)');
+    expect(readFileSync('src/world/stage/index.ts', 'utf8')).toContain('pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun))');
   });
   // The stage may hold the sun's object by night, sunk under the water line (agent/stage-sun-sinks, told Dec 12, 2026, 4:13 PM MT): a sun under the water does not stand on the arch.
   it('stays while a sun is held under the water line, and is none once that sun stands at the water line or over it', () => {
