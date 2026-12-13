@@ -216,6 +216,14 @@ export function objectBetween(from: MovedObject, to: MovedObject, place: Share, 
  * writes anything else, and only here.
  */
 export const BORN = 'born';
+/**
+ * The value by which a held thing (travellers.ts, `HELD_ACROSS`) says how far its foot stands over where riding what sinks under it
+ * would have it, in metres of the stage (kit/FAULTS.md rows 580 and 594, Dec 13, 2026): 0 and left out while it rides, the crown's
+ * lift from the frame the crown has it. The family stands a row's icon by its own plate's face while it is near (`standOf`: it went
+ * to the stage's height only by how far ACROSS it had gone), so an icon the crown had lifted was drawn up to 12.7 mm inside the
+ * rising pillar (MEASURED on the frame's own numbers, Desktop, day 0, frame 96 of 240). With this the family adds the lift.
+ */
+export const LIFTED = 'liftedM';
 /** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
 export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
@@ -533,14 +541,19 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       };
       // Two lines for its foot: riding what sinks at its held end, and the line the crown's rise runs on from where what sinks is
       // under (carried back under the sea before the crown is there). Its foot is on the higher, turned round where they cross.
-      const foot = (): number => {
+      // `lifted`: how far its foot stands over where riding what sinks would have it (`LIFTED`), 0 while it rides.
+      const foot = (): { at: number; lifted: number } => {
         const [here, there] = far.held!.leaving ? [old, far.next] : [far.next, old];
         const ride = rides(here, far.held!.leaving ? toById : fromById, far.held!.leaving);
-        const sunkFoot = footOf(here) + ride.sunk;
+        const sunkFoot = footOf(here) + ride.sunk, riding = footOf(here) + ride.now;
         const line = far.held!.leaving ? mix(sunkFoot, footOf(there), far.held!.line) : mix(footOf(there), sunkFoot, far.held!.line);
-        return higherTurned(footOf(here) + ride.now, line, HELD_TURN_M, ride.sunk === 0 ? 1 : ease('swell', clamp01(ride.now / ride.sunk / HELD_TURN_OPENS_BY)));
+        const at = higherTurned(riding, line, HELD_TURN_M, ride.sunk === 0 ? 1 : ease('swell', clamp01(ride.now / ride.sunk / HELD_TURN_OPENS_BY)));
+        return { at, lifted: at - riding };
       };
-      objects.push(withArrival(far.held && flown ? posed(carried, [flown[0], foot() + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
+      if (far.held && flown) {
+        const stands = foot(), stood = posed(carried, [flown[0], stands.at + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]);
+        objects.push(withArrival(stands.lifted > 0 ? { ...stood, values: { ...stood.values, [LIFTED]: stands.lifted } } : stood, arrives));
+      } else objects.push(withArrival(carried, arrives));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);

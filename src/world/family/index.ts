@@ -538,9 +538,11 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
   const pillar = floats ? undefined : frame.objects.find((object) => object.part !== icon.part && object.id === icon.id.replace(/\.icon$/, ''));
   const moving = carry > 0 || (pillar !== undefined && pillar.at.position[1] < (pillar.box[1] * pillar.at.scale[1]) / 2 - CARRY.restM);
   const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = drawn / whole, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
+  // `liftedM` (the mover's word, src/motion/stageMove.ts `LIFTED`): how far the stage has lifted it off its plate's ride (the crown that rises under it has it). It is added whole while the icon is
+  // near its plate, where its height is else the plate's own, and not at all a plate width away, where its height is the stage's: before, the crown stood through the icon while it went across.
   // Its word of size is read at its own screen's rest (`restPx`, `home`): Now's over a plate, the week's over a pillar, the frame's own with neither.
   const scale = scaleAt(frame, span * grow, x, z, floats ? NOW_REST : pillar ? WEEK_REST : undefined);
-  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, rest = onPlate + (y0 - onPlate) * carry;
+  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, lifted = floats && typeof icon.values.liftedM === 'number' ? icon.values.liftedM : 0, rest = onPlate + (y0 - onPlate) * carry + lifted * (1 - carry);
   // `step`: the span its meshes are made at in the first frame it leaves its plate (the ladder's step nearest the plate's size), which the drawer makes the week's sun at while the icon still rests (THE WEEK'S SUN AHEAD).
   const step = (floats ? CARRY.ladder ** Math.round(Math.log(own) / Math.log(CARRY.ladder)) : whole) * (code === 'I01' ? SUN.aloneTimes[frame.format.layout] : 1);
   return { floats, carry, moving, grow, span, step, scale, x, y0, y: rest + hoverLift(index, loop, drawn, scale === 'small', frame.reducedMotion), z };
