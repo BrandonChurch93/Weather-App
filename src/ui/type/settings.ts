@@ -104,6 +104,24 @@ export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzar
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**
+ * The week row on a phone held on its side (the Short layout), in a kind whose low sun lights the ground: there the
+ * row stands along the foot of the page, on the ground's lit band, and a day's words fall on the glow itself. MEASURED
+ * live on main 26482ba8, words under 3 to 1: Hot at 852 x 393 "SUN" 1.80 and "59°" 2.05, at 667 x 375 "MON" 1.93,
+ * "SUN" 2.58, "59°" 2.81, "74°" 2.85, at 560 x 320 "THU" 1.96, "FRI" 2.89 (text size 1; the same words at 1.3); Dust
+ * at 852 x 393 "55°" 2.69, at 667 x 375 at text size 1.3 "55°" 2.02. No other kind of the 25 had a day under 3 to 1
+ * there. On that layout a day under these kinds wears the week row's near ground (`NEAR_ROW_SHADOW`); iPhone, iPad
+ * and Desktop keep the bare row, where it stands on darker ground.
+ */
+export const NEAR_SHORT_ROW_KINDS: readonly string[] = ['hot', 'dust'];
+/**
+ * Of those, the kinds whose days wear half the rim (`NEAR_SHORT_LIGHT_SHADOW`, the readings' lighter one): the full
+ * rim reads heavy over a warm ground, so it stays only where the half fails. MEASURED live in two trials, the lowest
+ * day word over 26 pages of the half rim (Hot 14, Dust 12) and 20 of the full (Hot 14, Dust 6), 560 x 320 to 932 x 430 at text size 1 and 1.3: Dust with
+ * the half rim 3.64 ("55°" at 740 x 360), no word under 3; Hot with the half rim "59°" 2.65 and 2.73 at 932 x 430 and
+ * 2.94 at 852 x 393, with the full rim 3.47 at 932 x 430 and 3.91 at 852 x 393. So Hot keeps the full rim.
+ */
+export const NEAR_SHORT_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
+/**
  * The same near ground on the four readings of Now on a phone held on its side (the Short layout): there the readings
  * stand in the left column at the horizon's own height, and in a kind whose horizon runs pale or lit a reading's words
  * stand on that band, which the scene's shade at its depth leaves too light. MEASURED by the judge on main d881decf,
