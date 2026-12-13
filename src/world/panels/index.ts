@@ -203,7 +203,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       const readout: Readout[] = [];
       for (const one of panels) {
         const glass = one.kind === 'glass', look = lookDrawn(one), ring = ringDrawn(one, scale);
-        // LAB (row 486, the world's line in this file): a dim is laid by the pipeline in the seen picture where it hands the way; else as it was.
+        // Row 486 (the world's line in this file): a dim is laid by the pipeline in the seen picture where it hands the way; else as it was.
         if (!glass && pass.shared.dim) { pass.shared.dim(1 - (1 - Math.max(0, Math.min(1, one.brightness))) * Math.min(1, one.phase)); renderer.setRenderTarget(into); readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius, ring }); continue; }
         panelU.uRing.value = ring ? ring.ring : [0, 0, 0, 0]; panelU.uRingWide.value = ring ? ring.widePx : 1;
         panelU.uRect.value = [one.rect.x, one.rect.y, one.rect.width, one.rect.height];

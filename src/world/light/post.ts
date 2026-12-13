@@ -95,7 +95,7 @@ void main(){
 }`;
 
 /**
- * LAB (row 486): THE DIM OF THE SEEN PICTURE. A dim laid in the scene takes a share of the LIGHT, and the curve after
+ * Row 486: THE DIM OF THE SEEN PICTURE. A dim laid in the scene takes a share of the LIGHT, and the curve after
  * it gives a bright place most of itself back (MEASURED on main, Search open at 0.72: a dark pixel keeps 0.73 of what
  * is shown, one at 180 to 230 keeps 0.93, one at 255 stays 255), where the type over it, dimmed by the page, keeps
  * 0.72 at every level. This pass writes into the scene the light whose SHOWN colour is `uKeep` of what was shown: the

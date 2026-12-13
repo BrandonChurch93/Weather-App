@@ -764,7 +764,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
-  // LAB (row 486): the dim of the seen picture (./light/post.ts, DIM_FRAG). The scene as it stands is copied into the
+  // Row 486: the dim of the seen picture (./light/post.ts, DIM_FRAG). The scene as it stands is copied into the
   // target behind the glass (free once the front is drawn) and written back as the light that shows `keep` of it.
   const dimTex = new THREE.DataTexture(Uint16Array.from(lightOfShown(GRADE.contrast), (v) => THREE.DataUtils.toHalfFloat(v)), 512, 1, THREE.RedFormat, THREE.HalfFloatType);
   dimTex.minFilter = dimTex.magFilter = THREE.LinearFilter; dimTex.needsUpdate = true;
