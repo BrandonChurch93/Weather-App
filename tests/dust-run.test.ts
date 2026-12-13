@@ -5,6 +5,7 @@ import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from
 import { HEAP, RUN } from '../src/world/dust/settings';
 import { RUN_FRAG } from '../src/world/dust/shaders';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
+import { VAPOUR } from '../src/world/vapour/settings';
 
 describe("the dust's run along the glass", () => {
   it('travels a whole number of pattern lengths a loop, never none, and more in a stronger wind', () => {
@@ -185,12 +186,30 @@ describe("the dust's run along the glass", () => {
     expect(Number.isInteger(W.laps)).toBe(true);
     expect(W.laps).toBeGreaterThanOrEqual(1);
     expect(Number.isInteger(W.cells)).toBe(true);
+    // Its billows are the vapour's own tile, whole tiles a pattern and a whole number of times finer, so the pattern that travels whole lengths is the one it began with.
+    expect(Number.isInteger(W.cells / VAPOUR.noise.bodyPeriods[0]!)).toBe(true);
+    expect(W.cells / VAPOUR.noise.bodyPeriods[0]!).toBeGreaterThanOrEqual(1);
+    expect(Number.isInteger(W.tile.fine)).toBe(true);
+    expect(W.tile.fine).toBeGreaterThan(1);
+    expect(RUN_FRAG).toContain('vec4 wide = texture(uVapourNoise, vec3(w, uRunWallTile.w));');
+    expect(RUN_FRAG).toContain('uniform highp sampler3D uVapourNoise;');
+    // The square cells are gone from the wall: its place is read from the tile alone.
+    expect(RUN_FRAG.slice(RUN_FRAG.indexOf('vec3 wallPast('), RUN_FRAG.indexOf('void main(')).includes('runNoise(')).toBe(false);
+    // The line's tear is shared whole among the three billows, the widest the most; the forms in the shade are mostly the soft billow's.
+    expect(W.tile.tear[0] + W.tile.tear[1] + W.tile.tear[2]).toBeCloseTo(1, 9);
+    expect(W.tile.tear[0]).toBeGreaterThan(W.tile.tear[1]);
+    expect(W.tile.tear[1]).toBeGreaterThan(W.tile.tear[2]);
+    expect(W.tile.grain).toBeLessThan(0.5);
+    expect(RUN_FRAG).toContain('dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w)');
     // Darker in its shade than on its fringe, hiding more there, and never all.
     expect(W.shade).toBeLessThan(W.lit);
     expect(W.thin).toBeLessThan(W.thick);
     expect(W.thick).toBeLessThanOrEqual(1);
     expect(W.lean).toBeGreaterThan(0);
-    expect(W.tear).toBeGreaterThan(W.soft);
+    // The billows move the line half of `tear` to either side; the dust comes in over more than that, so a fold of the line is no island with an edge (D1005 term 4), and over less than twice `tear`, so the line is still torn and not level.
+    expect(W.soft).toBeGreaterThan(W.tear / 2); expect(W.soft).toBeLessThan(2 * W.tear);
+    // A fold is in shade only farther past the line than the way the dust comes in by, never nearer: its rim is lit dust.
+    expect(W.deep).toBeGreaterThanOrEqual(W.soft);
     expect(W.forms[0]).toBeLessThan(W.forms[1]);
     // Its light is from the upper right, and it is read again a step that way.
     expect(W.toLight[0]).toBeGreaterThan(0);
@@ -205,28 +224,113 @@ describe("the dust's run along the glass", () => {
     for (let i = 0; i < 3; i++) expect(W.air.pale[i]!).toBeLessThanOrEqual(1);
     expect(W.air.pale[0]).toBeGreaterThan(W.air.pale[2]);
     expect(RUN_FRAG).toContain('float aCover = uRunWallAir.x * (1.0 - mass)');
-    expect(RUN_FRAG).toContain('gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));');
+    // Over the two of them lie the plume's sprayed grains alone (see the foot's case).
+    expect(RUN_FRAG).toContain('float wAll = wCover + aCover * (1.0 - wCover);');
+    expect(RUN_FRAG).toContain('gl_FragColor = vec4(mix(wLit * wCover + aLit * aCover * (1.0 - wCover), sLit, sGrain), wAll + sGrain * (1.0 - wAll));');
     // Behind type the air gives up what the scene's one field asks, in the one line every layer there uses, before it is laid under the wall.
     expect(RUN_FRAG).toContain(SHADE_GLSL);
     expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeGreaterThan(0);
-    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
-    // Where type stands (the blocks' own nearness, with no depth in it), the lit fringe is the wall's shade and the air gives up a share of its light: whatever the frame of the loop and whatever the sky behind asks.
+    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(mix(wLit * wCover + aLit'));
+    // Where type stands (the blocks' own nearness, with no depth in it), the lit fringe and the air each give up a share of their light: whatever the frame of the loop and whatever the sky behind asks.
     expect(W.word.fringe).toBeGreaterThan(0);
-    expect(W.word.fringe).toBeLessThanOrEqual(1);
+    expect(W.word.fringe).toBeLessThan(1);
     expect(W.word.air).toBeGreaterThan(0);
     expect(W.word.air).toBeLessThan(1);
     expect(W.pxLeast).toBeGreaterThan(0);
     expect(RUN_FRAG).toContain('float word = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));');
-    expect(RUN_FRAG).toContain('inShade = max(smoothstep(0.0, uRunWallLook.y, toward.x), uRunWallWord.x * word);');
+    // Where type stands the lit fringe gives up `fringe` of its own light; no part of it turns to the wall's shade there (D1047: a fold turned to shade behind type was a dark blot).
+    expect(RUN_FRAG).toContain('inShade = smoothstep(0.0, uRunWallLook.y, toward.x);');
+    expect(RUN_FRAG).toContain('vec3 wLit = mix(uRunWallPale * (wFill * (uRunWallLight.x * (1.0 - uRunWallWord.x * word))), uRunBrown.rgb');
+    expect(RUN_FRAG).not.toContain('max(smoothstep(0.0, uRunWallLook.y, toward.x)');
     expect(RUN_FRAG).toContain('aLit *= 1.0 - uRunWallWord.y * word;');
     // Its measure is the frame's height at the glass, not the box's width.
     expect(RUN_FRAG).toContain('vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;');
     // The picture: the wall's rows are told by a uniform and leave the text before any other card's read; no event carries its travel.
     expect(RUN_FRAG).toContain('if (vRunAt.w > uRunWall.x) {');
-    expect(RUN_FRAG).toContain('float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w,');
+    expect(RUN_FRAG).toContain('vec2 w = vec2(at.x / uRunWall.z - uRunWall.y * uRunWall.w, at.y / uRunWall.z) * uRunWallTile.x;');
     expect(RUN_FRAG.indexOf('if (vRunAt.w > uRunWall.x) {')).toBeLessThan(RUN_FRAG.indexOf('float cloud = step(5.5, vRun.w);'));
     // It ends under the horizon, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
     expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
+  });
+
+  it('the wall\'s foot is pale: along the sea the mass is the air\'s own pale lit dust, on a line the wide billows move, and it gives up what the air gives up behind type', () => {
+    // The lead's rows of 3:29 PM MT, Dec 12, 2026: dark down to the horizon, with an upright side near the frame's middle.
+    const L = RUN.wall.low;
+    expect(L.rise[0]).toBeGreaterThanOrEqual(0);
+    expect(L.rise[1]).toBeGreaterThan(L.rise[0]);
+    expect(L.share).toBeGreaterThan(0);
+    expect(L.share).toBeLessThanOrEqual(1);
+    expect(L.tear).toBeGreaterThan(0);
+    // The line moves by less than the reach it is eased over, so no dark island stands under it.
+    expect(L.tear * 0.5).toBeLessThan(L.rise[1] - L.rise[0]);
+    // Counted from the horizon (the height the wall is whole at), after the air's light has given up its share behind type.
+    // The foot's line, lower under the frame's left (`left`, from `from` to `to`), so the dark mass stands down to the sea there (the lead's D690, row 2).
+    expect(RUN_FRAG).toContain('float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));');
+    expect(RUN_FRAG).toContain('float fUp = at.y - uRunWallLight.z - uRunWallLight.w, fTall = clamp(fUp / uRunWallPlumeUp.x, 0.0, 1.0);');
+    expect(RUN_FRAG).toContain('float fBand = 1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, fUp + uRunWallLow.w * fHigh * (here.z - 0.5));');
+    // ONE plume (the lead's D718): a soft density that rises out of the band at the frame's left, wider at the sea, leaning as it rises, gone at its height; never a cut edge (no step in it).
+    const P = L.plume;
+    expect(RUN_FRAG).toContain('float fOff = (at.x - uRunWallPlume.x - uRunWallPlume.z * fUp) / (uRunWallPlume.y * mix(uRunWallPlumeUp.w, 1.0, fTall));');
+    expect(RUN_FRAG).toContain('float fPlume = clamp(uRunWallPlume.w * exp2(-fOff * fOff) * (1.0 - fTall) * mix(1.0 - uRunWallPlumeUp.y, 1.0 + uRunWallPlumeUp.y, here.y), 0.0, 1.0);');
+    expect(RUN_FRAG).toContain('float foot = uRunWallLow.z * clamp(fBand + fPlume, 0.0, 1.0);');
+    expect(P.at).toBeLessThan(L.from);
+    expect(P.wide).toBeGreaterThan(0);
+    expect(P.spray).toBeGreaterThanOrEqual(1);
+    expect(P.tall).toBeGreaterThan(L.rise[1]);
+    expect(P.high).toBeGreaterThan(0);
+    expect(P.wisp).toBeGreaterThanOrEqual(0);
+    expect(P.wisp).toBeLessThan(1);
+    // The plume is the foot's brightest dust and its matter is a deeper gold than the fringe's.
+    expect(P.lit).toBeGreaterThan(L.lit);
+    expect(P.gold[0]).toBeGreaterThan(P.gold[1]);
+    expect(P.gold[1]).toBeGreaterThan(P.gold[2]);
+    expect(P.gold[2] / P.gold[0]).toBeLessThan(RUN.wall.fringe[2] / RUN.wall.fringe[0]);
+    // Its core at the sea (the approved picture's gold splash): narrower than the plume, lower than it, with more light.
+    expect(RUN_FRAG).toContain('fLit *= 1.0 + uRunWallCore.z * fPlume * exp2(-fOff * fOff * uRunWallCore.y * uRunWallCore.y) * (1.0 - smoothstep(0.0, uRunWallCore.x, fUp));');
+    expect(P.core.narrow).toBeGreaterThan(1);
+    expect(P.core.tall).toBeLessThan(P.tall);
+    expect(P.core.gain).toBeGreaterThan(0);
+    // Its spray (the picture's fine grains about the splash): single round grains, each smaller than its own cell and kept inside it, most at the plume's middle and at the sea, none over `tall`; they rise a whole number of cells a cycle and the pattern comes round in as many, so the loop closes; they give up their place behind type.
+    const G = P.grains;
+    expect(G.size[0]).toBeGreaterThan(0);
+    expect(G.size[1]).toBeGreaterThan(G.size[0]);
+    expect(G.size[1]).toBeLessThanOrEqual(0.5);
+    expect(Number.isInteger(G.rise)).toBe(true);
+    expect(G.rise).toBeGreaterThan(0);
+    expect(G.most).toBeGreaterThan(0);
+    expect(G.most).toBeLessThanOrEqual(1);
+    expect(G.tall).toBeLessThan(P.tall);
+    expect(G.ease).toBeGreaterThan(0);
+    expect(G.lit).toBeGreaterThan(P.lit);
+    // Its stipple: a grain has from `tone[0]` to `tone[1]` of that light, so in the plume's pale body some stand darker than it and some brighter; a grain is whole inside `whole` of its radius and soft from there out.
+    expect(G.tone[0]).toBeGreaterThan(0);
+    expect(G.tone[0]).toBeLessThan(1);
+    expect(G.tone[1]).toBeGreaterThan(1);
+    expect(G.whole).toBeGreaterThan(0);
+    expect(G.whole).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('sCell.y = mod(sCell.y, uRunWallSprayLook.w);');
+    expect(RUN_FRAG).toContain('- vec2(0.0, uRunWall.y * uRunWallSprayLook.w);');
+    expect(RUN_FRAG).toContain('length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5))');
+    expect(RUN_FRAG).toContain('* (1.0 - word) * uRunWallForm.z;');
+    expect(L.left).toBeGreaterThan(0);
+    expect(L.left).toBeLessThan(1);
+    expect(L.from).toBeLessThan(L.to);
+    // Its dust is the wall's own amber (the fringe's matter), not the air's pale grey, and it is lit by its billows' sides, so it rolls (D690, row 1).
+    expect(RUN_FRAG).toContain('vec3 fLit = mix(uRunWallPale, uRunWallPlumeGold, fPlume) * (wFill * mix(mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)), uRunWallPlumeUp.z, fPlume));');
+    expect(L.shade).toBeGreaterThan(0);
+    expect(L.lit).toBeGreaterThan(L.shade);
+    expect(L.gain).toBeGreaterThan(0);
+    // It gives up its share behind type as the air's light does, and the air past the line takes a share of it.
+    expect(RUN_FRAG).toContain('fLit *= 1.0 - uRunWallWord.y * word;');
+    expect(L.air).toBeGreaterThanOrEqual(0);
+    expect(L.air).toBeLessThanOrEqual(1);
+    const line = 'wLit = mix(wLit, fLit, foot);';
+    expect(RUN_FRAG).toContain(line);
+    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('aLit = mix(aLit, fLit, uRunWallLowLeft.w * foot);'));
+    expect(RUN_FRAG.indexOf('aLit *= 1.0 - uRunWallWord.y * word;')).toBeLessThan(RUN_FRAG.indexOf(line));
+    expect(RUN_FRAG.indexOf(line)).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(mix(wLit * wCover + aLit'));
+    // What it hides is as it was: the foot changes the mass's matter and light, not its cover.
+    expect(RUN_FRAG).toContain('float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
 
   it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {
@@ -327,6 +431,10 @@ describe("the dust's run along the glass", () => {
     expect(S.thin).toBeLessThan(1);
     expect(S.deep).toBeGreaterThan(0);
     expect(S.deep).toBeLessThanOrEqual(1);
+    // Where type stands it gives up a share of its light, never all of it (a black bar behind the hours), and it hides as much as it did.
+    expect(S.word).toBeGreaterThan(0);
+    expect(S.word).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('shown *= 1.0 - uRunSmokeWord * softShadeStands(');
     expect(S.sweep).toBeGreaterThan(0);
     expect(S.sweep).toBeLessThan(1);
     expect(S.tear).toBeGreaterThan(0);

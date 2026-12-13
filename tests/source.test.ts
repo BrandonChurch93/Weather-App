@@ -1002,10 +1002,12 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
   });
   it('the ceiling (D55): twice the most a lawful minute asks of a host, by the sum DATA gives', () => {
     // One place: POINT, STATIONS, GRID, HOURLY, FORECAST and OBS and OBSLIST of 4 stations = 13; ALERTS twice; each tried 3 times.
-    expect(lawfulMinute(NWS_HOST, 1)).toBe((13 + 2) * 3);
-    expect(ceilingOf(NWS_HOST, 1)).toBe(90);
-    expect(ceilingOf(NWS_HOST, 3)).toBe(2 * (3 * 13 + 2) * 3);
-    expect(ceilingOf(NWS_HOST, 0)).toBe(90);
+    // Until Dec 12, 2026: (13 + 2) * 3, 90 and 2 * (3 * 13 + 2) * 3. The 1 a place is the window of readings 3 hours
+    // back, tried once (fault row 500; src/data/load.ts, `past3Window`).
+    expect(lawfulMinute(NWS_HOST, 1)).toBe((13 + 2) * 3 + 1);
+    expect(ceilingOf(NWS_HOST, 1)).toBe(92);
+    expect(ceilingOf(NWS_HOST, 3)).toBe(2 * ((3 * 13 + 2) * 3 + 3));
+    expect(ceilingOf(NWS_HOST, 0)).toBe(92);
     // The data repo. The round: STORMS, aurora, the list twice, two meta files, 9 pictures = 15. The Map: the meta
     // file and the three pictures of NOW = 4; three layers stepped, a meta file and 24 pictures each = 75; the
     // rain's meta file and two pictures = 3. 97 in all, each tried 3 times.

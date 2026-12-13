@@ -23,7 +23,7 @@ import { isFallingKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
-import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
@@ -96,6 +96,11 @@ export interface SourceValues extends Values, SceneValues {
    * layer in view, so in a change of layer the Map's chips cross from what they read on the layer left.
    */
   layer(of: Address['layer']): SourceValues;
+  /**
+   * The same address under another kind, at that kind's hour and in its place (the keeper's seam of Dec 12, 2026): in a change
+   * of kind the Map's chips of one side are told from the other side's. Undefined while that kind's set is not held.
+   */
+  kind(of: Address['kind'], time?: Address['time'], place?: Address['place']): SourceValues | undefined;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -286,6 +291,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   // The app's own clock: the latest instant handed in. The ceiling counts by it, and it never runs back
   // (two readers of one frame may hand in instants a little apart).
   let lastMs = 0;
+  /** The readings 3 hours back the visit has asked for, by station (load.ts, `past3Window`). */
+  const windows = new Map<string, Past3Reading[]>();
   /** How many calls the ceiling has refused: a round in which it refused one is a round cut short. */
   let refusals = 0;
   /** The same count for the data repo: a read of the Map during which it refused a call is a read cut short, and is asked again. */
@@ -337,6 +344,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (noLine() || allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  /** A window of readings (load.ts, `past3Window`) is asked only while the ceiling has a call left for it. */
+  const room = (address: string): boolean => guard.room(address);
   /** The reader of Search's rows: the same calls, counted by the rows' own ceiling; nothing while the host itself is left alone. */
   const rowOutside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || (!leftAlone(address) && rowGuard.allow(address)) ? givenOutside(address) : null);
   const rowsLeftAlone = (address: string): boolean => leftAlone(address) || rowGuard.stopped(new URL(address).host);
@@ -649,6 +658,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       back,
       kept: options.kept ?? null,
       nowMs: worldMs,
+      windows,
+      room,
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
       onReply: first
         ? (set) => {
@@ -1146,7 +1157,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const endFill = beginFill(place.id);
     // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
     const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, onReply })
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, windows, room, onReply })
       .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
       .finally(() => {
@@ -1385,7 +1396,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1418,6 +1429,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         layers.set(of, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
       }
       return layers.get(of)!;
+    };
+    // The same address under another kind and its hour, made once for these values; nothing is told to the world's drawers.
+    const kinds = new Map<string, SourceValues | undefined>();
+    const kind = (of: Address['kind'], time: Address['time'] = address.time, place: Address['place'] = address.place): SourceValues | undefined => {
+      const id = `${of ?? ''}|${time ?? ''}|${place}`;
+      if (!kinds.has(id)) {
+        const there = { ...address, kind: of, time, place };
+        const thereKey = keyOf(there);
+        const thereClock = clockOf(there, thereKey, live);
+        kinds.set(id, isHeld(held.get(thereKey)) ? withRows(there, thereKey, live, make(there, thereKey, live, seen, thereClock), seen, thereClock) : undefined);
+      }
+      return kinds.get(id);
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1491,11 +1514,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       of,
       step,
       layer,
+      kind,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1560,7 +1584,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || cutOff || outside === null));

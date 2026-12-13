@@ -156,6 +156,16 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
  */
 export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
 
+/**
+ * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
+ * wall is clear glass: it shows the day behind it and takes the land's own light, so with the sun up it stood as a pale pink
+ * outline round the whole country, brighter than the land's crests (SEEN at FRI 8 AM, 12 hours past NOW, Dec 12, 2026;
+ * approved 09 shows the wall at dusk alone). The wall keeps 1 less `share` of its colour as the sine of the sun's altitude
+ * goes from `from` to `to`: nothing at NOW (the sun about 8 degrees up, 0.14), the whole of it from about 27 degrees up.
+ * A SCALE, not a cap. A START.
+ */
+export const WALL_DAY = { share: 0.8, from: 0.15, to: 0.3 } as const;
+
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
 
@@ -170,12 +180,19 @@ export const FLAT_RADIUS_M = 100;
  * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
  * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
  * stood a little darker between them (one look beside approved 09).
+ * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
+ * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
+ * and 5 times as tall. At cells 2 cm wide and 3 times as tall the points stood as a few round beads. With them the wall's
+ * own light stood at 0.6 for one head, the glints at an amount of 50 and 3 of the sky: a pink-orange glow lay on the sea at
+ * the south-west wall's foot, which approved 09 lacks (the lead's look, Dec 12, 2026). So the wall's light is 0.3 again and
+ * the glints are 10 and 2 of the sky; by day the wall goes by WALL_DAY above.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
+  slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
@@ -263,7 +280,10 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
  * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
  * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
- * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top.
+ * `fullPxPerM`: 0 for the towns (few, far apart: each keeps its light at its least size). A FIELD of specks drawn by the
+ * same drawer (./burst.ts: the rain's grain, a cell's burst) says FIELD_FULL_PX_PER_M: on a frame with fewer pixels to a
+ * metre of the stage than that, a speck held at its least size is as much fainter as its drawn area is larger. A
  * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
  * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
  * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
@@ -276,10 +296,16 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
  * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
  */
+/**
+ * A FIELD OF SPECKS ON A SMALL FRAME: the pixels a metre of the stage at and over which a field's specks keep their
+ * light whole. The three approved sizes stand over it (their pictures are equal with and without it, by the pixels'
+ * hash); a phone held sideways (667x375) stands under it, where the grain's thousands summed to one white oval.
+ */
+export const FIELD_FULL_PX_PER_M = 450;
 export const TOWNS = {
   perSpeckThousands: 8, most: 40,
   spreadKm: [4, 7],
-  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, fullPxPerM: 0, liftM: 0.0015, shoreTexels: 4,
   glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
   smallShare: 0.6, wholeThousands: 1000,
   light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
@@ -336,9 +362,12 @@ export const FLOW = {
  * the left column's words, which then measured under 3 to 1). Every light laid on the slab's top (the cracks' light side, the
  * face's glints, the edge's and the shore's lines) keeps `keep` of itself inside a text block that stands on the open scene
  * and has the whole from `fallPx` CSS px off it (./valleys.ts, `clear`). The dark cracks stay: they take light. `keep` 0: at 0.08 a
- * glint's point still stood between CLOUD and TOP at 393 x 660 (SEEN 6:20 PM MT). A FIRST FORM.
+ * glint's point still stood between CLOUD and TOP at 393 x 660 (SEEN 6:20 PM MT). `runPx`: the fall along a line's own way on
+ * the frame (the lead's D686 of Dec 12, 2026: at 667 x 375 a pale line started again close after "ft" and read as broken; a
+ * flat 18 px fall ends a line beside the words). A line that runs out from under the words comes back over `runPx` of its
+ * own run; one that passes beside them is dimmed only within `fallPx`. A FIRST FORM.
  */
-export const STORM_CLEAR = { fallPx: 18, keep: 0 } as const;
+export const STORM_CLEAR = { fallPx: 18, keep: 0, runPx: 56 } as const;
 
 export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 12, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,

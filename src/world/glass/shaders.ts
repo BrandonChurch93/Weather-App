@@ -75,6 +75,28 @@ const SOLID_BODY = /* glsl */ `  // A body with no hollow: in by the near face, 
 // thicker than the body (in at one face, across the thickness, out by the parallel face, so the leaving ray keeps the
 // entering direction and the body shows what is under and behind it, shifted a little), and a reach of its own for
 // each of the two ways out. Its tint is what the glass takes along the path it truly crosses.
+// The small solid's read of the picture behind it, and the same for a ball that holds a small upright picture of a wide
+// field (the dress's seenWide; the Moon screen's ball, the lead's ruling D672 of Dec 12, 2026): the sight leaves bent
+// away from the ball's middle by uSeenWide times the bend the glass gave it toward the middle (a slab never). The wide
+// sight reads the picture only well inside the frame and goes to the sky's soft copy and the sea under it toward the
+// frame's side (GLASS.wideJoin, a share of the frame; GLASS.wideSoft, how soft that copy is read): turned over at the
+// frame's foot, the picture put the rings of the sea under the ball into the ball's foot as a pale oval, and the sky's
+// own rule put a white disc and its image in the sea into the ball as two round points (both SEEN Dec 12, 2026, Moon,
+// Desktop, frame 0). A frame narrower than GLASS.wideFrame (its width over its height) is read squeezed about the ball's
+// own middle by the share it is narrower, so the ball holds the frame's whole width on every size: unsqueezed, a
+// phone's tall frame stood in the ball as an upright box of sea with the soft sky around it (SEEN Dec 12, 2026, Moon,
+// iPhone, frame 0). Under the level sight the picture gives way to the sea of the sky's soft copy, wholly from
+// GLASS.wideSea down (the sight's own fall): the picture's sea put the ball's own image in the sea into the ball as a
+// dark flat shape with an uneven edge (SEEN Dec 12, 2026, Moon, iPhone, 1 PM by day; main has none, the lead's term of
+// 7:15 PM MT). The wide text stands only in the program of a dress that names it; every other text is as before.
+const SMALL_READ = '  vec2 uvs = proj(P2 + dout * (isSlab ? uSlabReach : uOwnReach));\n  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dout);\n';
+const WIDE_READ = `  vec3 dsee = isSlab ? dout : safeNormalize(V + uSeenWide * (V - dout));
+  vec2 uvs = proj(P2 + dsee * (isSlab ? uSlabReach : uOwnReach));
+  if(!isSlab){ float mid = proj(C).x; uvs.x = mid + (uvs.x - mid) * min(1.0, uRT.x / uRT.y / ${GLASS.wideFrame.toFixed(2)}); }
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dsee);
+  if(!isSlab) trans = mix(envLod(dsee, ${GLASS.wideSoft.toFixed(1)}), trans, smoothstep(0.0, ${GLASS.wideJoin.toFixed(2)}, min(min(uvs.x, 1.0 - uvs.x), min(uvs.y, 1.0 - uvs.y))) * smoothstep(${(-GLASS.wideSea).toFixed(2)}, 0.0, dsee.y));
+`;
+const seenWide = (text: string): string => { if (text.split(SMALL_READ).length !== 2) throw new Error('glass: the small solid has not its one read to widen'); return text.replace(SMALL_READ, WIDE_READ); };
 const SMALL_SOLID = /* glsl */ `
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -94,9 +116,7 @@ const SMALL_SOLID = /* glsl */ `
 #if ROUTE == 1
   vec3 trans = env(dout);
 #else
-  vec2 uvs = proj(P2 + dout * (isSlab ? uSlabReach : uOwnReach));
-  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : beyond(uvs, dout);
-#endif
+${SMALL_READ}#endif
   // sunLine by the path, as the large solid has it; a slab's flat face carries no line (its rolled rim does).
   float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
   float sunShare = isSlab ? 0.0 : safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
@@ -544,10 +564,30 @@ const SMALL_LEVEL = /* glsl */ `
     // gain; uLevelEdge.z: its width in half widths of the dark line), added where the whole colour of the body is made.
     float lvSide = uLevelEdge.x * (2.0 * max(dot(dout, L.sunDir), 0.0) - 1.0);
     vec3 lvLit = L.zenith * (uLevelLit.x * (1.0 - lvSide)) + sunNow * (uLevelLit.y * (1.0 + lvSide));
-    trans = mix(trans, lvLit, uLevelLit.z * lvWet);
+    trans = mix(trans, mix(trans, lvLit, uLevelLit.z) * uLevelTint, lvWet);
     float lvW = uLevelLook.z * uLevel.w * lvUnit;
     lvShine = lvLit * (uLevelEdge.y * (1.0 - smoothstep(0.0, uLevelEdge.z * lvW, abs(lvH + (1.0 + uLevelEdge.z) * lvW))));
     trans += sunNow * (uLevelSun.x * lvWet * safePow(max(dot(dout, L.sunDir), 0.0), uLevelSun.y));
+    // The fine bubbles on the wall under the water (uLevelFine: cells across the radius of the top, the size of a bubble
+    // in cells, its gain): fixed in the glass, one in every second cell, lit by the light the water takes.
+    // A bubble is a dark ring about a clear middle with a small bright dot high in it (uLevelRing: the share the ring
+    // takes of the light behind it, the dot as a share of the bubble, the light at which the dot is whole: under it the
+    // dot dims with the light once more, so by night it does not read as a star). At 0, 1, 0 it is the plain soft dot.
+    if(uLevelFine.z > 0.0){
+      vec3 fq = vWp - modelMatrix[3].xyz;
+      fq = vec3(dot(fq, modelMatrix[0].xyz), dot(fq, modelMatrix[1].xyz), dot(fq, modelMatrix[2].xyz)) * (uLevelFine.x / (uLevel.w * lvUnit * lvUnit));
+      // Each upright row of cells stands at its own height, so near the limb, where the rows stand one behind another,
+      // the bubbles do not line up as rungs (SEEN Dec 12, 2026, Desktop, x about 1837, y 1185 to 1245).
+      fq.y += fract(sin(dot(floor(fq.xz), vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 fc = floor(fq);
+      vec3 fh = fract(sin(vec3(dot(fc, vec3(127.1, 311.7, 74.7)), dot(fc, vec3(269.5, 183.3, 246.1)), dot(fc, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+      float fw = uLevelFine.y * (0.4 + 0.6 * fh.y);
+      vec3 fo = (fq - fc - 0.25 - 0.5 * fh) / fw;
+      float fd = length(fo), fon = lvUnder * step(0.5, fh.x);
+      trans *= 1.0 - uLevelRing.x * fon * smoothstep(0.45, 0.75, fd) * (1.0 - smoothstep(0.8, 1.0, fd));
+      float fday = uLevelRing.z > 0.0 ? min(dot(lvLit, vec3(0.3333)) / uLevelRing.z, 1.0) : 1.0;
+      trans += lvLit * (uLevelFine.z * fon * fday * (1.0 - smoothstep(0.5 * uLevelRing.y, uLevelRing.y, length(fo - (1.0 - uLevelRing.y) * vec3(-0.3, 0.4, 0.0)))));
+    }
   }
 `;
 // The mist in the air over the water a small solid holds (./dress.ts, mist; it needs the level): a soft veil that
@@ -619,7 +659,7 @@ const SMALL_MARKS = /* glsl */ `
   }
 `;
 const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES + (own.bubbleLight ? 'uniform vec2 uSmallBubbleLight;\n' : '') : '') + (own.level ? 'uniform vec4 uLevel; uniform vec4 uLevelLook; uniform vec3 uLevelLit; uniform vec2 uLevelSun; uniform vec3 uLevelEdge;\n' : '') + (own.marks ? 'uniform vec4 uMarks; uniform vec4 uMarkAt; uniform vec4 uMarkLook;\n' : '') + (own.thinWall ? 'uniform vec4 uSmallWall;\n' : '') + (own.mist ? SMALL_MIST_HEAD.slice(1) : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}${own.flow ? ' uniform float uMilkClimb; uniform vec4 uMilkWisp;' : ''}${own.streak ? ' uniform vec4 uMilkStreak;' : ''}${own.grey ? ' uniform float uMilkGrey;' : ''}\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.wide ? 'uniform float uSeenWide;\n' : '') + (own.bubbles ? SMALL_BUBBLES + (own.bubbleLight ? 'uniform vec2 uSmallBubbleLight;\n' : '') : '') + (own.level ? 'uniform vec4 uLevel; uniform vec4 uLevelLook; uniform vec3 uLevelLit; uniform vec2 uLevelSun; uniform vec3 uLevelEdge; uniform vec3 uLevelTint; uniform vec3 uLevelFine; uniform vec3 uLevelRing;\n' : '') + (own.marks ? 'uniform vec4 uMarks; uniform vec4 uMarkAt; uniform vec4 uMarkLook;\n' : '') + (own.thinWall ? 'uniform vec4 uSmallWall;\n' : '') + (own.mist ? SMALL_MIST_HEAD.slice(1) : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}${own.flow ? ' uniform float uMilkClimb; uniform vec4 uMilkWisp;' : ''}${own.streak ? ' uniform vec4 uMilkStreak;' : ''}${own.grey ? ' uniform float uMilkGrey;' : ''}\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -691,6 +731,15 @@ const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in th
 // Compiled only for a dress that names it.
 const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost; uniform vec3 uSlabTopGlow; vec3 stMirrorWas = vec3(0.0); vec3 stFillWas = vec3(0.0); float stClear = 0.0;\n';
 // What the top mirrors, kept apart before the covers, so the light picture can leave it clear (SLAB_TOP_LIGHT). The flat top only (no drops on it: slabWet is 1).
+// The wall of such a slab by the sun's height (./dress.ts, `slabTop.light.wallDay`; asked by the land's builder, Dec 12, 2026: the
+// Map's rolled wall of clear glass shows the bright day behind it and the land's own light, so at 8 AM it stood as a pale pink
+// outline round the whole country, brighter than the land's crests; approved Desktop 09 shows the wall at dusk only). The faces
+// that are no flat top (the rolled wall: `isSlab` false) keep 1 less a named share of their colour (.x) as the sun of light()
+// stands from a named height (.y) to another (.z), the sine of its altitude; under the first height nothing changes, so a dusk
+// and a night are as they were. The top's lines are laid after it and keep their own light. Compiled only for a dress that names it.
+const SLAB_WALL_DAY_UNIFORMS = 'uniform vec3 uSlabWallDay; float stWallIs = 0.0;\n';
+const SLAB_WALL_DAY_IS = '  stWallIs = isSlab ? 0.0 : 1.0;\n';
+const SLAB_WALL_DAY = '  gl_FragColor.rgb *= 1.0 - stWallIs * uSlabWallDay.x * smoothstep(uSlabWallDay.y, uSlabWallDay.z, L.sunDir.y); // the wall by the sun\'s height\n';
 const SLAB_TOP_CLEAR = '  stClear = 1.0 * step(1e-6, uSlabTopGlow.x + uSlabTopGlow.y + uSlabTopGlow.z) * (isSlab ? smoothstep(0.0, 0.5, N.y) : 0.0); stMirrorWas = refl * F; stFillWas = (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * uSlabFill.w * F);\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
 // The light of its place by the slope of the land against the sun: a sun held 30 degrees up on its own side (so a level top is lit the same at every hour of the day), a lit side at most 1.6 of level ground, a side turned from the light keeping a blue floor of its place's light, and the top's mirror taking 0.6 of the hue of its place. The lab's switches that chose these (Dec 11, 2026) are taken out: one text, the one every page hands the driver.
@@ -728,6 +777,8 @@ export interface GlassOwn {
   small?: boolean;
   /** A small solid with a body (a blurred read, a rim amount, an inner light, a white body): the count of the white body's balls, 0 where it has none. Left out: clear glass. */
   body?: number;
+  /** A small solid ball that holds a small upright picture of a wide field (./dress.ts, `seenWide`). Left out: the glass's own read, and the text is as before. */
+  wide?: boolean;
   /** A small solid with seed bubbles cast in it (./dress.ts, `bubbles`). Left out: none, and the text is as before. */
   bubbles?: boolean;
   /** The bubbles show a named share of the overhead light beside the sun (./dress.ts, bubbles.light): one line of the small solid differs, only in the text of a dress that names it. */
@@ -778,6 +829,8 @@ export interface GlassOwn {
   slabTop?: boolean;
   /** With `slabTop`: the top's light by picture too (SLAB_TOP_LIGHT). Left out: none, and the text is as with `slabTop` alone. */
   slabLight?: boolean;
+  /** With `slabLight`: the wall by the sun's height too (SLAB_WALL_DAY). Left out: none, and the text is as with `slabLight` alone. */
+  slabWallDay?: boolean;
   /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
   waterCut?: 'eye' | 'mirror';
 }
@@ -908,7 +961,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS + (own.slabWallDay ? SLAB_WALL_DAY_UNIFORMS : '') : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -1404,7 +1457,7 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? slabRoll(slabMore(SMALL_SOLID)) : own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (own.thinWall ? SMALL_WALL.slice(1) : '') + (own.bubbles ? (own.bubbleLight ? '  refl += (L.zenith * uSmallBubbleLight.x + sunNow * uSmallBubbleLight.y) * smallBubbles(vWp, V, L.sunDir);\n' : '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n') : '') + (own.level ? SMALL_LEVEL.slice(1) : '') + (own.level && own.mist ? SMALL_MIST.slice(1) : '') + (own.marks ? SMALL_MARKS.slice(1) : '') + smallBody(own).slice(1) : SOLID_BODY}#else
+${own.small ? (own.wide ? seenWide : (text: string) => text)((own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? slabRoll(slabMore(SMALL_SOLID)) : own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID)).slice(1) + (own.thinWall ? SMALL_WALL.slice(1) : '') + (own.bubbles ? (own.bubbleLight ? '  refl += (L.zenith * uSmallBubbleLight.x + sunNow * uSmallBubbleLight.y) * smallBubbles(vWp, V, L.sunDir);\n' : '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n') : '') + (own.level ? SMALL_LEVEL.slice(1) : '') + (own.level && own.mist ? SMALL_MIST.slice(1) : '') + (own.marks ? SMALL_MARKS.slice(1) : '') + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = Wp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -1676,7 +1729,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
+${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR + (own.slabWallDay ? SLAB_WALL_DAY_IS : '') : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
@@ -1685,7 +1738,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
+${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + (own.slabWallDay ? SLAB_WALL_DAY : '') + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }

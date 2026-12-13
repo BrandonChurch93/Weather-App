@@ -2,6 +2,10 @@
 // npm run test:holds -- --list            the units and what the table says of each; runs nothing
 // npm run test:holds -- --fresh           forgets the records of this tree first
 // npm run test:holds -- --units <file> --tests <folder> --work <folder> --no-lock    the tool's own test's seams
+// npm run test:holds -- --units <file>    A HANDED TABLE: a PART of the tests by its maker's word (row 501). A test
+//                                         file the tree's own table (tools/test-units.txt) names and the handed table
+//                                         does not is LEFT OUT: named in one line, NOT RUN, and no red. A file NEITHER
+//                                         table names is still run in a unit made for it. The last line says it was a part.
 //
 // `npm run test` holds the heavy lock for as long as every test takes. This runs the same files in UNITS
 // (tools/test-units.txt, tools/lib/test-units.mjs), taking the lock for one HOLD at a time, about 163 s, and
@@ -33,9 +37,10 @@ import { join, relative, resolve } from 'node:path';
 import { ROOT, sha256 } from './lib/facts.mjs';
 import { WORK, arg, flag } from './lib/record.mjs';
 import { TEST_BUILT_WORD, filesThatBuild } from './lib/test-build.mjs';
-import { HOLD_SECONDS, againstTree, countLine, countsOf, holdPlan, mayBegin, outcomeOf, parseUnits, unnamedUnits } from './lib/test-units.mjs';
+import { HOLD_SECONDS, againstTree, countLine, countsOf, holdPlan, leftOutByHanded, mayBegin, outcomeOf, parseUnits, unnamedUnits } from './lib/test-units.mjs';
 
 const LOCK = '/tmp/heavy.lock';
+const OWN_TABLE = resolve(ROOT, 'tools/test-units.txt');
 const table = resolve(ROOT, arg('units') ?? 'tools/test-units.txt');
 const testsFolder = resolve(ROOT, arg('tests') ?? 'tests');
 const work = resolve(ROOT, arg('work') ?? join(WORK, 'test-holds'));
@@ -55,7 +60,13 @@ if (problems.length > 0) {
 }
 const treeFiles = readdirSync(testsFolder).filter((name) => /\.test\.(ts|mjs)$/.test(name)).sort().map((name) => relative(ROOT, join(testsFolder, name)));
 // A test file the table does not name yet is RUN, in a unit made for it (unnamedUnits), and named each time.
-const { unlisted: unnamed, missing } = againstTree(units, treeFiles);
+// A HANDED TABLE (`--units` with a file other than the tree's own) is a part of the tests: what the tree's own table
+// names and the handed one does not is left out by the handed table's maker, and is not run (row 501: a table of the
+// plain units alone ran 26 typed units, 8 min 10 s of holds nobody asked for).
+const { unlisted: notInTable, missing } = againstTree(units, treeFiles);
+const ownUnits = table !== OWN_TABLE && existsSync(OWN_TABLE) ? parseUnits(readFileSync(OWN_TABLE, 'utf8')).units : [];
+const { leftOut, unnamed } = leftOutByHanded(notInTable, ownUnits);
+const leftOutWords = leftOut.length === 0 ? '' : `LEFT OUT by the handed table ${relative(ROOT, table)}, NOT RUN: ${leftOut.length} test file${leftOut.length === 1 ? '' : 's'} that ${relative(ROOT, OWN_TABLE)} names; this is a PART of the tests, not the whole set`;
 const made = unnamedUnits(unnamed, new Set(units.map((unit) => unit.id)));
 units.push(...made);
 const unlisted = unnamed.filter((file) => !made.some((unit) => unit.files.includes(file)));
@@ -64,6 +75,7 @@ const madeWords = made.length === 0 ? '' : ` (${made.length} unit${made.length =
 if (flag('list')) {
   for (const unit of units) console.log(`${unit.id}: ${unit.kind}, ${unit.own !== null ? `a hold of its own, limit ${unit.own} s` : unit.first ? 'begins a hold' : `begins with ${unit.floor} s of a hold left`}, ${unit.files.length} file${unit.files.length === 1 ? '' : 's'}`);
   console.log(`test-holds: ${units.length} units of ${units.reduce((sum, unit) => sum + unit.files.length, 0)} files${madeWords}; ${unlisted.length} test files of the tree in no unit${unlisted.length > 0 ? ` (${unlisted.join(', ')})` : ''}; ${missing.length} files of the table the tree does not hold${missing.length > 0 ? ` (${missing.join(', ')})` : ''}`);
+  if (leftOutWords) console.log(`  ${leftOutWords}`);
   process.exit(unlisted.length > 0 || missing.length > 0 ? 1 : 0);
 }
 
@@ -196,6 +208,7 @@ const owns = units.filter((unit) => unit.own !== null && !results().has(unit.id)
 say(`test-holds BEGINS ${clock()} head ${head.slice(0, 8)} status lines ${statusLines()}: ${units.length} units, ${results().size} kept from before; holds of ${holdSeconds} s${owns.length > 0 ? `; LONGER HOLDS, each a unit's own with the table's named limit: ${owns.map((unit) => `${unit.id} ${unit.own} s`).join(', ')}` : ''}`);
 if (made.length > 0) say(`  NOT NAMED in ${relative(ROOT, table)}, and RUN in units made for them: ${made.map((unit) => `${unit.id}: ${unit.files.join(' ')}`).join('; ')}`);
 if (unlisted.length > 0) say(`  NOT RUN, in no unit of ${relative(ROOT, table)}: ${unlisted.join(', ')}`);
+if (leftOutWords) say(`  ${leftOutWords}`);
 if (missing.length > 0) say(`  the table names files the tree does not hold: ${missing.join(', ')}`);
 let holds = 0;
 let stopped = '';
@@ -206,7 +219,7 @@ while (units.some((unit) => !results().has(unit.id))) {
   const turn = locked ? spawnSync('flock', [LOCK, ...self], { cwd: ROOT, stdio: 'inherit' }) : spawnSync(self[0], self.slice(1), { cwd: ROOT, stdio: 'inherit' });
   if (turn.status !== 0) { stopped = turn.status === 4 ? 'STOPPED: a hold ran nothing (no unit left fits a hold; see the table\'s floors)' : `STOPPED: a hold ended ${turn.status ?? turn.signal}`; break; }
 }
-const end = countLine({ units, results: results(), holds, unlisted, missing, stopped });
+const end = countLine({ units, results: results(), holds, unlisted, missing, stopped: [stopped, leftOutWords].filter(Boolean).join('; ') });
 say(`test-holds ENDS ${clock()} status lines ${statusLines()}`);
 say(end.line);
 process.exit(end.exit);

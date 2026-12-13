@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { instrumentCamera, instrumentPlace } from '../instruments';
-import { ARCH_PIECES, LAB_ARCH_LEG_IN, LAB_ARCH_OUTLINE, LAB_ARCH_TICKS, LAB_ARCH_TUBE_M, LAB_ARCH_UNDER_SHARE, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UNDER_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
+import { ARCH_PIECES, LAB_ARCH_LEG_IN, LAB_ARCH_OUTLINE, LAB_ARCH_TICKS, LAB_ARCH_TUBE_M, LAB_ARCH_UNDER_SHARE, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_ENDS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UNDER_MINUTES, ARCH_SUN_UNDER_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'sun';
@@ -100,7 +100,19 @@ export default defineScene({
     // water (src/world/family/settings.ts, `ARCH_SUN.waterCut`): under the line nothing of it is drawn. `sunk`: 1 under, 0 by day.
     // A polar night names no foot (no sunrise in reach): no sun is staged, as before.
     const turn = (night ? (input.worldMs - (set as number) <= (rise as number) - input.worldMs ? 1 : 0) : share ?? ARCH_SUN_NO_VALUE_SHARE) * Math.PI;
-    const upM = night ? -sun * ARCH_SUN_UNDER_SHARE : sun / 2 + Math.sin(turn) * arch.heightM * ARCH_SUN_UP_SHARE;
+    // THE PATH'S TWO ENDS (the lead's D691 and D707, Dec 12, 2026; MEASURED on the stack 0b1245cd at 8:30 PM, "In 0 minutes": the sun
+    // stood whole over the water inside the arch with its image under it, and nothing said it had set). Over the first and the last
+    // `ARCH_SUN_ENDS_SHARE` of the day the lift that rests the sun whole on the water eases to none, so at sunset and at sunrise its
+    // middle is on the water line, inside the arch, and the family's water cut draws its upper half alone. Across, it is as it was.
+    const ends = share === null ? 1 : Math.min(1, Math.min(share, 1 - share) / ARCH_SUN_ENDS_SHARE), rested = ends * ends * (3 - 2 * ends);
+    // THE SUN GOES UNDER BY THE CLOCK (fault row 477, the lead's D742 of Dec 12, 2026; MEASURED on 5d8319bb, one still a minute: a
+    // half sun on the line at 8:30 PM and none at 8:31 PM, none at 5:32 AM and a half sun at 5:33 AM, a cut of half a disc in one
+    // step). Over the night's first and last `ARCH_SUN_UNDER_MINUTES` the sun eases from the line to its rest under it, so by the
+    // minute it goes on down after sunset and comes up before sunrise; its middle is under the line from the night's first second on.
+    const nearMs = night ? Math.min(input.worldMs - (set as number), (rise as number) - input.worldMs) : 0;
+    // A clock outside the night the values name (the values of one hour staged at another's clock) eases nothing: the rest, as before.
+    const under = nearMs < 0 ? 1 : Math.min(1, nearMs / (ARCH_SUN_UNDER_MINUTES * 60_000)), sunken = under * under * (3 - 2 * under);
+    const upM = night ? -sun * ARCH_SUN_UNDER_SHARE * sunken : (sun / 2) * rested + Math.sin(turn) * arch.heightM * ARCH_SUN_UP_SHARE;
     if (!polarNight) objects.push(box(UNIT, 'sun.arch.sun', 'arch-sun', [place.x - (Math.cos(turn) * arch.widthM * ARCH_SUN_ACROSS_SHARE) / 2, upM, place.z], [sun, sun, sun], { share, make, phase: 0, sunk: night ? 1 : 0 }));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },

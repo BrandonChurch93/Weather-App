@@ -15,7 +15,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
+import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstSet } from './burst';
 import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainNear, rainRates } from './field';
@@ -28,14 +28,14 @@ import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_ROLL, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_DAY, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { heldLight, nightLight, nightPicture, type NightPicture } from './night';
 export { landTopM } from './top';
-export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
+export { drawTowns, fieldLight, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /**
@@ -253,7 +253,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress });
     const topOf = (normal: DataTexture, lines: DataTexture, size: readonly [number, number], uv: Matrix3, most?: number): NonNullable<GlassDressOptions['slabTop']> => ({
       normal, lines, size, uv, tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
-      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow } }),
+      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow, wallDay: WALL_DAY } }),
     });
     // THE HOLDERS (./door.ts, HOLDER): a dress of each side and a body of one speck of the towns' (a burst is drawn by the
     // towns' program), kept for the drawer's life. `held`: their doors still to be met (./door.ts, oneDoor).
@@ -399,23 +399,32 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // top where the cell's light falls; ONE for a cell (by its name), made once and laid again where the cell has moved
       // or changed its width (a move between layouts moves it every frame): no buffer is made for that. The few last
       // cells' are kept, the oldest let go.
-      const bursts = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
-      const grains = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
+      type Kept = { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4; /** The seat's lay owed: done where the field is next drawn or warmed, so a field off the frame is not laid. */ owed: (() => void) | null };
+      const bursts = new Map<string, Kept>();
+      const grains = new Map<string, Kept>();
+      const seatedModel = new Matrix4();
       const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set): TownsDrawn => {
-        const at = [x, z, widthM, set?.specks ?? 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
-        const ground = { x: x - middle[0], z: z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) };
+        // The rain's field (a `set` handed) is too many specks for every frame of a move: it is laid at its seat, a function
+        // of its place and width alone (./burst.ts, `fieldSeat`; fault row 495: it lay as it had lain on the frames before,
+        // so a frame was not one picture), and drawn at its own place and width by a matrix. A cell's burst is laid where it is.
+        const seat = set ? fieldSeat(x, z, widthM) : { x, z, widthM, scale: 1 };
+        const at = [seat.x, seat.z, seat.widthM, set?.specks ?? 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
+        const ground = { x: seat.x - middle[0], z: seat.z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) };
         let one = kept.get(cell);
         if (!one) {
           if (kept.size >= BURSTS_KEPT) { const [oldest, gone] = kept.entries().next().value!; gone.drawn.dispose(); kept.delete(oldest); }
-          one = { at: most === set ? at : '', asked: at, drawn: drawBurst(context.renderer, widthM, night.shown, slabTop.uv, ground, most) };
-          kept.set(cell, one);
+          const drawn = drawBurst(context.renderer, seat.widthM, night.shown, slabTop.uv, ground, most), lay = new Matrix4();
+          const made: Kept = { at: most === set ? at : '', drawn, lay, owed: null, seated: drawn };
+          const settle = (): void => { made.owed?.(); made.owed = null; };
+          // The same drawer, laid where it is owed and drawn through the seat's matrix (the land's own times it).
+          made.seated = { get specks() { return drawn.specks; }, get towns() { return drawn.towns; }, get triangles() { return drawn.triangles; }, warm: () => { settle(); return drawn.warm(); }, fill: (of) => drawn.fill(of), dispose: () => drawn.dispose(), draw: (camera, model, show) => { settle(); drawn.draw(camera, seatedModel.multiplyMatrices(model, lay), show); } };
+          kept.set(cell, one = made);
         }
-        // A cell's burst is laid again in the frame its place moves. The rain's field (a `set` handed) is too many specks
-        // for a frame of a move: it lies as it lay, rigid with the land, until its place has stood one frame, and is laid
-        // again in that frame.
-        if (one.at !== at && (!set || one.asked === at)) { one.drawn.fill(burstSpecks(widthM, set, ground)); one.at = at; }
-        one.asked = at;
-        return one.drawn;
+        const held = one, lays = (): void => { if (held.at !== at) { held.drawn.fill(burstSpecks(seat.widthM, set, ground)); held.at = at; } };
+        if (!set) { lays(); return one.drawn; }
+        one.owed = lays;
+        one.lay.fromArray(seatLay(ground.x, ground.z, x - middle[0], z - middle[1], seat.scale));
+        return one.seated;
       } : null;
       // THE SLAB BY THE LEVEL: the same land on a wider lattice, laid and dressed as this one and under this one's pictures.
       const meshOptions = { cellMetres: fields.grid.cellMetres, wallM, wallRoll: WALL_ROLL, ...given.trial, samplers: read, box: landBoxOf };

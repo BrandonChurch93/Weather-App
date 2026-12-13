@@ -37,6 +37,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
+uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
@@ -135,7 +136,7 @@ float vForm(vec3 u, float n0, float pf){
   ${V.formHaze[0] > 0 ? `// formHaze (order of 12:25 PM, Dec 6: the right lobe holds no bodies, only a thin even veil): a level share of
   // density from formHaze[1] to formHaze[2] across the box, of no form of its own; vHzS is the share by which the
   // place is that haze and not a body (the threads and gaps even out by it: no threads, no whorl in the haze).
-  float val = (core + (1.0 - core) * thin) * cleft; float hz = ${f(V.formHaze[0])} * (uVOwn > 0.5 ? uVHaze : 1.0) * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
+  float val = (core + (1.0 - core) * thin) * cleft * (1.0 - (uVOwn > 0.5 ? uVClear : 0.0) * smoothstep(${f(V.clearWay[0])}, ${f(V.clearWay[1])}, u.x + ${f(V.clearWay[2])} * u.y + ${f(V.clearWay[3])} * (n0 - 0.5))); float hz = ${f(V.formHaze[0])} * (uVOwn > 0.5 ? uVHaze : 1.0) * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
   vHzS = clamp(2.0 - val / max(hz, 1e-4), 0.0, 1.0);
   return max(${f(V.formVeil)}, max(val, hz));` : `return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);`}
 }
@@ -515,6 +516,14 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 }
 `;
 
+/**
+ * WHERE A PIXEL STANDS AMONG THE TYPE, in a fragment shader that holds the shade's chunk (../shared/shade.ts): its place
+ * in CSS px of the frame, from the top left, as the type's blocks are given. One text for every layer of vapour that
+ * gives way under type: the free body below (its lift, by the scene's field) and the gust's spray (../vapour/sheet.ts,
+ * by where the type stands; Dec 12, 2026, 7:40 PM MT: until then the line stood in the body's text alone).
+ */
+export const TYPE_PX_AT = /* glsl */ `vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4)`;
+
 export const VAPOUR_FRAG = /* glsl */ `
 #define VAPOUR_BODY
 ${GUARD}${ENV_PANO}${VAPOUR}
@@ -547,7 +556,7 @@ void main(){
   if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){
     vec3 own = gl_FragColor.rgb / gl_FragColor.a;
     ${shadeSceneLine('own')}
-    vec2 at = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
+    vec2 at = ${TYPE_PX_AT};
     vec2 away = at - uSoftShadePool.xy;
     float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);
     gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));

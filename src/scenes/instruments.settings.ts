@@ -96,7 +96,7 @@ export const LAB_ARCH_LEG_IN = { wide: { right: [0], left: [0] }, narrow: { righ
  */
 export const LAB_ARCH_TICKS = {
   wide: { round: 29, stepDeg: 6, legs: 0, radiusShare: 0.875, gap: 0.0156, plain: [0.0206, 0.0049, 0.0036], top: [0.0241, 0.0052, 0.0039], ends: [0.0206, 0.0049, 0.0036] },
-  narrow: { round: 27, stepDeg: 180 / 26, legs: 4, radiusShare: 0.836, gap: 0.0123, plain: [0.0272, 0.0032, 0.0025], top: [0.0395, 0.0078, 0.0042], ends: [0.0335, 0.006, 0.0028] },
+  narrow: { round: 27, stepDeg: 180 / 26, legs: 4, radiusShare: 0.836, gap: 0.0123, plain: [0.0272, 0.0045, 0.0035], top: [0.0395, 0.0078, 0.0042], ends: [0.0335, 0.006, 0.0028] },
 } as const;
 
 // The objects of kit/spec/SCREENS.md section 4 staged as named stand-ins (kit/sheets/stage.md section 11). Starting numbers, none measured,
@@ -113,13 +113,28 @@ export const LAB_ARCH_TICKS = {
 export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
-export const ARCH_SUN_UP_SHARE = 0.39;
+export const ARCH_SUN_UP_SHARE = 0.43;
+/**
+ * The path's two ends and its top (the lead's D691 and D707, Dec 12, 2026). `ARCH_SUN_ENDS_SHARE`: the share of the day, at each
+ * end, over which the sun comes down from resting whole on the water to its middle on the water line (0.05 of the made day's 898
+ * minutes is 45 minutes: 7:42 PM, 0.947 of the day, stands outside it, so approved 07's place holds). `ARCH_SUN_UP_SHARE` was 0.39:
+ * MEASURED at 1:00 PM from the top mark's lower end to the sun's middle, in sun widths: 0.66 Desktop, 0.67 iPad, 1.16 iPhone at
+ * 0.39; 0.55 Desktop and 1.0 iPhone at 0.43, the top ray's tip just under the marks' line; at 0.47 the upper rays stood among the
+ * marks. At 7:42 PM 0.43 lifts the sun about 5 px of Desktop's 2816, inside the 6 px either way of the grid approved 07 was read on.
+ */
+export const ARCH_SUN_ENDS_SHARE = 0.05;
 /**
  * The sun at night (./sun/index.ts, THE SUN UNDER THE WATER): how far under the water line its middle rests, a share of its width.
  * The family draws the sun 1.06 of the box across with its rays, so 0.6 puts the highest ray tip 0.07 of the width under the line
  * and its small hover never lifts a tip over it. A starting number.
  */
 export const ARCH_SUN_UNDER_SHARE = 0.6;
+/**
+ * The minutes after sunset, and before sunrise, over which the sun eases between the water line and its rest under it (fault row
+ * 477, Dec 12, 2026). 30: with its rays the sun is 1.06 of its box across, so its last ray tip goes under about 25 minutes after
+ * sunset, and a step of the hour that crosses sunset at its half still ends whole under the line. A starting number.
+ */
+export const ARCH_SUN_UNDER_MINUTES = 30;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it
@@ -182,10 +197,18 @@ export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
  * WHEN THE READING CHANGES ON THE PAGE (new data, a new time shown; `needleHeld`, `needleChangeDeg` there): the needle goes from where it stands to `deg`
  * past its new mark the way it came, and settles back, in the same `beats`. `least`: the least change of the mark, in degrees, that is a change of the
  * reading (half of a hundredth of an inch of mercury at 60 degrees an inch).
- * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock); the 1-beat fade to the new angle with reduced motion (the needle
- * stands on its new mark at once).
+ * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock).
  */
 export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
+/**
+ * Pressure: the tap with reduced motion (kit/spec/MOTION.md 6.3, Reduced motion: "`needle.tap` becomes a 1-beat fade to the new angle"). A line of the
+ * small things' builder, Dec 12, 2026 (./pressure/alive.ts, `needleFadeShare`, `needleFaded`), DECIDED BY THAT BUILDER: a first form. When the reading
+ * changes on the page the needle does not move: a needle on the new mark comes as the needle on the old mark goes, both over `beats`, so nothing travels.
+ * On arrival nothing (there is no angle before). A change told while a fade runs begins from the dial as it stands (the lead's term, Dec 12, 2026,
+ * 5:28 PM MT): every needle seen then goes from its own share as the newest comes. `gone`: the share under which a going needle is dropped.
+ * The tip's light goes and comes with its needle: src/world/small/settings.ts, NEEDLE_TIP.fade.
+ */
+export const NEEDLE_FADE = { beats: 1, gone: 0.004 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;

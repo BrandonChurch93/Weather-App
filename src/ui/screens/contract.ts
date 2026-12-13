@@ -133,6 +133,11 @@ export interface Values {
    * layer the chips cross from what they read on the layer left. Undefined where the values cannot say.
    */
   layer?(of: 'rain' | 'temperature' | 'wind' | 'cloud'): Values | undefined;
+  /**
+   * The same values under another kind, at that kind's hour and in its place: in a change of kind the Map's chips of one side are told from
+   * the other side's. Undefined where the values cannot say (values built by hand, a kind whose set is not held).
+   */
+  kind?(of: string | null, time?: number | null, place?: string): Values | undefined;
   /** True when the rows of `result` are the last six places opened (R31, under "RECENT"), not matches of the typed text. */
   recent?: boolean;
   /** Showcase or Live, as the address says. */
@@ -479,6 +484,11 @@ export interface ScreenProps {
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
+  /**
+   * Search alone: the row the keys have lit (kit/spec/SCREENS.md line 563, "Down and Up move the lit row"), counted
+   * among the places' rows. Left out: the layout's own, the first row on Desktop and iPad and none elsewhere.
+   */
+  litRow?: number;
   /** The change of size the frame drawn is in; absent at rest and outside a size move, and the markup is then the layout's own. */
   reflow?: Reflow;
   /**

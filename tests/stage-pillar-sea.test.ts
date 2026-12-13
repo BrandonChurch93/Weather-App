@@ -1,0 +1,77 @@
+// THIS WEEK'S PILLARS ARE CUT AT THE WATER THEY RISE OUT OF (kit/FAULTS.md row 374; the lead's order D999 of Dec 13, 2026; kit/spec/MOTION.md
+// 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes"). The sea is a picture and hides nothing: MEASURED
+// on main e078f60d, iPad, Now to This Week under rain, no pillar was drawn at frame 60 of 240 and seven whole at 61, each with its top under
+// the water, and their images stood in the sea. The pillar's dress names the glass's own `waterCut` at the stage's sea level. Held here: the
+// word and its level; that only the pillar wears it; and, walked through the real stage and mover, that the cut hides a pillar whole on the
+// first frame of its rise and none of it at rest.
+import { describe, expect, it } from 'vitest';
+import { parseAddress, type Address } from '../src/app/address';
+import { loadConfig, type Layout } from '../src/core/config';
+import type { WorldObject } from '../src/core/frame';
+import * as motion from '../src/motion';
+import { stageFrame } from '../src/scenes';
+import type { Staged } from '../src/scenes/contract';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { domedDress, rodDress, starDress } from '../src/world/stage';
+import { ARCH, ROD } from '../src/world/stage/settings';
+
+const config = loadConfig();
+const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+const START_BARS = 3;
+const FRAMES_A_BEAT = 30;
+const FRAMES = motion.MOVES['screen-to-screen'].lengthBeats * FRAMES_A_BEAT;
+const DAYS = 7;
+const PILLAR = /^week\.pillar\.\d+$/;
+/** The first frame on which the pillars are staged: the one after the lift begins. */
+const FIRST = motion.WEEK_LIFT_BEATS[0] * FRAMES_A_BEAT + 1;
+const LEVEL = ROD.inSea.waterCut.levelM;
+
+const address = (path: string): Address => parseAddress(`${path}?mode=capture`, config);
+const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
+const staged = (state: motion.Shown, motionBars: number): Staged => {
+  const size = config.sizes[state.layout];
+  const frame = stageFrame({
+    address: state.address,
+    format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars,
+    worldMs: Date.parse(config.showcase.moment),
+    place: { id: state.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+    values: null,
+    config,
+  });
+  return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+};
+const tall = (one: WorldObject): number => one.box[1] * one.at.scale[1];
+const top = (one: WorldObject): number => one.at.position[1] + tall(one) / 2;
+const foot = (one: WorldObject): number => one.at.position[1] - tall(one) / 2;
+const pillarsAt = (from: string, to: string, layout: Layout, frame: number): WorldObject[] => {
+  const bars = START_BARS + motion.barsOfBeats(frame / FRAMES_A_BEAT);
+  const mover = motion.moverOfMove(shown(from, layout), shown(to, layout), START_BARS);
+  return motion.moverStaged(mover, bars, (state) => staged(state, bars)).objects.filter((one) => PILLAR.test(one.id));
+};
+
+describe('the pillars: cut at the water', () => {
+  it('the pillar\'s words name the glass\'s cut at the sea\'s level, one pixel soft, as the arch\'s does', () => {
+    expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1 } });
+    expect(ROD.inSea.waterCut).toEqual(ARCH.waterCut);
+    expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea });
+    // The cut takes no word of the pillar's dress.
+    for (const word of Object.keys(ROD.inSea)) expect(Object.keys(ROD.domed), word).not.toContain(word);
+  });
+
+  it('only the pillar is cut: the rod\'s own dress and the Moon\'s star\'s name no cut', () => {
+    expect(rodDress(0.03)).not.toHaveProperty('waterCut');
+    expect(starDress(0.03)).not.toHaveProperty('waterCut');
+  });
+
+  it.each(LAYOUTS)('%s: Now to This week: on the first frame of the rise every pillar is whole under the cut, and at rest none of it is', (layout) => {
+    const early = pillarsAt('/now', '/week', layout, FIRST);
+    expect(early).toHaveLength(DAYS);
+    for (const one of early) expect(top(one), one.id).toBeLessThan(LEVEL);
+    const rest = pillarsAt('/now', '/week', layout, FRAMES);
+    expect(rest).toHaveLength(DAYS);
+    for (const one of rest) expect(foot(one), one.id).toBeCloseTo(LEVEL, 9);
+    // And This week as it stands alone: every foot on the level the cut is at.
+    for (const one of staged(shown('/week', layout), START_BARS).objects.filter((object) => PILLAR.test(object.id))) expect(foot(one), one.id).toBeCloseTo(LEVEL, 9);
+  });
+});

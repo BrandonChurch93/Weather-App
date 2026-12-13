@@ -38,6 +38,8 @@ export interface ScreenShown {
   timeBar: TimeBar | null;
   touch: TouchRead | null;
   scroll: PanelScroll | null;
+  /** The row of Search the keys have lit (./openFocus.ts, `LitRow`); null or left out: the layout's own. */
+  litRow?: number | null;
 }
 
 /** The props the screen in view is drawn with. */
@@ -58,6 +60,7 @@ export function screenPropsOf(shown: ScreenShown): ScreenProps {
     timeBar: shown.timeBar,
     touch: shown.touch,
     scroll: OVER_ROUTES.includes(address.route) ? null : shown.scroll,
+    ...(address.route === 'search' && typeof shown.litRow === 'number' ? { litRow: shown.litRow } : null),
   };
 }
 
@@ -356,8 +359,8 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands
   // under the list is not handed either, or the list's glass would show it as a soft smear.
-  // Under a short list the cut thins down the room the full list would take (`listLetGo`): an icon there is handed at
-  // the share the page's words keep at its centre's height.
+  // Under a short list the room the full list would take is let go too, thinning only at its foot (`listLetGo`): an
+  // icon there is handed at the share the page's words keep at its centre's height, none in the room's whole part.
   const listPanel = out.panels.find((panel) => panel.id === UNDER_CUT_BY) ?? null;
   const list = listRoom(listPanel, frame.s)?.rect ?? null;
   const kept = (rect: Box): number => (list !== null && centreIn(rect, list) ? 1 - listLetGo(listPanel, frame.s, rect.y + rect.height / 2) : 1);

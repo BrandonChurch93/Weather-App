@@ -148,6 +148,30 @@ export const RAIN = {
   // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
   // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
   windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
+  // INSIDE THE HOUR RING (iPad and iPhone, where the part `funnel.ringed.part` stands in the frame) the lean reads no
+  // more wind than `ringedMostMph` (the lead's ruling of Dec 12, 2026, 2:50 PM MT: inside the ring the picture's
+  // near-plumb curtain wins over MOTION 3.20's lean at the cap, as O33 did for the snow; Desktop and the close view
+  // keep the law whole). SEEN before it: under the hurricane's 81 mph the fall left the ring's disc between the 4 PM and
+  // 5 PM marks and landed on the sea outside it, on both sizes. 9 is the wind of the other rainy kinds, none of which is
+  // over it, so their lean is as it was; the side is the wind's as ever.
+  ringedMostMph: 9,
+  // THE BLOWN FALL (the lead's row of Dec 12, 2026, 3:08 PM MT: under the hurricane the fall read as hard thin strokes
+  // where the picture has a soft shaft). In a wind this strong a drop is torn to spray before it lands, so the marks give
+  // light up to the haze: from `fromMph` of the frame's wind to `fullMph` (3.20's STATED 74 mph, where an eye forms) a
+  // mark keeps `mark` of its light, the veil's thickness a metre is taken `veil` times and its most rises to `most`.
+  // The column's width, its foot and its rim stay as they stand (a lab of the same day: wider and down to the sea it
+  // read as one pale slab with a straight foot on the water). No other rainy kind is over 9 mph, so none moves.
+  // By eye beside the picture, none exact. The streaks inside the haze are `streak`, below.
+  // `leanMph` (D659, the lead's ruling of Dec 12, 2026, 6:16 PM MT, on the lean lab beside the picture): a fall blown whole
+  // leans by no more wind than this where no ring stands too, so the hurricane's fall is the picture's upright curtain under
+  // its spiral; by the blown share, so a rain under `fromMph` keeps the law whole. Which side it leans to is not touched.
+  // `leanSteps` (D764): between `fromMph` and `fullMph` the seen lean goes evenly by the blown share (./setup.ts, blownLeanMph);
+  // the halvings that find the wind whose lean that is, 24: finer than a thousandth of a mph.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9, leanSteps: 24,
+    // `streak`: the blown haze stands in threads (D652 under the hour ring, D659 where none stands). `share` of the haze given to
+    // the threads at a whole blow, a thread `acrossM` wide under the ring and `acrossOpenM` where none stands (D659: softer there), `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
+    // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.
+    streak: { share: 0.85, acrossM: 0.035, acrossOpenM: 0.05, alongM: 0.6, falls: 6, from: 0.4, to: 0.7, gain: 3.0, skew: 0.37, layer: 0.41 } },
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
@@ -191,7 +215,19 @@ export const RAIN = {
   // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
-  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // The lead's D935 (Dec 13, 2026): MEASURED on Now in the kind rainbow, frame 600, the measure's three windows, red
+  // over blue of all marks on the screen: at 1.3 ours stood 0.89 / 0.87 / 0.79 to the picture's 0.94 / 0.90 / 0.86,
+  // at 1.95 they stand 0.93 / 0.90 / 0.84 (the long streaks 0.96 / 0.90 / 0.93 to the picture's 0.98 / 0.92 / 1.00).
+  // At 2.6 all marks overshoot (0.97 / 0.93 / 0.89). The marks' own light is by then warmer than the picture's: the
+  // rest of the gap is the ground's.
+  layoutSun: { desktop: 1.0, ipad: 1.95, iphone: 1.0 },
+  // `driven` (row 503, the lead's word of Dec 12, 2026, 10:37 PM MT): what a driven rain keeps of a layout's dress,
+  // the numbers that stood before row 503 for a thread's length (`streak.layoutLen`), a lead's width
+  // (`lead.layoutWide`) and a lead's cover (`lead.layoutCover`). The layout's own give way to these from the first
+  // wind speed of `mph` to the second (the frame's own wind: a hold on the lean is not heard). MEASURED by eye at 1 to 1, frame 600: with the ring's long streaks the iPad's
+  // hurricane (81 mph) was a sheaf of long ruled strokes across the hour ring's words. The first speed is the
+  // gust's top (`gust.toMph`): the ring's light rain keeps its own whole.
+  driven: { mph: [17, 50] as readonly [number, number], len: { desktop: 1.0, ipad: 1.0, iphone: 2.9 }, wide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, cover: { desktop: 1.0, ipad: 1.0, iphone: 1.0 } },
   layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: 4.0, iphone: -2.0 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
@@ -263,12 +299,26 @@ export const RAIN = {
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.0, iphone: 2.9 },
+    // Row 503 (the lead's D843, Dec 12, 2026): MEASURED on Now in the kind rainbow, frame 600, the measure's three
+    // windows: at 1.0 the iPad held 3 / 3 / 1 streaks over 20 px, 23 to 26 px long, to the picture's 9 / 13 / 4 of
+    // 37 to 41 px; at 3.0 it holds 8 / 11 / 6 of 34 to 37 px. The iPhone's stood 29 to 44 px long to the picture's
+    // 51 to 61 and stands 41 to 68. Desktop's is 1 and its frames are the same bytes.
+    layoutLen: { desktop: 1.0, ipad: 3.0, iphone: 4.6 },
     // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 },
+    // A speck's dash on each layout (row 503, step two; the lead's D901 and D931, Dec 13, 2026): the share of the open
+    // shutter's way a speck shows (`speckShutter` on Desktop) and the most widths it keeps above its ball (`speckRound`
+    // on Desktop). On the two smaller worlds the shutter's way of a speck is well under a pixel, so it stood as a round
+    // dot where the pictures hold short dashes. MEASURED on Now in the kind rainbow, frame 600, the measure's three
+    // windows: at 0.35 and 1.2 the iPad's marks were 5.5 / 5.5 / 4.6 px long at the median with 44 of 78 / 48 of 76 /
+    // 38 of 57 under 6 px, to the picture's 7.1 / 9.0 / 8.1 px and 27 of 77 / 17 of 79 / 15 of 49; at 3 and 4 they are
+    // 7.7 / 7.5 / 6.8 px with 20 of 92 / 19 of 90 / 22 of 79. The iPhone's: 5.9 / 5.2 / 5.7 px, then 8.2 / 7.5 / 7.9,
+    // to the picture's 7.8 / 8.3 / 7.3. (At 4 and 5: 10.4 / 10.2 / 9.1 and 9.3 / 9.6 / 9.6 px, over the pictures'.)
+    // Desktop's are `speckShutter` and `speckRound` themselves and its frames are the same bytes.
+    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 3 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 4 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -402,7 +452,14 @@ export const RAIN = {
     // floor is two pixels of the frame and one of the water's mirror (drawn at half the frame's size), so 6 floors
     // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
     // is not cut at all.
-    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    // Row 503 (D843, and the lead's word of Dec 12, 2026, 10:37 PM MT), MEASURED with tests/rain-measure.mjs on Now
+    // in the kind rainbow, frame 600, the three windows. A wider line here carries more light: on iPad at 0.52 wide
+    // and the cover whole the long streaks' light across stood 0.54 / 0.46 / 0.50 px of white to the picture's
+    // 0.44 / 0.40 / 0.37 (0.36 wide drew 0.38 / 0.34 / 0.39). `layoutCover`: a long streak's cover on each layout, a
+    // multiple of `cover`. As they stand the iPad draws 0.45 / 0.38 / 0.38 px of white and the iPhone 0.41 / 0.44 /
+    // 0.45 to its picture's 0.48 / 0.52 / 0.45. The lines still measure 2.2 to 2.6 px wide to the pictures' 3.2 and
+    // over: the card's pin (tests/rain-short.test.ts) holds the width under 0.68.
+    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.6 }, layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
     // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
     // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
     // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
@@ -680,7 +737,24 @@ export const SNOW = {
    * opens 41 to 42 draws with no fleck culled (0.33 opened 44), so at `low` the line holds nothing back. In the open fall iPad's and iPhone's counts open fewer draws than these at every level (at most 62,
    * 37 and 17, and 26, 19 and 17: a draw for each `perDraw` and one more for each of a layer's two lots), so there the
    * line is never met; in a box (`boxed.times`) a count is asked twice over at every level, and the line holds
-   * that too (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
+   * that too. DESKTOP AT `medium`, Dec 12, 2026 (the lead's word of 2:37 PM MT): the frame without the snow had grown to 104 to
+   * 107 draws (MEASURED: 181 a frame on two frames of the page at `medium`, 77 of them the snow's; 182 to 184 and 76 to 77 by
+   * the vapour's count on a live page), over the table's 180. So the line at `medium` is the table less 107 and 3 to
+   * spare, 70, and the count at `medium` is 0.6 of the whole: on the page it opens 66 draws on the same two frames, under
+   * the line, so no fleck is held back there (0.5 opened 57 and read thinner by eye, 0.4 opened 44 and read sparse); on a
+   * frame with no type to give way to the count alone asks 75 and the line holds, as at `high`.
+   * DESKTOP AT `low`, the same day (the lead's ruling of 3:08 PM MT: the live range first, then by the table). MEASURED on a
+   * live page of the tools at `low`, 27 frames over 15 s: 139 to 142 draws of the table's 140, the snow's 33 to 36 of them and
+   * 106 without the snow on every frame; 14 of the frames were over the table. So the line at `low` is the table less 106
+   * and 3 to spare, 31, and the count is sized under it as it was under 42 (0.22 of the count: with the line lifted no
+   * frame asks more than the line, so no fleck is held back and none blinks). At `high` the same page read 213 to 219 of
+   * 220, 109 without the snow: inside the table, and its line stands as it was sized on Dec 8.
+   * FEWER, LARGER DRAWS, the same day (the lead's word of 3:42 PM MT: the way back at `low` is not the line). A draw holds
+   * `perDraw` flecks, 24 from 8 (this dress's own list of pieces, the glass's `piecesMost` for one dress). MEASURED on the page at `low`, frames 300 and 420,
+   * with the count as it stood on main (0.31): the same bytes as main's stills, and frame 420 draws 118 for 139, the snow's
+   * 14 for 35. So the count comes back with no line moved: 0.5 at `low` (125 draws on frame 420, the snow's 21) and main's
+   * 0.7 at `medium`. The lines stand as hard lines; no count meets them now, so no fleck is held back at any level.
+   * (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
    * with the count asked once: 41 draws a frame at rest and 46 at the most, 13 of them the snow's, of the table's 140;
    * so twice over fits at `low` as at the others, and the Map's fall is one fall at every level). The falling snow opens 18 at most. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
    * in, after the glass, as in the glass's own pass (fault 156: drawn before the glass it cut a hole of its own shape
@@ -698,11 +772,17 @@ export const SNOW = {
    * the box's scale, its width over this one (the Map's 0.444 m of 3.6 m: 0.123 of Now's travel), so it can be followed
    * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
    * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
+   * D648 (the lead's ruling of Dec 12, 2026, 6:07 PM MT, on the snow lab beside the picture): Desktop's count doubled at 0.7 of
+   * the size, a fleck drawn longer along its way, the nearest and the farthest layers fewer, softer and fainter. Desktop's low
+   * share is 0.3 so the blizzard's fullest frame stays under its line of draws and no fleck is held back.
+   * D716 (the lead's ruling of Dec 12, 2026, 7:15 PM MT): iPad and iPhone at the finer size must still show a field, so their
+   * counts rise by the room under their tables of draws (config tiers.budgets), each level's share sized by its own table. iPhone's
+   * low keeps the count it had (40 flecks for 39): that frame stands over its table without the snow.
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.31 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 82, low: 42 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 2000, ipad: 1000, iphone: 400 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.3 }, ipad: { high: 1, medium: 0.6, low: 0.1 }, iphone: { high: 1, medium: 0.2, low: 0.1 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 31 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.0056, 0.0168] as const, wide: 0.28, blunt: 3.5, sides: 12,
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
-    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
-      sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
+    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.012, 0.03, 0.16, 0.25, 0.288, 0.26] as const, deep: 0.2,
+      sharp: [0.7, 0.8, 1.3, 1.6, 1.3, 1.0] as const, opacity: [0.28, 0.36, 0.75, 0.85, 0.45, 0.28] as const, blurM: [0.022, 0.009, 0.003, 0.0015, 0.003, 0.008] as const, streak: [0.12, 0.25, 0.7, 0.7, 0.5, 0.3] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
   /**
    * The blizzard's two events on the open driving snow (MOTION 3.10; the frame's events), a first form. `gust`: "speed
    * x 1.4 ... for 3 beats"; `lull`: "speed x 0.6 for 4 beats". `speedK`: the stream's speed at the event's middle, times
@@ -766,8 +846,8 @@ export const SNOW = {
    */
   glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
     frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 130, 0] as const, sun: 0, facet: 0.8, tint: [1.64, 1.56, 0.34] as const, night: { fitSunDeg: -2, fall: 0.75, white: 1 } } },
-  /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
-  perDraw: 8,
+  /** Flakes in one draw: the pieces of the snow's own dress (the glass's `piecesMost` for one dress, at most GLASS.piecesCap). */
+  perDraw: 24,
 };
 
 /**

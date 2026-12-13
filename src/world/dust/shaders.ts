@@ -108,6 +108,7 @@ uniform vec4 uRunDark; // the dark plume: its row, the share of its thick brown 
 uniform vec4 uRunSmokeForm; // the dark plume: the share of the way in from its card's side and from its own swept side over which it comes to be whole, and the shares of its half width from its core's line at which the dark core begins to end and is gone
 uniform float uRunSmokeOff; // the dark plume: how far under its middle line its dark core's line lies (a share of its half width)
 uniform float uRunSmokeLeast; // the dark plume: the share of its dark core left where its middle billows thin it most
+uniform float uRunSmokeWord; // the dark plume: the share of its light it gives up where type stands
 uniform float uRunBankShade; // the bank alone: how far from its middle line to its under edge its shade begins
 uniform float uRunFade; // the cloud alone: the dust at which it is at its fullest; under it the cloud thins evenly to nothing, so it has no front and no edge
 uniform vec2 uRunSpeck; // a dark speck's width as a share of its cell's: the least and the most
@@ -120,7 +121,21 @@ uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in width
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
 uniform vec4 uRunWallAir; // the air past the wall's line: how much it hides, its light on a billow's far side and on the side facing the light, the gain of that
 uniform vec3 uRunWallAirPale; // the air past the wall's line: its matter
-uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
+uniform vec4 uRunWallLow; // the wall's foot: the heights over the horizon under which it is pale and over which it is not (frame heights), the share of the mass that is pale there, and how far the wide billows move that height
+uniform vec4 uRunWallLowLeft; // the wall's foot: the share of its height it has under the frame's left, the places (frame heights right of the box's middle) from which and at which it comes to its whole height, and the share of it the air past the line takes
+uniform vec4 uRunWallPlume; // the wall's foot: its one plume: where it stands (frame heights right of the box's middle), its half width, how far it leans a height it rises, and its share of the foot at its middle
+uniform vec3 uRunWallPlumeGold; // the plume's own matter at its middle: a deeper gold than the fringe's, since the pale sky shows through the mass and greys it
+uniform vec4 uRunWallPlumeUp; // the plume: the height it is gone at (frame heights over the horizon), how far the billows thin and thicken it, its light, and how many of its widths it has at the sea, where it is spray
+uniform vec4 uRunWallSpray; // the plume's spray of single grains: a cell's width (frame heights), the greatest share of the cells that hold a grain, how far across the plume they reach (its widths at that height), and the height over the horizon they are gone at (frame heights)
+uniform vec3 uRunWallCore; // the plume's core at the sea: the height over the horizon it is gone at (frame heights), how many times narrower than the plume it is, and how much more light it has at its most
+uniform vec4 uRunWallSprayEase; // the spray's grains: the width of dust over which a cell's grain comes whole, the least and greatest share of its light a grain has (so in the plume's pale body some stand darker than it and some brighter: its stipple), and the share of its radius inside which it is whole
+uniform vec4 uRunWallSprayLook; // the spray's grains: a grain's least and greatest radius (shares of a cell), its light, and how many cells a grain rises in a cycle (whole, and the pattern comes round in as many, so the loop closes)
+uniform vec3 uRunWallLowLight; // the wall's foot: its light on a billow's far side and on the side facing the light, the gain of that
+uniform vec3 uRunWallWord; // where type stands: the share of its light the lit fringe gives up, the share of its light the air gives up, and the least device px a CSS px
+uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
+uniform vec4 uRunWallTile; // the wall's billows: whole tiles a pattern, the gain on a channel about its middle, how far the wide billows bend the fine read (tiles), where in the tile's depth it reads
+uniform vec4 uRunWallMid; // the tile's middle levels (its body, its grain), how many times finer the fine read is (whole), and how much deeper it reads
+uniform vec4 uRunWallShare; // the three billows' shares of the line's tear (widest first; they sum to 1), and the grain's share of the forms in the shade (the rest is the second billow's)
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
@@ -136,30 +151,58 @@ float runNoise(vec2 x, float period){
 }
 // The wall's dust at a place (frame heights from the box's middle): how far past its torn line the place is, the finest billow there, and the two wide billows there.
 vec3 wallPast(vec2 at){
-  float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w, wy = at.y / uRunWall.z, wc = uRunWallLook.x;
-  float w1 = runNoise(vec2(wx * wc, wy * wc + 31.0), wc);
-  float w2 = runNoise(vec2(wx * wc * 2.0 + w1, wy * wc * 2.0 + 7.0), wc * 2.0);
-  float w3 = runNoise(vec2(wx * wc * 4.0 + 1.5 * w2, wy * wc * 4.0 + 1.2 * w1), wc * 4.0);
-  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (0.45 * w1 + 0.3 * w2 + 0.25 * w3 - 0.5), w3, 0.6 * w1 + 0.4 * w2);
+  // The frame's own tile of billows (the vapour's: its body, and its grain for the finest), whole tiles a pattern, so a travel of whole patterns is the pattern it began with.
+  vec2 w = vec2(at.x / uRunWall.z - uRunWall.y * uRunWall.w, at.y / uRunWall.z) * uRunWallTile.x;
+  vec4 wide = texture(uVapourNoise, vec3(w, uRunWallTile.w));
+  float w1 = clamp(0.5 + uRunWallTile.y * (wide.r - uRunWallMid.x), 0.0, 1.0);
+  vec4 fine = texture(uVapourNoise, vec3(w * uRunWallMid.z + uRunWallTile.z * (w1 - 0.5), uRunWallTile.w + uRunWallMid.w));
+  float w2 = clamp(0.5 + uRunWallTile.y * (fine.r - uRunWallMid.x), 0.0, 1.0), w3 = clamp(0.5 + uRunWallTile.y * (fine.a - uRunWallMid.y), 0.0, 1.0);
+  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w), 0.6 * w1 + 0.4 * w2);
 }
 void main(){
   // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
   if (vRunAt.w > uRunWall.x) {
     vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
     vec3 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
-    // Where type stands (the blocks' own nearness at this pixel, CSS px of the frame from its top left; no depth in it), the lit fringe is the wall's shade.
+    // Where type stands (the blocks' own nearness at this pixel, CSS px of the frame from its top left; no depth in it), the lit fringe gives up a share of its light, as the air past it does: dim dust, never the wall's shade (a fold turned to shade there was a dark blot behind the words).
     float word = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
-    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = max(smoothstep(0.0, uRunWallLook.y, toward.x), uRunWallWord.x * word);
+    float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
     float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
-    vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
+    vec3 wLit = mix(uRunWallPale * (wFill * (uRunWallLight.x * (1.0 - uRunWallWord.x * word))), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
     // Past the line, the air: pale dust in wide soft billows, lit on the sides that face the light.
     float aCover = uRunWallAir.x * (1.0 - mass) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 aLit = uRunWallAirPale * (wFill * mix(uRunWallAir.y, uRunWallAir.z, clamp(0.5 + uRunWallAir.w * (here.z - toward.z), 0.0, 1.0)));
     // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
     ${shadeSceneLine('aLit')}
     aLit *= 1.0 - uRunWallWord.y * word;
-    gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));
+    // The foot: along the sea the mass's matter and light are its own lit dust, the wall's amber in a soft dim band.
+    // The low foot is a soft band along the sea; ONE plume rises out of it at the left and leans with the wind, wider at its base, where it is spray. The plume is a soft density, thinned and thickened by the billows, never a cut edge, and it is the foot's brightest dust.
+    float fUp = at.y - uRunWallLight.z - uRunWallLight.w, fTall = clamp(fUp / uRunWallPlumeUp.x, 0.0, 1.0);
+    float fOff = (at.x - uRunWallPlume.x - uRunWallPlume.z * fUp) / (uRunWallPlume.y * mix(uRunWallPlumeUp.w, 1.0, fTall));
+    float fHigh = mix(uRunWallLowLeft.x, 1.0, smoothstep(uRunWallLowLeft.y, uRunWallLowLeft.z, at.x));
+    float fBand = 1.0 - smoothstep(uRunWallLow.x * fHigh, uRunWallLow.y * fHigh, fUp + uRunWallLow.w * fHigh * (here.z - 0.5));
+    float fPlume = clamp(uRunWallPlume.w * exp2(-fOff * fOff) * (1.0 - fTall) * mix(1.0 - uRunWallPlumeUp.y, 1.0 + uRunWallPlumeUp.y, here.y), 0.0, 1.0);
+    float foot = uRunWallLow.z * clamp(fBand + fPlume, 0.0, 1.0);
+    vec3 fLit = mix(uRunWallPale, uRunWallPlumeGold, fPlume) * (wFill * mix(mix(uRunWallLowLight.x, uRunWallLowLight.y, clamp(0.5 + uRunWallLowLight.z * (here.z - toward.z), 0.0, 1.0)), uRunWallPlumeUp.z, fPlume));
+    // Its core at the sea, where the dust is thrown up: narrower, low, and the brightest gold of all.
+    fLit *= 1.0 + uRunWallCore.z * fPlume * exp2(-fOff * fOff * uRunWallCore.y * uRunWallCore.y) * (1.0 - smoothstep(0.0, uRunWallCore.x, fUp));
+    ${shadeSceneLine('fLit')}
+    fLit *= 1.0 - uRunWallWord.y * word;
+    wLit = mix(wLit, fLit, foot);
+    aLit = mix(aLit, fLit, uRunWallLowLeft.w * foot);
+    // The spray: single grains of the plume's gold thrown up out of its base, most at the sea and at its middle, rising along its lean and thinning out as they rise. Each is a round soft dot inside its own cell; a cell holds a grain by the dust there, and its grain comes and goes softly.
+    float sUp = at.y - uRunWallLight.z;
+    vec2 sAt = vec2(at.x - uRunWallPlume.x - uRunWallPlume.z * fUp, sUp) / uRunWallSpray.x - vec2(0.0, uRunWall.y * uRunWallSprayLook.w);
+    vec2 sCell = floor(sAt), sIn = sAt - sCell;
+    sCell.y = mod(sCell.y, uRunWallSprayLook.w);
+    vec4 sOne = fract(sin(vec4(dot(sCell, vec2(127.1, 311.7)), dot(sCell, vec2(269.5, 183.3)), dot(sCell, vec2(419.2, 371.9)), dot(sCell, vec2(63.7, 157.3)))) * 43758.5453);
+    float sDust = uRunWallSpray.y * exp2(-fOff * fOff / (uRunWallSpray.z * uRunWallSpray.z)) * (1.0 - smoothstep(0.0, uRunWallSpray.w, sUp)) * smoothstep(0.0, uRunWallLight.w, sUp);
+    float sWide = mix(uRunWallSprayLook.x, uRunWallSprayLook.y, sOne.w * sOne.w);
+    float sGrain = clamp((sDust - sOne.x) / uRunWallSprayEase.x, 0.0, 1.0) * (1.0 - smoothstep(uRunWallSprayEase.w * sWide, sWide, length(sIn - 0.5 - (1.0 - 2.0 * sWide) * (sOne.yz - 0.5)))) * (1.0 - word) * uRunWallForm.z;
+    vec3 sLit = uRunWallPlumeGold * (wFill * (uRunWallSprayLook.z * mix(uRunWallSprayEase.y, uRunWallSprayEase.z, sOne.y)));
+    float wAll = wCover + aCover * (1.0 - wCover);
+    gl_FragColor = vec4(mix(wLit * wCover + aLit * aCover * (1.0 - wCover), sLit, sGrain), wAll + sGrain * (1.0 - wAll));
     return;
   }
   // The way gone and the place across, read through the veil's width (see RunMesh.wide): no saw's edge where a veil widens.
@@ -195,6 +238,8 @@ void main(){
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     vec3 shown = mix(uRunGold * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunHeld.w * (fill * uRunLight.y + key), core);
+    // Where type stands its lit gold is no ground for the words: it gives up a share of its light there and hides as much as it did.
+    shown *= 1.0 - uRunSmokeWord * softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     gl_FragColor = vec4(shown * hides, hides);
     return;
   }
