@@ -93,10 +93,10 @@ export const SHORT_ROD_UNDER_BUTTON = 6;
  * Short: the top mark at the left of the rod lies on the anvil where the foot of its number stands lower under the
  * anvil's top than this share of the anvil's height (the spheres at the anvil's end stand that far under its
  * crown), and the room its number then keeps over the rod's top, px of the frame. START: SEEN on stills Dec 12,
- * 2026: on the spheres at 568 x 320 and 560 x 320 (0.21 and 0.22 of the height), clear of them at 667 x 375,
- * 620 x 430, 740 x 360 and 1024 x 600 (0.17 and less).
+ * 2026: on the spheres at 568 x 320, 560 x 320 and 600 x 320 (0.21, 0.22 and 0.20 of the height), touching them at
+ * 640 x 360 (0.177), clear of them at 667 x 375 (0.166), 620 x 430, 740 x 360 and 1024 x 600 (less).
  */
-export const SHORT_ROD_TOP = { onAnvil: 0.2, over: 3 } as const;
+export const SHORT_ROD_TOP = { onAnvil: 0.17, over: 3 } as const;
 
 /** iPhone: the room a rod mark keeps from the frame's right edge on a phone narrower than the reference frame. START: chosen so 390 px keeps "ft". */
 export const PHONE_ROD_CLEAR = 6;

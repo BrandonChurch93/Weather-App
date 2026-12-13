@@ -32,9 +32,9 @@ const WRITTEN = [[896, 414], [915, 412], [926, 428], [932, 430], [1180, 600], [1
 /** Phones on their side with less room at the right of the rod: the top mark is its number alone. */
 const NUMBER = [[800, 360], [812, 375], [844, 390], [852, 393]] as const;
 /** The rod stands at the frame's right edge: the marks stand at its left, the top one its number alone. */
-const LEFT = [[600, 340], [620, 430], [640, 360], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
+const LEFT = [[600, 320], [620, 430], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
 /** The lowest of them: the picture is small under type of the same size, and the top mark's number would lie on the anvil. */
-const OVER = [[560, 320], [560, 340], [568, 320], [580, 320]] as const;
+const OVER = [[560, 320], [560, 340], [568, 320], [580, 320], [600, 340], [640, 360]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
 
 function propsOf(size: readonly [number, number], route: string, values: Values, bare = false): ScreenProps {
@@ -191,7 +191,8 @@ describe('Short: the rod of Storm carries its marks', () => {
         expect((placeStyle(part.at, props.frame).top as number) - half, `${part.name} ${tag}`).toBeGreaterThanOrEqual(staged.y(cap.y1));
       }
     }
-    // From 600 px wide the top mark keeps the left of the rod, its rule on the rod's top.
+    // The other frames of the left keep the top mark at the left, its rule on the rod's top: the picture is larger
+    // there, or (600 and 660 x 320) the rod's top stands too close under the search button for a number over it.
     for (const size of LEFT) expect(renderToStaticMarkup(rodOf('storm', propsOf(size, 'storm', showcase))[0]!.content as ReactElement), size.join('x')).toContain('data-rod-side="left"');
   });
 

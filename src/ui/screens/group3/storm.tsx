@@ -227,7 +227,7 @@ export interface ShortRodMark extends RodMark {
  * it). Where the rod stands too near the frame's right edge for that (a phone on its side narrower than 800 px), the
  * marks stand at the left of the rod, number then rule, in the picture's half of the frame; a number that would lie
  * on the anvil there is left out (the top mark aside), so the left side has four of the showcase's five. Where the
- * top mark's own number would lie on the anvil (the lowest frames, 568 x 320), it stands over the rod's top (`over`).
+ * top mark's own number would lie on the anvil (the lowest frames, 568 x 320, 640 x 360), it stands over the rod's top (`over`).
  */
 export function shortRodMarks(frame: FrameLayout, top: Value | undefined): ShortRodMark[] {
   if (frame.layout !== 'short') return [];
@@ -273,7 +273,8 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   // The top mark keeps its place at the left while its number stands over the anvil's end. On the lowest frames the
   // picture is small under type of the same size and the number lies on the anvil's spheres (SEEN on a still at
   // 568 x 320, Dec 12, 2026: the lower half of "50,000"); there the number stands over the rod's top, no rule, its
-  // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil.
+  // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil
+  // (not so from 600 to 690 x 320, where the rod's top stands close under the button: the mark keeps the left there).
   const topMark = left[0];
   if (topMark === undefined || !topMark.top || !cap) return left;
   const crown = staged.y(cap.y0);
