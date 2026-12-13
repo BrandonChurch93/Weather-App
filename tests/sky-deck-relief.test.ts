@@ -183,7 +183,7 @@ describe('a day sheet\'s relief', () => {
     // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
     // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
     // showcase's box up to the frame's top counts as standing type, by the chunk's own nearness over the frame's fall.
-    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));');
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, (1.0 - uSoftShadeGone) * softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));');
     // The gain falls to 1 on a block. The billow is the one the sheet read on this sight line (the same direction,
     // no softness, the day sheets' form), so the sharp sky calls no heap of its own; a kind with a lit side has a
     // relief, or the value would stand at 0.

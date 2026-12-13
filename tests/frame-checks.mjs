@@ -36,6 +36,42 @@ const OUT = join(ROOT, 'out', 'work', 'frame-checks');
 const LOAD_MS = 120000;
 /** The longest a live Map is waited on for a place chip, ms: the chips stand once the land is whole (fault 128 A), which on a rig whose frame takes seconds is some thirty frames after the land's file is in. The wait ends when a chip stands. */
 const CHIP_WAIT_MS = 300000;
+/**
+ * The warnings a live Map is fed in the two finger cases (the lead's D1322 and D1323 of Dec 13, 2026). Both cases open a
+ * visitor's page, which asks the forecast service for the active warnings every minute, and a city under a warning is the
+ * storm's chip on Rain: a press on it opens Storm (kit/spec/SCREENS.md lines 440 to 444; src/ui/screens/map.tsx, the
+ * chips' press). So the chip a case took, and what a tap on it did, followed the weather by the minute (MEASURED Dec 13,
+ * 2026, 1:26 PM MT: the two tap lines red on lake-jackson-tx under KHGX.SV.W.0116). The warnings' ask alone is answered
+ * here, from tests/fixtures/alerts-khgx-sv-0116.json: the service's own reply of Dec 13, 2026, 20:41:40 UTC (1:41:40 PM
+ * MT; saved by TOOLS), one Severe Thunderstorm Warning of NWS Houston/Galveston over Brazoria, Texas, with its polygon as
+ * sent: the warning that put lake-jackson-tx among the iPhone Map's five chips. Its times alone are moved to the hour of
+ * the run (sent five minutes ago, ending in 45 minutes, in the reply's own offset), so the warning stands whenever the
+ * check runs. Every other ask of the page stays the live services'.
+ */
+const WARNED = readJson('tests/fixtures/alerts-khgx-sv-0116.json');
+const ALERTS_ASK = /^https:\/\/api\.weather\.gov\/alerts\/active(\?|$)/;
+const warningsNow = () => {
+  const now = Date.now();
+  const central = (ms) => new Date(ms - 6 * 3600000).toISOString().replace(/\.\d{3}Z$/, '-06:00');
+  const reply = JSON.parse(JSON.stringify(WARNED));
+  reply.updated = new Date(now).toISOString().replace(/\.\d{3}Z$/, '+00:00');
+  for (const feature of reply.features) {
+    const p = feature.properties;
+    for (const name of ['sent', 'effective', 'onset']) p[name] = central(now - 5 * 60000);
+    for (const name of ['expires', 'ends']) p[name] = central(now + 45 * 60000);
+    if (Array.isArray(p.parameters?.eventEndingTime)) p.parameters.eventEndingTime = [central(now + 45 * 60000)];
+  }
+  return reply;
+};
+/** Answers the page's ask for the warnings from the fixture, and counts the asks answered. */
+const feedWarnings = async (page) => {
+  const fed = { asks: 0 };
+  await page.route(ALERTS_ASK, async (route) => {
+    fed.asks += 1;
+    await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(warningsNow()) });
+  });
+  return fed;
+};
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
 const ADDRESSES = [
@@ -1358,6 +1394,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    const fed = await feedWarnings(page); // the warnings from the fixture, not from the weather (D1322)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     // The opening is ended by a key, and the lines wait for it and for no move, by the page's motion.
@@ -1542,13 +1579,15 @@ await withApp(async ({ browser, origin }) => {
             const top = document.elementFromPoint(at.x + dx, at.y);
             return top !== null && top.closest('[data-control^="chip:"], [data-part^="chip:"]') !== null && named(top.closest('[data-control^="chip:"], [data-part^="chip:"]')) === id;
           });
-          if (own) found.push({ id, ...at, width: box.width });
+          if (own) found.push({ id, ...at, width: box.width, storm: el.querySelector('[data-chip-kind="storm"]') !== null });
         }
         return { place, found };
       });
-      // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first.
-      const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place) ?? chip.found.find((one) => one.id !== chip.place) ?? null;
-      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length };
+      // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first
+      // that is not a warned storm's chip (D1322: a press on the storm's chip opens Storm, which is the iPhone case's line below).
+      const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place && !one.storm) ?? chip.found.find((one) => one.id !== chip.place && !one.storm) ?? null;
+      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length, storms: chip.found.filter((one) => one.storm).map((one) => one.id), warningsFed: fed.asks };
+      if (fed.asks === 0) failures.push('map fingers: the page never asked for the warnings, so the fixture did not feed it');
       if (!on) failures.push(`map fingers: no place chip with its own middle in front was found on the Map (${chip.found.length} chips, the place in view ${chip.place})`);
       else {
         const hrefAt = () => page.evaluate(() => window.location.href);
@@ -1682,12 +1721,13 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    const fed = await feedWarnings(page); // the warnings from the fixture, not from the weather (D1322, D1323)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     await pastOpening(page, 'map fingers on iPhone');
     const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true, () => false);
     if (!loaded) failures.push(`map fingers on iPhone: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
-    const find = () => page.evaluate(() => {
+    const find = (on = page) => on.evaluate(() => {
       const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
       const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
       const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
@@ -1710,7 +1750,7 @@ await withApp(async ({ browser, origin }) => {
         seen.add(id);
         const box = el.getBoundingClientRect();
         const at = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
-        if (chipAt(at.x, at.y) === id) chips.push({ id, ...at, width: box.width, height: box.height });
+        if (chipAt(at.x, at.y) === id) chips.push({ id, ...at, width: box.width, height: box.height, storm: el.querySelector('[data-chip-kind="storm"]') !== null });
       }
       // A point of the scene for the pinch's second finger, with the point as far again from the chip inside the frame and free too.
       const pick = (chip) => {
@@ -1725,9 +1765,10 @@ await withApp(async ({ browser, origin }) => {
         }
         return null;
       };
-      const usable = chips.filter((chip) => chip.id !== place);
+      // The chip the fingers take is the first that is not a warned storm's: a tap on the storm's chip opens Storm (D1322).
+      const usable = chips.filter((chip) => chip.id !== place && !chip.storm);
       const on = usable.find((chip) => chip.id === 'seattle-wa' && pick(chip) !== null) ?? usable.find((chip) => pick(chip) !== null) ?? null;
-      return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
+      return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, storm: chips.find((chip) => chip.storm && chip.id !== place) ?? null, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
     });
     // The chips come as the places' data comes: the page is read again, for three minutes at most, until one can be used.
     let found = await find();
@@ -1736,6 +1777,7 @@ await withApp(async ({ browser, origin }) => {
       found = await find();
     }
     record.mapFingersPhone = { ...found };
+    if (fed.asks === 0) failures.push('map fingers on iPhone: the page never asked for the warnings, so the fixture did not feed it');
     if (found.width !== 393) failures.push(`map fingers on iPhone: the window is ${found.width} px wide, not 393`);
     if (!found.on || !found.pinch) failures.push(`map fingers on iPhone: no place chip with its own middle in front and a free point of the scene for a second finger was found (${found.chips} chips, the place in view ${found.place})`);
     else {
@@ -1807,14 +1849,53 @@ await withApp(async ({ browser, origin }) => {
       const tappedTold = await calls();
       const after = await hrefAt();
       await cdp.detach();
-      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after };
+      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after, warningsFed: fed.asks };
       if (!tapped) failures.push(`map fingers on iPhone: a finger's tap on the chip ${on.id} did not make it the place in view (${after})`);
       if (!after.includes('#/map')) failures.push(`map fingers on iPhone: a tap on the chip ${on.id} left the Map (${after})`);
       if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers on iPhone: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
-      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)})`);
+      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)}); the chips ${found.ids.join(', ')}; ${fed.asks} asks for the warnings answered from the fixture`);
+    }
+    await context.close();
+    // The warned storm's chip (the fixture's warning, D1322 and D1323), on a page of its own with nothing pressed before:
+    // a finger's tap on it opens Storm. The chip is taken at rest: the same place on three reads half a second apart.
+    {
+      const visit = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
+      const second = await visit.newPage();
+      second.on('console', (message) => {
+        if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+      });
+      second.on('pageerror', (error) => problems.push(`page: ${error}`));
+      const fedSecond = await feedWarnings(second);
+      await second.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
+      await second.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+      await pastOpening(second, 'map fingers on iPhone, the storm\'s chip');
+      let stormy = null;
+      let seen = await find(second);
+      for (let tries = 0, same = 0; tries < 360 && same < 2; tries += 1) {
+        await second.waitForTimeout(500);
+        seen = await find(second);
+        same = seen.storm && stormy && seen.storm.id === stormy.id && seen.storm.x === stormy.x && seen.storm.y === stormy.y ? same + 1 : 0;
+        stormy = tries === 359 && same < 2 ? null : seen.storm;
+      }
+      let opened = false;
+      if (stormy) {
+        const cdp = await visit.newCDPSession(second);
+        const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+        await touch('touchStart', [[1, stormy.x, stormy.y]]);
+        await touch('touchMove', [[1, stormy.x + 3, stormy.y]]);
+        await touch('touchEnd', []);
+        opened = await second.waitForFunction(() => window.location.hash.startsWith('#/storm'), null, { timeout: 30000 }).then(() => true, () => false);
+        await cdp.detach();
+      }
+      const afterStorm = await second.evaluate(() => window.location.href);
+      record.mapFingersPhoneStorm = { chips: seen.ids, place: seen.place, stormChip: stormy, openedStorm: opened, href: afterStorm, warningsFed: fedSecond.asks };
+      if (fedSecond.asks === 0) failures.push('map fingers on iPhone: the storm\'s page never asked for the warnings, so the fixture did not feed it');
+      if (!stormy) failures.push(`map fingers on iPhone: with the fixture's warning fed (${fedSecond.asks} asks answered) no warned storm's chip with its own middle in front stood at rest on the Map (chips ${seen.ids.join(', ')})`);
+      else if (!opened) failures.push(`map fingers on iPhone: a finger's tap on the warned storm's chip ${stormy.id} did not open Storm (${afterStorm})`);
+      console.log(`map fingers on iPhone, the storm's chip: of the chips ${seen.ids.join(', ')} the warned storm's is ${stormy ? `${stormy.id} at ${stormy.x}, ${stormy.y}` : 'NONE'}; a finger's tap on it ${opened ? 'opened Storm' : 'DID NOT open Storm'} (${afterStorm.slice(afterStorm.indexOf('/index.html') + 1)}); ${fedSecond.asks} asks for the warnings answered from the fixture`);
+      await visit.close();
     }
     for (const problem of problems) failures.push(`map fingers on iPhone: ${problem}`);
-    await context.close();
   }
 
   // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
