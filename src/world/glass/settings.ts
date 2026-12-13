@@ -232,7 +232,9 @@ export const GLASS = {
   // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
   // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
   // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // fireMist (LAB, the lead's D1201): what a forming body with a fire lights its own vapour by, for a dress that asks it
+  // (`arrival.fire`): the core's share of the fire, its width in the ball's radii, the share outside the ball, its reach in radii.
+  smallArrival: { fireMist: [12, 0.42, 1.8, 1] as readonly [number, number, number, number], spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
