@@ -32,7 +32,7 @@ import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './she
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare, unseenInOpening } from './opening';
-import { openFocus, opensAtSearch } from './openFocus';
+import { createLitRow, openFocus, opensAtSearch, rowAfterKey, rowForEnter, type LitRow } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -122,6 +122,8 @@ export interface FrameProps {
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
+  /** The holder of the row of Search the keys have lit, where the canvas reads it too (./openFocus.ts); left out, the frame keeps its own. */
+  rowLit?: LitRow;
 }
 
 /** The 16 screens and the Sources page, as the review menu lists them. */
@@ -166,14 +168,23 @@ export function statusClock(worldMinutes: number): string {
 }
 
 /**
+ * THE LIT ROW IS SAID. Down and Up in Search's field move the lit row and the focus stays in the field (row 518), so
+ * a screen reader that follows the focus hears nothing of the move. READ Dec 13, 2026: no line of the page told it.
+ * The row's own spoken words stand in a polite status, as the place in view does (src/ui/screens/shared/announce.tsx):
+ * in the page, not on the screen, one px, cut away. Empty until a key has lit a row; a letter typed empties it.
+ */
+export const SAID_ROW = { position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', pointerEvents: 'none' } as const;
+
+/**
  * `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole.
  * `land`: how much of what stands on the Map's land is drawn (land.ts); at 0 those parts are not on the page at all.
  * `slide`: the slide of a step of layout, where one runs: each part is drawn in its pose (slide.ts).
  * `pose`: outside such a slide, a part's pose by its name (the Warning sheet on its way, sheet.ts); null for a part at its place.
  * `shownOf`: how much of a part is there by its name, over the rest (what only Storm's side has, in the sheet's move); 1 or left out, whole.
  * `only`: the one part drawn, by its name; left out, every part.
+ * `saidRow`: Search's own host alone: the row the keys have lit, or null; left out, the host says nothing (`SAID_ROW`).
  */
-function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose = null, shownOf = null, only = null }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null; pose?: ((name: string) => Slid | null) | null; shownOf?: ((name: string) => number) | null; only?: string | null }) {
+function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose = null, shownOf = null, only = null, saidRow }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null; pose?: ((name: string) => Slid | null) | null; shownOf?: ((name: string) => number) | null; only?: string | null; saidRow?: number | null }) {
   const all = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
   const drawn = only === null ? all : all.filter((one) => one.part.name === only);
   const parts = drawn.map((one) => one.part);
@@ -181,8 +192,10 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null, pose
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
   const first = new Map<string, string>();
   for (const part of parts) if (part.group && part.press && !first.has(part.group)) first.set(part.group, part.name);
+  const said = typeof saidRow === 'number' ? parts.find((part) => part.name === `own:row:${saidRow}`)?.spoken ?? '' : '';
   return (
     <>
+      {saidRow === undefined ? null : <span role="status" aria-live="polite" data-said-row="" style={SAID_ROW}>{said}</span>}
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
@@ -212,7 +225,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -235,6 +248,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // what is typed into it is the address's text, and the field proper takes the focus from it when Search is in view.
   // A phone's own keyboard comes only with a focus given inside a press: this is that focus (on a real card UNKNOWN).
   const early = useRef<HTMLInputElement | null>(null);
+  // The row of Search the keys have lit (SCREENS line 563): held outside React, since the canvas draws its plate.
+  const rowLit = useMemo(() => rowLitGiven ?? createLitRow(), [rowLitGiven]);
+  const [, rowLitMoved] = useState(0);
   const openByButton = () => {
     store.nav.openSearch();
     early.current?.focus({ preventScroll: true });
@@ -289,6 +305,28 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         store.nav.openSearch();
         return;
       }
+      // Enter in the field of an open Search opens the lit row, or the first where none is lit (SCREENS line 563;
+      // ./openFocus.ts, `rowForEnter`): the field proper, and the unseen one that holds the keys while Search comes.
+      const inField = store.address().route === 'search' && (event.target === field.current || event.target === early.current);
+      if (inField && (event.key === 'Enter' || event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        const rows = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-part][data-group="rows"]') ?? []).filter((row) => row.closest('[data-under]') === null && row.querySelector('button') !== null);
+        const places = rows.filter((row) => (row.dataset.part ?? '').startsWith('own:row:')).length;
+        const wideNow = before.current === 'desktop' || before.current === 'ipad';
+        const q = store.address().q;
+        // Down and Up move the lit row and the caret stays where it is; the focus stays in the field.
+        if (event.key !== 'Enter') {
+          rowLit.set(rowAfterKey(event.key, rowLit.read(q), places, wideNow), q);
+          rowLitMoved((n) => n + 1);
+          event.preventDefault();
+          return;
+        }
+        const lit = rowLit.read(q);
+        const name = lit !== null && places > 0 ? `own:row:${Math.min(lit, places - 1)}` : rowForEnter(rows.map((row) => row.dataset.part ?? ''), wideNow);
+        const button = name === null ? null : rows.find((row) => row.dataset.part === name)?.querySelector<HTMLButtonElement>('button') ?? null;
+        event.preventDefault();
+        if (button && button.getAttribute('aria-disabled') !== 'true') button.click();
+        return;
+      }
       if (event.key === 'Escape') {
         if (typing) (event.target as HTMLElement).blur();
         store.escape();
@@ -301,7 +339,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store]);
+  }, [store, rowLit]);
+  // Search left: the next one opens with its layout's own row lit.
+  useEffect(() => {
+    if (route !== 'search') rowLit.set(null, '');
+  }, [route, rowLit]);
 
   // R48: with `review=1` set, the backquote key hides and shows the menu.
   const [menuShown, setMenuShown] = useState(true);
@@ -456,7 +498,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
   // LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT): a visitor's own step from iPhone (no rest arrived at is handed) takes tree 37's road: tree 37's screens read no change of size, so none is handed and every block is drawn as it rests.
   const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
-  const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
+  const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll, litRow: rowLit.read(address.q) });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
   // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
@@ -547,6 +589,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
+  // Where no plate marks the lit row (off Desktop and iPad) the row the keys have lit wears the keyboard's ring (Press.tsx, `FocusShown`); the focus itself stays in the field.
+  const litRowNow = searching ? rowLit.read(address.q) : null;
+  const litRing = !wide && litRowNow !== null ? `own:row:${litRowNow}` : null;
   // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
   const underAddress = searching && wide ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
@@ -559,10 +604,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
 
   return (
     <LookTime.Provider value={motionBars}>
-    <FocusShown.Provider value={store.address().focus}>
+    <FocusShown.Provider value={store.address().focus ?? litRing}>
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} data-rows-round={wide ? undefined : ''} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {!wide && frame.layout !== 'glance' ? (
         <input
           key="early-keys"
@@ -695,7 +740,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={stormShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

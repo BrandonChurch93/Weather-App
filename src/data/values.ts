@@ -770,11 +770,18 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const moon = sky.moon(clockMs, skyPlace);
     put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
     put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
-    const within24 = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 24 * HOUR_MS ? u.nearestMinute(ms) : null);
+    // Each stays through the gap after it (the next one comes about 50 minutes later in the day): looked for 36 hours on,
+    // and one a day or more ahead says its day, "Mon 12:14 AM" (fault row 534).
+    const inReach = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 36 * HOUR_MS ? u.nearestMinute(ms) : null);
+    const moonClock = (name: string, ms: number | null): void => {
+      if (ms === null) return;
+      const time = u.writeClock(ms, zone), day = ms - clockMs >= 24 * HOUR_MS ? u.writeWeekday(ms, zone) : null;
+      put(name, day === null ? time : `${day.slice(0, 3)} ${time}`, ms, day === null ? time : `${day} ${time}`);
+    };
     const moonTimes = sky.moonTimes(clockMs, skyPlace);
-    const moonset = within24(moonTimes.moonsetMs);
-    clock('moon.set', moonset);
-    clock('moon.rise', within24(moonTimes.moonriseMs));
+    const moonset = inReach(moonTimes.moonsetMs);
+    moonClock('moon.set', moonset);
+    moonClock('moon.rise', inReach(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
     if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
     const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
