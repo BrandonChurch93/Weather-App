@@ -1045,6 +1045,9 @@ await withApp(async ({ browser, origin }) => {
     let compared = 0;
     let own = 0;
     let worst = 0;
+    const grounds = [];
+    // The reach of Search's ground outside the frame, reference px, read from the screens' own line.
+    const GROUND_OUT = Number(/const SEARCH_GROUND_OUT = (\d+(?:\.\d+)?);/.exec(readFileSync(join(ROOT, 'src', 'ui', 'screens', 'icons.ts'), 'utf8'))?.[1] ?? NaN);
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
         const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/${route}`);
@@ -1069,8 +1072,13 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
-            // D734: Search's ground off Desktop and iPad (GROUND_PANEL, src/ui/frame/face.ts), the canvas's own panel over the whole frame, as the dim is.
-            if (name === 'search-ground') return boxOf(face);
+            // D734: Search's ground off Desktop and iPad (GROUND_PANEL, src/ui/frame/face.ts), the canvas's own panel over the whole frame.
+            // Restated Dec 13, 2026 (D1010): unlike the dim it is not told at the page's box. Its edges stand outside the frame on
+            // purpose (SEARCH_GROUND_OUT of src/ui/screens/icons.ts, reference px), so that no edge of the glass is seen. So it is
+            // held to its own rule below: it covers the page's whole box, and it is the page's box grown by that reach on its four
+            // sides, within 0.5 px as every other panel. Before: asked equal to the page's box itself, which the panel never was
+            // (red on main e078f60d: 96.00 px off on iPhone Search).
+            if (name === 'search-ground') return { ...boxOf(face), ground: true };
             // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
             if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
@@ -1088,6 +1096,25 @@ await withApp(async ({ browser, origin }) => {
             own += 1;
             const { x, y, width, height } = row.told;
             if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else if (row.page.ground) {
+            // A ground. (a) It covers the page's whole box. (b) Told and drawn do not part: it is that box grown by the reach the
+            // screens name, times the frame's scale. This file opens the phone at its reference size, so the scale is 1; at
+            // another size the line below says that the check does not know the scale, and fails.
+            const { x, y, width, height } = row.page;
+            const scale = Math.min(width / config.sizes.iphone.width, height / config.sizes.iphone.height);
+            const out = GROUND_OUT * scale;
+            const want = { x: x - out, y: y - out, width: width + 2 * out, height: height + 2 * out };
+            const short = Math.max(row.told.x - x, row.told.y - y, x + width - (row.told.x + row.told.width), y + height - (row.told.y + row.told.height));
+            const miss = Math.max(Math.abs(row.told.x - want.x), Math.abs(row.told.y - want.y), Math.abs(row.told.width - want.width), Math.abs(row.told.height - want.height));
+            grounds.push(`${key} ${out} px a side`);
+            if (!Number.isFinite(GROUND_OUT)) failures.push(`panels ${key}: ${row.id} is told and src/ui/screens/icons.ts names no SEARCH_GROUND_OUT to hold it to`);
+            else if (Math.abs(scale - 1) > 0.001) failures.push(`panels ${key}: ${row.id} is told on a frame of ${width} x ${height}, not the phone's reference size: this check does not know the scale there`);
+            else {
+              compared += 1;
+              worst = Math.max(worst, miss);
+              if (short > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)} does not cover the page's box ${JSON.stringify({ x, y, width, height })} (${short.toFixed(2)} px short)`);
+              if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, the page's box grown ${out} px a side ${JSON.stringify(want)} (${miss.toFixed(2)} px off)`);
+            }
           } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
@@ -1149,7 +1176,8 @@ await withApp(async ({ browser, origin }) => {
     }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
+    record.panels.grounds = grounds;
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame; ${grounds.length} ground${grounds.length === 1 ? '' : 's'} among them, each the page's box grown by the screens' reach${grounds.length > 0 ? ` (${grounds.join('; ')})` : ''}`);
   }
 
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
