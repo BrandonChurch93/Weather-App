@@ -1,22 +1,45 @@
-// PRESSURE'S HUB (approved 06 Pressure: the ribbed glass disc at the needle's foot, in the middle of the ring). A FIRST FORM:
-// one closed body turned from a profile (./geometry.ts, `turned`), a flat round disc whose two faces carry rings of ribs
-// about a small boss, laid in the ring's plane and turned about the upright as the ring is (`ringBody`). It is drawn as the
-// page's one body by the marks' drawer (./index.ts, `createMarksDrawer`), in the ring's own dress.
+// PRESSURE'S HUB (approved 06 Pressure: the ribbed glass disc at the needle's foot, in the middle of the ring). A SECOND FORM
+// (Dec 13, 2026; the lead's D1052 item 3 and D1067 item 5): one closed body turned from a profile (./geometry.ts, `turned`),
+// a flat round disc whose FRONT face carries rings of ribs about a stepped boss and whose back is flat past its boss, laid in
+// the ring's plane and turned about the upright as the ring is (`ringBody`). It is drawn as the page's one body by the marks'
+// drawer (./index.ts, `createMarksDrawer`), in the ring's dress with the hub's own words over it (`HUB.dress`).
 
 import type { GlassMesh } from '../glass/dress';
 import { turned, type ProfilePoint } from './geometry';
 
 /**
- * The hub's make. `ribs`: the rings of ribs on a face, and `ribDeep`, a rib's height as a share of the disc's thickness.
- * `boss`: the round boss in the middle of a face, its radius as a share of the disc's and its height as a share of the
- * disc's thickness. `edgeShare`: the rounding of the rim as a share of the thickness. `sides`: the faces round it.
- * READ BY EYE on approved 06 at half size: about eight rings between the boss and the rim, the boss about a seventh of the disc.
+ * The hub's make. `ribs`: the rings of ribs on the front face; `ribDeep`, a rib's height as a share of the disc's
+ * thickness; `ribSteps`, the points of the profile across one rib. `boss`: the round boss in the middle of a face, its
+ * radius as a share of the disc's, its height as a share of the disc's thickness and its points; `shoulder`, the share
+ * of its radius that rounds down to the face; `button`, a smaller boss on it (its radius a share of the boss's, its
+ * height a share of the boss's). `edgeShare`: the rounding of the rim as a share of the thickness. `sides`: the faces
+ * round it. `dress`: the words the hub wears over the ring's dress (the glass's own words, no text of the stage's):
+ * the bright lines' amount and their power, the sheen, and ONE pale line colour on the side toward the sun and on the
+ * side turned from it.
+ * READ BY EYE on approved 06 at 1 to 1 on three sizes: 12 to 15 fine pale rings between the boss and a plain band at
+ * the rim, the boss about a fifth of the disc with a smaller round on it.
+ * MEASURED BY CELLS, Dec 13, 2026 (the Pressure page at rest, Desktop and iPhone at 1 to 1 and at 4x):
+ * - the rings a visitor sees are the FRONT face's alone (front flat and back ribbed: no ring is seen), so the back
+ *   carries none and the body is 9,504 triangles where the first form's was 9,984;
+ * - at `ribDeep` 0.3 and under the bright line is thinner than a pixel and breaks into dots at the left and right;
+ *   at 0.5 it is a band all round. The faces round it (128 against 64), the sheen (0 against 4) and the two faces
+ *   together (back flat) each changed nothing in the dots;
+ * - five points a rib bring the dots back; six hold.
+ * LACKS, by eye beside the picture: stray single white pixels on the rings; the rings whiter and harder than the
+ * picture's; the disc is seen face on where the picture's is turned and shows its thickness; the boss reads a white C.
  */
-export const HUB = { ribs: 8, ribDeep: 0.22, ribSteps: 4, boss: { radius: 0.14, high: 0.5, steps: 5 }, edgeShare: 0.5, edgeSteps: 5, sides: 64 } as const;
+export const HUB = {
+  ribs: 13, ribDeep: 0.5, ribSteps: 6,
+  boss: { radius: 0.22, high: 0.7, steps: 8, shoulder: 0.3, button: { radius: 0.42, high: 0.6 } },
+  edgeShare: 0.5, edgeSteps: 5, sides: 48,
+  dress: { rim: 2.4, rimThin: 1.15, sheen: 4, rimTint: [1.25, 1.1, 1.05], rimFar: { rgb: [1.25, 1.1, 1.05], share: 1 } },
+} as const;
 
 /** The profile of half the hub's face from the middle outward: the boss, then the ribs, heights over the flat face. */
 function faceRise(share: number, thickM: number): number {
-  if (share < HUB.boss.radius) return thickM * HUB.boss.high * Math.cos((Math.PI / 2) * (share / HUB.boss.radius)) ** 0.5;
+  // The boss is stepped: a round plate with a rounded shoulder and a smaller button on it.
+  const tier = (u: number): number => (u < 1 - HUB.boss.shoulder ? 1 : Math.cos(((Math.PI / 2) * (u - (1 - HUB.boss.shoulder))) / HUB.boss.shoulder) ** 0.5);
+  if (share < HUB.boss.radius) { const u = share / HUB.boss.radius; return thickM * HUB.boss.high * (tier(u) + (u < HUB.boss.button.radius ? HUB.boss.button.high * tier(u / HUB.boss.button.radius) : 0)); }
   const along = (share - HUB.boss.radius) / (1 - HUB.boss.radius);
   return thickM * HUB.ribDeep * 0.5 * (1 - Math.cos(2 * Math.PI * HUB.ribs * along));
 }
@@ -34,7 +57,9 @@ export function hubBody(box: readonly [number, number, number]): GlassMesh {
   for (let k = 1; k <= HUB.boss.steps; k += 1) shares.push((HUB.boss.radius * k) / HUB.boss.steps);
   for (let k = 1; k <= HUB.ribs * HUB.ribSteps; k += 1) shares.push(HUB.boss.radius + ((1 - HUB.boss.radius) * k) / (HUB.ribs * HUB.ribSteps));
   const profile: ProfilePoint[] = [[0, -half - faceRise(0, deep)]];
-  for (let k = 0; k < steps; k += 1) profile.push([flat * shares[k], -half - faceRise(shares[k], deep)]);
+  // The back face: its boss, then flat to the rim (no ring of the back's is seen: `HUB`).
+  for (let k = 0; k < HUB.boss.steps; k += 1) profile.push([flat * shares[k], -half - faceRise(shares[k], deep)]);
+  profile.push([flat, -half]);
   // The rim: a round edge from the lower face to the upper.
   for (let k = 1; k < HUB.edgeSteps; k += 1) {
     const t = (Math.PI * k) / HUB.edgeSteps;

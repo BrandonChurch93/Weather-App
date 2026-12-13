@@ -22,7 +22,7 @@ import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
-import { hubBody } from './hub';
+import { HUB, hubBody } from './hub';
 import { laidOnGround } from './ride';
 import { STREAMS, streamsBody } from './streams';
 import { createTowerDrawer, towerLess } from './tower';
@@ -315,10 +315,10 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(ROD.own, createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
-  // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
+  // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress with the hub's own words over it (`HUB.dress`).
   // THE RINGS OF LIGHT ON ITS RIBS (a line of the small things' builder, Dec 12, 2026; ../small/hublights.ts, settings HUB_RINGS; MOTION 6.3, Supporting): a ring of
   // light of the hub's own travels outward when the pressure rises, inward when it falls, and stands and swells when it is steady (the stage's value `trend`).
-  register(HUB_RINGS.part, (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed, inner: { own: HUB_RINGS.rgb } }),
+  register(HUB_RINGS.part, (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed, ...HUB.dress, inner: { own: HUB_RINGS.rgb } }),
     (pass) => { const hub = pass.objects[pass.objects.length >> 1]; return hubLights(hub.box, hub.values.trend, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg); }));
   // Wind's figure, the page's one body, turned by its staged rotation: ./streams.ts, `streamsBody` (the box's second number is the ring's height)
   // THE STREAMS' LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/windstream.ts, settings WIND_STREAM; MOTION 6.1, Leading): lights of the figure's
