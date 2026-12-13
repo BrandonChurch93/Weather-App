@@ -75,7 +75,9 @@ describe('family-guests: group 1 of the guest codes, each its own body', () => {
         const dress = dressOf(band, scale);
         expect(dress.absorbPerM).toEqual(BOW.takes[n].map((v) => v / (SPAN * BOW.bandShare)));
         expect(dress.fire).toBeUndefined();
-        expect(dress.inner).toBeUndefined();
+        // RESTATED Dec 12, 2026 (the line read: expect(dress.inner).toBeUndefined()): at the medium scale a band now holds the gleam that runs along the bow (BOW.gleam; tests/family-bow-gleam.test.ts),
+        // in light()'s colour: still no light of its own (no `own`).
+        expect(dress.inner).toEqual(scale === 'medium' ? {} : undefined);
         expect(openEdges(bowBandMesh(SPAN, scale, n))).toBe(0);
       });
     }

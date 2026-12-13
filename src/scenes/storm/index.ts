@@ -8,6 +8,7 @@ import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
+import { stormFraming } from './framing';
 import { stormPlaceOf } from './place';
 import { stormHurricane, stormRod, stormSculpture } from './sculpture';
 import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M, STORM_HURRICANE } from './settings';
@@ -44,7 +45,8 @@ export default defineScene({
       const x = ((rodBox.x0 + rodBox.x1) / 2 - rest.axisX) * mPerPx;
       objects.push(stormRod(config, x, rodMarkShares(input.values?.get(ROD_TOP_VALUE)?.raw)));
     }
-    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
+    // On a phone lower than the reference frame the picture stands in the room between the heading and the facts (./framing.ts); null elsewhere.
+    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, stormFraming(config, format)), air: airOf(address, config), objects };
   },
 });
 

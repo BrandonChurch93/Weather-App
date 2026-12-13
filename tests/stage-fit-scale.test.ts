@@ -85,9 +85,12 @@ describe('the fitted scale (MOTION 12.11, line 1488)', () => {
   });
 
   it('off the reference frames the lens follows s, and the extra room lies half on each side of the scaled reference (line 1490, SCREENS line 53)', () => {
-    for (const [layout, width, height] of [['desktop', 1920, 1080], ['desktop', 3440, 1440], ['ipad', 1100, 1000], ['iphone', 600, 1100], ['iphone', 393, 700]] as const) {
-      const size = config.sizes[layout], rest = screenRest(config, 'storm', layout);
-      const camera = stage('/storm', layout, width, height).camera;
+    // An iPhone frame lower than the reference is read on Tonight: there Storm has a framing of its own since Dec 12, 2026 (the
+    // tower stood on the heading at 393 x 660 and 360 x 640; tests/stage-storm-short-phone.test.ts), as the reading pages and
+    // This week have theirs. Tonight has none, so the rule is read whole on it.
+    for (const [screen, layout, width, height] of [['storm', 'desktop', 1920, 1080], ['storm', 'desktop', 3440, 1440], ['storm', 'ipad', 1100, 1000], ['storm', 'iphone', 600, 1100], ['tonight', 'iphone', 393, 700]] as const) {
+      const size = config.sizes[layout], rest = screenRest(config, screen, layout);
+      const camera = stage(`/${screen}`, layout, width, height).camera;
       // The scale the interface lays its type by (SCREENS R03) is the kit's s: the world's lens follows the same number.
       expect(camera.focalPx, `${layout} ${width}`).toBeCloseTo(cameraConfig(config).focalPx[layout] * scaleOf(layout, width, height), 9);
       const s = scaleOf(layout, width, height);

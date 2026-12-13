@@ -152,6 +152,47 @@ export function narrowFraming(config: AppConfig, format: FitFrame, box: PxBox | 
 }
 
 /**
+ * The room a page's figure has on a phone lower than the reference frame, rows of the iPhone reference frame: the room between
+ * the type that keeps its distance from the top and the type that keeps its distance from the foot (`topPx` to `footPx`), the
+ * band of rows the figure and its marks take (`bandTopPx` to `bandFootPx`), and the least share of its reference size the picture
+ * is laid at (`leastShare`).
+ */
+export interface PhoneRoom {
+  topPx: number;
+  footPx: number;
+  bandTopPx: number;
+  bandFootPx: number;
+  leastShare: number;
+}
+
+/**
+ * A figure's framing on a phone lower than the reference frame (SCREENS R03, line 53: "Each block stays fixed to the corner or edge
+ * it is nearest in the reference ... The 3D objects stay centred in the room left between the blocks"). On an iPhone frame lower
+ * than its scaled reference the type at the top keeps its distance from the top and the type at the foot its distance from the
+ * foot, so the room between them is lower by the whole missing height. The band stays where the fitted framing lays it while it
+ * stands in that room; where it does not, it is moved into the room, and where the room is lower than the band the picture is laid
+ * smaller by that share, about the frame's middle column. Null on every other frame: the caller keeps Short's framing or the fitted
+ * one, to the bit. It was the instruments' own (./instruments.ts, `instrumentFraming`, Dec 12, 2026) and is here for the Storm page
+ * too (./storm/framing.ts); the sums are the same, line for line.
+ */
+export function roomFraming(config: AppConfig, format: FitFrame, room: PhoneRoom): Framing | null {
+  if (format.layout !== 'iphone') return null;
+  const fit = fitFraming(config, format);
+  const size = config.sizes.iphone;
+  const lack = format.height - size.height * fit.scale;
+  if (!(lack < 0)) return null;
+  const between = { top: room.topPx * fit.scale, foot: room.footPx * fit.scale + lack };
+  const band = (room.bandFootPx - room.bandTopPx) * fit.scale;
+  const share = Math.min(1, Math.max((between.foot - between.top) / band, room.leastShare));
+  const scale = fit.scale * share;
+  // The band's middle row: where the fitted framing has it, held inside the room.
+  const middle = (room.bandTopPx + room.bandFootPx) * HALF;
+  const half = band * share * HALF;
+  const at = Math.min(Math.max(middle * fit.scale + fit.shiftY, between.top + half), Math.max(between.foot - half, between.top + half));
+  return { scale, shiftX: format.width * HALF - size.width * HALF * scale, shiftY: at - middle * scale };
+}
+
+/**
  * Short's own framing (settings.ts, `SHORT_ROOM`): the reference picture laid so the hero's box stands in the middle of the
  * room right of the text column, as large as the room takes and no larger than `mostOverFit` times the fitted scale. Null
  * where the page does not say the frame is Short (`format.short`), where the rest value names no box, and where the box is wider

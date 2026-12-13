@@ -13,9 +13,10 @@ import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
-import { stagedOn } from '../shared/staged';
+import { stormFraming } from '../../../scenes/storm/framing';
+import { stagedOn, type Staged } from '../shared/staged';
 import styles from './group3.module.css';
-import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
 const ONE = { lineHeight: 1 } as const;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
@@ -157,6 +158,15 @@ export function rodY(box: Box, layout: Group3Layout, topFt: number, ft: number):
   return low - (ft / topFt) * (low - high);
 }
 
+/**
+ * The Storm picture on a phone lower than the reference frame, as the stage frames it there (shared/staged.ts, `stagedOn`), or
+ * null on the reference frame, on a taller phone and on every other layout: the marks then keep their reference places, to the bit.
+ */
+export function phoneRodStaged(frame: FrameLayout): Staged | null {
+  if (frame.layout !== 'iphone') return null;
+  return stormFraming(loadConfig(), { layout: 'iphone', width: frame.W, height: frame.H }) ? stagedOn(frame, 'storm') : null;
+}
+
 /** The rod marks as parts. They are type on a picture already described aloud as one thing (section 9), so they are not read again. */
 export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
@@ -167,19 +177,24 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (!box || first === undefined) return [];
   const at = ROD[layout];
   let marks = given;
+  // A phone lower than the reference frame: the stage lays the picture in the room between the heading and the facts
+  // (src/scenes/storm/framing.ts), so the marks stand where that framing lays the rod (shared/staged.ts); null elsewhere.
+  const staged = phoneRodStaged(frame);
   if (layout === 'iphone') {
     // A phone narrower than the reference frame has less room at the right of the rod: the marks stand as written
     // where each ends clear of the frame's edge, else the top mark is its number alone, as the marks under it are
     // written (the unit stands in the CLOUD TOP fact), else none stand (Short's own rule, `shortRodMarks`). The
     // width is the type box's safe one (capitals), some 10 px over the mark as drawn.
-    const room = (frame.W - frame.insets.right - PHONE_ROD_CLEAR - frame.x(box.x1 + at.out, 'centre')) / frame.s - at.rule - at.ruleGap;
+    const room = (frame.W - frame.insets.right - PHONE_ROD_CLEAR - (staged ? staged.x(box.x1) + at.out * frame.s : frame.x(box.x1 + at.out, 'centre'))) / frame.s - at.rule - at.ruleGap;
     const wide = (list: readonly RodMark[]): number => Math.max(...list.map((mark) => labelWide(mark.text, layout)));
     if (wide(marks) > room) marks = given.map((mark) => (mark.top ? { ...mark, text: writeHeightNumber(mark.ft) } : mark));
     if (wide(marks) > room) return [];
   }
   return marks.map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
-    at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
+    at: staged
+      ? { x: staged.x(box.x1) + at.out * frame.s, y: staged.y(rodY(box, layout, first.ft, mark.ft)), space: 'frame', from: ['left', 'top'], hang: ['left', 'middle'] }
+      : { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals after the rule.
     block: { x: at.rule + at.ruleGap, width: labelWide(mark.text, layout), height: roleHigh('label', layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (
@@ -193,18 +208,24 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   }));
 }
 
-/** A Short rod mark on the frame: its text, and the left of its rule and the middle of its line in px of the frame. */
+/**
+ * A Short rod mark on the frame: its text, the side of the rod it stands on, the end of its rule next to the rod
+ * (at the right of the rod the rule's left end, at the left its right end) and the middle of its line, px of the frame.
+ */
 export interface ShortRodMark extends RodMark {
+  side: 'right' | 'left';
   x: number;
   y: number;
   width: number;
 }
 
 /**
- * Short: the rod's marks at the right of the rod as the stage's framing of the frame draws it (shared/staged.ts), the
- * type at its own size. All of them or none: each stands inside the frame, clear of the search button and of the mark
- * over it. Where the top mark as written has no room and its number alone has, it is the number alone, as the marks
- * under it are written (the unit stands in the CLOUD TOP fact beside it).
+ * Short: the rod's marks beside the rod as the stage's framing of the frame draws it (shared/staged.ts), the type at
+ * its own size. All of them or none: each stands inside the frame, clear of the search button and of the mark over
+ * it. At the right of the rod, as the pictures have them: where the top mark as written has no room and its number
+ * alone has, it is the number alone, as the marks under it are written (the unit stands in the CLOUD TOP fact beside
+ * it). Where the rod stands too near the frame's right edge for that (a phone on its side narrower than 800 px), the
+ * marks stand at the left of the rod, number then rule, in the picture's half of the frame.
  */
 export function shortRodMarks(frame: FrameLayout, top: Value | undefined): ShortRodMark[] {
   if (frame.layout !== 'short') return [];
@@ -213,24 +234,29 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   const given = rodMarks(top);
   const first = given[0];
   if (!box || first === undefined) return [];
-  const x = staged.x(box.x1) + SHORT_ROD.out;
   const lead = SHORT_ROD.rule + SHORT_ROD.ruleGap;
-  const room = frame.W - frame.insets.right - SHORT_ROD_CLEAR - x - lead;
   const wide = (marks: readonly RodMark[]): number => Math.max(...marks.map((mark) => labelWide(mark.text, frame.layout)));
-  let marks = given;
-  if (wide(marks) > room) marks = given.map((mark) => (mark.top ? { ...mark, text: writeHeightNumber(mark.ft) } : mark));
-  if (wide(marks) > room) return [];
+  const numbers = given.map((mark) => (mark.top ? { ...mark, text: writeHeightNumber(mark.ft) } : mark));
   const half = roleHigh('label', frame.layout) / 2;
   const button = controlPlaces(frame, 'storm', true).searchButton;
-  const placed = marks.map((mark): ShortRodMark => ({ ...mark, x, y: staged.y(rodY(box, staged.as, first.ft, mark.ft)), width: lead + labelWide(mark.text, frame.layout) }));
-  const fits = placed.every((mark, index) => {
-    if (mark.y - half < SHORT_ROD_CLEAR || mark.y + half > frame.H - SHORT_ROD_CLEAR) return false;
-    const over = placed[index - 1];
-    if (over !== undefined && mark.y - over.y < 2 * half) return false;
-    if (!button) return true;
-    return mark.x + mark.width + SHORT_ROD_CLEAR <= button.x || mark.x - SHORT_ROD_CLEAR >= button.x + (button.width ?? 0) || mark.y - half - SHORT_ROD_CLEAR >= button.y + button.height || mark.y + half + SHORT_ROD_CLEAR <= button.y;
-  });
-  return fits ? placed : [];
+  const stand = (marks: readonly RodMark[], side: 'right' | 'left'): ShortRodMark[] => {
+    const x = side === 'right' ? staged.x(box.x1) + SHORT_ROD.out : staged.x(box.x0) - SHORT_ROD.out;
+    const placed = marks.map((mark): ShortRodMark => ({ ...mark, side, x, y: staged.y(rodY(box, staged.as, first.ft, mark.ft)), width: lead + labelWide(mark.text, frame.layout) }));
+    const fits = placed.every((mark, index) => {
+      const left = side === 'right' ? mark.x : mark.x - mark.width;
+      const right = left + mark.width;
+      if (right > frame.W - frame.insets.right - SHORT_ROD_CLEAR || left < frame.W / 2) return false;
+      if (mark.y - half < SHORT_ROD_CLEAR || mark.y + half > frame.H - SHORT_ROD_CLEAR) return false;
+      const over = placed[index - 1];
+      if (over !== undefined && mark.y - over.y < 2 * half) return false;
+      if (!button) return true;
+      return right + SHORT_ROD_CLEAR <= button.x || left - SHORT_ROD_CLEAR >= button.x + (button.width ?? 0) || mark.y - half - (side === 'left' ? SHORT_ROD_UNDER_BUTTON : SHORT_ROD_CLEAR) >= button.y + button.height || mark.y + half + SHORT_ROD_CLEAR <= button.y;
+    });
+    return fits ? placed : [];
+  };
+  const room = frame.W - frame.insets.right - SHORT_ROD_CLEAR - (staged.x(box.x1) + SHORT_ROD.out) - lead;
+  const beside = wide(given) <= room ? stand(given, 'right') : wide(numbers) <= room ? stand(numbers, 'right') : [];
+  return beside.length > 0 ? beside : stand(numbers, 'left');
 }
 
 /** Short: the rod marks as parts, named as on the reference layouts. */
@@ -238,14 +264,15 @@ export function shortRodParts({ frame, values, state }: ScreenProps): ScreenPart
   if (state.bare) return [];
   return shortRodMarks(frame, values.get('storm.top')).map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
-    at: { x: mark.x, y: mark.y, space: 'frame', from: ['left', 'top'], hang: ['left', 'middle'] },
-    block: { x: SHORT_ROD.rule + SHORT_ROD.ruleGap, width: mark.width - SHORT_ROD.rule - SHORT_ROD.ruleGap, height: roleHigh('label', frame.layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
+    at: { x: mark.x, y: mark.y, space: 'frame', from: ['left', 'top'], hang: [mark.side === 'right' ? 'left' : 'right', 'middle'] },
+    block: { x: mark.side === 'right' ? SHORT_ROD.rule + SHORT_ROD.ruleGap : -(SHORT_ROD.rule + SHORT_ROD.ruleGap), width: mark.width - SHORT_ROD.rule - SHORT_ROD.ruleGap, height: roleHigh('label', frame.layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (
-      <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft}>
-        <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginRight: SHORT_ROD.ruleGap }} />
+      <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft} data-rod-side={mark.side}>
+        {mark.side === 'right' ? <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginRight: SHORT_ROD.ruleGap }} /> : null}
         <span className={typeClass('label')} style={ONE} data-rod-text="">
           {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={UNIT_AS_WRITTEN}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
         </span>
+        {mark.side === 'left' ? <span className={styles.rule} style={{ width: SHORT_ROD.rule, marginLeft: SHORT_ROD.ruleGap }} /> : null}
       </span>
     ),
   }));
