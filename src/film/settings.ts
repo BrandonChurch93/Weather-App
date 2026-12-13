@@ -69,6 +69,13 @@ export const HOME_SCREEN = {
    * 1098 as 0.494, 0.508, 0.483, 0.135. The icon's cloud is brought there through the swell, so the cloud holds through the join.
    */
   appCloud: { x: 0.4943, y: 0.5103, width: 0.4909, height: 0.1402 },
+  /**
+   * The app's icon is the app's own picture (kit/spec/MOTION.md, 10: "The app's icon is the build's own render of
+   * its glass cloud on the deep sky"): the picture of the app on the frame of this cue, where the glass cloud stands
+   * alone on the opening's deep sky, taken once a page by the film's page and laid in the icon so that its cloud is
+   * the icon's cloud. `on` false: the icon is the drawn one (the first form).
+   */
+  iconPicture: { on: true, cue: 'opens:arrive' },
   darkIcon: '#23272e',
   wallpaper: '#0c0e12',
   asleep: '#050506',
