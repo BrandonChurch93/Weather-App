@@ -1,8 +1,11 @@
 // A pillar's dome is cut by its size (row 374's strip, Dec 13, 2026: at frame 90 of Now to This Week, the camera close, the
 // dome showed the five flat faces of the rod's small rounding). Held here: a whole dome has as many more points as it is
 // larger than the rod's own rounding, at every shape; no face of it stands further off the true round than a named share of
-// its radius; the rod's own top is cut as it was.
+// its radius; the rod's own top is cut as it was. And the glass's cut at the water, which the pillar wears, holds its soft edge
+// on the dome's thin faces seen edge on (MEASURED on the lab dd4d6d33, iPad's box at 1 to 1, frame 90: a dotted line of about 5 px
+// stood under the waterline beside the second crown; none with the hold), in the eye's text and in the sea's image's.
 import { describe, expect, it } from 'vitest';
+import { glassFrag } from '../src/world/glass/shaders';
 import { rodMesh, rodProfile, triangles } from '../src/world/stage/geometry';
 import { ROD } from '../src/world/stage/settings';
 
@@ -48,5 +51,14 @@ describe('the pillar\'s dome', () => {
       expect(rodProfile(RADIUS, HEIGHT, [], shape, ROD.topRoundShare)).toEqual(rodProfile(RADIUS, HEIGHT, [], shape));
     }
     expect(SHAPES.map(([, shape]) => triangles(rodMesh(RADIUS, HEIGHT, [], shape)))).toEqual([960, 384, 192]);
+  });
+
+  it('the cut at the water holds its soft edge to two pixels\' width where a face is seen edge on, and only a cut body\'s text has it', () => {
+    for (const pass of ['eye', 'mirror'] as const) {
+      const cut = glassFrag(1, false, 'solid', false, { waterCut: pass });
+      expect(cut).toContain('float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight));');
+      expect(cut).toContain('max(min(fwidth(vWp.y), 2.0 * wcPixelM) * uWaterCut.y, 1e-6)');
+    }
+    expect(glassFrag(1, false, 'solid', false, {})).not.toContain('wcPixelM');
   });
 });

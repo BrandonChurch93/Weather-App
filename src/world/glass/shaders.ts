@@ -720,7 +720,12 @@ const LAB_CLEAR_MAX = 'vec3 labSoftMax(vec3 a, vec3 b, float k){ vec3 e = b * k 
 // The soft edge is the end of the text's: a text that leaves earlier (a small body's own covers, a vapour's pass) is cut
 // hard. Both numbers are the dress's. Compiled only for a dress that names it.
 const WATER_CUT_UNIFORMS = 'uniform vec2 uWaterCut; float waterCutAt = 1.0;\n';
-const WATER_CUT_IN = '  waterCutAt = clamp((vWp.y - uWaterCut.x) / max(fwidth(vWp.y) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); if(waterCutAt <= 0.0) discard; // under the water: not drawn\n';
+// THE EDGE HELD ON A FACE SEEN EDGE ON (the stage's line, Dec 13, 2026; a dome's thin faces as This Week's pillar rises): there the height's
+// change over one pixel is very wide, so the soft edge reached far under the level and a few pixels of the outline stood half drawn in the
+// sea. The change is held to WATER_CUT_WIDEST times the pixel's own width in metres at the point (the part of the point's change over a
+// pixel that lies across the sight). A face that stands upright or lies flat is under the hold: its line is as it was.
+const WATER_CUT_WIDEST = 2;
+const WATER_CUT_IN = `  { vec3 wcSight = safeNormalize(vWp - cameraPosition), wcStep = dFdx(vWp); float wcPixelM = length(wcStep - wcSight * dot(wcStep, wcSight)); waterCutAt = clamp((vWp.y - uWaterCut.x) / max(min(fwidth(vWp.y), ${WATER_CUT_WIDEST.toFixed(1)} * wcPixelM) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); } if(waterCutAt <= 0.0) discard; // under the water: not drawn\n`;
 const WATER_CUT_EYE = '  gl_FragColor.rgb = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, gl_FragColor.rgb, waterCutAt); // the waterline: soft over the picture behind\n';
 const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in the sea\'s image: soft by the blend\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
