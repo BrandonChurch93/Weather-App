@@ -41,7 +41,7 @@ export const RAIN = {
   // ties the two): a fall under a leaving cloud, open or boxed, reads its share by these, so the births stopped as the unform began and
   // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
   // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
-  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.95 },
+  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.96 },
   // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
   // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
   // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
