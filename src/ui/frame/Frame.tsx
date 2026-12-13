@@ -433,7 +433,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     let marked = false;
     for (const part of root.current.querySelectorAll<HTMLElement>('[data-part], [data-unseen]')) {
       const mine = part.hasAttribute('data-unseen');
-      if (unseenInOpening(part.style.opacity, openingRuns || (changedParts !== null && changedParts.has(part.getAttribute('data-part') ?? '')))) {
+      if (unseenInOpening(part.style.opacity, openingRuns) || (changedParts !== null && changedParts.has(part.getAttribute('data-part') ?? '') && unseenInOpening(part.style.opacity, true))) {
         if (!mine && !part.inert) {
           const active = document.activeElement;
           if (active instanceof HTMLElement && part.contains(active)) unseenFocus.current = active;
