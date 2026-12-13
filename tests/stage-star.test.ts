@@ -9,7 +9,7 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { MOON_STARS, MOON_STARS_NEARER_SHARE, MOON_STARS_PHONE } from '../src/scenes/instruments.settings';
+import { MOON_STAR_FIT_SHARE, MOON_STAR_SEEN_WIDTHS, MOON_STAR_SIZE_SHARE, MOON_STARS, MOON_STARS_NEARER_SHARE, MOON_STARS_PHONE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
 import { rodDress, starCore, starDress } from '../src/world/stage';
@@ -19,11 +19,13 @@ import { ROD, STAR } from '../src/world/stage/settings';
 const config = loadConfig();
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 
-function staged(layout: (typeof LAYOUTS)[number]): readonly WorldObject[] {
+function stagedFrame(layout: (typeof LAYOUTS)[number]) {
   const address = parseAddress('/moon?mode=capture', config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final' as const, capture: true, diagnostic: null };
-  return stageFrame({ address, format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config }).objects;
+  return stageFrame({ address, format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
 }
+
+const staged = (layout: (typeof LAYOUTS)[number]): readonly WorldObject[] => stagedFrame(layout).objects;
 
 describe('the Moon\'s stars: the part', () => {
   it('is built, its row names the stage\'s file, and it is drawn after the ball it stands in', () => {
@@ -62,7 +64,8 @@ describe('the Moon\'s stars: the part', () => {
         expect(star.at.position[2] - ball.at.position[2], layout).toBeCloseTo(MOON_STARS_NEARER_SHARE * ball.box[0], 9);
         expect(star.at.position[2], layout).toBeGreaterThan(ball.at.position[2] + ball.box[0] / 2);
         // Its real size is the table's (SP35): nearer, it is wider on the frame than at the ball's front face, by under 7 percent.
-        expect(star.box[0] / ball.box[0], layout).toBeCloseTo([0.151, 0.146, 0.115][star.values.index as number]!, 9);
+        // Its real size is one on the three layouts (SP35): the picture's width at the front face, times the one share (D649).
+        expect(star.box[0] / ball.box[0], layout).toBeCloseTo(MOON_STAR_SEEN_WIDTHS[star.values.index as number]! * MOON_STAR_SIZE_SHARE, 9);
       }
     }
   });
@@ -148,6 +151,21 @@ describe('the Moon\'s stars: the dress and the heart', () => {
     const half = 0.05, dress = starDress(half);
     expect(dress).toMatchObject({ ...rodDress(half * STAR.wide * STAR.deep), ...ROD.domed, ...STAR.dress, arrival: { radiusM: half * Math.max(STAR.up, STAR.down, 1) }, inner: { own: STAR.core.rgb } });
     expect(dress.body).toBe('solid');
+  });
+
+  it('nearer, a star is seen within 2 percent of the width it had at the ball\'s front face, on each layout (the lead\'s ruling D649 of Dec 12, 2026, 6:07 PM MT)', () => {
+    expect([MOON_STAR_SIZE_SHARE, MOON_STAR_FIT_SHARE]).toEqual([0.959, 0.5]);
+    for (const layout of LAYOUTS) {
+      const frame = stagedFrame(layout);
+      const ball = frame.objects.find((object) => object.part === 'moon-ball')!;
+      const eyeM = frame.camera.position[2] - ball.at.position[2];
+      for (const star of frame.objects.filter((object) => object.part === STAR.part)) {
+        // Seen width, a share of the ball's in the ball's own plane: the real side drawn back along the camera's line.
+        const seen = (star.box[0] / ball.box[0]) * (eyeM / (frame.camera.position[2] - star.at.position[2]));
+        const was = MOON_STAR_SEEN_WIDTHS[star.values.index as number]! * (eyeM / (eyeM - MOON_STAR_FIT_SHARE * ball.box[0]));
+        expect(Math.abs(seen / was - 1), `${layout} star ${String(star.values.index)}: ${(seen / was).toFixed(4)}`).toBeLessThan(0.02);
+      }
+    }
   });
 
   it('the heart is a small bead: half the radius it had, the amount kept (the lead\'s ruling of Dec 12, 2026, 5:28 PM MT)', () => {
