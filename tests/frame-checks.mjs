@@ -1065,6 +1065,8 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
+            // D734: Search's ground off Desktop and iPad (GROUND_PANEL, src/ui/frame/face.ts), the canvas's own panel over the whole frame, as the dim is.
+            if (name === 'search-ground') return boxOf(face);
             // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
             if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;

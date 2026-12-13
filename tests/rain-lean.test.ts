@@ -68,7 +68,7 @@ describe('the lean of the rain', () => {
     expect(terminalMS(1)).toBeCloseTo(4.0, 1);
   });
 
-  it('the veil leans with its fall: plumb in still air, at the cap under the hurricane, counted from the births', () => {
+  it('the veil leans with its fall: plumb in still air, at the cap under a gale, held upright under the hurricane, counted from the births', () => {
     const storm = config.kinds.hurricane, air = { windFromDeg: storm.windFromDeg, windMph: storm.windMph, headingDeg: storm.headingDeg };
     expect(bornMidM([{ beadY: 0.2 }, { beadY: 0.4 }])).toBeCloseTo(0.3, 9);
     expect(bornMidM([])).toBe(0);
@@ -78,9 +78,14 @@ describe('the lean of the rain', () => {
     expect(rainUniforms({ shutterS: 1 / 60, minDrawPx: 1, focalPx: 1000 }).uVeilLean.value.y).toBe(RAIN.veil.topM);
     updateRainUniforms(u, { windFromDeg: null, windMph: null, headingDeg: null });
     expect(u.uVeilLean.value.x).toBe(0); // still air: the column stands plumb, as it stood
+    // D659 (Dec 12, 2026, 6:16 PM MT): the hurricane's fall, blown whole, leans by no more wind than RAIN.blown.leanMph.
     updateRainUniforms(u, air);
-    expect(u.uVeilLean.value.x).toBeCloseTo(leanTan(RAIN.veil.leanMm, 0.3, rainLean(air), G), 9);
-    expect(Math.abs(deg(u.uVeilLean.value.x))).toBeCloseTo(RAIN.leanMostDeg, 6); // the hurricane's wind: the cap, as the drops
+    expect(u.uVeilLean.value.x).toBeCloseTo(leanTan(RAIN.veil.leanMm, 0.3, rainLean({ ...air, windMph: RAIN.blown.leanMph }), G), 9);
+    expect(Math.abs(deg(u.uVeilLean.value.x))).toBeLessThan(15);
+    const gale = { ...air, windMph: RAIN.blown.fromMph };
+    updateRainUniforms(u, gale);
+    expect(u.uVeilLean.value.x).toBeCloseTo(leanTan(RAIN.veil.leanMm, 0.3, rainLean(gale), G), 9);
+    expect(Math.abs(deg(u.uVeilLean.value.x))).toBeCloseTo(RAIN.leanMostDeg, 6); // the strongest wind that blows nothing: the cap, as the drops
     expect(Math.sign(u.uVeilLean.value.x)).toBe(Math.sign(u.uLeanK.value.x)); // to the drops' own side
     updateRainUniforms(u, moment);
     expect(Math.abs(deg(u.uVeilLean.value.x))).toBeLessThan(15); // the showcase's light wind: a small lean

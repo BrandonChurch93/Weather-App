@@ -279,6 +279,10 @@ export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445
  * foot stands 0.088 left and 0.49 under and rises 0.70 (ours 0.48 and 0.69, to stay inside the span), the middle 0.077 right, 0.45 under, 0.905, the right 0.226 right, 0.46 under, 0.70; the sun with its rays 330 px across (0.72), its ball 185.
  * Until then: thin strands (0.07) of one wave from 0.42 under to 0.34 over with a hooked top, before a sun of 0.86. `tipFrom`: the share of its height from which a strand thins to its top's
  * `endShare`. Each strand now [foot across, foot up, height, the wave's reach, which way it first leans].
+ * AT ROW SIZE (`small`; the lead's order of Dec 12, 2026, 2:37 PM MT, item d: "the wisps striped at row size"). SEEN on the live iPhone at the low level (4:29 PM MT): three wisps of a wave and a half,
+ * each a pale middle between two bright rim lines with the gloss band down it, stood about 35 px wide as a comb of thin broken stripes. At the small scale a wisp is one plain pale body: one wave,
+ * whole cover, no rim line, no gloss band, nothing seen through it, a little thicker than at the medium scale (`thickShare`), and all three lean the same way (`oneLean`): with the middle
+ * wisp leaning against its neighbours, as at the medium scale, the three of one wave met and stood as a letter M (SEEN, iPhone live low, 5:12 PM MT).
  */
 export const SMOKE = {
   sunShare: 0.74,
@@ -286,6 +290,7 @@ export const SMOKE = {
   strands: [[-0.088, -0.48, 0.69, 0.04, 1], [0.077, -0.45, 0.905, 0.045, -1], [0.226, -0.46, 0.7, 0.04, 1]],
   waves: 1.5, thickShare: 0.1, footShare: 0.2, swellBy: 0.3, tipFrom: 0.6, endShare: 0.15, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 20, small: 10 }, around: { medium: 8, small: 6 },
+  small: { waves: 1, thickShare: 0.11, oneLean: true, bright: 1, cover: 1, rim: 0, blur: 1 },
 } as const;
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 3 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
@@ -318,10 +323,18 @@ export const THERMO = {
   foot: -0.42, tall: 0.81, bulb: 0.093, tube: 0.062, wall: { medium: 0.037, small: 0.02 },
   steps: { medium: 14, small: 6 }, rings: { medium: 8, small: 4 },
   // SEEN on the lab's Hot at a cover of 1 and takes of [0.15, 2.2, 2.4] (7:07 PM MT): the column stood, but pink, washed by its own pale body. The body covers less, the liquid takes more.
-  hot: { level: 0.85, takes: [0.1, 3.6, 3.9] }, cold: { level: 0.25, takes: [3.6, 1.5, 0.1] }, cover: 0.45,
+  hot: { level: 0.72, takes: [0.1, 3.6, 3.9], keeps: [1, 0.04, 0.03] }, cold: { level: 0.4, takes: [3.6, 1.5, 0.1], keeps: [0.04, 0.35, 1] },
   // The lead's term of 6:10 PM MT (D543), the liquid seen: the clear glass reads the scene behind the icons, not the icon's own liquid, so drawn whole it painted the liquid out (SEEN on Desktop's Cold and
   // the lab's Hot: a clear tube, no red, no blue). Less than whole (`glass`, the piece's opacity, as I09's clear cloud and the kinds' thermometer) the liquid drawn before it shows through.
-  glass: 0.45,
+  glass: 0.3,
+  // THE LIQUID'S BODY (Dec 12, 2026, 2:15 PM MT; the approved cuts Free hot and Free cold: a column and a bulb of full red, of full blue). MEASURED by eye on Now Desktop under kind=hot and kind=cold:
+  // the liquid stood clear, the scene seen through it, its colour at its rim alone, at `cover` 0.45 and at 0.1 and with takes of [0.05, 6, 6.5] the same. The sculptures' liquid is a white body
+  // that fills it with the colour taken of its light (`THERMOMETER.liquid`); so here: `stepShare` of the column's radius between the masses up the column, `most` masses.
+  // FOUND after it (2:20 to 2:45 PM MT, the same still, crop of the thermometer): with the masses the column is filled; at a `bright` of 12 (the sculptures') the body reads salmon (254, 166, 143)
+  // whatever the takes; `takes` and the sheen change nothing seen on the body; the body's own kept share of the light (`keeps`, the glass's `milk.tint`) does: red when hot, blue when cold, at a
+  // `bright` of 2.5. The clear glass over it at 0.45 greyed the colour: now 0.3. The levels by the cuts (hot near 0.70 of the column, cold near 0.45; were 0.85 and 0.25).
+  // STILL WRONG: the red is duller than the cut's (near (255, 76, 62) there), and a pale stripe runs down the column.
+  liquid: { rim: 2, depthAcross: 6, bright: 2.5, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number], stepShare: 2, most: 16 },
 } as const;
 /** I31 Hot: the sun (its width as a share of the span) left of the thermometer. Its rays turn as every sun's of the icons do (the drawer, `raysTurn`). NOT YET: the core's rise and fall on the row (the lead's ruling: no sun of the week row breathes). */
 // MEASURED on the approved cut (Dec 12, 2026, 11:55 AM MT; span 435 px from the left ray's tip to the bulb's right edge): the ball 227 px (0.52), the sun with its rays 380 px tall (0.874), its middle 0.086
@@ -1168,7 +1181,12 @@ export const KIND_SUNS = {
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): a few dull red threads in a dark coal (`amount` 4, `glow` 0.013). MEASURED on the sheet: the body 121 28 0 to 167 53 14 where the picture has
   // 63 30 26 to 159 70 51 (no blue in mine, the darks too bright).
-  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.013, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 4, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
+  // THE EMBER (the kinds' builder, Dec 12, 2026, 6:31 PM MT; the lead's row of 5:28 PM MT: "Smoke's coal still reads as a flat dull red disc beside the picture's dark ember with threads"). The even light was one red across a
+  // small round body, so the threads stood on a red disc. Now the light sits low in the body and falls above it (`fire.low` 0.22, `fire.reach` 0.42: the glass's own names; the knot goes down with it), the even light is lower
+  // (`glow` 0.013 to 0.01), the threads carry more of it (`swirl.amount` 4 to 12) and the body is the picture's share of its ball (`bodyShare` 0.42 to 0.48; picture about 0.72 of the ball's width): dark over, lit under, bright
+  // threads in the lower half. By eye beside the approved Smoke on the close view, by day and at 10 PM, two tries. WRONG FIRST: the threads are a neat spiral about a bright knot where the picture's are torn flames with no
+  // knot (the knot and the spiral's form are GLASS's FIRE_SWIRL, shared with Sunny and Hot); the dark over the top is brown, not near black; a pale line stands on the body's lower edge.
+  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.01, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { low: 0.22, reach: 0.42, coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 12, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
   haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
@@ -1186,12 +1204,21 @@ export const KIND_SUNS = {
  * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
  * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
  */
-export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6, coal: { smoke: 0.6, haze: 0.05 } as Readonly<Record<string, number>> } as const;
 export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
   if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
   const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
   return t * t * (3 - 2 * t);
 }
+/**
+ * The share of its fire a kind's sun keeps at a sun height (the kinds' builder, Dec 12, 2026, 3:15 PM MT; SEEN by the lead on Now under Smoke at 10 PM: an empty dark ring on a near black sky, a part
+ * gone with nothing in its place, while the week row's icons stayed lit). `coal` names the kinds whose core does not go out with the true sun and the share it keeps by night: Smoke's core is an ember
+ * in the smoke, not the sun, so it glows on as a dull coal; Haze's disc keeps a small share (SEEN Dec 12, 2026, 4:00 PM MT on Now under Haze at 10 PM: a black core in a ring on a black sky), a dull disc low in the haze. The road on the sea still goes with the true sun (`kindSunDay`): a coal lays no road. Every other kind: `kindSunDay` itself.
+ */
+export const kindSunFire = (kind: string | null | undefined, sunDeg: unknown): number => {
+  const day = kindSunDay(kind, sunDeg), coal = typeof kind === 'string' ? KIND_SUN_NIGHT.coal[kind] ?? 0 : 0;
+  return coal + (1 - coal) * day;
+};
 export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
@@ -1525,12 +1552,31 @@ export const MOON_BALL = {
    * `ball`, `glass`: the ball's and the crescent's own glass at this size, by eye in five LAB stills of Desktop's Moon screen beside approved Desktop 8 (Dec 7, 2026, 12:50 to 12:56 PM MT). The first drawing wore
    * the plates' dress (the small bodies' glint, gain 400, tight 60; the ball's rim 30, thinned by 6; I06's crescent): on a ball 830 px across the low sun's glint was a burning orange band a tenth of the ball
    * wide down the whole left limb with a halo outside the outline, and the same line stood down the crescent's inner edge (rim at 0 and reach at 0.3 each left the band as it was: it was the glint). `glint`: at
-   * gain 40, tight 60 a soft warm arc and no burn; at 100 and 400 a short hot point with a small halo; between them. `rim`, `rimThin`: the outline as a fine line (the picture's). The crescent: no image
+   * gain 40, tight 60 a soft warm arc and no burn; at 100 and 400 a short hot point with a small halo; between them (`crescent.glint`: the crescent keeps it). THE BALL'S OWN (the lead's row of Dec 12,
+   * 2026, 3:29 PM MT: a hot round point of light inside the ball at the upper left, by the upper star, and the picture has none): MEASURED on the live page with the ball's gain at 0, the point's
+   * warm halo went and a small core stood (not this number: the stage's star heart by the world's reading), so the ball's own gain is 0 and the crescent's is as it was. `rim`, `rimThin`: the outline as a fine line (the picture's). The crescent: no image
    * through it (`blur` 1: the picture's is a solid pearl), its outline and its inner line quieter (`rim`, `tubeAmount`; at I06's 10 and 4 it stood as a sheet with two edges), its light whole.
    * `pearlFine`: the crescent cut this many times finer than I06's (the lead's fault of Dec 7, 2026, 1:14 PM MT, the toothed top horn at three times the size): I06's cut is a plate icon's (72 stations by
    * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   * `light`: THE HALF BALL'S OWN BELL ON THE SCREEN (Dec 12, 2026, 3:05 to 3:12 PM MT; the stage's open row "Moon's full disc flat"). SEEN on Desktop at lit 1: under the plates' bell (0.85, 0.8 of the pearl,
+   * low and to the right) the full face stood a flat grey, (165, 166, 167) at its middle, with the ball's glint as its one light. At 2.4 and a radius of 1 the middle read 212; at 3.4 and 1.1, a little
+   * up and to the left, 224 at the middle falling to 195 near the limb (the approved Free full-moon's face (232, 225, 225)): a pearl ball. A 78 percent gibbous under it: a bright pearl, the clear half dark.
+   * The crescent (under `half`) is I06's and reads none of it.
+   * MENDED Dec 12, 2026, 8:05 PM MT (the lead's D754 and D761; faults row 479, found by the stage's and the world's seats): on main's sky as it stands now the 3.4 and 1.1 stood a flat white disc in
+   * a white glow. MEASURED on Desktop, kind=full_moon, frame 0, the grey level at four points of the face (1500,600 / 1700,900 / 2000,1200 / 1400,1100), the median of the face's box and the stars' dark
+   * arms: 243, 245, 227, 237, median 239, stars 141, where main's (the plates' bell) are 185, 209, 153, 139, median 180, stars 30. At 0.85 and a radius of 0.9: 201, 214, 158, 185, median 188, stars 38:
+   * a grey pearl that falls to its limb, navy stars, no glow outside the ball. Others drawn: 0.85 at 1.1 (206, 214, 177, 195; flatter), 1 at 0.8 (204, 219, 149, 183), 1.2 at 1.1 (219, 225, 191, 209;
+   * the stars grey blue, 78).
+   * `most`: THE BELL BY THE HOUR (the same mend). The 3.4 was fit by eye at the Moon page's own hour, dusk (the sun 7.5 degrees up), where the picture's exposure is low, and the bell was given 4 times
+   * at the most toward dusk (the stand-in's `NIGHT_MOON.light.most`): so the dusk's 224 was 3.4 times 4, and the same 3.4 at deep night, where the share is 1 and the exposure at its most, burned white.
+   * The amount is now the deep night's fit and the bell may be given the crescent's own most (I06's `MOON.light.most`, 64) toward dusk, so the half ball and the crescent beside it keep their light
+   * through the same hours (index.ts, `moonShare`: the light times the exposure stays what it was fit at). The plates' half balls keep the stand-in's 4.
+   * `imageNear`: THE BALL'S IMAGE IN THE WATER (the same row: "Moon's ball too high for its image (Desktop, iPad)"). MEASURED on approved 08 beside ours (3:15 PM MT): the picture's image begins 32 CSS px
+   * under the ball's foot on Desktop, 33 on iPad, 26 on iPhone; ours began twice the hover under it (125 px on iPad, outside the frame on Desktop). The seat is the stage's and the kit's (0.084 m over the
+   * water) and stays: in the mirror's pass alone the ball is drawn lower by this share of its foot's height over the resting water (1: as if it stood on the water), so the image begins one hover under
+   * the foot: at 0.92 of Desktop's height (the picture's 0.92), 0.90 of iPad's (0.89), 0.70 of iPhone's (0.72). STILL WRONG: the image is a dark ball with a pale outline, the picture's a blaze of light.
    * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
    * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline (the tools' outline box). The plate icons keep theirs.
    * The box's own size and place beside approved 08 are the stage's, open (the lead's ruling of Dec 8, 2026, 10:27 AM MT: the picture decides, not the outline).
@@ -1539,7 +1585,7 @@ export const MOON_BALL = {
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 0, tight: 150 } }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 0.9, amount: 0.85, most: 64 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
@@ -1617,9 +1663,14 @@ export const ICICLES = {
    * `acrossShare`: the bead's width, a share of the box's width (the picture's beads at the points are about 0.025; the event's is "a big bead", yet the longest point hangs 0.06 of the width over the plate, as in the picture: at 0.045 the bead fell 0.64 of its own width, at 0.032 it falls 1.2). `letGo`: the share of the event at which it lets go (the
    * event's own instant, 1 beat of its 2; tests/family-ice-drip.test.ts holds it to the motion's line). After that it falls ever faster to the plate of ice (`onto`, the part it lands on, its top as the sleet reads it; the water where
    * there is none) over `fallShare` of what is left and sinks into it over the rest. `intoTip`: how far the hanging bead's top stands up into the icicle's point, a share of the bead's width.
+   * `glass` (the lead's order of Dec 12, 2026, 2:37 PM MT, item 3; RAIN's stills): in the icicles' glass (rim 30, the reach of a thin rod) the ball stood as an empty white ring. The bead's own numbers of
+   * the same glass: a quiet thin edge, sharp and whole, and a reach long enough to bend the plate and the sky into it, so it reads as a filled clear bead (SEEN, Desktop capture at 2816 wide, hung and
+   * falling, 5:51 PM MT). Its one glint is the sun's by light(): at the showcase's dawn (10 minutes before sunrise) none shows.
+   * `reachM` 4 (the lead's D692, Dec 12, 2026, 6:49 PM MT; the lab's cells at 0.15, 0.5, 4 and 30 m beside the picture's bead): at 0.5 the bead held the plate's grey bands, grey over grey; at 4 it is a darker
+   * blue drop with the horizon's one bright band across its middle, nearer the picture's dark glossy drop (30 looked the same). OPEN: the picture's dark above and bright below, and its small hard light.
    * NOT YET: the film of water down each icicle and the small beads at every point (the kit's leading motion).
    */
-  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate' },
+  drip: { name: 'drip', icicle: 7, acrossShare: 0.032, letGo: 0.5, fallShare: 0.8, intoTip: 0.25, onto: 'ice-plate', glass: { rim: 14, rimThin: 3, reachM: 4, blur: 0, opacity: 1, glint: { gain: 400, tight: 80 } } },
 } as const;
 
 /**

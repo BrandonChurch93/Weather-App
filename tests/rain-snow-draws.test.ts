@@ -42,26 +42,36 @@ const drawsOf = (drawer: ReturnType<typeof createSnowDrawer>, frame: WorldFrame)
 const BARS = [...Array.from({ length: 180 }, (_, frame) => frame / 60 / (MOTION.beatsPerBar * config.motion.liveBeatSeconds)), ...Array.from({ length: 64 }, (_, step) => (step / 64) * MOTION.loopBars)];
 
 describe('the snow\'s draws a frame', () => {
-  it('the line is Desktop\'s table less the frame without the snow as it stands today and 3 to spare, at every level', () => {
+  it('the line at medium and at low is Desktop\'s table less the frame without the snow as it stands today and 3 to spare; at high it is still the line of Dec 8', () => {
     // MEASURED by the tools' counter on a live Desktop page 1408 by 792, blizzard, level low, take 168, Dec 8, 2026, 6:55 PM MT: 95 draws that are not the snow's on every frame.
-    const without = 95, spare = 3, table = config.tiers.budgets.desktop;
-    for (const level of ['high', 'medium', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - without - spare);
+    // MEASURED again Dec 12, 2026, blizzard, 1408 by 792. Frames 300 and 420 of the capture page: without the snow 107 at high (214 less the snow's 107),
+    // 104 at medium (181 less 77; 106 to 107 by the vapour's count on a live page, so medium stands on 107) and 104 at low (139 less 35).
+    // The tools' live page, 12 frames at high and 27 at low: 109 without the snow at high (213 to 219 a frame, the snow 104 to 110) and 106 at low
+    // (139 to 142 a frame, over the table's 140 on 14 of the frames; the snow 33 to 36). Low and medium stand on the live page's numbers.
+    const dec8 = 95, today = { high: 109, medium: 107, low: 106 }, spare = 3, table = config.tiers.budgets.desktop;
+    for (const level of ['medium', 'low'] as const) expect(SNOW.driving.drawsMost[level]).toBe(table[level].maxDrawCalls - today[level] - spare);
+    // AN OPEN ROW, said here and not hidden: the line of high is still sized on Dec 8's 95, so with today's frame it no longer keeps the table by itself
+    // (109 + 122 = 231 over 220), though the live page read 219 at the most. Turn these two lines when high is sized again (a pair first: the lead's ruling).
+    expect(SNOW.driving.drawsMost.high).toBe(table.high.maxDrawCalls - dec8 - spare);
+    expect(today.high + SNOW.driving.drawsMost.high).toBeGreaterThan(table.high.maxDrawCalls);
     expect(SNOW.driving.drawsMost.final).toBe(Infinity);
     expect(SNOW.driving.passes).toEqual(['glass']);
     expect(GLASS_PASSES).toContain('glass');
   });
 
-  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; at high and medium the count alone asks more', () => {
+  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; no count asks more than its line', () => {
     for (const level of ['high', 'medium', 'low'] as const) {
       const drawer = createSnowDrawer({ renderer: null, config, seed: 7 } as never);
       let most = 0, least = Infinity;
       for (const bars of BARS) { const draws = drawsOf(drawer, blizzard('desktop', level, bars)); most = Math.max(most, draws); least = Math.min(least, draws); }
       console.log(`the blizzard's snow on Desktop at ${level}: ${least} to ${most} draws a frame over ${BARS.length} frames, the line ${SNOW.driving.drawsMost[level]}, the count ${drivingCount('desktop', level)}`);
       expect(most, level).toBeLessThanOrEqual(SNOW.driving.drawsMost[level]);
-      // The line is met, not idle: the count's own draws, a draw for each SNOW.perDraw, are more than it. Not at low: see the next case.
-      if (level !== 'low') expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeGreaterThan(SNOW.driving.drawsMost[level]);
-      // And the snow is still a snowfall there: the frame keeps nine in ten of the line's draws at the least.
-      expect(least, level).toBeGreaterThanOrEqual(SNOW.driving.drawsMost[level] * 0.9);
+      // Dec 12, 2026 (24 flecks to a draw from 8): the line is a hard line no count meets. A frame that held a fleck back would
+      // stand AT the line (the draw refused is the one past it), so a fullest frame under the line holds none back, at every level.
+      expect(most, level).toBeLessThan(SNOW.driving.drawsMost[level]);
+      expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeLessThan(SNOW.driving.drawsMost[level]);
+      // And the snow is one snowfall over the loop: the thinnest frame keeps nine in ten of the fullest frame's draws.
+      expect(least, level).toBeGreaterThanOrEqual(most * 0.9);
       drawer.dispose();
     }
   }, 120_000);

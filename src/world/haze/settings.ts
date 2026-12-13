@@ -44,6 +44,27 @@ export const HAZE = {
   windMph: 3, windMost: 2,
   /** The visibility: the cover is whole at this many metres and under, and `clearShare` of it at `clearM` and over (MOTION 3.13: visibility sets the band's density). */
   thickM: 4000, clearM: 16000, clearShare: 0.6,
+  /**
+   * By night (SEEN Dec 12, 2026, 4:05 PM MT on Now under Haze at 10 PM: a black sky with nothing of the haze in it, since
+   * the band only takes light away and the night has none to take): the band is drawn a second time and ADDS a little
+   * of the night's own light, a pale blue grey, where it is thickest. None with the sun at `wholeDeg` and over, whole at
+   * `goneDeg` and under (the twilight of the kinds' suns, src/world/family/settings.ts KIND_SUN_NIGHT). Starting numbers,
+   * read by eye; a first form.
+   */
+  /**
+   * Graded, and dimmer (the lead's term of 5:37 PM MT, Dec 12, 2026: at 10 PM the band read as one flat grey stripe
+   * across the frame): the night's light is none where the band covers `band[0]` and under and whole where it covers
+   * `band[1]`, eased between, so it is brightest along the band's middle and falls away up and down, and the thin
+   * stretches along it show; `glow` 0.008, 0.009, 0.012 to 0.0056, 0.0063, 0.0084. By eye.
+   * By the band's THICKNESS, not its cover (6:31 PM MT the same day; SEEN at 1 to 1 on Desktop: eased by the cover, 0.3 to 1, the
+   * band still had a flat middle about 100 px tall and a hard lower edge, since the cover is near whole right across the
+   * middle): `band` is now the thickness (the natural logarithm of what the band lets through, turned over) at which the
+   * light is none and at which it is whole; the two layers at their thickest come to 2.85, under `band[1]`, so there is no
+   * flat top. `least`: the least the band is taken to let through, so the logarithm is of a number over nothing.
+   * `thin` (the lead's D741, 7:45 PM MT the same day: on iPhone the lit ribbon lay across the hour ring and faded inside
+   * the frame): the share of the layers' thinner stretches the night's draw keeps. The day's draw keeps them whole.
+   */
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25 },
   /** The passes it is drawn in: the sea's image and what lies behind the glass. */
   passes: ['mirror', 'behind'],
 } as const;

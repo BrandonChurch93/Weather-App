@@ -60,7 +60,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const fit = 88 / 112;
   const out: ScreenPart[] = [
     ...placePart(props),
-    ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit }, 'short'),
+    ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
     // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the readings.
     ...warningPart(props, { x: left, y: top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
   ];

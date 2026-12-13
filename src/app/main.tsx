@@ -1258,7 +1258,14 @@ function start(): void {
      * The page is not seen while it is held. A visitor's page keeps ITS TYPE in sight over the cover's ground the
      * while (kit/03-METHOD.md line 381: "the page, its type and the preloader"; SCREENS R47: the place and the
      * temperature stand in type from the first frame when data is on hand): the root stands over the cover and its
-     * parts alone are seen (Frame.module.css, `[data-held]`); nothing in it takes a finger or the focus.
+     * parts alone are seen (Frame.module.css, `[data-held]`).
+     * WHAT IS READ TAKES A FINGER AND THE FOCUS. The root was made inert the while. MEASURED by the data's keeper,
+     * Dec 12, 2026, 4:40 PM MT, in a browser that draws in software at 667 by 375: the type stood from 1.0 s and the
+     * root was held and inert until 30.5 and 35.4 s, so a press on a row of Search or on a tab fell on the cover and
+     * did nothing for half a minute. Now a control whose word is read answers (one that has not arrived in the
+     * opening is inert until it is seen: src/ui/frame/opening.ts, `unseenInOpening`): the address changes, the type is the
+     * new screen's (`shown` is null before the first frame), and the world's first frame is that screen's with no
+     * move (src/capture/drawn.ts, `moverOfLiveFrame` on the first live frame).
      */
     let hiddenAsked = false;
     /**
@@ -1277,7 +1284,6 @@ function start(): void {
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
       rootElement.toggleAttribute('data-held', typed);
-      rootElement.inert = typed;
       rootElement.style.position = typed ? 'relative' : '';
       rootElement.style.zIndex = typed ? '100000' : '';
     };
