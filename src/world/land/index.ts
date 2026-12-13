@@ -19,10 +19,11 @@ import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type
 import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainOver, rainRates } from './field';
-import { FIELD } from './settings';
+import { FIELD, SNOW_LIGHT } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { linesKeptInFrame } from './reach';
+import { fallIsSnow, snowGlow } from './snow-light';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
@@ -577,7 +578,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
+          // Where what falls in the frame is a snow (./snow-light.ts; kit/FAULTS.md row 599) a Map cloud's light on the land is the snow's, and its rain grain is not drawn.
+          const snows = fallIsSnow(pass.frame.objects);
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => { const lit = snows && rider.part === 'map-clouds' ? snowGlow(glow, pass.frame.format.layout) : glow; return wet < 1 ? { ...lit, share: lit.share * wet } : lit; }); }), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -646,7 +649,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
-            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
+            field.draw(pass.camera, model, { ...lit, share: !cell && snows ? light * SNOW_LIGHT.grain : light, number: come.glow });
           }
         });
       },

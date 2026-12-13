@@ -534,6 +534,16 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/**
+ * THE SNOW'S LIGHT UNDER A PLACE'S CLOUD (./snow-light.ts; kit/FAULTS.md row 599; LAB, a first form): where what falls in
+ * the frame is a snow (a part of `parts` among the frame's objects and none of `not`: the stage's own word of the kind in
+ * view), a Map cloud throws no rain glow and no rain grain on the land. In their place one matte light: the place's own
+ * light turned toward `to` (even over the three colours, so the land's own colour lifted and no cyan core), `share` of
+ * the way at its middle (under 1: no flat white top), `radiusTimes` the rain glow's radius (wide and low). `grain`: what
+ * the cloud's field of grains keeps of its light (0: none is drawn).
+ */
+export const SNOW_LIGHT = { parts: ['snow'] as readonly string[], not: ['rain'] as readonly string[], to: [6, 6, 6.5] as readonly [number, number, number], share: 0.85, radiusTimes: 1.3, grain: 0 };
+
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
