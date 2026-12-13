@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { EXPOSURE_CURVE } from '../src/world/sky/constants';
-import { TUBE, TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL, tubeDim, tubeLine, tubeShare } from '../src/world/water/tube';
+import * as tubeModule from '../src/world/water/tube';
+import { TUBE, TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL, tubeLine } from '../src/world/water/tube';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const scene = readFileSync('src/scenes/tonight/index.ts', 'utf8');
@@ -76,37 +76,30 @@ describe('Tonight\'s tube on the water: in the sea\'s own pass', () => {
   });
 });
 
-describe('Tonight\'s tube on the water: one light at every hour (fault row 530)', () => {
-  it('is whole at the exposure the gain was set at and under it', () => {
-    expect(tubeDim(TUBE.tuned)).toBe(1);
-    expect(tubeDim(0.42)).toBe(1);
-    expect(tubeDim(Number.NaN)).toBe(1);
+describe('Tonight\'s tube on the water: one light at every hour, with no dial by the exposure (fault rows 530 and 582)', () => {
+  it('has no dim by the frame\'s exposure left: the image is a tint of the sea\'s own light, which the exposure already carries', () => {
+    expect(Object.keys(tubeModule)).not.toContain('tubeDim');
+    expect(Object.keys(tubeModule)).not.toContain('tubeShare');
+    expect(Object.keys(TUBE)).not.toContain('tuned');
   });
-  it('falls as the exposure rises, so gain times exposure stands still', () => {
-    for (const [, exposure] of EXPOSURE_CURVE.filter(([, e]) => e > TUBE.tuned)) expect(tubeDim(exposure) * exposure).toBeCloseTo(TUBE.tuned, 9);
-    const night = Math.max(...EXPOSURE_CURVE.map(([, e]) => e));
-    expect(night).toBeGreaterThan(TUBE.tuned * 4); // the night's exposure is many times the tuned one: with no dim the image is a white slab
-    expect(tubeDim(night)).toBeLessThan(0.25);
+  it('the sea reads the tube\'s share only as there or not there', () => {
+    expect(TUBE_COLOUR_GLSL.split('uTube.w').length - 1).toBe(1);
+    expect(TUBE_COLOUR_GLSL).toContain('if(uTube.w > 0.0){');
   });
-  it('hands nothing with no tube, and the same answer when handed its own answer', () => {
-    expect(tubeShare(0, 6)).toBe(0);
-    const once = tubeShare(1, 6);
-    expect(tubeShare(once, 6)).toBe(once);
-    expect(tubeShare(1, TUBE.tuned)).toBe(1);
-  });
-  it('the pipeline sets the share after the frame\'s exposure is set, and not as a product in place', () => {
-    const at = pipeline.indexOf('tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number)');
-    const stated = pipeline.indexOf('state(frame.motionBars, worldShownMs(frame)');
-    expect(stated).toBeGreaterThan(0);
-    expect(at).toBeGreaterThan(stated);
-    expect(pipeline).not.toContain('.w *= tubeDim');
+  it('the pipeline hands the share once, with the line, and nothing changes it by the exposure after', () => {
+    expect(pipeline).toContain('tubeOn.z, tubeOn.on);');
+    expect(pipeline).not.toContain('tubeShare');
+    expect(pipeline).not.toContain('tubeDim');
+    expect(pipeline.split('uTube.value').length - 1).toBe(1);
   });
 });
 
 describe('the tube\'s image adds no light (row 582, ruling D1143: the image is never brighter than the tube it mirrors)', () => {
   const code = TUBE_COLOUR_GLSL.split('\n').map((line) => line.split('//')[0]).join('\n');
-  it('lays no light of its own on the sea: no sum into the colour, a mix toward the tube\'s hue at the light\'s own luma', () => {
-    expect(code).not.toContain('col +=');
+  it('lays no light of its own on the sea: the one sum into the colour is the lift toward the mirror\'s own read, then a mix toward the tube\'s hue at the light\'s own luma', () => {
+    expect(code.split('col +=').length - 1).toBe(1);
+    expect(code).toContain('col += max(m.rgb - col * m.a, 0.0) * (');
+    expect(code.indexOf('col += max(m.rgb - col * m.a, 0.0) * (')).toBeLessThan(code.indexOf('float lumT ='));
     expect(code).toContain('float lumT = dot(col, vec3(0.2126, 0.7152, 0.0722));');
     expect(code).toContain('col = mix(col, hueT * (lumT / max(dot(hueT, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), tintT);');
     expect(code).toContain('float tintT = min(');
@@ -116,6 +109,16 @@ describe('the tube\'s image adds no light (row 582, ruling D1143: the image is n
     for (const hue of [TUBE.pink, TUBE.blue, TUBE.gold]) for (const col of [[0.02, 0.03, 0.05], [0.4, 0.3, 0.1], [1.5, 1.2, 0.9]]) for (const share of [0, 0.3, 1]) {
       const tinted = col.map((v, i) => v + (hue[i] * (luma(col) / luma(hue)) - v) * share);
       expect(luma(tinted)).toBeCloseTo(luma(col), 9);
+    }
+  });
+  it('the lift is a share of the way to the mirror\'s whole read: a channel never stands over the greater of the sea\'s and the mirrored tube\'s (D1169)', () => {
+    expect(TUBE.lift).toBeGreaterThan(0);
+    expect(TUBE.lift).toBeLessThanOrEqual(1);
+    expect(code).toContain('(m.r - m.b) / max(max(m.r, max(m.g, m.b)), 1e-4)'); // warm mirror light (the bead's gold) is not lifted
+    for (const sea of [0.01, 0.2, 0.9]) for (const tube of [0, 0.05, 0.4, 1.3]) for (const share of [0, 0.5, 1]) {
+      const lifted = sea + Math.max(tube - sea * 1, 0) * (TUBE.lift * share); // where the mirror reads the tube whole (its alpha 1)
+      expect(lifted).toBeLessThanOrEqual(Math.max(sea, tube) + 1e-12);
+      expect(lifted).toBeGreaterThanOrEqual(sea);
     }
   });
   it('the share at the image\'s middle is a share, and warm light keeps its colour', () => {
