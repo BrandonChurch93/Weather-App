@@ -809,7 +809,8 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
         if (rising) {
           if (arrivalOf(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
-          if (!risen && topOf(rising) > 0) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
+          // At the sea or under it, to the millimetre the sinking side's line below has: a plate's top stands AT the sea where the crown takes its icon (rows 580 and 594).
+          if (!risen && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
           if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
           if (topOf(rising) > icon.at.position[1] - (icon.box[1] * icon.at.scale[1]) / 2) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} stands through its icon`);
           risen = true;
