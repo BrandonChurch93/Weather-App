@@ -717,7 +717,7 @@ function workshop(context: PartContext) {
     if (one.warm < WARM.glass) { if (!one.dress.warmBuffers(asked[one.warm])) one.warm = one.warm + 1 < asked.length ? one.warm + 1 : one.forms ? WARM.glass : WARM.done; return true; }
     const keep = context.renderer.autoClear;
     context.renderer.autoClear = false;
-    try { one.dress.arrival(1, 1, DOOR.through); one.dress.draw({ name: one.warm === WARM.glass ? 'glass' : 'mirror', camera: nowhere }, nothing); one.dress.arrival(1, 1, 1); } finally { context.renderer.autoClear = keep; }
+    try { one.dress.arrival(0, 1, DOOR.through); /* its glass not begun: the grown ring reaches nothing there, so the door stays one draw a call (fault 374) */ one.dress.draw({ name: one.warm === WARM.glass ? 'glass' : 'mirror', camera: nowhere }, nothing); one.dress.arrival(1, 1, 1); } finally { context.renderer.autoClear = keep; }
     one.warm = one.warm === WARM.glass && asked.includes('mirror') ? WARM.mirror : WARM.done;
     return true;
   };
