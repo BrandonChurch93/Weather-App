@@ -1168,7 +1168,12 @@ export const KIND_SUNS = {
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): a few dull red threads in a dark coal (`amount` 4, `glow` 0.013). MEASURED on the sheet: the body 121 28 0 to 167 53 14 where the picture has
   // 63 30 26 to 159 70 51 (no blue in mine, the darks too bright).
-  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.013, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 4, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
+  // THE EMBER (the kinds' builder, Dec 12, 2026, 6:31 PM MT; the lead's row of 5:28 PM MT: "Smoke's coal still reads as a flat dull red disc beside the picture's dark ember with threads"). The even light was one red across a
+  // small round body, so the threads stood on a red disc. Now the light sits low in the body and falls above it (`fire.low` 0.22, `fire.reach` 0.42: the glass's own names; the knot goes down with it), the even light is lower
+  // (`glow` 0.013 to 0.01), the threads carry more of it (`swirl.amount` 4 to 12) and the body is the picture's share of its ball (`bodyShare` 0.42 to 0.48; picture about 0.72 of the ball's width): dark over, lit under, bright
+  // threads in the lower half. By eye beside the approved Smoke on the close view, by day and at 10 PM, two tries. WRONG FIRST: the threads are a neat spiral about a bright knot where the picture's are torn flames with no
+  // knot (the knot and the spiral's form are GLASS's FIRE_SWIRL, shared with Sunny and Hot); the dark over the top is brown, not near black; a pale line stands on the body's lower edge.
+  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.01, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { low: 0.22, reach: 0.42, coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 12, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
   haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
@@ -1186,12 +1191,21 @@ export const KIND_SUNS = {
  * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
  * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
  */
-export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6, coal: { smoke: 0.6 } as Readonly<Record<string, number>> } as const;
 export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
   if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
   const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
   return t * t * (3 - 2 * t);
 }
+/**
+ * The share of its fire a kind's sun keeps at a sun height (the kinds' builder, Dec 12, 2026, 3:15 PM MT; SEEN by the lead on Now under Smoke at 10 PM: an empty dark ring on a near black sky, a part
+ * gone with nothing in its place, while the week row's icons stayed lit). `coal` names the kinds whose core does not go out with the true sun and the share it keeps by night: Smoke's core is an ember
+ * in the smoke, not the sun, so it glows on as a dull coal. The road on the sea still goes with the true sun (`kindSunDay`): a coal lays no road. Every other kind: `kindSunDay` itself.
+ */
+export const kindSunFire = (kind: string | null | undefined, sunDeg: unknown): number => {
+  const day = kindSunDay(kind, sunDeg), coal = typeof kind === 'string' ? KIND_SUN_NIGHT.coal[kind] ?? 0 : 0;
+  return coal + (1 - coal) * day;
+};
 export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
