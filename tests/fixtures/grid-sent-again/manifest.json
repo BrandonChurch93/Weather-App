@@ -1,0 +1,70 @@
+{
+  "recorded": true,
+  "instant": "2026-12-13T05:59:08Z",
+  "recordedBy": "python urllib, no browser",
+  "place": {
+    "id": "los-angeles-ca",
+    "name": "Los Angeles",
+    "state": "CA",
+    "latitude": 34.0522,
+    "longitude": -118.2437
+  },
+  "timeZone": "America/Los_Angeles",
+  "stations": [
+    "FHMC1",
+    "KHHR",
+    "KLAX"
+  ],
+  "why": "An evening when the forecast office had sent its grid again after noon: the entry of the day's high begins in the afternoon and none covers local noon (fault row 525).",
+  "files": [
+    {
+      "path": "points.json",
+      "address": "https://api.weather.gov/points/34.0522,-118.2437",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 2469,
+      "cut": null
+    },
+    {
+      "path": "grid.json",
+      "address": "https://api.weather.gov/gridpoints/LOX/155,45",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 26646,
+      "cut": "properties kept: @id, @type, updateTime, validTimes, elevation, forecastOffice, gridId, gridX, gridY, maxTemperature, minTemperature, temperature, apparentTemperature; every other layer left out"
+    },
+    {
+      "path": "forecast.json",
+      "address": "https://api.weather.gov/gridpoints/LOX/155,45/forecast",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 7120,
+      "cut": null
+    },
+    {
+      "path": "stations.json",
+      "address": "https://api.weather.gov/gridpoints/LOX/155,45/stations",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 4282,
+      "cut": "the first 3 stations of the list"
+    },
+    {
+      "path": "obs-FHMC1.json",
+      "address": "https://api.weather.gov/stations/FHMC1/observations/latest",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 2359,
+      "cut": null
+    },
+    {
+      "path": "obs-KHHR.json",
+      "address": "https://api.weather.gov/stations/KHHR/observations/latest",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 2509,
+      "cut": null
+    },
+    {
+      "path": "obs-KLAX.json",
+      "address": "https://api.weather.gov/stations/KLAX/observations/latest",
+      "date": "Sun, 13 Dec 2026 05:59:08 GMT",
+      "bytes": 2507,
+      "cut": null
+    }
+  ]
+}

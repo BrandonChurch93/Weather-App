@@ -102,9 +102,11 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
  * it gives way, a reach away it is whole, so it is scaled whole and never cut at an edge and the fall leaves no box. A flake
  * whose reach is under `SNOW.type.px[0]` CSS px keeps whole (it lifts no letter's ground over its limit and the stream stays a stream),
  * from `SNOW.type.px[1]` it gives way whole, level at both ends between: the same two numbers on every layout. A level eye alone.
+ * `lensM`: what its layer's lens adds to a driven fleck's size (SNOW.driving.layers.blurM): the fleck is drawn that much larger, so
+ * it asks type clear by its size and its lens together (the lead's ruling D795 of Dec 12, 2026, 8:37 PM MT).
  */
-export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, number], turn: number, now: { x: number; y: number; z: number; sizeM: number }): number {
-  const { camera, shade } = frame, deep = eye[2] - now.z, reachPx = (SNOW.type.reach * now.sizeM * camera.focalPx) / deep, by = smooth((reachPx - SNOW.type.px[0]) / (SNOW.type.px[1] - SNOW.type.px[0]));
+export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, number], turn: number, now: { x: number; y: number; z: number; sizeM: number }, lensM = 0): number {
+  const { camera, shade } = frame, deep = eye[2] - now.z, reachPx = (SNOW.type.reach * (now.sizeM + lensM) * camera.focalPx) / deep, by = smooth((reachPx - SNOW.type.px[0]) / (SNOW.type.px[1] - SNOW.type.px[0]));
   return shade && by > 0 ? 1 - by * shadeStandsAt({ ...shade, fallPx: reachPx }, camera.axisX + camera.focalPx * ((now.x - eye[0]) / deep - turn), camera.horizonY! - (camera.focalPx * (now.y - eye[1])) / deep) : 1;
 }
 
@@ -161,7 +163,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
-          const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
+          const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
           const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
