@@ -271,6 +271,15 @@ export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'hea
  */
 export const UNDER_SEA_M = 0.02;
 /**
+ * A plate that sinks goes out of sight before the sea meets its face (travellers.ts, `OF_THE_SEA`, `goneWays`; kit/FAULTS.md rows
+ * 580 and 594, Dec 13, 2026): whole until the first share of its way down, gone at the second. The plate is drawn a third of its
+ * thickness lower than its box (src/scenes/now/settings.ts, `PLATE_DRAUGHT_SHARE`) and its face lies under its rim, so the face
+ * meets the sea at 0.578 of the way on Desktop, 0.590 on iPad and 0.592 on iPhone (by the plates' own boxes); the sea cuts what is
+ * under it with a hard edge, and a face cut whole in one frame was a dark disc inside a rim that still stood. The crown is at the
+ * sea at 0.517 of the plate's way (moves.ts, `WEEK_PLATES_SINK_TIMES` 2), so the plate is still half there on the crown's frame.
+ */
+export const PLATE_GONE_WAYS = [0.47, 0.57] as const;
+/**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
  * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the
  * tallest of the showcase day 0.41 m tall"; config `pillars.tallestM`). The tallest starts where it did and a shorter one less

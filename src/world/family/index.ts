@@ -319,8 +319,9 @@ export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, frame.reducedMotion, frame.air.windMph);
-  const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
-  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
+  const afloat = unit(((plate.at.position[1] + thickM / 2) / thickM - PLATE.levelByShare) / (PLATE.levelFromShare - PLATE.levelByShare)); // the stage's line (rows 580 and 594; settings.ts, `PLATE.levelFromShare`): a sinking plate lies level
+  const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM * afloat;
+  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg * afloat, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM * afloat + plateTop(widthM, thickM).dish };
 }
 
 /** How many times a touched object's rim is brighter (kit/spec/MOTION.md 9.6: 1.15 under a pointer). 1 with no touch; never under 1: a hovered rim never goes darker. */

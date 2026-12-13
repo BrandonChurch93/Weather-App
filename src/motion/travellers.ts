@@ -13,10 +13,12 @@
 //
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
+import { PLATE_GONE_WAYS } from './settings';
+
 export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
-export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number }
+export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number; /** The shares of its way down over which it goes out of sight by its opacity (none: it is seen all its way). */ goneWays?: readonly [number, number] }
 export interface MakePair { one: string; other: string }
 
 /**
@@ -37,7 +39,7 @@ export const CARRIED: readonly CarriedPair[] = [
  */
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
-  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0 }, // its top at the sea and no deeper: the sea cuts it and nothing of it is left to see (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
+  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0, goneWays: PLATE_GONE_WAYS }, // its top at the sea and no deeper: the sea cuts it and nothing of it is left to see (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];
 /**

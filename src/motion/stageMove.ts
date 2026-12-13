@@ -292,6 +292,10 @@ function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArri
   if (!arrival) return undefined;
   return { ...arrival, vapour: mix(arrival.vapour, WHOLE.vapour, place), glass: mix(arrival.glass, WHOLE.glass, place), opacity: mix(arrival.opacity, WHOLE.opacity, place) };
 }
+/** How far a thing of the sea is seen, 0 to 1, by how far down its way it is (travellers.ts, `goneWays`): whole with none named. */
+const seenAt = (gone: readonly [number, number] | null, down: Share): Share => (gone ? 1 - clamp01((down - gone[0]) / (gone[1] - gone[0])) : 1);
+/** An arrival with its opacity taken down to a share of itself; whole and untouched at 1. */
+const faded = (arrival: ObjectArrival | undefined, seen: Share): ObjectArrival | undefined => (seen >= 1 ? arrival : { ...(arrival ?? WHOLE), opacity: (arrival?.opacity ?? 1) * seen });
 const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): MovedObject => {
   const { arrival: _dropped, ...rest } = object;
   return arrival ? { ...rest, arrival } : rest;
@@ -479,7 +483,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     });
   };
   // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
-  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; under: Vec3 } | null => {
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; under: Vec3; gone: readonly [number, number] | null } | null => {
     if (taken) return null;
     for (const thing of OF_THE_SEA) {
       const number = numberIn(thing.id, object.id);
@@ -490,7 +494,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const over = object.values[OVER_BOX_KEY];
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
       const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? thing.underM ?? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
-      return { way, across: (beneath ? acrossBy(thing.traveller, rising) : null) ?? way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]] };
+      return { way, across: (beneath ? acrossBy(thing.traveller, rising) : null) ?? way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]], gone: thing.goneWays ?? null };
     }
     return null;
   };
@@ -558,7 +562,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const sinks = next ? null : ofTheSea(old, toById, false, false);
     if (sinks) {
-      if (sinks.way < 1) objects.push(withArrival(posed(old, mixHeld(old.at.position, sinks.under, sinks.way, sinks.across)), carriedOn(old.arrival, sinks.way)));
+      const seen = seenAt(sinks.gone, sinks.way);
+      if (sinks.way < 1 && seen > 0) objects.push(withArrival(posed(old, mixHeld(old.at.position, sinks.under, sinks.way, sinks.across)), faded(carriedOn(old.arrival, sinks.way), seen)));
       continue;
     }
     if (next) {
@@ -646,7 +651,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const rises = ofTheSea(next, fromById, false, true);
     if (rises) {
-      if (rises.way > 0) objects.push(withArrival(posed(next, mixHeld(rises.under, next.at.position, rises.way, rises.across)), undefined));
+      const seen = seenAt(rises.gone, 1 - rises.way);
+      if (rises.way > 0 && seen > 0) objects.push(withArrival(posed(next, mixHeld(rises.under, next.at.position, rises.way, rises.across)), faded(undefined, seen)));
       continue;
     }
     if (stops && fallsIn(next)) {
