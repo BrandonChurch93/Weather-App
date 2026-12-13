@@ -718,14 +718,19 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
     return was && cross ? { was, share: cross.share, bare: cross.bare } : undefined;
   };
   // A city both ends of the fade have, its label on another side (sideTurnLabel): one dot, one label at a time.
-  const turns = (id: string): boolean => fading && fade.fresh.includes(id) && fade.leaving.some((old) => old.id === id) && chips.some((chip) => chip.id === id);
+  // A form that changes on the same side (a note that comes or goes after a rest) still crosses whole, the one over the other.
+  const turn = (id: string): number | null => {
+    if (!fading || !fade.fresh.includes(id)) return null;
+    const now = chips.find((chip) => chip.id === id);
+    return now && fade.leaving.some((old) => old.id === id && old.side !== now.side) ? fade.share : null;
+  };
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({
         name: `own:chip-leaving:${chip.id}` as const,
         at: chipAt(chip),
         // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
         block: false as const,
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>{turns(chip.id)
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}>{turn(chip.id) !== null
           ? <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={chip.shown ?? 1} swell={swell(chip)} label={sideTurnLabel(fade.share, true)} dot={false} />
           : <ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={(1 - fade.share) * (chip.shown ?? 1)} swell={swell(chip)} />}</span>,
       }))
@@ -739,7 +744,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) && !turns(chip.id) ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} label={turns(chip.id) ? sideTurnLabel(fade.share, false) : 1} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={(fading && fade.fresh.includes(chip.id) && turn(chip.id) === null ? fade.share : 1) * (chip.shown ?? 1)} swell={swell(chip)} cross={within(chip)} label={sideTurnLabel(turn(chip.id) ?? 1, false)} />,
     })),
   ];
 }

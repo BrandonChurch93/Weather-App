@@ -136,6 +136,10 @@ describe('a label that changes its side in a fade', () => {
     expect(labelFadeOf(now.get('chip:a')!)).toBeNull();
     expect(crossOf(now.get('chip:a')!)).toBe(0.4);
     // With the fade over, the chips are the placing's own.
+    // A form that changes on its own side (a note that leaves after a rest) is no turn: the two forms cross whole, as before.
+    const same = chipParts([chip('a', 'right', '9')], 'desktop', 1, () => 0, () => undefined, { share: 0.25, fresh: ['a'], leaving: [chip('a', 'right', '9', 'gusts')] });
+    expect(same.map((part) => fadeOf(renderToStaticMarkup(part.content as never)))).toEqual([0.75, 0.25]);
+    for (const part of same) expect(labelFadeOf(renderToStaticMarkup(part.content as never))).toBeNull();
     const done = at(1);
     expect([...done.keys()]).toEqual(['chip:a', 'chip:b', 'chip:d']);
     for (const markup of done.values()) expect(labelFadeOf(markup)).toBeNull();
