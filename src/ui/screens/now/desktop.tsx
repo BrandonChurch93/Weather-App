@@ -19,6 +19,7 @@ import { easedSize, typeScale } from '../../type/ease';
 import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
+import { textSizeNow } from '../shared/textSize';
 import { ringSeen } from './ringSeen';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
@@ -261,12 +262,7 @@ export function pillBox(seat: NameEnd, word: string, s: number, f = 1): { x: num
   return { x: end + ADD.gap * s, y: (seat.high * f - height) / 2, width, height };
 }
 
-/** The text size factor f of R44 as the root holds it now (src/app/textSize.ts); 1 where no page stands, as in capture. */
-export function textSizeNow(): number {
-  if (typeof document === 'undefined') return TEXT_SIZE_FACTOR.min;
-  const f = Number.parseFloat(document.documentElement.style.getPropertyValue(TEXT_SIZE_VARIABLE));
-  return Number.isFinite(f) ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, f)) : TEXT_SIZE_FACTOR.min;
-}
+export { textSizeNow };
 
 /** What a place offers: true where it is neither saved nor the current place. */
 const addOffered = (props: ScreenProps): boolean => !props.values.ids('place').includes(props.address.place) && props.values.get('place.is_current')?.raw !== true;
