@@ -1214,7 +1214,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/field.ts",
-      "sha256": "e7d2aef6ce1a07f42dec5e3b0982dd773ed9c61e26a0f98188735b34800bdc19",
+      "sha256": "1d04ab2d0f7dc933c4d8ce565d316758b1a640735f1a4a8879f2ed2683d6609a",
       "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it (screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png). Built Dec 11, 2026 as a first form by the land's seat: the Temperature layer's own field, read as the Map reads it, is made into a light for each place of the top (fieldLight of src/world/land/field.ts: the legend's ramp, the degrees lowered with height over the field's own ground), and the picture of the edge of night carries it in the day's place (NightPicture.field of src/world/land/night.ts), so the glass shows it through slabTop.light with a glow of the place's own hue. The stage hands the field (MapLandGiven.temp in src/scenes/map/land.ts). Not in this form: the folds of the ground on the top's picture, left out because they made the country's own body come late; the look against approved 10 is not judged."
     },
     {
