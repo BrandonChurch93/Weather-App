@@ -165,7 +165,9 @@ export const RAIN = {
   // `leanMph` (D659, the lead's ruling of Dec 12, 2026, 6:16 PM MT, on the lean lab beside the picture): a fall blown whole
   // leans by no more wind than this where no ring stands too, so the hurricane's fall is the picture's upright curtain under
   // its spiral; by the blown share, so a rain under `fromMph` keeps the law whole. Which side it leans to is not touched.
-  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9,
+  // `leanSteps` (D764): between `fromMph` and `fullMph` the seen lean goes evenly by the blown share (./setup.ts, blownLeanMph);
+  // the halvings that find the wind whose lean that is, 24: finer than a thousandth of a mph.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9, leanSteps: 24,
     // `streak`: the blown haze stands in threads (D652 under the hour ring, D659 where none stands). `share` of the haze given to
     // the threads at a whole blow, a thread `acrossM` wide under the ring and `acrossOpenM` where none stands (D659: softer there), `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
     // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.

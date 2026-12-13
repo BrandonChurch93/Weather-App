@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { RAIN } from '../src/world/weather/settings';
-import { rainBlown, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
+import { leanTan, rainLean } from '../src/world/weather/lean';
+import { blownLeanMph, rainBlown, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
+import { MOTION } from '../src/world/shared/motion';
 import { VEIL_FRAG } from '../src/world/weather/shaders';
 import { buildNoise } from '../src/world/shared/noise';
 
@@ -93,5 +95,29 @@ describe('the blown fall', () => {
       const row = (loop: number, y: number) => y * u.uVeilStreak.value.z + loop * u.uVeilStreak.value.w;
       for (const y of [0, 0.07, 0.19]) { const on = row(1, y) - row(0, y); expect(on).toBeCloseTo(RAIN.blown.streak.falls, 9); expect(Number.isInteger(Math.round(on * 1e9) / 1e9)).toBe(true); }
     }
+  });
+
+  it('rights itself evenly from the blowing\'s start to a whole blow where no ring stands: the seen tangent at 45, 55, 65 and 74 mph (D764)', () => {
+    const storm = airOf('hurricane'), { fromMph, fullMph, leanMph, leanSteps } = RAIN.blown;
+    expect(Number.isInteger(leanSteps)).toBe(true); expect(leanSteps).toBeGreaterThanOrEqual(16);
+    const seen = (windMph: number) => { const u = own(); updateRainUniforms(u, { ...storm, windMph, objects: [fall] }); return { tan: u.uVeilLean.value.x, side: u.uLeanK.value.x, fallM: u.uVeilLean.value.y }; };
+    const law = (windMph: number) => Math.abs(leanTan(RAIN.veil.leanMm, seen(windMph).fallM, rainLean({ ...storm, windMph }), MOTION.g));
+    const tans = [45, 55, 65, 74].map((windMph) => Math.abs(seen(windMph).tan));
+    // Each lies by its blown share between the law's own at that wind and the law's at the cap.
+    [45, 55, 65, 74].forEach((windMph, at) => { const b = rainBlown(windMph); expect(tans[at]!, `${windMph} mph`).toBeCloseTo(law(windMph) + b * (law(leanMph) - law(windMph)), 4); });
+    expect(tans[3]!).toBeCloseTo(law(leanMph), 12); // blown whole: the cap, to the last figure
+    expect(tans[0]!).toBeGreaterThan(tans[1]!); expect(tans[1]!).toBeGreaterThan(tans[2]!); expect(tans[2]!).toBeGreaterThan(tans[3]!);
+    // Evenly: the law stands at its most at all three winds, so equal steps of wind are equal steps of the tangent.
+    expect(law(45)).toBeCloseTo(law(65), 9);
+    expect(tans[0]! - tans[1]!).toBeCloseTo(tans[1]! - tans[2]!, 3);
+    // By the wind read alone the fall still stood at the law's most at 55 mph (the lab of Dec 12, 2026, 7:58 PM MT).
+    expect(tans[1]!).toBeLessThan(law(55) * 0.75);
+    // The side is the wind's at every one, and the law is read, not changed: not blown, the frame's own wind; blown whole, the cap's.
+    for (const windMph of [45, 55, 65, 74]) { expect(seen(windMph).side).toBe(rainLean(storm)[0]); expect(Math.sign(seen(windMph).tan)).toBe(Math.sign(seen(windMph).side)); }
+    expect(blownLeanMph({ ...storm, windMph: fromMph }, 0, 0.3)).toBe(fromMph);
+    expect(blownLeanMph({ ...storm, windMph: fullMph }, 1, 0.3)).toBe(leanMph);
+    const between = blownLeanMph({ ...storm, windMph: 55 }, rainBlown(55), 0.3); expect(between).toBeGreaterThan(leanMph); expect(between).toBeLessThan(55);
+    // Inside the hour ring nothing moves: the ring's own cap at every wind.
+    for (const windMph of [45, 55, 65, 74]) { const u = own(); updateRainUniforms(u, { ...storm, windMph, objects: [fall, ring] }); expect(u.uLeanK.value.y).toBe(rainLean({ ...storm, windMph: RAIN.ringedMostMph })[1]); }
   });
 });
