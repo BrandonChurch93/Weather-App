@@ -167,6 +167,8 @@ export function deviceReplies(factory: IDBFactory | undefined = (globalThis as {
 
 /** The site's own worker, a file at the site's root (public/sw.js). */
 export const SHELL_WORKER = 'sw.js';
+/** The address this program was read from: in a build a file of `assets/`, one folder under the site's own. */
+const OWN_SCRIPT: string = import.meta.url;
 /** The most files of one page the browser is asked to remember the names of (its own default is 250). */
 export const SHELL_FILES_MOST = 2000;
 
@@ -188,7 +190,14 @@ export interface ShellHost {
 /** The page's own host, or null where the browser has no workers (an old browser, a page not served over https, a test). */
 export function pageShellHost(): ShellHost | null {
   const page = globalThis as { navigator?: Navigator; performance?: Performance; document?: Document; addEventListener?: Window['addEventListener']; PerformanceObserver?: typeof PerformanceObserver };
-  const workers = page.navigator?.serviceWorker;
+  // A page inside a sandboxed frame has no origin of its own, and the browser refuses the very read of its workers
+  // (it throws). Such a page keeps no shell and opens as it did before there was a worker.
+  let workers: ServiceWorkerContainer | undefined;
+  try {
+    workers = page.navigator?.serviceWorker;
+  } catch {
+    return null;
+  }
   if (!workers || !page.document) return null;
   try {
     page.performance?.setResourceTimingBufferSize?.(SHELL_FILES_MOST);
@@ -217,11 +226,15 @@ export function pageShellHost(): ShellHost | null {
  * is registered once the page has loaded. On the first visit the page was read before the worker stood, so the page names
  * the files it read, and each whose read ends later, and the worker keeps each; on every later visit every file of the
  * site passes the worker, which keeps it.
- * Never in capture and never on the development server (`browserOptions`).
+ * Never in capture and never on the development server (`browserOptions`), never from a page inside a sandboxed frame
+ * (`pageShellHost`), and never with a scope outside the folder the program itself was read from.
  */
-export function keepShell(root: string, host: ShellHost | null = pageShellHost()): void {
+export function keepShell(root: string, host: ShellHost | null = pageShellHost(), script: string = OWN_SCRIPT): void {
   if (!host) return;
   const site = new URL('./', root).href;
+  // The worker's scope is the site's own folder and never a folder above it that other sites share: where the page's
+  // address gives another folder than the one this program was read from, no worker is registered.
+  if (/^https?:/.test(script) && new URL('../', script).href !== site) return;
   const { workers } = host;
   if (!workers.controller) {
     const own = (names: string[]): string[] => names.filter((name) => name.startsWith(site));
