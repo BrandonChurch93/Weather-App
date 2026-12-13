@@ -777,13 +777,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * every number kept by a layout's name still mixes by its share (`reflowNow`). A step of layout that is no jump sets it back to null.
    */
   let sizeCut: Layout | null = null;
+  /** Row 568: the size move in hand is a jump's (`sizeCut`), so nothing of the world travels in it. False under reduced motion and in every other move. */
+  const cutNow = (): boolean => sizeCut !== null && !mover.reducedMotion && moverTarget(mover).layout === sizeCut && moveNow(mover, motionBars)?.move.name === 'size-to-size';
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
     // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
     // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
-    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 ? { beat: ring.beat, beats: ring.beats } : {};
+    // Row 568 (MEASURED Dec 13, 2026, a visitor's window, 1408 by 792 set to 393 by 852 in one step): a jump's first frame is the layout
+    // arrived at, so with no clock at share 0 its ring stood whole on that frame, through the walk after it, and was gone on the next.
+    // In a jump the clock is handed from share 0.
+    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 || cutNow() ? { beat: ring.beat, beats: ring.beats } : {};
     return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
@@ -887,7 +892,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
     const arrived = stageShown(moverTarget(mover));
     // Row 568: in the size move a jump began nothing of the world travels (`sizeCut`).
-    const cut = sizeCut !== null && !mover.reducedMotion && moverTarget(mover).layout === sizeCut && moveNow(mover, motionBars)?.move.name === 'size-to-size';
+    const cut = cutNow();
     const staged = cut ? { camera: arrived.camera, air: arrived.air, objects: [...arrived.objects] } : moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
