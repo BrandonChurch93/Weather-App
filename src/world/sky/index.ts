@@ -176,7 +176,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
-  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
+  // It leaves as the sun climbs (LOW_GLOW.sunDeg): whole under the first height, to the bit, and 0 over the second.
+  const glowT = Math.max(0, Math.min(1, (state.sunAltitudeDeg - LOW_GLOW.sunDeg[0]) / (LOW_GLOW.sunDeg[1] - LOW_GLOW.sunDeg[0])));
+  const glowLow = 1 - glowT * glowT * (3 - 2 * glowT);
+  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow, glow.gain * glow.tint[1] * glowLow, glow.gain * glow.tint[2] * glowLow] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
   // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
