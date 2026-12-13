@@ -3,7 +3,7 @@
 // of light at 7:42, read as so far inward along the radius and so far round the ring, held at every time, so the seat
 // turns with the hand; then further inward until the word's box is clear of every hour sculpture's box and of the
 // tube; never outward (`nowSeat` of src/ui/screens/now/ring.tsx). Here, at every minute of twelve hours on four phone
-// sizes and on iPad: the word clear of every hour sculpture's box, of the tube and of every hour's type; and at the
+// sizes and on two iPad sizes: the word clear of every hour sculpture's box, of the tube and of every hour's type; and at the
 // pictures' own instant the word stands where the pictures set it.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { screenValues, setValues, type RawSet } from '../src/data/load';
@@ -25,6 +25,8 @@ const FRAMES: [string, FrameLayout, number][] = [
   ['iPhone 393 x 700', frameLayout(393, 700, INSETS), 10],
   ['iPhone 375 x 667', frameLayout(375, 667, { top: 20, right: 0, bottom: 0, left: 0 }), 10],
   ['iPad 1194 x 834', frameLayout(1194, 834), 12],
+  // The least iPad the lead asked for (Dec 13, 2026, 4:52 PM MT): the word's box against the sculptures' boxes at 1024 x 768 too.
+  ['iPad 1024 x 768', frameLayout(1024, 768), 12],
 ];
 const TURN = Math.PI / 6;
 
