@@ -8,6 +8,7 @@ import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseF
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
+import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
@@ -62,6 +63,8 @@ export const path = {
   stations: (place: string) => `stations/${place}.json`,
   obs: (station: string) => `obs/${station}.json`,
   obsList: (station: string) => `obslist/${station}.json`,
+  /** No call: a station's latest records of the rounds before, kept by `withLatestSeen` while the page stands. */
+  obsSeen: (station: string) => `obsseen/${station}.json`,
   hourly: (place: string) => `hourly/${place}.json`,
   forecast: (place: string) => `forecast/${place}.json`,
   grid: (place: string) => `grid/${place}.json`,
@@ -210,15 +213,18 @@ export function repliesOf(files: Record<string, unknown>, place: string): PlaceR
   const stations = read(files, path.stations(place), parseStations);
   const obs: Record<string, Observation | null> = {};
   const obsList: Record<string, Observation[] | null> = {};
+  const obsSeen: Record<string, Observation[] | null> = {};
   for (const station of askedStations(stations)) {
     obs[station.id] = read(files, path.obs(station.id), parseObs);
     obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
+    if (files[path.obsSeen(station.id)] !== undefined) obsSeen[station.id] = read(files, path.obsSeen(station.id), parseObsList);
   }
   return {
     point: read(files, path.point(place), parsePoint),
     stations,
     obs,
     obsList,
+    obsSeen,
     hourly: read(files, path.hourly(place), parseHourly),
     forecast: read(files, path.forecast(place), parseForecast),
     grid: read(files, path.grid(place), parseGrid),
@@ -635,6 +641,8 @@ export const ROW_CALLS = 2 + LADDER_STATIONS;
 export const ALERTS_A_MINUTE = 2;
 /** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
 export const REPO_ROUND_CALLS = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+/** The round's calls with a place of Alaska, Hawaii or Puerto Rico among the places: the far list, its meta file and its pictures on top (./farPressure.ts, D1015). A place of the lower 48 adds nothing. */
+export const repoRoundCalls = (far: boolean): number => REPO_ROUND_CALLS + (far ? FAR_ROUND_CALLS : 0);
 /** The layers of the Map whose steps are read off the fields: temperature, wind and cloud. */
 export const MAP_STEP_LAYERS = 3;
 /** The Map at NOW: one meta file and the pictures of its three layers. */
@@ -653,12 +661,13 @@ export const NWS_HOST = new URL(NWS).host;
 export const DATA_REPO_HOST = new URL(DATA_REPO).host;
 
 /** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
-export function lawfulMinute(host: string, places: number): number {
+export function lawfulMinute(host: string, places: number, far = false): number {
   if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL + WINDOWS_A_PLACE * Math.max(1, places);
-  if (host === DATA_REPO_HOST) return REPO_CALLS_A_MINUTE * TRIES_A_CALL;
+  if (host === DATA_REPO_HOST) return (repoRoundCalls(far) + MAP_CALLS_A_MINUTE) * TRIES_A_CALL;
   return 0;
 }
-export const ceilingOf = (host: string, places: number): number => CEILING_TIMES * lawfulMinute(host, places);
+/** `far`: a place in the far field's boxes is among the places asked. */
+export const ceilingOf = (host: string, places: number, far = false): number => CEILING_TIMES * lawfulMinute(host, places, far);
 
 export interface CallGuard {
   /** Counts a call about to be made. False: the ceiling is met and the call is not to be made. */
@@ -1082,6 +1091,97 @@ export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined
     taken.push(file);
   }
   return taken;
+}
+
+/**
+ * D1015 (f): one reading per load. SEEN on a Live page of San Juan, Dec 13, 2026, 2:38 AM MT: Pressure read "30.06 in"
+ * and, moments later on the same page, "30.02 in, Updated 3:58 AM". MEASURED at the weather service that night: the
+ * records of a station's list came and went between calls (a record with a pressure in one reply was not in the next,
+ * or stood there empty). A reading walks the ladder over the records the round holds (values.ts), so it changed with
+ * them. Here a record a round before held stays in the station's list while it is under 12 hours old (the age at which
+ * a reading is no longer given): the reply that lacks it gets it back, and a record that came back without a pressure
+ * keeps the one it had. So while the page stands a reading changes only for a newer observation, or because the ladder
+ * finds a fresh one at a nearer station (3.2). The limits of 3.2 stay as they were. Gives how many records were put back.
+ */
+const LIST_FILE = /^obslist\//;
+export function withRecordsSeen(fresh: RawSet, before: RawSet | null | undefined, instantMs: number): number {
+  let back = 0;
+  if (!before) return back;
+  const featuresOf = (reply: unknown): Record<string, unknown>[] | null => {
+    const list = typeof reply === 'object' && reply !== null ? (reply as { features?: unknown }).features : null;
+    return Array.isArray(list) ? (list.filter((f) => typeof f === 'object' && f !== null) as Record<string, unknown>[]) : null;
+  };
+  const stampOf = (feature: Record<string, unknown>): string | null => {
+    const p = feature.properties;
+    const stamp = typeof p === 'object' && p !== null ? (p as { timestamp?: unknown }).timestamp : null;
+    return typeof stamp === 'string' ? stamp : null;
+  };
+  const pressureOf = (feature: Record<string, unknown>): boolean => {
+    const p = (feature.properties ?? {}) as Record<string, { value?: unknown } | null | undefined>;
+    return typeof p.barometricPressure?.value === 'number' || typeof p.seaLevelPressure?.value === 'number';
+  };
+  for (const [file, held] of Object.entries(before.files)) {
+    if (!LIST_FILE.test(file)) continue;
+    const now = featuresOf(fresh.files[file]);
+    const then = featuresOf(held);
+    if (now === null || then === null) continue;
+    const at = new Map(now.map((feature, k) => [stampOf(feature), k] as const));
+    const merged = [...now];
+    let changed = 0;
+    for (const feature of then) {
+      const stamp = stampOf(feature);
+      const time = stamp === null ? Number.NaN : Date.parse(stamp);
+      if (stamp === null || Number.isNaN(time) || instantMs - time >= DEVICE_REPLY_OLD_MS) continue;
+      const k = at.get(stamp);
+      if (k === undefined) merged.push(feature);
+      else if (pressureOf(feature) && !pressureOf(merged[k]!)) merged[k] = feature;
+      else continue;
+      changed += 1;
+    }
+    if (changed === 0) continue;
+    fresh.files[file] = { ...(fresh.files[file] as object), features: merged };
+    back += changed;
+  }
+  return back;
+}
+
+/**
+ * A READING THAT A STATION HAS GIVEN STAYS WITH THAT STATION WHILE THE PAGE STANDS (row 564, D1090: one replacement by
+ * the nearer station in a load, never a second change). MEASURED Dec 13, 2026, 5:54 AM MT: Honolulu's nearest station
+ * sent a newest record with no temperature and no wind an hour after one that had both, and 50 of San Juan's last 60
+ * records had neither. The ladder reads a station's LATEST record alone (3.2), so a later round whose LATEST came back
+ * emptier let the reading fall to a station further off, and the next full record took it back. Here the LATEST
+ * records of the rounds before are kept beside the new one, each while it is under 90 minutes old (the ladder's own
+ * limit for a fresh reading), and the ladder looks at them after the newest: a value changes for a newer value of the
+ * same station, for a nearer station, or when its record is 90 minutes old. A first round has none of these, so a
+ * page just opened reads the ladder as it is written. Held for the visit, not on the device. Gives the records kept.
+ */
+const LATEST_FILE = /^obs\/(.+)\.json$/;
+export function withLatestSeen(fresh: RawSet, before: RawSet | null | undefined, instantMs: number): number {
+  let kept = 0;
+  if (!before) return kept;
+  const timeOf = (record: unknown): number => {
+    const p = typeof record === 'object' && record !== null ? (record as { properties?: { timestamp?: unknown } }).properties : null;
+    return typeof p?.timestamp === 'string' ? Date.parse(p.timestamp) : Number.NaN;
+  };
+  for (const [file, held] of Object.entries(before.files)) {
+    const station = LATEST_FILE.exec(file)?.[1];
+    if (station === undefined) continue;
+    const seenBefore = (before.files[path.obsSeen(station)] as { features?: unknown[] } | null | undefined)?.features ?? [];
+    const marks = new Set([JSON.stringify(fresh.files[file] ?? null)]);
+    const seen: unknown[] = [];
+    for (const record of [held, ...seenBefore]) {
+      const time = timeOf(record);
+      const mark = JSON.stringify(record ?? null);
+      if (Number.isNaN(time) || instantMs - time >= FRESH_MS || marks.has(mark)) continue;
+      marks.add(mark);
+      seen.push(record);
+    }
+    if (seen.length === 0) continue;
+    fresh.files[path.obsSeen(station)] = { features: seen };
+    kept += seen.length;
+  }
+  return kept;
 }
 
 // ---- The replies the device keeps between visits (12.2) ----

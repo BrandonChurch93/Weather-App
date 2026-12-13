@@ -5,6 +5,7 @@
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
 import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
@@ -139,6 +140,8 @@ export interface PlaceReplies {
   stations: Station[] | null;
   obs: Record<string, Observation | null>;
   obsList: Record<string, Observation[] | null>;
+  /** Live: a station's latest records of the rounds before, while the page stands (`withLatestSeen`, load.ts). */
+  obsSeen?: Record<string, Observation[] | null>;
   hourly: Periods | null;
   forecast: Periods | null;
   grid: Grid | null;
@@ -336,7 +339,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
     for (const station of walked) {
       if (how.only !== undefined && station.id !== how.only) continue;
       const latest = replies.obs[station.id] ?? null;
-      const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
+      const seen = replies.obsSeen?.[station.id] ?? [];
+      const records = [...(latest ? [latest] : []), ...seen, ...(how.list ? (replies.obsList[station.id] ?? []) : [])];
       for (const record of records.sort((a, b) => b.time - a.time)) {
         const value = fits(record, FRESH_MS) ? pick(record) : null;
         if (value !== null) return { value, station: station.id, time: record.time, stale: false };
@@ -807,7 +811,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const size = Math.abs(change);
       if (size >= PRESSURE_OUTLOOK_FROM && today.hour >= PRESSURE_OUTLOOK_AFTER_HOUR) {
         const word = change > 0 ? copy.trend.rising : copy.trend.falling;
-        put('pres.outlook', `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`, change);
+        const said = `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`;
+        // D1015 (e). SEEN on a Live page of Honolulu, Dec 13, 2026: "Rising" (the station's past 3 hours) over "Falling
+        // slowly overnight." (the next 6). The two may differ only as a turn: when the word above points the other way,
+        // the sentence leads with "Then".
+        const past = trendChange === null ? null : u.trendWord(trendChange);
+        const turns = (past === copy.trend.rising && change < 0) || (past === copy.trend.falling && change > 0);
+        put('pres.outlook', turns ? `Then ${lower(said)}` : said, change);
       }
     }
   }
@@ -868,8 +878,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
     moonClock('moon.rise', inReach(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
     if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
-    const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
-    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
+    // The sentence, from the moon's own events (src/data/moonWords.ts); "Stars after." by the kit's rule of 3.11.
+    const localAt = (dayOffset: number, hour: number): number => u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + dayOffset, hour, 0, zone);
+    const moonriseShown = inReach(moonTimes.moonriseMs);
+    const darkAt = (ms: number | null): boolean => ms !== null && (sunAt(ms)?.altitudeDeg ?? 0) <= 0;
+    const said = moonSentence({ hour: clockDay.hour, noonMs: localAt(0, 12), eveningMs: localAt(0, 18), midnightMs: localAt(1, 0), nextNoonMs: localAt(1, 12), moonsetMs: moonset, moonriseMs: moonriseShown, moonsetDark: darkAt(moonset), moonriseDark: darkAt(moonriseShown), altitudeDeg: moon.altitudeDeg });
+    const starsAfter = said.setMs !== null && everyHour(Math.max(said.setMs - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07']);
+    put('moon.outlook', starsAfter ? `${said.words} ${MOON_WORDS.stars}` : said.words, said.setMs ?? clockMs);
   }
 
   // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.
