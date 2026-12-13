@@ -166,18 +166,32 @@ describe('the authored low glow', () => {
 
   it('has a long thin right side only where a layout names one (D1016): 0, 0, 0 elsewhere, so the body stands to the bit', () => {
     const u = skyUniforms();
+    const form = LOW_GLOW.byLayout.ipad!.tail!;
     for (const layout of [undefined, 'watch', 'desktop', 'iphone']) {
       if (layout === 'desktop' || layout === 'iphone') expect(LOW_GLOW.byLayout[layout]!.tail).toBeUndefined();
       for (const name of Object.keys(showcase.kinds)) {
         setSky(u, { ...stateOf(layout), kind: name });
         expect(three(u.uLowGlowTail.value), `${name} ${layout}`).toEqual([0, 0, 0]);
-        expect(three(u.uLowGlowTailForm.value), `${name} ${layout}`).toEqual([1, 1, 1]);
+        // The form is the named one on every layout: only the share crosses in a change of size.
+        expect(three(u.uLowGlowTailForm.value), `${name} ${layout}`).toEqual([form.reachDeg, form.heightDeg, form.fromDeg]);
       }
     }
     const tail = LOW_GLOW.byLayout.ipad!.tail!;
     setSky(u, stateOf('ipad'));
     expect(three(u.uLowGlowTail.value)).toEqual([...tail.share]);
     expect(three(u.uLowGlowTailForm.value)).toEqual([tail.reachDeg, tail.heightDeg, tail.fromDeg]);
+    // Through a change of size the side stays where it stands and only its share goes: never a form between two.
+    for (const [from, to] of [['ipad', 'desktop'], ['desktop', 'ipad'], ['iphone', 'ipad'], ['ipad', 'iphone']] as const) {
+      let last = -1;
+      for (let i = 0; i <= 40; i++) {
+        setSky(u, { ...stateOf(to), reflow: { from, to, share: i / 40 } });
+        expect(three(u.uLowGlowTailForm.value), `${from} to ${to} at ${i}`).toEqual([tail.reachDeg, tail.heightDeg, tail.fromDeg]);
+        const blue = three(u.uLowGlowTail.value)[2]!, way = to === 'ipad' ? blue : tail.share[2] - blue;
+        expect(way, `${from} to ${to} at ${i}`).toBeGreaterThanOrEqual(last);
+        last = way;
+      }
+      expect(last).toBeCloseTo(tail.share[2], 6);
+    }
     // A share of the glow, none of it over the glow's own light, and bluer than it is red (the picture's lilac grey).
     for (const v of tail.share) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1); }
     expect(tail.share[2]).toBeGreaterThan(tail.share[0]);
