@@ -343,6 +343,13 @@ function start(): void {
   // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
   /** Set once the page can be held under the cover: shows the page whole again (below, `coverStays`). */
   let coverLeft: (() => void) | null = null;
+  /**
+   * True while the page is held with its type in sight over the cover (below, `unseen`: the root wears `data-held`).
+   * The frame lays the tab pill's flat stand-in whole the while (D756, D782); `heldMoved` has the frame that changed
+   * it draw the interface again in its own turn of the display.
+   */
+  let heldTyped = false;
+  let heldMoved = false;
   window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
@@ -709,6 +716,7 @@ function start(): void {
             sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
             shown={shown === null ? null : laidAddress()}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
+            coverStands={heldTyped}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
             ringRun={ringRun(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
@@ -1283,6 +1291,7 @@ function start(): void {
       const hidden = asked || coverStays;
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
+      if (typed !== heldTyped) { heldTyped = typed; heldMoved = true; render(); }
       rootElement.toggleAttribute('data-held', typed);
       rootElement.style.position = typed ? 'relative' : '';
       rootElement.style.zIndex = typed ? '100000' : '';
@@ -1377,7 +1386,9 @@ function start(): void {
       if (slideOver) slideFrom = null;
       mapRested();
       const timeMoved = takeTime(live);
-      if (takeLand(live) || timeMoved || skyWent || slideOver) flushSync(render);
+      const heldWent = heldMoved;
+      heldMoved = false;
+      if (takeLand(live) || timeMoved || skyWent || slideOver || heldWent) flushSync(render);
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.

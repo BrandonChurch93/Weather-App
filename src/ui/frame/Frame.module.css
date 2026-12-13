@@ -25,16 +25,6 @@
 [data-held] .part {
   visibility: visible;
 }
-/* The tab pill's flat stand-in holds whole while the cover stands (D756, D782): the word stood on a flat lit fill, the
-   three a hairline outline, as Controls.tsx lays them while the canvas's glass has not arrived. Where the slow card
-   ended the opening the cover leaves a frame later, and where no opening plays the pill's share reads arrived from
-   the start: the words would stand bare on the cover's ground. Live only: capture is never held. */
-[data-held] .part[data-part='tab-pill'] nav {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3) !important;
-}
-[data-held] .part[data-part='tab-pill'] [aria-current='page'] {
-  background: rgb(255 255 255 / 0.3) !important;
-}
 /* A step of layout on a live page (`skyOver`, src/app/main.tsx): while the last frame's sky stands in the world's
    place the canvas draws nothing, so the labels of a thing it draws are not shown: the storm's ladder, each label with its tick,
    the hours of the ring and of the plates with the ring's word NOW, the seven days, and what stands on the Map's land
