@@ -147,6 +147,15 @@ export const BILLOWS = {
    * smoke gives up what the scene's one soft shade asks (../shared/shade.ts), so the pale smoke is no ground for type. By eye.
    */
   glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7, glowRightSunDeg: [12, 30], pxLeast: 0.0001,
+  /**
+   * Where type stands a bank keeps its light up to this level and gives up only what is over it, its hue kept (fault row 567, TOOLS, Dec 13, 2026: iPad Now at 8 PM, frame 600, the hero's small line stood
+   * on 0.184 over its ink's 0.141 where the lit rim of the pale bank passes behind it; MEASURED the same day at 7 PM and 7:30 PM, the sun at 15 and 9.6 degrees: two to four lines over at every frame. The
+   * scene's soft shade is as deep as the dim SKY behind the type asks, and at dusk that sky asks none while the banks are still lit). The level is the light before the screen's curve: the bank's own
+   * light times the sky's exposure at that sun height (`exposureOf`), so one number holds from dusk through the night. By the blocks' own nearness, as the bright right, and only where the bright right
+   * does not stand: whole with the sun at or under `glowRightSunDeg`'s first number, none at or over its second. A share in its place had to be near 0.6 at dusk (MEASURED: 0.3 left 0.179 over 0.109).
+   */
+  /** `wordLuma`: the weights of a linear colour's luminance (Rec. 709, https://en.wikipedia.org/wiki/Relative_luminance), the bank's own light; `wordLeast` guards the division. */
+  wordSeen: 0.1, wordLeast: 1e-6, wordLuma: [0.2126, 0.7152, 0.0722] as readonly [number, number, number],
   /** And it is dimmer to the left (the same picture: the dark mass comes down to the sea there; and the hero's small line stands on that ground, MEASURED 3.02 to 1 on main 17a7c00e, the least of the page): left of `glowLeftU[0]` across the card the foot keeps `glowLeft` of its glow over one, whole from `glowLeftU[1]` on. */
   glowLeftU: [0.28, 0.5], glowLeft: 0.35,
   /**
@@ -200,7 +209,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
 ${SHADE_GLSL}
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright, uShade, uFoot;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright, uShade, uFoot, uWord;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -226,7 +235,8 @@ void main(){
   float high = smoothstep(mix(${f(B.glowV[0])}, ${f(B.glowRightFrom)}, right), mix(${f(B.glowV[1])}, ${f(B.glowRight)}, right), v);
   // The bright right stands only clear of type: the blocks' own nearness at this pixel (CSS px of the frame from its top left), with no depth in it.
   vec2 px = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${f(B.pxLeast)});
-  float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));
+  float typed = softShadeStands(px);
+  float peach = right * (1.0 - high) * uBright * (1.0 - typed);
   stands += ${f(B.glowRightStands)} * peach;
   float d = smoke(q);
   // The fray: fine threads and grain wear the billow's rim, so its edge is torn smoke and never a drawn line. Two reads a loop apart, as the field's.
@@ -242,6 +252,7 @@ void main(){
   vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, xc)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, xc));
   vec3 col = body * light * mix(uShade, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
   col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach;
+  col *= 1.0 - typed * (1.0 - uBright) * (1.0 - min(1.0, uWord / max(dot(col, ${v3(B.wordLuma)}), ${f(B.wordLeast)})));
   ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
@@ -276,6 +287,10 @@ export function coreLevel(events: readonly WorldEvent[] | undefined): number {
   return (1 + B.coreFlare * flareAt(events)) * (1 - B.coreCoal * gustAt(events));
 }
 
+/** The most of its own light a bank keeps where type stands at a sun height: `wordSeen` over the sky's exposure there; where the height is not known the bright right stands whole and this is not read. */
+export function billowWord(sunDeg: unknown): number {
+  return typeof sunDeg !== 'number' || !Number.isFinite(sunDeg) ? 1 : B.wordSeen / exposureOf(sunDeg);
+}
 /** The share of its written level the smoke's light keeps at a sun height: 1 at and over `fitSunDeg` (and where the height is not known); under it, the exposure at that height over the exposure now, to the power `nightFall`. */
 export function billowNight(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
@@ -338,7 +353,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 }, uShade: { value: B.shade }, uFoot: { value: 1 } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 }, uShade: { value: B.shade }, uFoot: { value: 1 }, uWord: { value: 1 } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -376,6 +391,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       material.uniforms.uBright!.value = billowBright(sunDeg);
       material.uniforms.uShade!.value = billowShade(sunDeg);
       material.uniforms.uFoot!.value = billowFoot(sunDeg);
+      material.uniforms.uWord!.value = billowWord(sunDeg);
       // D687 (lab): after the glass, the warm veil before the Moon (../haze/veil.ts).
       if (pass.name === VEIL.pass) veil.draw(pass, VEIL.kinds.smoke);
       for (const object of pass.objects) {
