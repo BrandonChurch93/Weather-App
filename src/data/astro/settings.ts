@@ -14,6 +14,9 @@ export const LIGHT_EDGE_ALTITUDE_DEG = -6.0;
 /** 3.7: a sun or moon event is looked for in the next 24 hours; beyond that its slot is hidden. */
 export const EVENT_SEARCH_DAYS = 1;
 
+/** 3.7 (fault row 534): the next moonrise and moonset are looked for in the next 36 hours, so each stays on the page through the gap after it. */
+export const MOON_SEARCH_DAYS = 1.5;
+
 /** The next full moon is never further off than one turn of the phases (29.53 days); the search looks this far. */
 export const FULL_MOON_SEARCH_DAYS = 40;
 

@@ -29,9 +29,23 @@ export const TUBE = {
   halfM: 1.4, // the image's half width across the tube, in tube radii
   spreadPerM: 0.012, // and what it widens by with each metre the mirrored ray runs (the sea's fine roughness)
   gain: 0.6, // the image's strength where the ray lands on the tube's middle
+  tuned: 0.5, // the frame's exposure the gain was set at (the showcase moment, src/world/sky/constants.ts EXPOSURE_CURVE); over it the share falls so the image stands at one light at every hour
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
   endFade: 0.04, // the image fades over this share of the run at each end
 } as const;
+
+/**
+ * The share of the image by the frame's exposure: 1 up to the exposure the gain was set at, then tuned / exposure.
+ * The colours are laid before the sea's exposure, and the night's is twelve times the showcase moment's: with no
+ * such share the image is a blown white band on the dark sea (Tonight after dark, any place; seen at Utqiagvik).
+ */
+export const tubeDim = (exposure: number): number => (Number.isFinite(exposure) && exposure > TUBE.tuned ? TUBE.tuned / exposure : 1);
+
+/**
+ * The share the sea is handed: nothing with no tube, else the frame's dim. It reads only whether the share it is
+ * given is over 0, so a frame that hands it its own last answer gets the same answer: nothing shrinks frame by frame.
+ */
+export const tubeShare = (on: number, exposure: number): number => (on > 0 ? tubeDim(exposure) : 0);
 
 export interface TubeLine { on: number; x0: number; x1: number; z: number; radiusM: number; gold: number; ys: number[] }
 

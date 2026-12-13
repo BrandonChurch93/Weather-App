@@ -141,6 +141,8 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
   return (
     <ol className={styles.chart} style={{ width, height }} aria-label={copy.readAloud.hours} data-chart="">
       {/* The curve's box ends where the curve does, so the fade at its two ends is a mask across the box (reading.module.css). */}
+      {/* One column has no curve: a line says how a reading changes from hour to hour, and one reading says nothing of that. */}
+      {points.length < 2 ? null : (
       <svg className={styles.curve} width={last.x + lead} height={height} aria-hidden="true">
         <defs>
           {/* Its colour is its height's, as the approved pictures have it (Desktop 04, 05, 06): warm at the band's top, blue at its foot. */}
@@ -152,6 +154,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         </defs>
         <path d={path} fill="none" stroke="url(#reading-curve)" strokeWidth={px(2)} strokeLinecap="round" />
       </svg>
+      )}
       {columns.map((column, i) => {
         const lit = i === 0;
         const labelled = places.labelled.includes(i) && column.label !== undefined;
@@ -311,12 +314,16 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   }
   if (frame.layout === 'glance') return parts;
 
+  // A page whose reading is absent while its line stands (Sun where the sun does not rise or set: "No sunrise today.", fault row 506):
+  // the line stands in the reading's place and what follows closes up by as much, so no empty line reads as a missing number.
+  const closed = !bare && spec.reading === undefined && spec.line !== undefined ? places.line - places.reading : 0;
+
   const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
   // R49: on a reading page the data note follows the line under the reading, after a raised dot.
   if (words !== undefined || state.note !== null) {
     parts.push({
       name: 'own:line',
-      at: at(left, places.line),
+      at: at(left, places.line - closed),
       block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, state.note !== null ? 'body' : null) },
       content: (
         <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
@@ -329,7 +336,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   if (bare) return parts;
 
   if (spec.sentence !== undefined) {
-    parts.push({ name: 'own:sentence', at: at(left, places.sentence), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
+    parts.push({ name: 'own:sentence', at: at(left, places.sentence - closed), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
   }
 
   // A phone narrower than the reference frame (360 and 375 px wide, section 9) keeps the scale of 1,
@@ -347,7 +354,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     const seat = own ? own[place]! : { x: left + factWidth * place, width: factWidth };
     parts.push({
       name: `fact:${i}`,
-      at: at(seat.x, places.facts),
+      at: at(seat.x, places.facts - closed),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
       block: { y: -1, width: seat.width, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
       content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} />,
@@ -356,14 +363,17 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
 
   if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || shortChartFits(frame))) {
     const columns = chartColumns(values, spec.chart);
-    if (columns.length >= 2) {
+    // One column is a chart too: a place outside the pressure grid, or a day whose forecast fields are missing, shows the
+    // reading now alone (kit/spec/DATA.md 3.5 and 12.6; fault row 526: such a place had no chart at all).
+    if (columns.length >= 1) {
       const chart = frame.layout === 'iphone' ? { ...places.chart, step: Math.min(places.chart.step, (room - 2 * places.chart.x) / CHART_COLUMNS) } : places.chart;
       parts.push({
         name: 'own:chart',
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
-        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
+        // One column alone is the lit one, so its box carries the lit ink's row and no stricter one.
+        block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: columns.length > 1 ? limitUnder('label.lit', CHART_VALUE.white, 'label') : limitUnder('label.lit') },
         content: <HourChart columns={columns} places={chart} px={px} />,
       });
     }

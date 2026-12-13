@@ -462,8 +462,21 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const dateOf = (ms: number): number => u.localDateKey(ms, zone);
   const todayKey = dateOf(instantMs);
   const upcoming = (forecast?.periods ?? []).filter((p) => p.end > instantMs);
-  const forecastHigh = fahrenheit(layerAt(grid, 'maxTemperature', noon)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
-  const forecastLow = fahrenheit(layerAt(grid, 'minTemperature', fiveAm)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
+  // The forecast's high of today and low of the night (3.4). The spec's entry covers local noon, and the coming 5 AM. An
+  // office that sends its grid again in the afternoon begins today's entry at that hour, so none covers noon, and the
+  // high was gone for the evening: fault row 525 (MEASURED Dec 12, 2026, 10:48 PM MT, 30 places: 14 had no entry covering
+  // noon, and each of the 14 had one of the same local date beginning at 2 PM to 4 PM). So the entry taken is the first
+  // that reaches past noon and begins on the local date; for the low, the first that reaches past that 5 AM and begins
+  // before the noon after it. Another day's entry is never taken: with none of the day's, the forecast's period, then hide.
+  const entryIn = (name: string, after: number, before: number): u.Quantity | null => {
+    const layer = grid?.layers[name];
+    if (!layer || layer.unit === null) return null;
+    const hit = layer.values.find((v) => v.end > after && v.start < before);
+    return hit ? { value: hit.value, unit: layer.unit } : null;
+  };
+  const forecastHigh = fahrenheit(entryIn('maxTemperature', noon, localInstant(1, 0))) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
+  const forecastLow = fahrenheit(entryIn('minTemperature', fiveAm, fiveAm + 7 * HOUR_MS)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
+
   const tonightEnd = fiveAm + HOUR_MS;
   const tonightTemps = hours.filter((h) => h.start <= tonightEnd && h.tempF !== null).map((h) => h.tempF as number);
   // The larger and the smaller are chosen on the rounded numbers; the one kept is written from its own unrounded value.
@@ -751,11 +764,18 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const moon = sky.moon(clockMs, skyPlace);
     put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
     put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
-    const within24 = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 24 * HOUR_MS ? u.nearestMinute(ms) : null);
+    // Each stays through the gap after it (the next one comes about 50 minutes later in the day): looked for 36 hours on,
+    // and one a day or more ahead says its day, "Mon 12:14 AM" (fault row 534).
+    const inReach = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 36 * HOUR_MS ? u.nearestMinute(ms) : null);
+    const moonClock = (name: string, ms: number | null): void => {
+      if (ms === null) return;
+      const time = u.writeClock(ms, zone), day = ms - clockMs >= 24 * HOUR_MS ? u.writeWeekday(ms, zone) : null;
+      put(name, day === null ? time : `${day.slice(0, 3)} ${time}`, ms, day === null ? time : `${day} ${time}`);
+    };
     const moonTimes = sky.moonTimes(clockMs, skyPlace);
-    const moonset = within24(moonTimes.moonsetMs);
-    clock('moon.set', moonset);
-    clock('moon.rise', within24(moonTimes.moonriseMs));
+    const moonset = inReach(moonTimes.moonsetMs);
+    moonClock('moon.set', moonset);
+    moonClock('moon.rise', inReach(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
     if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
     const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
