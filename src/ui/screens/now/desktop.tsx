@@ -71,7 +71,9 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
       name: 'sun',
       label: next.raw === 'sunrise' ? copy.readingLabel.sunrise : copy.readingLabel.sunset,
       value: time,
-      third: until ? shortMinutes(until.text) : undefined,
+      // The value's own short form where it has one ("In 48 min", and "Under a minute" in the last minute: the long
+      // words ran 8 px past this part, TYPE's measure of Dec 12, 2026); else the long text with its unit shortened.
+      third: until ? (until.short ?? shortMinutes(until.text)) : undefined,
       spoken: copy.readAloud.reading(copy.page.sun, time.spoken),
     });
   }
