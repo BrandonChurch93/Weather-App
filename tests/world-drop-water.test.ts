@@ -87,7 +87,18 @@ describe('the water in the drop', () => {
     // The fine bubbles on the wall: under the water only, lit by the water's light alone, none where the dress names none.
     expect(water).toContain('uniform vec3 uLevelTint; uniform vec3 uLevelFine;');
     expect(water).toContain('if(uLevelFine.z > 0.0){');
-    expect(water).toContain('trans += lvLit * (uLevelFine.z * lvUnder * step(0.5, fh.x) * (1.0 - smoothstep(0.5 * fw, fw, length(fq - fc - 0.25 - 0.5 * fh))));');
+    // Row 492: a bubble is a dark ring about a clear middle with a small bright dot (uLevelRing: the ring's share, the dot's
+    // share of the bubble, the light at which the dot is whole). The ring only takes light away; the dot is the water's
+    // light alone and dims with it once more under that light, so by night the ring is what is seen.
+    expect(water).toContain('uniform vec3 uLevelFine; uniform vec3 uLevelRing;');
+    expect(water).toContain('trans *= 1.0 - uLevelRing.x * fon * smoothstep(0.45, 0.75, fd) * (1.0 - smoothstep(0.8, 1.0, fd));');
+    expect(water).toContain('float fday = uLevelRing.z > 0.0 ? min(dot(lvLit, vec3(0.3333)) / uLevelRing.z, 1.0) : 1.0;');
+    expect(water).toContain('trans += lvLit * (uLevelFine.z * fon * fday * (1.0 - smoothstep(0.5 * uLevelRing.y, uLevelRing.y, length(fo - (1.0 - uLevelRing.y) * vec3(-0.3, 0.4, 0.0)))));');
+    const fine = DROP.dress.level!.fine!;
+    expect(fine.ring).toBeGreaterThan(0); expect(fine.ring).toBeLessThan(1); expect(fine.dot).toBeGreaterThan(0); expect(fine.dot).toBeLessThan(1);
+    expect(fine.day).toBeGreaterThan(0); expect(fine.size).toBeLessThanOrEqual(0.25); // a bubble stays inside its own cell
+    // A dress that names no ring has the plain soft dot: no ring, the dot the whole bubble, no dimming.
+    expect(read('src/world/glass/dress.ts')).toContain('own.uLevelRing = { value: new THREE.Vector3(opts.level.fine?.ring ?? 0, opts.level.fine?.dot ?? 1, opts.level.fine?.day ?? 0) };');
     // The pale band of the top under its dark line is that light too, added where the dark line is taken off.
     expect(water).toContain('lvShine = lvLit * (uLevelEdge.y * (1.0 - smoothstep(0.0, uLevelEdge.z * lvW, abs(lvH + (1.0 + uLevelEdge.z) * lvW))));');
     expect(water).toContain('col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine;');
