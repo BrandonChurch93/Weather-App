@@ -800,7 +800,7 @@ export const VAPOUR = {
     // right (0.64; the picture's 0.50 to 0.64) and 89 at the left (0.61; the picture's 0.70 to 0.83).
     // WRONG STILL: darker than the picture's at its left; grey where the picture's is slate blue; it stands behind
     // the glass and does not pass through it, so the cloud's own heart stays pale (0.86 of the sky for 0.44).
-    'fog-bank': { dense: 2.2, darkBase: 0.5, fill: 0.9, bright: 0.04, air: 1.4 },
+    'fog-bank': { dense: 1, darkBase: 0.5, fill: 0.9, bright: 0.054, air: 1.4 },
     // THE FOG THROUGH THE GLASS, a lab cell (Dec 13, 2026, 4:33 AM MT; the lead's D1039: the bank must stand THROUGH the
     // glass, lower glass filled, soft ends): the look of the body `fog-heart` (bodies, below). Read by stills on Desktop
     // Now, frame 240, 1 PM. dense: 0.8 to 1.4 stood as an opaque lens with a firm top line; 0.25 on a taller box as a
@@ -837,7 +837,7 @@ export const VAPOUR = {
     // 61, 71, 78 on a sky of 153 at frame 240: 0.45 of the sky, blue over red 1.28, least 53, spread 16.
     // WRONG STILL: a dark mass with a hard torn outline standing up into the dome; the picture's lies low and level
     // with a soft top.
-    'fog-heart': { dense: 4, darkBase: 0.4, fill: 1.2, bright: 0.024, sunGain: 0.3, shadeDepth: 30, skyShade: 0.5, air: 1.4, haze: 3, milk: 0.92 },
+    'fog-heart': { dense: 2.8, darkBase: 0.4, fill: 1.2, bright: 0.0175, sunGain: 0.3, shadeDepth: 30, skyShade: 0.5, air: 1.4, haze: 3, milk: 0.92 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -977,6 +977,10 @@ export const VAPOUR = {
     // tint 0.8, 0.9, 1. MEASURED right of the glass, rows 330 to 350 of Desktop: 101, 102, 105 to 91, 98, 105 (0.63 of
     // a sky of 153, blue over red 1.15; the picture's bank right of its glass 144, 151, 162 on 215: 0.70 and 1.13).
     // By night the tint moves no pixel by more than 3 of 255 (MEASURED, 10 PM, Desktop).
+    // SOFT AND PALER (9:58 AM MT; the lead's D1200: the bank outside paler, toward the picture's 0.70 of the sky, by light;
+    // its firm darker top line must go, D1068). The kind's dense 2.2 to 1: the top and the ends thin away over a width
+    // (SEEN on Desktop, frame 240, beside 2.2 and 1.5); bright 0.04 to 0.054. MEASURED on Desktop at dense 1 and bright
+    // 0.054, right of the glass: 0.67 of the sky at frame 240 and 0.69 at frame 960 (was 0.56).
     'fog-bank': { free: 1, airDay: 0, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
     // THE FOG THROUGH THE GLASS (lab, Dec 13, 2026; D1039, D1048): a second, small body of the bank's own make, stood by
     // the fog's scene in the sculpture's own box before the glass's face. `front`: it is drawn in the front pass, after
@@ -1036,6 +1040,10 @@ export const VAPOUR = {
     // `lie` 0.2 and 0.45 to 0.28 and 0.42: the body's top stands lower, nearer the outside bank's own top, and the front
     // lobe's upper part reads clear (SEEN on Desktop frames 240 and 960 and on iPhone frame 240, where it was a blot that
     // filled the front lobe). WRONG STILL: the outside bank's top stands lower than the heart's, and paler.
+    // SOFTER, A LITTLE DARKER (9:58 AM MT; the lead's D1200: the heart a little darker, toward the picture's 0.44 of the
+    // sky, by light). The kind's dense 4 to 2.8: the body's edges thin away and its thin parts read paler than its thick
+    // ones (SEEN, frames 240 and 960); bright 0.024 to 0.0175. MEASURED at dense 2.8 and bright 0.019: 0.48 of the sky at
+    // frame 240 and 0.51 at frame 960 (at dense 4 and 0.024: 0.52).
     'fog-heart': { glass: 0.85, lie: [0.28, 0.42, 1.5], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
