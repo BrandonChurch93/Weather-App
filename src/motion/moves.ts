@@ -6,8 +6,9 @@
 
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clock';
-import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
+import { ease, form, timeOfWay, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
 import {
+  CROWN_AT_SEA_WAY,
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
   SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
@@ -133,10 +134,33 @@ export const MOVES: Readonly<Record<MoveName, MoveSpec>> = {
  * week's day words as early as it was.
  */
 export const WEEK_LIFT_BEATS = [1, 3.5] as const;
+/**
+ * Now to This Week, the camera's first beat (kit/FAULTS.md row 580, the lead's D1141 of Dec 13, 2026). The camera goes nearer
+ * and up from the move's first frame, and Now's plates stand at the frame's foot: on iPad the plate and the crown that takes its
+ * icon were under the frame's foot from frame 80 to frame 85 of 240 (MEASURED on the frame's own numbers), so the icon stood over
+ * nothing that was in the frame. The camera waits half a beat; a whole beat holds too and costs the camera's pace more.
+ */
+export const WEEK_CAMERA_FROM_BEAT = 0.5;
+/**
+ * Now to This Week, the plates' sinking (kit/FAULTS.md rows 580 and 594, the lead's D1167, worked with the family's builder, Dec 13,
+ * 2026). 9.4: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water." `WEEK_PLATES_SINK_TIMES`:
+ * how long a plate takes to go under, in times of what the crown takes to come to the sea (settings.ts, `CROWN_AT_SEA_WAY`, on the
+ * lift's own word). At 2 the plate's top is half its way down on the frame the crown is at the sea beneath it (the word is `swell`,
+ * half its way at half its time), the crown's top passes the plate's top a frame or two on, and the plate is under a third of a beat
+ * after the crown came. So the crown wells up inside a plate that is still seen, and there is glass to see under the icon on every
+ * frame. Tried and refused, by frames drawn on three sizes:
+ * - 1 (the plate's top at the sea on the crown's frame): a plate cut by the sea is clear glass with next to no wall, SEEN as a faint
+ *   ring at 2.8 mm over the sea and as nothing at 1.7 mm, so the icon stood over bare water for six frames before the crown's.
+ * - the whole lift (as main had it): the plate's top was 7 to 9 mm up when the crown came and it stood through the dome until the
+ *   lift's end.
+ * Going back is the mirror: the plate comes up round the dome as the crown goes under.
+ */
+export const WEEK_PLATES_SINK_TIMES = 2;
+export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + WEEK_PLATES_SINK_TIMES * timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
-const screen = (from: string, to: string, travels: Traveller[], source = S94): MoveSpec => ({
-  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels], source,
+const screen = (from: string, to: string, travels: Traveller[], source = S94, cameraFromBeat = 0): MoveSpec => ({
+  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', cameraFromBeat, 4), ...travels], source,
 });
 const sheet = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
   ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S94,
@@ -147,7 +171,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_PLATES_UNDER_BEAT), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)], S94, WEEK_CAMERA_FROM_BEAT);
   if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);

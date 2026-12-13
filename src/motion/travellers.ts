@@ -16,7 +16,7 @@
 export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
-export interface SeaThing { traveller: string; id: string; beneath: string | null }
+export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number }
 export interface MakePair { one: string; other: string }
 
 /**
@@ -37,8 +37,24 @@ export const CARRIED: readonly CarriedPair[] = [
  */
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
-  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null },
+  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0 }, // its top at the sea and no deeper: the sea cuts it and nothing of it is left to see (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
+];
+/**
+ * WHAT IS HELD OVER THE THING IT LEAVES (kit/FAULTS.md row 580; the lead's D1141, Dec 13, 2026). MEASURED on the frame's own
+ * numbers, Now to This Week on iPhone and iPad: the icon and the pillar under it went across from their plate from the lift's
+ * first frame, so by the frame the pillar's crown broke the sea (frame 80 of 240) the icon stood three plate radii behind its
+ * plate, over bare water. A carried thing named here goes up and down by its traveller as before, but ACROSS (east and toward
+ * the eye) it stands at its end named `held` until the thing that rises beneath has its crown at the sea, and goes across in the
+ * rest of the traveller's time by the traveller's own word. A thing of the sea that rises beneath another is held the same way
+ * with no row here (it stands beneath that thing until its crown is at the sea). Going back is the mirror.
+ * Its HEIGHT is held the same way: its held end's until the crown is at the sea, then up with the crown, as far of its own rise
+ * as the crown is of its rise above the sea, so it is not in the air over its plate while the crown is still under the water.
+ * `on`: the thing of the sea it stands on at its held end. It rides that thing down as it sinks and up as it rises, so its foot
+ * keeps its distance over the plate's top until the plate's top is at the sea, where the crown is.
+ */
+export const HELD_ACROSS: readonly { traveller: string; held: string; on: string }[] = [
+  { traveller: 'platform-icons-rise', held: 'now.plate.#.icon', on: 'now.plate.#' },
 ];
 
 /**

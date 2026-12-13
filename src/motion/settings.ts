@@ -279,6 +279,27 @@ export const UNDER_SEA_M = 0.02;
  */
 export const UNDER_SEA_SHARE = 0.02 / 0.41;
 /**
+ * The share of its way at which the crown of a thing that rises beneath another is at the sea (the top of its box at level 0):
+ * it starts `UNDER_SEA_SHARE` of its height under and rises its height and that much more, whatever its height. Until then it
+ * stands where the thing it rises beneath stands; it goes across to its own place from there (kit/FAULTS.md row 580; stageMove.ts).
+ */
+export const CROWN_AT_SEA_WAY = UNDER_SEA_SHARE / (1 + UNDER_SEA_SHARE);
+/**
+ * A held thing's foot is handed from what sinks under it to what rises under it (travellers.ts, `HELD_ACROSS`): the height, in
+ * metres, over which its path turns from the one to the other (stageMove.ts, `higherTurned`). The plate ends its sinking at rest
+ * and the crown comes to the sea at about 2 mm a frame, so at 0 the foot's step went -0.16, +0.94, +2.2 mm in three frames, a bend
+ * in one frame (the lead's D1167 of 9:15 AM MT, Dec 13, 2026, term a: "the icon's height must be continuous in value and in slope
+ * across 79 to 81"). At 0.018 the turn is spread over about twelve frames and the foot is 3 mm over the glass where the two are level;
+ * at 0.012 the foot's bend was 0.6 mm a frame a frame on Desktop's tallest day, at the test's own bound.
+ */
+export const HELD_TURN_M = 0.018;
+/**
+ * The turn is shut at rest and opens over this share of the way of what sinks under the held thing (on the word `swell`), so the
+ * foot at rest is its own to the bit: a short pillar starts so little under the sea that its line stands within `HELD_TURN_M` of
+ * the foot before anything moves (iPad and iPhone, the showcase's day 5: 0.2 and 0.8 millionths of a metre off at rest).
+ */
+export const HELD_TURN_OPENS_BY = 0.15;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.
