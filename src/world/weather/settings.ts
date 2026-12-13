@@ -215,7 +215,12 @@ export const RAIN = {
   // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
-  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // The lead's D935 (Dec 13, 2026): MEASURED on Now in the kind rainbow, frame 600, the measure's three windows, red
+  // over blue of all marks on the screen: at 1.3 ours stood 0.89 / 0.87 / 0.79 to the picture's 0.94 / 0.90 / 0.86,
+  // at 1.95 they stand 0.93 / 0.90 / 0.84 (the long streaks 0.96 / 0.90 / 0.93 to the picture's 0.98 / 0.92 / 1.00).
+  // At 2.6 all marks overshoot (0.97 / 0.93 / 0.89). The marks' own light is by then warmer than the picture's: the
+  // rest of the gap is the ground's.
+  layoutSun: { desktop: 1.0, ipad: 1.95, iphone: 1.0 },
   // `driven` (row 503, the lead's word of Dec 12, 2026, 10:37 PM MT): what a driven rain keeps of a layout's dress,
   // the numbers that stood before row 503 for a thread's length (`streak.layoutLen`), a lead's width
   // (`lead.layoutWide`) and a lead's cover (`lead.layoutCover`). The layout's own give way to these from the first
