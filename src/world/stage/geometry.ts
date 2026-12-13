@@ -265,7 +265,8 @@ const smooth = (a: number, b: number, c: number, d: number, t: number): number =
  * stand on the cubic through them (`smooth`). Its radius at a joint is half the thickness of the two pieces that meet there
  * (their boxes' second number), and runs between joints on the same cubic: pieces of one thickness make a tube of one radius.
  */
-export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
+/** The ribbon's own line, west to east, in the body's space (about the middle piece): the points its tube is laid along. */
+export function ribbonPath(pieces: readonly WorldObject[]): { path: [number, number][]; halves: number[]; near: (k: number) => number; last: number } {
   const RAD = Math.PI / 180, middle = pieces[pieces.length >> 1].at.position, last = pieces.length;
   const end = (piece: WorldObject, side: number): [number, number] => {
     const turn = piece.at.rotation[2] * RAD, half = (piece.box[0] / 2) * side;
@@ -279,6 +280,10 @@ export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
     for (let step = 0; step < RIBBON.steps; step++) path.push([0, 1].map((n) => smooth(joints[near(k - 1)][n], joints[k][n], joints[k + 1][n], joints[near(k + 2)][n], step / RIBBON.steps)) as [number, number]);
   }
   path.push(joints[last]);
+  return { path, halves, near, last };
+}
+export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
+  const { path, halves, near, last } = ribbonPath(pieces);
   const halfAt = (share: number): number => {
     const k = Math.min(last - 1, Math.floor(share * last));
     return smooth(halves[near(k - 1)], halves[k], halves[k + 1], halves[near(k + 2)], share * last - k);

@@ -20,7 +20,7 @@ import { needleTipLights, rodLights } from '../small/rodlight';
 import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, NEEDLE_TIP, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
-import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { archBody, marksMesh, ribbonBody, ribbonPath, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
 import { laidOnGround } from './ride';
@@ -222,6 +222,26 @@ export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject 
 }
 
 /**
+ * LAB (row 612, cell T2): the tube's standing line (settings: RIBBON.line), a thin line of the bead's colour along its middle
+ * from its west end to where the sunrise falls (to its east end where no sunrise is in the run), `bands` lights end to end on the
+ * tube's own line. Approved 02's tube carries such a line its whole low reach.
+ */
+export function ribbonLine(pieces: readonly WorldObject[], sunrise: WorldObject | undefined): GlassInnerLight[] {
+  if (!pieces.length) return [];
+  const L = RIBBON.line, middle = pieces[pieces.length >> 1].at.position, tubeM = pieces[0].box[1] / 2;
+  const to = (sunrise && sunrise.values.held !== true ? sunrise.at.position[0] : Infinity) - middle[0];
+  const path = ribbonPath(pieces).path.filter((point) => point[0] <= to);
+  if (path.length < 2) return [];
+  // The chords: from a point of the line the farthest point whose chord leaves the line by no more than `within`; the least `within` that takes `bands` chords or fewer.
+  const off = (a: number, b: number): number => { let most = 0; const dx = path[b][0] - path[a][0], dy = path[b][1] - path[a][1], long = Math.hypot(dx, dy) || 1; for (let k = a + 1; k < b; k++) most = Math.max(most, Math.abs((path[k][0] - path[a][0]) * dy - (path[k][1] - path[a][1]) * dx) / long); return most; };
+  const chords = (within: number): number[] => { const knots = [0]; while (knots[knots.length - 1] < path.length - 1) { let b = knots[knots.length - 1] + 1; while (b + 1 < path.length && off(knots[knots.length - 1], b + 1) <= within) b++; knots.push(b); } return knots; };
+  let low = 0, high = tubeM * 64;
+  for (let turn = 0; turn < 24; turn++) { const mid = (low + high) / 2; if (chords(mid).length - 1 <= L.bands) high = mid; else low = mid; }
+  const knots = chords(high);
+  return knots.slice(1).map((b, k) => { const w = path[knots[k]], e = path[b]; return { at: [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2, 0] as const, along: [(e[0] - w[0]) / 2, (e[1] - w[1]) / 2, 0] as const, radiusM: tubeM * L.radius, amount: L.amount, tint: RIBBON.bead.rgb }; });
+}
+
+/**
  * Where the ribbon's bead stands east, metres, at `loop` (0 to 1) of the loop (settings: RIBBON.bead; MOTION 7.3, Tests: "The bead
  * passes sculpture number i of n at loop position i ÷ n"): under hour i at i ÷ n, evenly between two hours; in the last n-th of the
  * loop it runs on from the last hour to the tube's east end (`east`) and comes in at the west end (`west`) to stand under the first
@@ -250,7 +270,7 @@ export function ribbonBead(pieces: readonly WorldObject[], hours: readonly World
   if (x === null) return [];
   const longM = tubeM * B.long, [wy, ey] = [ribbonHeightAt(pieces, x - longM), ribbonHeightAt(pieces, x + longM)];
   const amount = B.amount * (reduced ? B.reduced.rest + B.reduced.swell * (0.5 - 0.5 * Math.cos(2 * Math.PI * loop)) : 1);
-  return [{ at: [x - middle[0], (wy + ey) / 2 - middle[1], 0], along: [longM, (ey - wy) / 2, 0], radiusM: tubeM * B.radius, amount }];
+  return [{ at: [x - middle[0], (wy + ey) / 2 - middle[1], 0], along: [longM, (ey - wy) / 2, 0], radiusM: tubeM * B.radius, amount, tint: RIBBON.bead.rgb }];
 }
 
 /**
@@ -336,7 +356,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
   // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`), both held against the hour (`ribbonLightsAt`). The part `sunrise-glow` is that gold: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
-  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
+  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), ...RIBBON.dress, inner: { own: RIBBON.glow.rgb, tinted: true } }), (pass) => ribbonLightsAt([...ribbonLine(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part)), ...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of

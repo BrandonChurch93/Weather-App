@@ -327,6 +327,10 @@ export const STAR = {
  */
 export const RIBBON = {
   part: 'ribbon', sides: 24, steps: 4, round: 1,
+  /** LAB (row 612, cell T1): the tube's own words over the rod's dress. `clear`: the body is never darker than what stands straight behind it. */
+  dress: { clear: true },
+  /** LAB (row 612, cell T2): the tube's standing line, of the bead's colour: `bands` lights end to end from the west end to the sunrise (the dress takes 8 lights: the gold's bands are 4 for it), `radius` in times of the tube's, `amount` its light. Starting numbers. */
+  line: { bands: 4, radius: 0.07, amount: 3 },
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
@@ -337,7 +341,7 @@ export const RIBBON = {
    * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
    * Starting numbers, read by eye on approved Desktop 02.
    */
-  glow: { part: 'sunrise-glow', bands: 7, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+  glow: { part: 'sunrise-glow', bands: 3, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
   /**
    * THE TRAVELLING BEAD (kit/spec/MOTION.md 7.3, Leading: "A soft bead of light travels inside the tube from the left end to the right
    * end, the way the night runs, once per loop. Each hour sculpture catches a `glint` as the bead passes under it"; Tests: "The bead
@@ -350,8 +354,16 @@ export const RIBBON = {
    * `amount`: its light; `reduced`: the resting glow's least share and its swell. Its colour is the dress's own (`glow.rgb`: one
    * colour a dress), so it is gold, not yet a white light. Starting numbers, read by eye on Desktop 02's page; no approved picture
    * shows the bead apart from the tube's warm lights.
+   * `rgb` (LAB; row 533, the lead's D1153 of Dec 13, 2026: "Gold in the tube means sunrise alone. So the bead takes a cool or neutral
+   * soft light, not gold. With no sunrise in the run, no gold stands or travels in the tube"): the bead's own colour, linear, the
+   * light's own tint (src/world/glass/dress.ts, `GlassInnerLight.tint`, the world's form of Dec 13, 2026, 11:13 AM MT), at every place, sunrise or none. A starting number.
+   * THE FORM (LAB; the lead's D1173 of Dec 13, 2026: "the bead as a thin bright line along the tube's middle, as approved 02 has
+   * it"; a plug as wide as the tube read as a second tube, K2): thin across and long along. MEASURED on approved Desktop 02's tube
+   * (box 1000,1040 to 1900,1220, the brightest pixel of each 4th column): the line's median sRGB 182,231,250, its brightest 5%
+   * 227,254,255, its width at half height 3 to 7 px where the tube is about 60 px across. So `radius` 0.12 of the tube's, `long`
+   * 4 of it each way, and `rgb` the median in linear light over its blue.
    */
-  bead: { hours: 'hour-sculptures', radius: 1.6, long: 0.5, amount: 1.5, reduced: { rest: 0.5, swell: 0.5 } },
+  bead: { hours: 'hour-sculptures', radius: 0.12, long: 4, amount: 4, reduced: { rest: 0.5, swell: 0.5 }, rgb: [0.25, 0.75, 1] },
 } as const;
 
 /**

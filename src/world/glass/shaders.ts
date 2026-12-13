@@ -668,11 +668,13 @@ const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform floa
 // a bell of the light's soft radius. x, y, z and the radius in uGleam; the half-length and the amount in uGleamAlong.
 // The colour is the body's sun of light() (so it is dark when that is), unless the dress names one of its own
 // (uGleamOwn, its fourth 1), which only what the kit says glows may.
-const gleamText = (most: number): string => /* glsl */ `
+// A COLOUR PER LIGHT (the stage's lines, the world's ruling of Dec 13, 2026, 11:13 AM MT; ./dress.ts, `inner.tinted`): where the
+// dress says its lights may name a tint, each light's bell, reckoned once, is times its own colour (uGleamTint, its fourth 1) or
+// the first colour where it names none, and gleamAt returns the sum as a colour. Not tinted: the text is as before to the letter.
+const gleamText = (most: number, tinted = false): string => /* glsl */ `
 #define GLEAM_MOST ${most}
 uniform vec4 uGleam[GLEAM_MOST]; uniform vec4 uGleamAlong[GLEAM_MOST]; uniform vec4 uGleamOwn; uniform int uGleamCount;
-float gleamAt(vec3 ro, vec3 rd){
-  float sum = 0.0;
+${tinted ? 'uniform vec4 uGleamTint[GLEAM_MOST];\nvec3 gleamAt(vec3 ro, vec3 rd, vec3 first){\n  vec3 sum = vec3(0.0);' : 'float gleamAt(vec3 ro, vec3 rd){\n  float sum = 0.0;'}
   for(int i = 0; i < GLEAM_MOST; i++){
     if(i >= uGleamCount) break;
     vec3 h = uGleamAlong[i].xyz; vec3 w0 = ro - uGleam[i].xyz;
@@ -680,7 +682,7 @@ float gleamAt(vec3 ro, vec3 rd){
     float den = hh - b * b; float s = den > 1e-12 ? clamp((e - b * d) / den, -1.0, 1.0) : 0.0;
     float t = max(b * s - d, 0.0);
     vec3 q = w0 + rd * t - h * s; float r = max(uGleam[i].w, 1e-6);
-    sum += uGleamAlong[i].w * exp(-dot(q, q) / (r * r));
+    sum += uGleamAlong[i].w * exp(-dot(q, q) / (r * r))${tinted ? ' * mix(first, uGleamTint[i].rgb, uGleamTint[i].w)' : ''};
   }
   return sum;
 }
@@ -803,6 +805,8 @@ export interface GlassOwn {
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
   gleam?: number;
+  /** Its lights may each name a colour of its own (./dress.ts, `inner.tinted`; `gleamText`). Left out: the text is as before. */
+  gleamTint?: boolean;
   /**
    * A dressed body of pieces whose pieces differ in look inside one draw (./dress.ts, `pieceLook`): each piece's share
    * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
@@ -956,7 +960,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam, own.gleamTint).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 #ifdef GLASS_RING
 uniform vec2 uRing;
 #endif
@@ -1732,7 +1736,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 ${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR + (own.slabWallDay ? SLAB_WALL_DAY_IS : '') : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
-${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
+${own.gleamTint ? '  col += gleamAt(Wp, V, mix(sunNow, uGleamOwn.rgb, uGleamOwn.w)) * (1.0 - min(F, 1.0)); // the body\'s own lights, each of its own colour\n' : own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
