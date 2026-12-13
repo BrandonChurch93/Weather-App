@@ -105,7 +105,7 @@ describe("the tornado's two wisps", () => {
       expect(beside).toBeCloseTo(long, 6);
       expect(before).toBeCloseTo(T.endOn * long, 6); // nearest the eye it is not a bar across the funnel (the lead's row of Dec 12, 2026, 5:28 PM MT)
       expect(behind).toBeCloseTo(T.endOn * long, 6);
-      expect(T.endOn * long).toBeLessThan(far); // before the axis its half length is under half its orbit's radius
+      expect(T.endOn * long).toBeLessThan(1); // before the axis it is shorter than the funnel's box is wide: no bar across it
       expect(far - long / 2).toBeLessThan(0.5); // beside the funnel its inner end is within the funnel's box
       expect(grey).toBeLessThan(0.03); // at 0.03 it stood at the horizon's own light and was not seen; over it, pale before the funnel
     });
