@@ -7,7 +7,7 @@
 // the instrument's needle to beat 3): it waits at home while the showcase is still thick, goes to the middle of the
 // instrument's hero by `swell` over the last part of beat 2, growing as it arrives, and stands there whole at the half of
 // the move, when the showcase is gone and nothing of the instrument has come; then it clouds away by `swell` over the first
-// part of beat 3, while the instrument's vapour is still thin, so that no glyph stands on the instrument. Going back is the
+// quarter of beat 3, while the instrument's vapour is still thin, so that no glyph stands on the instrument. Going back is the
 // same run the other way (9.4): it comes out of the instrument at the end of beat 2 and goes home at the start of beat 3.
 // An icon box has one number for how much of it stands (`WorldIcon.phase`): the clouding is that number.
 //
@@ -50,9 +50,10 @@ export const GLYPH_COMES_BY = 0.25;
 export const GLYPH_WAITS = 0.75;
 /**
  * The share of its clouding span (the moves' table: beats 3 and 4) by which the glyph has clouded away whole, so that it is gone
- * while the instrument's vapour is still thin (D807 2). 0.1875: three eighths of a beat.
+ * while the instrument's vapour is still thin (D807 2). 0.125: a quarter of a beat (at 0.1875 a ghost of it lay over the needle
+ * at beat 2.25, seen on the lab's strips of all three layouts).
  */
-export const GLYPH_CLOUDED_BY = 0.1875;
+export const GLYPH_CLOUDED_BY = 0.125;
 
 export interface GlyphCarry {
   /** The instrument's route: `wind`, `humidity`, `pressure`, `sun`. */
