@@ -75,7 +75,7 @@ describe('the rings at the feet of what stands in the sea', () => {
     for (const f of legs) expect(Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) + reach).toBeLessThanOrEqual((side * FEET.squareEdge) / 2 + 1e-9);
     expect(side).toBeGreaterThan(RINGS.squareM);
     // The pipeline reads the feet's square for the sea only while no rain is in the frame.
-    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square);');
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = feetRings.square.z; if (!rain) ringRect.copy(feetRings.square);'); // with a rain the side is the feet's too (rainSquare)
   });
 
   it('stamps every foot at every share of the loop: its hollow, and a packet always spreading', () => {
