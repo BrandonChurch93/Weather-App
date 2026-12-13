@@ -39,6 +39,7 @@ const CLEARS = 'word-clears';
  * kind). Otherwise what only the valued state holds arrives by `form` and what only the state without values held
  * leaves by `unform`, over the two beats `form` takes (9.1); the weather stays and never stops; a word changes hands
  * at the end of the numbers' beat, under the cloud of the thing that carries it. Under reduced motion it is the fade.
+ * Its place in the kit: kit/PROGRESS.md, O20 (D222); kit/spec/MOTION.md, 9.1.
  */
 export function lateMove(kindWithout: string | null, kindWith: string | null, reducedMotion = false): MoveSpec {
   const move: MoveSpec = kindWithout !== kindWith
@@ -49,7 +50,7 @@ export function lateMove(kindWithout: string | null, kindWith: string | null, re
         t('old-rest', 'unform', 0, LATE_OBJECTS_BEATS), t('new-rest', 'form', 0, LATE_OBJECTS_BEATS), t('numbers', 'steady', 0, LATE_NUMBERS_BEATS),
         t(CLOUDS_OVER, 'swell', 0, LATE_NUMBERS_BEATS), t(CLEARS, 'swell', LATE_NUMBERS_BEATS, LATE_OBJECTS_BEATS),
       ],
-      oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/PROGRESS.md, O20 (D222); kit/spec/MOTION.md, 9.1',
+      oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
     };
   return reducedMotion ? reducedMove(move) : move;
 }

@@ -33,15 +33,14 @@ export interface MoveSpec {
   newWeatherStartsBeat: Beats | null;
   /** A size move fitted to a handed length (`sizeMove`, `fit`): the ring's clocks read `ringClock`. Left out everywhere else. */
   fitted?: true;
-  /** The place in the kit. */
-  source: string;
   /** Going back (9.4: "The same move run the other way"): this move is another one run the other way (`reverseMove`). Left out: it is not. */
   back?: boolean;
 }
 
 const t = (name: string, word: MoveWord, fromBeat: Beats, toBeat: Beats): Traveller => ({ name, word, fromBeat, toBeat });
-const S93 = 'kit/spec/MOTION.md, 9.3 The moves';
-const S94 = 'kit/spec/MOTION.md, 9.4 Screen to screen: what travels';
+// The place in the kit of each move below is kit/spec/MOTION.md, 9.3 The moves (the table) and 9.4 Screen to screen: what travels (the pairs), with
+// 9.2 for the reduced fade, 9.5 for the hours settling, 9.6 for hover, pressed and release, 9.7 for the scroll's stop. It is said here and not carried in
+// each move: nothing read it, and it was sent to every visitor (176 B of the bundle, MEASURED on Dec 13, 2026).
 
 /** The parts of the interface in the order they arrive (kit/spec/SCREENS.md, R47; kit/spec/MOTION.md, 9.3). */
 export const ARRIVAL_ORDER = ['condition', 'readings', 'hours', 'week', 'tab-pill'] as const;
@@ -57,70 +56,70 @@ const openingFirstTravels = (shift: Beats): Traveller[] => [
 export const MOVES: Readonly<Record<MoveName, MoveSpec>> = {
   'opening-first': {
     name: 'opening-first', from: 'icon', to: 'now', lengthBeats: OPENING_FIRST_BEATS, word: 'swell', cameraMoves: false,
-    travels: openingFirstTravels(0), oldWeatherEndsBeat: 0, newWeatherStartsBeat: 4, source: S93,
+    travels: openingFirstTravels(0), oldWeatherEndsBeat: 0, newWeatherStartsBeat: 4,
   },
   'opening-later': {
     name: 'opening-later', from: 'icon', to: 'now', lengthBeats: OPENING_LATER_BEATS, word: 'swell', cameraMoves: false,
     travels: [t('sky', 'swell', 0, 1), t('water', 'swell', 0, 1), t('sculpture', 'form', 0, 1), t('interface', 'form', 1, 2)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1,
   },
   'opening-film': {
     name: 'opening-film', from: 'home', to: 'now', lengthBeats: OPENING_FILM_SWELL_BEATS + OPENING_FIRST_BEATS, word: 'swell', cameraMoves: true,
     travels: [t('icon', 'swell', 0, OPENING_FILM_SWELL_BEATS), ...openingFirstTravels(OPENING_FILM_SWELL_BEATS)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: OPENING_FILM_SWELL_BEATS + 4, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: OPENING_FILM_SWELL_BEATS + 4,
   },
   'kind-to-kind': {
     name: 'kind-to-kind', from: 'kind', to: 'kind', lengthBeats: KIND_BEATS, word: 'swell', cameraMoves: false,
     travels: [t('old-glass-clouds-over', 'swell', 0, 1), t('vapour-moves', 'swell', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky-light-water', 'swell', 0, 4)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2,
   },
   'place-to-place': {
     name: 'place-to-place', from: 'place', to: 'place', lengthBeats: PLACE_BEATS, word: 'settle', cameraMoves: false,
     travels: [t('old-sculpture-slides-off', 'settle', 0, 1), t('new-sculpture-gathers', 'settle', 1, 2), t('numbers', 'steady', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky', 'swell', 0, 4)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2,
   },
   'screen-to-screen': {
     name: 'screen-to-screen', from: 'screen', to: 'screen', lengthBeats: SCREEN_BEATS, word: 'swell', cameraMoves: true,
     travels: [t('camera', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 3, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 3,
   },
   'tab-to-tab': {
     name: 'tab-to-tab', from: 'tab', to: 'tab', lengthBeats: TAB_BEATS, word: 'swell', cameraMoves: false,
     travels: [t('old-clouds-over', 'swell', 0, 1), t('new-clears', 'swell', 1, 2)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: S93,
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1,
   },
   'size-to-size': {
     name: 'size-to-size', from: 'layout', to: 'layout', lengthBeats: SIZE_REFLOW_BEATS, word: 'swell', cameraMoves: true,
     travels: [t('camera', 'swell', 0, SIZE_REFLOW_BEATS), t('parts', 'swell', 0, SIZE_REFLOW_BEATS)],
-    oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S93,
+    oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   'hour-to-hour': {
     name: 'hour-to-hour', from: 'hour', to: 'hour', lengthBeats: HOUR_MOVE_MIN_BEATS, word: 'swell', cameraMoves: false,
-    travels: [t('sky', 'swell', 0, HOUR_MOVE_MIN_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S93,
+    travels: [t('sky', 'swell', 0, HOUR_MOVE_MIN_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   'hours-settle': {
     name: 'hours-settle', from: 'hour', to: 'hour', lengthBeats: 1, word: 'spring', cameraMoves: false,
-    travels: [t('point-of-light', 'spring', 0, 1)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.5 Dragging the hours',
+    travels: [t('point-of-light', 'spring', 0, 1)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   hover: {
     name: 'hover', from: 'rest', to: 'hover', lengthBeats: HOVER_BEATS, word: 'settle', cameraMoves: false,
-    travels: [t('object', 'settle', 0, HOVER_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+    travels: [t('object', 'settle', 0, HOVER_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   pressed: {
     name: 'pressed', from: 'hover', to: 'pressed', lengthBeats: 0, word: 'settle', cameraMoves: false,
-    travels: [], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+    travels: [], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   release: {
     name: 'release', from: 'pressed', to: 'rest', lengthBeats: RELEASE_BEATS, word: 'spring', cameraMoves: false,
-    travels: [t('object', 'spring', 0, RELEASE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+    travels: [t('object', 'spring', 0, RELEASE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   'scroll-stop': {
     name: 'scroll-stop', from: 'scroll', to: 'rest', lengthBeats: SCROLL_STOP_BEATS, word: 'settle', cameraMoves: false,
-    travels: [t('panels', 'settle', 0, SCROLL_STOP_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.7 Scroll',
+    travels: [t('panels', 'settle', 0, SCROLL_STOP_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
   'reduced-fade': {
     name: 'reduced-fade', from: 'old', to: 'new', lengthBeats: REDUCED_FADE_BEATS, word: 'steady', cameraMoves: false,
-    travels: [t('fade', 'steady', 0, REDUCED_FADE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.2 Laws for every move (M11)',
+    travels: [t('fade', 'steady', 0, REDUCED_FADE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
   },
 };
 
@@ -135,17 +134,17 @@ export const MOVES: Readonly<Record<MoveName, MoveSpec>> = {
 export const WEEK_LIFT_BEATS = [1, 3.5] as const;
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
-const screen = (from: string, to: string, travels: Traveller[], source = S94): MoveSpec => ({
-  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels], source,
+const screen = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
+  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels],
 });
 const sheet = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
-  ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S94,
+  ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
 });
 
 function forward(from: string, to: string): MoveSpec | null {
   if (to === 'search') return sheet(from, to, [t('search-list', 'form', 0, TAB_BEATS)]);
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
-  if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
+  if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to };
   // LAB (keeper, Dec 13, 2026): the showcase draws back in beats 1 and 2, not over the whole bar as 9.3 says of what travels. Over the bar it stood half drawn back on the hours' ways at beat 2 and they passed over it (MEASURED, iPhone and iPad); in two beats it is the first hour at its place before they come.
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 2), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
@@ -170,7 +169,7 @@ export function kindShortMove(from: string, to: string): MoveSpec {
   return {
     ...MOVES['kind-to-kind'], from, to, lengthBeats: KIND_SHORT_BEATS,
     travels: [t('old-glass-clouds-over', 'swell', 0, 1), t('vapour-moves', 'swell', 0, 1), t('new-glass-clears', 'swell', 1, KIND_SHORT_BEATS), t('sky-light-water', 'swell', 0, KIND_SHORT_BEATS)],
-    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: 'kit/spec/MOTION.md, 9.5 Dragging the hours',
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1,
   };
 }
 
@@ -180,7 +179,7 @@ export function screenMove(from: string, to: string): MoveSpec {
   if (there) return there;
   const back = forward(to, from);
   if (back) return reverseMove(back);
-  return { ...MOVES['screen-to-screen'], from, to, source: `${S93} (9.4 names nothing that travels from ${from} to ${to})` };
+  return { ...MOVES['screen-to-screen'], from, to } /* 9.4 names nothing that travels between these two: the table's move as it stands. */;
 }
 
 /** Hour to hour: 1 bar, or the hours moved ÷ 4 in beats where that is more. */

@@ -317,11 +317,10 @@ export function skyFromShare(state: MoveState): Share {
 // So the row's icon goes far thinner than the hero, and by the square of its way so that the picture, not the number, thins evenly.
 const WORD_CLOUDS = { part: 'small-icons', key: 'code', least: 0.03 } as const;
 
-/** The beats an hour held forms (or goes) over: `HELD_FORM_BEATS`, or the whole move where it is shorter. The move's length is its beat over its share. */
+/** The beats an hour held forms over: `HELD_FORM_BEATS`, or the whole move where it is shorter. The move's length is its beat over its share. */
 const heldBeats = (state: MoveState): number => (state.share > 0 ? Math.min(HELD_FORM_BEATS, state.beat / state.share) : HELD_FORM_BEATS);
-/** How far an hour held has come, 0 to 1, over the move's last beat; and how far one has gone over its first. */
+/** How far an hour held has come, 0 to 1, over the move's last beat. On a way back run as the mirror it goes over the first beat by that; in any other move it leaves with its screen's rest. */
 const heldCome = (state: MoveState): Share => (state.share > 0 ? clamp01(1 - (state.beat / state.share - state.beat) / heldBeats(state)) : 0);
-const heldGone = (state: MoveState): Share => clamp01(state.beat / heldBeats(state));
 
 /**
  * What the hours give way to the showcase by in one move (`hoursBefore`): `stay`, the ids of the hours that do not travel; `clear`, for each hour
@@ -607,15 +606,6 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // Where its part changes with its name, it arrives in the new part from that frame to the end, its glass whole.
       const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
       objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
-      continue;
-    }
-    if (!next && held.has(old.id)) {
-      // An hour held, leaving (a move that is not another's way back): it goes by `unform` in its place over the move's first beat.
-      const gone = heldGone(state);
-      if (gone < 1) {
-        const glass = unform(gone * FORM_BEATS);
-        objects.push(withArrival(old, { way: 'unform', share: gone, vapour: glass.vapour * (old.arrival?.vapour ?? 1), glass: glass.glass * (old.arrival?.glass ?? 1), opacity: old.arrival?.opacity ?? 1, weatherBorn: false }));
-      }
       continue;
     }
     const met = !next && clear && !seatsLeft.has(old.id) && old.values[SEAT_ONLY] !== true ? clear.get(old.id) : undefined;

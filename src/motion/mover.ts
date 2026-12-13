@@ -234,7 +234,7 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
     const places = { from: leg.from.address.place, to: leg.to.address.place };
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, places, state.running ? hoursHeld(leg, staged, plain, crossOver, places) : null);
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, places, state.running ? hoursHeld(leg, leg === mover.legs[0] ? staged : plainOf(leg.from), plain, crossOver, places) : null);
   }
   return staged;
 }
@@ -245,6 +245,7 @@ const HELD = new WeakMap<Leg, { of: string; held: HoursHeld }>();
  * The hours that give way to the showcase in a leg (stageMove.ts, `hoursBefore`; the lead's ruling D993): null where the leg's move names no traveller of a
  * pair carried by what it shows. Read once for a leg, at instants `HELD_READ_PER_BEAT` to the beat between its start and its end, and again only
  * when the ends of such pairs it is handed change (the Desktop's seats of the hours list come when the face is laid: listHours.ts).
+ * It is read of the leg's own two ends at rest, not of what an earlier leg has made of its start: a move turned back in keeps one reading.
  */
 function hoursHeld(leg: Leg, from: Staged, to: Staged, crossOver: boolean, places: { from: string; to: string }): HoursHeld | null {
   const names = MATCHED.filter((pair) => leg.move.travels.some((one) => one.name === pair.traveller));

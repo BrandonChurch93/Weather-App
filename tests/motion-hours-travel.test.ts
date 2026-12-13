@@ -231,6 +231,26 @@ for (const layout of RINGED) {
       }
     });
 
+    it('turned back in the move (the ring pressed, then Back before the move has ended): the hours held keep the leg\'s one reading and do not travel, and no frame holds one name twice', () => {
+      const leg = motion.moverOfMove(now, tonight, START_BARS).legs[0], lengthBars = motion.barsOfBeats(leg.move.lengthBeats);
+      const count = Math.round(lengthBars * FRAMES_PER_BAR);
+      for (const at of [0.2, 0.45, 0.7, 0.9]) {
+        const turned = START_BARS + at * lengthBars;
+        const mover = motion.moverFollow(motion.moverOfMove(now, tonight, START_BARS), now, turned);
+        expect(mover.legs.length, `turned at ${at}`).toBe(2);
+        for (let i = 1; i < count; i += 1) {
+          const staged = motion.moverStaged(mover, turned + (i / count) * lengthBars, real);
+          const ids = staged.objects.map((one) => one.id);
+          expect(new Set(ids).size, `turned at ${at}, frame ${i}`).toBe(ids.length);
+          // An hour held is never handed whole (travelling or at rest) on the way back: it forms, goes, or is not there.
+          for (const { hour } of stays) { const here = byId(staged, hour.id); if (here) expect(arrivalOf(here), `${hour.id} turned at ${at}, frame ${i}`).toBeDefined(); }
+          // No hour of Tonight is before the showcase as it comes home. (The ring's own hours are not asked here: turned back early, two of them stand
+          // before it while it comes, SEEN by this reading on Dec 13, 2026; the rule's `clear` is read for a whole move, there or back, not for a turn inside one.)
+          expect(hoursMeeting(staged), `turned at ${at}, frame ${i}`).toEqual([]);
+        }
+      }
+    });
+
     it('each such hour is in every frame once, whole, under Tonight\'s name and part', () => {
       for (const { share, staged } of walk) {
         for (const { hour } of pairs) {
