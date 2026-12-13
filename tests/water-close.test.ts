@@ -96,7 +96,7 @@ describe('water-close', () => {
   it('the join: the sea passes into the sky\'s lowest row over a named share of the frame\'s height', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform float uHorizonSoft;');
-    expect(src).toContain('float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9);');
+    expect(src).toContain('float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft * (1.0 + '); // then the close widening (tests/water-close-sky.test.ts), exactly 1 at rest
     // The joint with the sky (Dec 6): the join's target takes the sky's own fall at the row, and its way down has a named power.
     expect(src).toContain(`float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;`);
     expect(src).toContain('uniform float uHorizonCurve;');
