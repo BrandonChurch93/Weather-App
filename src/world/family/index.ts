@@ -315,13 +315,13 @@ export const rowBare = (frame: Pick<WorldFrame, 'objects'>): boolean => {
   return icons > 0;
 };
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */
-export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
+export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number; afloat?: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, frame.reducedMotion, frame.air.windMph);
   const afloat = unit(((plate.at.position[1] + thickM / 2) / thickM - PLATE.levelByShare) / (PLATE.levelFromShare - PLATE.levelByShare)); // the stage's line (rows 580 and 594; settings.ts, `PLATE.levelFromShare`): a sinking plate lies level
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM * afloat;
-  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg * afloat, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM * afloat + plateTop(widthM, thickM).dish };
+  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg * afloat, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM * afloat + plateTop(widthM, thickM).dish, afloat };
 }
 
 /** How many times a touched object's rim is brighter (kit/spec/MOTION.md 9.6: 1.15 under a pointer). 1 with no touch; never under 1: a hovered rim never goes darker. */
@@ -663,6 +663,10 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
         // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon does not ride it: the kit gives the plate its swell, MOTION 2.5, and the icon its own hover, 4.4; the lead's ruling of Dec 8, 2026, 4:35 PM MT, item 4); the rim's brightening is drawn here.
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
         one.dress.arrival(...arrivalOf(plate));
+        // The stage's line (rows 580 and 594; settings.ts, `PLATE.cutUnderShare`), told anew for each plate as its arrival is: the level the sea cuts this plate at. Under its lowest foot while
+        // it floats, so nothing of a resting plate is cut (a third of it stands under level 0); it comes up to the sea, eased at both ends, as the plate stops riding the swell (`plateAt`, `afloat`).
+        const floats = at.afloat ?? 1;
+        one.dress.waterCutAt(-(PLATE.draughtShare * at.thickM + PLATE.cutUnderShare * at.widthM) * floats * floats * (3 - 2 * floats));
         one.dress.rimTimes(rimOfTouch(plate));
         one.dress.draw(pass, model);
         one.dress.rimTimes(1);
