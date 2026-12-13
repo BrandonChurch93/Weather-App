@@ -993,6 +993,19 @@ export const CLEAR_DAY = {
   deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
   lowUp: 0.08,
   lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
+  // lowSunDegByLayout: the sun heights between which a layout's band comes in (none of it up to the first, the
+  // layout's whole share from the second); a layout not named has its share at every height. iPad (D639, the lead's
+  // of 6:07 PM MT, Dec 12, 2026): since D608 the day's blue stands from 16 degrees of sun and not only near noon, so
+  // the band lies behind the ring's words for hours more of a day, and the rain's share in blue ink at the ring's two
+  // ends on the line fell from 6.17 to 1 on main (whose sky was a dusk by then) to 4.21 at Showers' 7:10 PM, the sun
+  // 13.5 degrees up (MEASURED by TYPE's judge and by my lab copy of it alike; the term is 4.5). The shade's field is
+  // at its whole depth there, so the band itself gives way: on iPad it enters from 16 degrees and has its share at
+  // 28, just under Cold's winter noon (28.15 degrees), the lowest own hour of a kind that has the band, so every
+  // kind's own hour stands to the bit. MEASURED on the lab's frames with the type off, the light behind that word
+  // at 7:10 PM: 0.210 at the share 0.2, 0.197 at 0.1 (the word then 4.41), 0.182 with none (4.58). The same word
+  // reads 3.36 at Showers' own 1:00 PM on main and here alike, and 4.02 at 6:00 PM here (5.38 on main): the day's
+  // sky is brighter than the dusk it replaces, and no share of this band brings 6:00 PM to 4.5. AUTHORED.
+  lowSunDegByLayout: { ipad: [16, 28] } as Readonly<Record<string, readonly [number, number]>>,
   sunDeg: [6, 16] as readonly [number, number],
   // topSunDeg: the same two heights for the high sky's share alone (deepen); sunDeg above is then the line's
   // (deepenLow), the far banks' and the high cloud's. With one pair of heights the last hour of a day was a dusk with

@@ -106,6 +106,25 @@ describe('sky-day-by-sun', () => {
     for (const kind of ['hot', 'cold', 'rainbow', 'thunderstorm', 'tornado']) for (const deg of [7.5, 11.91, 14.1, 28.15, 60]) expect(seen(kind, deg), `${kind} ${deg}`).toBe(ozoneSeen(deg));
   });
 
+  it('iPad\'s band on the line comes in between its own sun heights: none behind the ring\'s words at 7:10 PM, the whole share at every own hour (D639)', () => {
+    const band = CLEAR_DAY.lowSunDegByLayout.ipad!;
+    expect(Object.keys(CLEAR_DAY.lowSunDegByLayout)).toEqual(['ipad']);
+    // Up to the first height the line's gain on iPad is the high sky's own by the day's share, no band over it.
+    for (const kind of ['sunny', 'showers', 'partly_cloudy']) for (const deg of [10, 13.5, band[0]]) {
+      const u = sky(kind, deg, 'ipad'), day = (deg - CLEAR_DAY.sunDeg[0]) / (CLEAR_DAY.sunDeg[1] - CLEAR_DAY.sunDeg[0]), s = Math.min(1, day) ** 2 * (3 - 2 * Math.min(1, day));
+      for (let c = 0; c < 3; c += 1) expect(v(u, 'uClearDayLow')[c]!, `${kind} ${deg}`).toBeCloseTo(CLEAR_DAY.deepen[c]! * s + (1 - s), 12);
+    }
+    // From the second height it has iPad's whole share, as before: Cold's winter noon is the lowest own hour with a band.
+    expect(band[1]).toBeLessThanOrEqual(28.15);
+    expect(band[0]).toBeGreaterThanOrEqual(13.5);
+    for (const deg of [band[1], 28.15, 73.7]) for (let c = 0; c < 3; c += 1) expect(v(sky('sunny', deg, 'ipad'), 'uClearDayLow')[c]!, `${deg}`).toBeCloseTo(CLEAR_DAY.deepen[c]! + (CLEAR_DAY.deepenLow[c]! - CLEAR_DAY.deepen[c]!) * CLEAR_DAY.lowByLayout.ipad!, 12);
+    // Between the two it only rises, and no other layout is touched at any height.
+    let last = -1;
+    for (let deg = band[0]; deg <= band[1]; deg += 0.5) { const g = v(sky('sunny', deg, 'ipad'), 'uClearDayLow')[1]!; expect(g, `${deg}`).toBeGreaterThanOrEqual(last); last = g; }
+    for (const layout of ['desktop', 'iphone']) for (const deg of [13.5, 20, 28.15]) expect(v(sky('sunny', deg, layout), 'uClearDayLow'), `${layout} ${deg}`).toEqual(v(sky('sunny', deg), 'uClearDayLow'));
+    expect(v(sky('sunny', 28.15), 'uClearDayLow')).toEqual([...CLEAR_DAY.deepenLow]);
+  });
+
   it('a kind with a deck that is whole takes none of it at any hour', () => {
     for (const kind of ['rainbow', 'thunderstorm', 'cloudy', 'rain', 'tornado', 'snow']) for (const deg of [7.5, 14.1, 27.2, 60]) expect(v(sky(kind, deg), 'uClearDay'), `${kind} ${deg}`).toEqual([1, 1, 1]);
   });
