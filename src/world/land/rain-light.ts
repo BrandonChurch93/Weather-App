@@ -27,7 +27,7 @@ const smooth = (from: number, to: number, x: number): number => { const t = Math
  * lumps (so nothing lies level and the shape curls); the body is a bell torn at its edge, longer to the east and the
  * south; thin wisps, the ridges of a noise drawn out along the width, run further out than the body.
  */
-export function rainLightAt(x: number, y: number, set: RainOwn): { light: number; milk: number } {
+export function rainLightAt(x: number, y: number, set: RainOwn): { light: number; milk: number; knot: number } {
   const ax = x + set.warp * (2 * lumps(0.55 * x + 3, 0.55 * y + 11, 1) - 1), ay = y + 0.6 * set.warp * (2 * lumps(0.55 * x + 23, 0.55 * y + 5, 2) - 1);
   // The second carry, smaller and closer: the curl in the streaks.
   const wx = ax + set.swirl * (2 * lumps(1.7 * ax + 41, 1.7 * ay + 3, 5) - 1), wy = ay + set.swirl * (2 * lumps(1.7 * ax + 9, 1.7 * ay + 47, 6) - 1);
@@ -36,11 +36,11 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   const ridge = 1 - Math.abs(2 * lumps(1.3 * wx + 31, 3.4 * wy + 17, 4) - 1), streak = 1 - set.streak + set.streak * ridge * ridge;
   const body = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * streak); // never flat at its most
   const wisps = smooth(1 - set.wispThin, 1, ridge) * Math.exp(-far * set.fall * set.wispReach);
-  return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], body) };
+  return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], body), knot: smooth(set.knotAt[0], set.knotAt[1], body) };
 }
 
 /**
- * The picture: `size` texels over the light's patch, row by row from the north-west; red: the light, green: its milk.
+ * The picture: `size` texels over the light's patch, row by row from the north-west; red: the light, green: its milk, blue: the bright knots of its middle.
  * The patch is `reach` radii from its own middle to its side and lies `shift` of that to the east and the south of the
  * light's middle (the light is longer that way); toward its edge all is taken to none.
  */
@@ -49,7 +49,7 @@ export function rainLightPicture(set: RainOwn): { width: number; height: number;
   for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
     const px = ((i + 0.5) / width) * 2 - 1, py = ((j + 0.5) / height) * 2 - 1;
     const at = rainLightAt((px + set.shift[0]) * set.reach, (py + set.shift[1]) * set.reach, set), edge = 1 - smooth(0.78, 1, Math.max(Math.abs(px), Math.abs(py)));
-    bytes[(j * width + i) * 4] = Math.round(255 * at.light * edge); bytes[(j * width + i) * 4 + 1] = Math.round(255 * at.milk); bytes[(j * width + i) * 4 + 3] = 255;
+    bytes[(j * width + i) * 4] = Math.round(255 * at.light * edge); bytes[(j * width + i) * 4 + 1] = Math.round(255 * at.milk); bytes[(j * width + i) * 4 + 2] = Math.round(255 * at.knot); bytes[(j * width + i) * 4 + 3] = 255;
   }
   return { width, height, bytes };
 }
@@ -71,12 +71,12 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 const FRAG = `
-uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform float uMost;
+uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost;
 varying vec2 vUv; varying float vOn;
 void main() {
   vec4 picture = texture2D(uPicture, vUv);
   float there = picture.r * uShow.x * vOn * uMost;
-  gl_FragColor = vec4(mix(uWash, uMilk, picture.g) * there, there);
+  gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there, there);
 }`;
 
 export interface RainLightDrawn {
@@ -106,7 +106,7 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uMost: { value: set.most } },
+    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
