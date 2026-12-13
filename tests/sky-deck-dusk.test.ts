@@ -65,9 +65,10 @@ describe('the sheet at twilight', () => {
     expect(Object.keys(DECK_SHEET.seenByKind).sort()).toEqual(['blizzard', 'cloudy', 'haze', 'heavy_rain', 'rain', 'tornado']);
     for (const kind of Object.keys(showcase.kinds)) {
       const u = sky(kind, 40), v = u.uDeckSeen.value as number[];
-      // A kind fitted at a low sun (DECK_SHEET.highByKind) has its high sun's seen colour over the row's second height.
+      // A kind fitted at a low sun (DECK_SHEET.highByKind) has its high sun's seen colour over the row's second height, at the row's level for that height (tests/sky-deck-high.test.ts).
       const high = DECK_SHEET.highByKind[kind];
-      expect(v, kind).toEqual(kind in DECK_SHEET.seenByKind ? deckSeen(kind) : high ? [...(high.seen ?? DECK_SHEET.seenByKind[high.as]!)] : [1, 1, 1]);
+      expect(v, kind).toEqual(kind in DECK_SHEET.seenByKind ? deckSeen(kind) : high ? deckSeen(kind, 40) : [1, 1, 1]);
+      if (high && !high.level) expect(v, kind).toEqual([...(high.seen ?? DECK_SHEET.seenByKind[high.as]!)]);
     }
     expect(SKY.split('uDeckSeen').length - 1).toBe(3);
     expect(SKY).toContain('uniform vec3 uDeckSeen;');
