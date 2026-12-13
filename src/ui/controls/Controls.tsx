@@ -64,7 +64,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
   const inner = CONTROL.innerPillHeight * s;
   const pill = CONTROL.pillHeight * s;
   return (
-    <nav className={styles.pill} style={{ ...glass(s, pill), ...(flatLit > 0 ? { boxShadow: `inset 0 0 0 ${Math.max(1, s)}px rgba(255, 255, 255, ${(FLAT_EDGE * flatLit).toFixed(3)})` } : null), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav className={styles.pill} style={{ ...glass(s, pill), ...(flatLit > 0 ? { boxShadow: `inset 0 0 0 1px rgba(255, 255, 255, ${(FLAT_EDGE * flatLit).toFixed(3)})` } : null), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
       {fills
         ? fills.map((fill, i) => (
             <span

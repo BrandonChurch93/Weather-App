@@ -3,6 +3,7 @@
 // not there (opacity 0, their part inert) and only Add could be pressed. Ruled: on a live page the three words stand
 // from the first paint and answer; until the canvas's glass has arrived the word stood on wears a flat lit fill and
 // the three a faint outline, and both go as it comes. Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -86,6 +87,24 @@ describe('the tab words on the cover, live (D682 (c), D756)', () => {
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], opening(1))).all)).toEqual([0, 0, 0]);
     expect(fillsOf(pillOf(drawn(LIVE, SIZES[2], null)).all)).toEqual([0, 0, 0]);
     expect(opacityOf(pillOf(drawn(LIVE, SIZES[2], null)).tag)).toBe(1);
+  });
+});
+
+describe('while the cover stands the flat stand-in holds whole (Frame.module.css, `[data-held]`)', () => {
+  // MEASURED, LIVE WINDOW 1408x792, this reader, Dec 12, 2026: where the slow card ended the opening the cover leaves
+  // a frame later (the opening over at 30.5 s, the cover gone at 31.2 s), and where no opening plays the pill's share
+  // reads arrived from the start: by the opening's share alone the words would stand bare on the cover's ground.
+  const css = readFileSync(new URL('../src/ui/frame/Frame.module.css', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  it('the outline round the three and the fill under the word stood on are the held page\'s own rules, at the flat stand-in\'s 0.3', () => {
+    expect(css).toContain("[data-held] .part[data-part='tab-pill'] nav { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3) !important; }");
+    expect(css).toContain("[data-held] .part[data-part='tab-pill'] [aria-current='page'] { background: rgb(255 255 255 / 0.3) !important; }");
+  });
+  it('the word stood on is the one the rule finds, and the outline the page lays is the same hairline of 1 px', () => {
+    const { all } = pillOf(drawn(LIVE_MAP, SIZES[2], opening(0)));
+    const current = all.slice(all.lastIndexOf('<', all.indexOf('aria-current="page"')), all.indexOf('>', all.indexOf('aria-current="page"')) + 1);
+    expect(current).toContain('data-control="tab:map"');
+    expect(current).toContain('background:rgba(255, 255, 255, 0.300)');
+    expect(all.slice(all.indexOf('<nav'), all.indexOf('>', all.indexOf('<nav')) + 1)).toContain('box-shadow:inset 0 0 0 1px rgba(255, 255, 255, 0.300)');
   });
 });
 
