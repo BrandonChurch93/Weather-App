@@ -110,6 +110,9 @@ uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uLowSun;
 // The warm light in the middle of a kind's sky and its place, a direction of the world (SUN_GLOW).
 uniform vec3 uSunGlow, uSunGlowAt;
+// The same light with the camera nearer than a rest (SUN_GLOW.near): the close form's share, how many times nearer
+// the camera stands, and the rest camera's height over the camera's by the camera's distance. 0, 1, 0 at every rest.
+uniform vec3 uSunGlowNear;
 // The far wall's three gains by channel, its lean and its grain (DECK_WALL); a light gain of 0, 0, 0 is no wall.
 uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 // The wall's own many-times light as the sun falls (FAR_AIR.swallow): 0, 0, 0 by the pictures' hour and in a kind with none.
@@ -625,6 +628,15 @@ vec3 skySunGlow(vec3 d){
   az -= 360.0 * floor((az + 180.0) / 360.0); // the short way round
   float el = (safeAtan(d.y, length(d.xz)) - safeAtan(uSunGlowAt.y, length(uSunGlowAt.xz))) * ${f(180 / Math.PI)};
   vec2 q = vec2(az * az, el * el);
+  if (uSunGlowNear.x > 0.0) {
+    // The close view: the light's place is the stage's point it stands over at rest, seen from the nearer camera,
+    // and its measures grow as the showcase does. Nothing of this is read at a rest.
+    float rest = safeAtan(uSunGlowAt.y, length(uSunGlowAt.xz));
+    float near = safeAtan(uSunGlowNear.z + uSunGlowNear.y * uSunGlowAt.y / max(length(uSunGlowAt.xz), 1e-4), 1.0);
+    float grown = 1.0 + uSunGlowNear.x * (max(uSunGlowNear.y, 1.0) - 1.0);
+    float eln = (safeAtan(d.y, length(d.xz)) - mix(rest, near, uSunGlowNear.x)) * ${f(180 / Math.PI)};
+    q = vec2(az * az, eln * eln) / (grown * grown);
+  }
   return uSunGlow * (vec3(${SUN_GLOW.core.map(f).join(', ')}) * exp(-dot(q, vec2(${f(1 / SUN_GLOW.coreDeg[0] ** 2)}, ${f(1 / SUN_GLOW.coreDeg[1] ** 2)}))) + exp(-dot(q, vec2(${f(1 / SUN_GLOW.wideDeg[0] ** 2)}, ${f(1 / SUN_GLOW.wideDeg[1] ** 2)}))));
 }
 // The low glow (D148): authored, a painted light of the approved pictures, given by layout. A band on the horizon
