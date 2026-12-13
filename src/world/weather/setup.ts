@@ -64,6 +64,8 @@ export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uO
   return coats;
 }
 
+// A boxed rain's share of the sun (RAIN.box.layoutSun), kept by the set its layout made: `rainDress` reads it.
+const BOX_SUN = new WeakMap<object, readonly [number, number, number]>(); // the long streaks' share, and the rim's two
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
@@ -144,6 +146,7 @@ export function rainUniforms(o: RainSetup) {
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
+  { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK]); }
   return u;
 }
 
@@ -342,6 +345,13 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
+  // A boxed rain takes the sun by its own share on each layout (RAIN.box.layoutSun), by the share it is boxed. (Each
+  // end times its own share: unboxed it is the layout's number to the last bit, boxed whole the box's.)
+  const boxed = HELD.get(u)?.share ?? 0, boxA = BOX_SUN.get(from), boxB = BOX_SUN.get(to);
+  if (boxed > 0 && boxA && boxB) {
+    const by = (now: number, i: 0 | 1 | 2): number => now * (1 - boxed) + (boxA[i] * (1 - share) + boxB[i] * share) * boxed;
+    u.uLeadLight.value.x = by(u.uLeadLight.value.x, 0); u.uRim.value.set(by(u.uRim.value.x, 1), by(u.uRim.value.y, 2));
+  }
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;

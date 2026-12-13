@@ -1709,7 +1709,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // after the walk, at that tick's motion time, as it does without this frame.
       const kept = mover;
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
-      standLeft = kept.shown.layout;
+      // Row 568 (MEASURED Dec 13, 2026, 1:07 PM MT, a visitor's own window, 1194 by 834 set to 393 by 852 in one step, the page's clock held,
+      // three reads of the frame-checks' held size stop 0: 848, 847 and 846 of 852 rows where main read 852; the day row's plates and their
+      // small icons, drawn at the layout left's size on this frame and at the arrived one's on the next, reach the window's edges on rows 678
+      // to 688). A jump's first frame is the layout arrived at (`sizeCut`), so its work is sized by that layout on this frame too, and the
+      // pipeline made for it is made in this turn and not at the first tick after the walk.
+      standLeft = cutNow() ? null : kept.shown.layout;
       try {
         draw();
       } finally {
