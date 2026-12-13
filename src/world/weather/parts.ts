@@ -9,7 +9,8 @@ import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeome
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { fireShare, kindSunDress } from '../family';
+import { bySun, fireShare, kindSunDress } from '../family';
+import { kindSunBody } from '../family/settings';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
@@ -102,9 +103,11 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
  * it gives way, a reach away it is whole, so it is scaled whole and never cut at an edge and the fall leaves no box. A flake
  * whose reach is under `SNOW.type.px[0]` CSS px keeps whole (it lifts no letter's ground over its limit and the stream stays a stream),
  * from `SNOW.type.px[1]` it gives way whole, level at both ends between: the same two numbers on every layout. A level eye alone.
+ * `lensM`: what its layer's lens adds to a driven fleck's size (SNOW.driving.layers.blurM): the fleck is drawn that much larger, so
+ * it asks type clear by its size and its lens together (the lead's ruling D795 of Dec 12, 2026, 8:37 PM MT).
  */
-export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, number], turn: number, now: { x: number; y: number; z: number; sizeM: number }): number {
-  const { camera, shade } = frame, deep = eye[2] - now.z, reachPx = (SNOW.type.reach * now.sizeM * camera.focalPx) / deep, by = smooth((reachPx - SNOW.type.px[0]) / (SNOW.type.px[1] - SNOW.type.px[0]));
+export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, number], turn: number, now: { x: number; y: number; z: number; sizeM: number }, lensM = 0): number {
+  const { camera, shade } = frame, deep = eye[2] - now.z, reachPx = (SNOW.type.reach * (now.sizeM + lensM) * camera.focalPx) / deep, by = smooth((reachPx - SNOW.type.px[0]) / (SNOW.type.px[1] - SNOW.type.px[0]));
   return shade && by > 0 ? 1 - by * shadeStandsAt({ ...shade, fallPx: reachPx }, camera.axisX + camera.focalPx * ((now.x - eye[0]) / deep - turn), camera.horizonY! - (camera.focalPx * (now.y - eye[1])) / deep) : 1;
 }
 
@@ -161,7 +164,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
-          const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
+          const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
           const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
@@ -579,6 +582,13 @@ export function emberStreak(slot: SlotAlone, across: number, stands: number): { 
 }
 
 /**
+ * How much of an ember stands at a sun height: the smoke sun's own body's share (the family's `kindSunBody`). An ember
+ * is a crumb of that sun's coal, so where the body leaves the sky by night the crumbs leave with it, by the same ease,
+ * and none is drawn with it gone (fault row 515: a lone orange crumb stood over the dark sea after the body had left).
+ */
+export const emberBody = (sunDeg: unknown): number => kindSunBody('smoke', sunDeg);
+
+/**
  * The drawer of smoke's embers (`smoke-embers`): each a crumb of the smoke sun's own coal, a small glass ball through
  * the family's own dress of that sun (kindSunDress; its colour and its light are the sun's, nothing is laid over them
  * but a small body's own edge cover). The dress reckons its coal from the mesh's own origin, so a grain is a draw of
@@ -602,13 +612,15 @@ export function createEmbersDrawer(context: PartContext): PartDrawer {
     passes: EMBERS.passes,
     draw(pass: PartPass) {
       const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, tier = frame.format.tier, one = dressOf(lightOf(frame).sunAltitudeDeg);
+      const body = bySun(pass, emberBody); // the crumbs go as the sun's body goes (emberBody)
+      if (!(body > 0)) { shown = 0; return; }
       for (const object of pass.objects) {
         const box = snowBox(object), across = snowAir(frame.air, frame.camera.headingDeg, null).across;
         shown = embersShown(tier, rainBirths(object, { loopSeconds: loopS }).countK, frame.reducedMotion);
         const gust = embersGust(frame.events, frame.reducedMotion === true);
         slots.forEach((slot, id) => {
           if (!slotInUse(id, shown, slots.length)) return;
-          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1);
+          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1) * body;
           if (!(k > 0)) return;
           if (gust > 0) { // in a gust the crumb is drawn long along its own way (EMBERS.gust)
             const streak = emberStreak(slot, across, gust);

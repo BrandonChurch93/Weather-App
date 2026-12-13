@@ -5,7 +5,8 @@
 // but that it is the export's own.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { emberAt, embersShown } from '../src/world/weather/parts';
+import { kindSunBody } from '../src/world/family/settings';
+import { emberAt, emberBody, embersShown } from '../src/world/weather/parts';
 import { EMBERS } from '../src/world/weather/settings';
 import { slotsAlone } from '../src/world/weather/slots';
 import type { SnowBox } from '../src/world/weather/snow';
@@ -96,6 +97,16 @@ describe("smoke's embers", () => {
       expect(embersShown(tier, 0.5, false)).toBe(EMBERS.count[tier] / 2);
       expect(embersShown(tier, 3, false)).toBe(EMBERS.count[tier]);
     }
+  });
+
+  it("goes as the smoke sun's body goes: its share is the family's own at every sun height, and none is drawn with it gone (fault row 515)", () => {
+    for (const deg of [40, 5, 0, -1, -2, -3, -4.1, -6, -12, -40]) expect(emberBody(deg)).toBe(kindSunBody('smoke', deg));
+    expect(emberBody(undefined)).toBe(kindSunBody('smoke', undefined));
+    expect(emberBody(20)).toBe(1);
+    const drawer = text.slice(text.indexOf('export function createEmbersDrawer'), text.indexOf('/** Gives the weather'));
+    expect(drawer).toContain('const body = bySun(pass, emberBody);');
+    expect(drawer).toContain('if (!(body > 0)) { shown = 0; return; }');
+    expect(drawer).toContain('k = Math.min(now.wideM / one.wideM, 1) * body;');
   });
 
   it("wears the family's own dress of the smoke sun and carries no colour, lamp or shader text of its own", () => {

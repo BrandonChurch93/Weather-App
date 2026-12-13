@@ -11,17 +11,37 @@
 // first frame drawn after the act (and the read made in the act's own turn is printed); no error and no call outside.
 // BEFORE THE PAGE IS SHOWN (the cover standing, or the root not seen), ruled by the lead Dec 8, 2026, 2:41 AM MT: a
 // tap or a key is dropped whole; the opening plays from beat 0 when the page is shown; nothing is kept and played
-// later, and nothing ends the opening unseen. Three launches more on each size:
-//   before       the same tap on `tab:map`, made as soon as the interface holds the tab's place. ASSERTED: it was made
-//                before the page was shown; when the page is shown it reads its opening under `BEGIN_BEATS` (the
-//                first read comes a frame or more after the first shown one) and the route it was opened on; two
-//                frames on, the opening still plays and the route is the same.
+// later, and nothing ends the opening unseen. RESTATED Dec 12, 2026 (the lead's D831, fault row 513), in three parts:
+//   (a) a word of the page that is read over the cover takes a finger (the lead's D656 and D825; src/app/main.tsx,
+//       `unseen`: "what is read takes a finger and the focus"). A touch on a tab word under the cover is TAKEN: the
+//       route is the tab's when the page is shown. The press itself still ends nothing: the opening plays from its
+//       start on the tab's screen.
+//   (b) every other touch before the page is shown is still dropped whole, and so is every key: the Dec 8 rulings stand.
+//   (c) a card too slow to play the opening ends it itself before the page is shown (src/app/hold.ts,
+//       `createSlowOpening`; the page says so: `window.drawn.openingCut()`). There the opening's start COULD NOT BE
+//       MEASURED: that is told in a line of its own and not failed. Where the page did not end its own opening, an
+//       opening that does not play from its start when the page is shown is red as before; so is one a dropped tap
+//       or key ended (the card's rule only fires on an opening that still runs).
+// Four launches more on each size:
+//   before       a tap on `tab:map`, made once the tab's word takes the point (it is read over the cover) and before
+//                the page is shown. ASSERTED: the word took the point before the page was shown; the tap was made
+//                before the page was shown, on the word; when the page is shown its route is `MAP_ROUTE`, and its
+//                opening reads under `BEGIN_BEATS` (the first read comes a frame or more after the first shown one) or
+//                could not be measured, by (c); two frames on, the route is the same and a measured opening still plays.
+//   coverbefore  a tap on the cover where no word of the page stands, at about `KEY_AT_MS` of the page. ASSERTED: the
+//                tap was made before the page was shown, on the cover; when the page is shown its route is the one it
+//                was opened on and its opening reads under `BEGIN_BEATS`, or could not be measured, by (c); two
+//                frames on, the route is the same and a measured opening still plays.
 //   keybefore    one key (Escape) at about `KEY_AT_MS` of the page.
 //   keysbefore   Tab, Tab, Enter at about `KEY_AT_MS` of the page.
 //                ASSERTED for both (the lead's ruling of Dec 8, 2026, 5:18 AM MT: a key under the cover is dropped whole,
 //                as the tap is): the keys were pressed before the page was shown; the page reads its opening in the
-//                keys' own turn; when the page is shown it reads its opening under `BEGIN_BEATS` on the route it was
-//                opened on, and no control holds the focus; two frames on, the opening still plays, the route the same.
+//                keys' own turn; when the page is shown it reads its opening under `BEGIN_BEATS` (or could not be
+//                measured, by (c)) on the route it was opened on, and no control holds the focus; two frames on, the
+//                route is the same and a measured opening still plays.
+// IN THE OPENING on a card that ended its own opening before the page was shown (scene, tab, key): there is no opening
+// left for the act to end. That is told, by (c), and the launch is not waited out; shown with no opening on a card
+// that did NOT end it is red.
 // AND THE FIRST TAB of a shown page (SCREENS.md section 9: "Back pill, tab pill, search field, then the content"), one
 // launch on each size: Now has no Back pill, so the first Tab pressed after the page is shown reaches the tab pill,
 // whose one stop is its lit word (`FIRST_STOP`). ASSERTED.
@@ -49,15 +69,24 @@ const KEY_AT_MS = 1000;
 const FIRST_STOP = 'tab:now';
 /** The route a tap on `tab:map` moves to. */
 const MAP_ROUTE = '#/map';
-const ACTS = ['scene', 'tab', 'key', 'before', 'keybefore', 'keysbefore', 'firsttab'].filter((act) => !process.env.OPENING_TAP_ACTS || process.env.OPENING_TAP_ACTS.split(',').includes(act));
+const ACTS = ['scene', 'tab', 'key', 'before', 'coverbefore', 'keybefore', 'keysbefore', 'firsttab'].filter((act) => !process.env.OPENING_TAP_ACTS || process.env.OPENING_TAP_ACTS.split(',').includes(act));
 const failures = [];
 const check = (ok, text) => {
   if (!ok) failures.push(text);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
+/** What could not be measured on this card: said, counted, never failed. */
+const told = [];
+const tell = (text) => {
+  told.push(text);
+  console.log(`told ${text}`);
+};
+/** The places a tap on the cover is tried, in shares of the page: the first where the cover itself is under the point. */
+const COVER_POINTS = [[0.5, 0.5], [0.5, 0.72], [0.25, 0.5], [0.75, 0.5], [0.5, 0.3], [0.85, 0.85]];
 
 /** What the page says of its cover, its root, its frames and its opening; and the element at a point, when one is given. */
-const readPage = (point) => {
+const readPage = (ask) => {
+  const point = ask && ask.point ? ask.point : null, coverPoints = ask && ask.coverPoints ? ask.coverPoints : [];
   const cover = document.getElementById('pre');
   const root = document.getElementById('root');
   let info = null;
@@ -67,9 +96,24 @@ const readPage = (point) => {
   const under = point ? document.elementFromPoint(point.x, point.y) : null;
   let held = null;
   try { held = window.drawn && window.drawn.openingHold ? window.drawn.openingHold().held : null; } catch { held = null; }
+  // Whether this card ended its own opening (src/app/hold.ts, `createSlowOpening`); null where the page does not say.
+  let cut = null;
+  try { cut = window.drawn && window.drawn.openingCut ? window.drawn.openingCut() === true : null; } catch { cut = null; }
+  // Whether the tab's word takes its own middle now (a word not read, or a root that takes nothing, leaves it to the cover).
+  const atTab = box ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
+  // The first of the places given where the cover itself is under the point.
+  let onCover = null;
+  for (const [x, y] of coverPoints) {
+    const one = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight);
+    if (cover !== null && one !== null && cover.contains(one)) { onCover = { x: x * window.innerWidth, y: y * window.innerHeight }; break; }
+  }
   const focus = document.activeElement;
   return {
     held,
+    cut,
+    underCover: under !== null && cover !== null && cover.contains(under),
+    tabTakes: atTab !== null && atTab.closest('[data-control="tab:map"]') !== null,
+    onCover,
     focus: focus && focus !== document.body ? `${focus.tagName}${focus.closest('[data-control]') ? ` in ${focus.closest('[data-control]').getAttribute('data-control')}` : ''}` : null,
     stop: focus && focus.closest('[data-control]') ? focus.closest('[data-control]').getAttribute('data-control') : null,
     at: performance.now(),
@@ -90,7 +134,7 @@ await withApp(async ({ browser, origin }) => {
     const preset = config.sizes[size];
     const finger = size === 'iphone';
     for (const act of ACTS) {
-      const where = `${size}, ${{ scene: 'a tap on the scene', tab: 'a tap on tab:map', key: 'a key', before: 'a tap on tab:map before the page is shown', keybefore: 'a key (Escape) before the page is shown', keysbefore: 'Tab, Tab, Enter before the page is shown', firsttab: 'the first Tab of a shown page' }[act]}`;
+      const where = `${size}, ${{ scene: 'a tap on the scene', tab: 'a tap on tab:map', key: 'a key', before: 'a tap on tab:map, its word read over the cover, before the page is shown', coverbefore: 'a tap on the cover before the page is shown', keybefore: 'a key (Escape) before the page is shown', keysbefore: 'Tab, Tab, Enter before the page is shown', firsttab: 'the first Tab of a shown page' }[act]}`;
       // A fresh device each launch: nothing kept, so the opening is the first launch's.
       const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: finger });
       const page = await context.newPage();
@@ -110,26 +154,48 @@ await withApp(async ({ browser, origin }) => {
       const until = async (found) => {
         for (;;) {
           let read = null;
-          try { read = await page.evaluate(readPage, null); } catch { read = null; }
+          try { read = await page.evaluate(readPage, { coverPoints: COVER_POINTS }); } catch { read = null; }
           if (read !== null && found(read)) return read;
           if (Date.now() - wallFrom > WAIT_MS) return read;
           await new Promise((resolve) => setTimeout(resolve, 20));
         }
       };
       const shown = (read) => !read.cover && read.rootShown === true && (read.frames ?? 0) > 0;
-      if (act === 'before') {
-        // The tab's place is read as soon as the interface holds it; the tap is made while the page is not yet shown.
-        const early = await until((read) => read.tab !== null);
-        const found = early !== null && early.tab !== null && !shown(early);
-        check(found, `${where}: the tab's place was read before the page was shown (${early ? `${early.at.toFixed(0)} ms of the page` : 'no read'})`);
+      /**
+       * The opening's half of an act made before the page was shown, by (c): `first` is the first read of the shown
+       * page, `later` the read two frames on. Told where this card ended its own opening; red where the page did not
+       * end it and it does not play from its start, or does not still play two frames on.
+       */
+      const openingHalf = (first, later, route, more) => {
+        const ended = first !== null && shown(first) && first.opening === null && first.cut === true;
+        const at = first ? `${first.at.toFixed(0)} ms of the page, ${openingWords(first.opening)}, limit ${BEGIN_BEATS}, route ${first.route}${more ? `, ${more(first)}` : ''}` : 'no read';
+        if (ended) {
+          tell(`${where}: the opening's start could not be measured: this card ended its own opening before the page was shown (the page says so; ${at})`);
+          check(first.route === route && (!more || first.stop === null), `${where}: when the page is shown its route is ${route}${more ? ', no control holding the focus' : ''} (${at})`);
+          check(later !== null && later.route === route, `${where}: two frames on the route is the same (${later ? `${openingWords(later.opening)}, route ${later.route}` : 'no read'})`);
+          return;
+        }
+        check(first !== null && shown(first) && first.opening !== null && first.opening.beats < BEGIN_BEATS && first.route === route && (!more || first.stop === null), `${where}: when the page is shown its opening plays from its start, on the route ${route}${more ? ', no control holding the focus' : ''} (${at}; the page ${first && first.cut === true ? 'ended' : 'did not end'} its own opening)`);
+        check(later !== null && later.opening !== null && later.route === route, `${where}: two frames on the opening still plays and the route is the same (${later ? `${openingWords(later.opening)}, route ${later.route}` : 'no read'})`);
+      };
+      if (act === 'before' || act === 'coverbefore') {
+        // The tab's word is read over the cover and takes its own middle; the cover is under the other point. The tap
+        // is made while the page is not yet shown.
+        const onWord = act === 'before';
+        const early = await until((read) => shown(read) || (onWord ? read.tab !== null && read.tabTakes : read.onCover !== null && read.at >= KEY_AT_MS));
+        const found = early !== null && !shown(early) && (onWord ? early.tab !== null && early.tabTakes : early.onCover !== null);
+        check(found, onWord
+          ? `${where}: the tab's word took its own middle before the page was shown (${early ? `${early.at.toFixed(0)} ms of the page, the page ${shown(early) ? 'shown' : 'not shown'}, the word ${early.tabTakes ? 'takes' : 'does not take'} the point` : 'no read'})`
+          : `${where}: a place of the cover with no word of the page was found before the page was shown (${early ? `${early.at.toFixed(0)} ms of the page, the page ${shown(early) ? 'shown' : 'not shown'}, ${early.onCover ? `at ${early.onCover.x.toFixed(0)}, ${early.onCover.y.toFixed(0)}` : 'none'}` : 'no read'})`);
         if (found) {
-          const at = await page.evaluate(readPage, early.tab);
-          await tapAt(early.tab);
+          const point = onWord ? early.tab : early.onCover;
+          const at = await page.evaluate(readPage, { point });
+          await tapAt(point);
           const first = await until(shown);
           const later = await until((read) => shown(read) && read.frames >= (first?.frames ?? 0) + 2);
-          check(!shown(at), `${where}: the tap was made before the page was shown (${at.at.toFixed(0)} ms of the page: the cover ${at.cover ? 'stood' : 'was gone'}, the root was ${at.rootShown ? 'seen' : 'not seen'}, ${at.frames ?? 0} frames drawn, under the point ${at.under})`);
-          check(first !== null && shown(first) && first.opening !== null && first.opening.beats < BEGIN_BEATS && first.route === ROUTE, `${where}: when the page is shown its opening plays from its start, on the route it was opened on (${first ? `${first.at.toFixed(0)} ms of the page, ${openingWords(first.opening)}, limit ${BEGIN_BEATS}, route ${first.route}` : 'no read'})`);
-          check(later !== null && later.opening !== null && later.route === ROUTE, `${where}: two frames on the opening still plays and the route is the same (${later ? `${openingWords(later.opening)}, route ${later.route}` : 'no read'})`);
+          check(!shown(at) && typeof at.under === 'string' && (onWord ? at.under.endsWith('in tab:map') : at.underCover), `${where}: the tap was made before the page was shown, on ${onWord ? "the tab's word" : 'the cover'} (${at.at.toFixed(0)} ms of the page: the cover ${at.cover ? 'stood' : 'was gone'}, the root was ${at.rootShown ? 'seen' : 'not seen'}, ${at.frames ?? 0} frames drawn, under the point ${at.under})`);
+          // (a) the word's touch is taken: the route is the tab's. (b) the cover's is dropped whole: the route it was opened on.
+          openingHalf(first, later, onWord ? MAP_ROUTE : ROUTE, null);
         }
         check(problems.length === 0, `${where}: no error and no call outside (${problems[0] ?? 'none'})`);
         await context.close();
@@ -152,8 +218,7 @@ await withApp(async ({ browser, origin }) => {
           const words = (read) => (read ? `${read.at.toFixed(0)} ms of the page: the cover ${read.cover ? 'stands' : 'gone'}, the root ${read.rootShown ? 'seen' : 'not seen'}, held ${read.held}, ${read.frames ?? 0} frames, ${openingWords(read.opening)}, route ${read.route}, focus ${read.focus ?? 'none'}` : 'no read');
           check(!shown(at) && at.opening !== null, `${where}: the keys were pressed before the page was shown, its opening not begun (${words(at)})`);
           check(!shown(turn) && turn.opening !== null && turn.route === ROUTE, `${where}: in the keys' own turn the page still reads its opening, on the same route (${words(turn)})`);
-          check(first !== null && shown(first) && first.opening !== null && first.opening.beats < BEGIN_BEATS && first.route === ROUTE && first.stop === null, `${where}: when the page is shown its opening plays from its start, on the route it was opened on, no control holding the focus (${words(first)}; limit ${BEGIN_BEATS})`);
-          check(later !== null && later.opening !== null && later.route === ROUTE, `${where}: two frames on the opening still plays and the route is the same (${words(later)})`);
+          openingHalf(first, later, ROUTE, (read) => `held ${read.held}, ${read.frames ?? 0} frames, focus ${read.focus ?? 'none'}`);
         }
         check(problems.length === 0, `${where}: no error and no call outside (${problems[0] ?? 'none'})`);
         await context.close();
@@ -176,12 +241,19 @@ await withApp(async ({ browser, origin }) => {
         await context.close();
         continue;
       }
-      const inOpening = await until((read) => shown(read) && read.opening !== null);
+      const inOpening = await until((read) => shown(read) && (read.opening !== null || read.cut === true));
+      if (inOpening !== null && shown(inOpening) && inOpening.opening === null && inOpening.cut === true) {
+        // (c): this card ended its own opening before the page was shown; there is none left for the act to end.
+        tell(`${where}: the opening's end by this act could not be measured: this card ended its own opening before the page was shown (the page says so; ${inOpening.at.toFixed(0)} ms of the page, ${inOpening.frames} frames, route ${inOpening.route})`);
+        check(problems.length === 0, `${where}: no error and no call outside (${problems[0] ?? 'none'})`);
+        await context.close();
+        continue;
+      }
       const stands = inOpening !== null && shown(inOpening) && inOpening.opening !== null && inOpening.opening.beats < inOpening.opening.lengthBeats;
       check(stands, `${where}: the page is shown in its opening with beats to play (${inOpening ? `${openingWords(inOpening.opening)}, ${inOpening.frames} frames, ${inOpening.at.toFixed(0)} ms of the page` : 'no read'})`);
       if (stands) {
         const point = act === 'tab' ? inOpening.tab : { x: preset.width / 2, y: preset.height / 2 };
-        const before = await page.evaluate(readPage, point);
+        const before = await page.evaluate(readPage, { point });
         if (act === 'key') await page.keyboard.press('Escape'); else await tapAt(point);
         const turn = await page.evaluate(readPage, null);
         const next = await until((read) => (read.frames ?? 0) > turn.frames);
@@ -194,5 +266,6 @@ await withApp(async ({ browser, origin }) => {
     }
   }
 });
+console.log(`opening-tap: ${told.length} could not be measured on this card (each said above, none failed)`);
 console.log(failures.length === 0 ? 'opening-tap: all hold' : `opening-tap: ${failures.length} FAILED\n${failures.join('\n')}`);
 process.exit(failures.length === 0 ? 0 : 1);

@@ -482,6 +482,44 @@ export const SUN_GLOW = {
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
+  // highByKind (Dec 12, 2026; the named fault of D701 and D766: with the lilac bar gone the rain-with-rainbow day at
+  // 1:00 and 3:00 PM is one flat dark navy under a sun 73.7 degrees up, the night at midday that every other deck
+  // kind had before it was given a depth). A kind FITTED at a low sun keeps that fit: at its own hour its sheet has
+  // no sun through it, to the bit, and it takes the sheet of the kind named in `as` (that kind's depth, its seen
+  // colour and its relief with the band: depthByKind, seenByKind, DECK_RELIEF.byKind; not its lit masses, see below) as the sun
+  // climbs between the two heights of sunDeg: none of it under the first, the whole of it over the second.
+  // rainbow: the heights are LOW_GLOW.sunDeg's own, so the day's light comes through the sheet as the low sun's glow
+  // leaves; its sheet by day is `rain`'s, the one raining sheet with a picture of its day (approved Rain), since no
+  // picture of this kind under a high sun exists. Why the relief too: with the depth and the colour alone the sheet
+  // stood flat and pale (Desktop Now at 1:00 PM 115, 140, 167 at x300 y330 of 1408 by 792 where Rain has 69, 92,
+  // 119) and the type's judge named 11 words of Desktop Now under 3 to 1, lowest "in" at 2.28 (MEASURED on a
+  // trial), where the Rain kind at the same hour has none under 3.
+  // No lit masses: they keep off the type only in a frame with a soft shade (config look.shade.kinds), and a kind
+  // named here has none: with Rain's lit 2.4 a mass stood behind the Desktop readings ("Gusts 17" 2.12 and "mph"
+  // 2.46 to 1, MEASURED on a third trial; 3.24 and 3.56 without). LACKS: the day sheet's bright masses.
+  // The bank's far feet: by the same share the bank no longer runs on past the field's open edge (shaders.ts,
+  // uDeckWhole): no number of its own.
+  // seen: a row's own seen colour in place of the named kind's. rainbow: under a high sun its sky stands
+  // paler than Rain's with the same sheet (its deck is the one with the break, BREAK; which of that deck's parts
+  // lifts it is NOT FOUND): with Rain's own row 0.58, 0.91, 1.47 and the relief the
+  // same spot read 97, 121, 148 and the judge named 12 words of Desktop Now, lowest "Gusts 17" at 1.71 (MEASURED on
+  // a second trial). First FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (0.33, 0.5, 0.88: 69, 92,
+  // 119 at x300 y330 and 64, 87, 114 at x1000 y300). Dec 13, 2026 (D929, D941): the made day has no soft shade
+  // behind its type (config look.shade.kinds), and with that row the kit's judge (tests/type-ground.mjs, 4.5 to 1)
+  // named 8 runs of Desktop Now at 1:00 PM, lowest "Gusts 17" at 3.41 to 1 on a ground of 0.172 where its ink
+  // allows 0.109, and runs at 3:00 PM on the three layouts, where main's navy midday had none. The row is that
+  // row times 0.56, the palest tried that the judge passes with room ("Gusts 17" 4.69 to 1 on 0.101; at 0.6 it
+  // stood at 4.51 on 0.108). LACKS: the day is a dark slate, darker than the Rain kind's. AUTHORED, as seenByKind is.
+  // band, lean: the high sheet's own band over the line and what is left of it at the frame's right (in place of
+  // the `as` kind's DECK_RELIEF row's). Dec 13, 2026 (D929, fault row 536): with Rain's row 1.2, 1.05, 0.95 the open
+  // air between the field's far edge and the line read as a grey-tan band under the navy sheet at 5:00 PM on
+  // Desktop Now (89, 95, 104 at x20-300 y470; the sheet over it 60, 78, 97), where the approved Rain's strip on the
+  // line is paler than its deck and cool (136, 156, 170 under 119, 143, 165). The row lifts the green and the blue
+  // and not the red; the right keeps less, since the readings stand on it with no shade behind them. bandUp: the
+  // height (a sine) over which the band falls to 1/e, in place of the `as` row's up: with Rain's 0.07 the lifted
+  // band reached the hero's two lines at 7:00 PM on Desktop Now and the kit's judge named "Rainbow in the eastern
+  // sky." (4.43 to 1 on 0.187 where white allows 0.183; MEASURED). AUTHORED.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493], band: [1.3, 1.55, 1.9], bandUp: 0.04, lean: 0.12 } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number]; band?: readonly [number, number, number]; bandUp?: number; lean?: number }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,

@@ -3,7 +3,7 @@
 // sheet's very text (./cloud-wisp.test.ts) on cards laid chord by chord along each arm of every spiral the frame holds.
 // No march, no new text, no lamp, no tint.
 import { readFileSync } from 'node:fs';
-import { Vector3, Vector4, type Camera, type Mesh, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { Camera, InstancedMesh, Vector3, Vector4, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -14,7 +14,7 @@ import { publishGlass } from '../src/world/glass/dress';
 import { HURRICANE } from '../src/world/glass/hurricane';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
-import { armAt, BANDS, createBandsSheetDrawer, ragAt, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
+import { armAt, BANDS, BANDS_MOST, createBandsSheetDrawer, ragAt, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const B = BANDS, NAME = 'hurricane-bands';
@@ -28,16 +28,23 @@ const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop', 
 /** What one ask of the renderer held. */
 interface Ask { matrix: number[]; seed: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; loop: unknown }
 /** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
+// Restated Dec 12, 2026 (order 278, the lead's D781: all the bands' cards in ONE instanced draw; fault row 163). Old:
+// one ask of the renderer a card, read from the mesh's own matrix and the material's uSeed and uBright. New: one ask a
+// spiral, every card of it an instance: its model in instanceMatrix, its seed and cover in aOne (x, y), read here card
+// by card in the order drawn; `draws` counts the asks. A card's numbers are held as 32 bit floats now, so the lines
+// below that pinned 9 and 12 places pin what a float holds. The eye is a real camera: the drawer reads its matrix.
 const stand = (more: Record<string, { value: unknown }> = {}) => {
-  const asks: Ask[] = [];
+  const asks: Ask[] = [], count = { draws: 0 };
   const renderer = { autoClear: true, render: (scene: Scene) => {
-    const mesh = scene.children[0] as Mesh, m = mesh.material as ShaderMaterial, u = m.uniforms;
-    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, loop: u.uLoop });
+    const mesh = scene.children[0] as InstancedMesh, m = mesh.material as ShaderMaterial, u = m.uniforms, one = mesh.geometry.getAttribute('aOne');
+    expect(mesh).toBeInstanceOf(InstancedMesh); expect(m.defines).toEqual({ SHEET_MANY: '' });
+    count.draws += 1;
+    for (let i = 0; i < mesh.count; i += 1) asks.push({ matrix: [...mesh.instanceMatrix.array.slice(16 * i, 16 * i + 16)], seed: one.getX(i), near: u.uNear!.value as number, bright: one.getY(i), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, loop: u.uLoop });
   } } as unknown as WebGLRenderer & { autoClear: boolean };
   publishGlass(renderer, { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null }, ...more });
   const drawer = createBandsSheetDrawer({ renderer, config, seed: config.seed });
-  const draw = (of: WorldFrame) => drawer.draw({ name: 'front', frame: of, objects: of.objects.filter((object) => object.part === NAME), camera: {} as Camera } as unknown as PartPass);
-  return { asks, drawer, draw };
+  const draw = (of: WorldFrame) => drawer.draw({ name: 'front', frame: of, objects: of.objects.filter((object) => object.part === NAME), camera: new Camera() } as unknown as PartPass);
+  return { asks, drawer, draw, count };
 };
 
 describe("the hurricane's cloud bands", () => {
@@ -64,9 +71,10 @@ describe("the hurricane's cloud bands", () => {
     // stands under them, B.between.per cards an arm more, drawn first.
     expect(B.between.per).toEqual({ final: 4, high: 4, medium: 2, low: 0 });
     for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 3]] as const) {
-      const { asks, drawer, draw } = stand();
+      const { asks, drawer, draw, count } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('hurricane', 'desktop', tier));
+      expect(count.draws).toBe(1); expect(asks.length).toBeLessThanOrEqual(BANDS_MOST); // D781: every card of the spiral in one draw (old: a draw a card, 24 at high, 6 at low)
       // Restated Dec 12, 2026, 6:20 AM MT (order 278). Old: 2 * per + 2 * B.between.per[tier] cards a frame. New: the rags off the rims follow, B.rags.per cards an arm more.
       expect(asks.length).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
       for (const ask of asks) {
@@ -77,9 +85,9 @@ describe("the hurricane's cloud bands", () => {
       // No two cards of a frame share a seed.
       expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
     }
-    const { asks, draw } = stand();
+    const { asks, draw, count } = stand();
     draw(frameOf('clear')); draw(frameOf('windy'));
-    expect(asks).toEqual([]);
+    expect(asks).toEqual([]); expect(count.draws).toBe(0); expect(BANDS_MOST).toBe(24);
   });
 
   it('reads the arms from the world\'s own numbers: a point of an arm\'s line stands where the glass\'s does, the lower arm the upper turned half a turn and made shallower', () => {
@@ -105,7 +113,7 @@ describe("the hurricane's cloud bands", () => {
       expect(arms.length).toBe(2 * per);
       asks.slice(0, 2 * mid).forEach((ask, i) => {
         const n = i % mid, run = B.between.run, um = run[0] + (run[1] - run[0]) * (n + 0.5) / mid;
-        expect(ask.bright).toBeCloseTo(B.cover * B.between.cover * (1 - B.thin * um), 12);
+        expect(ask.bright).toBeCloseTo(B.cover * B.between.cover * (1 - B.thin * um), 6);
         expect(Math.abs(ask.matrix[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(ask.matrix[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
       });
       arms.forEach((ask, i) => {
@@ -113,11 +121,11 @@ describe("the hurricane's cloud bands", () => {
         const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
         const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), chord = Math.hypot(x0 - x1, y0 - y1);
         // Its length (the model's second column) and width (its first), in metres.
-        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(B.over * chord * w, 9);
-        expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(B.wide * 2 * armAt(um, way)[2] * w, 9);
+        expect(Math.hypot(e[4]!, e[5]!, e[6]!) / (B.over * chord * w)).toBeCloseTo(1, 5);
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!) / (B.wide * 2 * armAt(um, way)[2] * w)).toBeCloseTo(1, 5);
         expect(ask.near).toBeCloseTo(B.before * w, 12);
-        expect(ask.bright).toBeCloseTo(B.cover * (1 - B.thin * um), 12);
-        expect(ask.seed).toBeCloseTo(B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0), 12);
+        expect(ask.bright).toBeCloseTo(B.cover * (1 - B.thin * um), 6);
+        expect(ask.seed).toBeCloseTo(B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0), 5);
         // Its middle stands within the spiral's box, about the spiral's own place.
         expect(Math.abs(e[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(e[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
       });
@@ -165,10 +173,10 @@ describe("the hurricane's cloud bands", () => {
       expect(rags.length).toBe(2 * per);
       rags.forEach((ask, i) => {
         const way = i < per ? 1 : -1, n = i % per, e = ask.matrix;
-        expect(ask.seed).toBeCloseTo(R.seed + 0.11 * n + (way < 0 ? B.seed[2] : 0), 12);
-        expect(ask.bright).toBeCloseTo(B.cover * R.cover, 12);
-        expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(R.wide * w, 9);
-        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(R.long * w, 9);
+        expect(ask.seed).toBeCloseTo(R.seed + 0.11 * n + (way < 0 ? B.seed[2] : 0), 5);
+        expect(ask.bright).toBeCloseTo(B.cover * R.cover, 6);
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!) / (R.wide * w)).toBeCloseTo(1, 5);
+        expect(Math.hypot(e[4]!, e[5]!, e[6]!) / (R.long * w)).toBeCloseTo(1, 5);
         expect(ask.frag).toBe(SHEET_FRAG); expect(ask.near).toBeCloseTo(B.before * w, 12);
       });
     }

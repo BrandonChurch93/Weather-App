@@ -240,7 +240,11 @@ await withApp(async ({ browser, origin }) => {
         const label = `${size} state=${state} /${address}`;
         record.states[size][`${state} /${address}`] = seen.words;
         if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
-        if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
+        // On /search the state's words are one plain sentence, whole and in order, in as many lines as pass the
+        // list's glass (the lead's ruling D782, Dec 12, 2026, row 481: two lines on Desktop and iPad, DESIGN): the
+        // words are compared joined by a space there; everywhere else line by line, as before.
+        const same = route === 'search' ? seen.words.join(' ') === words.join(' ') : JSON.stringify(seen.words) === JSON.stringify(words);
+        if (!same) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
         if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
         if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
         if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
@@ -271,10 +275,10 @@ await withApp(async ({ browser, origin }) => {
         // Who dims (METHOD part 15): the canvas, by the panel `search-dim` over the picture, the page dimming the interface underneath by the same share and laying no layer of its own; or the page's one flat layer (the named fallback).
         if (fromWind.panelsBy === 'canvas') {
           if (fromWind.dimBy !== 'canvas' || fromWind.dim !== 'rgba(0, 0, 0, 0)') failures.push(`${size}: the canvas draws the glass and the page's dim is ${fromWind.dim} by ${fromWind.dimBy}`);
-          if (fromWind.underFilter !== 'brightness(0.72)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.72)`);
+          if (fromWind.underFilter !== 'brightness(0.66)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.66)`);
           const handed = await page.evaluate(() => window.drawn.interfacePanels().panels.filter((panel) => panel.kind === 'dim').map((panel) => ({ id: panel.id, brightness: panel.brightness })));
-          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.72) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.72`);
-        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
+          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.66) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.66`);
+        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.34)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
         if (fromWind.route !== 'search') failures.push(`${size}: "/" did not open Search`);
       }
       await page.keyboard.press('Escape');
@@ -1041,6 +1045,9 @@ await withApp(async ({ browser, origin }) => {
     let compared = 0;
     let own = 0;
     let worst = 0;
+    const grounds = [];
+    // The reach of Search's ground outside the frame, reference px, read from the screens' own line.
+    const GROUND_OUT = Number(/const SEARCH_GROUND_OUT = (\d+(?:\.\d+)?);/.exec(readFileSync(join(ROOT, 'src', 'ui', 'screens', 'icons.ts'), 'utf8'))?.[1] ?? NaN);
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
         const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/${route}`);
@@ -1065,8 +1072,13 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
-            // D734: Search's ground off Desktop and iPad (GROUND_PANEL, src/ui/frame/face.ts), the canvas's own panel over the whole frame, as the dim is.
-            if (name === 'search-ground') return boxOf(face);
+            // D734: Search's ground off Desktop and iPad (GROUND_PANEL, src/ui/frame/face.ts), the canvas's own panel over the whole frame.
+            // Restated Dec 13, 2026 (D1010): unlike the dim it is not told at the page's box. Its edges stand outside the frame on
+            // purpose (SEARCH_GROUND_OUT of src/ui/screens/icons.ts, reference px), so that no edge of the glass is seen. So it is
+            // held to its own rule below: it covers the page's whole box, and it is the page's box grown by that reach on its four
+            // sides, within 0.5 px as every other panel. Before: asked equal to the page's box itself, which the panel never was
+            // (red on main e078f60d: 96.00 px off on iPhone Search).
+            if (name === 'search-ground') return { ...boxOf(face), ground: true };
             // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
             if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
@@ -1084,6 +1096,25 @@ await withApp(async ({ browser, origin }) => {
             own += 1;
             const { x, y, width, height } = row.told;
             if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else if (row.page.ground) {
+            // A ground. (a) It covers the page's whole box. (b) Told and drawn do not part: it is that box grown by the reach the
+            // screens name, times the frame's scale. This file opens the phone at its reference size, so the scale is 1; at
+            // another size the line below says that the check does not know the scale, and fails.
+            const { x, y, width, height } = row.page;
+            const scale = Math.min(width / config.sizes.iphone.width, height / config.sizes.iphone.height);
+            const out = GROUND_OUT * scale;
+            const want = { x: x - out, y: y - out, width: width + 2 * out, height: height + 2 * out };
+            const short = Math.max(row.told.x - x, row.told.y - y, x + width - (row.told.x + row.told.width), y + height - (row.told.y + row.told.height));
+            const miss = Math.max(Math.abs(row.told.x - want.x), Math.abs(row.told.y - want.y), Math.abs(row.told.width - want.width), Math.abs(row.told.height - want.height));
+            grounds.push(`${key} ${out} px a side`);
+            if (!Number.isFinite(GROUND_OUT)) failures.push(`panels ${key}: ${row.id} is told and src/ui/screens/icons.ts names no SEARCH_GROUND_OUT to hold it to`);
+            else if (Math.abs(scale - 1) > 0.001) failures.push(`panels ${key}: ${row.id} is told on a frame of ${width} x ${height}, not the phone's reference size: this check does not know the scale there`);
+            else {
+              compared += 1;
+              worst = Math.max(worst, miss);
+              if (short > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)} does not cover the page's box ${JSON.stringify({ x, y, width, height })} (${short.toFixed(2)} px short)`);
+              if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, the page's box grown ${out} px a side ${JSON.stringify(want)} (${miss.toFixed(2)} px off)`);
+            }
           } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
@@ -1145,7 +1176,8 @@ await withApp(async ({ browser, origin }) => {
     }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
+    record.panels.grounds = grounds;
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame; ${grounds.length} ground${grounds.length === 1 ? '' : 's'} among them, each the page's box grown by the screens' reach${grounds.length > 0 ? ` (${grounds.join('; ')})` : ''}`);
   }
 
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
@@ -2011,7 +2043,13 @@ await withApp(async ({ browser, origin }) => {
   //      read calls and never a pixel. A frame is cheaper so, though not by the sixteenth the pixels are;
   //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
   //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
-  //      measured, or when a key that did go down in the opening did not end it.
+  //      measured, or when a key that did go down in the opening did not end it;
+  //   4. the key and the mouse wait for the cover's end (row 483 and row 484, the lead's ruling D782, Dec 12, 2026):
+  //      under the cover a key is dropped and the cover lies under the mouse, by rule (Dec 8), so a key or a mouse
+  //      made there proves nothing of the wiring. MEASURED, LIVE WINDOW, this reader, twice: the first drawn frame
+  //      read at 25.7 s and 26.7 s with the cover up; the opening over at 30.5 s and 31.6 s, the cover gone at
+  //      31.2 s and 32.4 s. Where the opening was over while the cover still stood there is no opening left for a
+  //      key to end: that is told, not failed, and no other page is taken (the order is the reader's, not chance).
   {
     const CALLS_SCALE = 0.25;
     const CALLS_TRIES = 3;
@@ -2021,16 +2059,17 @@ await withApp(async ({ browser, origin }) => {
       window.__key = null;
       const formNow = () => {
         const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
-        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null } : null;
+        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null, cover: document.getElementById('pre') !== null } : null;
       };
       setInterval(() => {
         try {
           const read = formNow();
           if (!read) return;
           const now = performance.now();
-          window.__forms.push([now, read.form]);
-          // The key of a first launch: once, on the first read of a drawn frame, and only while the opening runs.
-          if (window.__pressKey && window.__key === null) {
+          window.__forms.push([now, read.form, read.cover]);
+          // The key of a first launch: once, on the first read of a drawn frame with the cover gone, and only while
+          // the opening runs.
+          if (window.__pressKey && window.__key === null && !read.cover) {
             window.__key = { at: now, before: read.form, atOnce: undefined };
             if (read.form !== null) {
               const target = document.activeElement ?? document.body;
@@ -2070,27 +2109,35 @@ await withApp(async ({ browser, origin }) => {
     const tries = [];
     for (let attempt = 1; attempt <= CALLS_TRIES; attempt += 1) {
       fresh = await live(PRESS);
-      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50);
+      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50, null, { timeout: 120000 });
       key = await fresh.page.evaluate(() => {
         const { at, before, atOnce } = window.__key;
         const after = window.__forms.filter((one) => one[0] > at);
-        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null };
+        // The opening over while the cover still stood: the first read with no opening, and the cover's last read.
+        const over = window.__forms.find((one) => one[1] === null);
+        const covered = window.__forms.filter((one) => one[2]).pop();
+        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null, overUnderCover: over !== undefined && over[2] === true, overMs: over ? Math.round(over[0]) : null, coverMs: covered ? Math.round(covered[0]) : null };
       });
       tries.push({ before: key.before, atOnce: key.atOnce ?? null, after: key.after ?? null });
-      // Measured (the key went down in the opening), or the last page: no other page is taken.
-      if (key.before === 'first' || attempt === CALLS_TRIES) break;
+      // Measured (the key went down in the opening), or the opening was over under the cover (the reader's own
+      // order, not chance), or the last page: no other page is taken.
+      if (key.before === 'first' || (key.first === 'first' && key.overUnderCover) || attempt === CALLS_TRIES) break;
       for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
       await fresh.context.close();
     }
     key.tries = tries;
     record.calls.first = key;
-    if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
+    if (key.first !== 'first') failures.push(`calls: a first visit's first drawn frame read opens as ${key.first}, wanted first`);
+    else if (key.before !== 'first' && key.overUnderCover) screenFindings.push(`calls: a first visit opens as first; on this reader the opening was over (${key.overMs} ms) while the cover still stood (its last read ${key.coverMs} ms), and a key under the cover is dropped by rule: the opening's end by a key is not measured here`);
+    else if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read with the cover gone (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
     else {
       if (key.keysHeard < 1) failures.push('calls: the key made in the page was not heard by the page');
       if (key.atOnce !== null) failures.push(`calls: in the task of the key the opening still runs (${key.atOnce})`);
       if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
     }
     // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
+    // Once the cover has gone: under it the cover lies under the mouse and the frame is told nothing, by rule.
+    await fresh.page.waitForFunction(() => document.getElementById('pre') === null, null, { timeout: 120000 });
     await fresh.page.evaluate(() => {
       window.__calls = [];
       const view = window.drawn.view;
@@ -2124,7 +2171,7 @@ await withApp(async ({ browser, origin }) => {
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
     for (const problem of later.problems) failures.push(`calls: ${problem}`);
     await later.context.close();
-    console.log(`calls: a first visit opens as ${key.before}; a key in the task that read it ends it (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+    console.log(`calls: a first visit opens as ${key.first}; ${key.before === 'first' ? 'a key in the task that read it with the cover gone ends it' : 'the opening was over under the cover, its end by a key not measured'} (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
 
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
