@@ -58,6 +58,9 @@ describe('film tool: the recorded day is checked on every frame of it, in whiche
     // A frame of the day no turn counted is drawn again and counted, never recorded.
     expect(check).toContain('const uncounted = ofADay.filter((f) => !counted.has(f));');
     expect(check).not.toContain('screenshot');
+    // A shot that names a day and has nothing of it to check stops the run; so does a frame of the day left unchecked.
+    expect(check).toContain('if (ofADay.length === 0 && named.length > 0) throw new Error(`Shot ${shot.shot} names the recorded day');
+    expect(check).toContain('if (rows.length === 0 || left.length > 0) throw new Error(');
     // A shot is checked once.
     expect(check).toContain('if (recordedDays.some((one) => one.shot === shot.shot)) return;');
   });

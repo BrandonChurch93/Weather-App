@@ -1363,6 +1363,10 @@ async function record() {
       if (recordedDays.some((one) => one.shot === shot.shot)) return;
       const states = await page.evaluate((list) => list.map((n) => { const state = window.drawn.filmState(n); return { address: String(state.address), move: state.move ? { from: state.move.from, to: state.move.to } : null }; }), frames);
       const ofADay = frames.filter((f, i) => dayOfFrame(states[i].address, states[i].move) !== null);
+      // A shot whose address names a recorded day on some frame, and has no frame of it to check (every one inside a
+      // move into the day or out of it), stops the run: a day nobody checked is never recorded as played.
+      const named = [...new Set(states.map((one) => /[?&]recorded=([^&]+)/.exec(one.address)?.[1]).filter(Boolean))];
+      if (ofADay.length === 0 && named.length > 0) throw new Error(`Shot ${shot.shot} names the recorded day ${named.join(', ')} and has no frame of it to check: each of its frames is inside a move into the day or out of it.`);
       if (ofADay.length === 0) return;
       // A frame of the day that no turn counted (a turn cut off from outside before it saved, or frames another tree
       // recorded and carried here without their rows) is drawn again on this page, not recorded, and counted.
@@ -1379,7 +1383,10 @@ async function record() {
         at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);
         countDay(shot, f, at);
       }
-      for (const row of dayFrames.filter((one) => one.shot === shot.shot)) {
+      const rows = dayFrames.filter((one) => one.shot === shot.shot);
+      const left = ofADay.filter((f) => !rows.some((row) => row.checked.includes(f)));
+      if (rows.length === 0 || left.length > 0) throw new Error(`Shot ${shot.shot}: ${left.length} of the ${ofADay.length} frames of its recorded day were not checked (the first is ${left[0]}).`);
+      for (const row of rows) {
         const manifest = join('data', 'recorded', row.id, 'manifest.json');
         if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${row.id}, and data/recorded/${row.id}/manifest.json is not there.`);
         // The day is played only if the page read it: world time alone does not say so (the app shows a refused
