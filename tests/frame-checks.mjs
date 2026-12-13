@@ -240,7 +240,11 @@ await withApp(async ({ browser, origin }) => {
         const label = `${size} state=${state} /${address}`;
         record.states[size][`${state} /${address}`] = seen.words;
         if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
-        if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
+        // On /search the state's words are one plain sentence, whole and in order, in as many lines as pass the
+        // list's glass (the lead's ruling D782, Dec 12, 2026, row 481: two lines on Desktop and iPad, DESIGN): the
+        // words are compared joined by a space there; everywhere else line by line, as before.
+        const same = route === 'search' ? seen.words.join(' ') === words.join(' ') : JSON.stringify(seen.words) === JSON.stringify(words);
+        if (!same) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
         if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
         if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
         if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
