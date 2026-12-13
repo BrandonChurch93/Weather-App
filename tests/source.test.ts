@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
-import { SEARCH_HOLD_MS, createSource } from '../src/data/source';
+import { LIVE_REFRESH_MS, SEARCH_HOLD_MS, createSource } from '../src/data/source';
 import { readLayersAtSteps, valueAt } from '../src/data/fields';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
@@ -432,6 +432,55 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await slow.to(3000);
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
+  });
+  it('one load, one replacement (row 564, D1090): once the nearer station has taken the reading, later rounds with the same records change nothing', async () => {
+    // D55's step, above: the nearest station answers after the 2.0 s hold and takes the reading's place. That is the one
+    // change a load may show. Here the load goes on through two more rounds (5 and 10 minutes on, the minute's own
+    // re-reads between them), the nearest station late each time: every reading keeps the value it had.
+    let nowMs = RECORDED_AT;
+    const timers: { at: number; done: () => void }[] = [];
+    const waitOnClock = (ms: number) => new Promise<void>((done) => timers.push({ at: nowMs + ms, done }));
+    const calls: string[] = [];
+    const outside = async (a: string) => {
+      calls.push(a);
+      if (a.includes('/stations/KBJC/')) await waitOnClock(3000);
+      return answer(a);
+    };
+    const source = createSource(config, address, { outside, wait: waitOnClock, livePlaces: denver });
+    const shown: Record<string, string[]> = { 'now.temp': [], 'pres.value': [], 'wind.speed': [] };
+    const look = () => {
+      const v = source.values(address, nowMs);
+      for (const [name, list] of Object.entries(shown)) {
+        const text = v.get(name)?.text ?? 'none';
+        if (list[list.length - 1] !== text) list.push(text);
+      }
+      return v;
+    };
+    const to = async (ms: number) => {
+      nowMs = RECORDED_AT + ms;
+      for (const timer of timers.splice(0)) if (timer.at <= nowMs) timer.done(); else timers.push(timer);
+      await settle();
+      look();
+      await settle();
+    };
+    source.onChange(look);
+    const whole = source.load(address, nowMs);
+    await settle();
+    look();
+    await to(STATION_HOLD_MS);
+    await to(3000);
+    await whole;
+    await to(3500);
+    // The first round: nothing, the ladder's next station, then the nearest. One replacement.
+    expect(shown['now.temp']).toEqual(['none', '30°', '36°']);
+    const after = Object.fromEntries(Object.entries(shown).map(([name, list]) => [name, list.length]));
+    const stationCalls = () => calls.filter((a) => a.includes('/stations/KBJC/observations')).length;
+    const first = stationCalls();
+    // Two more rounds, stepped a second at a time so each late reply and each new minute is looked at.
+    for (let ms = 4000; ms <= 2 * LIVE_REFRESH_MS + 20000; ms += 1000) await to(ms);
+    expect(stationCalls()).toBeGreaterThanOrEqual(first * 3);
+    for (const [name, list] of Object.entries(shown)) expect(list.length, `${name}: ${list.join(' -> ')}`).toBe(after[name]);
+    expect(shown['now.temp']).toEqual(['none', '30°', '36°']);
   });
   /** A faked Live with warnings: the data repo answered with the fields of the showcase day, read as plain replies; `warnings` gives the ALERTS reply of the moment. */
   // Phoenix's chip at a step, read here from the field's own pictures and not typed: the day's forecast pictures
