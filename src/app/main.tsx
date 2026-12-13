@@ -50,7 +50,7 @@ import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
-import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
+import { coverFollows, createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -912,6 +912,8 @@ function start(): void {
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
     /** What a step of layout does on a live page; written where the tick's own counts are (below). */
     let layoutStep: (sky: string | null) => void = () => undefined;
+    /** What a change of the address does while the cover holds (row 511); written beside `layoutStep` (below). */
+    let addressUnderCover: () => void = () => undefined;
     /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
     const skyOver = (sky: string | null): void => {
       skyStands = sky !== null;
@@ -983,6 +985,7 @@ function start(): void {
           sizeTo(frameWidth(), frameHeight());
         }
         live.follow(now);
+        addressUnderCover();
       }
       // The set of the address is asked for; `onChange` draws again when it arrives.
       void source.load(now);
@@ -1001,7 +1004,11 @@ function start(): void {
     const warmFrames = { drawn: 0, room: 0, starved: 0 };
     /** The plan the lists were written by last (`writeWarm`); null before. In the readout as `plan`. */
     let warmPlan: 'whole' | 'first' | 'live' | null = null;
-    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan }) });
+    /** What the first list in hand was written for: the parts its address draws (`writeWarm`). */
+    let warmFor: readonly string[] = [];
+    /** How often the lists were written (`writeWarm`): once at the cover, once more a step of layout and a change of the address under the cover. In the readout as `writes`. */
+    let warmWrites = 0;
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan; writes: number } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan, writes: warmWrites }) });
     /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
     let firstDrawSeconds: number | null = null;
     /**
@@ -1017,7 +1024,9 @@ function start(): void {
      */
     const writeWarm = (): void => {
       warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first');
-      const plans = warmPlans(registered, live.partsOf(), warmPlan);
+      warmFor = live.partsOf();
+      warmWrites += 1;
+      const plans = warmPlans(registered, warmFor, warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
@@ -1438,6 +1447,15 @@ function start(): void {
       if (walking) return;
       stepWalk = true;
       void warmUp().then(() => levelRule.starts(liveClock!.seconds()));
+    };
+    // The address changed while the cover holds (row 511; src/app/warm.ts, `coverFollows`): the lists are written
+    // again for it, so what its first frame draws is met WHOLE behind the cover, and the first is walked with no
+    // frame drawn. A walk in hand goes on, on the new list. What was met stays met; the bar never goes back.
+    addressUnderCover = () => {
+      if (!coverFollows(coverStays && !preloader.read().ended, warmPlan, warmFor, live.partsOf())) return;
+      writeWarm();
+      afterOver = false;
+      if (!walking) void warmUp();
     };
     // A tab shown again is a start of drawing: its first seconds are not counted.
     document.addEventListener('visibilitychange', () => {
