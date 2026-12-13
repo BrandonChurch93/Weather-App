@@ -23,12 +23,16 @@ const frameOf = (address: string, layout: Layout): WorldFrame => {
 };
 const set = (layout: Layout) => rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout });
 const air = { visibilityM: 9000, windFromDeg: 270, windMph: 9, headingDeg: 0 };
-const sunOf = (address: string, layout: Layout, to: Layout = layout, share = 0): number => {
+const dressed = (address: string, layout: Layout, to: Layout = layout, share = 0) => {
   const u = set(layout);
   updateRainUniforms(u, { ...air, objects: frameOf(address, layout).objects });
   rainDress(u, set(layout), set(to), share);
-  return u.uLeadLight.value.x;
+  return u;
 };
+const sunOf = (address: string, layout: Layout, to: Layout = layout, share = 0): number => dressed(address, layout, to, share).uLeadLight.value.x;
+// Every number the layout's share of the sun is in: the long streaks' and the rim's two.
+const sunAll = (address: string, layout: Layout): number[] => { const u = dressed(address, layout); return [u.uLeadLight.value.x, u.uRim.value.x, u.uRim.value.y]; };
+const sunBy = (k: number): number[] => [RAIN.lead.sun * k, RAIN.sunRim[0] * k, RAIN.sunRim[1] * k];
 
 describe('a boxed rain\'s share of the sun', () => {
   it('is the share it had on every layout: the open rain\'s rise on iPad is not the box\'s', () => {
@@ -38,13 +42,13 @@ describe('a boxed rain\'s share of the sun', () => {
   it('an open rain takes the layout\'s share, to the bit', () => {
     for (const layout of LAYOUTS) {
       expect(rainHeld(frameOf('/now?kind=rain', layout).objects), layout).toBeNull();
-      expect(sunOf('/now?kind=rain', layout), layout).toBe(RAIN.lead.sun * RAIN.layoutSun[layout]);
+      expect(sunAll('/now?kind=rain', layout), layout).toEqual(sunBy(RAIN.layoutSun[layout]));
     }
   });
   it('the Map\'s fall, boxed whole, takes the box\'s share, to the bit', () => {
     for (const layout of LAYOUTS) {
       expect(rainHeld(frameOf('/map?kind=rain', layout).objects)?.share, layout).toBe(1);
-      expect(sunOf('/map?kind=rain', layout), layout).toBe(RAIN.lead.sun * RAIN.box.layoutSun[layout]);
+      expect(sunAll('/map?kind=rain', layout), layout).toEqual(sunBy(RAIN.box.layoutSun[layout]));
     }
   });
   it('through a turn of layout the box\'s share goes between the two layouts\' own', () => {
