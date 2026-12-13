@@ -50,6 +50,9 @@ describe('family-rains: group 2, I12\'s cloud with other drops under it', () => 
       // Heavy rain's vapour returns the row's share of the white cloud's light, and nothing else of the cloud differs.
       expect(heavy[0].milk!.bright).toBeCloseTo(own[0].milk!.bright * RAINS.I13.bright!, 9);
       expect({ ...heavy[0].milk!, bright: 0 }).toEqual({ ...own[0].milk!, bright: 0 });
+      // Dec 13, 2026: the rows' beads and drops are clear glass as I12's (as the rain rows' smoke they stood near black beside the approved pictures' clear ones, I13's at row size on iPhone too).
+      expect([drizzle[1].tint, heavy[1].tint]).toEqual([own[1].tint, own[1].tint]);
+      expect(own[1].tint).toBe(null);
     }
   });
 
