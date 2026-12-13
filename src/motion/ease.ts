@@ -64,6 +64,8 @@ export function ease(word: EaseWord, share: Share): number {
 export function timeOfWay(word: EaseWord, way: number): number {
   let low = 0, high = 1;
   for (let i = 0; i < 40; i += 1) { const middle = (low + high) / 2; if (ease(word, middle) < way) low = middle; else high = middle; }
+  return (low + high) / 2;
+}
 
 /** An ease from 0 to 1 over a length in beats, from the beats since it started. A length of 0 is done at once. */
 export function easeOverBeats(word: EaseWord, beatsSinceStart: Beats, lengthBeats: Beats): number {
