@@ -61,8 +61,10 @@ export const HAZE = {
    * middle): `band` is now the thickness (the natural logarithm of what the band lets through, turned over) at which the
    * light is none and at which it is whole; the two layers at their thickest come to 2.85, under `band[1]`, so there is no
    * flat top. `least`: the least the band is taken to let through, so the logarithm is of a number over nothing.
+   * `thin` (the lead's D741, 7:45 PM MT the same day: on iPhone the lit ribbon lay across the hour ring and faded inside
+   * the frame): the share of the layers' thinner stretches the night's draw keeps. The day's draw keeps them whole.
    */
-  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02 },
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25 },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
