@@ -1199,13 +1199,34 @@ export const KIND_SUNS = {
  * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
  * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
  */
-export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], bodyGoneDeg: { haze: -3, smoke: -3 } as Readonly<Record<string, number>>, wholeDeg: 0, goneDeg: -6, coal: { smoke: 0.6, haze: 0.05 } as Readonly<Record<string, number>> } as const;
 export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
   if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
   const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
   return t * t * (3 - 2 * t);
 }
-export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
+/**
+ * The share of its fire a kind's sun keeps at a sun height (the kinds' builder, Dec 12, 2026, 3:15 PM MT; SEEN by the lead on Now under Smoke at 10 PM: an empty dark ring on a near black sky, a part
+ * gone with nothing in its place, while the week row's icons stayed lit). `coal` names the kinds whose core does not go out with the true sun and the share it keeps by night: Smoke's core is an ember
+ * in the smoke, not the sun, so it glows on as a dull coal; Haze's disc keeps a small share (SEEN Dec 12, 2026, 4:00 PM MT on Now under Haze at 10 PM: a black core in a ring on a black sky), a dull disc low in the haze. The road on the sea still goes with the true sun (`kindSunDay`): a coal lays no road. Every other kind: `kindSunDay` itself.
+ */
+export const kindSunFire = (kind: string | null | undefined, sunDeg: unknown): number => {
+  const day = kindSunDay(kind, sunDeg), coal = typeof kind === 'string' ? KIND_SUN_NIGHT.coal[kind] ?? 0 : 0;
+  return coal + (1 - coal) * day;
+};
+/**
+ * THE BODY LEAVES UNDER HAZE AND SMOKE TOO (the lead's rulings D687 and D724, Dec 12, 2026, 6:46 and 7:23 PM MT; written by the kinds' builder on a lab branch): at night the sun's ball does not stand in
+ * Haze's or Smoke's sky; the Moon stands in its seat when the place's moon is up (src/scenes/kind-moon.ts). `bodyGoneDeg`: the sun height by which such a kind's whole body is gone, whole at `wholeDeg`
+ * and eased between: 0 to -3 degrees, and the Moon comes over -3 to -6, so two bodies never stand in one seat (the lab's row A, both over 0 to -6, showed the crescent inside the sun's ring).
+ */
+export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => {
+  if (typeof kind !== 'string') return 1;
+  if (KIND_SUN_NIGHT.gone.includes(kind)) return kindSunDay(kind, sunDeg);
+  const gone = KIND_SUN_NIGHT.bodyGoneDeg[kind];
+  if (gone === undefined || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const t = Math.min(1, Math.max(0, (sunDeg - gone) / (KIND_SUN_NIGHT.wholeDeg - gone)));
+  return t * t * (3 - 2 * t);
+};
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
