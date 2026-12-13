@@ -125,6 +125,13 @@ export const SKY_CROSSES_OVER = false;
 export const OLD_GOES: readonly string[] = ['old-glass-clouds-over', 'old-sculpture-slides-off'];
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
+/**
+ * LAB, off (the lead's ruling D1056 (b), Dec 13, 2026: a second cell beside the cross-fade as it is, for his pick). Under reduced motion the showcase
+ * and the hours of the other picture whose seats meet it give way in turn inside the one fade, each in its place (stageMove.ts, `reducedTurns`): what
+ * meets in the picture left is gone by this share of the fade, and what meets in the picture arrived at comes from it on. Off: the cross-fade as it is.
+ */
+export const REDUCED_TURNS: boolean = false;
+export const REDUCED_TURN_AT = 0.5;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */
 export const BOW_LONG_MOVE_BEATS = 4;
 export const BOW_LEAD_BEATS = 2;

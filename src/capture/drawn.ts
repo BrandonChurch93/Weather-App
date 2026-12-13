@@ -24,7 +24,7 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
-import { changedHands } from '../motion';
+import { changedHands, reducedTurns } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
@@ -41,7 +41,7 @@ import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
-import { EVENT_SCREEN_ROUTES, OPENING_BLUE } from '../motion/settings';
+import { EVENT_SCREEN_ROUTES, OPENING_BLUE, REDUCED_TURNS } from '../motion/settings';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -1174,8 +1174,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const bars = motionBars;
     const world = worldMs;
     worldMs -= worldStartNow() - worldStartOf(mover.shown.address);
+    // LAB, off (`REDUCED_TURNS`): what of the picture left meets the showcase's place, or is it, is gone by half the fade (stageMove.ts, `reducedTurns`).
+    const share = legState(mover.legs[0], bars).share;
     motionBars = mover.legs[0].startedAtBars;
-    const frame = withFace(stageShown(mover.shown), mover.shown.address);
+    const left = stageShown(mover.shown);
+    const frame = withFace(REDUCED_TURNS ? reducedTurns(left, stageShown(mover.legs[0].to), share, true) : left, mover.shown.address);
     motionBars = bars;
     worldMs = world;
     return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()), reducedMotion: mover.reducedMotion };

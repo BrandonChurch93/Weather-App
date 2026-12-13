@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HALF_TURN_DEG, HELD_FORM_BEATS, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HALF_TURN_DEG, HELD_FORM_BEATS, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, REDUCED_TURNS, REDUCED_TURN_AT, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { SEAT_ONLY } from './listHours';
 import { pointOnFrame } from './touch';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HAND_OVER, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, MATCHED, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
@@ -322,6 +322,21 @@ const heldBeats = (state: MoveState): number => (state.share > 0 ? Math.min(HELD
 /** How far an hour held has come, 0 to 1, over the move's last beat. On a way back run as the mirror it goes over the first beat by that; in any other move it leaves with its screen's rest. */
 const heldCome = (state: MoveState): Share => (state.share > 0 ? clamp01(1 - (state.beat / state.share - state.beat) / heldBeats(state)) : 0);
 
+/** A thing as it is SEEN through a camera: its middle in px, and half the width and half the height of the `share` of its box it is drawn across. */
+interface Seen { x: number; y: number; a: number; b: number }
+const seenThrough = (one: WorldObject, camera: WorldCamera, share: number): Seen | null => {
+  const HALF = 0.5, at = pointOnFrame(one.at.position, camera, 0);
+  return at ? { x: at.xPx, y: at.yPx, a: (camera.focalPx * one.box[0] * one.at.scale[0] * share * HALF) / at.depthM, b: (camera.focalPx * one.box[1] * one.at.scale[1] * share * HALF) / at.depthM } : null;
+};
+/** A picture's camera and the things in it: a staging, or a frame. */
+interface Pictured { camera: WorldCamera; objects: readonly WorldObject[] }
+/** Whether a round thing, as wide as it is seen, meets the oval a showcase is seen as. */
+const seenMeets = (mine: Seen | null, hero: Seen | null): boolean =>
+  mine !== null && hero !== null && ((mine.x - hero.x) / (hero.a + mine.a)) ** 2 + ((mine.y - hero.y) / (hero.b + mine.a)) ** 2 < 1;
+/** The ids of the two ends of every pair that `clouds` (the showcase and the first hour of Tonight), and whether an id is a traveller's that bears what it shows (an hour of Tonight). */
+const SHOWCASES: readonly string[] = CARRIED.filter((pair) => pair.clouds === true).flatMap((pair) => [pair.one, pair.other]);
+const bearsHour = (id: string): boolean => MATCHED.some((pair) => numberIn(pair.bears, id) !== null);
+
 /**
  * What the hours give way to the showcase by in one move (`hoursBefore`): `stay`, the ids of the hours that do not travel; `clear`, for each hour
  * that stands in a ring and is met by the showcase, the shares of the move's time between which it is met (a reading wider each side).
@@ -340,27 +355,18 @@ export interface HoursHeld { stay: ReadonlySet<string>; clear: ReadonlyMap<strin
  * better than one before it. At rest no hour of the ring meets the sculpture by this reading (by their whole boxes several would). Pure.
  */
 export function hoursBefore(from: Staged, to: Staged, states: readonly MoveState[], crossOver: boolean = SKY_CROSSES_OVER, places: MovePlaces | null = null): HoursHeld {
-  const HALF = 0.5;
-  const named = (id: string, end: 'bears' | 'seat'): boolean => MATCHED.some((pair) => numberIn(pair[end], id) !== null);
-  const showcases = new Set(CARRIED.filter((pair) => pair.clouds === true).flatMap((pair) => [pair.one, pair.other]));
+  const seats = (id: string): boolean => MATCHED.some((pair) => numberIn(pair.seat, id) !== null);
   const stay = new Set<string>();
   const clear = new Map<string, { from: Share; to: Share }>();
   states.forEach((state, i) => {
     const staged = stageMove(from, to, state, crossOver, places, null);
-    const seenAt = (one: MovedObject, share: number) => {
-      const at = pointOnFrame(one.at.position, staged.camera, 0);
-      return at ? { x: at.xPx, y: at.yPx, a: (staged.camera.focalPx * one.box[0] * one.at.scale[0] * share * HALF) / at.depthM, b: (staged.camera.focalPx * one.box[1] * one.at.scale[1] * share * HALF) / at.depthM } : null;
-    };
-    const heroes = (staged.objects as MovedObject[]).filter((one) => showcases.has(one.id)).map((one) => seenAt(one, named(one.id, 'bears') ? DRAWN_OF_BOX.tonightHour : 1));
-    const meets = (one: MovedObject, share: number): boolean => {
-      const mine = seenAt(one, share);
-      return mine !== null && heroes.some((hero) => hero !== null && ((mine.x - hero.x) / (hero.a + mine.a)) ** 2 + ((mine.y - hero.y) / (hero.b + mine.a)) ** 2 < 1);
-    };
+    const heroes = staged.objects.filter((one) => SHOWCASES.includes(one.id)).map((one) => seenThrough(one, staged.camera, bearsHour(one.id) ? DRAWN_OF_BOX.tonightHour : 1));
+    const meets = (one: MovedObject, share: number): boolean => { const mine = seenThrough(one, staged.camera, share); return heroes.some((hero) => seenMeets(mine, hero)); };
     for (const one of staged.objects as MovedObject[]) {
-      if (showcases.has(one.id)) continue;
-      if (named(one.id, 'bears')) {
+      if (SHOWCASES.includes(one.id)) continue;
+      if (bearsHour(one.id)) {
         if (!one.arrival && !stay.has(one.id) && meets(one, DRAWN_OF_BOX.tonightHour)) stay.add(one.id);
-      } else if (named(one.id, 'seat') && one.values[SEAT_ONLY] !== true && meets(one, DRAWN_OF_BOX.ringHour)) {
+      } else if (seats(one.id) && one.values[SEAT_ONLY] !== true && meets(one, DRAWN_OF_BOX.ringHour)) {
         // Wider by one reading each side: it is gone before the first instant it is met at, and comes after the last.
         const before = i > 0 ? states[i - 1].share : 0, after = i < states.length - 1 ? states[i + 1].share : 1;
         const span = clear.get(one.id);
@@ -369,6 +375,30 @@ export function hoursBefore(from: Staged, to: Staged, states: readonly MoveState
     }
   });
   return { stay, clear };
+}
+
+/**
+ * LAB, off (`REDUCED_TURNS`; the lead's ruling D1056 (b), Dec 13, 2026, a second cell beside the cross-fade as it is). Under reduced motion a move is a
+ * fade of 1 beat with no travel (interface sheet 5.7): the picture left goes as the picture arrived at comes. Where the showcase of the one stands
+ * where an hour of the other does, the plain fade shows each through the other for the middle of the beat (SEEN on iPhone, Dec 13, 2026). Here the
+ * two give way in turn, each in its own place and with no travel: what meets in the picture left is gone by `REDUCED_TURN_AT` of the fade, and what
+ * meets in the picture arrived at comes from it on. What meets, by geometry as in `hoursBefore`: the showcase (the end of a pair that `clouds` which
+ * is no hour), where one picture holds it and an hour of Tonight in the other meets it as both are SEEN, each through its own picture's camera; and
+ * every such hour. Where none meets, or both pictures or neither hold the showcase, nothing is changed. `own`: the picture asked for; `other`: the
+ * other one; `leaving`: `own` is the picture left. Pure.
+ */
+export function reducedTurns<S extends Pictured>(own: S, other: Pictured, share: Share, leaving: boolean): S {
+  const heroOf = (side: Pictured): WorldObject | undefined => side.objects.find((one) => SHOWCASES.includes(one.id) && !bearsHour(one.id));
+  const mine = heroOf(own), theirs = heroOf(other);
+  if (!mine === !theirs) return own;
+  const hero = mine ? seenThrough(mine, own.camera, 1) : seenThrough(theirs!, other.camera, 1);
+  const hours = mine ? other : own;
+  const met = new Set(hours.objects.filter((one) => bearsHour(one.id) && seenMeets(seenThrough(one, hours.camera, DRAWN_OF_BOX.tonightHour), hero)).map((one) => one.id));
+  const here = leaving ? clamp01(1 - share / REDUCED_TURN_AT) : clamp01((share - REDUCED_TURN_AT) / (1 - REDUCED_TURN_AT));
+  if (met.size === 0 || here >= 1) return own;
+  const faded = (one: MovedObject): MovedObject =>
+    withArrival(one, { way: 'fade', share: here, vapour: one.arrival?.vapour ?? 1, glass: one.arrival?.glass ?? 1, opacity: (one.arrival?.opacity ?? 1) * here, weatherBorn: one.arrival?.weatherBorn ?? true });
+  return { ...own, objects: own.objects.map((one) => (one === mine || (!mine && met.has(one.id)) ? faded(one) : one)) };
 }
 
 /**
@@ -382,7 +412,7 @@ export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver:
   if (!state.running && state.share <= 0) return from;
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
   // the runtime holds the last picture as a still and fades this one in over it (src/capture/still.ts).
-  if (state.move === 'reduced-fade') return state.share <= 0 ? from : to;
+  if (state.move === 'reduced-fade') return state.share <= 0 ? from : REDUCED_TURNS ? reducedTurns(to, from, state.share, false) : to;
   const staged = state.forward !== null && runsBack(from, to) ? goingBack(from, to, state, state.forward, places, held) : movedBetween(from, to, state, places, held);
   if (crossOver && skyCrosses(state.move)) {
     return {
@@ -663,7 +693,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
-      else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
+      // (An hour of the ring the showcase's way crosses, in a move turned back in: it does not come back by the camera's way, under the showcase. It
+      // keeps what the move turned in has left of it, and arrives with the rest below once that move has let it go: the lead's ruling D1073.)
+      else if (sameStaging(old, next)) objects.push(withArrival(next, clear?.has(old.id) ? old.arrival : carriedOn(old.arrival, place)));
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
         const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
@@ -774,9 +806,13 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       continue;
     }
     if (next.arrival?.own) { objects.push(next); continue; }
-    if (arriving <= 0) continue;
-    const glass = form(arriving * FORM_BEATS);
-    objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
+    // An hour of the ring the showcase's way crosses, arriving in a move that is no mirror (a turn back inside the move, D1073): as on the mirrored
+    // way it is not there until the showcase has passed it, and comes over what is left, never in less than `CLEARED_LEAST_BEATS`.
+    const span = clear?.get(next.id), length = state.share > 0 ? state.beat / state.share : 0;
+    const come = span && length > 0 ? Math.min(arriving, 1 - clamp01((length - state.beat) / Math.max(CLEARED_LEAST_BEATS, (1 - span.to) * length))) : arriving;
+    if (come <= 0) continue;
+    const glass = form(come * FORM_BEATS);
+    objects.push(withArrival(next, { way: 'form', share: come, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
   return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
 }

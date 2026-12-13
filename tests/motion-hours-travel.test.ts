@@ -10,7 +10,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldIcon, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
-import { CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HELD_FORM_BEATS, HELD_READ_PER_BEAT } from '../src/motion/settings';
+import { CLEARED_LEAST_BEATS, DRAWN_OF_BOX, FORM_BEATS, HELD_FORM_BEATS, HELD_READ_PER_BEAT, REDUCED_TURNS, REDUCED_TURN_AT } from '../src/motion/settings';
 import { BORN, BORN_STARTED, BORN_STOPPED } from '../src/motion/stageMove';
 import { HAND_OVER, MATCHED } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
@@ -234,19 +234,22 @@ for (const layout of RINGED) {
     it('turned back in the move (the ring pressed, then Back before the move has ended): the hours held keep the leg\'s one reading and do not travel, and no frame holds one name twice', () => {
       const leg = motion.moverOfMove(now, tonight, START_BARS).legs[0], lengthBars = motion.barsOfBeats(leg.move.lengthBeats);
       const count = Math.round(lengthBars * FRAMES_PER_BAR);
-      for (const at of [0.2, 0.45, 0.7, 0.9]) {
+      for (const at of [0.05, 0.1, 0.2, 0.3, 0.45, 0.7, 0.9]) {
         const turned = START_BARS + at * lengthBars;
         const mover = motion.moverFollow(motion.moverOfMove(now, tonight, START_BARS), now, turned);
         expect(mover.legs.length, `turned at ${at}`).toBe(2);
-        for (let i = 1; i < count; i += 1) {
-          const staged = motion.moverStaged(mover, turned + (i / count) * lengthBars, real);
+        const turnBars = motion.legState(mover.legs[1], turned).endBars - turned, turnFrames = Math.round(turnBars * FRAMES_PER_BAR);
+        expect(turnFrames).toBeGreaterThanOrEqual(count);
+        for (let i = 1; i < turnFrames; i += 1) {
+          const staged = motion.moverStaged(mover, turned + (i / turnFrames) * turnBars, real);
           const ids = staged.objects.map((one) => one.id);
           expect(new Set(ids).size, `turned at ${at}, frame ${i}`).toBe(ids.length);
           // An hour held is never handed whole (travelling or at rest) on the way back: it forms, goes, or is not there.
           for (const { hour } of stays) { const here = byId(staged, hour.id); if (here) expect(arrivalOf(here), `${hour.id} turned at ${at}, frame ${i}`).toBeDefined(); }
-          // No hour of Tonight is before the showcase as it comes home. (The ring's own hours are not asked here: turned back early, two of them stand
-          // before it while it comes, SEEN by this reading on Dec 13, 2026; the rule's `clear` is read for a whole move, there or back, not for a turn inside one.)
+          // No hour stands before the showcase at any instant of the turn either (the lead's ruling D1073: D993 holds in a turn inside the move): no
+          // hour of Tonight, and none of the ring's own (before the mend two of them did, turned at 0.2 and at 0.45: by this reading, Dec 13, 2026).
           expect(hoursMeeting(staged), `turned at ${at}, frame ${i}`).toEqual([]);
+          expect(ringHoursMeeting(staged), `turned at ${at}, frame ${i}`).toEqual([]);
         }
       }
     });
@@ -538,4 +541,49 @@ describe('Now to Tonight on the Desktop (9.4): the hours of the hours list trave
     expect(unseen).toBeLessThanOrEqual(1);
     expect(walk[walk.length - 1].staged).toEqual(real(tonight));
   });
+});
+
+describe('LAB, off: under reduced motion the showcase and the hours that meet it give way in turn inside the one fade (the lead\'s ruling D1056 (b))', () => {
+  const SHARES = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1];
+  const opacity = (staged: { objects: readonly WorldObject[] }, id: string): number => arrivalOf(staged.objects.find((one) => one.id === id))?.opacity ?? 1;
+  it('it is off: the stager\'s frame of a reduced fade is the picture arrived at, whole, as on main', () => {
+    expect(REDUCED_TURNS).toBe(false);
+    const now = shown('/', 'iphone'), tonight = shown('/tonight', 'iphone');
+    const mover = motion.moverOfMove(now, tonight, START_BARS, { reducedMotion: true });
+    const end = motion.legState(mover.legs[0], START_BARS).endBars;
+    expect(motion.moverStaged(mover, (START_BARS + end) / 2, real)).toEqual(real(tonight));
+  });
+  for (const layout of ['iphone', 'ipad', 'desktop'] as const) {
+    it(`on ${layout}: what meets is read by geometry, nothing travels, and at no share of the fade are the showcase and an hour that meets it both seen`, () => {
+      const left = real(shown('/', layout)), come = real(shown('/tonight', layout));
+      const hero = seenShape(left, byId(left, SCULPTURE)!, 1);
+      const met = come.objects.filter((one) => one.id.startsWith(TONIGHT_HOUR)).filter((one) => {
+        const mine = seenShape(come, one, TONIGHT_HOURS_SHARE);
+        return ((mine.x - hero.x) / (hero.a + mine.a)) ** 2 + ((mine.y - hero.y) / (hero.b + mine.a)) ** 2 < 1;
+      }).map((one) => one.id);
+      if (process.env.KEEPER_SAYS) console.log(`${layout}: hours of Tonight whose seats meet the showcase of Now: ${met.join(' ') || 'none'}`);
+      for (const back of [false, true]) {
+        // There: Now is the picture left. Back: Tonight is.
+        const [first, second] = back ? [come, left] : [left, come];
+        for (const share of SHARES) {
+          const held = motion.reducedTurns(first, second, share, true), live = motion.reducedTurns(second, first, share, false);
+          // No travel: every thing is where its own picture has it at rest, under its own name, once.
+          expect(held.objects.map((one) => [one.id, one.at, one.box])).toEqual(first.objects.map((one) => [one.id, one.at, one.box]));
+          expect(live.objects.map((one) => [one.id, one.at, one.box])).toEqual(second.objects.map((one) => [one.id, one.at, one.box]));
+          const now = back ? live : held, tonight = back ? held : live;
+          // Only the showcase and the hours that meet it are touched.
+          for (const one of now.objects) if (one.id !== SCULPTURE) expect(arrivalOf(one), one.id).toEqual(arrivalOf(byId(left, one.id)));
+          for (const one of tonight.objects) if (!met.includes(one.id)) expect(arrivalOf(one), one.id).toEqual(arrivalOf(byId(come, one.id)));
+          if (met.length === 0) { expect(held).toBe(first); expect(live).toBe(second); continue; }
+          // What leaves is gone by the turn, what comes is not there before it: never both.
+          const leaves = Math.max(0, 1 - share / REDUCED_TURN_AT), comes = Math.max(0, (share - REDUCED_TURN_AT) / (1 - REDUCED_TURN_AT));
+          expect(opacity(now, SCULPTURE), `showcase at ${share}`).toBeCloseTo(back ? comes : leaves, 9);
+          for (const id of met) {
+            expect(opacity(tonight, id), `${id} at ${share}`).toBeCloseTo(back ? leaves : comes, 9);
+            expect(opacity(now, SCULPTURE) * opacity(tonight, id), `${id} at ${share}`).toBe(0);
+          }
+        }
+      }
+    });
+  }
 });
