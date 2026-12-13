@@ -391,7 +391,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const both = far !== 0 && !alone ? KIND_BOTH : 0;
   // On the slide the two bodies thin to the slide's own least (`PLACE_SLIDE.least`), not the turn's in place: a lab of the world's (a63121d7, Dec 13, 2026) takes
   // `KIND_BODIES.least` to 0 for the turn in place, and with it both bodies of the slide stood at nothing through the turn (MEASURED on the join: no body handed at beat 1.5).
-  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = (alone ? 0 : far !== 0 ? PLACE_SLIDE.least : KIND_BODIES.least) / thin, leaves = !moves || moves.share < turn;
+  const turn = alone ? PLACE_SLIDE.oneTurn : KIND_BODIES.turn, thin = KIND_BODIES.thin, low = (alone ? 0 : far !== 0 ? PLACE_SLIDE.least : KIND_BODIES.least) / thin, leaves = !moves || moves.share < turn;
   const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
   const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
   const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));

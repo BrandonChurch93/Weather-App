@@ -445,7 +445,8 @@ describe.each(['desktop', 'iphone'] as Layout[])('place to place between two kin
   it('goes off the one way, ever farther, to nothing at the turn; from the turn it comes from the other side, ever nearer, to rest', () => {
     const turn = all.findIndex((frame) => frame.bodies[0].x * PLACE_SLIDE.way < 0);
     expect(turn).toBeGreaterThan(0);
-    expect(all[turn].bodies[0].opacity).toBe(0);
+    // No frame of the live rate need stand on the turn itself: the frame before it and the frame after are within one frame's step of nothing.
+    for (const at of [turn - 1, turn]) expect(all[at].bodies[0].opacity, `beat ${all[at].beat}`).toBeLessThanOrEqual(MOST_A_FRAME);
     for (let i = 1; i < turn; i += 1) expect(all[i].bodies[0].x * PLACE_SLIDE.way, `beat ${all[i].beat}`).toBeGreaterThanOrEqual(all[i - 1].bodies[0].x * PLACE_SLIDE.way);
     expect(all[turn - 1].bodies[0].x * PLACE_SLIDE.way).toBeGreaterThan(0);
     for (let i = turn + 1; i < all.length; i += 1) {

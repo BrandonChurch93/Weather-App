@@ -334,9 +334,12 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * forming state at glass 0.
  * `one` (LAB, the lead's D1272 item 3, Dec 13, 2026): two places of different kinds that hold the same sculpture (Denver's cloud, Atlanta's) slide as one body: it
  * goes off clouded and thins to nothing at the turn, and from the turn the same body comes from the other side. false is main's way: the glass stays and only the
- * weather changes, which the kit gives to two places of the same kind alone.
+ * weather changes, which the kit gives to two places of the same kind alone. `oneTurn`: the share of the vapour's beat (beat 2) at which the one body turns.
+ * MEASURED at the turn in place's 0.5 (Dec 13, 2026, 1:15 PM MT): the comer was first handed 0.18 m off its rest (58 px on iPhone) and hardly read as coming from
+ * the side. At 0.3 (MEASURED 1:53 PM MT by the law at 60 frames a beat) its first frame is handed 0.34 m off (109 px on iPhone) with 0.7 beat to come in, and the
+ * goer thins from a half to nothing over 18 frames of the live rate, 0.028 a frame.
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, one: true as boolean, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, one: true as boolean, oneTurn: 0.3, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
 /** The slide's law at its nearest: the least of ((1 + s) / 2)^2 + s'^2 with s' = 1 - s over the vapour's beat (at s = 3/5), the share of the slide's whole way the two bodies stand apart there (./stageMove.ts, `carry`, `come`). */
 export const PLACE_SLIDE_NEAREST = 4 / 5;
 
