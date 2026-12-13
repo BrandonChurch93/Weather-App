@@ -1,5 +1,4 @@
 import { MOON_BALL } from '../family/settings';
-import { WATER } from './settings';
 
 // THE BLAZE under the Moon screen's ball. A FIRST FORM, Dec 12, 2026 (the lead, 3:50 PM MT: approved Desktop 08 Moon
 // has a bright broken blaze on the water under the ball; ours has none). Found on FAMILY's 3bf2976b beside the
@@ -53,7 +52,7 @@ import { WATER } from './settings';
 // On a frame without the part, or with a dark moon, the radius handed is 0: nothing is read and the sea is as it
 // was to the bit.
 export type BlazeLayout = 'desktop' | 'ipad' | 'iphone';
-export const BLAZE = { part: MOON_BALL.screen.row, light: [1.76, 1.68, 1.56], soft: 0.3, side: 0.25, rim: [0.3, 1], wings: 0.45, gold: [1, 1.1, 1.3], heart: { reach: { desktop: 4, ipad: 4, iphone: 1.5 }, rim: [0.35, 0.85] }, back: 3, fine: { levels: 1, reach: 2 }, reach: 10, near: { desktop: 3, ipad: 3, iphone: 1.5 }, far: { desktop: [0.4, 0.55], ipad: [0.4, 0.55], iphone: [0.45, 0.6] }, hide: [0.97, 1.03] } as const;
+export const BLAZE = { part: MOON_BALL.screen.row, light: [1.76, 1.68, 1.56], soft: 0.3, side: 0.25, rim: [0.3, 1], wings: 0, gold: [1, 1.1, 1.3], heart: { narrow: 1.6, reach: { desktop: 2, ipad: 2, iphone: 0.75 }, rim: [0, 1] }, back: 1.2, fine: { levels: 1, reach: 0 }, reach: 10, near: { desktop: 3, ipad: 3, iphone: 3 }, far: { desktop: [0.4, 0.55], ipad: [0.4, 0.55], iphone: [0.45, 0.6] }, hide: [0.97, 1.03] } as const;
 
 interface Stood { part: string; at: { position: readonly number[]; scale: readonly number[] }; box: readonly number[]; values: Readonly<Record<string, unknown>> }
 
@@ -71,15 +70,11 @@ export const blazeGlsl = (layout: BlazeLayout = 'desktop'): string => /* glsl */
     if(uBlazeBall.w > 0.0){
       vec3 seat = uBlazeBall.xyz + safeNormalize(vec3(uBlazeBall.x - uCamPos.x, 0.0, uBlazeBall.z - uCamPos.z)) * (uBlazeBall.w * ${BLAZE.back.toFixed(3)});
       vec3 r0 = vec3(d.x, -d.y, d.z), toC = seat - p;
-      vec3 fine = vec3(0.0, 2.0 * dot((textureLod(uSea, p.xz * uTile.y, max(tapB - ${BLAZE.fine.levels.toFixed(3)}, 0.0)).ba - 0.5) * (chop.y / ${WATER.tileGain.toFixed(3)}), along) * ${BLAZE.fine.reach.toFixed(3)}, 0.0);
-      vec3 rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)} + fine; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near[layout].toFixed(3)}, rb.z));
-      vec3 rh = r0 + (r - r0) * ${BLAZE.heart.reach[layout].toFixed(3)} + fine; rh = safeNormalize(vec3(rh.x, rh.y * ${BLAZE.near[layout].toFixed(3)}, rh.z));
-      float along = dot(toC, rb), alongHeart = dot(toC, rh); vec3 q = (rb * along - toC) / uBlazeBall.w;
-      float v = clamp(q.y, -1.0, 1.0), u = dot(q, uCamWorld[0].xyz) * uBlazeFace.y;
-      float heart = step(0.0, alongHeart) * (1.0 - smoothstep(${BLAZE.heart.rim[0].toFixed(3)}, ${BLAZE.heart.rim[1].toFixed(3)}, length(rh * alongHeart - toC) / uBlazeBall.w));
-      float wings = step(0.0, along) * (1.0 - smoothstep(${BLAZE.rim[0].toFixed(3)}, ${BLAZE.rim[1].toFixed(3)}, length(q))) * mix(1.0, smoothstep(-${BLAZE.soft.toFixed(3)}, ${BLAZE.soft.toFixed(3)}, u - uBlazeFace.x * sqrt(1.0 - v * v)), ${BLAZE.side.toFixed(3)});
+      vec3 rh = r0 + (r - r0) * ${BLAZE.heart.reach[layout].toFixed(3)}; rh = safeNormalize(vec3(rh.x, rh.y * ${BLAZE.near[layout].toFixed(3)}, rh.z));
+      float alongHeart = dot(toC, rh);
+      float heart = step(0.0, alongHeart) * (1.0 - smoothstep(${BLAZE.heart.rim[0].toFixed(3)}, ${BLAZE.heart.rim[1].toFixed(3)}, length((rh * alongHeart - toC) * vec3(${BLAZE.heart.narrow.toFixed(2)}, 1.0, ${BLAZE.heart.narrow.toFixed(2)})) / uBlazeBall.w));
       float way = length(p.xz - seat.xz) / max(length(uCamPos.xz - seat.xz), 1e-4);
-      float fall = max(heart, wings * ${BLAZE.wings.toFixed(3)});
+      float fall = heart;
       col += uBlazeLight * ((1.0 - smoothstep(${BLAZE.far[layout][0].toFixed(3)}, ${BLAZE.far[layout][1].toFixed(3)}, way)) * vec3(${BLAZE.gold.map((one) => 'safePow(fall, ' + one.toFixed(3) + ')').join(', ')}));
     }
 `;
