@@ -3,7 +3,7 @@
 // the end line), a fact of up to three lines, and the marks of the measuring
 // rod. The sculpture, the slab and the rod are the world's.
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { loadConfig } from '../../../core/config';
 import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
@@ -20,6 +20,8 @@ import styles from './group3.module.css';
 import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
 const ONE = { lineHeight: 1 } as const;
+/** Short: a third line's share of white, the label's. MEASURED Dec 13, 2026 at 568 x 320 and 640 x 360: at 0.74 the ground's bright end under it gave 3.79 and 3.70 to 1. */
+const LIT = { '--type-white': 0.85 } as CSSProperties;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
 /** The unit at the rod's top mark: written as it is, at the mark's own size (Desktop 13: "ft" at 12 px beside "50,000"). */
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1, fontSize: 'inherit' } as const;
@@ -98,8 +100,11 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
   return all.filter((fact) => fact.texts.length > 0);
 }
 
-/** One fact: the label, the value with its unit set small, and a third line when it has one. */
-export function FactBlock({ fact, value, third }: { fact: StormFact; value: number; third: number }): ReactNode {
+/**
+ * One fact: the label, the value with its unit set small, and a third line when it has one. `lit`: the third line
+ * at the label's share of white, for the Short layout, whose lower facts stand on the lit ground (fault 598).
+ */
+export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
       <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
@@ -109,7 +114,7 @@ export function FactBlock({ fact, value, third }: { fact: StormFact; value: numb
         )}
       </span>
       {fact.third !== undefined ? (
-        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE }} data-fact-third="">{fact.third}</span>
+        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE, ...(lit ? LIT : null) }} data-fact-third="">{fact.third}</span>
       ) : null}
     </span>
   );
