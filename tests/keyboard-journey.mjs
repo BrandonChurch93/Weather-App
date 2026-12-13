@@ -166,6 +166,33 @@ await withApp(async ({ browser, origin }) => {
   record.steps.push({ key: 'Space on a tab', from: onPill, ...spaced });
   check(spaced.route !== 'map', `Space on another tab opens it (${spaced.route}, focus was ${onPill})`);
 
+  // Enter in the field of an open Search opens the lit row, or the first row where none is lit (SCREENS line 563).
+  // Desktop: "/" from where the journey stands, letters, Enter. iPhone: Enter on the round button, letters, Enter.
+  const rowOne = () => page.evaluate(() => document.querySelector('[data-interface] [data-part="own:row:0"] button')?.getAttribute('aria-label') ?? null);
+  const place = () => page.evaluate(() => `${location.search} ${location.hash}`.replace(/mode=capture&diag=interface&size=[a-z]+&?/, ''));
+  {
+    await page.keyboard.press('/');
+    await page.keyboard.type('den');
+    const inSearch = await where(), row = await rowOne(), from = await place();
+    await page.keyboard.press('Enter');
+    const entered = await where(), to = await place();
+    record.steps.push({ key: 'Enter in the field of Search, desktop', row, from, to, ...entered });
+    check(inSearch.route === 'search' && row !== null && entered.route === 'now' && to !== from, `desktop: Enter in the field of an open Search opens the lit row (Search ${inSearch.route}, row "${row}", then ${entered.route}, address ${to})`);
+  }
+  {
+    await page.goto(`${origin}/index.html?mode=capture&diag=interface&size=iphone#/wind`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    await page.focus('[data-control="search-button"]');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('den');
+    const inSearch = await where(), row = await rowOne(), from = await place();
+    await page.keyboard.press('Enter');
+    const entered = await where(), to = await place();
+    record.steps.push({ key: 'Enter in the field of Search, iphone', row, from, to, ...entered });
+    check(inSearch.route === 'search' && row !== null && entered.route === 'now' && to !== from, `iphone: Enter in the field of an open Search opens the first row (Search ${inSearch.route}, row "${row}", then ${entered.route}, address ${to})`);
+  }
+
   for (const problem of problems) failures.push(problem);
   await context.close();
 

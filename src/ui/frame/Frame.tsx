@@ -32,7 +32,7 @@ import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './she
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare, unseenInOpening } from './opening';
-import { openFocus, opensAtSearch } from './openFocus';
+import { openFocus, opensAtSearch, rowForEnter } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -287,6 +287,16 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         event.preventDefault();
         fromField.current = true;
         store.nav.openSearch();
+        return;
+      }
+      // Enter in the field of an open Search opens the lit row, or the first where none is lit (SCREENS line 563;
+      // ./openFocus.ts, `rowForEnter`): the field proper, and the unseen one that holds the keys while Search comes.
+      if (event.key === 'Enter' && store.address().route === 'search' && (event.target === field.current || event.target === early.current)) {
+        const rows = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-part][data-group="rows"]') ?? []).filter((row) => row.closest('[data-under]') === null && row.querySelector('button') !== null);
+        const name = rowForEnter(rows.map((row) => row.dataset.part ?? ''), before.current === 'desktop' || before.current === 'ipad');
+        const button = name === null ? null : rows.find((row) => row.dataset.part === name)?.querySelector<HTMLButtonElement>('button') ?? null;
+        event.preventDefault();
+        if (button && button.getAttribute('aria-disabled') !== 'true') button.click();
         return;
       }
       if (event.key === 'Escape') {

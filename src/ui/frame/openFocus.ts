@@ -21,3 +21,18 @@ export function openFocus(route: Route, hasField: boolean, focus: FocusNow): Ope
   if (route !== 'search' || focus === 'elsewhere' || focus === 'field') return 'leave';
   return hasField ? 'take' : 'wait';
 }
+
+/**
+ * ENTER IN THE FIELD OF AN OPEN SEARCH (kit/spec/SCREENS.md line 563: "Enter opens the lit row, or the first row when
+ * none is lit"). SEEN by the Now screens' seat on a live page, Dec 12, 2026: iPhone, "boise" typed, Enter: nothing
+ * opened; READ in the source the same night: no line took that key at any size, a row opened only by a press or by
+ * Enter on a row that held the focus. `rows`: the names of the list's parts that take a press, in the order they
+ * stand (src/ui/screens/search.tsx: `own:location` where the list asks for the device's place, then `own:row:N`).
+ * `wide`: Desktop and iPad, where the first place's row is the lit one; on the narrower layouts none is lit.
+ * The name of the part to press, or null where the list holds no row (nothing found, the first letters still asked).
+ */
+export function rowForEnter(rows: readonly string[], wide: boolean): string | null {
+  const lit = 'own:row:0';
+  if (wide && rows.includes(lit)) return lit;
+  return rows[0] ?? null;
+}
