@@ -116,6 +116,14 @@ export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], p
  * half next to the middle the thing's opacity runs to nothing at the middle and from nothing after it. A starting number.
  */
 export const CHOSEN_GONE = 0.25;
+/**
+ * LAB, way a (row 610, the lead's D1307): one body under one name and one drawer through the middle of the way. A chosen thing
+ * whose one end draws no body (`CHOSEN_BODILESS`) does not change hands at the half: the end that has a body keeps the thing, name,
+ * part and values, to `CHOSEN_HELD_TO` of the way when it leaves (and takes it at 1 less that when it comes). Its glass clouds over
+ * to the half as before; from the half to the hand-over it is its own vapour alone, thinning to nothing there. Starting numbers.
+ */
+export const CHOSEN_BODILESS: readonly string[] = ['dome-weather'];
+export const CHOSEN_HELD_TO = 0.75;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];

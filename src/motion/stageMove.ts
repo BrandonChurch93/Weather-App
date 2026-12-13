@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, CHOSEN_GONE, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, CHOSEN_BODILESS, CHOSEN_GONE, CHOSEN_HELD_TO, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -252,11 +252,17 @@ function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: bo
  * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
  */
 function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share): MovedObject {
-  const late = way >= HALF;
+  if (from.part === to.part) return withArrival(carriedBetween(from, to, way, way >= HALF), carriedOn(from.arrival, way));
+  // Where it changes hands (way a, travellers.ts `CHOSEN_HELD_TO`): at the half, or later where the arriving end draws no body, or sooner where the leaving end draws none.
+  const hands = CHOSEN_BODILESS.includes(to.part) ? CHOSEN_HELD_TO : CHOSEN_BODILESS.includes(from.part) ? 1 - CHOSEN_HELD_TO : HALF;
+  const late = way >= hands;
   const carried = carriedBetween(from, to, way, late);
-  if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
-  const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
-  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: clamp01((1 - clouded) / CHOSEN_GONE), weatherBorn: late });
+  // Its glass clouds over to the half or the hand-over, whichever is first, and clears from the later of the two; between them it is vapour alone.
+  const first = Math.min(hands, HALF), last = Math.max(hands, HALF);
+  const glass = late ? clamp01((way - last) / (1 - last)) : clamp01(1 - way / first);
+  // Its opacity is nothing at the hand-over: over the whole of the vapour's span where it has one, else over `CHOSEN_GONE` of its glass's span.
+  const span = late ? (hands < HALF ? HALF - hands : CHOSEN_GONE * (1 - last)) : hands > HALF ? hands - HALF : CHOSEN_GONE * first;
+  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass, opacity: clamp01(Math.abs(way - hands) / span), weatherBorn: late && way >= HALF });
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
