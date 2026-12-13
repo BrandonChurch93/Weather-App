@@ -32,6 +32,9 @@ export interface VeilLook {
  * a full moon give. `kinds`: Haze's pale and Smoke's warm. All by eye, first tries.
  */
 export const VEIL = {
+  // OFF (the lead's D954, Dec 13, 2026, 1:41 AM MT; the family's line in the kinds' file): this form drew a wide halo about the Moon ball under Smoke at 10 PM, which D790 and D819 forbid on main, so
+  // `draw` draws nothing and returns 0 while `on` is false. Nothing else of the veil is changed.
+  on: false as boolean,
   row: 'moon-ball', pass: 'front', reach: 3.6, wide: 1.4, nearer: 0.6, fall: 1, toLit: 0.25, hold: 0.68, holdEdge: [0.88, 1.06] as readonly [number, number], hide: 0.25, edge: 0.45, byLit: [0.5, 1] as readonly [number, number],
   kinds: { haze: { tint: [0.016, 0.019, 0.026], cover: 0.6 }, smoke: { tint: [0.04, 0.015, 0.002], cover: 0.7 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
 } as const;
@@ -81,6 +84,7 @@ export function createVeil(renderer: WebGLRenderer): Veil {
   return {
     draw(pass: PartPass, look: VeilLook): number {
       let drawn = 0;
+      if (!VEIL.on) return drawn;
       for (const object of pass.frame.objects) {
         if (object.part !== VEIL.row) continue;
         // Only the stage's kind Moon carries a numeric `show` (src/scenes/kind-moon.ts); the Moon screen's own ball has none and takes no veil.
