@@ -494,7 +494,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       draw(pass) {
         // Every live frame begins the slices' budget, with the slab or without: the last frame's time is this clock's.
         if (pass.name === GLASS_PASSES[0] && !pass.frame.format.capture) { budget.begin(); budgetFrame = pass.frame; }
-        if (pass.objects.length === 0) { if (pass.name === GLASS_PASSES[0]) landStands(pass.frame.format.layout, null); return; }
+        // A live frame with no slab in it (Now, Places, the opening's own frames): the page has begun without the land, so the
+        // land that comes after is the stage's to bring, as before (`began`; MEASURED Dec 13, 2026 on a live window at 393 x 852,
+        // Now at rest and then a touch on Map: without this line the land's share read 0.25, 0.75, 1 over the stage's own ride,
+        // where main's reads 1 from the first frame of that move).
+        if (pass.objects.length === 0) { if (pass.name === GLASS_PASSES[0]) { landStands(pass.frame.format.layout, null); if (!pass.frame.format.capture) began = true; } return; }
         if (pass.name === GLASS_PASSES[0]) { draws = 0; drawn = 0; }
         ask();
         const fields = given.fields(pass.frame);
