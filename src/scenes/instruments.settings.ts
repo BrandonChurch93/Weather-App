@@ -183,9 +183,11 @@ export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
  * Pressure: the tap with reduced motion (kit/spec/MOTION.md 6.3, Reduced motion: "`needle.tap` becomes a 1-beat fade to the new angle"). A line of the
  * small things' builder, Dec 12, 2026 (./pressure/alive.ts, `needleFadeShare`, `needleFaded`), DECIDED BY THAT BUILDER: a first form. When the reading
  * changes on the page the needle does not move: a needle on the new mark comes as the needle on the old mark goes, both over `beats`, so nothing travels.
- * On arrival nothing (there is no angle before). A change told while a fade runs begins a new fade from the mark that was coming.
+ * On arrival nothing (there is no angle before). A change told while a fade runs begins from the dial as it stands (the lead's term, Dec 12, 2026,
+ * 5:28 PM MT): every needle seen then goes from its own share as the newest comes. `gone`: the share under which a going needle is dropped.
+ * The tip's light goes and comes with its needle: src/world/small/settings.ts, NEEDLE_TIP.fade.
  */
-export const NEEDLE_FADE = { beats: 1 } as const;
+export const NEEDLE_FADE = { beats: 1, gone: 0.004 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;

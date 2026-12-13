@@ -1060,7 +1060,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // With reduced motion (the same builder, Dec 12, 2026; MOTION 6.3: "a 1-beat fade to the new angle"): no turn; the needle on the new mark comes as the one on the old mark goes.
     needleTold = needleHeld(needleTold, address.route === 'pressure' ? needleMarkDeg(frame.objects) : null, motionBars, address.mode === 'capture' || !mover.legs.every((leg) => legState(leg, motionBars).done), mover.reducedMotion);
     const changeDeg = mover.reducedMotion ? 0 : needleChangeDeg(needleTold, motionBars), fadeShare = mover.reducedMotion ? needleFadeShare(needleTold, motionBars) : null;
-    const objects = fadeShare !== null && needleTold ? needleFaded(frame.objects, needleTold, fadeShare) : changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
+    const objects = fadeShare !== null && needleTold ? needleFaded(frame.objects, needleTold, motionBars) : changeDeg !== 0 ? needleTurned(frame.objects, changeDeg) : needleTapped(frame.objects, needleTapDeg(Number.isFinite(arrivedBars) ? beatsOfBars(motionBars - arrivedBars) : null, mover.reducedMotion));
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion, screen: EVENT_SCREEN_ROUTES.includes(address.route) ? address.route : null });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
