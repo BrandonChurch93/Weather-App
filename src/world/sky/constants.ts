@@ -503,9 +503,14 @@ export const DECK_SHEET = {
   // paler than Rain's with the same sheet (its deck is the one with the break, BREAK; which of that deck's parts
   // lifts it is NOT FOUND): with Rain's own row 0.58, 0.91, 1.47 and the relief the
   // same spot read 97, 121, 148 and the judge named 12 words of Desktop Now, lowest "Gusts 17" at 1.71 (MEASURED on
-  // a second trial). FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (69, 92, 119 at x300 y330 and
-  // 64, 87, 114 at x1000 y300; see the head's report for what this row reads there). AUTHORED, as seenByKind is.
-  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.33, 0.5, 0.88] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
+  // a second trial). First FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (0.33, 0.5, 0.88: 69, 92,
+  // 119 at x300 y330 and 64, 87, 114 at x1000 y300). Dec 13, 2026 (D929, D941): the made day has no soft shade
+  // behind its type (config look.shade.kinds), and with that row the kit's judge (tests/type-ground.mjs, 4.5 to 1)
+  // named 8 runs of Desktop Now at 1:00 PM, lowest "Gusts 17" at 3.41 to 1 on a ground of 0.172 where its ink
+  // allows 0.109, and runs at 3:00 PM on the three layouts, where main's navy midday had none. The row is that
+  // row times 0.56, the palest tried that the judge passes with room ("Gusts 17" 4.69 to 1 on 0.101; at 0.6 it
+  // stood at 4.51 on 0.108). LACKS: the day is a dark slate, darker than the Rain kind's. AUTHORED, as seenByKind is.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
