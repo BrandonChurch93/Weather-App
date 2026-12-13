@@ -26,6 +26,8 @@ export interface Shown {
   under?: Address | null;
   /** The step of the swipe that asked for this state (./swipe.ts; R50): 1 to the left, -1 to the right. Absent where no swipe asked for it. No part of what makes two states the same. */
   swipe?: -1 | 1;
+  /** How far off its rest the finger had carried the place's sculpture when the swipe was let go, metres across the frame (./swipe.ts; row 586): the slide goes on from there. */
+  held?: number;
 }
 /** One move running. */
 export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
@@ -234,7 +236,7 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place, ...(leg.to.swipe === -1 ? { back: true } : {}) });
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place, ...(leg.to.swipe === -1 ? { back: true } : {}), ...(leg.to.held ? { held: leg.to.held } : {}) });
   }
   return staged;
 }

@@ -4,7 +4,8 @@
 // (kit/spec/MOTION.md 9.3): this part only tells the address.
 import { useEffect, useRef } from 'react';
 import { swipeStep } from '../../controls/pages';
-import { saySwipe } from '../../../motion/swipe';
+import { dragSwipe, letGoSwipe, saySwipe } from '../../../motion/swipe';
+import { SWIPE_FOLLOW } from '../../../motion/settings';
 import type { ScreenPart, ScreenProps } from '../contract';
 
 /**
@@ -27,36 +28,48 @@ function PlaceSwipe({ props }: { props: ScreenProps }) {
   const live = useRef(props);
   live.current = props;
   useEffect(() => {
-    let from: { id: number; x: number; y: number } | null = null;
+    // `led`: the finger's sideways travel where it was first seen to go sideways (row 586): from there the sculpture follows it one for one.
+    let from: { id: number; x: number; y: number; led: number | null } | null = null;
     const start = (event: TouchEvent): void => {
       const touch = event.touches[0];
       const on = event.target instanceof Element ? event.target : null;
-      from = event.touches.length === 1 && touch && !(on && on.closest(SWIPE_NOT_ON)) ? { id: touch.identifier, x: touch.clientX, y: touch.clientY } : null;
+      from = event.touches.length === 1 && touch && !(on && on.closest(SWIPE_NOT_ON)) ? { id: touch.identifier, x: touch.clientX, y: touch.clientY, led: null } : null;
+    };
+    // During a swipe the sculptures follow the finger one for one until let go (kit/spec/MOTION.md 9.3): the runtime is told the finger's travel.
+    const move = (event: TouchEvent): void => {
+      const touch = from ? Array.from(event.touches).find((one) => one.identifier === from!.id) : undefined;
+      if (!from || !touch || live.current.address.route !== 'now') return;
+      const across = touch.clientX - from.x, down = touch.clientY - from.y;
+      if (from.led === null && Math.abs(across) >= SWIPE_FOLLOW.ledPx * live.current.frame.s && Math.abs(across) > Math.abs(down)) from.led = across;
+      if (from.led !== null) dragSwipe(across - from.led);
     };
     const end = (event: TouchEvent): void => {
       const began = from;
       from = null;
       if (!began) return;
       const touch = Array.from(event.changedTouches).find((one) => one.identifier === began.id);
-      if (!touch) return;
       const { address, frame, nav, values } = live.current;
-      if (address.route !== 'now') return;
-      const step = swipeStep(touch.clientX - began.x, touch.clientY - began.y, frame.s);
+      const step = touch && address.route === 'now' ? swipeStep(touch.clientX - began.x, touch.clientY - began.y, frame.s) : 0;
       const to = placeAfter(values.ids('place'), address.place, step);
-      if (to === null || to === address.place) return;
-      // The move slides the way of the swipe (kit/spec/MOTION.md 9.3): the runtime is told the step before the address.
+      // Lifted short, or where no place lies that way: what followed the finger comes back to rest.
+      if (to === null || to === address.place) { letGoSwipe(false); return; }
+      // The move slides the way of the swipe (kit/spec/MOTION.md 9.3) and goes on from where the finger left the sculpture: the runtime is told before the address.
       if (step !== 0) saySwipe(address.place, to, step);
+      letGoSwipe(true);
       nav.set({ place: to });
     };
     const cancel = (): void => {
       from = null;
+      letGoSwipe(false);
     };
     const quiet = { passive: true } as const;
     document.addEventListener('touchstart', start, quiet);
+    document.addEventListener('touchmove', move, quiet);
     document.addEventListener('touchend', end);
     document.addEventListener('touchcancel', cancel);
     return () => {
       document.removeEventListener('touchstart', start);
+      document.removeEventListener('touchmove', move);
       document.removeEventListener('touchend', end);
       document.removeEventListener('touchcancel', cancel);
     };

@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import * as motion from '../src/motion';
-import { KIND_BOTH, PLACE_SLIDE } from '../src/motion/settings';
+import { KIND_BOTH, PLACE_SLIDE, SWIPE_FOLLOW } from '../src/motion/settings';
 import { BORN, BORN_STOPPED } from '../src/motion/stageMove';
-import { saySwipe, swipeTaken } from '../src/motion/swipe';
+import { dragSwipe, letGoSwipe, saySwipe, swipeHeldPx, swipeMoveTook, swipeTaken } from '../src/motion/swipe';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues, Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -51,21 +51,23 @@ interface Body { id: string; part: string; x: number; opacity: number }
 /** A fall handed with its births stopped: where it stands and how long ago they stopped. */
 interface Fall { id: string; x: number; stoppedBeats: number }
 /** Every frame of the move: its beat, the hero's bodies handed on it and the falls whose births have stopped. `swipe` is the step of the swipe that asked for it; none is a tap. */
-function walk(layout: Layout, swipe?: -1 | 1): { move: motion.MoveSpec; rest: { old: Body; next: Body; fallX: number | null }; frames: { beat: number; bodies: Body[]; falls: Fall[] }[] } {
-  const from = shown(`/now?place=${OLD.place}`, layout), to = { ...shown(`/now?place=${NEW.place}`, layout), ...(swipe ? { swipe } : {}) };
+function walk(layout: Layout, swipe?: -1 | 1, held?: number): { move: motion.MoveSpec; rest: { old: Body; next: Body; fallX: number | null; attend: Body[] }; frames: { beat: number; bodies: Body[]; falls: Fall[]; attend: Body[] }[] } {
+  const from = shown(`/now?place=${OLD.place}`, layout), to = { ...shown(`/now?place=${NEW.place}`, layout), ...(swipe ? { swipe } : {}), ...(held ? { held } : {}) };
   const mover = motion.moverOfMove(from, to, START_BARS);
   expect(mover.legs.length).toBe(1);
   const move = mover.legs[0].move, lengthBars = motion.barsOfBeats(move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
   const body = (one: Staged['objects'][number]): Body => ({ id: one.id, part: one.part, x: one.at.position[0], opacity: (one as motion.MovedObject).arrival?.opacity ?? 1 });
   const heroOf = (staged: Staged) => staged.objects.filter((one) => one.id === HERO || one.id.startsWith(`${HERO}.`)).map(body);
+  /** What attends the hero: the things of one word under its screen (the sun's orb and core). */
+  const attendOf = (staged: Staged) => staged.objects.filter((one) => /^now\.[a-z-]+$/.test(one.id) && one.id !== HERO).map(body);
   const fallsOf = (staged: Staged): Fall[] => staged.objects.filter((one) => one.id.startsWith('world.') && one.values[BORN] === 0 && typeof one.values[BORN_STOPPED] === 'number')
     .map((one) => ({ id: one.id, x: one.at.position[0], stoppedBeats: one.values[BORN_STOPPED] as number }));
   const frames = Array.from({ length: count + 1 }, (_, i) => {
     const staged = motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage);
-    return { beat: (i / count) * move.lengthBeats, bodies: heroOf(staged), falls: fallsOf(staged) };
+    return { beat: (i / count) * move.lengthBeats, bodies: heroOf(staged), falls: fallsOf(staged), attend: attendOf(staged) };
   });
   const fall = stage(from).objects.find((one) => one.id.startsWith('world.') && typeof one.values[BORN] === 'number');
-  return { move, rest: { old: heroOf(stage(from))[0], next: heroOf(stage(to))[0], fallX: fall ? fall.at.position[0] : null }, frames };
+  return { move, rest: { old: heroOf(stage(from))[0], next: heroOf(stage(to))[0], fallX: fall ? fall.at.position[0] : null, attend: attendOf(stage(to)) }, frames };
 }
 
 describe.each(['desktop', 'iphone'] as Layout[])('place to place between two different sculptures, %s', (layout) => {
@@ -154,6 +156,23 @@ describe.each(['desktop', 'iphone'] as Layout[])('place to place between two dif
     expect(both).toBeGreaterThan(FRAMES_PER_BAR / 4);
     expect(carriedOff).toBeGreaterThan(FRAMES_PER_BAR / 4);
   });
+  it('what attends the new sculpture comes in with it: the sun\'s orb and core stand as far off their rests as its rays and as much there, on every frame the rays are handed', () => {
+    // Row 30, the lead's line of Dec 13, 2026, 8:52 AM MT: the rays came in as vapour alone and the orb and core arrived at rest, in place, after them.
+    expect(rest.attend.map((one) => one.id).sort()).toEqual(['now.core', 'now.orb']);
+    let offRest = 0;
+    for (const frame of frames) {
+      const rays = frame.bodies.find((one) => one.part === rest.next.part);
+      if (!rays) { expect(frame.attend, `beat ${frame.beat}`).toEqual([]); continue; }
+      expect(frame.attend.map((one) => one.id).sort(), `beat ${frame.beat}`).toEqual(['now.core', 'now.orb']);
+      for (const one of frame.attend) {
+        const at = rest.attend.find((other) => other.id === one.id)!;
+        expect(one.x - at.x, `${one.id}, beat ${frame.beat}`).toBeCloseTo(rays.x - rest.next.x, NINTH_PLACE);
+        expect(one.opacity, `${one.id}, beat ${frame.beat}`).toBeCloseTo(rays.opacity, NINTH_PLACE);
+      }
+      if (Math.abs(rays.x - rest.next.x) > 0) offRest += 1;
+    }
+    expect(offRest).toBeGreaterThan(FRAMES_PER_BAR / 8);
+  });
 });
 
 describe.each(['desktop', 'iphone'] as Layout[])('the slide goes the way of the swipe, %s', (layout) => {
@@ -217,5 +236,73 @@ describe('the swipe\'s word', () => {
   it('a state with the word is the same state to the mover: no second move starts for it', () => {
     const plain = shown(`/now?place=${NEW.place}`, 'iphone');
     expect(motion.sameShown(plain, { ...plain, swipe: -1 })).toBe(true);
+  });
+});
+
+// Fault row 586 (kit/spec/MOTION.md 9.3: "During a swipe the sculptures follow the finger one for one until let go"): what the runtime is told of the finger,
+// and how the move goes on from where the finger left the sculpture.
+describe('the sculpture follows the finger', () => {
+  it('stands as far off its rest as the finger has gone, px for px, while the finger is down', () => {
+    for (const px of [0, 1, 12.5, -40, 180, -393]) {
+      dragSwipe(px);
+      expect(swipeHeldPx(7)).toBe(px);
+      expect(swipeHeldPx(9)).toBe(px);
+    }
+    letGoSwipe(false);
+    swipeHeldPx(0);
+    expect(swipeHeldPx(100)).toBe(0);
+  });
+  it('lifted short of a swipe, it comes back to rest in the written beats, never past it and never away again', () => {
+    dragSwipe(-60);
+    letGoSwipe(false);
+    const bars = SWIPE_FOLLOW.backBeats / 4, steps = 60;
+    let last = -60;
+    for (let i = 0; i <= steps; i += 1) {
+      const px = swipeHeldPx(3 + (i / steps) * bars);
+      if (i === 0) expect(px).toBe(-60);
+      expect(px).toBeLessThanOrEqual(0);
+      expect(px).toBeGreaterThanOrEqual(last);
+      last = px;
+    }
+    expect(last).toBe(0);
+    expect(swipeHeldPx(3 + bars * 2)).toBe(0);
+  });
+  it('lifted on a swipe, it is held where the finger left it until the move has started, and nothing is held after', () => {
+    dragSwipe(-120);
+    letGoSwipe(true);
+    expect(swipeHeldPx(5)).toBe(-120);
+    expect(swipeHeldPx(5.5)).toBe(-120);
+    swipeMoveTook();
+    expect(swipeHeldPx(5.6)).toBe(0);
+  });
+  it('a finger that never went sideways holds nothing, lifted either way', () => {
+    letGoSwipe(true);
+    expect(swipeHeldPx(1)).toBe(0);
+    letGoSwipe(false);
+    expect(swipeHeldPx(1)).toBe(0);
+  });
+});
+
+describe.each(['desktop', 'iphone'] as Layout[])('the slide goes on from where the finger left the sculpture, %s', (layout) => {
+  const tap = walk(layout, 1);
+  // A third of the slide's own way, the way of the swipe: to the left for a swipe to the left, to the right for one to the right.
+  const box = Math.max(...tap.frames.map((frame) => Math.abs((frame.bodies.find((one) => one.part === tap.rest.old.part)?.x ?? tap.rest.old.x) - tap.rest.old.x)));
+  it.each([[1 as const, 'left'], [-1 as const, 'right']])('step %i, to the %s: the first frame stands where the finger left it and no frame puts it back', (step, _word) => {
+    const held = (box / 3) * PLACE_SLIDE.way * step, run = walk(layout, step, held), free = walk(layout, step);
+    const xs = run.frames.map((frame) => frame.bodies.find((one) => one.part === run.rest.old.part)?.x ?? null);
+    expect(xs[0]! - run.rest.old.x).toBeCloseTo(held, NINTH_PLACE);
+    for (let i = 1; i < xs.length; i += 1) {
+      if (xs[i] === null || xs[i - 1] === null) continue;
+      expect((xs[i]! - xs[i - 1]!) * Math.sign(held), `frame ${i}`).toBeGreaterThanOrEqual(0);
+    }
+    // The rest of the move is the tap's own: the same bodies at the same shares, and the new sculpture comes in as it does with no finger.
+    expect(run.frames.map((frame) => frame.bodies.map((one) => [one.id, one.part, one.opacity]))).toEqual(free.frames.map((frame) => frame.bodies.map((one) => [one.id, one.part, one.opacity])));
+    const news = (frames: typeof run.frames) => frames.map((frame) => frame.bodies.find((one) => one.part === run.rest.next.part)?.x ?? null);
+    expect(news(run.frames)).toEqual(news(free.frames));
+    // The fall goes with its cloud from the first frame it is carried.
+    for (const frame of run.frames) {
+      const fall = frame.falls[0], old = frame.bodies.find((one) => one.part === run.rest.old.part);
+      if (fall && old) expect(fall.x - run.rest.fallX!, `beat ${frame.beat}`).toBeCloseTo(old.x - run.rest.old.x, NINTH_PLACE);
+    }
   });
 });

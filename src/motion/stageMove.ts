@@ -27,7 +27,7 @@
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
-import { form, unform } from './ease';
+import { form, settle, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KIND_BOTH, PLACE_SLIDE, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -263,7 +263,18 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
  * The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now); `back` where
  * a swipe to the right asked for the move (./swipe.ts): the slide of place to place then goes the other way.
  */
-export interface MovePlaces { from: string; to: string; back?: boolean }
+export interface MovePlaces { from: string; to: string; back?: boolean; held?: number }
+/** What attends the hero: a thing of one word under its screen (`PLACE_SLIDE.under`: the sun's orb and core, a storm's lightning). */
+const attendsHero = (id: string): boolean => id !== PLACE_SLIDE.hero && id.startsWith(PLACE_SLIDE.under) && id.indexOf('.', PLACE_SLIDE.under.length) < 0;
+/**
+ * The place's body carried across the frame by `by` metres (row 586, the finger; D1163, the rigid carry): its sculpture, what attends it and its falls,
+ * as one body. The frame at rest under a finger is this; nothing else of it moves.
+ */
+export function carriedAcross(objects: readonly WorldObject[], by: number): readonly WorldObject[] {
+  if (by === 0) return objects;
+  const moved = (at: Vec3): Vec3 => [at[0] + by, at[1], at[2]];
+  return objects.map((one) => (one.id === PLACE_SLIDE.hero || attendsHero(one.id) || fallsIn(one) ? { ...one, at: { ...one.at, position: moved(one.at.position) } } : one));
+}
 
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
@@ -359,12 +370,30 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const objects: MovedObject[] = [];
   const stops = fallStops(from, to);
   // How far the old place's sculpture has slid off across the frame (place to place; `PLACE_SLIDE`), in the world's metres: 0 where nothing slides.
-  let carry = 0;
   const across = (object: MovedObject, by: number): MovedObject => (by === 0 ? object : posed(object, [object.at.position[0] + by, object.at.position[1], object.at.position[2]]));
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
   const moves = firstNamed(state.travels, KIND_BODIES.beats);
+  // THE TWO BODIES OF A HERO WHOSE PART CHANGES (below, "every other change of part"), said once for the move: how much of the leaving body (`was`) and of the
+  // arriving one (`will`) stands, and, where the move names the slide and the hero is another part (`PLACE_SLIDE`), how far off its rest each one stands across
+  // the frame (`carry`, `come`). WHAT ATTENDS THE HERO GOES WITH IT (row 30, the lead's line of Dec 13, 2026, 8:52 AM MT, "the sun must not arrive as a flat grey
+  // disc"; MEASURED on the cell b138be21: the sun's rays came in as vapour alone and its orb and core arrived by `form` at rest, in place, after them): a thing
+  // of one word under the hero's screen (`attends`: the sun's orb and core, a storm's lightning) slides, thins and gathers as its hero does.
+  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = !moves || moves.share < turn, both = KIND_BOTH;
+  const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
+  const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
+  const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
+  const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
+  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]);
+  const gone = moves ? (leaving + moves.share) / 2 : 0, toCome = moves ? 1 - moves.share : 0;
+  // How far the old place's sculpture has slid off across the frame, in the world's metres: 0 where nothing slides. Where a finger had carried it the slide's
+  // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.
+  const carry = (far !== 0 && (places?.held ?? 0) / far > 0 ? places!.held! : 0) + far * gone * gone;
+  const come = -far * toCome * toCome;
+  // The least glass a body of the slide holds (`PLACE_SLIDE.glassLeast`): 0 off the slide and where the setting is 0, the kit's whole clouding.
+  const least = far !== 0 ? PLACE_SLIDE.glassLeast : 0;
+  const attends = (id: string): boolean => far !== 0 && PLACE_SLIDE.attend && attendsHero(id);
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
   // each end stages one. `toward` is the way to the Storm's rest, whichever way the move runs.
   const groundWay = wayOf(GROUND_CARRIED.traveller);
@@ -521,8 +550,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
-      else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
-      else if (old.part !== next.part) {
+      else if (sameStaging(old, next) && !attends(old.id)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
+      else if (old.part !== next.part || attends(old.id)) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
         const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
         if (moves && KIND_BODIES.stays.some(([was, will]) => was === old.part && will === next.part)) {
@@ -558,15 +587,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // THE KIT'S OWN SLIDE (9.3, place to place: "the old place's sculpture slides off the way of the swipe and clouds over ... the new one gathers
           // from the other side"): where the move names the slide (`PLACE_SLIDE.traveller`), the old body goes off across the frame from rest, ever faster,
           // through its own beat and the vapour's, and the new one comes in from the other side through the vapour's beat and is at rest at its end.
-          const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = moves.share < turn, both = KIND_BOTH;
-          const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
-          const was = (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
-          const will = (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
-          const far = wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(old.box[0], next.box[0]);
-          const gone = (leaving + moves.share) / 2, toCome = 1 - moves.share;
-          carry = far * gone * gone;
-          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
-          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, -far * toCome * toCome), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
+          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? 0 : glass), opacity: was, weatherBorn: true }));
+          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? glass : 0), opacity: will, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
@@ -597,6 +619,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (clears! < 1) objects.push(withArrival(old, { way: 'unform', share: leaving, vapour: (1 - clears!) * (old.arrival?.vapour ?? 1), glass: unform(leaving * FORM_BEATS).glass * (old.arrival?.glass ?? 1), opacity: old.arrival?.opacity ?? 1, weatherBorn: false }));
       continue;
     }
+    // What attends a hero that slides off, and only the old place holds: it goes off with it, clouded over and thinning as it does.
+    if (attends(old.id)) { if (was > 0) objects.push(withArrival(across(old, carry), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? 0 : 1 - leaving), opacity: was, weatherBorn: true })); continue; }
     // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
     if (old.arrival?.own) { objects.push(old); continue; }
     if (leaving >= 1) continue;
@@ -629,6 +653,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (clears! > 0) objects.push(withArrival(next, { way: 'form', share: arriving, vapour: clears!, glass: form(arriving * FORM_BEATS).glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: false }));
       continue;
     }
+    // What attends a hero that comes in from the other side, and only the new place holds: it comes in with it, gathering as it does, and clears with it.
+    if (attends(next.id)) { if (will > 0) objects.push(withArrival(across(next, come), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? arriving : 0), opacity: will, weatherBorn: true })); continue; }
     if (next.arrival?.own) { objects.push(next); continue; }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
@@ -638,5 +664,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // beats since the stop, from `fallStopped` or held by the stage) is handed as far across as its sculpture, so cloud, column, rings and every drop in the air slide as
   // one body (the world sets the whole fall down at its object's place). The fall's law is not changed here, and a fall being born is the new place's and stays at its rest.
   const carried = carry === 0 ? objects : objects.map((one) => (fallsIn(one) && one.values[BORN] === 0 && typeof one.values[BORN_STOPPED] === 'number' ? across(one, carry) : one));
-  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: carried };
+  // Where nothing slides (the two places hold the same sculpture) and a finger had carried the place's body before it let go, it comes back to rest as the old place leaves.
+  const back = far === 0 && places?.held ? places.held * (1 - settle(leaving)) : 0;
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: back === 0 ? carried : [...carriedAcross(carried, back)] };
 }

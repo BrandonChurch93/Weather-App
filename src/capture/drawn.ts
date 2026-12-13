@@ -23,7 +23,7 @@ import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
-import { createMapHand, mapHandRead, mapViewText, moverRestated, swipeTaken, type MapHand, type MapLens, type MapViewAt } from '../motion';
+import { carriedAcross, createMapHand, mapHandRead, mapViewText, moverRestated, swipeHeldPx, swipeMoveTook, swipeTaken, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -41,7 +41,7 @@ import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
-import { EVENT_SCREEN_ROUTES, OPENING_BLUE } from '../motion/settings';
+import { EVENT_SCREEN_ROUTES, OPENING_BLUE, PLACE_SLIDE } from '../motion/settings';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -167,6 +167,8 @@ export interface DrawnMove {
   reducedMotion?: boolean;
   /** The film's page alone (FILM's seam D537): a size move in which a ring arrives or leaves lasts `lengthBeats` even under the ring's written length (src/motion/moves.ts, `sizeMove`). */
   fit?: boolean;
+  /** The step of the swipe that asks for the move (src/motion/swipe.ts; R50): 1 to the left, -1 to the right, and the slide of place to place goes its way. Left out: a tap's fixed way. */
+  swipe?: -1 | 1;
 }
 
 export interface Drawn {
@@ -482,7 +484,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return { address: one, layout: width === css.width && height === css.height ? layout() : stagingFor(width, height, config), ...(under ? { under } : {}) };
   };
   /** The state the live page asks for at this tick, with the swipe's word where a swipe asked for its place (src/motion/swipe.ts): the move started for it slides the swipe's way. */
-  const askedNow = (): Shown => { const shown = shownOf(address), step = swipeTaken(address.place); return step === null ? shown : { ...shown, swipe: step }; };
+  const askedNow = (): Shown => { const shown = shownOf(address), step = swipeTaken(address.place); return step === null ? shown : { ...shown, swipe: step, held: swipeHeldM(stageShown(mover.shown)) }; };
+  /**
+   * LAB (fault row 586; kit 9.3, "During a swipe the sculptures follow the finger one for one until let go"): how far off its rest the finger holds the place's
+   * sculpture at this instant, metres across the frame: the finger's travel in CSS px (src/motion/swipe.ts) at the sculpture's own depth, by the world's projection.
+   * 0 off Now, in capture, under reduced motion and where no finger holds it.
+   */
+  const swipeHeldM = (frame: WorldFrame): number => {
+    if (address.mode === 'capture' || mover.reducedMotion || mover.shown.address.route !== 'now') return 0;
+    const px = swipeHeldPx(motionBars), hero = px === 0 ? undefined : frame.objects.find((one) => one.id === PLACE_SLIDE.hero);
+    const at = hero ? pointOnFrame(hero.at.position, frame.camera, css.height) : null;
+    return at ? (px * at.depthM) / frame.camera.focalPx : 0;
+  };
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
     address.mode === 'capture' ? devicePixelRatio : Math.min(devicePixelRatio, config.tiers.budgets[layout()][level].pixelRatioCap);
@@ -876,7 +889,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const frameNow = (): WorldFrame => {
     // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
-    if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
+    if (!moverStages(mover, motionBars)) {
+      // Under a finger that goes sideways on Now the place's body stands as far across as the finger has gone (row 586).
+      const rest = stageShown(mover.shown), by = swipeHeldM(rest);
+      return by === 0 ? rest : { ...rest, objects: carriedAcross(rest.objects, by) };
+    }
+    swipeMoveTook();
     const staged = moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
@@ -1474,7 +1492,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       mapHand.drop();
-      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion, fit: move.fit });
+      mover = moverOfMove(shownOf(from), move.swipe ? { ...shownOf(address), swipe: move.swipe } : shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion, fit: move.fit });
       // The frame follows the move: between two sizes it goes from one to the other as the camera does. Row 359: the frame is
       // laid and the world staged by the size as the move gives it, not rounded; the canvas alone stands in whole CSS px (`fit`).
       const wide = address.size.width === null ? css.width : moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!);
