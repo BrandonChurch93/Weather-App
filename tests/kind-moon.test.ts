@@ -85,8 +85,10 @@ describe('the veil before the Moon (D687, D790, D819)', () => {
     expect(VEIL.reach).toBeGreaterThan(VEIL.edge[1]);
     expect(veilKeeps(0.3, 0)).toBeCloseTo(0.3, 12); expect(veilKeeps(0.3, VEIL.edge[0])).toBeCloseTo(0.3, 12);
     expect(veilKeeps(0.3, VEIL.edge[1])).toBe(1); expect(veilKeeps(0.3, VEIL.reach)).toBe(1);
-    // A Moon that is half come is half veiled; one that is not there is not veiled.
-    expect(veilKeeps(0.3, 0, 0.5)).toBeCloseTo(0.65, 12); expect(veilKeeps(0.3, 0, 0)).toBe(1);
+    // The air thickens evenly as the Moon comes: a Moon half come keeps the root of the share, so the colours part early (the crescent is far brighter than white); one that is not there is not veiled.
+    expect(veilKeeps(0.3, 0, 0.5)).toBeCloseTo(Math.sqrt(0.3), 12); expect(veilKeeps(0.3, 0, 0)).toBe(1);
+    const { smoke } = VEIL.kinds;
+    expect(veilKeeps(smoke.through[2], 0, 0.37) / veilKeeps(smoke.through[0], 0, 0.37)).toBeLessThan(0.5);
   });
 
   it("is drawn by a kind's drawer only in a frame with that kind's own row: Haze's veil never lies over Smoke's Moon or the Moon screen's ball", () => {
