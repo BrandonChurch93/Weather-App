@@ -1388,6 +1388,8 @@ export const LOW_GLOW = {
   // leaves with the glow as the sun climbs (sunDeg) and stands only where the break stands. AUTHORED and FITTED to
   // the picture. LACKS: the picture's strip is streaked with layers of cloud; ours is one smooth wash. Desktop and
   // iPhone name none: their frames are the same to the bit.
+  // The form (reach, height, from) is the same on every layout (index.ts, TAIL_FORM): a layout that names none has
+  // the share 0, 0, 0 alone, so through a change of size the side fades where it stands and does not slide.
   tailInDeg: 2.5,
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0 },

@@ -192,7 +192,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
   // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
-  put(u.uLowGlowTail, glow?.tail ? glow.tail.share : [0, 0, 0]); put(u.uLowGlowTailForm, glow?.tail ? [glow.tail.reachDeg, glow.tail.heightDeg, glow.tail.fromDeg] : [1, 1, 1]);
+  put(u.uLowGlowTail, glow?.tail ? glow.tail.share : [0, 0, 0]); put(u.uLowGlowTailForm, TAIL_FORM);
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind, a stand-in named there): at the sun's own bearing, in
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
   const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
@@ -338,6 +338,12 @@ export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined
   }
 }
 
+// The low glow's long side (LOW_GLOW.byLayout, tail) has one form on every layout, the one a layout names: through a
+// change of size only its share crosses, so the side fades where it stands. Mixed toward a form of its own on the
+// layout that names none it slid off the ground it lights before its share had crossed (MEASURED, iPad to Desktop,
+// the box 165 by 25 at 515, 441 of 1194 by 834: 15.1 levels in the steepest frame against 2.3 without the side;
+// D1016 (e), Dec 13, 2026). Where no layout names one: 1, 1, 1, read by nothing (the share is 0).
+const TAIL_FORM: readonly number[] = (() => { const tail = Object.values(LOW_GLOW.byLayout).find((row) => row.tail)?.tail; return tail ? [tail.reachDeg, tail.heightDeg, tail.fromDeg] : [1, 1, 1]; })();
 /** The eleven numbers `light()` reads (the stage's list of Dec 8, 2:52 AM). */
 const SKY_LIGHT_NAMES: readonly string[] = ['uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uSunShare', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlowOwn', 'uLowGlowWide'];
 /** One end's numbers: every holder of the sky but the soft shade's (`setSkyShade` fills those), by its own name. */
