@@ -247,6 +247,13 @@ function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: bo
 }
 
 /**
+ * How much of itself the chosen thing's lump is while it clouds over on the way from Now to Places (travellers.ts, `CHOSEN_GONE`), by
+ * the glass that is left of it: eased at both its ends (the lead's D1363 item 3: under snow the plain ramp's last pairs next to the
+ * middle rose, 717, 783, 976 px; eased they fall to nothing), and never under `CHOSEN_LEAST`.
+ */
+const lumpSeen = (glass: Share): Share => { const gone = clamp01(glass / CHOSEN_GONE); return Math.max(CHOSEN_LEAST, gone * gone * (3 - 2 * gone)); };
+
+/**
  * One thing with two names whose two ends are two different parts (9.4, Places to Now: the stand-in inside the dome and the kind's
  * sculpture): it goes all the way as one object, and it changes hands under its own vapour at the half of its way, the old part
  * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
@@ -256,8 +263,7 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
-  const gone = clamp01((1 - clouded) / CHOSEN_GONE); // eased at both its ends (the lead's D1363 item 3): under snow the plain ramp's last pairs next to the middle rose (717, 783, 976 px), eased they fall to nothing
-  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: lump && !late ? Math.max(CHOSEN_LEAST, gone * gone * (3 - 2 * gone)) : 1, weatherBorn: late });
+  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: lump && !late ? lumpSeen(1 - clouded) : 1, weatherBorn: late });
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
@@ -340,7 +346,11 @@ function arrivalBack(arrival: ObjectArrival, share: Share): ObjectArrival {
 function goingBack(from: Staged, to: Staged, state: MoveState, forward: MoveState, places: MovePlaces | null): StagedMove {
   const whole = (staged: Staged): StagedMove => ({ ...staged, objects: [...staged.objects] });
   const there: StagedMove = forward.done ? whole(from) : !forward.running && forward.share <= 0 ? whole(to) : movedBetween(to, from, forward, places ? { from: places.to, to: places.from } : null);
-  const objects = (there.objects as MovedObject[]).map((one) => (one.arrival ? withArrival(one, arrivalBack(one.arrival, state.share)) : one));
+  // The chosen thing's lump (the lead's D1365): a move from Now to Places is staged here, as its way there run backward, and on this way
+  // alone the lump thins as it clouds over (`lumpSeen`). Its names are whole names (travellers.ts, `CHOSEN`, `other`: 'now.sculpture').
+  const lumps = CHOSEN.filter((pair) => forward.travels.some((one) => one.name === pair.traveller)).map((pair) => pair.other);
+  const thinned = (one: MovedObject, arrival: ObjectArrival): ObjectArrival => (arrival.way === 'cloud' && lumps.includes(one.id) ? { ...arrival, opacity: arrival.opacity * lumpSeen(arrival.glass) } : arrival);
+  const objects = (there.objects as MovedObject[]).map((one) => (one.arrival ? withArrival(one, thinned(one, arrivalBack(one.arrival, state.share))) : one));
   return { camera: there.camera, air: { ...there.air, kindFrom: from.air.kind, kindTo: to.air.kind, kindShare: state.place, timeScale: timeScaleAcross(from.air.kind, to.air.kind, state.place) }, objects };
 }
 
