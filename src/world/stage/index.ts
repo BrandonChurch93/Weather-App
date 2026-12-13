@@ -265,6 +265,15 @@ export function ribbonLightsAt(lights: GlassInnerLight[], sunDeg: unknown): Glas
 }
 
 /**
+ * The share of a body that a pass draws: `image` in the sea's pass (the body's image in the water, the first of the glass's passes), the whole in
+ * every other. The Sun's tube (settings: ARCH.image): the times at its feet stand on the feet's image in the water, and at the whole the type
+ * judge read them over their ink's limit (fault of Dec 13, 2026, the lead's D937).
+ */
+export function imageShare(pass: string, image: number): number {
+  return pass === GLASS_PASSES[0] ? image : 1;
+}
+
+/**
  * The drawer of a part that is ONE mesh for the page and so ONE draw a pass: the instrument ring's marks on Wind and on
  * Pressure (`marksMesh` of their staged boxes, dressed as the rod is), and the instrument ring itself (`body` and `dress`
  * handed by its registration below). It stands at the middle object's place, aside of it to the east by that object's value
@@ -274,7 +283,7 @@ export function ribbonLightsAt(lights: GlassInnerLight[], sunDeg: unknown): Glas
  * holds the sets equal; the ring's box is one row of the config). The whole forms as one body about that place, by the middle
  * object's arrival.
  */
-export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2), lights?: (pass: PartPass) => GlassInnerLight[], turned = false): PartDrawer {
+export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2), lights?: (pass: PartPass) => GlassInnerLight[], turned = false, image = 1): PartDrawer {
   // `turned`: the body is turned by the middle object's own rotation (Wind's figure: the wind's bearing and the ring's turn); the others stand as made.
   const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let one: { dress: GlassDress; triangles: number } | null = null;
@@ -293,7 +302,8 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
         one = { dress: dressGlass(context.renderer, mesh, { ...dress(marks), arrival: { radiusM } }), triangles: triangles(mesh) };
       }
       const middle = marks[marks.length >> 1], arrival = middle.arrival;
-      one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
+      // `image`: the share of the body its image in the sea is drawn at (the forming's opacity, in the mirror's pass alone); 1, the whole, where none is given.
+      one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, (arrival ? arrival.opacity : 1) * imageShare(pass.name, image));
       // The body's own lights where the part has them (the ribbon's gold), told anew for each draw.
       if (lights) one.dress.inner(lights(pass));
       model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]);
@@ -351,7 +361,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // Row 490 (the lead's D793 and D892): the marks are a second draw with a dress of their own (`ARCH.marks`), no lights in them; the tube's draw is as it was, less the marks.
   register(ARCH.part, (context) => { const isMark = (one: WorldObject): boolean => typeof one.values[ARCH.tickValue] === 'number'; const marks = createMarksDrawer(context, (all) => archBody(all, 'marks'), (all) => archMarksDress((all.find(isMark) ?? all[0]).box[0] / 2)); return both(createMarksDrawer(context, (all) => archBody(all, 'tube'), (pieces) => archDress(pieces[0].box[1] / 2),
     // The bearing: the small things' builder, Dec 12, 2026 (the night's glow at the nearer foot). AND OFF WITH NO SUNRISE AND NO SUNSET IN REACH (the same builder, the same day; the lead's ruling of 5:28 PM MT; `archLit`).
-    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }), { ...marks, draw(pass: PartPass) { if (pass.objects.some(isMark)) marks.draw(pass); } }); });
+    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }, false, ARCH.image.tube), { ...marks, draw(pass: PartPass) { if (pass.objects.some(isMark)) marks.draw(pass); } }); });
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
