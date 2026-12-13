@@ -12,7 +12,7 @@ import { bare, numberOf, present, sentences, shortMinutes } from '../shared/word
 import { FEELS_LINE_INK, inkStyle } from '../../type';
 import { controlPlaces } from '../../controls/places';
 import { limitUnder } from '../../frame/ink';
-import { lineWide, roleSize } from '../../frame/typeBox';
+import { lineWide, roleSize, roleWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
@@ -260,7 +260,7 @@ export function pillBox(seat: NameEnd, word: string, s: number, f = 1): { x: num
 }
 
 /** The text size factor f of R44 as the root holds it now (src/app/textSize.ts); 1 where no page stands, as in capture. */
-function textSizeNow(): number {
+export function textSizeNow(): number {
   if (typeof document === 'undefined') return TEXT_SIZE_FACTOR.min;
   const f = Number.parseFloat(document.documentElement.style.getPropertyValue(TEXT_SIZE_VARIABLE));
   return Number.isFinite(f) ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, f)) : TEXT_SIZE_FACTOR.min;
@@ -500,7 +500,9 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
         : frame.layout === 'iphone'
           ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
           : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
-  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
+  // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room / textSizeNow(), roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
@@ -540,7 +542,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
           )}
-          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></Put> : null}
+          {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. The wrapper is a block: an inline block sat on its parent line's baseline and set the line 5 px lower at f 1 too (row 527, MEASURED at 393 x 852). */}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
         </Box>
         ),
     },
@@ -561,6 +564,16 @@ export interface HeroRows {
   fit?: number;
   /** The widest the numeral may stand, reference px from its box's left edge: a wider one is set smaller, on the same baseline. */
   most?: number;
+  /**
+   * The feels line goes down with the condition's height at a raised text size (R44): by the gap between the two rows
+   * times (f - 1), nothing at f 1. For the layouts whose two rows stand closer than the condition is tall at f 1.3.
+   * FOUND on live stills with f 1.3, Dec 12, 2026: the condition's descenders stood on the feels line at 667 x 375
+   * and at 393 x 852. iPad and Desktop keep their rows: there the two lines stay apart (2 px on an iPad still), and
+   * a feels line set lower ran into the ring's label of 9 PM. The wrapper that carries the shift is a block: as an
+   * inline block it sat on its parent line's baseline, 6 px lower at f 1 too, half a px over a warning's label
+   * (row 527, MEASURED at 393 x 852, Dec 12, 2026).
+   */
+  feelsFollows?: boolean;
 }
 
 /** Where the numeral's baseline stands under the top of its line box, as a share of its size (line height 1): my reading of the face's rise and fall, not measured on a still. */
@@ -577,7 +590,7 @@ export function heroRowsOn(layout: TypeLayout, frame: Pick<FrameLayout, 'bands' 
   if (layout === 'desktop') return { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 };
   if (layout === 'ipad') return { numeral: -15, condition: 148, feels: 187.5, note: 231, inset: 11.5 };
   const fit = frame.bands ? frame.bands.heroNumeral / (112 * frame.s) : 1;
-  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit };
+  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit, feelsFollows: true };
 }
 
 /** The top of the note's first line under the top of its bar, reference px, as Desktop 01 has it. */
@@ -650,6 +663,12 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   // The note's two lines stand 15 px in, beside the 40 px bar, and wrap at 330 px.
   if (rows.note !== undefined) lines.forEach((text) => lineOf(text, 'sentence', rows.note!, 44, 15, 330));
   said.forEach((text, i) => (i === 0 ? lineOf(text, 'condition', rows.condition, 40) : lineOf(text, 'body', second + (i - 1) * 22, 24)));
+  // The words of a state at a raised text size (R44): a line grows only as far as it ends on the page's margin, never
+  // under 1. FOUND on a live still at 393 x 852 with f 1.3, Dec 12, 2026: the first line of the state that has no
+  // weather ran off the right edge. Only where the block is placed in the frame's own px, as the phones place it.
+  const saidRoom = at.space === 'frame' ? (frame.W - frame.margin - at.x) / frame.s : null;
+  const saidGrow = (text: string, role: 'condition' | 'body'): number =>
+    saidRoom === null ? TEXT_SIZE_FACTOR.max : Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, saidRoom / Math.max(1, roleWide(text, role, frame.layout))));
   return [
     {
       name: 'hero',
@@ -686,7 +705,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></Seated> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
                 <Seated frame={frame} flow={flow} was={noteSeat(old, 0, 0)} here={noteSeat(rows, 0, 0)}>
@@ -699,7 +718,13 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
             ) : null}
           </div>
           {said.map((line, i) => (
-            <Seated key={line} frame={frame} flow={flow} was={old ? { x: 0, y: i === 0 ? old.condition : secondWas + (i - 1) * 22 } : null} here={{ x: 0, y: i === 0 ? rows.condition : second + (i - 1) * 22 }}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></Seated>
+            <Seated key={line} frame={frame} flow={flow} was={old ? { x: 0, y: i === 0 ? old.condition : secondWas + (i - 1) * 22 } : null} here={{ x: 0, y: i === 0 ? rows.condition : second + (i - 1) * 22 }}>
+              {textSizeNow() > saidGrow(line, i === 0 ? 'condition' : 'body') ? (
+                <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: saidGrow(line, i === 0 ? 'condition' : 'body') } as CSSProperties}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></span>
+              ) : (
+                <StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords>
+              )}
+            </Seated>
           ))}
         </Box>
         </Sized>
