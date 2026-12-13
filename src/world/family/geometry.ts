@@ -653,7 +653,7 @@ export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
     const path: [number, number][] = [], radius: number[] = [], thick = (spanM * (scale === 'small' ? S.small.thickShare : S.thickShare)) / 2;
     for (let k = 0; k <= steps; k++) {
       const u = k / steps;
-      path.push([(x + lean * wave * Math.sin(TURN * waves * u)) * spanM, (y + tall * u) * spanM]);
+      path.push([(x + (scale === 'small' && S.small.oneLean ? 1 : lean) * wave * Math.sin(TURN * waves * u)) * spanM, (y + tall * u) * spanM]);
       radius.push(thick * Math.min(S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy), S.endShare + (1 - S.endShare) * Math.min(1, (1 - u) / (1 - S.tipFrom))));
     }
     return tubeMesh(path, radius, S.around[scale], S.depth);

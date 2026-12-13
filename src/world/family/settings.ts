@@ -281,7 +281,8 @@ export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445
  * `endShare`. Each strand now [foot across, foot up, height, the wave's reach, which way it first leans].
  * AT ROW SIZE (`small`; the lead's order of Dec 12, 2026, 2:37 PM MT, item d: "the wisps striped at row size"). SEEN on the live iPhone at the low level (4:29 PM MT): three wisps of a wave and a half,
  * each a pale middle between two bright rim lines with the gloss band down it, stood about 35 px wide as a comb of thin broken stripes. At the small scale a wisp is one plain pale body: one wave,
- * whole cover, no rim line, no gloss band, nothing seen through it; as thick as at the medium scale (0.10 of 35 px leaves a gap of two pixels between wisps; thicker and they close to one blot).
+ * whole cover, no rim line, no gloss band, nothing seen through it, a little thicker than at the medium scale (`thickShare`), and all three lean the same way (`oneLean`): with the middle
+ * wisp leaning against its neighbours, as at the medium scale, the three of one wave met and stood as a letter M (SEEN, iPhone live low, 5:12 PM MT).
  */
 export const SMOKE = {
   sunShare: 0.74,
@@ -289,7 +290,7 @@ export const SMOKE = {
   strands: [[-0.088, -0.48, 0.69, 0.04, 1], [0.077, -0.45, 0.905, 0.045, -1], [0.226, -0.46, 0.7, 0.04, 1]],
   waves: 1.5, thickShare: 0.1, footShare: 0.2, swellBy: 0.3, tipFrom: 0.6, endShare: 0.15, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 20, small: 10 }, around: { medium: 8, small: 6 },
-  small: { waves: 1, thickShare: 0.13, bright: 1, cover: 1, rim: 0, blur: 1 },
+  small: { waves: 1, thickShare: 0.11, oneLean: true, bright: 1, cover: 1, rim: 0, blur: 1 },
 } as const;
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 3 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
