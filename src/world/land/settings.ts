@@ -441,12 +441,15 @@ export const STORM_SLAB = {
     // `underPx` CSS px high (SCREENS R03: under the iPad's least height). Its light: less of it (the face is dark wet water under the type, as approved 13's is), none more to the left, and a far
     // edge that keeps more of it. `most`: the greatest its picture holds (the piece's own `light.most` is 36, a light of 0.07 at this size is under one
     // step of 255 there and the face showed rings of red and green: SEEN Dec 13, 2026), read by a dress of the Short frame's own (./storm.ts). A FIRST FORM.
-    short: { stagedBy: 'desktop', underPx: 651, times: 0.17, most: 0.75, far: 0.6, farReach: 0.55, near: 0.85, lean: 0, leanReach: 0.3 },
+    // SCREENS' count of Dec 13, 2026, 2:49 PM MT (white at the word's share over the brightest twentieth of the ground in the word's box) left the rod's
+    // "20,000" at 2.95 to 1 at 568x320: the far edge mirrors the sky's bright foot, so it keeps less of the light (`far` 0.3 where it was 0.6), the
+    // face a little less (`times` 0.15 from 0.17) and the picture's greatest falls with them (`most` 0.4 from 0.75) so the far edge still holds over ten steps.
+    short: { stagedBy: 'desktop', underPx: 651, times: 0.15, most: 0.4, far: 0.3, farReach: 0.55, near: 0.85, lean: 0, leanReach: 0.3 },
     // LAB (row 617): BY DAY. A size named here has this light where the frame's sun is up (its own row is the fit to the approved picture, a dusk: the
     // iPhone's face at 11 PM measured 61,88,114 right of the rod where approved iPhone 13 has 50,87,113, and 122,158,176 at noon, the rod's "10,000"
     // at 2.65 to 1 under the judge's floor of 3). The iPhone's: its own row with less light. `most` as the Short frame's. A FIRST FORM: the light changes
     // in one frame as the sun crosses the horizon, as the glass's own light does there.
-    day: { iphone: { times: 0.45, most: 2.5, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 } },
+    day: { iphone: { times: 0.27, most: 2.5, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 } },
   } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }>> & { short?: { stagedBy: 'desktop' | 'ipad' | 'iphone'; underPx: number; times: number; most: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }; day?: Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; most: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }>> },
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
