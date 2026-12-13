@@ -293,20 +293,37 @@ export const VEIL = {
  * and a dark thread of this text covers little, so its cover is raised (the card's own is still capped at whole).
  * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
  * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
+ * THE RAG IS AN ARM THAT TRAILS ROUND THE FUNNEL (Dec 12, 2026, 7:25 PM MT, order 278, the lead's rows of D679: the
+ * rags were straight stippled leaning streaks with hard specks where the picture has two dark curling arms, and
+ * nothing stood beside the funnel at the loop's quarters, where one rag was end on before it and the other hidden
+ * behind). No new text, three things in numbers. (1) An arm: its inner end goes round close to the axis (`inner`)
+ * and its outer end round a wide circle a share of a turn BEHIND it (`lagDeg`), rising by its own height on the way;
+ * the card is the straight run between the two as the eye sees it. So at the loop's quarters, where the inner ends
+ * stand before and behind the funnel, the two arms reach out to its two sides, and what is end on to the eye is now
+ * an eighth of a loop on and brief. (2) The curl: the text's own centre line (two waves and the warp of the place)
+ * was there all along but drawn on a narrow card under a veil as wide as the card, so nothing of it showed; the card
+ * is wider and its veil narrow (`card`'s fourth), so the arm snakes inside it. (3) Soft: one tile across the card
+ * (`across`, the stretch) where there were more than three, so the smoke has no fine specks.
+ * WRONG STILL: bluer and darker than the picture's grey smoke; a few thin dark kinks; an arm is not cut by the
+ * funnel's edge where it passes behind; both arms are end on to the eye at once twice a loop (an eighth past each
+ * half); the arms are smaller and lower than the picture's (since 10:20 PM MT the foot stands on past the inner end,
+ * `past`, so what is seen begins at the funnel, where it began a funnel's width off it).
  */
 export const WISPS = {
   /** The part whose objects it circles. */
   of: 'tornado-funnel',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. */
-  across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
-  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 1, 1, 0.6],
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. `across` was 2 until 7:25 PM MT: fine specks. `skyShare` was 0.6 until 10:20 PM MT: the arms were blue violet beside a grey green funnel (SEEN); at 1 bluer, at 0.15 brown. */
+  across: 0.6, strand: 0.5, travel: 1, skyShare: 0.35,
+  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width (0.3 and 0.6 until 7:25 PM MT: a veil as wide as its narrow card showed none of its centre line's curl). */
+  card: [1.0, 1, 1, 0.35],
   /** The cover of a card (over 1: the text's threads are thin, and a dark one at 0.85 was a faint scratch, MEASURED; what is drawn is capped at whole); how far nearer the eye than its orbit's near side it is tested, of the box's width. */
   cover: 2, before: 0.6,
-  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark since 6:10 PM MT: they were 0.065 and 0.08, 4.4 and 3.6 long, 1.2 and 1.0 wide, on orbits of 1.4 and 1.2; the orbits are wider so that a rag whole beside the funnel has its inner end at it, as the picture's). */
-  two: [[0.3, 1.9, 4.0, 0.9, 0.23, 1, 0.010], [0.52, 1.6, 3.4, 0.8, 0.67, 0.85, 0.011]],
-  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees (24 until 6:20 PM MT: the picture's rise more steeply); the share of its length seen where its run points at the eye (before and behind the axis: it runs outward; 0.45 left a short grey level smear across the funnel at the loop's quarter, MEASURED, at 0.2 it is narrower than the funnel there); behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
-  turns: 1, tiltDeg: 32, endOn: 0.2, hide: [0.3, 0.75],
+  /** The two, each: the height of its middle from the funnel's foot (a share of the box's height), the circle its outer end goes round, the height its outer end stands over its inner one and its card's width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark since 6:10 PM MT). Until 7:25 PM MT the second and third were an orbit's radius (1.9, 1.6) and a length (4.0, 3.4) and the cards 0.9 and 0.8 wide. */
+  two: [[0.3, 5.0, 2.0, 2.4, 0.23, 1, 0.010], [0.5, 4.4, 1.7, 2.1, 0.67, 0.85, 0.011]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the circle its inner end goes round (of the box's width: the end's own fade in the text hides it, so it stands inside the funnel's edge); how far round its outer end trails its inner one, degrees; behind the funnel, the cover is none while the card's middle is within the first of these of the axis on the screen and whole from the second (box widths). */
+  turns: 1, inner: 0.2, lagDeg: 45, hide: [0.3, 0.9],
+  /** How far past its inner end the card's foot stands, a share of the run (Dec 12, 2026, 10:15 PM MT: the text's own fade at a card's foot hides its first fifth, so an arm that began at the funnel was seen to begin a funnel's width off it; the foot now stands this far on, through the axis, and what is seen begins at the funnel). */
+  past: 0.25,
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -314,14 +331,18 @@ export const WISPS = {
 } as const;
 
 /**
- * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its middle across and
- * toward the eye from the axis (box widths), its tilt in degrees, its length as seen (box widths) and the share of its
- * cover that shows. The near side goes from screen left to right (3.19: counterclockwise from above).
+ * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its card's middle across
+ * and toward the eye from the axis (box widths), the angle its run stands at on the screen from level right (degrees:
+ * its inner end is the card's foot), its length as seen (box widths) and the share of its cover that shows. The inner
+ * end's near side goes from screen left to right (3.19: counterclockwise from above); the outer end trails it.
  */
 export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
-  const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
-  const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
-  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * c * c), s < 0 ? t * t * (3 - 2 * t) : 1];
+  const T = WISPS, [, far, rise] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), b = a + T.lagDeg * Math.PI / 180;
+  const x0 = T.inner * Math.cos(a), z0 = T.inner * Math.sin(a), x1 = far * Math.cos(b), z1 = far * Math.sin(b);
+  // The card's foot stands `past` of the run beyond the inner end; the card is the straight run from that foot to the outer end.
+  const x = (x0 + x1 - T.past * (x1 - x0)) / 2, z = (z0 + z1 - T.past * (z1 - z0)) / 2;
+  const t = Math.min(1, Math.max(0, (Math.abs(x) - T.hide[0]) / (T.hide[1] - T.hide[0])));
+  return [x, z, Math.atan2(rise, x1 - x0) * 180 / Math.PI, (1 + T.past) * Math.hypot(x1 - x0, rise), z < 0 ? t * t * (3 - 2 * t) : 1];
 }
 
 /**
@@ -737,8 +758,8 @@ export const createWispsSheetDrawer = (context: PartContext): PartDrawer => shee
   for (const o of pass.frame.objects) {
     if (o.part !== T.of) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * sheetShare(o);
-    T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
-      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
+    T.two.forEach(([up, far, rise, wide, seed, share, grey], n) => {
+      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h - T.past * rise * w / 2;
       if (n < from || !(k * shown > 0)) return;
       u.uSeed!.value = seed; u.uBright!.value = k * share * shown; u.uTone!.value = grey; u.uNear!.value = (T.before + far - z) * w;
       // The funnel's own lean (the world's: its top stands to the side of its foot), so the orbit's middle is on the axis at the card's height.
