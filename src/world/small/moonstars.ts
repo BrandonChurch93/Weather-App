@@ -4,7 +4,7 @@
 
 import { BEATS_PER_BAR } from '../../core/settings';
 import type { GlassInnerLight } from '../glass/dress';
-import { MOON_TWINKLE } from './settings';
+import { MOON_SHIFT, MOON_TWINKLE } from './settings';
 
 /**
  * How far star `index` of `count` stands in a `twinkle` at `motionBars` (0: none; 1: its peak). The twinkles stand on fixed beats: the first at `atBeat`, then
@@ -23,4 +23,14 @@ export function starTwinkle(motionBars: number, index: number, count: number, re
 /** The light a twinkle adds round a star's heart, in the star's own space: none at level 0. `wideM`: the star's staged width. */
 export function twinkleFlare(wideM: number, level: number): GlassInnerLight[] {
   return level > 0 ? [{ at: [0, 0, 0], radiusM: wideM * MOON_TWINKLE.radius, amount: MOON_TWINKLE.amount * level }] : [];
+}
+
+/**
+ * How far across (metres, to the right as seen) star `index` of `count` slides at `loop` of the loop as the ball of width `ballM` turns (settings: MOON_SHIFT): its own depth in the
+ * ball times the sine of the ball's turn, a quarter loop behind the hover. The stars stand at depths of their own, so they shift against each other. None with reduced motion.
+ */
+export function starShift(index: number, count: number, loop: number, ballM: number, reduced = false): number {
+  if (reduced || count < 1) return 0;
+  const S = MOON_SHIFT, depth = ballM * (S.depth[0] + (S.depth[1] - S.depth[0]) * (count > 1 ? index / (count - 1) : 0.5));
+  return depth * Math.sin(((S.deg * Math.PI) / 180) * Math.sin(Math.PI * 2 * (loop - S.behind)));
 }
