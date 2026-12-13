@@ -92,27 +92,29 @@ describe('the births of the rain', () => {
   });
 
   it('lets a boxed fall run out with its leaving cloud: nothing new is born, the air lands at its own speed, the last by `outShare`', () => {
-    const beatS = LOOP_S / (MOTION.loopBars * MOTION.beatsPerBar), stopped = (gapM: number, share: number): number => rainBirths(rain({ born: 0, gapM }, { way: 'unform', share, weatherBorn: false }), at).stoppedS;
-    for (const gapM of [0.1147, 0.0814, 0.036, 0.407, 0.6]) { // the Map's box on Desktop and on iPhone, the Storm's, the jar's on iPhone (the land's count), and a deeper one than any staged
-      const fallS = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S, outS = RAIN.births.outShare * RAIN.births.leaveBeats * beatS, letsS = Math.min(outS - fallS, RAIN.hangShownS), stopS = Math.max(outS - RAIN.hangShownS - fallS, 0);
+    const beatS = LOOP_S / (MOTION.loopBars * MOTION.beatsPerBar), stopped = (gapM: number, share: number, drop = 0): number => rainBirths(rain(drop > 0 ? { born: 0, gapM, drop } : { born: 0, gapM }, { way: 'unform', share, weatherBorn: false }), at).stoppedS;
+    for (const [gapM, drop] of [[0.1147, 0], [0.0814, 0], [0.036, 0], [0.407, 10], [0.6, 0]]) { // the Map's box on Desktop and on iPhone, the Storm's, the jar's on iPhone (the land's count; a miniature, it states its drops), and a deeper one than any staged
+      const out = drop > 0 ? RAIN.births.outShare.miniature : RAIN.births.outShare.box;
+      const fallS = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S, outS = out * RAIN.births.leaveBeats * beatS, letsS = Math.min(outS - fallS, RAIN.hangShownS), stopS = Math.max(outS - RAIN.hangShownS - fallS, 0);
       expect(letsS).toBeGreaterThan(0);
-      expect(stopped(gapM, 0)).toBe(0);
+      expect(stopped(gapM, 0, drop)).toBe(0);
       let was = 0;
       for (let share = 0.01; share <= 1; share += 0.01) {
-        const now = stopped(gapM, share), clockS = share * RAIN.births.leaveBeats * beatS - stopS; // the time since the stop: the fall is born on while its object stands whole
+        const now = stopped(gapM, share, drop), clockS = share * RAIN.births.leaveBeats * beatS - stopS; // the time since the stop: the fall is born on while its object stands whole
         if (clockS <= 1e-9) { expect(now).toBe(0); continue; }
         expect(now).toBeGreaterThanOrEqual(clockS - 1e-9); // from the stop on nothing new is born
         expect(now).toBeGreaterThan(was); // no bead comes back
         if (clockS - 0.01 * RAIN.births.leaveBeats * beatS > letsS) expect(now - was).toBeCloseTo(0.01 * RAIN.births.leaveBeats * beatS, 9); // what has let go falls at its own speed
         was = now;
       }
-      expect(stopped(gapM, RAIN.births.outShare)).toBeCloseTo(RAIN.hangShownS + fallS, 9); expect(stopped(gapM, RAIN.births.outShare - 0.01)).toBeLessThan(RAIN.hangShownS + fallS); // the last drop to let go lands at `outShare`, and not before
+      expect(stopped(gapM, out, drop)).toBeCloseTo(RAIN.hangShownS + fallS, 9); expect(stopped(gapM, out - 0.01, drop)).toBeLessThan(RAIN.hangShownS + fallS); // the last drop to let go lands at `outShare`, and not before
       expect(stopS > 0).toBe(gapM < 0.6); // every staged box is born on into its leave; only the deeper one stops as the leave begins
     }
     // The open rain keeps the clock's own stop.
     expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.leaveBeats * beatS, 9);
     // Tied to the cloud it hangs from (the land's `cloudCome` and `MAP_CLOUDS.arrival`, the stage's `unform`): at `outShare` the cloud's vapour still stands to the eye.
-    const glass = unform(RAIN.births.outShare * FORM_BEATS), body = cloudCome({ way: 'unform', share: RAIN.births.outShare, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false }).body;
+    expect(RAIN.births.outShare.box).toBeLessThan(RAIN.births.outShare.miniature); // a fall of its own drops may not outlast its cloud; the jar's goes with its jar
+    const glass = unform(RAIN.births.outShare.box * FORM_BEATS), body = cloudCome({ way: 'unform', share: RAIN.births.outShare.box, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false }).body;
     expect(Math.pow(Math.min(Math.max(2 * body, 0), 1), MAP_CLOUDS.arrival.vapour.power)).toBeGreaterThan(0.05);
   });
 
