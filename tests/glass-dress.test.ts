@@ -568,7 +568,7 @@ describe('glass dressed on any closed mesh', () => {
   });
 
   // A line of light along a ray's middle (the family's ask; the lead's yes of Dec 7, 2026, 5:22 AM MT): the seam alone, two numbers by dress. The glass's own text reads neither.
-  it('hands a ray\'s line by dress to the solid\'s text as two numbers, 0 and 0 where a dress names none, declared only where a fire is compiled', () => {
+  it('hands a ray\'s line by dress to the solid\'s text as three numbers (the amount, the power, the least width on screen in px), 0 where a dress names none, declared only where a fire is compiled', () => {
     const drawn: ShaderMaterial[] = [];
     const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
     const card = renderer as unknown as WebGLRenderer;
@@ -584,11 +584,14 @@ describe('glass dressed on any closed mesh', () => {
     };
     publishGlass(card, {});
     try {
-      expect(of()).toEqual([0, 0]);
-      expect(of({ amount: 2.5, thin: 0.125 })).toEqual([2.5, 0.125]);
+      expect(of()).toEqual([0, 0, 0]);
+      expect(of({ amount: 2.5, thin: 0.125 })).toEqual([2.5, 0.125, 0]);
+      expect(of({ amount: 2.5, thin: 0.125, leastPx: 1.5 })).toEqual([2.5, 0.125, 1.5]);
     } finally { publishGlass(card, null); }
     const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
-    expect(fired).toContain('uniform vec2 uFireRayLine;');
+    expect(fired).toContain('uniform vec3 uFireRayLine;');
+    // Row 602: with no least width the line is as it was (rk 1); the widened line gives its amount down by the same share.
+    expect(fired).toContain('if(uFireRayLine.z > 0.0){'); expect(fired).toContain('(uFireRayLine.x * rl * rk)');
     expect(plain).not.toContain('uFireRayLine');
   });
 
