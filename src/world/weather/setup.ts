@@ -82,7 +82,10 @@ export function rainUniforms(o: RainSetup) {
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
     uTake: { value: new THREE.Vector3(RAIN.take.k, RAIN.take.at, RAIN.take.most) },
-    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    // What a driven rain keeps of this layout's dress (RAIN.driven): a thread's length, a lead's width and a lead's
+    // cover. No shader reads it: `rainDress` mixes the three toward it by the frame's wind.
+    uDriven: { value: new THREE.Vector3(RAIN.streak.lenM * (o.layout ? RAIN.driven.len[o.layout] : 1), RAIN.lead.wide * (o.layout ? RAIN.driven.wide[o.layout] : 1), RAIN.lead.cover * (o.layout ? RAIN.driven.cover[o.layout] : 1)) },
+    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover * (o.layout ? RAIN.lead.layoutCover[o.layout] : 1), RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
@@ -288,12 +291,17 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
-const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uLead', 'uLeadLight'] as const;
+const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
+  // A driven rain (RAIN.driven): by the frame's wind at the sculpture (`uLeanK`, the gust in it) the three give way to
+  // what the layout keeps for it. With no wind over the first speed, and where the two are one number, none moves.
+  const windMS = RAIN.mphMS * RAIN.windAtSculpture, give = THREE.MathUtils.smoothstep(u.uLeanK.value.y, RAIN.driven.mph[0] * windMS, RAIN.driven.mph[1] * windMS), d = u.uDriven.value;
+  const toward = (now: number, driven: number): number => (give <= 0 || now === driven ? now : now * (1 - give) + driven * give);
+  u.uStreak.value.w = toward(u.uStreak.value.w, d.x); u.uLead.value.z = toward(u.uLead.value.z, d.y); u.uLeadSky.value.y = toward(u.uLeadSky.value.y, d.z);
 }
 
 /**
