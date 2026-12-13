@@ -69,7 +69,8 @@ export const RELIEF_BAND = {
 
 /** The whole reading, as the baked land's samplers take it. */
 /** The ground's own folds (lab; ./baked.ts, `LandReading.ground`). STARTS by the pictures against approved Desktop 09. */
-export const RELIEF_GROUND = { overTexels: 20, share: 0.9, fullM: 700, softTexels: 0.7, nearTexels: 40, plainM: [25, 90] } as const;
+// Second cell (D1204): a wider bell so it reads as ranges, not gullies; a faint fine scale on it; a higher plain line so the basins go smooth.
+export const RELIEF_GROUND = { overTexels: 56, share: 1.5, fullM: 1500, softTexels: 1.4, nearTexels: 36, plainM: [220, 520], fine: { overTexels: 8, share: 0.25, fullM: 400 } } as const;
 export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, ground: RELIEF_GROUND } as const;
 
 /**

@@ -236,9 +236,10 @@ export interface LandReading {
    * A third kind, in place of both (a lab by look, toward approved 09's ground): the ground's own folds. The ground less
    * itself under a bell `overTexels` wide, over AND under, pressed toward `fullM` metres, kept by `share`, softened under
    * `softTexels`; none where the country about it (that standing's size under a bell `nearTexels` wide) is under
-   * `plainM[0]` metres, whole from `plainM[1]`: a plain is smooth.
+   * `plainM[0]` metres, whole from `plainM[1]`: a plain is smooth. `fine`, where given: a second, fainter scale laid on the
+   * first, the ground less itself under its own narrower bell, pressed toward its own `fullM`, kept by its own `share`.
    */
-  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number] };
+  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number]; fine?: { overTexels: number; share: number; fullM: number } };
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
     crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number; noneM?: number } };
@@ -295,9 +296,12 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
     const under = yield* softenedBroadSteps(heights, width, height, g.overTexels);
     const over = yield* field((i) => heights[i]! - under[i]!);
     const rough = yield* softenedBroadSteps(yield* field((i) => Math.abs(over[i]!)), width, height, g.nearTexels);
+    let fineOver: Float32Array | null = null;
+    if (g.fine) { const fineUnder = yield* softenedBroadSteps(heights, width, height, g.fine.overTexels); fineOver = yield* field((i) => heights[i]! - fineUnder[i]!); }
     const folds = yield* softenedSteps(yield* field((i) => {
       const t = Math.min(1, Math.max(0, (rough[i]! - g.plainM[0]) / (g.plainM[1] - g.plainM[0]))), there = t * t * (3 - 2 * t);
-      return (g.share * there * over[i]!) / (1 + Math.abs(over[i]!) / g.fullM);
+      const fine = fineOver ? (g.fine!.share * fineOver[i]!) / (1 + Math.abs(fineOver[i]!) / g.fine!.fullM) : 0;
+      return there * ((g.share * over[i]!) / (1 + Math.abs(over[i]!) / g.fullM) + fine);
     }), width, height, g.softTexels);
     rises = yield* field((i) => Math.max(folds[i]!, -reading.baseShare * base[i]!)); // never under the sea's level
   } else {
