@@ -15,7 +15,7 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from '
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
-import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
+import { GLASS_OVER_PASS, GLOW_OUT, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
@@ -792,13 +792,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cutMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_CUT_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uStep: { value: new THREE.Vector2() }, uCut: { value: new THREE.Vector2(1, glow ? glow.threshold : 1) } } });
   const blurMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() } } });
   const sCut = single(new THREE.Mesh(quad, cutMat)), sBlur = single(new THREE.Mesh(quad, blurMat));
+  const outMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, new THREE.MeshBasicMaterial({ color: 0, depthTest: false, depthWrite: false })), sOut = single(outMesh);
   if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); }
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
-    if (!glow) return;
+    if (!glow) { GLOW_OUT.length = 0; return; }
     cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
     cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
+    // LAB (the lead's D1226): a body whose dress asks it (`glowOut`, glass/dress.ts) is drawn black over the cut, so its own light never enters the soft copies.
+    for (const one of GLOW_OUT) { outMesh.geometry = one.geometry; outMesh.matrix.copy(one.model); outMesh.matrixWorld.copy(one.model); r.render(sOut, cam); }
+    GLOW_OUT.length = 0;
     for (let i = 0; i < glowRT.length; i++) {
       const [a, b] = glowRT[i];
       // The bell keeps its share of the frame: a copy drawn narrower than its own width steps that much wider (1 at its own width).
