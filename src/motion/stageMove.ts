@@ -382,7 +382,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // ONE BODY (LAB, `PLACE_SLIDE.one`; the lead's D1272 item 3, Dec 13, 2026): two places of different kinds that hold the SAME sculpture. The kit excepts only the
   // same kind (9.3, "If both places have the same kind, the sculpture and its weather stay"), and the world marches one glass body a frame, so the one body goes
   // off clouded and thinning to nothing at the turn, and from the turn the same body comes from the other side. No frame holds two.
-  const one = PLACE_SLIDE.one && heroWas?.part === heroWill?.part && from.air.kind !== to.air.kind;
+  const one = PLACE_SLIDE.one && (PLACE_SLIDE.oneEvery || heroWas?.part === heroWill?.part) && from.air.kind !== to.air.kind;
   const far = !moves || !heroWas || !heroWill || (heroWas.part === heroWill.part && !one) || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * ((PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
   const alone = one && far !== 0;
   // Both stand only where the slide parts them (MEASURED Dec 13, 2026, 11:30 AM MT, lab 01e9034b, Desktop, kind to kind, rainbow to sunny, with both standing in one place:

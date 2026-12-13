@@ -338,8 +338,11 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * MEASURED at the turn in place's 0.5 (Dec 13, 2026, 1:15 PM MT): the comer was first handed 0.18 m off its rest (58 px on iPhone) and hardly read as coming from
  * the side. At 0.3 (MEASURED 1:53 PM MT by the law at 60 frames a beat) its first frame is handed 0.34 m off (109 px on iPhone) with 0.7 beat to come in, and the
  * goer thins from a half to nothing over 18 frames of the live rate, 0.028 a frame.
+ * `oneEvery` (LAB, the lead's restart note of Dec 13, 2026, 2:17 PM MT, "rainbow to sunny as one body"): true takes the one body to two places whose sculptures
+ * differ too (Denver's cloud, Nampa's sun): the cloud is gone at the turn and the sun comes from the turn, no frame holds both. false leaves them the two
+ * vapours that cross (the head 0584c14d).
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, one: true as boolean, oneTurn: 0.3, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', apart: 1 as number, least: 0.2, one: true as boolean, oneEvery: true as boolean, oneTurn: 0.3, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[] } as const;
 /** The slide's law at its nearest: the least of ((1 + s) / 2)^2 + s'^2 with s' = 1 - s over the vapour's beat (at s = 3/5), the share of the slide's whole way the two bodies stand apart there (./stageMove.ts, `carry`, `come`). */
 export const PLACE_SLIDE_NEAREST = 4 / 5;
 
