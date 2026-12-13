@@ -3,14 +3,16 @@
 // hour chart. A page names what each slot holds; this file places it. The
 // bottom row is the frame's and the instrument is the world's.
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { controlPlaces } from '../../controls/places';
 import { copy } from '../../copy';
 import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import { limitUnder } from '../../frame/ink';
 import { labelWide, lineWide, roleHigh, roleSize, roleWide } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
+import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { splitUnit } from '../shared/words';
 import { CHART_COLUMNS, CHART_LABEL_LINE, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_CLEAR, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
@@ -76,9 +78,10 @@ export function FactValue({ texts, gap }: { texts: readonly string[]; gap: numbe
 }
 
 /** A small capitals label over a value. */
-export function Fact({ label, texts, width, gap = 0 }: { label: string; texts: readonly string[]; width: number; gap?: number }): ReactNode {
+export function Fact({ label, texts, width, gap = 0, grow }: { label: string; texts: readonly string[]; width: number; gap?: number; grow?: number }): ReactNode {
+  // `grow`: the text size factor the row holds its facts at (`factSeats`), where the page's own is larger.
   return (
-    <div className={styles.fact} style={{ width }} data-fact={label}>
+    <div className={styles.fact} style={grow !== undefined ? ({ width, [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : { width }} data-fact={label} data-held-f={grow !== undefined ? '' : undefined}>
       <span className={typeClass('label')}>{label}</span>
       <FactValue texts={texts} gap={gap} />
     </div>
@@ -114,9 +117,21 @@ export function dotHeights(raws: readonly number[]): number[] {
   return raws.map((raw) => (high > low ? (raw - low) / (high - low) : 0.5));
 }
 
+/**
+ * The number a column's dot stands by: the number the column shows, so two columns that read the same stand at one
+ * height. FOUND on a still, Dec 13, 2026 (Wind under the hurricane, iPhone): eight columns read 81 and the dot of NOW
+ * stood at the band's foot with the seven after it at its top, because the dots went by the readings before they
+ * were rounded (80.8 and 81.3). A value whose words hold no number stands by its reading.
+ */
+export function shownNumber(value: Value): number {
+  const shown = Number(value.text.replace(/,/g, '').replace('\u2212', '-'));
+  if (value.text.trim() !== '' && Number.isFinite(shown)) return shown;
+  return typeof value.raw === 'number' ? value.raw : 0;
+}
+
 /** The hour chart. `px` turns reference px into frame px. */
-export function HourChart({ columns, places, px }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number }): ReactNode {
-  const heights = dotHeights(columns.map((column) => (typeof column.value.raw === 'number' ? column.value.raw : 0)));
+export function HourChart({ columns, places, px, grow }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number; grow?: number }): ReactNode {
+  const heights = dotHeights(columns.map((column) => shownNumber(column.value)));
   const width = px(places.step * CHART_COLUMNS);
   const height = px(places.labels - places.values + 17);
   // A dot's centre keeps half a px inside the band at its top and at its foot.
@@ -141,6 +156,8 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
   return (
     <ol className={styles.chart} style={{ width, height }} aria-label={copy.readAloud.hours} data-chart="">
       {/* The curve's box ends where the curve does, so the fade at its two ends is a mask across the box (reading.module.css). */}
+      {/* One column has no curve: a line says how a reading changes from hour to hour, and one reading says nothing of that. */}
+      {points.length < 2 ? null : (
       <svg className={styles.curve} width={last.x + lead} height={height} aria-hidden="true">
         <defs>
           {/* Its colour is its height's, as the approved pictures have it (Desktop 04, 05, 06): warm at the band's top, blue at its foot. */}
@@ -152,6 +169,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         </defs>
         <path d={path} fill="none" stroke="url(#reading-curve)" strokeWidth={px(2)} strokeLinecap="round" />
       </svg>
+      )}
       {columns.map((column, i) => {
         const lit = i === 0;
         const labelled = places.labelled.includes(i) && column.label !== undefined;
@@ -159,7 +177,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         const side = px(lit ? DOT_LIT : DOT);
         return (
           <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
-            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style }} aria-hidden="true" data-chart-value="">
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style, ...(grow !== undefined ? { [TEXT_SIZE_VARIABLE]: grow } : null) } as CSSProperties} aria-hidden="true" data-chart-value="">
               {column.value.text}
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
@@ -254,6 +272,68 @@ export function factsByNeed(needs: readonly number[], column: number, left: numb
 }
 
 /**
+ * The facts at a larger text size (R44; FOUND live Dec 12, 2026, on iPhone 393 x 852 at f 1.3: Wind's second fact
+ * "Moderate breeze" ran off the page's right edge). `needs` are the facts' widths at the factor 1, `seats` where the
+ * row stands them at 1 (`x` and `width`, reference px), `end` where the row ends. At f a fact keeps its seat, or
+ * starts later where the fact before it needs the room, the least room between them (`FACT_BY_NEED`); where the
+ * last would pass the row's end so, the facts stand by their own widths at f, the last ending where the row ends;
+ * where the row does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1.
+ * `grow` is that factor where it is under f. At the factor 1 the seats stand unless a fact is wider than its own.
+ */
+export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number): { seats: readonly { x: number; width: number }[]; grow?: number } {
+  if (needs.length === 0) return { seats };
+  const left = seats[0]!.x;
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
+  /** Each fact at its seat, or later where the fact before it needs the room; null where the last would pass the row's end. */
+  const pushed = (factor: number): { x: number; width: number }[] | null => {
+    let from = -Infinity;
+    const made = needs.map((need, i) => {
+      const seat = seats[i]!;
+      const x = Math.max(seat.x, from);
+      from = x + need * factor + FACT_BY_NEED.least;
+      return { x, width: Math.max(need * factor, seat.x + seat.width - x) };
+    });
+    return from - FACT_BY_NEED.least <= end ? made : null;
+  };
+  /** Each fact its own width at the factor, the room left shared between them. */
+  const byNeed = (factor: number): { x: number; width: number }[] => {
+    const between = needs.length > 1 ? (end - left - total * factor) / (needs.length - 1) : 0;
+    let x = left;
+    return needs.map((need) => {
+      const one = { x, width: need * factor };
+      x += need * factor + between;
+      return one;
+    });
+  };
+  /**
+   * The row at the factor 1. It is the layout's own while every fact fits its seat. One that does not (fault row 534:
+   * the moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide or on its side) is given its room by the same
+   * rule; and where the row does not hold the three with the least room between, it is shared by their widths, so the
+   * widest has the most (the widths are the type's safe ones, a little over the type as drawn: src/ui/frame/typeBox.ts).
+   */
+  const plain = (): readonly { x: number; width: number }[] => {
+    if (needs.every((need, i) => need <= seats[i]!.width)) return seats;
+    const later = pushed(1);
+    if (later !== null) return later;
+    if (total <= room) return byNeed(1);
+    let x = left;
+    return needs.map((need) => {
+      const one = { x, width: (need * (end - left)) / total };
+      x += one.width;
+      return one;
+    });
+  };
+  if (f <= 1) return { seats: plain() };
+  const later = pushed(f);
+  if (later !== null) return { seats: later };
+  const grow = textSizeIn(total, room, f);
+  if (grow >= f) return { seats: byNeed(f) };
+  if (grow <= 1) return { seats: plain(), grow: 1 };
+  return { seats: byNeed(grow), grow };
+}
+
+/**
  * The data note of R49: one short phrase in body type at 76% white, after a
  * raised dot when something stands before it. The words are the frame's.
  */
@@ -273,6 +353,10 @@ export function shortChartFits(frame: FrameLayout): boolean {
   if (chart === null || row === null) return false;
   return chart.labels + CHART_LABEL_LINE + SHORT_CHART_CLEAR <= row.y;
 }
+
+/** The least room between two values of the hour chart at a larger text size (R44), reference px. */
+export const CHART_VALUE_CLEAR = 4;
+const heldGrow = (grow: number, f: number): number | undefined => (grow < f ? grow : undefined);
 
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
@@ -347,28 +431,36 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   const shown = spec.facts.map((fact, i) => ({ fact, i, texts: fact.values.map((value) => value?.text ?? '') })).filter(({ fact }) => !fact.values.some((value) => value === undefined));
   // A phone's fact wider than its column: the facts stand by their own widths (`factsByNeed`); else three even columns.
   const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
+  const f = textSizeNow();
+  const needs = shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout))));
+  // R44: at a larger text size a fact keeps its seat or starts later, else all stand by their own widths, the row's own factor held where it must be (`factSeats`).
+  const sized = factSeats(needs, shown.map((_, place) => (own ? own[place]! : { x: left + factWidth * place, width: factWidth })), frame.layout === 'iphone' ? room - factsRight : left + FACTS_ACROSS * factWidth, f);
   shown.forEach(({ fact, i, texts }, place) => {
-    const seat = own ? own[place]! : { x: left + factWidth * place, width: factWidth };
+    const seat = sized.seats[place]!;
     parts.push({
       name: `fact:${i}`,
       at: at(seat.x, places.facts - closed),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
       block: { y: -1, width: seat.width, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
-      content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} />,
+      content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} grow={sized.grow} />,
     });
   });
 
   if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || shortChartFits(frame))) {
     const columns = chartColumns(values, spec.chart);
-    if (columns.length >= 2) {
+    // One column is a chart too: a place outside the pressure grid, or a day whose forecast fields are missing, shows the
+    // reading now alone (kit/spec/DATA.md 3.5 and 12.6; fault row 526: such a place had no chart at all).
+    if (columns.length >= 1) {
       const chart = frame.layout === 'iphone' ? { ...places.chart, step: Math.min(places.chart.step, (room - 2 * places.chart.x) / CHART_COLUMNS) } : places.chart;
       parts.push({
         name: 'own:chart',
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
-        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
-        content: <HourChart columns={columns} places={chart} px={px} />,
+        // One column alone is the lit one, so its box carries the lit ink's row and no stricter one.
+        block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: columns.length > 1 ? limitUnder('label.lit', CHART_VALUE.white, 'label') : limitUnder('label.lit') },
+        // R44 (FOUND live Dec 12, 2026, iPhone at f 1.3: Pressure's values ran into one another): the values grow as far as a column holds the widest with `CHART_VALUE_CLEAR` beside it.
+        content: <HourChart columns={columns} places={chart} px={px} grow={heldGrow(textSizeIn(Math.max(...columns.map((column) => roleWide(column.value.text, 'secondLine', frame.layout))), chart.step - CHART_VALUE_CLEAR, f), f)} />,
       });
     }
   }

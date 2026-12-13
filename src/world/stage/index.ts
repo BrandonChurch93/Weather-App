@@ -40,6 +40,24 @@ export function rodDress(radiusM: number): GlassDressOptions {
   return { body: 'solid', grade: 'full', floorM: radiusM, arrival: { radiusM } };
 }
 
+/** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
+export function domedDress(): Partial<GlassDressOptions> {
+  return { ...ROD.domed, ...ROD.inSea };
+}
+
+/**
+ * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
+ * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
+ */
+export function archDress(radiusM: number): GlassDressOptions {
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, clear: true, blur: ARCH.body.blur, rim: ARCH.body.rim, inner: { own: ARCH_LIGHTS.rgb } };
+}
+
+/** The arch's marks' own dress (row 490, `ARCH.marks`): over the rod's, cut at the water as the tube is, with no light in it and NOT held clear (the picture's marks are darker than their ground). */
+export function archMarksDress(radiusM: number): GlassDressOptions {
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, ...ARCH.marks };
+}
+
 /**
  * How finely the rod is made on a format (fault 144): whole in every capture and at Desktop's `high` and `medium`;
  * fewer faces and points at Desktop's `low` and on iPad and iPhone at `high` and `medium`; fewest at their `low`.
@@ -104,10 +122,10 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     let one = kept.get(key);
     if (!one) {
       const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
-      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
+      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`domedDress`), cut at the water it rises out of.
       // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
       // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? domedDress() : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : part === NEEDLE_TIP.part ? { inner: { own: NEEDLE_TIP.rgb } } : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -323,9 +341,10 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of
   // the arch's own run from the mark nearest the sun to each foot, once a loop.
-  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true, inner: { own: ARCH_LIGHTS.rgb } }),
+  // Row 490 (the lead's D793 and D892): the marks are a second draw with a dress of their own (`ARCH.marks`), no lights in them; the tube's draw is as it was, less the marks.
+  register(ARCH.part, (context) => { const isMark = (one: WorldObject): boolean => typeof one.values[ARCH.tickValue] === 'number'; const marks = createMarksDrawer(context, (all) => archBody(all, 'marks'), (all) => archMarksDress((all.find(isMark) ?? all[0]).box[0] / 2)); return both(createMarksDrawer(context, (all) => archBody(all, 'tube'), (pieces) => archDress(pieces[0].box[1] / 2),
     // The bearing: the small things' builder, Dec 12, 2026 (the night's glow at the nearer foot). AND OFF WITH NO SUNRISE AND NO SUNSET IN REACH (the same builder, the same day; the lead's ruling of 5:28 PM MT; `archLit`).
-    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }));
+    (pass) => { const sun = pass.frame.objects.find((object) => object.part === ARCH_LIGHTS.sun); return archInner(pass.objects, sun?.at.position, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, pass.shared.light?.sunAzimuthDeg, archLit(sun)); }), { ...marks, draw(pass: PartPass) { if (pass.objects.some(isMark)) marks.draw(pass); } }); });
   // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
   // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).

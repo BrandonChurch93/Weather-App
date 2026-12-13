@@ -215,7 +215,12 @@ export const RAIN = {
   // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
-  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // The lead's D935 (Dec 13, 2026): MEASURED on Now in the kind rainbow, frame 600, the measure's three windows, red
+  // over blue of all marks on the screen: at 1.3 ours stood 0.89 / 0.87 / 0.79 to the picture's 0.94 / 0.90 / 0.86,
+  // at 1.95 they stand 0.93 / 0.90 / 0.84 (the long streaks 0.96 / 0.90 / 0.93 to the picture's 0.98 / 0.92 / 1.00).
+  // At 2.6 all marks overshoot (0.97 / 0.93 / 0.89). The marks' own light is by then warmer than the picture's: the
+  // rest of the gap is the ground's.
+  layoutSun: { desktop: 1.0, ipad: 1.95, iphone: 1.0 },
   // `driven` (row 503, the lead's word of Dec 12, 2026, 10:37 PM MT): what a driven rain keeps of a layout's dress,
   // the numbers that stood before row 503 for a thread's length (`streak.layoutLen`), a lead's width
   // (`lead.layoutWide`) and a lead's cover (`lead.layoutCover`). The layout's own give way to these from the first
@@ -303,7 +308,17 @@ export const RAIN = {
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 },
+    // A speck's dash on each layout (row 503, step two; the lead's D901 and D931, Dec 13, 2026): the share of the open
+    // shutter's way a speck shows (`speckShutter` on Desktop) and the most widths it keeps above its ball (`speckRound`
+    // on Desktop). On the two smaller worlds the shutter's way of a speck is well under a pixel, so it stood as a round
+    // dot where the pictures hold short dashes. MEASURED on Now in the kind rainbow, frame 600, the measure's three
+    // windows: at 0.35 and 1.2 the iPad's marks were 5.5 / 5.5 / 4.6 px long at the median with 44 of 78 / 48 of 76 /
+    // 38 of 57 under 6 px, to the picture's 7.1 / 9.0 / 8.1 px and 27 of 77 / 17 of 79 / 15 of 49; at 3 and 4 they are
+    // 7.7 / 7.5 / 6.8 px with 20 of 92 / 19 of 90 / 22 of 79. The iPhone's: 5.9 / 5.2 / 5.7 px, then 8.2 / 7.5 / 7.9,
+    // to the picture's 7.8 / 8.3 / 7.3. (At 4 and 5: 10.4 / 10.2 / 9.1 and 9.3 / 9.6 / 9.6 px, over the pictures'.)
+    // Desktop's are `speckShutter` and `speckRound` themselves and its frames are the same bytes.
+    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 3 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 4 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
