@@ -2,7 +2,7 @@
 // thickness is approved 07's, yet it read as two thin pale lines, for its dress was the rod's with `clear` and no body: between its
 // two edges a clear solid shows the sky behind it unchanged. Held here (`archDress`, src/world/stage/index.ts; `ARCH.body`,
 // src/world/stage/settings.ts): the tube stays clear (D413: never darker than what stands behind it), stays cut at the water, keeps
-// its foot lights' colour, and has a body: a share of soft light in it and brighter lines at its edges.
+// its foot lights' colour, and has a body: a share of soft light in it. Its bright lines stay as they were.
 import { describe, expect, it } from 'vitest';
 import { ARCH_LIGHTS } from '../src/world/small/settings';
 import { archDress, rodDress } from '../src/world/stage';
@@ -24,10 +24,11 @@ describe('the Sun\'s arch: a clear tube with a body', () => {
     expect(Object.keys(dress).sort()).toEqual([...Object.keys(rodDress(radius)), 'waterCut', 'clear', 'blur', 'rim', 'inner'].sort());
   });
 
-  it('the body is the ruled first form: less soft light than the frosted lab, brighter lines than the plain glass', () => {
+  it('the body is soft light alone: less of it than the frosted lab, and the bright lines as they were', () => {
     // LAB 2 of 7:46 PM MT read as frosted glass at blur 0.5; 0.2 gave the crown 2 to 3 levels of 255 and no body by eye.
     expect(ARCH.body.blur).toBeGreaterThan(0.2);
     expect(ARCH.body.blur).toBeLessThan(0.5);
-    expect(ARCH.body.rim).toBeGreaterThan(1);
+    // At rim 2 the feet's times lost their ground on the tube's image in the water: two words new under 3 to 1 (the type judge).
+    expect(ARCH.body.rim).toBe(1);
   });
 });
