@@ -375,8 +375,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // What is not seen takes no finger and no focus (D656; opening.ts, `unseenInOpening`): after every draw of the
   // interface while an opening runs, a part whose own strength is under the half is made inert and marked, and is
   // freed in the draw its strength passes it or the opening ends. A part inert for a reason of its own is left alone.
+  // A part that held the focus when it was put out of reach (Search opened by its own address: the field takes the
+  // focus on the first draw, before the opening has begun) is given it back in the draw it is freed, if the focus is
+  // nowhere then. MEASURED Dec 12, 2026, live page 1408x792: without this the field lost the focus for good.
   const openingRuns = opening !== null;
   const unseenMarked = useRef(false);
+  const unseenFocus = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!root.current || (!openingRuns && !unseenMarked.current)) return;
     let marked = false;
@@ -384,12 +388,19 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       const mine = part.hasAttribute('data-unseen');
       if (unseenInOpening(part.style.opacity, openingRuns)) {
         if (!mine && !part.inert) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && part.contains(active)) unseenFocus.current = active;
           part.inert = true;
           part.setAttribute('data-unseen', '');
         }
       } else if (mine) {
         part.inert = false;
         part.removeAttribute('data-unseen');
+        const back = unseenFocus.current;
+        if (back !== null && part.contains(back)) {
+          unseenFocus.current = null;
+          if (document.activeElement === null || document.activeElement === document.body) back.focus({ preventScroll: true });
+        }
       }
       marked = marked || part.hasAttribute('data-unseen');
     }
