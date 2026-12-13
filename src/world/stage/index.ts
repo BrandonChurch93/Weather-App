@@ -48,9 +48,9 @@ export function archDress(radiusM: number): GlassDressOptions {
   return { ...rodDress(radiusM), waterCut: ARCH.waterCut, clear: true, blur: ARCH.body.blur, rim: ARCH.body.rim, inner: { own: ARCH_LIGHTS.rgb } };
 }
 
-/** The arch's marks' own dress (row 490, `ARCH.marks`): over the rod's, clear and cut at the water as the tube is, with no light in it. */
+/** The arch's marks' own dress (row 490, `ARCH.marks`): over the rod's, cut at the water as the tube is, with no light in it and NOT held clear (the picture's marks are darker than their ground). */
 export function archMarksDress(radiusM: number): GlassDressOptions {
-  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, clear: true, ...ARCH.marks };
+  return { ...rodDress(radiusM), waterCut: ARCH.waterCut, ...ARCH.marks };
 }
 
 /**

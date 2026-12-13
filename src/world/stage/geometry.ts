@@ -142,11 +142,12 @@ export function sliversMesh(marks: readonly Pick<WorldObject, 'at' | 'box' | 'va
     const body = taperTube(joints.map(([along]): [number, number] => [0, along]), (u) => joints[Math.round(u * (joints.length - 1))][1], ARCH.sliver.sides, 1);
     // Row 490: the normals turn about the mark's own length (`ARCH.sliver.leanDeg`), most where the face looks straight out and not at all at the
     // outline, so none looks behind the mark (one that did caught the low sun as a warm point): the glass's bright line is broad on one side and
-    // thin on the other, and the form is as it was.
-    const lean = (ARCH.sliver.leanDeg * Math.PI) / 180;
+    // thin on the other, and the form is as it was. A mark that lies has its normals turned toward the eye as well (`ARCH.sliver.lieFlat`, by how far
+    // it lies from upright): its outline's bright lines thin away, so on the bright sky by the legs it is a dark quiet capsule and no white bar (D915).
+    const lean = (ARCH.sliver.leanDeg * Math.PI) / 180, keep = 1 - ARCH.sliver.lieFlat * Math.abs(Math.sin((mark.at.rotation[2] * Math.PI) / 180));
     for (let v = 0; v < body.normals.length; v += 3) {
       const nx = body.normals[v], nz = body.normals[v + 2], round = Math.hypot(nx, nz), to = Math.atan2(nx, nz) + (round > 0 ? lean * (nz / round) : 0);
-      body.normals[v] = round * Math.sin(to); body.normals[v + 2] = round * Math.cos(to);
+      const flat = Math.abs(to) <= Math.PI / 2 ? to * keep : Math.sign(to) * (Math.PI - (Math.PI - Math.abs(to)) * keep); body.normals[v] = round * Math.sin(flat); body.normals[v + 2] = round * Math.cos(flat);
     }
     return body;
   });

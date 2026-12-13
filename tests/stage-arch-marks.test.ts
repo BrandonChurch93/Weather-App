@@ -3,7 +3,9 @@
 // draws that stand where the one did (the tube alone, the marks alone); the marks' dress is the rod's, clear, cut at the water, with
 // its own bright lines and NO light inside; each mark's normals are turned about its own length, whole where the face looks straight
 // out and not at all at the outline, so the bright line is broad on one side (the picture's: the right, at the crown) and none looks
-// behind the mark (one that did caught the low sun as a warm point, cells Lc and M1 of the lab).
+// behind the mark (one that did caught the low sun as a warm point, cells Lc and M1 of the lab). D915 of Dec 13: the marks that lie
+// (the legs' and the sides') were white bars where the picture's are dark quiet capsules; the dress is no longer held clear and a
+// lying mark's normals are turned toward the eye, so its outline's bright lines thin away.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
@@ -38,14 +40,15 @@ describe('the Sun\'s arch: the marks in a draw and a dress of their own', () => 
     }
   });
 
-  it('the marks\' dress is the rod\'s, clear, cut at the water, with its own bright lines and no light inside', () => {
+  it('the marks\' dress is the rod\'s, cut at the water, with its own bright lines, no light inside, and not held clear', () => {
     const radius = 0.002, dress = archMarksDress(radius);
     expect(dress).toMatchObject(rodDress(radius));
-    expect(dress.clear).toBe(true);
+    // Restated Dec 13, 2026 (D915): it was `clear` true; the picture's marks are darker than their ground, so the dress may be too.
+    expect(dress.clear).toBeUndefined();
     expect(dress.waterCut).toEqual(ARCH.waterCut);
     expect(dress).toMatchObject(ARCH.marks);
     expect(dress.inner).toBeUndefined();
-    expect(Object.keys(dress).sort()).toEqual([...new Set([...Object.keys(rodDress(radius)), 'waterCut', 'clear', ...Object.keys(ARCH.marks)])].sort());
+    expect(Object.keys(dress).sort()).toEqual([...new Set([...Object.keys(rodDress(radius)), 'waterCut', ...Object.keys(ARCH.marks)])].sort());
   });
 
   it('a mark\'s normals are turned about its length: whole at the face, none at the outline, never behind, their length kept', () => {
@@ -69,6 +72,22 @@ describe('the Sun\'s arch: the marks in a draw and a dress of their own', () => 
     expect(front).toBeGreaterThan(0);
     expect(outline).toBeGreaterThan(0); // the outline's normals stand in the mark's plane, as made
     expect(right).toBeGreaterThan(left); // more of the face looks right than left: the broad bright side
+  });
+
+  it('a mark that lies has its outline turned toward the eye by the settings\' share, and an upright one has not', () => {
+    const at = (deg: number) => ({ at: { position: [0, 0, 0], rotation: [0, 0, deg] }, box: [0.004, 0.02, 0.004], values: { [ARCH.tickValue]: 0, [ARCH.innerValue]: 0.003 } }) as unknown as WorldObject;
+    // The most a normal of the mark's round (not an end's point) looks away from the eye's line: 1 at an outline that stands in the mark's plane.
+    const outline = (deg: number): number => { const mesh = sliversMesh([at(deg)]); let least = 1; for (let v = 0; v < mesh.normals.length; v += 3) { const nz = mesh.normals[v + 2]; if (Math.hypot(mesh.normals[v], mesh.normals[v + 1]) > 0.5) least = Math.min(least, Math.abs(nz)); } return least; };
+    expect(ARCH.sliver.lieFlat).toBeGreaterThan(0.5); // at 0.5 the legs' marks still showed a white line 106 to 141 levels over their ground
+    expect(ARCH.sliver.lieFlat).toBeLessThan(0.72); // at 0.72 no line was left: flat grey
+    expect(outline(0)).toBeLessThan(1e-6);
+    expect(outline(90)).toBeCloseTo(Math.sin((Math.PI / 2) * ARCH.sliver.lieFlat), 5);
+    expect(outline(-90)).toBeCloseTo(outline(90), 6);
+    expect(outline(45)).toBeGreaterThan(outline(0));
+    expect(outline(45)).toBeLessThan(outline(90));
+    // Turned, never stretched: every normal keeps its length.
+    const lying = sliversMesh([at(90)]);
+    for (let v = 0; v < lying.normals.length; v += 3) expect(Math.hypot(lying.normals[v], lying.normals[v + 1], lying.normals[v + 2])).toBeCloseTo(1, 5);
   });
 
   it('the narrow make\'s plain marks are wide enough to have a body: wider than they were, narrower than the top mark', () => {

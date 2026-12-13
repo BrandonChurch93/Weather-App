@@ -363,8 +363,18 @@ export const RIBBON = {
  * with it, the feet's times, which stand on the tube's image in the water: "8:30 PM" on Desktop at 7:42 PM 3.79 to 1 before, 2.69
  * at 2, 3.14 at 1.5, 3.87 at 1; "5:32 AM" on iPad at 1:00 PM 3.87 before, 2.97 at 2, 3.36 at 1.5, 3.90 at 1. Brighter lines also
  * read as lines, the fault this body mends. Starting numbers.
+ * THE MARKS' OWN DRESS (row 490; the lead's D793, D892 and D915 of Dec 12 and 13, 2026, a first form). `marks`: the dress the marks
+ * wear in a draw of their own, over the rod's and cut at the water: all soft light and no image (`blur` 1), the bright lines' amount
+ * (`rim`) and thickness (`rimThin`), a soft outline (`edgeCoverPx`), no light inside. They are NOT held clear: over the bright sky by
+ * the legs approved 07's marks are darker than what stands behind them (MEASURED on Desktop: 36 to 94 levels of 255 under their ground,
+ * and 14 to 21 under at the crown). `sliver.leanDeg`: each mark's normals turn about its length by this much where the face looks
+ * straight out and by nothing at the outline, so the bright line is broad on one side (the picture's, the right at the crown).
+ * `sliver.lieFlat`: a mark that lies has its normals turned toward the eye, by this share of the way times the sine of its turn from
+ * upright (0 at the crown, whole on the legs), which thins its outline's bright lines: MEASURED on Desktop at 7:42 PM, the left side's
+ * marks' brightest over their ground 126 to 147 at 0 (white bars), 106 to 141 at 0.5, 70 to 105 at 0.65, none found at 0.72 and 0.8
+ * (flat grey, no line); the picture's 24 to 43. The crown's rows are the same at all five. Starting numbers.
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, lieFlat: 0.65, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
