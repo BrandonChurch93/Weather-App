@@ -98,7 +98,7 @@ ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loop
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
   // uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
-  gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * cover), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
+  gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, cover)), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
 }`;
 
 /** The card's model: the stage's box where it stands and as it is turned, as wide as the box and `HAZE.tall` of its heights tall. */
