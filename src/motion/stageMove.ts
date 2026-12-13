@@ -64,7 +64,9 @@ export function travelPlace(state: MoveState): Share {
   return firstNamed(state.travels, ['camera'])?.place ?? state.place;
 }
 /** The travellers that carry a screen's rest: by name the forward move's (9.4 as written); going back they keep their names and swap their words (`reverseMove`). */
-const REST_NAMES = ['old-rest', 'new-rest', 'showcase', 'instrument'] as const;
+// LAB CELL (fault row 25, D875): the world's own two (`showcase`, `instrument`) are read before the screen's rest, which read first
+// before and so hid their beats: the table's beats for those two did nothing while `old-rest` and `new-rest` stood beside them.
+const REST_NAMES = ['showcase', 'instrument', 'old-rest', 'new-rest'] as const;
 /** The first of the rest's travellers that bears that word: the one that leaves (`unform`) or the one that arrives (`form`), whichever way the move runs. */
 const restBy = (travels: readonly TravellerState[], word: 'form' | 'unform'): TravellerState | undefined =>
   REST_NAMES.map((name) => travels.find((one) => one.name === name && one.word === word)).find((one) => one !== undefined);
