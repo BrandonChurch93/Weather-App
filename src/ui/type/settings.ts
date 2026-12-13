@@ -204,7 +204,9 @@ export const NEAR_PATCH_PARTS = /^(hour:\d+|reading:[a-z]+|own:now-mark)$/;
  * 600) on the build before it: 6 words under 4.5 to 1, the worst "100%" of the 3 o'clock hour at 3.33 (the ground
  * 0.152) and "8 PM" at 3.46. With the light patch (0.1) 4 words under 4.5, the worst 3.94 (0.121); with this one
  * none, the worst 4.72 (0.092: 0.61 of the ground before). No cut of the sky's pale band, and the ring's own shadow
- * is not touched.
+ * is not touched. Desktop does not wear it: its hours are a list on glass at the right, every word there over 4.5 to 1
+ * without it, and with it the judge's still showed hours 2 to 7 of the list on a ground a third darker for no gain
+ * (MEASURED Dec 13, 2026, frame 600: "2 PM" 0.0243 to 0.0166).
  */
 export const NEAR_PATCH_HOUR_KINDS: readonly string[] = ['blizzard'];
 

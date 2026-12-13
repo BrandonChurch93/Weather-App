@@ -54,8 +54,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   // The warning's words on Now, under every kind (settings.ts, NEAR_WARNING_SHADOW).
   if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;
   if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
-  // An hour under a blizzard: the same patch, for the hours alone (settings.ts, NEAR_PATCH_HOUR_KINDS; row 499).
-  if (NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_HOUR_KINDS.includes(kind)) return styles.nearPatch;
+  // An hour under a blizzard: the same patch, for the hours alone (settings.ts, NEAR_PATCH_HOUR_KINDS; row 499). Not on Desktop, whose hours are a list on glass.
+  if (layout !== 'desktop' && NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_HOUR_KINDS.includes(kind)) return styles.nearPatch;
   return NEAR_PATCH_LIGHT_PARTS.test(part) && NEAR_PATCH_LIGHT_KINDS.includes(kind) ? styles.nearPatchLight : undefined;
 }
 
