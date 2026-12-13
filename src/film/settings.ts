@@ -64,10 +64,11 @@ export const HOME_SCREEN = {
   appBlue: `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`,
   /**
    * Where the app's glass cloud stands on the app's first frame, as shares of the pane (middle and size; `x` and
-   * `width` of the pane's width, `y` and `height` of its height). READ on a still of frame 1098 at 1920x1080 (the glass alone, its warm rim light left out), main
-   * d881decf, Dec 12, 2026. The icon's cloud is brought there through the swell, so the cloud holds through the join.
+   * `width` of the pane's width, `y` and `height` of its height). FITTED to a still of frame 1124 at 1920x1080 (the glass alone, its warm rim light left out; the
+   * seven circles of GLASS_CLOUD, src/film/home/draw.ts), main 08267f0e, Dec 12, 2026; READ before on a still of frame
+   * 1098 as 0.494, 0.508, 0.483, 0.135. The icon's cloud is brought there through the swell, so the cloud holds through the join.
    */
-  appCloud: { x: 0.494, y: 0.508, width: 0.483, height: 0.135 },
+  appCloud: { x: 0.4943, y: 0.5103, width: 0.4909, height: 0.1402 },
   darkIcon: '#23272e',
   wallpaper: '#0c0e12',
   asleep: '#050506',

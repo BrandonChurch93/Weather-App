@@ -167,12 +167,83 @@ export function drawHomeFoot(screen: HTMLElement, pane: Rect, k: number, opacity
 export const APP_ICON_CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
 /** The box the cloud's outline fills in its 100 units (MEASURED from the path's three arcs, Dec 12, 2026). */
 export const APP_ICON_CLOUD_BOX = { x: 17.48, y: 27.6, width: 64.06, height: 40.4 } as const;
+/**
+ * The same outline as its parts, for the outline's way to the glass cloud's: the three arcs' circles (middle x,
+ * middle y, radius; the third arc's chord is longer than twice its 14.3, so the path's own rule makes it 14.835) and
+ * the body under them down to the flat foot.
+ */
+const ICON_CLOUD_PARTS = {
+  circles: [[30, 55.5, 12.5], [45.79, 45.1, 17.5], [66.7, 53.8, 14.835]],
+  body: [[30, 68], [71, 68], [66.7, 53.8], [45.79, 45.1], [30, 55.5]],
+} as const;
+/**
+ * The app's own glass cloud's outline on the app's first frames: seven circles (middle x, middle y, radius), as
+ * shares of the outline's width, from its box's left top; the box is `height` of its width high. FITTED Dec 12,
+ * 2026 to a still of frame 1124 at 1920x1080 (main 08267f0e; the glass alone, its warm rim light left out): the
+ * seven circles and the glass have 95.1% of their area in common.
+ */
+export const GLASS_CLOUD = {
+  circles: [[0.4109, 0.2157, 0.2157], [0.6696, 0.29, 0.1801], [0.1413, 0.4246, 0.1413], [0.3116, 0.4311, 0.1882], [0.8663, 0.4377, 0.1337], [0.6942, 0.4128, 0.2011], [0.5047, 0.3439, 0.258]],
+  height: 0.6193,
+} as const;
+/** The outline on its way is drawn as this many points round the cloud's middle. */
+const CLOUD_POINTS = 180;
+
+/** How far from `from` a ray at `angle` leaves the last of the circles and of the body's sides it meets (100 units). */
+function reach(circles: readonly (readonly number[])[], body: readonly (readonly number[])[], from: { x: number; y: number }, angle: number): number {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let far = 0;
+  for (const [cx, cy, r] of circles) {
+    const fx = from.x - cx!;
+    const fy = from.y - cy!;
+    const b = fx * dx + fy * dy;
+    const inside = b * b - (fx * fx + fy * fy - r! * r!);
+    if (inside >= 0) far = Math.max(far, -b + Math.sqrt(inside));
+  }
+  for (let i = 0; i < body.length; i += 1) {
+    const [x1, y1] = body[i]!;
+    const [x2, y2] = body[(i + 1) % body.length]!;
+    const ex = x2! - x1!;
+    const ey = y2! - y1!;
+    const cross = dx * ey - dy * ex;
+    if (Math.abs(cross) < 1e-12) continue;
+    const along = ((x1! - from.x) * ey - (y1! - from.y) * ex) / cross;
+    const on = ((x1! - from.x) * dy - (y1! - from.y) * dx) / cross;
+    if (along > 0 && on >= -1e-9 && on <= 1 + 1e-9) far = Math.max(far, along);
+  }
+  return far;
+}
+
+/**
+ * The cloud's outline on the icon's 100 by 100 field, `share` of the way from the icon's own (0: the page's icon,
+ * to the letter) to the app's glass cloud's (1), which lies in the same box: as wide, about the same middle. Both
+ * are met once by every ray from that middle (MEASURED: the areas inside differ by under 0.2%), so the way between
+ * is one outline, each point going straight out or in.
+ */
+export function cloudOutline(share: number): string {
+  if (share <= 0) return APP_ICON_CLOUD;
+  const box = APP_ICON_CLOUD_BOX;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const top = middle.y - (GLASS_CLOUD.height * box.width) / 2;
+  const glass = GLASS_CLOUD.circles.map(([x, y, r]) => [box.x + x * box.width, top + y * box.width, r * box.width]);
+  const to = Math.min(1, share);
+  const points: string[] = [];
+  for (let i = 0; i < CLOUD_POINTS; i += 1) {
+    const angle = (2 * Math.PI * i) / CLOUD_POINTS;
+    const r = (1 - to) * reach(ICON_CLOUD_PARTS.circles, ICON_CLOUD_PARTS.body, middle, angle) + to * reach(glass, [], middle, angle);
+    points.push(`${(middle.x + r * Math.cos(angle)).toFixed(2)} ${(middle.y + r * Math.sin(angle)).toFixed(2)}`);
+  }
+  return `M${points.join('L')}z`;
+}
 
 /**
  * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
  * (0: none); `swell` 0 at rest to 1 where it is the pane; `corner`: the pane's own corner in film px, which the icon's
  * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour; `cloudBreath`
- * makes the cloud that share larger about its own middle. The label is the layer's.
+ * makes the cloud that share larger about its own middle. With a place handed in (`cloud`) the cloud's outline goes
+ * to the glass cloud's own through the swell (`cloudOutline`), so that the two are one outline where the icon lies
+ * over the app. The label is the layer's.
  */
 export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number; cloud?: Rect | null; cloudBreath?: number }): void {
   const { blue, glint, swell, opacity, frame, corner } = look;
@@ -220,14 +291,15 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
   shape(glass, 'stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.95 });
   shape(glass, 'stop', { offset: 0.5, 'stop-color': '#d5e2ff', 'stop-opacity': 0.62 });
   shape(glass, 'stop', { offset: 1, 'stop-color': '#8ea6e6', 'stop-opacity': 0.4 });
-  shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: APP_ICON_CLOUD });
-  shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'url(#home-cloud-glass)' });
+  const outline = cloudOutline(look.cloud ? swell : 0);
+  shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: outline });
+  shape(art, 'path', { d: outline, fill: 'url(#home-cloud-glass)' });
   // The vapour inside: two soft bodies that drift, one each way, and never leave the glass.
   const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
   const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
   shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 });
   shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 });
   shape(inside, 'ellipse', { cx: 40, cy: 44, rx: 8, ry: 4, fill: '#ffffff', opacity: 0.55, transform: 'rotate(-28 40 44)' });
-  shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
+  shape(art, 'path', { d: outline, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
   if (glint > 0) div(icon, whole, `background:linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%);`, 'icon-glint');
 }

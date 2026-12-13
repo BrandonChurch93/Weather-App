@@ -185,4 +185,54 @@ describe('film-home', () => {
     expect(strength(0.9)).toBeLessThan(strength(0.5));
     expect(strength(0.9)).toBeGreaterThan(0);
   });
+  // Dec 12, 2026 (the lead's row 2, 4:55 PM MT): on frames 1104 to 1116, where the icon lies over the app and clears,
+  // two cloud outlines stood at once: the icon's three lobes on a flat foot and the glass cloud's own.
+  it("the cloud's outline goes from the icon's own to the app's glass cloud's through the swell: one outline, drawn three times", () => {
+    const box = home.APP_ICON_CLOUD_BOX;
+    const points = (d: string) => d.slice(1, -1).split('L').map((pair) => pair.split(' ').map(Number) as [number, number]);
+    expect(home.cloudOutline(0)).toBe(home.APP_ICON_CLOUD);
+    expect(home.cloudOutline(-1)).toBe(home.APP_ICON_CLOUD);
+    const glass = points(home.cloudOutline(1));
+    expect(glass.length).toBeGreaterThanOrEqual(120);
+    expect(home.cloudOutline(2)).toBe(home.cloudOutline(1));
+    // It fills the icon's cloud's box across and stands about the same middle; it is as high as the glass cloud is.
+    const xs = glass.map(([x]) => x);
+    const ys = glass.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(box.width, 0);
+    expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(box.x + box.width / 2, 0);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(home.GLASS_CLOUD.height * box.width, 0);
+    expect((Math.max(...ys) + Math.min(...ys)) / 2).toBeCloseTo(box.y + box.height / 2, 0);
+    // Every point of it lies on the edge of the glass cloud's circles: on one, inside none.
+    const top = box.y + box.height / 2 - (home.GLASS_CLOUD.height * box.width) / 2;
+    for (const [x, y] of glass) {
+      const over = Math.max(...home.GLASS_CLOUD.circles.map(([cx, cy, r]) => r * box.width - Math.hypot(x - (box.x + cx * box.width), y - (top + cy * box.width))));
+      expect(Math.abs(over)).toBeLessThan(0.02);
+    }
+    // Halfway each point is halfway, and no step: a twentieth of the way moves no point by over a twentieth of the whole way.
+    const near = points(home.cloudOutline(1e-9));
+    const half = points(home.cloudOutline(0.5));
+    const way = glass.map(([x, y], i) => Math.hypot(x - near[i]![0], y - near[i]![1]));
+    expect(Math.max(...way)).toBeGreaterThan(2);
+    half.forEach(([x, y], i) => expect(Math.hypot(x - near[i]![0], y - near[i]![1])).toBeCloseTo(way[i]! / 2, 1));
+    const step = points(home.cloudOutline(0.55));
+    step.forEach(([x, y], i) => expect(Math.hypot(x - half[i]![0], y - half[i]![1])).toBeLessThanOrEqual(way[i]! / 20 + 0.02));
+    // At rest it is the page's own icon; the icon's first points lie on that outline's arcs (its right lobe's edge).
+    expect(Math.hypot(near[0]![0] - 66.7, near[0]![1] - 53.8)).toBeCloseTo(14.835, 1);
+    // On the page: with a place handed in the three paths are the one outline of the swell's share; with none, the icon's.
+    const paths = (swell: number, cloud: { x: number; y: number; width: number; height: number } | null) => {
+      const root = make('div');
+      home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell, opacity: 1, frame: 900, corner: 40, cloud });
+      const art = all(root).filter((part) => part.attributes['data-film'] === 'icon-cloud')[0]!;
+      return all(art).filter((part) => part.tag === 'path').map((part) => part.attributes.d);
+    };
+    const place = { x: 20, y: 40, width: 30, height: 18 };
+    expect(paths(0, place)).toEqual([home.APP_ICON_CLOUD, home.APP_ICON_CLOUD, home.APP_ICON_CLOUD]);
+    expect(paths(1, place)).toEqual([home.cloudOutline(1), home.cloudOutline(1), home.cloudOutline(1)]);
+    expect(paths(0.4, place)).toEqual([home.cloudOutline(0.4), home.cloudOutline(0.4), home.cloudOutline(0.4)]);
+    expect(paths(1, null)).toEqual([home.APP_ICON_CLOUD, home.APP_ICON_CLOUD, home.APP_ICON_CLOUD]);
+    // The place the cloud goes to is the glass cloud's own box: as high to its width as the seven circles are, in the pane's shape.
+    const { appCloud } = settings.HOME_SCREEN;
+    const paneShape = settings.APP_FRAMES.iphone.width / settings.APP_FRAMES.iphone.height;
+    expect((appCloud.height / appCloud.width) / paneShape).toBeCloseTo(home.GLASS_CLOUD.height, 1);
+  });
 });
