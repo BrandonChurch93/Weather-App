@@ -42,7 +42,13 @@ export function rodDress(radiusM: number): GlassDressOptions {
 
 /** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
 export function domedDress(): Partial<GlassDressOptions> {
-  return { ...ROD.domed, ...ROD.inSea };
+  return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
+}
+
+/** The times a pillar's rim is given back by how far its crown's top stands over the water, metres (`ROD.seaRim`): 1 at the water, the whole from `fullM` up. */
+export function seaRimTimes(topOverM: number): number {
+  const t = Math.min(1, Math.max(0, topOverM / ROD.seaRim.fullM)), share = t * t * (3 - 2 * t);
+  return 1 + (1 / ROD.seaRim.low - 1) * share;
 }
 
 /**
@@ -185,6 +191,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
         else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, arrival ? arrival.opacity : 1)); // and goes with its needle in a fade (the same builder, the same day)
+        // A pillar's lit rim comes with its crown out of the sea (`ROD.seaRim`, row 565).
+        if (!star && typeof rod.values[ROD.roundValue] === 'number') one.dress.rimTimes(seaRimTimes(y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
