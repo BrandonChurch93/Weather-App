@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_SIZE_LEADS, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_SIZE_LEADS, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -58,10 +58,11 @@ const higherTurned = (a: number, b: number, turnM: number, open: Share): number 
  * at the sea, then the traveller's own word over the rest of its time. `leaving`: it goes from its held end (Now to This Week);
  * else toward it, the mirror.
  */
-function acrossOf(one: TravellerState, leaving: boolean): Share {
+function acrossOf(one: TravellerState, leaving: boolean, soft: number = HELD_LEAVES_SOFT): Share {
   if (one.word === 'form' || one.word === 'unform') return one.place;
   const held = timeOfWay(one.word, CROWN_AT_SEA_WAY);
-  const gone = (share: number): number => ease(one.word as EaseWord, clamp01((share - held) / (1 - held)));
+  // `soft` (settings.ts, `HELD_LEAVES_SOFT`): the power its share is taken to, counted from its held end; 1 is the traveller's word itself, which its size goes by.
+  const gone = (share: number): number => ease(one.word as EaseWord, clamp01((share - held) / (1 - held))) ** soft;
   return leaving ? gone(one.share) : 1 - gone(1 - one.share);
 }
 /** The share of a held thing's change of size, by its share across (settings.ts, `HELD_SIZE_LEADS`): counted from its held end, ahead of the way across. */
@@ -393,7 +394,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
-  const acrossBy = (name: string, leaving: boolean): Share | null => { const one = state.travels.find((each) => each.name === name); return one ? acrossOf(one, leaving) : null; };
+  const acrossBy = (name: string, leaving: boolean, soft?: number): Share | null => { const one = state.travels.find((each) => each.name === name); return one ? acrossOf(one, leaving, soft) : null; };
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
   const moves = firstNamed(state.travels, KIND_BODIES.beats);
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
@@ -411,7 +412,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; up: Share; line: number; leaving: boolean } | null }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; held: { across: Share; sized: Share; up: Share; line: number; leaving: boolean } | null }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -425,7 +426,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           const held = HELD_ACROSS.find((one) => one.traveller === pair.traveller);
           const leaving = held ? numberIn(held.held, old.id) !== null : false;
           const across = held ? acrossBy(pair.traveller, leaving) : null;
-          pairs.set(old.id, { next, way, held: across === null ? null : { across, up: leaving ? aboveSea(way) : 1 - aboveSea(1 - way), line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving } });
+          pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1) ?? across, up: leaving ? aboveSea(way) : 1 - aboveSea(1 - way), line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving } });
           carriedTo.add(next.id);
           break;
         }
@@ -529,7 +530,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // had grown a tenth while it still stood over its plate, and the family, which sizes it from its plate while it is near, took
       // it to the stage's size in eleven frames (iPhone, frames 83 to 94: 3.9 in 100 a frame, tests/family-carry.test.ts asks under 2).
       // That size leads the way across (`heldSize`): where the crown carries it up fastest it has more of its week size.
-      const carried = carriedBetween(old, far.next, far.held ? heldSize(far.held.across, far.held.leaving) : far.way, late);
+      const carried = carriedBetween(old, far.next, far.held ? heldSize(far.held.sized, far.held.leaving) : far.way, late);
       // Its FOOT is what is held and carried up, since it changes size on the way: a centre held would sink its foot into its plate.
       const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
       const flown = far.held ? mixHeld(old.at.position, far.next.at.position, far.held.up, far.held.across) : null;

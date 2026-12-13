@@ -319,6 +319,14 @@ export const HELD_TURN_OPENS_BY = 0.15;
  */
 export const HELD_SIZE_LEADS = 1.2;
 /**
+ * A held thing leaves its held end softly (stageMove.ts, `acrossOf`): its share across the ground is the traveller's own word to
+ * this power, counted from the held end; its SIZE goes by the word itself (`heldSize`), so it is not smaller for leaving softly.
+ * At 1 (the word itself, over the frames from the crown at the sea to the way's end) the row's icon on iPad went off its plate by
+ * 0.147 of the plate's width in one frame (MEASURED, day 0, frames 92 and 149), where tests/family-sun-carry.test.ts asks under
+ * 0.14 so that the row's sun becomes the week's over frames and not in one. At 1.1: 0.131 on iPad, 0.122 on iPhone, 0.072 on Desktop.
+ */
+export const HELD_LEAVES_SOFT = 1.1;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.
