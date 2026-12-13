@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
-import { SEARCH_HOLD_MS, createSource } from '../src/data/source';
+import { LIVE_REFRESH_MS, SEARCH_HOLD_MS, createSource } from '../src/data/source';
 import { readLayersAtSteps, valueAt } from '../src/data/fields';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
@@ -446,6 +446,80 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(fade?.share).toBe(0);
     expect(slow.source.fading(address, RECORDED_AT + 3000 + beat / 2)?.share).toBeCloseTo(0.5, 6);
     expect(slow.source.fading(address, RECORDED_AT + 3000 + beat)).toBeNull();
+  });
+  /**
+   * A load of Denver carried through three rounds, the nearest station (KBJC) 3 s late in each, looked at every second.
+   * `later` may change what KBJC answers from the second round on. Gives each reading's texts in the order shown.
+   */
+  const threeRounds = async (later: (reply: unknown, a: string) => unknown = (reply) => reply) => {
+    let nowMs = RECORDED_AT;
+    const timers: { at: number; done: () => void }[] = [];
+    const waitOnClock = (ms: number) => new Promise<void>((done) => timers.push({ at: nowMs + ms, done }));
+    const calls: string[] = [];
+    const outside = async (a: string) => {
+      calls.push(a);
+      if (!a.includes('/stations/KBJC/')) return answer(a);
+      await waitOnClock(3000);
+      const reply = answer(a);
+      return reply !== null && nowMs - RECORDED_AT > 60000 ? later(JSON.parse(JSON.stringify(reply)), a) : reply;
+    };
+    const source = createSource(config, address, { outside, wait: waitOnClock, livePlaces: denver });
+    const shown: Record<string, string[]> = { 'now.temp': [], 'pres.value': [], 'wind.speed': [] };
+    const look = () => {
+      const v = source.values(address, nowMs);
+      for (const [name, list] of Object.entries(shown)) {
+        const text = v.get(name)?.text ?? 'none';
+        if (list[list.length - 1] !== text) list.push(text);
+      }
+      return v;
+    };
+    const to = async (ms: number) => {
+      nowMs = RECORDED_AT + ms;
+      for (const timer of timers.splice(0)) if (timer.at <= nowMs) timer.done(); else timers.push(timer);
+      await settle();
+      look();
+      await settle();
+    };
+    source.onChange(look);
+    const whole = source.load(address, nowMs);
+    await settle();
+    look();
+    await to(STATION_HOLD_MS);
+    await to(3000);
+    await whole;
+    await to(3500);
+    const first = Object.fromEntries(Object.entries(shown).map(([name, list]) => [name, [...list]]));
+    const stationCalls = () => calls.filter((a) => a.includes('/stations/KBJC/observations')).length;
+    const firstCalls = stationCalls();
+    // Two more rounds, stepped a second at a time so each late reply and each new minute is looked at.
+    for (let ms = 4000; ms <= 2 * LIVE_REFRESH_MS + 20000; ms += 1000) await to(ms);
+    return { first, shown, rounds: stationCalls() / firstCalls };
+  };
+  it('one load, one replacement (row 564, D1090): once the nearer station has taken the reading, later rounds with the same records change nothing', async () => {
+    // D55's step, above: the nearest station answers after the 2.0 s hold and takes the reading's place. That is the one
+    // change a load may show. Here the load goes on through two more rounds (5 and 10 minutes on, the minute's own
+    // re-reads between them), the nearest station late each time: every reading keeps the value it had.
+    const { first, shown, rounds } = await threeRounds();
+    // The first round: nothing, the ladder's next station, then the nearest. One replacement.
+    expect(first['now.temp']).toEqual(['none', '30°', '36°']);
+    expect(rounds).toBeGreaterThanOrEqual(3);
+    for (const [name, list] of Object.entries(shown)) expect(list, `${name}: ${list.join(' -> ')}`).toEqual(first[name]);
+  });
+  it('one load, one replacement: a newer record of the nearer station that lacks the value does not send the reading back to the station further off', async () => {
+    // MEASURED Dec 13, 2026, 5:54 AM MT: Honolulu's nearest station sent a newest record with no temperature and no
+    // wind an hour after one that had both. The ladder reads a station's LATEST alone, so the reading fell back to the
+    // next station (36° to 30° here) and was taken again by the next full record: a second and a third change in one
+    // load. The record the reading stood on is kept beside the new one while it is fresh (`withLatestSeen`).
+    const emptier = (properties: Record<string, unknown>): Record<string, unknown> => ({ ...properties, timestamp: new Date(Date.parse(String(properties.timestamp)) + 5 * 60000).toISOString(), temperature: { value: null }, windSpeed: { value: null }, barometricPressure: { value: null }, seaLevelPressure: { value: null }, rawMessage: '' });
+    const { first, shown, rounds } = await threeRounds((reply, a) => {
+      const r = reply as { properties?: Record<string, unknown>; features?: { properties: Record<string, unknown> }[] };
+      if (a.endsWith('/latest') && r.properties) return { ...r, properties: emptier(r.properties) };
+      if (r.features?.[0]) return { ...r, features: [{ ...r.features[0], properties: emptier(r.features[0].properties) }, ...r.features] };
+      return reply;
+    });
+    expect(first['now.temp']).toEqual(['none', '30°', '36°']);
+    expect(rounds).toBeGreaterThanOrEqual(3);
+    for (const [name, list] of Object.entries(shown)) expect(list, `${name}: ${list.join(' -> ')}`).toEqual(first[name]);
   });
   /** A faked Live with warnings: the data repo answered with the fields of the showcase day, read as plain replies; `warnings` gives the ALERTS reply of the moment. */
   // Phoenix's chip at a step, read here from the field's own pictures and not typed: the day's forecast pictures
