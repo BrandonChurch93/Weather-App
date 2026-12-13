@@ -1,7 +1,8 @@
 // The rain's lean inside the hour ring (the lead's ruling of Dec 12, 2026, 3:08 PM MT; kit/spec/MOTION.md 3.20 beside the
 // approved picture Showcase Hurricane): where the hour ring stands in the frame (iPad and iPhone) the lean reads no more
 // wind than RAIN.ringedMostMph, so the fall stays in the ring's disc. Every rainy kind but the hurricane leans there as the
-// law has it whole; with no ring in the frame (Desktop) every kind does, the hurricane too.
+// law has it whole; with no ring in the frame (Desktop) every kind that is not blown does, and the hurricane's fall, blown
+// whole, is held at RAIN.blown.leanMph (D659, the lead's ruling of Dec 12, 2026, 6:16 PM MT).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
@@ -48,11 +49,19 @@ describe('the rain\'s lean inside the hour ring', () => {
     expect(inRing[1]).toBeLessThan(whole[1] / 5);
     const u = own(); updateRainUniforms(u, { ...air, objects: [fall, ring] });
     expect(inRing[2]).toBe(leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, capped, MOTION.g));
-    expect(Math.abs(inRing[2])).toBeLessThan(Math.abs(read('hurricane', [fall])[2]));
+    expect(inRing[2]).toBe(read('hurricane', [fall])[2]); // D659: with no ring the blown fall is held at RAIN.blown.leanMph, the same wind
+    expect(RAIN.blown.leanMph).toBe(RAIN.ringedMostMph);
   });
 
-  it('keeps the law whole with no ring in the frame, for every rainy kind', () => {
-    for (const name of rainy) { const whole = rainLean(airOf(name)), open = read(name, [fall]); expect([open[0], open[1]]).toEqual(whole); }
-    expect(read('hurricane', [fall])[1]).toBe(rainLean(airOf('hurricane'))[1]);
+  it('keeps the law whole with no ring in the frame for every rainy kind that is not blown, and holds the hurricane\'s blown fall at its own cap', () => {
+    for (const name of rainy) if (name !== 'hurricane') { const whole = rainLean(airOf(name)), open = read(name, [fall]); expect([open[0], open[1]]).toEqual(whole); }
+    const storm = airOf('hurricane'), open = read('hurricane', [fall]);
+    expect(open[0]).toBe(rainLean(storm)[0]); // the side is the wind's
+    expect(open[1]).toBe(rainLean({ ...storm, windMph: RAIN.blown.leanMph })[1]);
+    // Under the blowing's start the law is whole; between it and a whole blow the wind read falls from the frame's to the cap's.
+    const at = (windMph: number) => { const u = own(); updateRainUniforms(u, { ...storm, windMph, objects: [fall] }); return u.uLeanK.value.y; };
+    expect(at(RAIN.blown.fromMph)).toBe(rainLean({ ...storm, windMph: RAIN.blown.fromMph })[1]);
+    expect(at(RAIN.blown.fullMph)).toBeCloseTo(rainLean({ ...storm, windMph: RAIN.blown.leanMph })[1], 12);
+    const mid = at((RAIN.blown.fromMph + RAIN.blown.fullMph) / 2); expect(mid).toBeLessThan(at(RAIN.blown.fromMph)); expect(mid).toBeGreaterThan(at(RAIN.blown.fullMph));
   });
 });
