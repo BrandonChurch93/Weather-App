@@ -14,7 +14,7 @@ import { controlPlaces } from '../src/ui/controls/places';
 import { labelWide, lineWide, roleSize, roleWide } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { placeOn, placePart, readings, SHORT_LINE_CLEAR, textSizeNow } from '../src/ui/screens/now/desktop';
+import { BODY_OF_TABLE, placeOn, placePart, readings, SHORT_LINE_CLEAR, textSizeNow } from '../src/ui/screens/now/desktop';
 import { phoneParts, READING_ROW_GAP, readingsGrow } from '../src/ui/screens/now/phone';
 import { READING_WIDE } from '../src/ui/screens/now/readingWords';
 import { SHORT_PILL_HALF } from '../src/ui/screens/reading/marks';
@@ -100,6 +100,35 @@ describe('Now at a raised text size (R44)', () => {
     }
     // The fault as found: at some Short frame the line that fits at 1 does not at 1.3.
     expect(shorter).toBeGreaterThan(0);
+  });
+
+  // FOUND on a live still of main at 320 x 640 with f 1.3, Dec 13, 2026: the showcase's date line ran under the search button.
+  it('iPhone: the date line is fitted beside the search button at the f in force, with no note too', () => {
+    const shown = { ...propsOf([393, 852]).address, mode: 'live' } as ScreenProps['address'];
+    const line = (size: readonly [number, number]): string =>
+      renderToStaticMarkup(placePart({ ...propsOf(size), values: { ...values, mode: 'showcase' } as Values, address: shown })[0]!.content as ReactElement).replace(/<h1.*?<\/h1>/, '').replace(/<[^>]+>/g, '');
+    let shorter = 0;
+    for (const size of [[320, 640], [360, 780], [375, 667], [393, 852], [430, 932]] as const) {
+      const { frame } = propsOf(size);
+      const on = placeOn(frame);
+      const button = controlPlaces(frame, 'now', false).searchButton!;
+      const room = (button.x - (on.at as { x: number }).x) / frame.s - SHORT_LINE_CLEAR;
+      const at1 = line(size);
+      rootAt(1.3);
+      const at13 = line(size);
+      rootAt(null);
+      const tag = `${size.join('x')} "${at1}" then "${at13}"`;
+      // At text size 1 the whole line stands, the day's mode with it, as it did.
+      expect(at1, tag).toContain(', ');
+      expect(at1, tag).toContain(SEPARATOR);
+      expect(at13.length, tag).toBeGreaterThan(0);
+      expect(at1.endsWith(at13), tag).toBe(true);
+      if (at13.length < at1.length) shorter += 1;
+      // What is written ends before the button at 1.3, clear of it by SHORT_LINE_CLEAR.
+      expect(roleWide(at13, 'body', 'iphone') * BODY_OF_TABLE * 1.3, tag).toBeLessThanOrEqual(room + 1e-6);
+    }
+    // The fault as found: only the narrowest phone gives words up.
+    expect(shorter).toBe(1);
   });
 
   it('iPhone and Short: the feels line goes down with the condition\'s height, by the gap between their rows times (f - 1)', () => {

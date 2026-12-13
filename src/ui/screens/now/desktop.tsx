@@ -484,19 +484,21 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
   // The line ends before the control that stands at its height on its right (`lineBesidePill`). Short: the tab pill,
-  // with a note or with none. With a note, iPhone: the search button; Desktop and iPad: the tab pill. SEEN Dec 12, 2026
+  // with a note or with none. iPhone: the search button, with a note or with none (FOUND on a live still of main at
+  // 320 x 640 with f 1.3, Dec 13, 2026: "Thursday, June 18 · Showcase" ran 25 px under the button, the button's glass
+  // over the tops of its last letters). With a note, Desktop and iPad: the tab pill. SEEN Dec 12, 2026
   // on live pages with the connection cut: at 393x852 "Saturday, December 12 · No connection · Updated 8:58 AM" ran
   // under the button and past the page's edge; at 1194x834 and 1024x768 "Saturday, December 12 · 10:38 AM · No
-  // connection · Updated 9:59 AM" ran under the pill, "Now" printed over the time. With no note these three are as they were.
+  // connection · Updated 9:59 AM" ran under the pill, "Now" printed over the time. With no note Desktop and iPad are as they were.
   const controls = controlPlaces(frame, 'now', false);
   const framed = at.space === 'frame';
   const room =
     frame.layout === 'short'
       ? framed && controls.tabPill ? (controls.tabPill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s : null
-      : state.note === null
-        ? null
-        : frame.layout === 'iphone'
-          ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
+      : frame.layout === 'iphone'
+        ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
+        : state.note === null
+          ? null
           : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
   // With the text size raised (R44) the line is wider by f, so its room in its own measure is less by f. FOUND on a
   // live still at 667 x 375 with f 1.3, Dec 12, 2026: "Saturday, December 12" ended 4 px before the tab pill.
