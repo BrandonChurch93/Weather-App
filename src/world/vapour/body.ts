@@ -297,6 +297,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     // A row in the glass's own shape joins its masses as the glass joins its lobes (the frame's uLobeK), not by a word of its own.
     const scene = bodyScene(shape, row.glass && typeof frame.uLobeK?.value === 'number' ? { ...row, join: frame.uLobeK.value / Math.max(...shape.lobes.map((l) => l[3])) } : row);
     const own = vapourUniforms({ seed, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: name }, frame.uVapourNoise && frame.uVBlue ? { noise: frame.uVapourNoise, blue: frame.uVBlue } : undefined);
+    // A ROW THAT LIES LOW (./settings.ts, `lie`): the still mass's own form is read in a box moved down and made lower; numbers handed, no text.
+    if (row.lie) { (own.uVMassC.value as THREE.Vector3).y -= row.lie[0] * scene.heightM; (own.uVMassR.value as THREE.Vector3).y *= row.lie[1]; }
     // The march's frame in the body's own: moved to the bounds' middle and scaled; and the hull in the march's frame.
     const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale * scene.long, scene.scale * scene.flat, scene.scale));
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);

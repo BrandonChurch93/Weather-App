@@ -1010,7 +1010,14 @@ export const VAPOUR = {
     // CLEAR OF THE RIM (7:52 AM MT): the word is the share of each lobe's radius the body takes. At 1 the body stood
     // over the glass's outer rim (SEEN at 3 times, Desktop, the left lobe's lower rim gone under a level edge); at
     // 0.85 the rim reads whole all round. MEASURED heart 89, 94, 99 on a sky of 147: 0.61 of the sky.
-    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
+    // IT LIES LOW (8:47 AM MT; the lead's D1152: "an upright dark mass", "dark rock"; the picture's bank lies in the lower
+    // glass under a clear dome). `lie`: the still mass's own form is read in a box moved down by the first number of
+    // the body's height and the second number as high (./body.ts hands the two to the text's own box; no text added).
+    // At 0.12 and 0.6 the body filled the front lobe to its rim; at 0.2 and 0.45 it lies under the front lobe's rim
+    // with a top that fades over a width, the dome clear. MEASURED heart 63, 74, 81 at frame 240 and 66, 75, 83 at 960
+    // on a sky of 153: 0.47 and 0.48 of the sky, blue over red 1.29. WRONG STILL: two dark lumps more than one bank;
+    // it does not reach the right lobes; nothing of it before the rim.
+    'fog-heart': { glass: 0.85, lie: [0.2, 0.45], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -1070,7 +1077,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; of?: string; pace?: number; skyWay?: number; glass?: number; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; of?: string; pace?: number; skyWay?: number; glass?: number; lie?: readonly [number, number]; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
