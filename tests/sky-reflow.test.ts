@@ -144,7 +144,7 @@ describe('the sky in a change of size', () => {
     expect(differs('dust', 'iphone', 'desktop').length).toBeGreaterThan(0);
     expect(differs('rainbow', 'ipad', 'desktop').length).toBeGreaterThan(0);
     // What a layout's name changes in the holders, in any kind, is these and no other (the shader shows each only in its own kind).
-    const BY_LAYOUT = ['uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uHeaps', 'uClearDayLow', 'uWallMid', 'uWallLight'];
+    const BY_LAYOUT = ['uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowTail', 'uLowGlowTailForm', 'uHeaps', 'uClearDayLow', 'uWallMid', 'uWallLight'];
     for (const kind of KINDS) for (const [from, to] of pairs) for (const name of differs(kind, from, to)) expect(BY_LAYOUT).toContain(name);
   });
 });

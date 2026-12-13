@@ -164,6 +164,35 @@ describe('the authored low glow', () => {
     expect(Object.keys(LOW_GLOW).filter((k) => /^(streak|wisp)/.test(k))).toEqual([]);
   });
 
+  it('has a long thin right side only where a layout names one (D1016): 0, 0, 0 elsewhere, so the body stands to the bit', () => {
+    const u = skyUniforms();
+    for (const layout of [undefined, 'watch', 'desktop', 'iphone']) {
+      if (layout === 'desktop' || layout === 'iphone') expect(LOW_GLOW.byLayout[layout]!.tail).toBeUndefined();
+      for (const name of Object.keys(showcase.kinds)) {
+        setSky(u, { ...stateOf(layout), kind: name });
+        expect(three(u.uLowGlowTail.value), `${name} ${layout}`).toEqual([0, 0, 0]);
+        expect(three(u.uLowGlowTailForm.value), `${name} ${layout}`).toEqual([1, 1, 1]);
+      }
+    }
+    const tail = LOW_GLOW.byLayout.ipad!.tail!;
+    setSky(u, stateOf('ipad'));
+    expect(three(u.uLowGlowTail.value)).toEqual([...tail.share]);
+    expect(three(u.uLowGlowTailForm.value)).toEqual([tail.reachDeg, tail.heightDeg, tail.fromDeg]);
+    // A share of the glow, none of it over the glow's own light, and bluer than it is red (the picture's lilac grey).
+    for (const v of tail.share) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1); }
+    expect(tail.share[2]).toBeGreaterThan(tail.share[0]);
+    // Its left shoulder comes in after the body has fallen, and ends where the side stands whole: no step.
+    expect(LOW_GLOW.tailInDeg).toBeGreaterThan(0);
+    expect(tail.fromDeg - LOW_GLOW.tailInDeg).toBeGreaterThan(LOW_GLOW.byLayout.ipad!.reachDeg);
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    expect(body).toContain(`vec3 tail = uLowGlowTail * (smoothstep(uLowGlowTailForm.z - ${Number.isInteger(LOW_GLOW.tailInDeg) ? LOW_GLOW.tailInDeg.toFixed(1) : String(LOW_GLOW.tailInDeg)}, uLowGlowTailForm.z, az) * exp(-0.5 * safePow(`);
+    // It is laid where the body has gone and never under it, inside the break's share like the body.
+    expect(body).toContain('(mix(tail, vec3(1.0), body) * uBreakShape.z)');
+    expect(SKY.split('uLowGlowTail').length - 1).toBe(8);
+    const pano = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    expect(pano).toContain("'uLowGlowTail', 'uLowGlowTailForm'");
+  });
+
   it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
     expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
