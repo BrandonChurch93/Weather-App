@@ -3,7 +3,11 @@
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { labelWide } from '../../frame/typeBox';
+import { labelWide, roleSize } from '../../frame/typeBox';
+import { capitalsHigh } from '../../type/font';
+import { PICTURE_TRACKING_EM } from '../../type/settings';
+import { titleWidth } from '../../type/width';
+import { textSizeIn } from '../shared/textSize';
 import { heroPart, placePart, readings, textSizeNow, WARNING_BOX, warningPart, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
@@ -62,13 +66,58 @@ export const SHORT_WARNING_UNDER_FEELS = 17;
  */
 export const SHORT_WARNING_UNDER_HOURS = 8;
 
-/** Where Short's warning label line begins (its top left), px of the frame: under the feels line, or under the hours row at a raised text size. */
-export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number): { x: number; y: number } {
+/**
+ * LAB (the lead's D1353, 4; Dec 13, 2026). Under the hours row the label line crosses the kind's glass icon, which the
+ * stage lays in the middle of the room right of the column (src/scenes/camera.ts, `shortFraming`): SEEN at 560 x 320 and
+ * 667 x 375 at f 1.3 under Hurricane and Tornado. So at a raised text size its first seat is beside the condition word,
+ * on the word's own line, left of the hours' boxes, where the icon never stands: its dot `gap` px after the word
+ * (`shortConditionWide`), its capitals on the word's baseline, and
+ * its end 8 px before the hours' boxes (two controls keep 8 px between their boxes, SCREENS 9). Where the words at f
+ * are too wide for that room they are held at the largest text size that fits, never under 1 (`textSizeIn`, as iPhone's
+ * label is held, phone.tsx); where they do not fit at 1 either, the line keeps the seat under the hours row.
+ * `inkUnderRow`: the top of the condition's capitals under its row, MEASURED on live stills at f 1, 1.15 and 1.3 (y 147,
+ * the row at 144). `inkUnderTop`: the top of the label's capitals under the line's own top, MEASURED the same way (1 px).
+ * No picture shows it.
+ */
+export const SHORT_WARNING_BESIDE = { gap: 12, inkUnderRow: 3, inkUnderTop: 1 } as const;
+
+/** The hero's rows on Short, px of the frame under the frame's top: the block's top, and the condition and the feels line under it. */
+const SHORT_HERO = { y: 48, condition: 84, feels: 110 } as const;
+
+/**
+ * The condition word's width on Short at the text size f, px of the reference: the title's measure (its weight is the
+ * title's 560; src/ui/type/width.ts) at the word's own size and tracking. MEASURED on live stills, Dec 13, 2026:
+ * "Hurricane" 97.9 px at f 1, 111.0 at 1.15 and 123.5 at 1.3; "Tornado" 103.2 at 1.3 (a browser sets larger type
+ * tighter, so the word does not grow by f itself).
+ */
+export function shortConditionWide(condition: string, f: number): number {
+  return titleWidth(condition, roleSize('condition', 'short') * f, PICTURE_TRACKING_EM.condition);
+}
+
+/**
+ * Where Short's warning label line begins (its top left), px of the frame: under the feels line; at a raised text size
+ * beside the condition word (`condition` given and the room holds the words), else under the hours row. `held`: the
+ * text size the words are held at where it is under the device's; `wide`: the line's own width with its dot, px of
+ * the reference, where it stands beside the condition word.
+ */
+export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number, condition?: string): { x: number; y: number; held?: number; wide?: number } {
   const s = frame.s;
-  if (!(f > 1)) return { x: frame.margin, y: frame.top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s };
+  if (!(f > 1)) return { x: frame.margin, y: frame.top + (SHORT_HERO.y + SHORT_HERO.feels + SHORT_WARNING_UNDER_FEELS) * s };
   const from = frame.margin + COLUMN * s + 20 * s;
+  const words = labelWide(event, 'short');
+  if (condition !== undefined && condition !== '' && words > 0) {
+    const x = frame.margin + (shortConditionWide(condition, f) + SHORT_WARNING_BESIDE.gap) * s;
+    const lead = WARNING_BOX.dot + 8;
+    const room = (from - 8 * s - x) / s - lead;
+    if (words <= room) {
+      const held = textSizeIn(words, room, f);
+      const baseline = frame.top + (SHORT_HERO.y + SHORT_HERO.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
+      const y = baseline - (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * held)) * s;
+      return { x, y, ...(held < f ? { held } : {}), wide: lead + words * held };
+    }
+  }
   // The dot and its gap keep their size; the capitals grow by f. The target's own width stays inside the frame too.
-  const wide = Math.max(WARNING_BOX.widthLabel, WARNING_BOX.dot + 8 + labelWide(event, 'short') * f) * s;
+  const wide = Math.max(WARNING_BOX.widthLabel, WARNING_BOX.dot + 8 + words * f) * s;
   return { x: Math.max(frame.margin, Math.min(from, frame.W - frame.margin - wide)), y: (SHORT_HOUR.y + SHORT_HOUR.height + SHORT_WARNING_UNDER_HOURS + WARNING_BOX.leadShort) * s };
 }
 
@@ -79,12 +128,13 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const left = frame.margin;
   const top = frame.top;
   const fit = 88 / 112;
+  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text);
   const out: ScreenPart[] = [
     ...placePart(props),
-    ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit, feelsFollows: true }, 'short'),
+    ...heroPart(props, { x: left, y: top + SHORT_HERO.y * s, space: 'frame' }, { numeral: 0, condition: SHORT_HERO.condition, feels: SHORT_HERO.feels, inset: 4, fit, feelsFollows: true }, 'short'),
     // R12: inside a warning, iPhone's one label line (a violet dot and the event) between the feels line and the
-    // readings; at a raised text size under the hours row (`shortWarningAt`).
-    ...warningPart(props, { ...shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow()), space: 'frame' }, 'label'),
+    // readings; at a raised text size beside the condition word, or under the hours row (`shortWarningAt`).
+    ...warningPart(props, { x: seat.x, y: seat.y, space: 'frame' }, 'label', seat.held, seat.wide),
   ];
   readings(props).forEach((r, i) => {
     out.push({
