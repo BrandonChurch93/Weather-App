@@ -8,7 +8,7 @@ import { cameraConfig } from '../camera';
 import { CAMERA_FAR_M, CAMERA_NEAR_M, WORLD_SKY_ID, WORLD_WATER_ID } from '../settings';
 import { ICON_SIDE_SHARES, PLATE_PART, PLATE_SHEAR_SHARE, PLATE_THICK_SHARES, iconGapShare } from '../now/settings';
 import { airOf, box, kindOf } from '../shared';
-import { ICON_CODES, ICON_COLUMNS, ICON_GRID, ICONS_UNIT } from './settings';
+import { ICON_CLOSE, ICON_CODES, ICON_COLUMNS, ICON_GRID, ICONS_FREE_VIEW, ICONS_UNIT } from './settings';
 
 /** Where the grid stands in a frame: the lens, and each cell's place on the sea (metres) and on the frame (CSS px). */
 export function iconGrid(config: Parameters<typeof cameraConfig>[0], layout: keyof typeof ICON_COLUMNS, width: number, height: number) {
@@ -37,6 +37,20 @@ export function iconGrid(config: Parameters<typeof cameraConfig>[0], layout: key
   return { columns, rows, pitchPx, rowPx, heightM, frontM, focalPx, horizonY, widthM: plates.widthM, cells };
 }
 
+/**
+ * One icon close (settings: ICON_CLOSE): a lens set low and near, so the one plate is `plateShare` of the frame across with its
+ * middle at `footShare` of the height, seen `flat`, and the horizon stands in the frame `horizonUp` of the plate above it.
+ */
+export function iconClose(config: Parameters<typeof cameraConfig>[0], layout: keyof typeof ICON_COLUMNS, width: number, height: number) {
+  const widthM = cameraConfig(config).plates[layout].widthM, C = ICON_CLOSE;
+  const platePx = Math.min(width * C.plateShare, height * C.plateMostHeight), pxPerM = platePx / widthM;
+  const underPx = platePx * C.horizonUp, horizonY = height * C.footShare - underPx;
+  // A point of the sea at distance d stands H f / d px under the horizon at f / d px a metre, and a flat round there is seen H / d
+  // as high as wide (to the sine of a small angle): so the lens is the px under the horizon over `flat`'s tangent.
+  const focalPx = underPx / Math.tan(Math.asin(C.flat)), frontM = focalPx / pxPerM, heightM = underPx / pxPerM;
+  return { widthM, pxPerM, platePx, focalPx, frontM, heightM, horizonY, footY: horizonY + underPx };
+}
+
 export default defineScene({
   unit: ICONS_UNIT,
   parts: ['sky', 'water', PLATE_PART, 'small-icons'],
@@ -45,24 +59,24 @@ export default defineScene({
     const grid = iconGrid(config, layout, format.width, format.height);
     const thick = grid.widthM * PLATE_THICK_SHARES[layout], side = grid.widthM * ICON_SIDE_SHARES[layout];
     const objects: WorldObject[] = [box(ICONS_UNIT, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(ICONS_UNIT, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0])];
+    const lens = (heightM: number, frontM: number, focalPx: number, horizonY: number): WorldCamera => ({ position: [0, heightM, frontM], yawDeg: 0, pitchDeg: 0, headingDeg: kindOf(address, config).kind.headingDeg, focalPx, axisX: format.width / 2, horizonY, near: CAMERA_NEAR_M, far: CAMERA_FAR_M, farSoftPx: cameraConfig(config).farSoftPx[layout] });
+    // ONE ICON CLOSE (`icon=<code>`): the one plate and its icon at the stage's middle, under the low lens.
+    const one = format.diagnostic !== ICONS_FREE_VIEW && address.icon !== undefined ? ICON_CODES.indexOf(address.icon) : -1;
+    if (one >= 0) {
+      const close = iconClose(config, layout, format.width, format.height), values = { index: one, phase: one / ICON_CODES.length, shear: 0 };
+      objects.push(box(ICONS_UNIT, `icons.plate.${one}`, PLATE_PART, [0, thick / 2, 0], [grid.widthM, thick, grid.widthM], values));
+      objects.push(box(ICONS_UNIT, `icons.plate.${one}.icon`, 'small-icons', [0, thick + grid.widthM * iconGapShare(layout) + side / 2, 0], [side, side, side], { ...values, code: ICON_CODES[one]! }));
+      return { camera: lens(close.heightM, close.frontM, close.focalPx, close.horizonY), air: airOf(address, config), objects };
+    }
+    // THE 39 CUT FREE (`diag=icons-free`): the sea alone under the grid's lens; the 39 are icon boxes, given with the frame (./views.ts).
+    if (format.diagnostic === ICONS_FREE_VIEW) return { camera: lens(grid.heightM, grid.frontM, grid.focalPx, grid.horizonY), air: airOf(address, config), objects };
     for (const cell of grid.cells) {
       // As Now's row (src/scenes/now/stage.ts): the plate on the sea, the icon over its top face; the lens's lean taken back.
       const values = { index: cell.n, phase: cell.n / ICON_CODES.length, shear: (PLATE_SHEAR_SHARE * cell.x) / cell.distanceM };
       objects.push(box(ICONS_UNIT, `icons.plate.${cell.n}`, PLATE_PART, [cell.x, thick / 2, cell.z], [grid.widthM, thick, grid.widthM], values));
       objects.push(box(ICONS_UNIT, `icons.plate.${cell.n}.icon`, 'small-icons', [cell.x, thick + grid.widthM * iconGapShare(layout) + side / 2, cell.z], [side, side, side], { ...values, code: cell.code }));
     }
-    const camera: WorldCamera = {
-      position: [0, grid.heightM, grid.frontM],
-      yawDeg: 0,
-      pitchDeg: 0,
-      headingDeg: kindOf(address, config).kind.headingDeg,
-      focalPx: grid.focalPx,
-      axisX: format.width / 2,
-      horizonY: grid.horizonY,
-      near: CAMERA_NEAR_M,
-      far: CAMERA_FAR_M,
-      farSoftPx: cameraConfig(config).farSoftPx[layout],
-    };
+    const camera = lens(grid.heightM, grid.frontM, grid.focalPx, grid.horizonY);
     return { camera, air: airOf(address, config), objects };
   },
 });

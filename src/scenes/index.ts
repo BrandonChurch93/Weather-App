@@ -19,7 +19,7 @@ import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeDepth, shadeOf } from './shade';
 import { withHover } from './hover';
 import { seeStormPlace } from './storm/place';
-import { ICONS_PLATFORMS_VIEW, ICONS_UNIT } from './icons/settings'; // the family's line (Dec 12, 2026): the icon family's frame, in capture alone
+import { ICONS_UNIT, freeBoxes, isIconsView } from './icons/views'; // the family's line (Dec 12, 2026): the icon family's frames, in capture alone
 export { shadeInMove, shadeWithBlocks } from './shade';
 export { WARM_HOMES, warmHome } from './warm';
 
@@ -203,7 +203,7 @@ export function stageFrame(given: SceneInput): WorldFrame {
   const input = asStaged(given);
   // The storm's place, for the land's work ahead of the Storm (./storm/index.ts): told at every staging, of any screen.
   seeStormPlace(given.values);
-  const unit = input.format.capture && input.format.diagnostic === ICONS_PLATFORMS_VIEW ? ICONS_UNIT : unitOf(input); // the family's line (Dec 12, 2026): `diag=icons-platforms` in capture stages the icon family's frame; every other address as before
+  const unit = isIconsView(input.format) ? ICONS_UNIT : unitOf(input); // the family's line (Dec 12, 2026): `diag=icons-platforms` and `diag=icons-free` in capture stage the icon family's frames; every other address as before
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
   // A screen unit's close-up (`diag=closeup` in capture on Desktop) is the same staging under the shared solver's camera (`./closeup.ts`).
@@ -230,7 +230,7 @@ export function stageFrame(given: SceneInput): WorldFrame {
     // The heroes' rise (./hover.ts) is written last: the shade under the type and the falls read the rest seat.
     objects: withHover(objects, input.motionBars),
     panels: input.panels ?? [],
-    icons: input.icons ?? [],
+    icons: freeBoxes(input.format) ?? input.icons ?? [], // the family's line (Dec 12, 2026): the 39 cut free under `diag=icons-free` in capture; else the interface's own
     reducedMotion: input.reducedMotion ?? false,
     // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
     ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),

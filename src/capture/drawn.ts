@@ -34,6 +34,7 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
 import { needleChangeDeg, needleHeld, needleMarkDeg, needleTapDeg, needleTapped, needleTurned, type NeedleHeld } from '../scenes/pressure/alive';
 import { PLATE_PART } from '../scenes/now/settings';
+import { ICONS_UNIT } from '../scenes/icons/settings'; // the family's line (Dec 12, 2026)
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -1016,7 +1017,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let faceAsked = false;
   /** The frame with the interface's face on it. No face given: the frame itself, untouched. */
   const withFace = (frame: WorldFrame, held: Address | null = null): WorldFrame => {
-    if (!options.face || faceAsked) return frame;
+    if (!options.face || faceAsked || (frame.stagedBy === ICONS_UNIT && frame.icons.length > 0)) return frame; // the family's line (Dec 12, 2026): the 39 cut free (`diag=icons-free` in capture) are the stage's own boxes, kept
     // A held picture is the old address's, with the old place's clock; any other is the standing address's, with the clock `info()` reads.
     const of = seenAddress(held ?? faceAddress());
     const worldMinutes = held ? minutesOfLocalDay(worldMs, offsetOf(held.place, worldMs)) : localMinutes(worldMs);

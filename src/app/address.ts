@@ -79,6 +79,8 @@ export interface Address {
    * Capture only, so a judged frame can show the two looks with no pointer. Null when absent.
    */
   look: { control: string; state: 'hover' | 'pressed' } | null;
+  /** `icon=<I01 to I39>`: the one icon the icon family's frame shows close (`diag=icons-platforms`, src/scenes/icons/). Capture only; absent on every other address. The family's line (Dec 12, 2026). */
+  icon?: string;
 }
 
 export const TOUCH_CONTROLS = ['ring', 'now'] as const;
@@ -248,6 +250,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     touch: mode === 'capture' ? parseTouch(get('touch')) : null,
     focus: mode === 'capture' ? parseFocus(get('focus')) : null,
     look: mode === 'capture' ? parseLook(get('look')) : null,
+    ...(mode === 'capture' && /^I(0[1-9]|[12]\d|3\d)$/.test(get('icon') ?? '') ? { icon: get('icon')! } : {}), // the family's line (Dec 12, 2026)
   };
 }
 
@@ -282,6 +285,7 @@ export function formatQuery(address: Address): string {
   if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);
   if (address.focus !== null) query.set('focus', address.focus);
   if (address.look !== null) query.set('look', `${address.look.control},${address.look.state}`);
+  if (address.icon !== undefined) query.set('icon', address.icon); // the family's line (Dec 12, 2026)
   return query.toString();
 }
 
