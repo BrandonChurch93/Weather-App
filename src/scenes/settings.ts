@@ -173,12 +173,35 @@ export const NO_SCENE_KEEPS_WORLD: boolean = true;
  * tower, the domes, the Sun's arc, the Moon's ball, the week's pillars under their days), and each stood the config's own
  * figure, a reading nobody took. So they go too, as Now's stands do ("no numbers and no empty boxes"), but the parts of
  * `stays`, by route: bodies that are true with no forecast (the Map's country, Storm's piece of it).
+ * THE FORECAST ALONE DOWN (`reads`; the stage's builder, Dec 12, 2026, 2:10 PM MT, MEASURED on main 23dad846 in a Live
+ * window with the forecast's host cut and every other host open, Desktop, 30 s after the page opened: the page holds values
+ * (the place, the Sun, the Moon, the cities of the Map) and no kind; This Week stood seven pillars at the config's heights
+ * under "Forecast unavailable", Wind a compass with an arrow, Tonight a ribbon, the Map a cloud over the place, Storm a tower
+ * and a rod). `reads`, by route: the values a screen's own bodies are the figures of. Where no weather is known and not one
+ * of them came, the screen's own go as with no values at all (the parts of `stays` stay). One that came is enough: a true
+ * forecast may leave some out (the first day's high in the evening, the wind's bearing in a calm), and a body with one true
+ * figure is no reading nobody took. A route with no
+ * line here keeps its own where the page holds values: the Sun's and the Moon's are reckoned on the page and need no
+ * forecast, and Places stands by the places saved.
+ * The Map's storm cells stay too (`stays`): a cell is staged only where the values tell a warned storm's own place, so
+ * with no values there is none, and one that stands is true whatever the forecast.
  * A page on Showcase data stands the showcase moment's kind, as ever.
  */
 export const NO_WEATHER = {
   data: 'live',
   keeps: [WORLD_SKY_ID, WORLD_WATER_ID],
-  stays: { map: ['map-slab'], storm: ['storm-slab'], warning: ['storm-slab'] } as Readonly<Partial<Record<Route, readonly string[]>>>,
+  stays: { map: ['map-slab', 'storm-cells'], storm: ['storm-slab'], warning: ['storm-slab'] } as Readonly<Partial<Record<Route, readonly string[]>>>,
+  reads: {
+    tonight: ['now.temp', 'hour[1].temp', 'hour[1].icon'], week: ['day[0].high', 'day[1].high', 'day[1].icon'], wind: ['wind.speed', 'wind.deg'],
+    humidity: ['hum.value'], pressure: ['pres.value'], map: ['map.cloud_share'], storm: ['storm.top', 'storm.lat'], warning: ['storm.top', 'storm.lat'],
+  } as Readonly<Partial<Record<Route, readonly string[]>>>,
+  // THE AIR WHERE NO WEATHER IS KNOWN (Dec 12, 2026; decided by the stage, said to the lead and to the sky's builder at 3:15 PM MT).
+  // The air named the showcase's kind, rainbow, where the address held none, so the sky drew a rainbow's sky, its deck "mostly
+  // cloudy with the west open" (src/world/sky/constants.ts, `DECK`, `BREAK`): SEEN on Live pages under "Forecast unavailable" as a
+  // lilac bar on the horizon from the left edge to the middle of a navy frame, at 2 PM (TYPE's find and the lead's, 3:11 and 3:13 PM
+  // MT). kit/spec/SCREENS.md section 5, `first-open`: "the scene at the hour of the device's clock". So the air names a clear sky
+  // by the place's own hour: `day` while the sun is up there (DATA 4.2), `night` while it is down. A first form.
+  air: { day: 'sunny', night: 'clear_night' },
 } as const;
 
 /** The start of the id of every object of the world itself (D47). */

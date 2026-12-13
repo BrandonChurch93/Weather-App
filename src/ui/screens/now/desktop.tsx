@@ -125,13 +125,30 @@ export function addShows(tap: AddTap | null, place: string, bars: number, offer:
 const F = `clamp(${TEXT_SIZE_FACTOR.min}, var(${TEXT_SIZE_VARIABLE}, 1), ${TEXT_SIZE_FACTOR.max})`;
 
 /** What the pill's place hangs on, px of the frame: the right end of the place name from the block's corner, the name's height and the size of the pill's word. */
-interface NameEnd {
+export interface NameEnd {
   end: number;
   high: number;
   word: number;
   /** Short, where the pill has no room between the name and the tab pill: its left edge and its middle from the block's corner, px of the frame (`pillAway`). */
   away?: { x: number; mid: number };
+  /** A name cut to its room (`nameRoom`): where it would end written whole, px of the frame. `end` is then the room. */
+  whole?: number;
+  /** The name's room, where the name can reach it at the largest text size (R44): the page then holds the name to it at any size. */
+  room?: NameRoom;
 }
+
+/**
+ * The room a name has, px of the frame from the block's corner: `clear` to 8 px before the control at its right;
+ * `fixed` and `word` what the pill beside it takes of that (its gap and padding; its word, which grows by f).
+ */
+export interface NameRoom {
+  clear: number;
+  fixed: number;
+  word: number;
+}
+
+/** The width a name may have at a text size factor f, px of the frame. */
+export const nameRoomAt = (room: NameRoom, f: number): number => Math.max(0, room.clear - room.fixed - room.word * f);
 
 /** The place's name as a layout writes it: with its state (the canonical form) or alone. */
 function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
@@ -146,7 +163,7 @@ function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
  * and the end follows the name as it is drawn: a name that grows makes room over the first half, one that shrinks
  * closes up over the second, one whose letters differ steps at the half, where the letters cross.
  */
-function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | null {
+export function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | null {
   const { frame, values } = props;
   const here = placeWords(values, form);
   if (here === null) return null;
@@ -164,9 +181,53 @@ function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | nul
     end = wide(was) + (end - wide(was)) * share;
   }
   const seat: NameEnd = { end, high, word: px('rowWord') };
-  const away = flow ? null : pillAway(frame, seat);
-  return away ? { ...seat, away } : seat;
+  if (flow) return seat;
+  const away = pillAway(frame, seat);
+  const beside = away === null && addShows(addRead(), props.address.place, props.time.motionBars, addOffered(props)) !== null;
+  const room = nameRoom(frame, seat, beside);
+  const cut = room !== null && nameRoomAt(room, 1) < end ? { end: nameRoomAt(room, 1), whole: end } : null;
+  // With the text size raised (R44) the name and the pill's word are wider by f: a name that fits at 1 can reach its room.
+  const reached = room !== null && end * TEXT_SIZE_FACTOR.max > nameRoomAt(room, TEXT_SIZE_FACTOR.max) ? { room } : null;
+  return { ...seat, ...(away ? { away } : null), ...cut, ...reached };
 }
+
+/**
+ * The room the name has, px of the frame from the block's corner: to 8 px before the control that stands at its
+ * height on its right (the tab pill on Short, iPad and Desktop; the search button on iPhone), less the pill's room
+ * where the pill stands beside it. Null where no control stands there. A name wider than its room is cut there with
+ * an ellipsis; its words stay whole for a reader. FOUND on a live still at 667 x 375, Dec 12, 2026: "Rancho Santa
+ * Margarita" ran 15 px under the tab pill, the tab's "Now" printed over its last letters. By the type's widths the
+ * same name's pill stood on the search button at 360 x 640, and "Truth or Consequences, New Mexico" put the pill in
+ * the tab pill on iPad. START: no page of the kit cuts a name; Places cuts a cell's name the same way.
+ */
+function nameRoom(frame: FrameLayout, seat: NameEnd, beside: boolean): NameRoom | null {
+  const on = placeOn(frame);
+  const framed = on.at.space === 'frame';
+  const x0 = framed ? on.at.x : frame.x(on.at.x);
+  const y0 = framed ? on.at.y : frame.y(on.at.y);
+  const controls = controlPlaces(frame, 'now', false);
+  const half = (frame.layout === 'short' ? SHORT_PILL_HALF : TAB_PILL_HALF) * frame.s;
+  const lefts: number[] = [];
+  const atHeight = (box: { y: number; height: number }): boolean => y0 < box.y + box.height && y0 + seat.high > box.y;
+  if (controls.tabPill && atHeight(controls.tabPill)) lefts.push(controls.tabPill.x - half);
+  if (controls.searchButton && atHeight(controls.searchButton)) lefts.push(controls.searchButton.x);
+  if (controls.searchField && atHeight(controls.searchField)) lefts.push(controls.searchField.x);
+  const after = lefts.filter((left) => left > x0);
+  if (after.length === 0) return null;
+  const clear = Math.min(...after) - SHORT_LINE_CLEAR * frame.s - x0;
+  if (!beside) return { clear, fixed: 0, word: 0 };
+  return { clear, fixed: (ADD.gap + 2 * ADD.pad) * frame.s, word: Math.max(lineWide(copy.action.add, seat.word), lineWide(copy.action.added, seat.word)) };
+}
+
+/** The name's room as the page reads it: the pill's word is wider by the text size factor f of R44. */
+const roomOnPage = (room: NameRoom): string => (room.word > 0 ? `max(0px, ${room.clear - room.fixed}px - ${room.word}px * ${F})` : `${Math.max(0, room.clear)}px`);
+
+/** A name held to its room: one line, an ellipsis at its end. The padding keeps the letters' tails inside the cut box. */
+const cutName = (seat: NameEnd | null): { style?: CSSProperties } =>
+  seat?.room !== undefined ? { style: { maxWidth: roomOnPage(seat.room), overflow: 'hidden', textOverflow: 'ellipsis', paddingBottom: '0.2em', marginBottom: '-0.2em' } } : {};
+
+/** Where the name ends on the page, as a length: by f, and no further than its room. */
+const nameEndOnPage = (seat: NameEnd): string => (seat.room !== undefined ? `min(${seat.whole ?? seat.end}px * ${F}, ${roomOnPage(seat.room)})` : `${seat.end}px * ${F}`);
 
 /**
  * Short: the pill after the name ends before the tab pill, or stands after it. FOUND on live stills of 0445c157
@@ -187,12 +248,24 @@ function pillAway(frame: FrameLayout, seat: NameEnd): { x: number; mid: number }
   return { x: tabs.x + (SHORT_PILL_HALF + SHORT_LINE_CLEAR) * frame.s - on.at.x, mid: tabs.y + tabs.height / 2 - on.at.y };
 }
 
-/** The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle on the name's. */
-function pillBox(seat: NameEnd, word: string, s: number): { x: number; y: number; width: number; height: number } {
+/**
+ * The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle
+ * on the name's. `f` is the text size factor of R44 (1 where none is given): the name, its height and the pill's word
+ * are larger by it, the name no wider than its room, as the page draws them.
+ */
+export function pillBox(seat: NameEnd, word: string, s: number, f = 1): { x: number; y: number; width: number; height: number } {
   const height = ADD.height * s;
-  const width = 2 * ADD.pad * s + lineWide(word, seat.word);
+  const width = 2 * ADD.pad * s + lineWide(word, seat.word) * f;
   if (seat.away) return { x: seat.away.x, y: seat.away.mid - height / 2, width, height };
-  return { x: seat.end + ADD.gap * s, y: (seat.high - height) / 2, width, height };
+  const end = seat.room !== undefined ? Math.min((seat.whole ?? seat.end) * f, nameRoomAt(seat.room, f)) : seat.end * f;
+  return { x: end + ADD.gap * s, y: (seat.high * f - height) / 2, width, height };
+}
+
+/** The text size factor f of R44 as the root holds it now (src/app/textSize.ts); 1 where no page stands, as in capture. */
+function textSizeNow(): number {
+  if (typeof document === 'undefined') return TEXT_SIZE_FACTOR.min;
+  const f = Number.parseFloat(document.documentElement.style.getPropertyValue(TEXT_SIZE_VARIABLE));
+  return Number.isFinite(f) ? Math.min(TEXT_SIZE_FACTOR.max, Math.max(TEXT_SIZE_FACTOR.min, f)) : TEXT_SIZE_FACTOR.min;
 }
 
 /** What a place offers: true where it is neither saved nor the current place. */
@@ -200,7 +273,7 @@ const addOffered = (props: ScreenProps): boolean => !props.values.ids('place').i
 
 /**
  * The pill's glass, for the canvas (`screenPanels`, icons.ts): the box the page draws the pill in, in px of the
- * frame, while "Add" or "Added" stands; null where neither does. Pure but for the last tap, which the pill keeps.
+ * frame, while "Add" or "Added" stands; null where neither does. Pure but for the last tap, which the pill keeps, and the text size the root holds (R44).
  */
 export function addPanelBox(props: ScreenProps): { x: number; y: number; width: number; height: number } | null {
   const { frame, address, state } = props;
@@ -210,7 +283,8 @@ export function addPanelBox(props: ScreenProps): { x: number; y: number; width: 
   const on = placeOn(frame);
   const seat = nameEnd(props, on.form);
   if (seat === null) return null;
-  const box = pillBox(seat, shows === 'add' ? copy.action.add : copy.action.added, frame.s);
+  // FOUND on a live still at 393 x 852 with f 1.3, Dec 12, 2026: the glass stayed at the seat of f 1, the word 60 px to its right.
+  const box = pillBox(seat, shows === 'add' ? copy.action.add : copy.action.added, frame.s, textSizeNow());
   const inFrame = on.at.space === 'frame';
   return { ...box, x: (inFrame ? on.at.x : frame.x(on.at.x)) + box.x, y: (inFrame ? on.at.y : frame.y(on.at.y)) + box.y };
 }
@@ -224,14 +298,14 @@ function AddPill({ s, seat, place, offer, full, bars, save }: { s: number; seat:
   const shows = addShows(tap, place, bars, offer);
   const held = shows === 'added' || shows === 'refused' ? { refused: shows === 'refused' } : null;
   // The line of R34 is type alone: it stands where the pill would, its middle on the name's.
-  if (held?.refused) return <span role="status" data-add="refused" style={{ position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: 0, height: `calc(${seat.high}px * ${F})`, display: 'flex', alignItems: 'center' }}><T role="body">{copy.placesLimit}</T></span>;
+  if (held?.refused) return <span role="status" data-add="refused" style={{ position: 'absolute', left: `calc(${nameEndOnPage(seat)} + ${ADD.gap * s}px)`, top: 0, height: `calc(${seat.high}px * ${F})`, display: 'flex', alignItems: 'center' }}><T role="body">{copy.placesLimit}</T></span>;
   if (!held && !offer) return null;
   const box = pillBox(seat, held ? copy.action.added : copy.action.add, s);
   // With the text size raised (R44) the name and the word are wider by f: the pill follows them on the page.
   // Seated after the tab pill (`pillAway`) it hangs on no word's width.
   const at: CSSProperties = seat.away
     ? { position: 'absolute', left: box.x, top: box.y }
-    : { position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
+    : { position: 'absolute', left: `calc(${nameEndOnPage(seat)} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
   const look: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: `calc(${2 * ADD.pad * s}px + ${box.width - 2 * ADD.pad * s}px * ${F})`, height: box.height, borderRadius: box.height / 2, background: `var(--page-glass, ${FLAT.glass})`, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px var(--page-edge, ${FLAT.edge})` };
   if (held) return <span role="status" data-add="added" style={{ ...at, ...look }}><T role="rowWord" lit>{copy.action.added}</T></span>;
   // `data-glass-of`: the name of the pill's glass on the canvas (`screenPanels`), which the pointer reads before the part's.
@@ -443,7 +517,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
   const lineWords = note === null ? line : line === '' ? note : `${line}${SEPARATOR}${note}`;
   const wide = Math.max(lineWide(place, sizeOf('title')), lineWide(lineWords, sizeOf('body')));
   // The pill after the name, at the seat the name's end gives it; its glass is handed to the canvas from the same seat (`addPanelBox`).
-  const seat = address.place && !state.bare ? nameEnd(props, form) : null;
+  const ends = state.bare ? null : nameEnd(props, form);
+  const seat = address.place ? ends : null;
   const pill = seat ? <AddPill s={frame.s} seat={seat} place={address.place} offer={addOffered(props)} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} /> : null;
   return [
     {
@@ -461,7 +536,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
         <Box>
           {place !== null ? (
             <Put frame={frame} y={0}>
-              <T role="title" heading>{place}</T>
+              <T role="title" heading {...cutName(ends)}>{place}</T>
               {pill}
             </Put>
           ) : (
