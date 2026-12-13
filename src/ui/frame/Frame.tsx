@@ -25,13 +25,14 @@ import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
-import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
+import { glassByCanvasAt, listRoom, litNow, PHONE_SEARCH_PILL, SEARCH_LIST_CLEAR_PX, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
+import { openFocus, opensAtSearch } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -371,6 +372,24 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     toTitle();
   }, [route]);
 
+  // Search opened by its own address takes the focus once, when the field first stands in the page (openFocus.ts).
+  // Under the cover the page takes no focus (main.tsx holds it unseen and inert until the cover leaves), so the field is
+  // asked again after each frame the page draws, until it has it or the visitor has gone elsewhere. No timer: the frame
+  // is drawn again with every picture, and that is the only clock the page has (tests/no-wall-clock.test.ts).
+  const openWatch = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (openWatch.current === null) {
+      const first = store.address();
+      openWatch.current = opensAtSearch(first.route, first.mode);
+    }
+    if (!openWatch.current) return;
+    const active = document.activeElement;
+    const focus = active !== null && active === field.current ? 'field' : active instanceof HTMLElement && active !== document.body && active !== early.current ? 'elsewhere' : 'nowhere';
+    const now = openFocus(store.address().route, field.current !== null, focus);
+    if (now === 'take') field.current?.focus({ preventScroll: true });
+    if (now === 'leave' || (field.current !== null && document.activeElement === field.current)) openWatch.current = false;
+  });
+
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (event.detail === 0 || !root.current) return; // A key press, or a tap already passed on.
@@ -403,8 +422,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
-  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`).
-  const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
+  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
+  // list's own box, then thinning to nothing at the foot of the room the full list takes (`listRoom`), so under a
+  // short list nothing stands half covered and the room below it does not stand empty.
+  const listPanel = canvasGlass && route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
+  const listFoot = listRoom(listPanel, frame.s);
+  const listCut = underCut(listPanel, listFoot ? listFoot.rect.y + listFoot.rect.height : null, SEARCH_LIST_CLEAR_PX * frame.s);
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame, fade ? fade.own : null);
   // THE SHEET ARRIVES (sheet.ts; MOTION 8.4): through the whole of its move the Warning sheet is drawn, on its way from the

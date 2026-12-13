@@ -47,6 +47,12 @@ export interface PressProps {
   hoverShared?: number;
   /** The same for the press of that thing, 0 to 1 and whole while it is held: the control dims as under its own press (D295). */
   pressShared?: number;
+  /**
+   * True while the control cannot act (the Map's play control with no connection: SCREENS.md 5, row `offline`,
+   * "the map does not play"). It keeps its place and its Tab stop and is read aloud as unavailable; a press does
+   * nothing and it wears neither hover nor press.
+   */
+  off?: boolean;
   children?: ReactNode;
 }
 
@@ -106,7 +112,7 @@ export function useLookWorn(control: string | undefined): Look {
   return lookAt(move, bars);
 }
 
-export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, hoverShared = 0, pressShared = 0, children }: PressProps) {
+export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, hoverShared = 0, pressShared = 0, off = false, children }: PressProps) {
   const [state, setPressState] = useState<PressState>('rest');
   const bars = useContext(LookTime);
   const focusShown = useContext(FocusShown);
@@ -115,7 +121,8 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
   const at = useRef({ state, bars });
   at.current = { state, bars };
   const setState = (next: PressState | ((now: PressState) => PressState)): void => {
-    const to = typeof next === 'function' ? next(at.current.state) : next;
+    // A control that is off wears nothing: whatever touches it next brings it to rest.
+    const to = off ? 'rest' : typeof next === 'function' ? next(at.current.state) : next;
     if (to === at.current.state) return;
     move.current = lookTo(move.current, at.current.bars, to);
     at.current = { state: to, bars: at.current.bars };
@@ -144,12 +151,13 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
       aria-label={spoken}
       aria-current={current ? 'page' : undefined}
       aria-selected={selected}
+      aria-disabled={off ? true : undefined}
       tabIndex={stop ? 0 : -1}
       data-control={part ?? ''}
       data-state={worn ?? state}
       data-glass={glass ? '' : undefined}
       data-focus={focusShown !== null && focusShown === part ? '' : undefined}
-      onClick={onPress}
+      onClick={off ? undefined : onPress}
       // Under a mouse the control is in `hover`; a finger has no hover, so it goes from `rest` to `pressed` and back.
       onPointerEnter={(event) => event.pointerType === 'mouse' && setState((now) => (now === 'pressed' ? now : 'hover'))}
       onPointerLeave={() => setState('rest')}

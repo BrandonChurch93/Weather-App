@@ -2,7 +2,7 @@
 // pillars standing in the sea, one a day, an icon over each. Stand-in boxes.
 
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
-import { cameraConfig, footFraming, restCamera, screenRest } from '../camera';
+import { cameraConfig, footFraming, narrowFraming, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { pillarShares } from '../../data/weekHeights';
 import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from './settings';
@@ -34,6 +34,9 @@ export default defineScene({
       objects.push(box(UNIT, `week.pillar.${day}.icon`, 'small-icons', [x, height + pillars.widthM * ICON_GAP_SHARE + side / 2, 0], [side, side, side], { day, phase: day / count, code: iconCodeOf(input.values, `day[${day}].icon`), ...over }));
     });
     // On a short phone the pillars keep their place over the days' words, which keep theirs over the frame's foot (`footFraming`).
-    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, footFraming(config, format)), air: airOf(address, config), objects };
+    // On a narrow phone the whole row is laid smaller about the row the pillars stand on, so the first and the last pillar stand
+    // inside the frame (`narrowFraming`); the days' words close up by the same share (src/ui/screens/week.tsx).
+    const contact = rest.seen.contactY, footY = Array.isArray(contact) ? Math.max(...contact) : contact ?? rest.box.y1;
+    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, narrowFraming(config, format, rest.box, footY) ?? footFraming(config, format)), air: airOf(address, config), objects };
   },
 });
