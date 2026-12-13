@@ -145,7 +145,10 @@ export const NEAR_SHORT_LINE_PARTS = /^hero$/;
  * Tornado and 4.39 under Hurricane; the readings' half rim read 7.04 there and stood as a dark halo round two lines
  * of plain type, so the lighter one is taken. It is by the part and not by the kind: a live warning can stand under
  * any sky, and the showcase shows one under two kinds only. Both lines wear it, and iPhone's one label line, so the
- * part reads as one weight. Fog's own near ground comes first, as for every part on Now.
+ * part reads as one weight. Fog's own near ground comes first, as for every part on Now. On a phone on its side the
+ * label line stands between the small line under the numeral and the readings; in a kind of `NEAR_SHORT_LINE_KINDS`
+ * both of those wear the week row's shadow there, and so does it (MEASURED at 560 x 320 under Tornado, frame 600: with
+ * the one close shadow "TORNADO WARNING" read 2.54 to 1 on a ground of 0.310).
  */
 export const NEAR_WARNING_SHADOW = { blurPx: 6, share: 0.9, times: 1 } as const;
 /** The part that wears it on Now. */

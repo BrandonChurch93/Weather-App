@@ -45,6 +45,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_SHORT_KINDS.includes(kind)) return NEAR_SHORT_LIGHT_KINDS.includes(kind) ? styles.nearShort : styles.nearRow;
   // And the small line under the numeral there, alone of the hero's words (settings.ts, NEAR_SHORT_LINE_KINDS).
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_SHORT_LINE_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearLine;
+  // The warning's label line on a phone on its side stands in the hero's block: where the small line over it wears the week row's shadow, it wears it too (settings.ts, NEAR_SHORT_LINE_KINDS).
+  if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearRow;
   // The warning's words on Now, under every kind (settings.ts, NEAR_WARNING_SHADOW).
   if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;
   if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
