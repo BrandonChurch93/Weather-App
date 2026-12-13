@@ -824,7 +824,15 @@ export const VAPOUR = {
     // THE HEART'S DEPTH (8:12 AM MT): dense 3 with milk 0.8 took 5 levels off and stood over the front lobes' rims
     // again, so the depth is taken from its light: bright 0.3 to 0.2, darkBase 0.6 to 0.75. MEASURED heart 74, 78, 82
     // at frame 240 and 84, 88, 92 at frame 960 on a sky of 147: 0.50 and 0.57 of the sky (the picture's 0.44).
-    'fog-heart': { dense: 2, darkBase: 0.75, fill: 1.2, bright: 0.2, sunGain: 0.3, shadeDepth: 30, skyShade: 0.06, air: 1.4, haze: 3, milk: 0.7 },
+    // AN EVEN BLUE-GREY, NOT A BLACK HEART UNDER A LIT SKIN (8:38 AM MT; the lead's D1152, item 3b: "dark rock or smoke in
+    // the glass"). MEASURED cause: in its depth the body kept 0.06 of the sky's light (skyShade), so it stood near black
+    // (least 34 of 255, spread 22) where the picture's bank is even (least 75, spread 7; 82, 96, 107 on a sky of 215:
+    // 0.44, blue over red 1.30). The depth's share 0.06 to 0.5, the foot's loss 0.75 to 0.4, milk 0.7 to 0.92, the
+    // cover doubled (dense 2 to 4: the grey glass behind no longer greys it) and its light 0.2 to 0.024. MEASURED heart
+    // 61, 71, 78 on a sky of 153 at frame 240: 0.45 of the sky, blue over red 1.28, least 53, spread 16.
+    // WRONG STILL: a dark mass with a hard torn outline standing up into the dome; the picture's lies low and level
+    // with a soft top.
+    'fog-heart': { dense: 4, darkBase: 0.4, fill: 1.2, bright: 0.024, sunGain: 0.3, shadeDepth: 30, skyShade: 0.5, air: 1.4, haze: 3, milk: 0.92 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -1002,7 +1010,7 @@ export const VAPOUR = {
     // CLEAR OF THE RIM (7:52 AM MT): the word is the share of each lobe's radius the body takes. At 1 the body stood
     // over the glass's outer rim (SEEN at 3 times, Desktop, the left lobe's lower rim gone under a level edge); at
     // 0.85 the rim reads whole all round. MEASURED heart 89, 94, 99 on a sky of 147: 0.61 of the sky.
-    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.77, 0.88, 1], steps: 0.5, small: 0.6 },
+    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
