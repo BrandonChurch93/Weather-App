@@ -384,8 +384,10 @@ export function hoursBefore(from: Staged, to: Staged, states: readonly MoveState
  * two give way in turn, each in its own place and with no travel: what meets in the picture left is gone by `REDUCED_TURN_AT` of the fade, and what
  * meets in the picture arrived at comes from it on. What meets, by geometry as in `hoursBefore`: the showcase (the end of a pair that `clouds` which
  * is no hour), where one picture holds it and an hour of Tonight in the other meets it as both are SEEN, each through its own picture's camera; and
- * every such hour. Where none meets, or both pictures or neither hold the showcase, nothing is changed. `own`: the picture asked for; `other`: the
- * other one; `leaving`: `own` is the picture left. Pure.
+ * every such hour. The showcase turns whether or not an hour meets it (the lead's words of the offer: "showcase out over the first half, in over
+ * the second half only the hours whose seats meet it"; on the showcase day, with its real values, no hour's seat meets it on iPhone: MEASURED,
+ * Dec 13, 2026). Where both pictures or neither hold the showcase, nothing is changed. `own`: the picture asked for; `other`: the other one;
+ * `leaving`: `own` is the picture left. Pure.
  */
 export function reducedTurns<S extends Pictured>(own: S, other: Pictured, share: Share, leaving: boolean): S {
   const heroOf = (side: Pictured): WorldObject | undefined => side.objects.find((one) => SHOWCASES.includes(one.id) && !bearsHour(one.id));
@@ -395,7 +397,7 @@ export function reducedTurns<S extends Pictured>(own: S, other: Pictured, share:
   const hours = mine ? other : own;
   const met = new Set(hours.objects.filter((one) => bearsHour(one.id) && seenMeets(seenThrough(one, hours.camera, DRAWN_OF_BOX.tonightHour), hero)).map((one) => one.id));
   const here = leaving ? clamp01(1 - share / REDUCED_TURN_AT) : clamp01((share - REDUCED_TURN_AT) / (1 - REDUCED_TURN_AT));
-  if (met.size === 0 || here >= 1) return own;
+  if (here >= 1 || (!mine && met.size === 0)) return own;
   const faded = (one: MovedObject): MovedObject =>
     withArrival(one, { way: 'fade', share: here, vapour: one.arrival?.vapour ?? 1, glass: one.arrival?.glass ?? 1, opacity: (one.arrival?.opacity ?? 1) * here, weatherBorn: one.arrival?.weatherBorn ?? true });
   return { ...own, objects: own.objects.map((one) => (one === mine || (!mine && met.has(one.id)) ? faded(one) : one)) };

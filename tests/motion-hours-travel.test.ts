@@ -574,7 +574,8 @@ describe('LAB, off: under reduced motion the showcase and the hours that meet it
           // Only the showcase and the hours that meet it are touched.
           for (const one of now.objects) if (one.id !== SCULPTURE) expect(arrivalOf(one), one.id).toEqual(arrivalOf(byId(left, one.id)));
           for (const one of tonight.objects) if (!met.includes(one.id)) expect(arrivalOf(one), one.id).toEqual(arrivalOf(byId(come, one.id)));
-          if (met.length === 0) { expect(held).toBe(first); expect(live).toBe(second); continue; }
+          // With no hour that meets, the picture of Tonight is the very one handed in; the showcase turns all the same.
+          if (met.length === 0) expect(tonight).toBe(back ? first : second);
           // What leaves is gone by the turn, what comes is not there before it: never both.
           const leaves = Math.max(0, 1 - share / REDUCED_TURN_AT), comes = Math.max(0, (share - REDUCED_TURN_AT) / (1 - REDUCED_TURN_AT));
           expect(opacity(now, SCULPTURE), `showcase at ${share}`).toBeCloseTo(back ? comes : leaves, 9);
