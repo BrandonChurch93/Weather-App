@@ -95,7 +95,17 @@ export function glowRiseShare(sunAzimuthDeg: unknown): number {
   return smooth((Math.sin((sunAzimuthDeg * Math.PI) / 180) / ARCH_LIGHTS.glow.cross + 1) / 2);
 }
 
-/** All the arch's lights of its own for a draw: by night the glow at the foot first, then the running points (never more than the glass's most). */
-export function archInner(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null, sunAzimuthDeg: unknown = null): GlassInnerLight[] {
-  return [...archGlow(all, sun, loop, sunDeg, 0, glowRiseShare(sunAzimuthDeg)), ...archLights(all, sun, loop, reduced, sunDeg)];
+/**
+ * WHETHER THE ARCH IS LIT AT ALL (the lead's ruling of Dec 12, 2026, 5:28 PM MT, from the keeper's polar-night sheets; kit/spec/SCREENS.md, Sun: "If there is no sunset
+ * or sunrise in the next 24 hours"): with no sunrise and no sunset in reach the arch's lights are off, the glow at the foot with them. Read off the staged sun
+ * (src/scenes/sun/index.ts, with the stage's builder's yes of 4:28 PM MT that day): by day it carries the `share` of its day that has passed, by night it is `sunk` (1) at
+ * a foot; on a polar night none is staged, and on a polar day (and before any value has come) it stands with no share and not sunk. So: lit with a share or sunk, else off.
+ */
+export function archLit(sun: { values: Readonly<Record<string, unknown>> } | null | undefined): boolean {
+  return Boolean(sun) && (typeof sun!.values.share === 'number' || sun!.values.sunk === 1);
+}
+
+/** All the arch's lights of its own for a draw: by night the glow at the foot first, then the running points (never more than the glass's most). `lit` false (`archLit`): none. */
+export function archInner(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null, sunAzimuthDeg: unknown = null, lit = true): GlassInnerLight[] {
+  return lit ? [...archGlow(all, sun, loop, sunDeg, 0, glowRiseShare(sunAzimuthDeg)), ...archLights(all, sun, loop, reduced, sunDeg)] : [];
 }
