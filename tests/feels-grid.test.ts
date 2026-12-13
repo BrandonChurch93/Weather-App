@@ -9,6 +9,7 @@ import { setValues, type RawSet } from '../src/data/load';
 import { layerAt, parseGrid } from '../src/data/parse';
 import * as u from '../src/data/units';
 import { FEELS_GRID_WITHIN_F, type PlaceValues } from '../src/data/values';
+import { join } from 'node:path';
 import { RECORDED, diskSet } from './dataSet';
 
 let raw: RawSet;
@@ -18,8 +19,8 @@ beforeAll(async () => {
   raw = await diskSet(RECORDED);
   const grid = parseGrid(raw.files['grid/denver-co.json']);
   const instant = Date.parse((raw.manifest as { instant: string }).instant);
-  gridTempF = u.roundTemp(u.toFahrenheit(layerAt(grid, 'temperature', instant)!));
-  gridFeelsF = u.roundTemp(u.toFahrenheit(layerAt(grid, 'apparentTemperature', instant)!));
+  gridTempF = u.roundTemp(u.toFahrenheit(layerAt(grid, 'temperature', instant)!)!);
+  gridFeelsF = u.roundTemp(u.toFahrenheit(layerAt(grid, 'apparentTemperature', instant)!)!);
 });
 
 const STATIONS = ['KBJC', 'KBKF', 'KAPA', 'KEIK'];
@@ -78,8 +79,12 @@ describe('the forecast\'s feels like beside a reading', () => {
     expect(d.values['now.temp']).toBeUndefined();
     expect(d.values['now.feels']).toBeUndefined();
   });
-  it('as recorded: Denver, Nampa, Seattle and Atlanta keep theirs; New York (55° beside a forecast of feels like 58°) has none', () => {
+  it('hidden on the recorded day 20261205T0639Z: New York (55° beside a forecast of feels like 58°); Denver, Nampa, Seattle and Atlanta keep theirs', () => {
     const day = setValues(raw, 'recorded');
     expect(day.places.map((p) => `${p.id} ${p.values['now.temp']?.text} ${p.values['now.feels']?.text}`)).toEqual(['denver-co 36° 32°', 'nampa-id 37° 28°', 'seattle-wa 48° 47°', 'atlanta-ga 66° 67°', 'new-york-ny 55° undefined']);
+  });
+  it('hidden on the recorded night 20261206T0001Z: Seattle (50°, the forecast said feels like 47°) and New York (64°, the forecast said 61°)', async () => {
+    const night = setValues(await diskSet(join(RECORDED, '..', '20261206T0001Z')), 'recorded');
+    expect(night.places.map((p) => `${p.id} ${p.values['now.temp']?.text} ${p.values['now.feels']?.text}`)).toEqual(['denver-co 34° 29°', 'nampa-id 46° 41°', 'seattle-wa 50° undefined', 'atlanta-ga 72° 71°', 'new-york-ny 64° undefined']);
   });
 });
