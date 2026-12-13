@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KIND_BOTH, PLACE_SLIDE, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -543,9 +543,22 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // THE THINNING SPREAD over three beats (the same day, the lead's order of 3:12 PM MT: at 0.25-beat steps the two half-beat fades still read as
           // pops, the largest 0.061): the old body thins to `KIND_BODIES.thin` of itself while its glass clouds over and from there to its least in its
           // turn; the new one gathers from the least to `thin` in its turn and is whole when its glass has cleared.
-          const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = moves.share < turn;
-          const opacity = leaves ? (1 - (1 - thin) * leaving) * (1 - (1 - low) * (moves.share / turn)) : (thin + (1 - thin) * arriving) * (low + (1 - low) * ((moves.share - turn) / (1 - turn)));
-          objects.push(withArrival(leaves ? old : next, { way: 'cloud', share: state.share, vapour: 1, glass: leaves === late ? 0 : glass, opacity, weatherBorn: true }));
+          // LAB (the motion's builder, Dec 13, 2026; fault row 30, Denver to Nampa; the lead's D1117): MEASURED on main 3bd133e7, Desktop, frames 1/30 beat
+          // apart, the one thin body was still changed for the other in one frame at the turn (21,197 px by over 24 of 255). BOTH STAND through `KIND_BOTH`
+          // of the beat on each side of the turn: the old one goes on from its least to nothing after it and the new one comes from nothing to its least
+          // before it, so no frame changes one body for another. The name is the old one's to the turn and the new one's from it. 0 is main's way.
+          // THE KIT'S OWN SLIDE (9.3, place to place: "the old place's sculpture slides off the way of the swipe and clouds over ... the new one gathers
+          // from the other side"): where the move names the slide (`PLACE_SLIDE.traveller`), the old body goes off across the frame from rest, ever faster,
+          // through its own beat and the vapour's, and the new one comes in from the other side through the vapour's beat and is at rest at its end.
+          const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = moves.share < turn, both = KIND_BOTH;
+          const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
+          const was = (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
+          const will = (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
+          const far = wayOf(PLACE_SLIDE.traveller) === null ? 0 : PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(old.box[0], next.box[0]);
+          const gone = (leaving + moves.share) / 2, toCome = 1 - moves.share;
+          const across = (object: MovedObject, by: number): MovedObject => (by === 0 ? object : posed(object, [object.at.position[0] + by, object.at.position[1], object.at.position[2]]));
+          if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, far * gone * gone), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
+          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, -far * toCome * toCome), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));

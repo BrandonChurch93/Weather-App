@@ -299,3 +299,18 @@ export const LIFT_HEIGHT_SHARE = 1;
  * (src/world/family/index.ts, the group's shear). kit/spec/MOTION.md, 9.2, M11.
  */
 export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
+
+/**
+ * LAB (fault row 30): the share of the vapour's own beat, on each side of its turn (`KIND_BODIES.turn`), through which both bodies of a hero whose
+ * part changes stand together, the leaving one thinning to nothing and the arriving one gathering from nothing. 0 changes one for the other in the
+ * turn's one frame, as main does.
+ */
+export const KIND_BOTH: number = 0.5;
+
+/**
+ * LAB (fault row 30; kit 9.3, place to place): the slide of a hero whose part changes. `traveller` is the move's own name for it; `boxes` is how far
+ * each body goes, in widths of the wider body's box; `way` is the way the old one goes across the frame, -1 to the left (a finger that went left asks
+ * for the next place). START: the move is not told the swipe's way, so every place to place slides this one way.
+ */
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', boxes: 0.75, way: -1 } as const;
+
