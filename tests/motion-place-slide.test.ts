@@ -132,7 +132,7 @@ describe.each(['desktop', 'iphone'] as Layout[])('place to place between two dif
   });
 
   it('the old sculpture slides off the one way and never comes back; the new one comes from the other side and is at rest when it has gathered', () => {
-    const far = PLACE_SLIDE.way * PLACE_SLIDE.boxes;
+    const far = PLACE_SLIDE.way * PLACE_SLIDE.apart;
     const oldRun = olds.filter((one) => one.body), newRun = news.filter((one) => one.body);
     for (let i = 1; i < oldRun.length; i += 1) expect((oldRun[i].body!.x - oldRun[i - 1].body!.x) * PLACE_SLIDE.way, `old, beat ${oldRun[i].beat}`).toBeGreaterThanOrEqual(0);
     for (let i = 1; i < newRun.length; i += 1) expect((newRun[i].body!.x - newRun[i - 1].body!.x) * PLACE_SLIDE.way, `new, beat ${newRun[i].beat}`).toBeGreaterThanOrEqual(0);
@@ -341,7 +341,7 @@ describe.each(['desktop', 'iphone'] as Layout[])('the glass of the slide\'s two 
       for (const one of motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage).objects as motion.MovedObject[]) {
         if (!one.arrival || one.arrival.way !== 'cloud') continue;
         if (one.part === oldPart) oldLeast = Math.min(oldLeast, one.arrival.glass);
-        else if (newParts.includes(one.part)) { comers += 1; expect(one.arrival.glass, `${one.id} frame ${i}`).toBeGreaterThanOrEqual(PLACE_SLIDE.glassLeast); }
+        else if (newParts.includes(one.part)) { comers += 1; expect(one.arrival.glass, `${one.id} frame ${i}`).toBeGreaterThanOrEqual(0); }
       }
     }
     expect(comers).toBeGreaterThan(0);

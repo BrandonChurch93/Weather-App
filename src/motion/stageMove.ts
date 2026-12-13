@@ -301,9 +301,7 @@ export function skyFromShare(state: MoveState): Share {
 // `least`: how thin the icon is where its code changes (its opacity; the family's number, Dec 12, 2026). SEEN on Desktop, cold to clear night, at the hero's own least (0.2): the vapour still stood at
 // 0.45 of its whole contrast against the sea (35.7 of 79.7 levels) and the change of form was as plain a cut as before (17.6 a frame against 7 to 9 beside it); the picture is not linear in the opacity.
 // So the row's icon goes far thinner than the hero, and by the square of its way so that the picture, not the number, thins evenly.
-// LAB (the motion's builder, Dec 13, 2026; fault row 30): the hour ring's twelve sculptures are such objects too. MEASURED on main 3bd133e7, iPhone, Denver to Nampa,
-// frames 1/30 beat apart: their codes changed hands in the one frame of the move's half (2,995 px by over 24 of 255 at 393x852, against 372 and 435 beside it).
-const WORD_CLOUDS = { parts: ['small-icons', 'hour-ring'] as readonly string[], key: 'code', least: 0.03 } as const;
+const WORD_CLOUDS = { part: 'small-icons', key: 'code', least: 0.03 } as const;
 
 /**
  * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
@@ -381,7 +379,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // disc"; MEASURED on the cell b138be21: the sun's rays came in as vapour alone and its orb and core arrived by `form` at rest, in place, after them): a thing
   // of one word under the hero's screen (`attends`: the sun's orb and core, a storm's lightning) slides, thins and gathers as its hero does.
   const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
-  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * Math.max(PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]), (PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
+  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * ((PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
   // Both stand only where the slide parts them (MEASURED Dec 13, 2026, 11:30 AM MT, lab 01e9034b, Desktop, kind to kind, rainbow to sunny, with both standing in one place:
   // the world marches one glass body a frame, src/world/pipeline.ts line 1238, and the sun that came showed only as a sliver and ray tips outside the going cloud's hull
   // from beat 1.7 to 1.9, then whole in one frame at beat 2.0, 50,184 px by over 24 of 255 where main's turn changes 44,022). Where nothing slides the turn is main's.
@@ -395,10 +393,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.
   const carry = (far !== 0 && (places?.held ?? 0) / far > 0 ? places!.held! : 0) + far * gone * gone;
   const come = -far * toCome * toCome;
-  // The least glass the body that COMES holds on the slide while it gathers (`PLACE_SLIDE.glassLeast`): 0 off the slide and where the setting is 0, the kit's whole clouding.
-  // The body that goes clouds over whole, as the kit says of beat 1 (try (c), Dec 13, 2026: held on both, the old cloud's clear shell lay across the new sun).
-  const least = far !== 0 ? PLACE_SLIDE.glassLeast : 0;
-  const attends = (id: string): boolean => far !== 0 && PLACE_SLIDE.attend && attendsHero(id);
+  // Both bodies cloud over whole on the slide, the kit's beat 1 and 2: no least glass is held (try (c), Dec 13, 2026: held on both, the old cloud's clear shell lay across
+  // the new sun; the lead's D1196 granted no floor). What attends the hero slides, thins and gathers with it.
+  const attends = (id: string): boolean => far !== 0 && attendsHero(id);
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
   // each end stages one. `toward` is the way to the Storm's rest, whichever way the move runs.
   const groundWay = wayOf(GROUND_CARRIED.traveller);
@@ -593,11 +590,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           // from the other side"): where the move names the slide (`PLACE_SLIDE.traveller`), the old body goes off across the frame from rest, ever faster,
           // through its own beat and the vapour's, and the new one comes in from the other side through the vapour's beat and is at rest at its end.
           if (was > 0) objects.push(withArrival(across(leaves ? old : { ...old, id: `${old.id}${KIND_BODIES.was}` }, carry), { way: 'cloud', share: state.share, vapour: 1, glass: late ? 0 : glass, opacity: was, weatherBorn: true }));
-          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? glass : 0), opacity: will, weatherBorn: true }));
+          if (will > 0) objects.push(withArrival(across(leaves ? { ...next, id: `${next.id}${KIND_BODIES.will}` } : next, come), { way: 'cloud', share: state.share, vapour: 1, glass: late ? glass : 0, opacity: will, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
-      } else if (!old.arrival && WORD_CLOUDS.parts.includes(old.part) && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
+      } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
         // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its
         // code under whole vapour where the move's words change hands, and clears, as two parts under one name do above. Before, the new icon stood whole on clear glass in that one frame.
         // THE CODE CHANGES ON A THIN BODY (the family's line, Dec 12, 2026; the lead's queue of Dec 11, 3:03 PM MT, 1: "every move in your rows that still cuts in one frame"). MEASURED on Desktop, cold to
@@ -659,7 +656,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       continue;
     }
     // What attends a hero that comes in from the other side, and only the new place holds: it comes in with it, gathering as it does, and clears with it.
-    if (attends(next.id)) { if (will > 0) objects.push(withArrival(across(next, come), { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(least, late ? arriving : 0), opacity: will, weatherBorn: true })); continue; }
+    if (attends(next.id)) { if (will > 0) objects.push(withArrival(across(next, come), { way: 'cloud', share: state.share, vapour: 1, glass: late ? arriving : 0, opacity: will, weatherBorn: true })); continue; }
     if (next.arrival?.own) { objects.push(next); continue; }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
