@@ -206,7 +206,10 @@ describe("the dust's run along the glass", () => {
     expect(W.thin).toBeLessThan(W.thick);
     expect(W.thick).toBeLessThanOrEqual(1);
     expect(W.lean).toBeGreaterThan(0);
-    expect(W.tear).toBeGreaterThan(W.soft);
+    // The billows move the line half of `tear` to either side; the dust comes in over more than that, so a fold of the line is no island with an edge (D1005 term 4), and over less than twice `tear`, so the line is still torn and not level.
+    expect(W.soft).toBeGreaterThan(W.tear / 2); expect(W.soft).toBeLessThan(2 * W.tear);
+    // A fold is in shade only farther past the line than the way the dust comes in by, never nearer: its rim is lit dust.
+    expect(W.deep).toBeGreaterThanOrEqual(W.soft);
     expect(W.forms[0]).toBeLessThan(W.forms[1]);
     // Its light is from the upper right, and it is read again a step that way.
     expect(W.toLight[0]).toBeGreaterThan(0);
