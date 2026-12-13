@@ -215,28 +215,34 @@ describe('the source: a recorded day refuses an authored file', () => {
     const forged: typeof repo = (address) => repo(address.replace('data/recorded/20990101T0000Z', 'data/showcase/day'));
     const address = at('/?mode=capture&recorded=20990101T0000Z');
     const source = createSource(config, address, { sameOrigin: forged });
-    await source.load(address);
-    const v = source.values(address, INSTANT);
-    expect(v.recorded).toBeNull();
+    // Row 579: in capture the load fails with the line, so no frame of another day is drawn under the id.
+    await expect(source.load(address)).rejects.toThrow('recorded=20990101T0000Z did not play in this build');
+    expect(source.values(address, INSTANT).recorded).toBeNull();
     expect(source.log().join('\n')).toMatch(/authored file.*refused/);
-    // In capture the address then shows the showcase day, from the shipped files.
-    expect(v.get('now.temp')?.text).toBe('64°');
   });
-  it('an id with no folder is ignored and logged: the showcase day in capture, Live for a visitor', async () => {
+  it('an id with no folder says so (row 579): the load fails in capture, twice the same; Live for a visitor with one line', async () => {
     const address = at('/?mode=capture&recorded=20000101T0000Z');
     const source = createSource(config, address, { sameOrigin: repo });
-    await source.load(address);
-    expect(source.values(address, INSTANT).get('now.temp')?.text).toBe('64°');
+    await expect(source.load(address)).rejects.toThrow('recorded=20000101T0000Z did not play in this build (asked at /?recorded=20000101T0000Z&mode=capture): the day shown is not the recorded one.');
+    await expect(source.load(address)).rejects.toThrow('recorded=20000101T0000Z did not play in this build');
     expect(source.log().join('\n')).toContain('recorded=20000101T0000Z has no folder');
-    const visitor = at('/?recorded=20000101T0000Z');
-    const live = createSource(config, visitor, { sameOrigin: repo });
-    await live.load(visitor);
-    expect(live.values(visitor, INSTANT).mode).toBe('live');
+    const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const visitor = at('/?recorded=20000101T0000Z');
+      const live = createSource(config, visitor, { sameOrigin: repo });
+      await live.load(visitor);
+      await live.load(visitor);
+      expect(live.values(visitor, INSTANT).mode).toBe('live');
+      const lines = said.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('did not play'));
+      expect(lines).toEqual(['recorded=20000101T0000Z did not play in this build (asked at /?recorded=20000101T0000Z): the day shown is not the recorded one.']);
+    } finally {
+      said.mockRestore();
+    }
   });
-  it('with no same-origin reader (dist) no recorded day plays', async () => {
+  it('with no same-origin reader (dist) no recorded day plays, and capture says so', async () => {
     const address = at('/?mode=capture&recorded=20261205T0639Z');
     const source = createSource(config, address);
-    await source.load(address);
+    await expect(source.load(address)).rejects.toThrow('recorded=20261205T0639Z did not play in this build');
     expect(source.values(address, INSTANT).recorded).toBeNull();
   });
 });

@@ -15,7 +15,7 @@
 // (`capture` waits on it before `window.drawn.ready`). Nothing here reads a
 // clock or holds a timer: the instant is passed in, and so is the wait.
 
-import type { Address } from '../app/address';
+import { formatAddress, type Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
@@ -1021,10 +1021,31 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    */
   const opensList = (address: Readonly<Address>): boolean => address.route === 'search' || address.route === 'places';
 
+  /**
+   * A RECORDED DAY THAT CANNOT PLAY SAYS SO (kit/FAULTS.md row 579; the lead's D1133 of Dec 13, 2026; a lab form). DATA 1.3:
+   * "An id with no folder is ignored and logged, and the app runs as if it were not given", and a plain build holds no
+   * recorded day; but the log is a list no page shows, so a page named `?recorded=<id>` drew the showcase day with no
+   * sign of it, and stills of the made day were read as the recorded night. In capture, where a shot may name only an id
+   * that is there (1.3), the load fails with the line and no frame is drawn; everywhere else the line goes to the
+   * console once and the page plays on as before.
+   */
+  const notPlayedSaid = new Set<string>();
+  const notPlayed = (address: Readonly<Address>): Error | null => {
+    const line = `recorded=${address.recorded} did not play in this build (asked at ${formatAddress(address)}): the day shown is not the recorded one.`;
+    if (address.mode === 'capture') return new Error(line);
+    if (!notPlayedSaid.has(line)) {
+      notPlayedSaid.add(line);
+      console.warn(line);
+    }
+    return null;
+  };
   function loadSet(address: Readonly<Address>, worldMs?: number): Promise<void> {
     const key = setKeyOf(address);
     const found = held.get(key);
-    if (found && 'failed' in found && key.startsWith('recorded:')) return loadSet(withoutRecorded(address), worldMs);
+    if (found && 'failed' in found && key.startsWith('recorded:')) {
+      const said = notPlayed(address);
+      return said ? Promise.reject(said) : loadSet(withoutRecorded(address), worldMs);
+    }
     // The world's drawers read through the door of the set the address names: a recorded day's own, else the page's.
     openFieldDoor(key.startsWith('recorded:') ? (recordedDoors.get(key) ?? fieldDoor()) : pageDoor);
     if (worldMs !== undefined) lastMs = Math.max(lastMs, worldMs);
@@ -1065,7 +1086,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       }
       // A recorded day that could not play: the address is read as if it were not given.
       const after = held.get(key);
-      if (key.startsWith('recorded:') && after && 'failed' in after) await loadSet(withoutRecorded(address), worldMs);
+      if (key.startsWith('recorded:') && after && 'failed' in after) {
+        const said = notPlayed(address);
+        if (said) throw said;
+        await loadSet(withoutRecorded(address), worldMs);
+      }
       tell();
     })();
     if (loading.has(key)) loading.set(key, work);
@@ -1711,7 +1736,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   }
 
   // The loaded address starts loading at once, so the values are on their way before the first frame.
-  void load(loadedAt);
+  // The first load is the source's own: whoever asks for the same address is told how it ended (row 579), not this call.
+  void load(loadedAt).catch(() => undefined);
 
   return {
     load,
