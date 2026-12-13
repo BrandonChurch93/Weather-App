@@ -29,7 +29,7 @@ function staged(layout: Layout, inHg: number | null, change: number | null, moti
   return { needle: find('pressure.needle'), hub: find('pressure.hub') };
 }
 const drawnDeg = (object: { at: { rotation?: readonly number[] } }): number => -(object.at.rotation?.[2] ?? 0);
-const key = (lights: ReturnType<typeof hubLights>): string => lights.map((l) => [...l.at, l.amount].map((n) => n.toFixed(7)).join(',')).join(';');
+const key = (lights: ReturnType<typeof hubLights>): string => lights.map((l) => [...l.at, ...(l.round?.u ?? []), ...(l.round?.v ?? []), l.amount].map((n) => n.toFixed(7)).join(',')).join(';');
 
 describe("Pressure's needle", () => {
   it('quivers 0.4 of a degree either way, once every 2 beats, and closes with the loop', () => {
@@ -105,6 +105,8 @@ describe("the rings of light on Pressure's hub", () => {
     expect(Math.max(...lights)).toBe(1);
     expect(Math.min(...lights)).toBeCloseTo(1 - HUB_RINGS.swell, 9);
   });
+  // RESTATED Dec 13, 2026 (the glass's builder; the round line, tests/glass-round-light.test.ts): the list was eight bands (`lights.length` the glass's most, each
+  // inside the disc by its `at` and `along`); it is one round line, a true circle of the ring's radius in the disc's own plane, inside the disc with its soft width.
   it('are a list the glass can hold, inside the disc, changing every frame and closing with the loop', () => {
     for (const layout of LAYOUTS) {
       const { hub } = staged(layout, 29.92, 0.01, 0), [wide, high] = hub.box;
@@ -112,10 +114,15 @@ describe("the rings of light on Pressure's hub", () => {
         let before = '';
         for (let frame = 0; frame < FRAMES; frame += 1) {
           const lights = hubLights(hub.box, way, frame / FRAMES, false, DAY, true);
-          expect(lights.length).toBe(GLASS.innerMost);
+          expect(lights.length).toBe(1);
+          expect(2 * lights.length).toBeLessThanOrEqual(GLASS.innerMost); // a round line takes two of the glass's places
           for (const light of lights) {
-            expect(Math.abs(light.at[0]) + Math.abs(light.along![0])).toBeLessThanOrEqual(wide / 2);
-            expect(Math.abs(light.at[1]) + Math.abs(light.along![1])).toBeLessThanOrEqual(high / 2);
+            const { u, v } = light.round!, r = Math.hypot(...u);
+            expect(light.at).toEqual([0, 0, 0]);
+            expect(Math.hypot(...v)).toBeCloseTo(r, 12); // a circle
+            expect(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]).toBeCloseTo(0, 12); // its half axes at right angles
+            expect(u[0] / r).toBeCloseTo(Math.min(1, wide / high), 12); // turned about the upright as the disc is (src/world/stage/hub.ts)
+            expect(r + light.radiusM).toBeLessThanOrEqual(high / 2);
             expect(light.amount).toBeGreaterThanOrEqual(0);
             expect(light.amount).toBeLessThanOrEqual(HUB_RINGS.amount + 1e-12);
           }
@@ -134,9 +141,13 @@ describe("the rings of light on Pressure's hub", () => {
     expect(night).toBeGreaterThan(0);
   });
   // RESTATED Dec 12, 2026 (the small things' builder; the lead's ruling of 2:37 PM MT: "Take the ring out until a round line exists"): the three tests above
-  // ask for the ring by name (`shown` true); as the settings stand the hub draws no light of its own.
-  it('is not shown as the settings stand: the hub is handed no light of its own', () => {
-    expect(HUB_RINGS.shown).toBe(false);
-    for (const way of [1, 0, -1]) for (const reduced of [false, true]) expect(hubLights([0.2, 0.217, 0.02], way, 0.25, reduced, 40)).toEqual([]);
+  // ask for the ring by name (`shown` true). RESTATED Dec 13, 2026 (the glass's builder): a round line exists, so the ring is shown again; it was `shown` false
+  // and no light. Asked not to be shown, the hub is still handed none.
+  it('is shown as the settings stand, one round line; asked not to be, the hub is handed no light of its own', () => {
+    expect(HUB_RINGS.shown).toBe(true);
+    for (const way of [1, 0, -1]) for (const reduced of [false, true]) {
+      expect(hubLights([0.2, 0.217, 0.02], way, 0.25, reduced, 40, false)).toEqual([]);
+      expect(hubLights([0.2, 0.217, 0.02], way, 0.3, reduced, 40).length).toBe(1);
+    }
   });
 });
