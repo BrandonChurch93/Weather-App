@@ -1204,7 +1204,7 @@ export const KIND_SUNS = {
  * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
  * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
  */
-export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6, coal: { smoke: 0.6, haze: 0.05 } as Readonly<Record<string, number>> } as const;
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], bodyGoneDeg: { haze: -3, smoke: -3 } as Readonly<Record<string, number>>, wholeDeg: 0, goneDeg: -6, coal: { smoke: 0.6, haze: 0.05 } as Readonly<Record<string, number>> } as const;
 export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
   if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
   const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
@@ -1219,7 +1219,19 @@ export const kindSunFire = (kind: string | null | undefined, sunDeg: unknown): n
   const day = kindSunDay(kind, sunDeg), coal = typeof kind === 'string' ? KIND_SUN_NIGHT.coal[kind] ?? 0 : 0;
   return coal + (1 - coal) * day;
 };
-export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
+/**
+ * THE BODY LEAVES UNDER HAZE AND SMOKE TOO (the lead's rulings D687 and D724, Dec 12, 2026, 6:46 and 7:23 PM MT; written by the kinds' builder on a lab branch): at night the sun's ball does not stand in
+ * Haze's or Smoke's sky; the Moon stands in its seat when the place's moon is up (src/scenes/kind-moon.ts). `bodyGoneDeg`: the sun height by which such a kind's whole body is gone, whole at `wholeDeg`
+ * and eased between: 0 to -3 degrees, and the Moon comes over -3 to -6, so two bodies never stand in one seat (the lab's row A, both over 0 to -6, showed the crescent inside the sun's ring).
+ */
+export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => {
+  if (typeof kind !== 'string') return 1;
+  if (KIND_SUN_NIGHT.gone.includes(kind)) return kindSunDay(kind, sunDeg);
+  const gone = KIND_SUN_NIGHT.bodyGoneDeg[kind];
+  if (gone === undefined || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const t = Math.min(1, Math.max(0, (sunDeg - gone) / (KIND_SUN_NIGHT.wholeDeg - gone)));
+  return t * t * (3 - 2 * t);
+};
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
@@ -1585,8 +1597,22 @@ export const MOON_BALL = {
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 0, tight: 150 } }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 0.9, amount: 0.85, most: 64 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 10, tight: 150 }, reachM: 30, seenWide: 1 }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 0.9, amount: 0.85, most: 64 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
+
+/**
+ * THE MOON IN A KIND'S PLACE BY NIGHT (the lead's rulings D687 and D724 of Dec 12, 2026, 6:46 and 7:23 PM MT: "at night the sun's ball does not stand in Haze's or Smoke's sky. The kind's place holds
+ * the Moon ball when the place's moon is above the horizon at that hour, with the place's own phase"; "the sun's body leaves over 0 to -3 degrees, the Moon comes over -3 to -6. Never two bodies in one
+ * seat"). The stage (src/scenes/kind-moon.ts, the kinds' seat) places the row `MOON_BALL.screen.row` in the kind's orb's box and says how far the Moon is here in the row's value `show` (0 to 1); the
+ * Moon screen's own row names no `show` and is whole, as before. Here: the share of the ball's glass that is drawn, `show` times the kind's air (`KIND_MOON_AIR`: how much of the Moon the kind's air
+ * lets through; the Moon wears the Moon screen's own dress, no number of it is changed, and the glow about it is the kind's veil, not the ball's). The crescent's form is not touched.
+ * MEASURED in the lab (Desktop, Denver, 10 PM, lit 0.22, the ball 0.5 of the Moon screen's width): whole (1) the crescent stands as white as on the Moon screen in a sky far thicker; 0.6 shown beside it.
+ */
+export const KIND_MOON_AIR: Readonly<Record<string, number>> = { haze: 0.6, smoke: 0.6 };
+export function kindMoonHere(kind: string | null | undefined, show: unknown): number {
+  if (typeof show !== 'number' || !Number.isFinite(show)) return 1;
+  return Math.min(1, Math.max(0, show)) * (typeof kind === 'string' ? KIND_MOON_AIR[kind] ?? 1 : 1);
+}
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
 export const PLACES = {

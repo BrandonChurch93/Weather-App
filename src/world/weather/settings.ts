@@ -165,7 +165,9 @@ export const RAIN = {
   // `leanMph` (D659, the lead's ruling of Dec 12, 2026, 6:16 PM MT, on the lean lab beside the picture): a fall blown whole
   // leans by no more wind than this where no ring stands too, so the hurricane's fall is the picture's upright curtain under
   // its spiral; by the blown share, so a rain under `fromMph` keeps the law whole. Which side it leans to is not touched.
-  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9,
+  // `leanSteps` (D764): between `fromMph` and `fullMph` the seen lean goes evenly by the blown share (./setup.ts, blownLeanMph);
+  // the halvings that find the wind whose lean that is, 24: finer than a thousandth of a mph.
+  blown: { fromMph: 40, fullMph: 74, mark: 0.45, veil: 2.6, most: 0.72, leanMph: 9, leanSteps: 24,
     // `streak`: the blown haze stands in threads (D652 under the hour ring, D659 where none stands). `share` of the haze given to
     // the threads at a whole blow, a thread `acrossM` wide under the ring and `acrossOpenM` where none stands (D659: softer there), `alongM` long, `falls` whole lengths of the noise a loop (whole, so the loop closes),
     // the noise cut `from` to `to` and lifted by `gain`; `skew` turns the threads' rows by depth, `layer` is the noise's slice.
@@ -214,6 +216,13 @@ export const RAIN = {
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
   layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // `driven` (row 503, the lead's word of Dec 12, 2026, 10:37 PM MT): what a driven rain keeps of a layout's dress,
+  // the numbers that stood before row 503 for a thread's length (`streak.layoutLen`), a lead's width
+  // (`lead.layoutWide`) and a lead's cover (`lead.layoutCover`). The layout's own give way to these from the first
+  // wind speed of `mph` to the second (the frame's own wind: a hold on the lean is not heard). MEASURED by eye at 1 to 1, frame 600: with the ring's long streaks the iPad's
+  // hurricane (81 mph) was a sheaf of long ruled strokes across the hour ring's words. The first speed is the
+  // gust's top (`gust.toMph`): the ring's light rain keeps its own whole.
+  driven: { mph: [17, 50] as readonly [number, number], len: { desktop: 1.0, ipad: 1.0, iphone: 2.9 }, wide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, cover: { desktop: 1.0, ipad: 1.0, iphone: 1.0 } },
   layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: 4.0, iphone: -2.0 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
@@ -285,7 +294,11 @@ export const RAIN = {
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.0, iphone: 2.9 },
+    // Row 503 (the lead's D843, Dec 12, 2026): MEASURED on Now in the kind rainbow, frame 600, the measure's three
+    // windows: at 1.0 the iPad held 3 / 3 / 1 streaks over 20 px, 23 to 26 px long, to the picture's 9 / 13 / 4 of
+    // 37 to 41 px; at 3.0 it holds 8 / 11 / 6 of 34 to 37 px. The iPhone's stood 29 to 44 px long to the picture's
+    // 51 to 61 and stands 41 to 68. Desktop's is 1 and its frames are the same bytes.
+    layoutLen: { desktop: 1.0, ipad: 3.0, iphone: 4.6 },
     // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
@@ -424,7 +437,14 @@ export const RAIN = {
     // floor is two pixels of the frame and one of the water's mirror (drawn at half the frame's size), so 6 floors
     // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
     // is not cut at all.
-    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    // Row 503 (D843, and the lead's word of Dec 12, 2026, 10:37 PM MT), MEASURED with tests/rain-measure.mjs on Now
+    // in the kind rainbow, frame 600, the three windows. A wider line here carries more light: on iPad at 0.52 wide
+    // and the cover whole the long streaks' light across stood 0.54 / 0.46 / 0.50 px of white to the picture's
+    // 0.44 / 0.40 / 0.37 (0.36 wide drew 0.38 / 0.34 / 0.39). `layoutCover`: a long streak's cover on each layout, a
+    // multiple of `cover`. As they stand the iPad draws 0.45 / 0.38 / 0.38 px of white and the iPhone 0.41 / 0.44 /
+    // 0.45 to its picture's 0.48 / 0.52 / 0.45. The lines still measure 2.2 to 2.6 px wide to the pictures' 3.2 and
+    // over: the card's pin (tests/rain-short.test.ts) holds the width under 0.68.
+    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.6 }, layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
     // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
     // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
     // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a

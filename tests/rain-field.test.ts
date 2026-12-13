@@ -114,32 +114,35 @@ describe('the rain\'s field on the land', () => {
     expect(made.list.length - from).toBe(1);
   }, 120_000);
 
-  it('in a move lies as it lay, rigid with the land: no frame of a move lays it; the first frame its place has stood lays it once', async () => {
+  it('in a move is laid by its seat alone (fault row 495): a few frames of a move lay it, not every one; a place that stands lays nothing; the same place is the same lay', async () => {
     const { drawer, from } = await land('iphone');
     const at = (x: number): WorldObject[] => [slab, body('map-clouds', x)];
     through(drawer, 'iphone', { objects: at(0.2) });
     const field = made.list[from]!, laid = (): number => field.laid.length - 2;
     show(drawer, 'iphone', at(0.2));
     expect(laid()).toBe(0);
-    // Twelve frames of a move, a new place in each: drawn in each, laid in none.
+    // Twelve frames of a move, a new place in each: drawn in each, laid only where its seat changes (src/world/land/burst.ts,
+    // `fieldSeat`: a function of the place and the width alone, so a frame is one picture whatever was drawn before it).
     for (let frame = 1; frame <= 12; frame++) show(drawer, 'iphone', at(0.2 + frame * 0.01));
     expect(field.drawn.length).toBe(13);
-    expect(laid()).toBe(0);
-    // At rest: the first frame that finds the place as the frame before left it lays the field there, once.
-    show(drawer, 'iphone', at(0.32));
-    expect(laid()).toBe(1);
+    const moved = laid();
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThanOrEqual(6);
     expect(field.laid[field.laid.length - 1]!).toBeLessThanOrEqual(GRAIN.count.iphone!);
+    // At rest where the move ended: nothing is laid.
+    show(drawer, 'iphone', at(0.32));
+    expect(laid()).toBe(moved);
     for (let frame = 0; frame < 3; frame++) show(drawer, 'iphone', at(0.32));
-    expect(laid()).toBe(1);
-    // A move that ends where it began lays nothing at all.
+    expect(laid()).toBe(moved);
+    // A move away and back: laid for the seat away and for the seat here again, in the one drawer.
     show(drawer, 'iphone', at(0.4));
     show(drawer, 'iphone', at(0.32));
     show(drawer, 'iphone', at(0.32));
-    expect(laid()).toBe(1);
+    expect(laid()).toBe(moved + 2);
     expect(made.list.length - from).toBe(1);
   }, 120_000);
 
-  it('under a storm cell: the band is a second lay, kept apart from the cell\'s burst, made behind the cover; the burst follows the cell every frame and the band waits for rest', async () => {
+  it('under a storm cell: the band is a second lay, kept apart from the cell\'s burst, made behind the cover; the burst follows the cell every frame and the band its seat', async () => {
     const { drawer, from } = await land('desktop');
     const at = (x: number): WorldObject[] => [slab, body('storm-cells', x)];
     // The band and the burst: a call each, and the call that finds none left.
@@ -155,7 +158,7 @@ describe('the rain\'s field on the land', () => {
     // Drawn together, in the cell's one light.
     expect(band.drawn).toEqual(burst.drawn);
     show(drawer, 'desktop', at(0.3));
-    expect([band.laid.length, burst.laid.length]).toEqual([1, 2]);
+    expect([band.laid.length, burst.laid.length]).toEqual([2, 2]);
     show(drawer, 'desktop', at(0.3));
     expect([band.laid.length, burst.laid.length]).toEqual([2, 2]);
     expect(made.list.length - from).toBe(2);

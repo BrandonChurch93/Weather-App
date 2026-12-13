@@ -167,9 +167,10 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const lay = (next: TownSpecks): void => {
     of = next;
     count = Math.min(room, of.townOf.length);
-    for (let i = 0; i < count; i++) for (let c = 0; c < 4; c++) {
-      position.set([of.specks[i * 5]!, of.specks[i * 5 + 1]!, of.specks[i * 5 + 2]!], (i * 4 + c) * 3);
-      speck.set([of.specks[i * 5 + 3]!, of.specks[i * 5 + 4]!, of.townOf[i]!], (i * 4 + c) * 3);
+    // Written number by number into the body's own storage (no list made for a corner: a field's lay is 6,000 specks or more, D870).
+    for (let i = 0; i < count; i++) {
+      const x = of.specks[i * 5]!, y = of.specks[i * 5 + 1]!, z = of.specks[i * 5 + 2]!, half = of.specks[i * 5 + 3]!, share = of.specks[i * 5 + 4]!, town = of.townOf[i]!;
+      for (let c = 0, at = i * 12; c < 4; c++, at += 3) { position[at] = x; position[at + 1] = y; position[at + 2] = z; speck[at] = half; speck[at + 1] = share; speck[at + 2] = town; }
     }
     geometry.setDrawRange(0, count * 6);
   };

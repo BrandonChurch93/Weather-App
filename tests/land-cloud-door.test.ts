@@ -108,9 +108,9 @@ describe('the door of a cell\'s burst', () => {
     expect(made.townsDrawn - drawnBefore).toBe(3);
     expect(made.towns - before).toBe(4);
     expect(made.townsWarmed - warmedBefore).toBe(4);
-    // The cell moved (a move between layouts moves it every frame): its one burst is laid again, none is made; where it
-    // stands still the burst is not laid (the band is, once: it waits for the first frame at rest); back at the place it
-    // left the burst is laid again (the band lies there already), and still none is made.
+    // The cell moved (a move between layouts moves it every frame): its one burst is laid again and its band with it (the
+    // band by its seat, a function of the place alone: fault row 495), none is made; where it stands still nothing is
+    // laid; back at the place it left both are laid again, and still none is made.
     const laid = made.townsLaid;
     const show = (x: number): void => {
       const objects = [slab, { ...cell, at: { ...cell.at, position: [x, 0.6, 0.1] } } as WorldObject];
@@ -119,11 +119,11 @@ describe('the door of a cell\'s burst', () => {
     show(0.2);
     expect(made.townsLaid - laid).toBe(0);
     show(0.3);
-    expect(made.townsLaid - laid).toBe(1);
+    expect(made.townsLaid - laid).toBe(2);
     show(0.3);
     expect(made.townsLaid - laid).toBe(2);
     show(0.2);
-    expect(made.townsLaid - laid).toBe(3);
+    expect(made.townsLaid - laid).toBe(4);
     expect(made.towns - before).toBe(4);
     expect(made.townsWarmed - warmedBefore).toBe(4);
   }, 120_000);
