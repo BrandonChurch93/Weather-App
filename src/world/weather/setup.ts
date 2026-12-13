@@ -64,6 +64,8 @@ export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uO
   return coats;
 }
 
+// A boxed rain's share of the sun (RAIN.box.layoutSun), kept by the set its layout made: `rainDress` reads it.
+const BOX_SUN = new WeakMap<object, number>();
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
@@ -144,6 +146,7 @@ export function rainUniforms(o: RainSetup) {
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
+  BOX_SUN.set(u, RAIN.lead.sun * (o.layout ? RAIN.box.layoutSun[o.layout] : 1));
   return u;
 }
 
@@ -329,6 +332,10 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
+  // A boxed rain takes the sun by its own share on each layout (RAIN.box.layoutSun), by the share it is boxed. (Each
+  // end times its own share: unboxed it is the layout's number to the last bit, boxed whole the box's.)
+  const boxed = HELD.get(u)?.share ?? 0;
+  if (boxed > 0) u.uLeadLight.value.x = u.uLeadLight.value.x * (1 - boxed) + ((BOX_SUN.get(from) ?? from.uLeadLight.value.x) * (1 - share) + (BOX_SUN.get(to) ?? to.uLeadLight.value.x) * share) * boxed;
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
