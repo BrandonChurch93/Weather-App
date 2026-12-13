@@ -99,4 +99,7 @@ T-light-44|typed|first|tests/arch-glow.test.ts tests/back-on-line.test.ts tests/
 T-light-45|typed|first|tests/long-name.test.ts tests/map-twinkle-handed.test.ts tests/marks-with-figure.test.ts tests/needle-tap.test.ts tests/night-specks.test.ts tests/rain-ice-stroke.test.ts tests/screens-map-offline-play.test.ts tests/search-ceiling.test.ts
 T-light-46|typed|first|tests/shell-in-frame.test.ts tests/stage-map-short-whole.test.ts tests/stage-narrow-phone.test.ts tests/stage-storm-short-phone.test.ts tests/stage-sun-sinks.test.ts tests/tonight-no-sunrise.test.ts tests/type-short-hero-line.test.ts tests/type-short-readings.test.ts
 T-light-47|typed|first|tests/water-close-sky.test.ts tests/water-close-swell.test.ts tests/water-week-words.test.ts tests/wind-bubbles.test.ts tests/world-sun-ball.test.ts
+T-light-48|typed|first|tests/family-thermo-liquid.test.ts tests/frame-held-page-takes-press.test.ts tests/needle-fade.test.ts tests/now-text-size.test.ts tests/pressure-word.test.ts tests/rain-blown.test.ts tests/rain-ring-lean.test.ts tests/screens-map-chips-kind.test.ts
+T-light-49|typed|first|tests/sky-band-sun.test.ts tests/sky-day-by-sun.test.ts tests/sky-sun-glow.test.ts tests/stage-sun-ends.test.ts tests/type-warning-line.test.ts tests/water-glow-road.test.ts
 P-place-names|plain|12|tests/place-names.test.mjs
+T-light-50|typed|first|tests/now-lines-size-1.test.ts

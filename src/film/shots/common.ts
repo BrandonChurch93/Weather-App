@@ -49,8 +49,11 @@ export interface FilmLayer {
   room: boolean;
   /** The phone's box and its screen. `app`: the app's own frame is its screen. */
   phone: { body: Rect; pane: Rect; screen: 'asleep' | 'home' | 'app'; wake: number } | null;
-  /** The home screen's one icon in colour. Its label is `app.shortName`. */
-  icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number; press: number } | null;
+  /**
+   * The home screen's one icon in colour. Its label is `app.shortName`. `cover` (1 when not given): how much of it
+   * shows; after the swell it lies whole over the app's first frames and clears, so the app comes up under it.
+   */
+  icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number; press: number; cover?: number; cloudBreath?: number } | null;
   /** The slow sheen on the home screen's dark icons: which icon it is on (counted along the rows) and how far across. */
   sheen: { icon: number; share: number } | null;
   /** The violet glow behind the desk's monitor, 1 at its middle strength. */
