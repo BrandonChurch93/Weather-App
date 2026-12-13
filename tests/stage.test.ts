@@ -18,7 +18,7 @@ import type { CameraConfig } from '../src/scenes/camera';
 import { standInMove, daylightShare } from '../src/world/standin';
 import { LOOP_BARS } from '../src/world/standin/settings';
 import { readJson } from './helpers';
-import { FALLS_ON, KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
+import { FALLS_ON, KIND_VALUE, NO_WEATHER, SHOWCASE_KIND } from '../src/scenes/settings';
 import { WORLD_FALLING } from '../src/scenes/now/world';
 
 const RAIN_ID = 'world.rain';
@@ -684,8 +684,12 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
   const moment = Date.parse(config.showcase.moment);
   const stand = (route: string, layout: Layout, raws: Record<string, number | string>, storms: readonly string[] | null = []) => {
     const size = config.sizes[layout];
+    // RESTATED Dec 12, 2026 (the stage's builder; src/scenes/settings.ts, `NO_WEATHER.reads`). OLD: the values held `raws` alone, and
+    // a screen stood its own bodies under values with no kind whatever they held. NEW: these values hold no kind, so a screen's own
+    // stand only where one of the values it reads came; the first of them is given here beside `raws` (which wins), at 1.
+    const held: Record<string, number | string> = { ...Object.fromEntries((NO_WEATHER.reads[route as keyof typeof NO_WEATHER.reads] ?? []).slice(0, 1).map((name) => [name, 1])), ...raws };
     const values: SceneValues | null = storms === null ? null : {
-      get: (name) => (name in raws ? { raw: raws[name] } : undefined),
+      get: (name) => (name in held ? { raw: held[name] } : undefined),
       count: () => 0,
       ids: (of) => (of === 'storm' ? storms : []),
     };
