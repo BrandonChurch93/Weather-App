@@ -571,9 +571,9 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1467 over the water', () => {
+  it('the icon over a plate is 0.68 of the plate\'s width on every layout, the one number the family draws it at (D77; LAB, row 594: iPad\'s MEASURED 0.64 of D111 and D128 is kept as a number and no longer staged) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1467 over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
-    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
+    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.68, iphone: 0.68 });
     expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
     // The stand is the number held (the lead's ruling, Dec 6, 2026): the gap is derived from it, so the icon cannot drift with the plate's thickness or draught.
     expect(ICON_STAND_SHARE).toBe(0.0596);
