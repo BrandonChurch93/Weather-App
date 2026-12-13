@@ -46,7 +46,8 @@ export interface Layer {
    * `stage`: the frosted stage's own parts for this frame: `echo`, the app's picture of the frame taken small (or
    * null), `bars`, the film's motion bars, and `pane`, the pane as it lies on the page.
    */
-  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>, stage?: { echo: HTMLCanvasElement | null; bars: number; pane: Rect | null }): void;
+  /** `icon`: the app's own picture of its first frame on the phone's pane, for the home screen's icon (or null: the icon is drawn). */
+  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>, stage?: { echo: HTMLCanvasElement | null; bars: number; pane: Rect | null }, icon?: HTMLCanvasElement | null): void;
   drawPrompt(state: PromptState): void;
   /** The words the layer has on the page now, in the order drawn. */
   textsOnPage(): string[];
@@ -59,7 +60,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
   };
 
   return {
-    draw(state, panes = {}, stage) {
+    draw(state, panes = {}, stage, icon = null) {
       clear();
       const { layer } = state;
       const expected = layerTexts(state, names, Object.keys(panes));
@@ -232,7 +233,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const cloud = layer.phone
           ? { x: layer.phone.pane.x + (appCloud.x - appCloud.width / 2) * layer.phone.pane.width, y: layer.phone.pane.y + (appCloud.y - appCloud.height / 2) * layer.phone.pane.height, width: appCloud.width * layer.phone.pane.width, height: appCloud.height * layer.phone.pane.height }
           : null;
-        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: (layer.phone ? layer.phone.wake : 1) * (layer.icon.cover ?? 1), frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0, cloud, cloudBreath: layer.icon.cloudBreath ?? 0 });
+        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: (layer.phone ? layer.phone.wake : 1) * (layer.icon.cover ?? 1), frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0, cloud, cloudBreath: layer.icon.cloudBreath ?? 0, picture: icon && layer.phone ? { canvas: icon, pane: layer.phone.pane } : null });
         if (swell < 1) {
           const label = box(over, { x: rect.x - rect.width, y: rect.y + rect.height + 4, width: rect.width * 3, height: 24 }, `display:flex;justify-content:center;opacity:${1 - swell};`, 'icon-label');
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
