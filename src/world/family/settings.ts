@@ -1553,6 +1553,13 @@ export const MOON_BALL = {
   // turned over"): `reachM`, how far behind the ball its leaving ray is landed on the picture behind. At a finger's 0.06 (what it had) the sight went nearly straight on and the half was empty; at the sun
   // ball's 0.3 a soft paler foot; at 3 the sea's line stands turned over across the half, by day and by night. 2.5 is the glass's own for a small ball (`GLASS.smallReachM`). `sheen` 8 with it: nothing seen more.
   ball: { rim: 30, rimThin: 6, reachM: 2.5 },
+  /**
+   * THE CLEAR BALL HAS NO IMAGE IN THE SEA over a plate, a pillar or in a row (kit/FAULTS.md row 558, the lead's D1059 of Dec 13, 2026: "a blue cross" in This Week's water on iPhone under the full moon at 11 PM).
+   * FOUND by knock-out, iPhone, /week?kind=full_moon&time=23:00, frame 372: the cross was the sea's image of this ball's rim light (`ball.rim`), where the rippled image of the ball's outline stood out past the
+   * pearl's; the ball out, or its rim at 0: gone; the pearl out: stronger. `false`: the ball is not drawn in the mirror's pass and the pearl alone has an image, as the moon had before the ball. The Moon
+   * screen's ball keeps its image (`screen.imageNear`).
+   */
+  plateImage: false,
   pearl: { rim: 4, rimThin: 2, blur: 1 },
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
