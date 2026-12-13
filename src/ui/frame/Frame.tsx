@@ -3,7 +3,7 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
@@ -25,13 +25,14 @@ import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
-import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
+import { glassByCanvasAt, listClear, listRoom, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
-import { arrivedShare, controlsShare } from './opening';
+import { arrivedShare, controlsShare, unseenInOpening } from './opening';
+import { openFocus, opensAtSearch } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -371,6 +372,59 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     toTitle();
   }, [route]);
 
+  // What is not seen takes no finger and no focus (D656; opening.ts, `unseenInOpening`): after every draw of the
+  // interface while an opening runs, a part whose own strength is under the half is made inert and marked, and is
+  // freed in the draw its strength passes it or the opening ends. A part inert for a reason of its own is left alone.
+  // A part that held the focus when it was put out of reach (Search opened by its own address: the field takes the
+  // focus on the first draw, before the opening has begun) is given it back in the draw it is freed, if the focus is
+  // nowhere then. MEASURED Dec 12, 2026, live page 1408x792: without this the field lost the focus for good.
+  const openingRuns = opening !== null;
+  const unseenMarked = useRef(false);
+  const unseenFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!root.current || (!openingRuns && !unseenMarked.current)) return;
+    let marked = false;
+    for (const part of root.current.querySelectorAll<HTMLElement>('[data-part], [data-unseen]')) {
+      const mine = part.hasAttribute('data-unseen');
+      if (unseenInOpening(part.style.opacity, openingRuns)) {
+        if (!mine && !part.inert) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && part.contains(active)) unseenFocus.current = active;
+          part.inert = true;
+          part.setAttribute('data-unseen', '');
+        }
+      } else if (mine) {
+        part.inert = false;
+        part.removeAttribute('data-unseen');
+        const back = unseenFocus.current;
+        if (back !== null && part.contains(back)) {
+          unseenFocus.current = null;
+          if (document.activeElement === null || document.activeElement === document.body) back.focus({ preventScroll: true });
+        }
+      }
+      marked = marked || part.hasAttribute('data-unseen');
+    }
+    unseenMarked.current = marked;
+  });
+
+  // Search opened by its own address takes the focus once, when the field first stands in the page (openFocus.ts).
+  // A part not yet seen in the opening takes no focus (the effect above holds it inert until it is), so the field is
+  // asked again after each frame the page draws, until it has it or the visitor has gone elsewhere. No timer: the frame
+  // is drawn again with every picture, and that is the only clock the page has (tests/no-wall-clock.test.ts).
+  const openWatch = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (openWatch.current === null) {
+      const first = store.address();
+      openWatch.current = opensAtSearch(first.route, first.mode);
+    }
+    if (!openWatch.current) return;
+    const active = document.activeElement;
+    const focus = active !== null && active === field.current ? 'field' : active instanceof HTMLElement && active !== document.body && active !== early.current ? 'elsewhere' : 'nowhere';
+    const now = openFocus(store.address().route, field.current !== null, focus);
+    if (now === 'take') field.current?.focus({ preventScroll: true });
+    if (now === 'leave' || (field.current !== null && document.activeElement === field.current)) openWatch.current = false;
+  });
+
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (event.detail === 0 || !root.current) return; // A key press, or a tap already passed on.
@@ -403,8 +457,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
-  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`).
-  const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
+  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
+  // list's own box and down the room the full list takes (`listRoom`), thinning only over the room's last stretch
+  // (`listClear`), so under a short list nothing stands half covered and nothing stands half read.
+  const listPanel = canvasGlass && route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
+  const listFoot = listRoom(listPanel, frame.s);
+  const listCut = underCut(listPanel, listFoot ? listFoot.rect.y + listFoot.rect.height : null, listClear(listPanel, frame.s));
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame, fade ? fade.own : null);
   // THE SHEET ARRIVES (sheet.ts; MOTION 8.4): through the whole of its move the Warning sheet is drawn, on its way from the

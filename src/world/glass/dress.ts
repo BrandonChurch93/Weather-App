@@ -31,7 +31,7 @@ export interface GlassMesh {
   /** Per vertex, metres: the radius of the ball that fits the body at that vertex (a ball: its radius; a lobe: the lobe's radius). One number stands for every vertex. */
   radius: Float32Array | number;
   /**
-   * Per vertex, a whole number from 0 to GLASS.piecesMost - 1: the piece the vertex belongs to. A mesh that names
+   * Per vertex, a whole number from 0 to GLASS.piecesMost - 1 (or to the dress's own `piecesMost` - 1): the piece the vertex belongs to. A mesh that names
    * pieces is still one mesh and one draw; `draw` then takes a place for each piece, in the model's own space, and a
    * vertex stands at model x its piece's place. A place is a turn, a shift and an even scale (the normals go by the
    * same matrix). What the glass reads of the body as a whole (its middle, its milk's lobes, its fire) stays the model's.
@@ -75,6 +75,8 @@ export interface GlassDressOptions {
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
   sheen?: number;
+  /** How much the glass bends the sight through it (its index); GLASS.ior where none is given. 1: no bend at all, the picture behind stands where it stands beside the body. Named by a card of clear glass (./tornado.ts): seen from near, its flat face bent the picture more toward its sides, and its outline stood as a box on the sea (Dec 12, 2026). */
+  ior?: number;
   /** The lit rim's tint: its bright lines' light (the sun's and the sky's) times this colour; GLASS.rimTint (none) where none is given. Asked by the small icons' builder for the hour ring's tube, whose rim lines came the sky's blue white where the picture has a warm white (Dec 5, 2026, 10:59 PM MT). */
   rimTint?: readonly [number, number, number];
   /** The lit rim by where the face looks: at `share` 1 the bright lines' light is times the part of the face's outer normal turned to light()'s sun, never under `floor` (so the far side is dim, not gone); at 0 or unset as it was (GLASS.rimFacing). Asked by the small icons' builder for the hour ring's tube, whose lines were equally bright all round. */
@@ -96,6 +98,13 @@ export interface GlassDressOptions {
    * absorb colour (0: clear, 1: the dress's colour). A piece given none: 1 and 1, the dress as it is.
    */
   pieceLook?: boolean;
+  /**
+   * A mesh of pieces only: the most pieces THIS dress's one mesh may name, the length of its own lists of places and
+   * looks (the vertex text's GLASS_PIECES). A whole number from 1 to GLASS.piecesCap. Left out: GLASS.piecesMost, as
+   * every pieced dress had. Asked by the rain's builder for the snow's flecks (Dec 12, 2026): more flecks to a draw
+   * in that one dress, with no other pieced dress's lists made longer.
+   */
+  piecesMost?: number;
   // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
   /** A small solid only: over how many pixels at its outline the body fades into what is behind it (its own cover: the cure of the rims' stair-steps, D127). 0 or unset: none. */
   edgeCoverPx?: number;
@@ -160,7 +169,7 @@ export interface GlassDressOptions {
    * draw. `line`: the line's colour as shares of the frame's white after the exposure, and how far a line's middle is
    * taken to it. None: no picture, and the text and the uniforms are as before.
    */
-  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there and, the same number, the sun's share of the place (the sun of light() on the body falls by it: no glint on the night's side). None: no such light and NO LINES either (the lines are written with the light alone, SLAB_TOP_LINE_LIT; every maker of a top hands its light). */ light?: { picture: THREE.Texture; most: number; lineLeast?: number; /** LAB (the land's layers' cell): the light inside the body. What of the picture's red, green and blue comes out from inside as a light of its own, times the frame's white, through the share of the face that does not mirror; the caller's own vector, changed by the caller; none or 0: no such light. */ glow?: THREE.Vector3 } };
+  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there and, the same number, the sun's share of the place (the sun of light() on the body falls by it: no glint on the night's side). None: no such light and NO LINES either (the lines are written with the light alone, SLAB_TOP_LINE_LIT; every maker of a top hands its light). */ light?: { picture: THREE.Texture; most: number; lineLeast?: number; /** LAB (the land's layers' cell): the light inside the body. What of the picture's red, green and blue comes out from inside as a light of its own, times the frame's white, through the share of the face that does not mirror; the caller's own vector, changed by the caller; none or 0: no such light. */ glow?: THREE.Vector3; /** The wall by the sun's height (shaders.ts, SLAB_WALL_DAY): the faces that are no flat top keep 1 less `share` of their colour as the sine of the sun's altitude stands from `from` to `to`; under `from` nothing changes. None: the wall as it was. */ wallDay?: { share: number; from: number; to: number } } };
   /**
    * The body is cut at the water's level (shaders.ts, WATER_CUT; the Map's land as it rises out of the sea): what stands
    * under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn in the eye's pass nor in the
@@ -251,7 +260,7 @@ export interface GlassDressOptions {
    * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
    * light() on the side that looks to it (`sun`).
    */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number; /** The masses' own colour: what they keep of the light's red, green and blue, each from 0 to 1 (no light of their own). None where not given. */ tint?: readonly [number, number, number]; /** A tinted body's lit heart (./shaders.ts, `milkBody`): how many times the light the lit masses keep at the body's middle, red, green and blue, and the length, metres, over which that falls to its half. None: the tint alone. */ heart?: readonly [number, number, number, number]; /** The body's first masses that only cover: none of the heart's light stands on them (0 where not given). */ unlit?: number; /** What a metre of the lit masses takes of the heart's share. */ litPerM?: number; /** The vapour moves (kit/spec/MOTION.md 8.3): `up` the body's own height, or `out` from its middle both ways along its own x. How far is told for each draw with `GlassDress.milkClimb`. */ flow?: 'up' | 'out'; /** With `flow`: the vapour stands in wisps. The share of its cover cut between them, the two ends of the noise the cut runs over, and the noise's scale along the way it goes (under 1: drawn out). Left out: none. */ wisp?: readonly [number, number, number, number]; /** The body's light stands in streaks along it, as the strands of a rope (./tornado.ts, the funnel): the share of the light between a dark streak and a pale one, the noise's tile across in metres, its scale along the body's height (under 1: drawn out), and the streaks' turn about the body's own upright axis, radians a metre. A second read of the noise. None where not given. */ streak?: readonly [number, number, number, number] };
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number; /** The masses' own colour: what they keep of the light's red, green and blue, each from 0 to 1 (no light of their own). None where not given. */ tint?: readonly [number, number, number]; /** A tinted body's lit heart (./shaders.ts, `milkBody`): how many times the light the lit masses keep at the body's middle, red, green and blue, and the length, metres, over which that falls to its half. None: the tint alone. */ heart?: readonly [number, number, number, number]; /** The body's first masses that only cover: none of the heart's light stands on them (0 where not given). */ unlit?: number; /** What a metre of the lit masses takes of the heart's share. */ litPerM?: number; /** The vapour moves (kit/spec/MOTION.md 8.3): `up` the body's own height, or `out` from its middle both ways along its own x. How far is told for each draw with `GlassDress.milkClimb`. */ flow?: 'up' | 'out'; /** With `flow`: the vapour stands in wisps. The share of its cover cut between them, the two ends of the noise the cut runs over, and the noise's scale along the way it goes (under 1: drawn out). Left out: none. */ wisp?: readonly [number, number, number, number]; /** The body's light stands in streaks along it, as the strands of a rope (./tornado.ts, the funnel): the share of the light between a dark streak and a pale one, the noise's tile across in metres, its scale along the body's height (under 1: drawn out), and the streaks' turn about the body's own upright axis, radians a metre. A second read of the noise. None where not given. */ streak?: readonly [number, number, number, number]; /** The share of the body's light that is the light of light() without its colour (0: none, 1: all): a thick dark vapour stays grey under a blue dusk (./tornado.ts, the funnel). Before `tint`. Left out: none. */ grey?: number };
   /**
    * The model is drawn at a scale that changes (FAMILY's lines, Dec 11, 2026: a row's icon on its way from Now's plate to This Week's pillar is drawn `grow` times as large; its sun stood speckled and
    * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
@@ -389,11 +398,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
   }
   // One mesh with moved pieces: the vertex's piece, and a place for each of them (the whole list, unmoved until drawn).
-  const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
-  const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
+  const most = opts.piecesMost ?? GLASS.piecesMost; // the dress's own count where it names one
+  if (!Number.isInteger(most) || most < 1 || most > GLASS.piecesCap) throw new Error(`dressGlass: \`piecesMost\` is ${most}: a whole number from 1 to ${GLASS.piecesCap}`);
+  if (opts.piecesMost !== undefined && !mesh.piece) throw new Error('dressGlass: `piecesMost` is for a mesh of pieces (GlassMesh.piece)');
+  const pieces = mesh.piece ? pieceCount(mesh.piece, count, most) : 0;
+  const pieceU = { value: Array.from({ length: most }, () => new THREE.Matrix4()) };
   if (opts.pieceLook && pieces === 0) throw new Error('dressGlass: `pieceLook` is for a mesh of pieces (GlassMesh.piece)');
-  const lookU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Vector2(1, 1)) };
-  const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
+  const lookU = { value: Array.from({ length: most }, () => new THREE.Vector2(1, 1)) };
+  const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: most } } : {};
   if (opts.pieceLook && pieced.defines) pieced.defines.GLASS_PIECE_LOOK = 1;
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },
@@ -401,6 +413,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
+  if (opts.ior !== undefined) own.uIor = { value: opts.ior };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
   if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
   if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };
@@ -428,7 +441,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -520,6 +533,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       if (opts.milk.flow) own.uMilkClimb = { value: 0 };
       if (opts.milk.flow) own.uMilkWisp = { value: new THREE.Vector4(...(opts.milk.wisp ?? [0, 0, 1, 1])) };
       if (opts.milk.streak) own.uMilkStreak = { value: new THREE.Vector4(...opts.milk.streak) };
+      if (opts.milk.grey) own.uMilkGrey = { value: opts.milk.grey };
       own.uMilkFill = { value: new THREE.Vector4(...(opts.milk.fill ?? [GLASS.milkFill.zenith * GLASS.milkFill.gain, GLASS.milkFill.horizon * GLASS.milkFill.gain, GLASS.milkFill.sea * GLASS.milkFill.gain]), opts.milk.rimSoft ?? 0) };
       own.uInvModelOwn = { value: inverse };
     }
@@ -555,7 +569,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uSlabTopTilt: { value: new THREE.Vector2(...opts.slabTop.tilt) }, uSlabTopPx: { value: opts.slabTop.linePx },
     uSlabTopBell: { value: new THREE.Vector3(opts.slabTop.bellTexels, ...opts.slabTop.size) }, uSlabTopLine: { value: new THREE.Vector4(...opts.slabTop.line) },
     uSlabTopWhite: { value: new THREE.Vector2(1, 0) },
-    ...(opts.slabTop.light ? { uSlabTopLight: { value: opts.slabTop.light.picture }, uSlabTopLightMost: { value: new THREE.Vector2(opts.slabTop.light.most, opts.slabTop.light.lineLeast ?? 0) }, uSlabTopGlow: { value: opts.slabTop.light.glow ?? new THREE.Vector3() } } : {}),
+    ...(opts.slabTop.light ? { uSlabTopLight: { value: opts.slabTop.light.picture }, uSlabTopLightMost: { value: new THREE.Vector2(opts.slabTop.light.most, opts.slabTop.light.lineLeast ?? 0) }, uSlabTopGlow: { value: opts.slabTop.light.glow ?? new THREE.Vector3() }, ...(opts.slabTop.light.wallDay ? { uSlabWallDay: { value: new THREE.Vector3(opts.slabTop.light.wallDay.share, opts.slabTop.light.wallDay.from, opts.slabTop.light.wallDay.to) } } : {}) } : {}),
   } : null;
   // A body cut at the water's level: one uniform, for the eye's pass and the mirror's, only where the dress names it.
   const cut: Uniforms | null = opts.waterCut ? { uWaterCut: { value: new THREE.Vector2(opts.waterCut.levelM, opts.waterCut.softPx) } } : null;
@@ -566,7 +580,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     let m = made.get(u);
     if (!m) {
       const uniforms = { ...u, ...own };
-      const topOwn: GlassOwn = top ? { ...glassOwn, slabTop: true, ...(opts.slabTop?.light ? { slabLight: true } : {}) } : glassOwn;
+      const topOwn: GlassOwn = top ? { ...glassOwn, slabTop: true, ...(opts.slabTop?.light ? { slabLight: true } : {}), ...(opts.slabTop?.light?.wallDay ? { slabWallDay: true } : {}) } : glassOwn;
       const eyeOwn: GlassOwn = cut ? { ...topOwn, waterCut: 'eye' } : topOwn;
       const eyeUniforms = top ? { ...uniforms, ...top, uSlabTopWhite: u.uRing ?? top.uSlabTopWhite } : uniforms;
       // A cut body's mirror hands out its waterline as alpha (shaders.ts, WATER_CUT_MIRROR): it is drawn with the blend and holds the cut's uniform beside its own.

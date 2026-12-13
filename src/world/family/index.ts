@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunDay, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -152,10 +152,10 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { opacity: HAZE.glass, reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: pale * HAZE.cover } })];
   // I29's strands hold the light that climbs them (settings: SMOKE.climb; motion.ts, `strandClimb`): one band a strand on its middle line, lying the way the strand runs there.
   const climb: NonNullable<IconPiece['climb']> = { own: SMOKE.climb.rgb, most: SMOKE.climb.most, lights: (loop, reduced, share) => SMOKE.strands.flatMap(([x, y, tall, wave, lean], n): GlassInnerLight[] => {
-    const C = SMOKE.climb, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * SMOKE.waves * now.at, dx = lean * wave * 2 * Math.PI * SMOKE.waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
-    return now.size > 0 ? [{ at: [(x + lean * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
+    const C = SMOKE.climb, waves = scale === 'small' ? SMOKE.small.waves : SMOKE.waves, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * waves * now.at, way = scale === 'small' && SMOKE.small.oneLean ? 1 : lean, dx = way * wave * 2 * Math.PI * waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
+    return now.size > 0 ? [{ at: [(x + way * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
   }) };
-  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
+  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...(scale === 'small' ? { rim: SMOKE.small.rim, blur: SMOKE.small.blur } : glossOf(GLOSS.bar)), milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * (scale === 'small' ? SMOKE.small.bright : SMOKE.bright), cover: scale === 'small' ? SMOKE.small.cover : pale * SMOKE.cover }, climb })];
   // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
   // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
   // The liquid takes its light across ITS OWN bulb (the glass's less its wall; Dec 12, 2026: across the glass's, now the cut's stout one, the red and the blue stood paler than they had).
@@ -468,7 +468,7 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
   if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.crescent.glint }];
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
-    inner: { own: small?.rgb ?? look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
+    inner: { own: small?.rgb ?? look.rgb, most: screen ? screen.light.most : look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
 }
 /** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
@@ -991,7 +991,7 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
  * A kind's sun at the sculpture's size (the lead's D300): the family's one built sun, drawn where the stage puts the kind's sculpture and as wide as its box (`KIND_SUNS`).
  * `draws`: the kind's first row draws the one body; its other rows are in that draw and draw nothing of their own (a ball with fire in it and a ring of rays is one body of glass, one draw).
  */
-export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean, own?: { readonly row: string; readonly widthShare: number; readonly at: readonly [number, number, number] }): PartFactory {
+export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean, own?: { readonly row: string; readonly widthShare: number; readonly at: readonly [number, number, number]; readonly waterCut?: { readonly levelM: number; readonly softPx: number } }): PartFactory {
   return (context) => {
     if (!draws) return { passes: [], draw() {}, info: () => ({ family: 'kind-sun', kind, inTheDrawOf: KIND_SUNS[kind].rows[0] }), dispose() {} };
     const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4();
@@ -1004,13 +1004,14 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
         const fire = bySun(pass, fireShare), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
         // A kind's sun by night (settings: KIND_SUN_NIGHT): where its sun leaves (showers) the body's opacity goes with the true sun's height, and nothing is drawn with it gone; where the sun is the
-        // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`). The door makes the dress at any hour.
-        const day = way.open || own ? 1 : bySun(pass, (deg) => kindSunBody(kind, deg)), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : bySun(pass, (deg) => kindSunDay(kind, deg));
+        // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`), but for the share a coal keeps (`kindSunFire`: Smoke's ember). The door makes the dress at any hour.
+        const day = way.open || own ? 1 : bySun(pass, (deg) => kindSunBody(kind, deg)), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : bySun(pass, (deg) => kindSunFire(kind, deg));
         if (day <= 0) { if (pass.name === 'glass') last = { ...last, draws: 0 }; return; }
         for (const object of pass.objects) {
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
-          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, 1, led));
+          // The stage's line (Dec 12, 2026): a row that names `waterCut` (the Sun page's sun, `ARCH_SUN`) wears the kind's dress cut at the water; every other row's dress is as before.
+          const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => { const made = kindSunDress(kind, widthM, 1, led); return own?.waterCut ? { ...made, dress: { ...made.dress, waterCut: { ...own.waterCut } } } : made; });
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion. Hot's glare the same way, 6% (MOTION 3.17; settings: KIND_BREATH).
           // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
           // A kind sun's `flare` (settings: KIND_FLARE): the fire's level up and down again by the event, so the core and the rays' light brighten and fade; no dress made by it.
@@ -1177,9 +1178,9 @@ export function icicleBeadsPiece(spanM: number, scale: Scale): IconPiece {
 /** With I24's beads after the icon's own pieces. */
 const withBeads = (code: string, spanM: number, scale: Scale, pieces: IconPiece[]): IconPiece[] => (code === 'I24' ? [...pieces, icicleBeadsPiece(spanM, scale)] : pieces);
 
-/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in the icicles' own clear glass, nothing in it and no light of its own. */
+/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in clear glass of its own numbers (`ICICLES.drip.glass`: a quiet thin edge and a long reach, so it is filled by what is behind it), nothing in it and no light of its own. */
 export function icicleBeadDress(acrossM: number): { piece: IconPiece; dress: GlassDressOptions } {
-  const G = ICICLES.glass;
+  const G = ICICLES.drip.glass;
   const piece: IconPiece = { name: 'icicle-bead', place: 'cloud', body: 'solid', tint: null, mesh: sunBallMesh(acrossM / 2 / SUN.ballShare, 'medium', 0.5), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
   const dress = dressOf(piece, 'medium');
   dress.glint = G.glint;
