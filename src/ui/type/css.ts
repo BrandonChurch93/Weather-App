@@ -169,6 +169,16 @@ export function typeCss(): string {
       ].join(', ')};`,
       '}',
     ].join('\n'),
+    '/* The small line under the numeral on a phone on its side (settings.ts, NEAR_SHORT_LINE_KINDS): inside a .nearLine box the line alone wears the week row\'s wide and close shadow. */',
+    [
+      '.nearLine .line {',
+      `  text-shadow: ${[
+        ONE_SHADOW,
+        ...Array.from({ length: NEAR_ROW_SHADOW.wide.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.wide.share)}`),
+        ...Array.from({ length: NEAR_ROW_SHADOW.close.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.close.share)}`),
+      ].join(', ')};`,
+      '}',
+    ].join('\n'),
     '/* A place\'s words on Places in those kinds (settings.ts, NEAR_CELL_SHADOW): a close shadow by the layout\'s scale, the shares kept. */',
     `.nearCell .type {\n  text-shadow: ${[ONE_SHADOW, ...Array.from({ length: NEAR_CELL_SHADOW.times }, () => `0 0 calc(${NEAR_CELL_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_CELL_SHADOW.share)}`)].join(', ')};\n}`,
     `.near .heroNumeral {\n  position: relative;\n  isolation: isolate;\n  text-shadow: ${ONE_SHADOW};\n}`,
