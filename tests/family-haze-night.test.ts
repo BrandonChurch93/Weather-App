@@ -80,7 +80,7 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
       expect(day.fire).toEqual([fireShare(30)]);
       const dusk = drawn(kind, -3, name);
       expect([dusk.draws, dusk.opacity]).toEqual([1, [1]]);
-      // Haze's fire is gone by night; Smoke's core keeps its coal's share (`KIND_SUN_NIGHT.coal`): an ember, never an empty ring.
+      // Haze's disc and Smoke's core keep their coal's share by night (`KIND_SUN_NIGHT.coal`): an ember, never an empty ring.
       const coal = KIND_SUN_NIGHT.coal[kind] ?? 0;
       expect(dusk.fire[0]).toBeCloseTo(fireShare(-3) * (coal + (1 - coal) * 0.5), 12);
       for (const deg of [-6, -18, -40]) { const night = drawn(kind, deg, name); expect([night.draws, night.opacity], `${kind} ${deg}`).toEqual([1, [1]]); expect(night.fire[0], `${kind} ${deg}`).toBeCloseTo(fireShare(deg) * coal, 12); }
@@ -95,12 +95,12 @@ describe('family-haze-night: haze\'s and smoke\'s fire goes out by night, the gl
     }
   });
 
-  it('the coal: Smoke alone keeps a share of its fire by night, less than its day\'s; the road on the sea still goes with the true sun', () => {
-    expect(Object.keys(KIND_SUN_NIGHT.coal)).toEqual(['smoke']);
+  it('the coal: Smoke and Haze keep a share of their fire by night, less than their day\'s; the road on the sea still goes with the true sun', () => {
+    expect(Object.keys(KIND_SUN_NIGHT.coal)).toEqual(['smoke', 'haze']);
     expect(KIND_SUN_NIGHT.coal.smoke).toBeGreaterThan(0);
     expect(KIND_SUN_NIGHT.coal.smoke).toBeLessThan(1);
     expect([kindSunFire('smoke', 30), kindSunFire('smoke', -6), kindSunFire('smoke', -40)]).toEqual([1, KIND_SUN_NIGHT.coal.smoke, KIND_SUN_NIGHT.coal.smoke]);
-    expect([kindSunFire('haze', 30), kindSunFire('haze', -40), kindSunFire('showers', -40), kindSunFire('sunny', -40), kindSunFire(null, -40)]).toEqual([1, 0, 0, 1, 1]);
+    expect([kindSunFire('haze', 30), kindSunFire('haze', -40), kindSunFire('showers', -40), kindSunFire('sunny', -40), kindSunFire(null, -40)]).toEqual([1, KIND_SUN_NIGHT.coal.haze, 0, 1, 1]);
     expect(kindSunDay('smoke', -40)).toBe(0);
   });
 
