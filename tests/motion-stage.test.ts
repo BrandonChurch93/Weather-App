@@ -768,6 +768,10 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
     return Array.from({ length: count + 2 }, (_, f) => motion.moverStaged(motion.moverSettle(mover, START + f * FRAME_BARS), START + f * FRAME_BARS, stagedOf));
   };
   const arrivalOf = (one: WorldObject) => (one as motion.MovedObject).arrival;
+  // A thing of the sea is never formed, unformed or clouded over: it has no arrival, or one that only takes its opacity down
+  // (a plate goes out of sight before the sea meets its face; src/motion/settings.ts, `PLATE_GONE_WAYS`; rows 580 and 594).
+  const formsOrClouds = (one: WorldObject): boolean => { const arrival = arrivalOf(one); return !!arrival && !(arrival.way === 'form' && arrival.share === 1 && arrival.vapour === 1 && arrival.glass === 1); };
+  const opacityOf = (one: WorldObject): number => arrivalOf(one)?.opacity ?? 1;
   const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
   const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
   const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -789,6 +793,8 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
       let names = 0;
       let roseTop = Number.NEGATIVE_INFINITY;
       let sankTop = Number.POSITIVE_INFINITY;
+      let roseSeen = 0;
+      let sankSeen = 1;
       let risen = false;
       let sunk = false;
       frames.forEach((staged, f) => {
@@ -808,7 +814,9 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         const rising = staged.objects.find((one) => one.id === `${rises}.${i}`);
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
         if (rising) {
-          if (arrivalOf(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
+          if (formsOrClouds(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
+          if (opacityOf(rising) < roseSeen - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes out of sight again`);
+          roseSeen = opacityOf(rising);
           // At the sea or under it, to the millimetre the sinking side's line below has: a plate's top stands AT the sea where the crown takes its icon (rows 580 and 594).
           if (!risen && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
           if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
@@ -820,7 +828,9 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         const sinking = staged.objects.find((one) => one.id === `${sinks}.${i}`);
         if (sinking) {
           if (sunk) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is there again`);
-          if (arrivalOf(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
+          if (formsOrClouds(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
+          if (opacityOf(sinking) > sankSeen + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} comes into sight again`);
+          sankSeen = opacityOf(sinking);
           if (topOf(sinking) > sankTop + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} goes up`);
           sankTop = topOf(sinking);
         } else if (!sunk) {

@@ -10,7 +10,9 @@ import { loadConfig, type Layout } from '../src/core/config';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
+import { PLATE_DRAUGHT_SHARE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { plateTop } from '../src/world/family/geometry';
 
 const config = loadConfig();
 const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
@@ -22,7 +24,7 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
   });
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
-type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] } };
+type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] }; arrival?: { opacity: number } };
 type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
 /** How near in height the plate's top and the crown's top stand on the frame the crown first stands over the plate, metres (the crown rises 2 to 2.6 mm a frame there). */
@@ -33,6 +35,11 @@ const MEET_M = 0.003;
  * a small bright pill, at 2.9 mm a cap.
  */
 const SEEN_M = 0.0028;
+/** A plate going out of sight (src/motion/settings.ts, `PLATE_GONE_WAYS`) counts as glass that is seen while it has this share of its opacity or more. */
+const PLATE_SEEN_SHARE = 0.25;
+const seenShare = (one: Placed): number => one.arrival?.opacity ?? 1;
+/** How high the plate's face is drawn over the sea, metres: the family draws the plate its draught lower than its box, and the face lies under the rim (src/world/family/index.ts, `plateAt`; geometry.ts, `plateTop`). */
+const faceOf = (plate: Placed): number => { const wide = plate.box[0] * plate.at.scale[0], thick = plate.box[1] * plate.at.scale[1]; return plate.at.position[1] - PLATE_DRAUGHT_SHARE * thick + plateTop(wide, thick).floor; };
 /** The most the icon's foot may bend in one frame, metres a frame a frame: the kink of the first cell F was 1.1 and 1.26 mm at frames 80 and 81; the lift's own bend is under 0.1 mm. */
 const BEND_MOST_M = 0.0006;
 /** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
@@ -80,7 +87,9 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
         if (off > NEAR && left < 0) left = f;
         if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
         if (under && !plate) wrong.push(`day ${day}, frame ${f}: no plate and the crown under the sea`);
-        if (Math.max(plate ? topOf(plate) : -1, pillar ? topOf(pillar) : -1) < SEEN_M) wrong.push(`day ${day}, frame ${f}: no glass that is seen under the icon (the plate's top ${plate ? topOf(plate) : 'gone'}, the crown's ${pillar ? topOf(pillar) : 'none'})`);
+        if (Math.max(plate && seenShare(plate) >= PLATE_SEEN_SHARE ? topOf(plate) : -1, pillar ? topOf(pillar) : -1) < SEEN_M) wrong.push(`day ${day}, frame ${f}: no glass that is seen under the icon (the plate's top ${plate ? topOf(plate) : 'gone'} at ${plate ? seenShare(plate) : 0} of its opacity, the crown's ${pillar ? topOf(pillar) : 'none'})`);
+        // The sea's cut never meets the face of a plate that is still seen (rows 580 and 594: the dark block with a straight edge).
+        if (plate && seenShare(plate) > 0 && faceOf(plate) <= 0) wrong.push(`day ${day}, frame ${f}: the sea meets the face of a plate that is seen at ${seenShare(plate)} of its opacity (its face ${faceOf(plate)} m)`);
         if (passed < 0 && pillar && (!plate || topOf(pillar) >= topOf(plate))) {
           passed = f;
           if (!plate || topOf(pillar) - topOf(plate) > MEET_M) wrong.push(`day ${day}, frame ${f}: the crown's top ${topOf(pillar)} m first stands over the plate's ${plate ? topOf(plate) : 'gone'}: they do not meet at one height`);
