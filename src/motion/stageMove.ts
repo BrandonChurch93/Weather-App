@@ -562,8 +562,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const sinks = next ? null : ofTheSea(old, toById, false, false);
     if (sinks) {
+      // Out of sight it is still staged, unseen, to its way's end (opacity 0): what stands over it is sized and placed from it.
       const seen = seenAt(sinks.gone, sinks.way);
-      if (sinks.way < 1 && seen > 0) objects.push(withArrival(posed(old, mixHeld(old.at.position, sinks.under, sinks.way, sinks.across)), faded(carriedOn(old.arrival, sinks.way), seen)));
+      if (sinks.way < 1) objects.push(withArrival(posed(old, mixHeld(old.at.position, sinks.under, sinks.way, sinks.across)), faded(carriedOn(old.arrival, sinks.way), seen)));
       continue;
     }
     if (next) {
@@ -652,7 +653,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const rises = ofTheSea(next, fromById, false, true);
     if (rises) {
       const seen = seenAt(rises.gone, 1 - rises.way);
-      if (rises.way > 0 && seen > 0) objects.push(withArrival(posed(next, mixHeld(rises.under, next.at.position, rises.way, rises.across)), faded(undefined, seen)));
+      if (rises.way > 0) objects.push(withArrival(posed(next, mixHeld(rises.under, next.at.position, rises.way, rises.across)), faded(undefined, seen)));
       continue;
     }
     if (stops && fallsIn(next)) {
