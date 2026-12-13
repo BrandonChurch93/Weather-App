@@ -472,7 +472,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
   // How the cloud stands off its staged place at a share of the loop: the rise and the turn `state` writes into its model (the same two lines), for a reader that needs them before `state` runs (`vapourFrame.sunBall`).
   const cloudStood = (loop: number) => ({ liftM: hover.x * Math.sin(2 * Math.PI * (loop + hover.y)), turnRad: rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (loop + hover.y - 0.25)) });
-  const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
+  const ringRect = new THREE.Vector3(0, 0, RINGS.squareM), ringAt = new THREE.Vector3(0, 0, RINGS.squareM); // the water's: ringAt is where the stamps' own places stand (the rain's place), ringRect the square the sea reads
   // The stamps are made about the sculpture's axis; the water reads them where the rain stands (ringRect's x and z,
   // set each frame from the rain object's place), so the rings land under the rain with no stamp made again.
   const ringStampRect = new THREE.Vector3(0, 0, RINGS.squareM);
@@ -642,7 +642,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
   const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; bgMat.uniforms.uStrayRings = { value: rainFieldOwn.far }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
   bgMat.uniforms.uMud = { value: 0 }; bgMat.uniforms.uSwellClose = { value: new THREE.Vector2(...stormCloseSwell(null)) }; const shoreOwn = seaShore(); bgMat.uniforms.uShore = { value: shoreOwn.parts }; bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends }; bgMat.uniforms.uShoreAt = { value: shoreOwn.at }; bgMat.uniforms.uShoreBy = { value: shoreOwn.by }; // the water's line (Dec 12, 2026): the surf at the coast the storm's slab ends at (./water/shore.ts)
-  ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
+  ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringAt }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
@@ -1370,7 +1370,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
-    ringRect.z = feetRings.square.z; if (!rain) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare); with a rain its side is the feet's too (rainSquare: it widens for a part that rises far from the axis)
+    ringRect.z = feetRings.square.z; if (!rain) ringRect.copy(feetRings.square); ringAt.copy(ringRect); if (rain) { ringRect.x += feetRings.square.x; ringRect.y += feetRings.square.y; } // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare); with a rain it is the feet's square about the rain's place (riseSquare: it widens and goes to a part that rises far from the axis)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
