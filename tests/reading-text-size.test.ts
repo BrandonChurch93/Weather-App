@@ -3,11 +3,14 @@
 // and Pressure's hour values ran into one another. Held here: at 1.15 and at 1.3, on each layout, every fact's label
 // and value fit the fact's own width at the factor the row draws them at, no two facts overlap and none passes the
 // row's end; the hour chart's widest value keeps room beside it in its column; at the factor 1 nothing moves.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
+import { createSource } from '../src/data/source';
 import { labelWide, roleWide } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, ValueName, Values } from '../src/ui/screens/contract';
@@ -67,7 +70,7 @@ describe('the rule: the factor words can grow by in a room', () => {
 describe('the rule: the facts at a larger text size', () => {
   const even = [{ x: 20, width: 118 }, { x: 138, width: 118 }, { x: 256, width: 118 }];
   it('at 1, and where every fact fits its seat at f: the seats stand', () => {
-    expect(factSeats([90, 70, 130], even, 374, 1)).toEqual({ seats: even });
+    expect(factSeats([90, 70, 110], even, 374, 1)).toEqual({ seats: even });
     expect(factSeats([80, 70, 90], even, 374, 1.3)).toEqual({ seats: even });
   });
   it('a fact that fills its seat at f: the one after it starts later, the least room between, and ends where its seat did', () => {
@@ -94,6 +97,20 @@ describe('the rule: the facts at a larger text size', () => {
     expect(seats[1]!.x - (seats[0]!.x + seats[0]!.width)).toBeCloseTo(FACT_BY_NEED.least, 9);
     expect(seats[2]!.x + seats[2]!.width).toBeCloseTo(374, 9);
   });
+  it('at 1 a fact wider than its seat: the one after it starts later, the least room between; a last one too wide: each by its own width', () => {
+    const pushed = factSeats([124, 70, 90], even, 374, 1);
+    expect(pushed.grow).toBeUndefined();
+    expect(pushed.seats[0]).toEqual({ x: 20, width: 124 });
+    expect(pushed.seats[1]!.x).toBeCloseTo(20 + 124 + FACT_BY_NEED.least, 9);
+    expect(pushed.seats[1]!.x + pushed.seats[1]!.width).toBeCloseTo(138 + 118, 9);
+    expect(pushed.seats[2]).toEqual(even[2]);
+    const byWidth = factSeats([90, 70, 130], even, 374, 1);
+    expect(byWidth.grow).toBeUndefined();
+    expect(byWidth.seats.map((seat) => seat.width)).toEqual([90, 70, 130]);
+    expect(byWidth.seats[2]!.x + 130).toBeCloseTo(374, 9);
+    // The row cannot hold them at 1: the layout's seats stand.
+    expect(factSeats([130, 118, 118], even, 374, 1)).toEqual({ seats: even });
+  });
   it('the row does not hold them at 1 either: the seats stand and the factor is 1', () => {
     expect(factSeats([120, 118, 118], even, 374, 1.3)).toEqual({ seats: even, grow: 1 });
   });
@@ -105,40 +122,101 @@ describe('the reading pages at a larger text size', () => {
     showcase = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
   });
 
+  /** On a page at f: every fact fits its own width at the factor it is drawn at, no two overlap, none passes the row's end. */
+  const factsHold = (page: string, size: readonly [number, number], f: number, values: Values): void => {
+    atTextSize(f);
+    const props = propsOf(page, size, values);
+    const frame = props.frame;
+    const places = READING_PLACES[frame.layout];
+    const type = frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone';
+    const facts = factsOf(page, props);
+    expect(facts.length, page).toBeGreaterThanOrEqual(1);
+    const left = frame.layout === 'short' ? frame.margin : places.left;
+    const rowEnd = frame.layout === 'iphone' ? frame.area.width / frame.s - (393 - places.left - FACTS_ACROSS * places.fact) : left + FACTS_ACROSS * places.fact;
+    let end = -Infinity;
+    let wordsEnd = -Infinity;
+    for (const fact of facts) {
+      const html = markupOf(fact);
+      const { label, texts } = wordsOf(html);
+      const block = fact.block as { width: number };
+      const drawn = heldOf(html) ?? f;
+      expect(drawn, `${page} ${label}`).toBeLessThanOrEqual(f);
+      expect(drawn, `${page} ${label}`).toBeGreaterThanOrEqual(1);
+      const need = Math.max(labelWide(label, type), roleWide(texts, 'value', type));
+      // At the factor 1 the row is the layout's own (tests/reading-facts-fit.test.ts holds the phones).
+      if (drawn > 1) expect(need * drawn, `${page} ${label} at ${drawn} in ${block.width}`).toBeLessThanOrEqual(block.width + 1e-6);
+      expect(fact.at.x, `${page} ${label}`).toBeGreaterThanOrEqual(end - 1e-6);
+      // Where the words grew, the fact before them keeps the least room after its own words.
+      if (drawn > 1) expect(fact.at.x, `${page} ${label} after ${wordsEnd}`).toBeGreaterThanOrEqual(wordsEnd + FACT_BY_NEED.least - 1e-6);
+      wordsEnd = fact.at.x + need * drawn;
+      end = fact.at.x + block.width;
+    }
+    expect(end, page).toBeLessThanOrEqual(rowEnd + 1e-6);
+  };
+
   for (const f of [1.15, 1.3]) for (const size of SIZES) {
     it(`f ${f} at ${size[0]} x ${size[1]}: every fact fits its own width, no two overlap, none passes the row's end`, () => {
-      for (const page of PAGES) {
-        atTextSize(f);
-        const props = propsOf(page, size, showcase);
-        const frame = props.frame;
-        const places = READING_PLACES[frame.layout];
-        const type = frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone';
-        const facts = factsOf(page, props);
-        expect(facts.length, page).toBeGreaterThanOrEqual(1);
-        const left = frame.layout === 'short' ? frame.margin : places.left;
-        const rowEnd = frame.layout === 'iphone' ? frame.area.width / frame.s - (393 - places.left - FACTS_ACROSS * places.fact) : left + FACTS_ACROSS * places.fact;
-        let end = -Infinity;
-        let wordsEnd = -Infinity;
-        for (const fact of facts) {
-          const html = markupOf(fact);
-          const { label, texts } = wordsOf(html);
-          const block = fact.block as { width: number };
-          const drawn = heldOf(html) ?? f;
-          expect(drawn, `${page} ${label}`).toBeLessThanOrEqual(f);
-          expect(drawn, `${page} ${label}`).toBeGreaterThanOrEqual(1);
-          const need = Math.max(labelWide(label, type), roleWide(texts, 'value', type));
-          // At the factor 1 the row is the layout's own (tests/reading-facts-fit.test.ts holds the phones).
-          if (drawn > 1) expect(need * drawn, `${page} ${label} at ${drawn} in ${block.width}`).toBeLessThanOrEqual(block.width + 1e-6);
-          expect(fact.at.x, `${page} ${label}`).toBeGreaterThanOrEqual(end - 1e-6);
-          // Where the words grew, the fact before them keeps the least room after its own words.
-          if (drawn > 1) expect(fact.at.x, `${page} ${label} after ${wordsEnd}`).toBeGreaterThanOrEqual(wordsEnd + FACT_BY_NEED.least - 1e-6);
-          wordsEnd = fact.at.x + need * drawn;
-          end = fact.at.x + block.width;
-        }
-        expect(end, page).toBeLessThanOrEqual(rowEnd + 1e-6);
-      }
+      for (const page of PAGES) factsHold(page, size, f, showcase);
     });
   }
+
+  // Fault row 534 (MEASURED by the data's keeper, Dec 13, 2026, on main): for a while after a moonset or a moonrise the
+  // next one is a day ahead and its value says its day ("Sun 10:04 PM"); at 1.3 it ran 9 to 15 px past its fact into
+  // the next one's value on iPhone, iPad and Desktop, and "December 23" under FULL MOON ran past the row's end on iPhone.
+  describe('Moon with a day before the time, and the longest month', () => {
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const TIMES = ['12:48 AM', '10:04 PM', '12:12 AM', '10:37 AM', '9:05 PM'];
+    const withMoon = (set: string, rise: string, full: string): Values => {
+      const made = Object.create(showcase) as Values;
+      const said = (text: string): Value => ({ text, raw: 0, spoken: text }) as unknown as Value;
+      made.get = (name: ValueName): Value | undefined => (name === 'moon.set' ? said(set) : name === 'moon.rise' ? said(rise) : name === 'moon.next_full' ? said(full) : showcase.get(name));
+      return made;
+    };
+    it('at the factor 1: every one of the 35 forms fits its own fact on every size; the day on both too, from 393 px wide', () => {
+      const fits = (size: readonly [number, number], values: Values): void => {
+        atTextSize(1);
+        const props = propsOf('moon', size, values);
+        const type = props.frame.layout === 'desktop' || props.frame.layout === 'ipad' ? props.frame.layout : 'iphone';
+        for (const fact of factsOf('moon', props)) {
+          const { label, texts } = wordsOf(markupOf(fact));
+          expect(roleWide(texts, 'value', type), `${size.join('x')} ${label} ${texts}`).toBeLessThanOrEqual((fact.block as { width: number }).width);
+        }
+      };
+      for (const size of SIZES) {
+        for (const day of DAYS) for (const time of TIMES) fits(size, withMoon(`${day} ${time}`, '10:37 AM', 'December 23'));
+        // The day on both and the longest month: by the type's safe widths (src/ui/frame/typeBox.ts, a little over the
+        // type as drawn) a phone under 393 px wide does not hold the three; there the layout's seats stand.
+        const both = withMoon('Wed 12:48 AM', 'Wed 10:37 AM', 'September 30');
+        if (size[0] >= 393) fits(size, both);
+        factsHold('moon', size, 1, both);
+      }
+    });
+    for (const f of [1.15, 1.3]) {
+      it(`f ${f}: 35 day and time forms under MOONSET, on every size: the three facts stand apart and inside the row`, () => {
+        for (const size of SIZES) for (const day of DAYS) for (const time of TIMES) factsHold('moon', size, f, withMoon(`${day} ${time}`, '10:37 AM', 'December 23'));
+      });
+      it(`f ${f}: the day on both, and "September 30" under FULL MOON`, () => {
+        for (const size of SIZES) factsHold('moon', size, f, withMoon('Wed 12:48 AM', 'Wed 10:37 AM', 'September 30'));
+      });
+    }
+    it('the made day ten minutes after its moonset ("Sat 12:12 AM", read from the data): the facts hold at 1, 1.15 and 1.3 on every size', async () => {
+      const root = join(__dirname, '..');
+      const json = async (file: string): Promise<unknown> => (existsSync(join(root, file)) ? JSON.parse(readFileSync(join(root, file), 'utf8')) : null);
+      const bytes = async (file: string): Promise<Uint8Array | null> => (existsSync(join(root, file)) ? new Uint8Array(readFileSync(join(root, file))) : null);
+      const at = parseAddress('/moon?mode=capture&time=23:50', config);
+      const source = createSource(config, at, { shipped: json, shippedBytes: bytes });
+      await source.load(at);
+      const late = source.values(at, Date.parse(config.showcase.moment)) as unknown as Values;
+      expect(late.get('moon.set' as ValueName)?.text).toBe('Sat 12:12 AM');
+      for (const f of [1, 1.15, 1.3]) for (const size of SIZES) factsHold('moon', size, f, late);
+    });
+    it('at 1.3 on iPhone 393 x 852 the widest form is drawn whole at a factor over 1', () => {
+      atTextSize(1.3);
+      const facts = factsOf('moon', propsOf('moon', [393, 852], withMoon('Wed 12:48 AM', '10:37 AM', 'December 23')));
+      expect(facts).toHaveLength(3);
+      for (const fact of facts) expect(heldOf(markupOf(fact)) ?? 1.3).toBeGreaterThan(1);
+    });
+  });
 
   it('Wind on iPhone 393 x 852 at 1.3: the three facts stand whole at 1.3 by their own widths, the last ending where the row ends', () => {
     atTextSize(1.3);

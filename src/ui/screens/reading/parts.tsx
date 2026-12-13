@@ -266,16 +266,21 @@ export function factsByNeed(needs: readonly number[], column: number, left: numb
  * starts later where the fact before it needs the room, the least room between them (`FACT_BY_NEED`); where the
  * last would pass the row's end so, the facts stand by their own widths at f, the last ending where the row ends;
  * where the row does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1.
- * `grow` is that factor where it is under f.
+ * `grow` is that factor where it is under f. At the factor 1 the seats stand unless a fact is wider than its own.
  */
 export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number): { seats: readonly { x: number; width: number }[]; grow?: number } {
-  if (f <= 1 || needs.length === 0) return { seats };
+  if (needs.length === 0) return { seats };
+  // At the factor 1 the row is the layout's own while every fact fits its seat; one that does not (fault row 534: the
+  // moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide) is given its room by the same rule.
+  const plain = f <= 1;
+  if (plain && needs.every((need, i) => need <= seats[i]!.width)) return { seats };
+  const at = plain ? 1 : f;
   let from = -Infinity;
   const pushed = needs.map((need, i) => {
     const seat = seats[i]!;
     const x = Math.max(seat.x, from);
-    from = x + need * f + FACT_BY_NEED.least;
-    return { x, width: Math.max(need * f, seat.x + seat.width - x) };
+    from = x + need * at + FACT_BY_NEED.least;
+    return { x, width: Math.max(need * at, seat.x + seat.width - x) };
   });
   if (from - FACT_BY_NEED.least <= end) return { seats: pushed };
   const left = seats[0]!.x;
@@ -289,8 +294,10 @@ export function factSeats(needs: readonly number[], seats: readonly { x: number;
     });
   };
   const total = needs.reduce((sum, need) => sum + need, 0);
-  const grow = textSizeIn(total, end - left - FACT_BY_NEED.least * (needs.length - 1), f);
-  if (grow >= f) return { seats: byNeed(f) };
+  const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
+  if (plain) return total <= room ? { seats: byNeed(1) } : { seats };
+  const grow = textSizeIn(total, room, at);
+  if (grow >= at) return { seats: byNeed(at) };
   // At 1 the row is the layout's own: its seats stand, each fact at the factor 1.
   if (grow <= 1) return { seats, grow: 1 };
   return { seats: byNeed(grow), grow };
