@@ -87,6 +87,14 @@ export const BILLOWS = {
   fray: { fine: 6, mid: 0.502, wear: 0.12, lit: 0.35, seed: 0.31 },
   /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
   top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
+  /**
+   * The thinner foot is the day's alone (row 522, SEEN Dec 13, 2026, 1:30 AM MT by knock-out at 8:55 PM and 10 PM: the
+   * soft dark lumps in the bank at dusk and by night were not smoke; they were the sky's own low dark bank seen through
+   * the holes the thinner foot leaves, pale smoke round a dark hole. By day the same holes show bright sky). The foot is
+   * thinner by `foot` with the sun at and over `footSunDeg[1]` (and where the height is not known), not at all at and
+   * under `footSunDeg[0]`, eased between, on the degrees the far side's shade leaves by.
+   */
+  footSunDeg: [-3, 0],
   /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
   edge: [0.5, 0.6], core: [0.57, 0.66], thin: [0.5, 0.58],
   /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. More relief, Dec 12, 2026 (the billows of the mass above were not told one from another): gain 9 to 14, shade 0.3 to 0.2. */
@@ -192,7 +200,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
 ${SHADE_GLSL}
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright, uShade;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright, uShade, uFoot;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -210,7 +218,7 @@ float smoke(vec2 q){
 void main(){
   float u = vUv.x, v = vUv.y;
   vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
-  float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
+  float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * uFoot * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
   vec2 o = vec2((u - ${f(B.massAt[0])}) / ${f(B.massR[0])}, (v - ${f(B.massAt[1])} + ${f(B.massFall)} * (u - ${f(B.massAt[0])})) / ${f(B.massR[1])});
   float inMass = 1.0 - smoothstep(${f(B.massWhole)}, 1.0, length(o));
   stands += ${f(B.mass)} * inMass;
@@ -289,6 +297,13 @@ export function billowShade(sunDeg: unknown): number {
   return B.shade * day + (1 - day);
 }
 
+/** The share of the foot's thinning the smoke keeps at a sun height: all of it at and over `footSunDeg[1]` (and where the height is not known), none at and under `footSunDeg[0]`, eased between. */
+export function billowFoot(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const t = Math.min(1, Math.max(0, (sunDeg - B.footSunDeg[0]) / (B.footSunDeg[1] - B.footSunDeg[0])));
+  return t * t * (3 - 2 * t);
+}
+
 /** How far the right of the orb is bright at a sun height: whole at and over `glowRightSunDeg[1]` (and where the height is not known), none at and under `glowRightSunDeg[0]`, eased between. */
 export function billowBright(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
@@ -323,7 +338,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 }, uShade: { value: B.shade } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 }, uShade: { value: B.shade }, uFoot: { value: 1 } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -360,6 +375,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       material.uniforms.uGlow!.value = billowGlow(sunDeg);
       material.uniforms.uBright!.value = billowBright(sunDeg);
       material.uniforms.uShade!.value = billowShade(sunDeg);
+      material.uniforms.uFoot!.value = billowFoot(sunDeg);
       // D687 (lab): after the glass, the warm veil before the Moon (../haze/veil.ts).
       if (pass.name === VEIL.pass) veil.draw(pass, VEIL.kinds.smoke);
       for (const object of pass.objects) {
