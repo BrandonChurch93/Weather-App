@@ -17,7 +17,7 @@ import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
-import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, PAST3_NEAREST_MS, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, PAST3_NEAREST_MS, askedStations, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -210,7 +210,7 @@ export function repliesOf(files: Record<string, unknown>, place: string): PlaceR
   const stations = read(files, path.stations(place), parseStations);
   const obs: Record<string, Observation | null> = {};
   const obsList: Record<string, Observation[] | null> = {};
-  for (const station of (stations ?? []).slice(0, LADDER_STATIONS)) {
+  for (const station of askedStations(stations)) {
     obs[station.id] = read(files, path.obs(station.id), parseObs);
     obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
   }
@@ -592,7 +592,7 @@ export async function readSet(folder: string, readJson: ReadJson): Promise<RawSe
     if (id === null) continue;
     for (const file of [path.point(id), path.stations(id), path.hourly(id), path.forecast(id), path.grid(id)]) await take(file);
     const stations = read(files, path.stations(id), parseStations) ?? [];
-    for (const station of stations.slice(0, LADDER_STATIONS)) {
+    for (const station of askedStations(stations)) {
       await take(path.obs(station.id));
       await take(path.obsList(station.id));
     }
@@ -625,7 +625,7 @@ export const CEILING_WINDOW_MS = 60 * 1000;
 export const CEILING_TIMES = 2;
 /** A call and the two retries of 2.4 (5 s, 30 s) can all fall inside one minute. */
 export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
-/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
+/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. A place with a pressure station (values.ts, `pressureStation`) asks 2 more, inside the width `CEILING_TIMES` leaves. */
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
 /** And at most one OBSWINDOW a place a round (`past3Window`), tried once and never again. */
 export const WINDOWS_A_PLACE = 1;
@@ -716,7 +716,7 @@ export function stationsInFlight(set: RawSet, placeId: string): boolean {
   if (!there(path.point(placeId))) return true;
   if (read(set.files, path.point(placeId), parsePoint) === null) return false;
   if (!there(path.stations(placeId))) return true;
-  const ladder = (read(set.files, path.stations(placeId), parseStations) ?? []).slice(0, LADDER_STATIONS);
+  const ladder = askedStations(read(set.files, path.stations(placeId), parseStations));
   return ladder.some((station) => !there(path.obs(station.id)) || !there(path.obsList(station.id)));
 }
 
@@ -1029,7 +1029,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
       const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
-        const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        const ladder = askedStations(read(files, path.stations(place.id), parseStations));
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
         // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
         // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.

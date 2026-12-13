@@ -14,6 +14,40 @@ import { zoneOfPlace } from './zones';
 // ---- named settings of this module (numbers the kit gives with no config key) ----
 
 export const LADDER_STATIONS = 4;
+/**
+ * THE PRESSURE STATION. SEEN from the sources, Dec 13, 2026, 10:05 AM MT, Castaic, California: the four nearest
+ * stations (DLVC1, SAUC1, WMSC1, TCLC1) are fire weather stations with no barometer, so the Live Pressure page stood
+ * with its title and its gauge and nothing else; the nearest airport's station (KSDB) was ninth in the list, 18.5
+ * miles off. Where none of the ladder's four stations is an airport's (an id of four letters), the nearest airport's
+ * station further down the same list is asked too, for the pressure alone, when it stands within this many miles of
+ * the list's first station. A place whose four hold an airport's station asks nothing more. A first form.
+ */
+export const PRESSURE_STATION_MILES = 50;
+const AIRPORT_ID = /^[A-Z]{4}$/;
+type Listed = { id: string; latitude: number | null; longitude: number | null };
+/** The pressure station of a list of stations (nearest first, as it comes), or null: the four hold an airport's, or none stands near enough. */
+export function pressureStation<T extends Listed>(list: readonly T[] | null): T | null {
+  const all = list ?? [];
+  const first = all[0];
+  if (!first || all.slice(0, LADDER_STATIONS).some((station) => AIRPORT_ID.test(station.id))) return null;
+  if (first.latitude === null || first.longitude === null) return null;
+  const milesOff = (station: T): number | null => {
+    if (station.latitude === null || station.longitude === null) return null;
+    const north = (station.latitude - first.latitude!) * 69.05;
+    const east = (station.longitude - first.longitude!) * 69.05 * Math.cos((first.latitude! * Math.PI) / 180);
+    return Math.hypot(north, east);
+  };
+  for (const station of all.slice(LADDER_STATIONS)) {
+    const miles = AIRPORT_ID.test(station.id) ? milesOff(station) : null;
+    if (miles !== null && miles <= PRESSURE_STATION_MILES) return station;
+  }
+  return null;
+}
+/** The stations a place's readings are asked of: the ladder's four (3.2) and its pressure station, when it has one. */
+export function askedStations<T extends Listed>(list: readonly T[] | null): T[] {
+  const more = pressureStation(list);
+  return [...(list ?? []).slice(0, LADDER_STATIONS), ...(more ? [more] : [])];
+}
 export const FRESH_MS = 90 * 60000;
 export const STALE_MS = 12 * 3600000;
 export const FUTURE_MS = 10 * 60000;
@@ -228,6 +262,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the frame values (3.3) --
   const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
+  /** The ladder for the pressure alone: the four and, behind them, the pressure station (`pressureStation`). */
+  const pressureLadder = askedStations(replies.stations);
   // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
   // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
   // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
@@ -271,8 +307,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the station ladder (3.2, D4) --
   const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
   const staleness: { any: boolean; oldest: number | null; first: number | null } = { any: false, oldest: null, first: null };
-  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string } = {}): Reading | null {
-    for (const station of stations) {
+  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string; pressure?: boolean } = {}): Reading | null {
+    const walked = how.pressure ? pressureLadder : stations;
+    for (const station of walked) {
       if (how.only !== undefined && station.id !== how.only) continue;
       const latest = replies.obs[station.id] ?? null;
       const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
@@ -283,7 +320,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     }
     if (how.steps12) return null;
     let best: Reading | null = null;
-    for (const station of stations) {
+    for (const station of walked) {
       for (const record of [replies.obs[station.id] ?? null, ...(replies.obsList[station.id] ?? [])]) {
         if (!record || !fits(record, STALE_MS)) continue;
         const value = pick(record);
@@ -331,8 +368,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const humidity = shown(ladder((o) => (dewSound(o) ? percent(o.relativeHumidity) : null)));
   const dew = shown(ladder((o) => (dewSound(o) ? fahrenheit(o.dewpoint) : null)));
   const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
-  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true }));
-  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true });
+  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true, pressure: true }));
+  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true, pressure: true });
   // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
   // wind chill of the next station stood under a temperature it was not worked from (Stanley: 12° at a calm station,
   // "Feels like 8°" from a windy one). A station that sends neither leaves it to the forecast's grid (3.4).
