@@ -1027,7 +1027,11 @@ export const VAPOUR = {
     // right lobes"). `lie`'s third number: the box as many times as wide, so the still form's bodies are larger and
     // join into one. At 1.5 one body crosses the glass from the left lobe to the right lobes (SEEN, frames 240 and 960).
     // WRONG STILL: it fills the front lobe to its rim at frame 240; the picture's is lower at the left.
-    'fog-heart': { glass: 0.85, lie: [0.2, 0.45, 1.5], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
+    // LOWER AND FLATTER (9:18 AM MT; the picture's streak lies from 0.55 to 0.91 of the sculpture's height from its top).
+    // `lie` 0.2 and 0.45 to 0.28 and 0.42: the body's top stands lower, nearer the outside bank's own top, and the front
+    // lobe's upper part reads clear (SEEN on Desktop frames 240 and 960 and on iPhone frame 240, where it was a blot that
+    // filled the front lobe). WRONG STILL: the outside bank's top stands lower than the heart's, and paler.
+    'fog-heart': { glass: 0.85, lie: [0.28, 0.42, 1.5], free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.68, 0.87, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
