@@ -33,6 +33,8 @@ export const TUBE = {
   lift: 1.0, // row 582 (D1169): the share of the way from the sea's dimmed image to the mirror's whole read of the tube that the image is lifted by at its middle; at 1 the image is the tube as a whole mirror shows it, never more
   warm: [0.1, 0.4] as [number, number], // LAB, row 582: the tint leaves the sea's light alone as its red stands over its blue by this share of its strongest channel
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
+  // LAB, row 582, form step 1 (the lead's D1269: the picture has bright level dashes in clusters, ours were faint slanted threads): the image is read through a level ripple of its own, long across the view and short along it, in place of the sea's curly slope. tileM: the ripple's tile across and along, metres; slopeMost: its steepest slope; turns: whole tiles it drifts along in a loop; slice: its sheet of the noise.
+  dash: { tileM: [0.5, 0.1] as [number, number], slopeMost: 0.03, turns: 2, slice: 0.37, copy: 4, sway: 1.5, band: [2.0, 0.12] as [number, number] },
   endFade: 0.04, // the image fades over this share of the run at each end
 } as const;
 
@@ -67,11 +69,29 @@ uniform vec2 uTubeLook;    // its radius in m, and the share of the run where go
 uniform float uTubeY[${TUBE.knots}]; // its middle's height over the water, evenly along the run
 `;
 
+// The facet: read where the sea bends its read of the mirror, before that read. LAB (row 582, form): inside the band
+// where the tube's image falls the mirror is read by the tube's own ripple, level and tilted along the view only, so
+// the tube's light comes down as level dashes and not as the sea's curly threads. `push` is the sea's slope there.
+export const TUBE_FACET_GLSL = /* glsl */ `
+    float ripT = 0.0;
+    if(uTube.w > 0.0){
+      ripT = ${f(TUBE.dash.slopeMost, 3)} * (2.0 * textureLod(uNoise, vec3(p.x * ${f(1 / TUBE.dash.tileM[0], 3)}, p.z * ${f(1 / TUBE.dash.tileM[1], 3)} - ${f(TUBE.dash.turns, 1)} * uLoop, ${f(TUBE.dash.slice, 3)}), 0.0).r - 1.0);
+      float runF = (uTube.z - p.z) / (abs(d.z) > 1e-5 ? d.z : 1e-5);
+      float sF = (p.x + d.x * runF - uTube.x) * uTube.y;
+      if(runF > 0.0 && sF > 0.0 && sF < 1.0){
+        float kF = sF * ${f(TUBE.knots - 1, 1)};
+        int iF = int(min(kF, ${f(TUBE.knots - 2, 1)}));
+        float offF = (p.y - d.y * runF - mix(uTubeY[iF], uTubeY[iF + 1], kF - float(iF))) / (uTubeLook.x * ${f(TUBE.dash.band[0], 3)} + runF * ${f(TUBE.dash.band[1], 4)});
+        push = mix(push, vec2(0.0, ripT), exp(-offF * offF) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, sF) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, 1.0 - sF));
+      }
+    }
+`;
+
 // The colour: read after the sea's own colour is whole, before the horizon's row. `d` is the eye's ray, `n` the
 // sea's face, `p` the place on the water, `under` the share under a plate.
 export const TUBE_COLOUR_GLSL = /* glsl */ `
     if(uTube.w > 0.0){
-      vec3 nT = safeNormalize(mix(vec3(0.0, 1.0, 0.0), n, ${f(TUBE.slope, 3)})); // the sea's face, at the share of its slope the image takes
+      vec3 nT = safeNormalize(vec3(0.0, 1.0, -ripT)); // the facet the image is read by: level, tilted along the view only
       vec3 rT = d - 2.0 * dot(d, nT) * nT; // the mirrored ray
       float runT = (uTube.z - p.z) / (abs(rT.z) > 1e-5 ? rT.z : 1e-5);
       vec3 hitT = p + rT * runT;
@@ -79,14 +99,19 @@ export const TUBE_COLOUR_GLSL = /* glsl */ `
       if(runT > 0.0 && rT.y > 0.0 && sT > 0.0 && sT < 1.0){
         float kT = sT * ${f(TUBE.knots - 1, 1)};
         int iT = int(min(kT, ${f(TUBE.knots - 2, 1)}));
-        float offT = (hitT.y - mix(uTubeY[iT], uTubeY[iT + 1], kT - float(iT))) / (uTubeLook.x * ${f(TUBE.halfM, 3)} + runT * ${f(TUBE.spreadPerM, 4)});
+        float midT = mix(uTubeY[iT], uTubeY[iT + 1], kT - float(iT)); // the tube's middle over the water at this place along its run
+      float offT = (hitT.y - midT) / (uTubeLook.x * ${f(TUBE.halfM, 3)} + runT * ${f(TUBE.spreadPerM, 4)});
         float seenT = exp(-offT * offT) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, sT) * smoothstep(0.0, ${f(TUBE.endFade, 3)}, 1.0 - sT);
         vec3 hueT = mix(vec3(${f(TUBE.pink[0], 3)}, ${f(TUBE.pink[1], 3)}, ${f(TUBE.pink[2], 3)}), vec3(${f(TUBE.blue[0], 3)}, ${f(TUBE.blue[1], 3)}, ${f(TUBE.blue[2], 3)}), smoothstep(${f(TUBE.pinkEnds[0], 3)}, ${f(TUBE.pinkEnds[1], 3)}, sT));
         hueT = mix(hueT, vec3(${f(TUBE.gold[0], 3)}, ${f(TUBE.gold[1], 3)}, ${f(TUBE.gold[2], 3)}), smoothstep(uTubeLook.y - ${f(TUBE.goldLead[0], 3)}, uTubeLook.y + ${f(TUBE.goldLead[1], 3)}, sT));
         float grazeT = 1.0 - max(dot(-d, n), 0.0);
         // ROW 582 (rulings D1143, D1169): a tint of the light the sea already shows there (the mirror's own read of the tube), at that light's own luma, never light of its own: the image cannot stand over the tube it mirrors.
         float tintT = min(${f(TUBE.gain, 3)} * seenT * (1.0 - under) * mix(${f(TUBE.graze[0], 3)}, ${f(TUBE.graze[1], 3)}, grazeT * grazeT), 1.0);
-        col += max(m.rgb - col * m.a, 0.0) * (${f(TUBE.lift, 3)} * tintT * (1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (m.r - m.b) / max(max(m.r, max(m.g, m.b)), 1e-4)))); // the lift (D1169): toward the mirror's own read of the tube, whole; a mirror at full strength shows the tube and no more. Warm mirror light (the bead's gold) is not lifted: lifted, its smear on the waves stood wider than the gold above it (Denver 11 PM, iPad)
+        float flatT = p.y - d.y * (uTube.z - p.z) / (abs(d.z) > 1e-5 ? d.z : 1e-5); // where the level sea's mirrored ray meets the tube's wall
+      float deepT = max(dot(vec3(hitT.x, -midT, uTube.z) - uCamPos, -uCamWorld[2].xyz), 0.1); // how far in front of the eye the tube's mirrored middle lies
+      vec2 uvT = vUv + vec2(${f(TUBE.dash.sway, 2)} * ripT * uCam.x / uRes.x, uCam.x * (flatT - midT) / (deepT * uRes.y)) + mo; // and a little to the side by the same ripple, so a change along the tube comes down ragged, dash by dash, not as an upright edge
+      vec4 mT = textureLod(uMirror, uvT, ${f(TUBE.dash.copy, 1)}); // LAB (row 582, form): the mirror's read AT the tube's middle in this column, so a dash carries the tube's own light and never more
+        col += max(mT.rgb - col * mT.a, 0.0) * (${f(TUBE.lift, 3)} * tintT * (1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (mT.r - mT.b) / max(max(mT.r, max(mT.g, mT.b)), 1e-4)))); // the lift (D1169): toward the mirror's own read of the tube, whole; a mirror at full strength shows the tube and no more. Warm mirror light (the bead's gold) is not lifted: lifted, its smear on the waves stood wider than the gold above it (Denver 11 PM, iPad)
         float lumT = dot(col, vec3(0.2126, 0.7152, 0.0722));
         tintT *= 1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (col.r - col.b) / max(max(col.r, max(col.g, col.b)), 1e-4)); // warm light there keeps its own colour: the bead's gold, the sunrise glow in the tube, the dusk
         col = mix(col, hueT * (lumT / max(dot(hueT, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), tintT);

@@ -17,7 +17,7 @@ import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
 import { STRAY_RINGS_GLSL, STRAY_RINGS_UNIFORMS_GLSL } from './strays';
 import { SHORE_GLSL, SHORE_UNIFORMS_GLSL } from './shore';
-import { TUBE_COLOUR_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
+import { TUBE_COLOUR_GLSL, TUBE_FACET_GLSL, TUBE_UNIFORMS_GLSL } from './tube';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -305,7 +305,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
     vec2 push = mix(sl, slow, uPlateSoft);
     push = mix(push, sl, uTight); // an hour's tight image (uTight) is moved by the whole of the fine waves, so the ripples cut it
-    vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
+${TUBE_FACET_GLSL}    vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
     vec2 mo = vec2(0.0, uMirrorGrid.x); // see settings, mirrorGridShare: every read of the mirror is moved by it
     vec4 m = texture2D(uMirror, muv + mo);
     // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
