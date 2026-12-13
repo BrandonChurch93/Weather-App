@@ -190,8 +190,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const glowT = Math.max(0, Math.min(1, (state.sunAltitudeDeg - LOW_GLOW.sunDeg[0]) / (LOW_GLOW.sunDeg[1] - LOW_GLOW.sunDeg[0])));
   const glowLow = 1 - glowT * glowT * (3 - 2 * glowT);
   // Where the layout names a height (levelDeg), the glow keeps that height's light while the sun stands higher (glowHeld).
-  const held = glowHeld(glow ? glow.levelDeg : 0, state.sunAltitudeDeg, heightM, visibilityKm);
-  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow * held[0], glow.gain * glow.tint[1] * glowLow * held[1], glow.gain * glow.tint[2] * glowLow * held[2]] : [0, 0, 0]);
+  const glowKeep = glowHeld(glow ? glow.levelDeg : 0, state.sunAltitudeDeg, heightM, visibilityKm);
+  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow * glowKeep[0], glow.gain * glow.tint[1] * glowLow * glowKeep[1], glow.gain * glow.tint[2] * glowLow * glowKeep[2]] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
   // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
