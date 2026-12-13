@@ -114,9 +114,21 @@ export function dotHeights(raws: readonly number[]): number[] {
   return raws.map((raw) => (high > low ? (raw - low) / (high - low) : 0.5));
 }
 
+/**
+ * The number a column's dot stands by: the number the column shows, so two columns that read the same stand at one
+ * height. FOUND on a still, Dec 13, 2026 (Wind under the hurricane, iPhone): eight columns read 81 and the dot of NOW
+ * stood at the band's foot with the seven after it at its top, because the dots went by the readings before they
+ * were rounded (80.8 and 81.3). A value whose words hold no number stands by its reading.
+ */
+export function shownNumber(value: Value): number {
+  const shown = Number(value.text.replace(/,/g, '').replace('\u2212', '-'));
+  if (value.text.trim() !== '' && Number.isFinite(shown)) return shown;
+  return typeof value.raw === 'number' ? value.raw : 0;
+}
+
 /** The hour chart. `px` turns reference px into frame px. */
 export function HourChart({ columns, places, px }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number }): ReactNode {
-  const heights = dotHeights(columns.map((column) => (typeof column.value.raw === 'number' ? column.value.raw : 0)));
+  const heights = dotHeights(columns.map((column) => shownNumber(column.value)));
   const width = px(places.step * CHART_COLUMNS);
   const height = px(places.labels - places.values + 17);
   // A dot's centre keeps half a px inside the band at its top and at its foot.
