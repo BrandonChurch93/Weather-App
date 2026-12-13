@@ -102,3 +102,27 @@ describe('Tonight\'s tube on the water: one light at every hour (fault row 530)'
     expect(pipeline).not.toContain('.w *= tubeDim');
   });
 });
+
+describe('the tube\'s image adds no light (row 582, ruling D1143: the image is never brighter than the tube it mirrors)', () => {
+  const code = TUBE_COLOUR_GLSL.split('\n').map((line) => line.split('//')[0]).join('\n');
+  it('lays no light of its own on the sea: no sum into the colour, a mix toward the tube\'s hue at the light\'s own luma', () => {
+    expect(code).not.toContain('col +=');
+    expect(code).toContain('float lumT = dot(col, vec3(0.2126, 0.7152, 0.0722));');
+    expect(code).toContain('col = mix(col, hueT * (lumT / max(dot(hueT, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), tintT);');
+    expect(code).toContain('float tintT = min(');
+  });
+  it('the mix keeps the luma for every hue of the tube and every share', () => {
+    const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    for (const hue of [TUBE.pink, TUBE.blue, TUBE.gold]) for (const col of [[0.02, 0.03, 0.05], [0.4, 0.3, 0.1], [1.5, 1.2, 0.9]]) for (const share of [0, 0.3, 1]) {
+      const tinted = col.map((v, i) => v + (hue[i] * (luma(col) / luma(hue)) - v) * share);
+      expect(luma(tinted)).toBeCloseTo(luma(col), 9);
+    }
+  });
+  it('the share at the image\'s middle is a share, and warm light keeps its colour', () => {
+    expect(TUBE.gain).toBeGreaterThan(0);
+    expect(TUBE.gain).toBeLessThanOrEqual(1);
+    expect(TUBE.warm[0]).toBeGreaterThan(0);
+    expect(TUBE.warm[1]).toBeGreaterThan(TUBE.warm[0]);
+    expect(code).toContain('(col.r - col.b) / max(max(col.r, max(col.g, col.b)), 1e-4)');
+  });
+});

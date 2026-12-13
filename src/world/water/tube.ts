@@ -29,7 +29,8 @@ export const TUBE = {
   halfM: 0.25, // (LAB: was 1.4) the image's half width across the tube, in tube radii
   spreadPerM: 0.012, // and what it widens by with each metre the mirrored ray runs (the sea's fine roughness)
   slope: 0.6, // LAB (row 530's follow-on): the share of the sea's slope the mirrored ray takes. At 1 the image smears from the tube's foot to the picture's foot as one sheet; approved Desktop 02 has short streaks along the tube's mirrored arc
-  gain: 3.0, // (LAB: was 0.6) the image's strength where the ray lands on the tube's middle
+  gain: 0.9, // LAB, row 582: the share of the sea's own light at the image's middle that takes the tube's colour (a tint; main adds light at 0.6, 70455a2c at 3.0; added light at 0.8, 0.35, 0.2 and 0.12 stood over the tube in some cell)
+  warm: [0.1, 0.4] as [number, number], // LAB, row 582: the tint leaves the sea's light alone as its red stands over its blue by this share of its strongest channel
   tuned: 0.5, // the frame's exposure the gain was set at (the showcase moment, src/world/sky/constants.ts EXPOSURE_CURVE); over it the share falls so the image stands at one light at every hour
   graze: [0.3, 1.0] as [number, number], // the share mirrored looking straight down, and along the water
   endFade: 0.04, // the image fades over this share of the run at each end
@@ -83,7 +84,7 @@ uniform float uTubeY[${TUBE.knots}]; // its middle's height over the water, even
 // sea's face, `p` the place on the water, `under` the share under a plate.
 export const TUBE_COLOUR_GLSL = /* glsl */ `
     if(uTube.w > 0.0){
-      vec3 nT = normalize(mix(vec3(0.0, 1.0, 0.0), n, ${f(TUBE.slope, 3)})); // the sea's face, at the share of its slope the image takes
+      vec3 nT = safeNormalize(mix(vec3(0.0, 1.0, 0.0), n, ${f(TUBE.slope, 3)})); // the sea's face, at the share of its slope the image takes
       vec3 rT = d - 2.0 * dot(d, nT) * nT; // the mirrored ray
       float runT = (uTube.z - p.z) / (abs(rT.z) > 1e-5 ? rT.z : 1e-5);
       vec3 hitT = p + rT * runT;
@@ -96,7 +97,11 @@ export const TUBE_COLOUR_GLSL = /* glsl */ `
         vec3 hueT = mix(vec3(${f(TUBE.pink[0], 3)}, ${f(TUBE.pink[1], 3)}, ${f(TUBE.pink[2], 3)}), vec3(${f(TUBE.blue[0], 3)}, ${f(TUBE.blue[1], 3)}, ${f(TUBE.blue[2], 3)}), smoothstep(${f(TUBE.pinkEnds[0], 3)}, ${f(TUBE.pinkEnds[1], 3)}, sT));
         hueT = mix(hueT, vec3(${f(TUBE.gold[0], 3)}, ${f(TUBE.gold[1], 3)}, ${f(TUBE.gold[2], 3)}), smoothstep(uTubeLook.y - ${f(TUBE.goldLead[0], 3)}, uTubeLook.y + ${f(TUBE.goldLead[1], 3)}, sT));
         float grazeT = 1.0 - max(dot(-d, n), 0.0);
-        col += hueT * (uTube.w * ${f(TUBE.gain, 3)} * seenT * (1.0 - under) * mix(${f(TUBE.graze[0], 3)}, ${f(TUBE.graze[1], 3)}, grazeT * grazeT));
+        // ROW 582 (ruling D1143, LAB): a tint of the light the sea already shows there (the mirror's own read of the tube), at that light's own luma, never light of its own: the image cannot stand over the tube it mirrors.
+        float tintT = min(${f(TUBE.gain, 3)} * seenT * (1.0 - under) * mix(${f(TUBE.graze[0], 3)}, ${f(TUBE.graze[1], 3)}, grazeT * grazeT), 1.0);
+        float lumT = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        tintT *= 1.0 - smoothstep(${f(TUBE.warm[0], 3)}, ${f(TUBE.warm[1], 3)}, (col.r - col.b) / max(max(col.r, max(col.g, col.b)), 1e-4)); // warm light there keeps its own colour: the bead's gold, the sunrise glow in the tube, the dusk
+        col = mix(col, hueT * (lumT / max(dot(hueT, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), tintT);
       }
     }
 `;
