@@ -297,10 +297,11 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   if (topMark.x - topMark.width >= staged.x(cap.x1)) return left;
   // Kept at the left, the number's foot stood within a pixel of the end spheres' rim (SEEN on stills at 667 x 375
   // and 700 x 350, Dec 13, 2026): the mark is raised to its rest over them, by no more than its room under the button.
-  const sunk = topMark.y + half - crown - SHORT_ROD_TOP.rest * (staged.y(cap.y1) - crown);
-  if (topMark.y + half - crown <= SHORT_ROD_TOP.onAnvil * (staged.y(cap.y1) - crown)) {
-    const room = button ? topMark.y - half - SHORT_ROD_UNDER_BUTTON - button.y - button.height : sunk;
-    return [{ ...topMark, y: topMark.y - Math.max(0, Math.min(sunk, room)) }, ...left.slice(1)];
+  const foot = topMark.y + half - crown;
+  const tall = staged.y(cap.y1) - crown;
+  if (foot <= SHORT_ROD_TOP.onAnvil * tall) {
+    topMark.y -= Math.max(0, Math.min(foot - SHORT_ROD_TOP.rest * tall, button ? topMark.y - half - SHORT_ROD_UNDER_BUTTON - button.y - button.height : 0));
+    return left;
   }
   const width = labelWide(topMark.text, frame.layout);
   const over: ShortRodMark = { ...topMark, side: 'over', x: staged.x(box.x1), y: staged.y(box.y0) - SHORT_ROD_TOP.over - half, width };
