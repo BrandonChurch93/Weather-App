@@ -80,11 +80,16 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
  * none. A leaving sculpture is off the frame's list from the instant its way is done, and its box with it: by this share the
  * field has already crossed to its form with no box (kit/FAULTS.md rows 538 and 539: the box went at one frame, Now to This
  * Week, frames 119 to 120).
+ * `lone` says the sculpture stands at one end of the move only (kit/FAULTS.md row 610). Then a sculpture under vapour is one of
+ * two makes of one thing (src/motion/stageMove.ts, `makes`: Now's sculpture and the weather in a dome of Places) and leaves the
+ * list where the move's words change hands, at its half, or joins it there: it is here by how far the move is from its half, as
+ * an unforming one is by its way. MEASURED on b24ac9ba at iPad, Now to Places under rain, frames 120 to 121: 252,902 px moved
+ * over 8 levels in that one frame, 15,627 with this line as a lab (the way back, frames 119 to 120: 252,305 and 15,475).
  */
-export function shadeKeepShare(objects: readonly WorldObject[]): number {
+export function shadeKeepShare(objects: readonly WorldObject[], lone = false): number {
   const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;
   if (!arrival) return 1;
-  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : 1;
+  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? Math.abs(2 * arrival.share - 1) : 1;
   return Math.min(Math.max(here, 0), 1);
 }
 /** The share as a shade carries it: left out where the sculpture is whole, so a frame at rest is the object it was. */
@@ -108,11 +113,12 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
  * and its blocks are laid on after (`shadeWithBlocks`). `staged` is the mover's fold of this frame: the keep-out is the sculpture's
  * seen box as it stands at this instant under this instant's camera, so it is the left's on the first frame, the arrived's on the
  * last and goes with the glass between. `depth` is the two ends' depths carried by the mover as any number of a state is.
+ * `lone` is true where a state of the move keeps a box and another keeps none (`shadeKeepShare`).
  */
-export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number): WorldShade | null | undefined {
+export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number, lone = false): WorldShade | null | undefined {
   if (!shade) return shade;
   const next: WorldShade = { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
-  const share = shadeKeepShare(staged.objects);
+  const share = shadeKeepShare(staged.objects, lone);
   if (share < 1) next.keepShare = share; else delete next.keepShare;
   return next;
 }

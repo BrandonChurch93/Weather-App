@@ -34,6 +34,17 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     expect(shadeKeepShare(sculpture(arrival('unform', 119 / 120)))).toBeCloseTo(1 / 120, 12);
     expect(shadeKeepShare(sculpture(arrival('fade', 0.5, 0.4)))).toBe(0.4);
     expect(shadeKeepShare(sculpture(arrival('cloud', 0.5)))).toBe(1);
+    // Row 610: under vapour the sculpture stays in a change of kind, whole box; where one end of the move has none (Now and
+    // Places) it is one of two makes and goes off the list at the move's half, so its box is gone by then and comes from there.
+    for (const share of [0, 0.25, 0.5, 0.75, 1]) expect(shadeKeepShare(sculpture(arrival('cloud', share)), false)).toBe(1);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 0)), true)).toBe(1);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 0.25)), true)).toBe(0.5);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 120 / 240)), true)).toBe(0);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 121 / 240)), true)).toBeCloseTo(1 / 120, 12);
+    expect(shadeKeepShare(sculpture(arrival('cloud', 1)), true)).toBe(1);
+    expect(shadeKeepShare(sculpture(arrival('form', 0.25)), true)).toBe(0.25);
+    expect(shadeKeepShare(sculpture(), true)).toBe(1);
+    expect(shadeKeepShare([], true)).toBe(1);
     expect(shadeKeepShare(sculpture(arrival('form', 1.5)))).toBe(1);
     expect(shadeKeepShare(sculpture(arrival('unform', 1.5)))).toBe(0);
     const stage = readFileSync('src/scenes/shade.ts', 'utf8');
@@ -41,6 +52,8 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     expect(stage).toContain('const kept = (objects: readonly WorldObject[]): { keepShare?: number } => { const share = shadeKeepShare(objects); return share < 1 ? { keepShare: share } : {}; };');
     expect(stage).toContain('    ...kept(staged.objects),');
     expect(stage).toContain('  if (share < 1) next.keepShare = share; else delete next.keepShare;');
+    expect(stage).toContain('  const share = shadeKeepShare(staged.objects, lone);');
+    expect(readFileSync('src/capture/drawn.ts', 'utf8')).toContain('boxes.includes(true) && boxes.includes(false));');
   });
 
   it('the field\'s uniform is the share gone: 0 whole, with no box and with no shade, so nothing crosses there', () => {
