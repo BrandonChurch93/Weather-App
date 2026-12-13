@@ -821,7 +821,10 @@ export const VAPOUR = {
     // rims), fill 0.5 to 1.2, haze 3, milk 0.8 to 0.7 (at 0.5 with a grain of 0.4 the edges stood in dots). MEASURED,
     // Desktop Now, frame 240: heart 84, 90, 96 on a sky of 147, 0.57 of the sky. WRONG STILL: paler than the picture's
     // heart; it does not stream past the glass; no cream light at the left.
-    'fog-heart': { dense: 2, darkBase: 0.6, fill: 1.2, bright: 0.3, sunGain: 0.3, shadeDepth: 30, skyShade: 0.06, air: 1.4, haze: 3, milk: 0.7 },
+    // THE HEART'S DEPTH (8:12 AM MT): dense 3 with milk 0.8 took 5 levels off and stood over the front lobes' rims
+    // again, so the depth is taken from its light: bright 0.3 to 0.2, darkBase 0.6 to 0.75. MEASURED heart 74, 78, 82
+    // at frame 240 and 84, 88, 92 at frame 960 on a sky of 147: 0.50 and 0.57 of the sky (the picture's 0.44).
+    'fog-heart': { dense: 2, darkBase: 0.75, fill: 1.2, bright: 0.2, sunGain: 0.3, shadeDepth: 30, skyShade: 0.06, air: 1.4, haze: 3, milk: 0.7 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -999,7 +1002,7 @@ export const VAPOUR = {
     // CLEAR OF THE RIM (7:52 AM MT): the word is the share of each lobe's radius the body takes. At 1 the body stood
     // over the glass's outer rim (SEEN at 3 times, Desktop, the left lobe's lower rim gone under a level edge); at
     // 0.85 the rim reads whole all round. MEASURED heart 89, 94, 99 on a sky of 147: 0.61 of the sky.
-    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], steps: 0.5, small: 0.6 },
+    'fog-heart': { glass: 0.85, free: 1, of: 'fog-bank', pace: 3, skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.77, 0.88, 1], steps: 0.5, small: 0.6 },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
