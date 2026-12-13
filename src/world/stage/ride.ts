@@ -24,7 +24,7 @@ import { carriedBy, carryInto, type Carried } from '../land/cross';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { OVER_BOX_KEY } from '../../motion/settings';
 import { GROUND_CARRIED } from '../../motion/travellers';
-import { GROUND_CARRY, SEA_RIDE } from './settings';
+import { GROUND_CARRY, SEA_RIDE, STORM_BODY } from './settings';
 
 const unit = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -84,6 +84,20 @@ export function groundCarried(object: WorldObject, ground: GroundOf): WorldObjec
 }
 
 /**
+ * The storm's own body on its carried slab (`STORM_BODY`, ./settings.ts): the size it stands at, as a share of its rest's,
+ * in place of its slab's growth; null for a body that grows with its slab. The Storm's bodies: `grow`. The Map's cell of
+ * the carried storm (its place is the slab's carried place): from 1 toward the width it says, by the way.
+ */
+export function stormBodyGrow(object: WorldObject, slab: WorldObject): number | null {
+  if (slab.part === GROUND_CARRY.stormPart) return STORM_BODY.grow;
+  if (object.part !== STORM_BODY.cellPart) return null;
+  const [latKey, lonKey] = GROUND_CARRIED.placeKeys;
+  if (typeof object.values[latKey] !== 'number' || object.values[latKey] !== slab.values[GROUND_CARRIED.latKey] || object.values[lonKey] !== slab.values[GROUND_CARRIED.lonKey]) return null;
+  const wide = object.values[STORM_BODY.wideKey], way = unit(Number(slab.values[GROUND_CARRIED.shareKey]));
+  return typeof wide === 'number' && wide > 0 && object.box[0] > 0 ? Math.pow((wide * STORM_BODY.grow) / object.box[0], way) : 1;
+}
+
+/**
  * WHAT STANDS ON A CARRIED SLAB RIDES IT. A slab's own page stands its bodies on the slab's ground (the Storm's tower and
  * rod at the cell's point; the Map's clouds over their places), so each object of a carried slab's unit is handed the
  * slab's five numbers as the slab has them in this frame: its drawer lays its body by them and it stays on its ground.
@@ -97,7 +111,9 @@ export function groundRiders(frame: Pick<WorldFrame, 'objects'>, ground: GroundO
   return (object) => {
     if (typeof object.values[GROUND_CARRIED.shareKey] === 'number') return groundCarried(object, ground);
     const slab = slabs.find((one) => one.unit === object.unit);
-    return slab ? { ...object, values: { ...object.values, ...Object.fromEntries(keys.map((key) => [key, slab.values[key]])) } } : object;
+    if (!slab) return object;
+    const own = stormBodyGrow(object, slab);
+    return { ...object, values: { ...object.values, ...Object.fromEntries(keys.map((key) => [key, slab.values[key]])), ...(own === null ? {} : { [GROUND_CARRY.growKey]: own }) } };
   };
 }
 

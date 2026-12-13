@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -467,6 +467,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     return null;
   };
   const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
+  // The cell handed on (9.4, Map to Storm; travellers.ts, `CELL_HANDED`): how far its clearing has gone where the move names it, and whether an object is that cell.
+  const clears = wayOf(CELL_HANDED.traveller);
+  const stormAt = clears === null ? undefined : [...(from.objects as MovedObject[]), ...(to.objects as MovedObject[])].find((object) => object.id === CELL_HANDED.slab);
+  const handed = (object: MovedObject): boolean => stormAt !== undefined && object.part === CELL_HANDED.part
+    && CELL_HANDED.placeKeys.every((key) => typeof object.values[key] === 'number' && object.values[key] === stormAt.values[key]);
 
   for (const old of from.objects as MovedObject[]) {
     // The ground carried: the leaving slab stands whole, with no arrival, until the arriving one has taken its place under it.
@@ -566,6 +571,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (state.oldWeatherBorn) objects.push(withArrival(old, carriedOn(old.arrival, place)));
       continue;
     }
+    if (handed(old)) {
+      // The cell handed on, leaving: its glass clouds over with the rest's and its vapour stands until it clears into the tower.
+      if (clears! < 1) objects.push(withArrival(old, { way: 'unform', share: leaving, vapour: (1 - clears!) * (old.arrival?.vapour ?? 1), glass: unform(leaving * FORM_BEATS).glass * (old.arrival?.glass ?? 1), opacity: old.arrival?.opacity ?? 1, weatherBorn: false }));
+      continue;
+    }
     // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
     if (old.arrival?.own) { objects.push(old); continue; }
     if (leaving >= 1) continue;
@@ -591,6 +601,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (stops && fallsIn(next)) {
       // A fall only the new weather holds: there from the beat the new weather starts, with no arrival; it fills by its own births.
       if (state.newWeatherBorn) objects.push(withArrival(next, undefined));
+      continue;
+    }
+    if (handed(next)) {
+      // The cell handed on, arriving: its vapour gathers as the tower's thins, and its glass clears with the rest's.
+      if (clears! > 0) objects.push(withArrival(next, { way: 'form', share: arriving, vapour: clears!, glass: form(arriving * FORM_BEATS).glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: false }));
       continue;
     }
     if (next.arrival?.own) { objects.push(next); continue; }

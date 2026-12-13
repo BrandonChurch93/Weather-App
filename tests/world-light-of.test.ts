@@ -30,6 +30,8 @@ describe('the light of one frame', () => {
     // RESTATED Dec 11, 2026, 6:03 PM MT: the pass's instant is now the stage's shown one (worldShownMs(frame), the
     // stage's line of c1e93187, the Map's hour; told to WORLD at 4:52 PM MT). Until then: frame.worldMs itself.
     expect(src).toContain('    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place,');
-    expect(src).toContain('mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU };');
+    // RESTATED Dec 12, 2026, 1:05 PM MT by the water's seat (a foreign line, told to FAMILY and TOOLS): the pass's shares
+    // now hold the family's bySun too (c06f8242, on main 144dc33d). Until then the text ended: near: nearU };
+    expect(src).toContain('mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt');
   });
 });
