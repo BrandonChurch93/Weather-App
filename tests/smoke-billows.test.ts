@@ -9,6 +9,7 @@ import { BILLOWS, BILLOWS_FRAG, billowBright, billowGlow, billowHue, billowLayer
 import { exposureOf } from '../src/world/sky/air';
 import { MOTION } from '../src/world/shared/motion';
 import { VAPOUR } from '../src/world/vapour/settings';
+import { KIND_SUNS } from '../src/world/family/settings';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
@@ -18,6 +19,19 @@ const world = readFileSync('src/world/index.ts', 'utf8');
 const event = (name: string, share: number, more: Partial<WorldEvent> = {}): WorldEvent => ({ name, share, startBars: 0, strength: 1, by: 'schedule', fade: false, ...more });
 
 describe("smoke's billows", () => {
+  it('the sun in it is an ember, not a red disc: its light sits low in the body and falls above it, the even light is less than the threads carry, and the body is nearer the picture\'s share of its ball', () => {
+    // The lead's row of 5:28 PM MT, Dec 12, 2026 ("a flat dull red disc beside the picture's dark ember with threads").
+    const S = KIND_SUNS.smoke, F = S.fire!;
+    expect(F.low).toBeGreaterThan(0);
+    expect(F.low!).toBeLessThan(S.bodyShare);
+    expect(F.reach).toBeGreaterThan(0);
+    expect(F.reach!).toBeLessThan(2 * S.bodyShare);
+    expect(F.swirl!.amount).toBeGreaterThan(KIND_SUNS.sunny.fire!.swirl!.amount / 2);
+    expect(S.glow).toBeLessThan(KIND_SUNS.hot.glow / 10);
+    expect(S.bodyShare).toBeGreaterThan(KIND_SUNS.sunny.bodyShare);
+    expect(S.bodyShare).toBeLessThan(0.55);
+  });
+
   it('stand in at least 4 depth layers behind the sculpture and one before it, the near ones faster', () => {
     expect(BILLOWS.layers.length).toBeGreaterThanOrEqual(4);
     expect(billowLayers('final')).toBe(BILLOWS.layers.length);
