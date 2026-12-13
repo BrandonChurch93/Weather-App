@@ -168,6 +168,8 @@ const map: ScreenDefinition = {
           spoken={stepSpoken(step, clock, date)}
           motionBars={time.motionBars}
           reduced={props.reducedMotion}
+          // No connection: the Map does not play (SCREENS.md 5, row `offline`), with stored data or with none.
+          held={state.name === 'offline'}
           onStep={(next) => nav.set({ step: next }, 'replace')}
         />
       ),

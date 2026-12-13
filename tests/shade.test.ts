@@ -256,6 +256,7 @@ describe('the soft shade: the chunk and its model', () => {
     expect(readers.map(({ path }) => path).sort()).toEqual([
       'src/world/dust/shaders.ts',
       'src/world/glass/vapour.ts',
+      'src/world/land/valleys.ts', // the Storm slab's lights give way to type by the frame's blocks (the holders of the glass's frame, read and never written; clearOfType; the lead's row of 4:38 PM and word of 4:54 PM MT, Dec 12, 2026: "accepted, that row is yours")
       'src/world/pipeline.ts',
       'src/world/sky/index.ts',
       'src/world/sky/panorama.ts',

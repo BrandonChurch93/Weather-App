@@ -1698,8 +1698,10 @@ export const CRYSTAL = {
  * the day that has passed. `widthShare`: the sun from ray tip to ray tip over the box's width (read by eye on approved Desktop 07 Sun: the picture's sun is about 325 px tip to tip where the
  * stand-in's ball was 305); `at`: its middle off the box's middle, in shares of the box. NOT YET: the picture's deeper orange ball at dusk and its broken gold road on the water under it; the
  * sun does not dim or redden as it nears a foot; it is not seen through the arch's glass.
+ * `waterCut` (the stage's line, Dec 12, 2026; the lead's row of 3:42 PM MT, kit/spec/MOTION.md 6.4 "the sun sinks or rises through the water line"): the row's dress is cut at the resting water by
+ * the glass's own `waterCut`, as the arch it stands on is (src/world/stage/settings.ts, `ARCH.waterCut`): the sea is a picture and hides nothing, and the stage rests the sun under the line at night.
  */
-export const ARCH_SUN = { row: 'arch-sun', kind: 'sunny', widthShare: 1.06, at: [0, 0, 0] } as const;
+export const ARCH_SUN = { row: 'arch-sun', kind: 'sunny', widthShare: 1.06, at: [0, 0, 0], waterCut: { levelM: 0, softPx: 1 } } as const;
 
 /**
  * The thermometer's liquid on arrival (kit/spec/MOTION.md 3.17, the event `mercury.set`: "in the bar after arrival the liquid climbs from the bulb to its level over 2 beats, passes it by 3% and
