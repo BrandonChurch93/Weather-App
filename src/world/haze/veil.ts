@@ -8,7 +8,7 @@
 // under the sky beside it BY MEASURE (D790: never brighter than the sky).
 // The stage says when the ball stands (src/scenes/kind-moon.ts).
 
-import { Camera, CustomBlending, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
+import { AddEquation, Camera, CustomBlending, Matrix4, MaxEquation, Mesh, OneFactor, PlaneGeometry, Quaternion, ReverseSubtractEquation, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
 import type { PartPass } from '../index';
 
 /**
@@ -29,9 +29,18 @@ export interface VeilLook {
  * goes from whole to none: whole across the ball, none in the sky beside it. `airBy`: the share of the Moon here at which
  * a kind's `air` is whole (before the Moon comes the air gives back all it takes, so no disc stands in a sky with no Moon).
  * `kinds`: Haze's and Smoke's. By eye, first tries.
+ * `body`, `ring`, `taps`, `under` (lab, the lead's D959, SEEN Dec 13, 2026, 2:05 AM MT at 4 times the light: inside
+ * Smoke's ball a red lumpy band stood over its middle, 18.4 where the sky beside is 8.7 at 10 PM. Cause, by knock-out:
+ * with no billow drawn the ball is clean; the glass is a lens, it gathers the lit bank from round it, upside down and
+ * small, and the veil let 0.2 of its red through. An unlit Moon is a dark body and hides what is behind it): before it
+ * takes its share the veil takes away, inside `body[0]` of the ball's radius and eased to none by `body[1]` (so the
+ * glass's rim stays crisp), all light up to `under` times the brightest of `taps` places of the picture behind, on a
+ * ring `ring` ball radii round the ball's middle. What the bank can put in the glass is no brighter than the bank, so
+ * the band goes and the crescent, far brighter, stays.
  */
 export const VEIL = {
   row: 'moon-ball', pass: 'front', reach: 1.2, edge: [1, 1.03] as readonly [number, number], airBy: 0.3,
+  body: [0.9, 0.98] as readonly [number, number], ring: 1.5, taps: 8, under: 1,
   kinds: { haze: { through: [0.24, 0.29, 0.4], air: 0.94 }, smoke: { through: [0.2, 0.092, 0.012], air: 0.94 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
 } as const;
 
@@ -40,13 +49,26 @@ const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 export const VEIL_VERT = /* glsl */ `varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-/** uVeil: the share each colour keeps on the ball, and the share of what it took that the air gives back (`veilAir`). uGive: one over the picture's width and height, and which of the two draws this is: 0 writes what the frame is multiplied by, 1 what is added, the sky behind the ball times what was taken. */
+/** uVeil: the share each colour keeps on the ball, and the share of what it took that the air gives back (`veilAir`). uGive: one over the picture's width and height, and which of the draws this is: 0 writes what the frame is multiplied by, 1 what is added (the sky behind the ball times what was taken), 2 what is taken away inside the body (the brightest of the picture behind on the ring), 3 nothing (the floor). uBall: the ball's middle and radius in the picture behind (shares of its width; the radius up is that times `uBall.w`). */
 export const VEIL_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uVeil; uniform vec3 uGive; uniform sampler2D uBehind;
+varying vec2 vUv; uniform vec4 uVeil, uBall; uniform vec3 uGive; uniform sampler2D uBehind;
 void main(){
-  float past = smoothstep(${f(VEIL.edge[0])}, ${f(VEIL.edge[1])}, length(vUv - 0.5) * ${f(2 * VEIL.reach)});
+  float r = length(vUv - 0.5) * ${f(2 * VEIL.reach)};
+  if (uGive.z > 2.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  if (uGive.z > 1.5) {
+    vec3 most = vec3(0.0);
+    for (int i = 0; i < ${VEIL.taps}; i++) {
+      float a = ${f(6.283185307179586 / VEIL.taps)} * float(i);
+      most = max(most, texture2D(uBehind, uBall.xy + ${f(VEIL.ring)} * uBall.z * vec2(cos(a), sin(a) * uBall.w)).rgb);
+    }
+    gl_FragColor = vec4(${f(VEIL.under)} * most * (1.0 - smoothstep(${f(VEIL.body[0])}, ${f(VEIL.body[1])}, r)), 1.0);
+    return;
+  }
+  float past = smoothstep(${f(VEIL.edge[0])}, ${f(VEIL.edge[1])}, r);
   vec3 keep = mix(uVeil.rgb, vec3(1.0), past);
-  gl_FragColor = vec4(mix(keep, texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * (1.0 - keep) * uVeil.a, uGive.z), 1.0);
+  // Inside the body nothing of the sky comes through, so there the air gives back its share of all of it, and the unlit side stands at that share of the sky beside it.
+  vec3 took = mix(1.0 - keep, vec3(1.0), 1.0 - smoothstep(${f(VEIL.body[0])}, ${f(VEIL.body[1])}, r));
+  gl_FragColor = vec4(mix(keep, texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * took * uVeil.a, uGive.z), 1.0);
 }`;
 
 /**
@@ -72,12 +94,12 @@ export interface Veil {
 }
 
 export function createVeil(renderer: WebGLRenderer): Veil {
-  // Two draws (the blend's factors are set at each): the frame keeps, colour by colour, what the air lets through; then it takes the sky behind the ball times what the air took; its alpha is left as it stood.
+  // Four draws (the blend's factors and equation are set at each; the first two are the body's, see `VEIL.body`): the frame keeps, colour by colour, what the air lets through; then it takes the sky behind the ball times what the air took; its alpha is left as it stood.
   const material = new ShaderMaterial({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, transparent: true, depthWrite: false, depthTest: false,
-    blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, uniforms: { uVeil: { value: [1, 1, 1, 0] }, uGive: { value: [1, 1, 0] }, uBehind: { value: null } } });
+    blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, blendEquationAlpha: AddEquation, uniforms: { uVeil: { value: [1, 1, 1, 0] }, uGive: { value: [1, 1, 0] }, uBall: { value: [0.5, 0.5, 0, 1] }, uBehind: { value: null } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
-  const at = new Vector3(), eye = new Vector3(), turn = new Quaternion(), size = new Vector3(), from = new Matrix4();
+  const at = new Vector3(), eye = new Vector3(), turn = new Quaternion(), size = new Vector3(), from = new Matrix4(), mid = new Vector3(), side = new Vector3();
   return {
     draw(pass: PartPass, look: VeilLook): number {
       let drawn = 0;
@@ -97,9 +119,14 @@ export function createVeil(renderer: WebGLRenderer): Veil {
         const image = behind.image as { width: number; height: number };
         material.uniforms.uVeil!.value = [...look.through, veilAir(look.air, show)];
         material.uniforms.uBehind!.value = behind;
-        // Twice: the frame keeps what the air lets through, then takes the air's own light.
-        for (const give of [0, 1]) {
+        // The ball's middle and radius in the picture behind: the card's own middle and a place one radius to the eye's right, through the camera.
+        mid.set(...object.at.position).project(camera);
+        side.set(1, 0, 0).applyQuaternion(turn).multiplyScalar(wide / 2).add(at).project(camera);
+        material.uniforms.uBall!.value = [0.5 + 0.5 * mid.x, 0.5 + 0.5 * mid.y, 0.5 * Math.abs(side.x - mid.x), image.width / image.height];
+        // Four draws: the body hides what the glass gathered (the frame less the brightest behind, then never under nothing); then the frame keeps what the air lets through, then takes the air's own light.
+        for (const give of [2, 3, 0, 1]) {
           material.uniforms.uGive!.value = [1 / image.width, 1 / image.height, give];
+          material.blendEquation = give === 2 ? ReverseSubtractEquation : give === 3 ? MaxEquation : AddEquation;
           material.blendSrc = give ? OneFactor : ZeroFactor; material.blendDst = give ? OneFactor : SrcColorFactor;
           renderer.render(scene, camera);
         }

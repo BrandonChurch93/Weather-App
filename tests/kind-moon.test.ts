@@ -62,11 +62,13 @@ describe('the Moon in a kind\'s place by night', () => {
 describe('the veil before the Moon (D687, D790, D819)', () => {
   it('takes light across the ball and gives back there a share of the sky behind it, never more than it took: no halo of the veil\'s own (D819), the unlit side under the sky by measure (D790)', () => {
     const veil = readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8');
-    // Two draws of one card: the frame times what the air lets through, then the sky behind the ball times what the air took times the air's share.
+    // The veil's own two draws of one card: the frame times what the air lets through, then the sky behind the ball times what the air took times the air's share
+    // (inside the body, where nothing of the sky comes through, the air's share of all of it: the lead's D959, the next test).
     expect(veil).toContain('blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor');
     expect(veil).toContain('material.blendSrc = give ? OneFactor : ZeroFactor; material.blendDst = give ? OneFactor : SrcColorFactor;');
     expect(VEIL_FRAG).toContain('vec3 keep = mix(uVeil.rgb, vec3(1.0), past);');
-    expect(VEIL_FRAG).toContain('texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * (1.0 - keep) * uVeil.a');
+    expect(VEIL_FRAG).toContain('texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * took * uVeil.a');
+    expect(VEIL_FRAG).toContain('vec3 took = mix(1.0 - keep, vec3(1.0), 1.0 - smoothstep(');
     // The air gives back no more than it took: so it is no lamp. With no Moon here it gives back all, so no disc stands in the sky; from `airBy` of the Moon on, the kind's own share.
     for (const look of Object.values(VEIL.kinds)) {
       expect(look.air).toBeGreaterThan(0.5); expect(look.air).toBeLessThanOrEqual(1);
@@ -77,6 +79,28 @@ describe('the veil before the Moon (D687, D790, D819)', () => {
     expect(VEIL.airBy).toBeGreaterThan(0); expect(VEIL.airBy).toBeLessThan(0.37);
     for (const look of Object.values(VEIL.kinds)) for (const share of look.through) for (const r of [0, 0.5, 1, 1.05, 1.2]) {
       expect(veilKeeps(share, r)).toBeLessThanOrEqual(1); expect(veilKeeps(share, r)).toBeGreaterThan(0);
+    }
+  });
+
+  it('hides what the glass gathered behind the unlit Moon (the lead\'s D959: the lit bank stood in the ball as a small lumpy band): inside the body the frame loses the brightest of the picture round the ball before the veil takes its share, and the rim of the glass is left', () => {
+    const veil = readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8');
+    // Four draws, in this order: the frame less the brightest behind; never under nothing; then the veil's own two.
+    expect(veil).toContain('for (const give of [2, 3, 0, 1]) {');
+    expect(veil).toContain('material.blendEquation = give === 2 ? ReverseSubtractEquation : give === 3 ? MaxEquation : AddEquation;');
+    expect(veil).toContain('blendEquationAlpha: AddEquation');
+    // The brightest of `taps` places on a ring past the ball's edge and the card's: sky, not the ball.
+    expect(VEIL_FRAG).toContain('most = max(most, texture2D(uBehind, uBall.xy + ');
+    expect(VEIL_FRAG).toContain(`for (int i = 0; i < ${VEIL.taps}; i++) {`);
+    expect(VEIL.taps).toBeGreaterThanOrEqual(4); expect(VEIL.taps).toBeLessThanOrEqual(12);
+    expect(VEIL.ring).toBeGreaterThan(VEIL.reach); expect(VEIL.ring).toBeLessThanOrEqual(2);
+    // It takes no more than the sky round it holds (D790 the other way: the unlit side stays just under the sky, not a hole), and all of that.
+    expect(VEIL.under).toBe(1);
+    // Whole inside the body, none at the rim: the glass's ring stays crisp (D819).
+    expect(VEIL.body[0]).toBeGreaterThan(0.8); expect(VEIL.body[1]).toBeGreaterThan(VEIL.body[0]); expect(VEIL.body[1]).toBeLessThan(VEIL.edge[0]);
+    // The unlit side by sum: what is left of a place no brighter than the sky round it is nothing, so it stands at the air's share of the sky behind, under it.
+    for (const look of Object.values(VEIL.kinds)) for (const sky of [0.03, 0.1, 0.4]) for (const gathered of [0, 0.5 * sky, sky]) {
+      const side = Math.max(...look.through) * Math.max(0, gathered - VEIL.under * sky) + look.air * sky;
+      expect(side).toBeLessThan(sky); expect(side).toBeGreaterThan(0.9 * sky);
     }
   });
 
