@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CHOSEN, CHOSEN_GONE, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -256,7 +256,7 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
-  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
+  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: clamp01((1 - clouded) / CHOSEN_GONE), weatherBorn: late });
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
