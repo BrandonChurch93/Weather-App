@@ -101,3 +101,26 @@ describe('Down and Up in the field of an open Search', () => {
     expect(address).not.toMatch(/litRow/);
   });
 });
+
+// The focus stays in the field (above), so a screen reader that follows the focus hears nothing of Down and Up. READ
+// Dec 13, 2026: nothing on the page told the move (no aria-activedescendant, no status). The frame says the lit row's
+// own spoken words in a polite status, as the place in view is said (src/ui/screens/shared/announce.tsx). On the page
+// itself: tests/keyboard-journey.mjs, "Down says the second row's own words".
+describe('the row the keys have lit is said', () => {
+  const frame = readFileSync(new URL('../src/ui/frame/Frame.tsx', import.meta.url), 'utf8');
+
+  it('a polite status in Search\'s own host alone, empty until a key has lit a row, then that row\'s spoken words', () => {
+    expect(frame).toMatch(/const said = typeof saidRow === 'number' \? parts\.find\(\(part\) => part\.name === `own:row:\$\{saidRow\}`\)\?\.spoken \?\? '' : '';/);
+    expect(frame).toMatch(/\{saidRow === undefined \? null : <span role="status" aria-live="polite" data-said-row="" style=\{SAID_ROW\}>\{said\}<\/span>\}/);
+    // One host is told the row: the screen in view, and only while it is Search. The page under Search and a screen that fades say nothing.
+    expect(frame.match(/saidRow=\{/g)).toHaveLength(1);
+    expect(frame).toMatch(/saidRow=\{searching \? litRowNow : undefined\} \/>/);
+    // The row said is the holder's own (one search's): a letter typed empties the status with the lit row.
+    expect(frame).toMatch(/const litRowNow = searching \? rowLit\.read\(address\.q\) : null;/);
+  });
+
+  it('in the page for a screen reader, not on the screen: one px, cut away, and no finger meets it', async () => {
+    const { SAID_ROW } = await import('../src/ui/frame/Frame');
+    expect(SAID_ROW).toEqual({ position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', pointerEvents: 'none' });
+  });
+});
