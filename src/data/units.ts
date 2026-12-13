@@ -459,8 +459,9 @@ export function writeLength(minutes: number): string {
 export function writeUntil(minutes: number, form: 'long' | 'short' = 'long'): string {
   const whole = Math.max(0, Math.round(minutes));
   // The last minute before the sun rises or sets read "In 0 minutes" and "In 0 min" (SEEN Dec 12, 2026, the made day at
-  // 5:32 AM and 8:30 PM; the lead's ruling D719: "In under a minute" whenever the whole minutes left are 0), in both forms.
-  if (whole === 0) return copy.inUnderAMinute;
+  // 5:32 AM and 8:30 PM; the lead's ruling D719: "In under a minute" whenever the whole minutes left are 0). The short
+  // form says "Under a minute": the longer words ran 8 px past the Sunset reading's part on Desktop's Now (TYPE's measure).
+  if (whole === 0) return form === 'short' ? copy.underAMinute : copy.inUnderAMinute;
   if (whole >= MINUTES_PER_HOUR || form === 'short') return copy.inTime(writeLength(whole));
   // One minute before, the long form read "In 1 minutes" (SEEN the same day at 5:31 AM and 8:29 PM; ruling D719).
   if (whole === 1) return copy.inOneMinute;

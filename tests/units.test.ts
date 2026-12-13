@@ -81,7 +81,7 @@ describe('units: written forms (11.2, rows 40 to 53)', () => {
     ['until one minute, short', u.writeUntil(1, 'short'), 'In 1 min'],
     ['until two minutes', u.writeUntil(2), 'In 2 minutes'],
     ['until under a minute', u.writeUntil(0), 'In under a minute'],
-    ['until under a minute, short', u.writeUntil(0.4, 'short'), 'In under a minute'],
+    ['until under a minute, short', u.writeUntil(0.4, 'short'), 'Under a minute'],
     ['until, said', u.speakUntil(0), 'in under a minute'],
     ['until one minute, said', u.speakUntil(1), 'in 1 minute'],
     ['until 48 minutes, said', u.speakUntil(48), 'in 48 minutes'],
