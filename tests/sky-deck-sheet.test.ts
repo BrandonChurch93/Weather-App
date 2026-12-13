@@ -56,7 +56,9 @@ describe('the sun through the deck\'s sheet', () => {
 
   it('is nothing with the sun on or under the horizon and in a kind with no depth named', () => {
     for (const kind of Object.keys(DECK_SHEET.depthByKind)) { expect(deckThrough(kind, 0)).toBe(0); expect(deckThrough(kind, -0.2)).toBe(0); }
-    for (const kind of ['rainbow', 'thunderstorm', 'snow', 'ice', 'fog', 'sunny', 'no such kind']) expect(deckThrough(kind, 0.9)).toBe(0);
+    for (const kind of ['thunderstorm', 'snow', 'ice', 'fog', 'sunny', 'no such kind']) expect(deckThrough(kind, 0.9)).toBe(0);
+    // A kind fitted at a low sun (DECK_SHEET.highByKind: rainbow) has none up to its row's first height.
+    expect(deckThrough('rainbow', Math.sin(DECK_SHEET.highByKind.rainbow!.sunDeg[0] * RAD))).toBe(0);
     expect(deckThrough(null, 0.9)).toBe(0);
     expect(deckThrough(undefined, 0.9)).toBe(0);
     expect(deckShare(null)).toBe(1);
@@ -68,7 +70,7 @@ describe('the sun through the deck\'s sheet', () => {
     const none = sky(null, 60);
     for (const kind of Object.keys(showcase.kinds)) {
       const u = sky(kind, 60);
-      const depth = DECK_SHEET.depthByKind[kind];
+      const depth = DECK_SHEET.depthByKind[DECK_SHEET.highByKind[kind]?.as ?? kind];
       expect(u.uDeckThrough.value, kind).toBe(depth === undefined || NIGHT.clearKinds.includes(kind) ? 0 : deckThrough(kind, Math.sin(60 * RAD)));
       expect(three(u, 'uNightCloud')[2], kind).toBe(NIGHT.clearKinds.includes(kind) ? 0 : deckShare(kind));
     }
@@ -76,10 +78,11 @@ describe('the sun through the deck\'s sheet', () => {
     // tornado's. The snow's has none either, and its own row by day (fault 349: DECK_SHEET.dayByKind, deckDusk).
     for (const kind of ['rainbow', 'thunderstorm', 'tornado']) expect(deckDusk(kind, 60), kind).toEqual([0, 0, 0]);
     expect(deckDusk('snow', 60)).toEqual([...DECK_SHEET.dayByKind.snow!]);
-    for (const kind of ['rainbow', 'thunderstorm', 'snow', 'tornado']) {
-      const u = sky(kind, 60);
+    // (The rainbow's at its row's first height, DECK_SHEET.highByKind: over it the kind has its high sun's sheet.)
+    for (const [kind, deg] of [['rainbow', DECK_SHEET.highByKind.rainbow!.sunDeg[0]], ['thunderstorm', 60], ['snow', 60], ['tornado', 60]] as const) {
+      const u = sky(kind, deg);
       expect(u.uDeckThrough.value, kind).toBe(0);
-      const plain = fills(60, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm(kind, undefined), ownLightOf(kind), 0, deckDusk(kind, 60));
+      const plain = fills(deg, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm(kind, undefined), ownLightOf(kind), 0, deckDusk(kind, deg));
       expect(three(u, 'uZenithLight'), kind).toEqual(plain.zenith);
       expect(three(u, 'uSeaUp'), kind).toEqual(plain.seaUp);
     }
@@ -101,7 +104,7 @@ describe('the sun through the deck\'s sheet', () => {
     // The sea throws back more under a lit sheet.
     expect(luma(lit.seaUp)).toBeGreaterThan(luma(plain.seaUp));
     // A midday under a sheet is no longer a night: the light from overhead stands well over the old fill's.
-    expect(luma(three(sky('cloudy', 73.7), 'uZenithLight'))).toBeGreaterThan(3 * luma(three(sky('rainbow', 73.7), 'uZenithLight')));
+    expect(luma(three(sky('cloudy', 73.7), 'uZenithLight'))).toBeGreaterThan(3 * luma(three(sky('thunderstorm', 73.7), 'uZenithLight')));
   });
 
   it('a kind of broken cloud lets its share of the sun to the stage and takes the clear day\'s blue between its cloud', () => {

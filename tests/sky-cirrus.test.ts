@@ -28,7 +28,7 @@ describe('the windy day\'s high cloud', () => {
 
   it('comes and goes with the clear day\'s blue: whole with the sun high, none at dusk and none at night', () => {
     for (const deg of [CLEAR_DAY.sunDeg[1], 60, 73.7, 90]) expect(streaks('windy', deg), `${deg}`).toBe(1);
-    for (const deg of [-90, -18, -6, 0, 7.5, CLEAR_DAY.sunDeg[0]]) expect(streaks('windy', deg), `${deg}`).toBe(0);
+    for (const deg of [-90, -18, -6, 0, 3, CLEAR_DAY.sunDeg[0]]) expect(streaks('windy', deg), `${deg}`).toBe(0);
     // The loop does not change how much of it there is: the billow is the field's own, read at the loop's place.
     expect(streaks('windy', 60, 0.25)).toBe(1);
   });

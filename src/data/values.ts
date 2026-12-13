@@ -25,6 +25,14 @@ export const POP_SHOWN_FROM = 20;
 export const GUST_OVER_SPEED_MPH = 3;
 export const PAST3_NEAREST_MS = 3 * 3600000;
 export const PAST3_WINDOW_MS = 30 * 60000;
+/**
+ * The reach of the pressure's WORD (Rising, Steady, Falling) where no reading stands 3 hours back: the nearest reading of
+ * the same station between these two, its change scaled to 3 hours. SEEN on a Live page, Denver, Dec 12, 2026, 7:39 PM MT:
+ * "29.97 in" with no word under it, where 23 minutes before it read "29.94 in" and "Rising". The station shown had sent
+ * no reading for two hours of the afternoon, so nothing stood 3 hours back give or take 30 minutes.
+ */
+export const TREND_REACH_FROM_MS = 2 * 3600000;
+export const TREND_REACH_TO_MS = 4.5 * 3600000;
 export const RAIN_ENDS_WITHIN_HOURS = 12;
 export const RAIN_ENDS_POP_UNDER = 15;
 export const WARMEST_OVER_TODAY = 3;
@@ -454,8 +462,21 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const dateOf = (ms: number): number => u.localDateKey(ms, zone);
   const todayKey = dateOf(instantMs);
   const upcoming = (forecast?.periods ?? []).filter((p) => p.end > instantMs);
-  const forecastHigh = fahrenheit(layerAt(grid, 'maxTemperature', noon)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
-  const forecastLow = fahrenheit(layerAt(grid, 'minTemperature', fiveAm)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
+  // The forecast's high of today and low of the night (3.4). The spec's entry covers local noon, and the coming 5 AM. An
+  // office that sends its grid again in the afternoon begins today's entry at that hour, so none covers noon, and the
+  // high was gone for the evening: fault row 525 (MEASURED Dec 12, 2026, 10:48 PM MT, 30 places: 14 had no entry covering
+  // noon, and each of the 14 had one of the same local date beginning at 2 PM to 4 PM). So the entry taken is the first
+  // that reaches past noon and begins on the local date; for the low, the first that reaches past that 5 AM and begins
+  // before the noon after it. Another day's entry is never taken: with none of the day's, the forecast's period, then hide.
+  const entryIn = (name: string, after: number, before: number): u.Quantity | null => {
+    const layer = grid?.layers[name];
+    if (!layer || layer.unit === null) return null;
+    const hit = layer.values.find((v) => v.end > after && v.start < before);
+    return hit ? { value: hit.value, unit: layer.unit } : null;
+  };
+  const forecastHigh = fahrenheit(entryIn('maxTemperature', noon, localInstant(1, 0))) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
+  const forecastLow = fahrenheit(entryIn('minTemperature', fiveAm, fiveAm + 7 * HOUR_MS)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
+
   const tonightEnd = fiveAm + HOUR_MS;
   const tonightTemps = hours.filter((h) => h.start <= tonightEnd && h.tempF !== null).map((h) => h.tempF as number);
   // The larger and the smaller are chosen on the rounded numbers; the one kept is written from its own unrounded value.
@@ -471,15 +492,33 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const pressureSteps = input.pressureSteps ?? null;
   const s0 = pressureSteps?.[0] ?? null;
   // The change of the past 3 hours at the station of the pressure shown, in its own field (3.7): `pres.past3` below.
-  const past3 = ((): number | null => {
-    if (!pressure) return null;
-    const record = [replies.obs[pressure.station] ?? null, ...(replies.obsList[pressure.station] ?? [])].find((o) => o !== null && o.time === pressure.time) ?? null;
+  const changeOf = (station: string, value: number, time: number): { past3: number | null; trend: number | null } => {
+    const record = [replies.obs[station] ?? null, ...(replies.obsList[station] ?? [])].find((o) => o !== null && o.time === time) ?? null;
     const field = record && inHg(record.barometricPressure) === null ? 'seaLevelPressure' : 'barometricPressure';
-    const earlier = (replies.obsList[pressure.station] ?? [])
-      .map((o) => ({ value: inHg(o[field]), gap: pressure.time - o.time }))
-      .filter((r): r is { value: number; gap: number } => r.value !== null && Math.abs(r.gap - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS)
-      .sort((a, b) => Math.abs(a.gap - PAST3_NEAREST_MS) - Math.abs(b.gap - PAST3_NEAREST_MS))[0];
-    return earlier ? pressure.value - earlier.value : null;
+    const all = (replies.obsList[station] ?? [])
+      .map((o) => ({ value: inHg(o[field]), gap: time - o.time }))
+      .filter((r): r is { value: number; gap: number } => r.value !== null)
+      .sort((a, b) => Math.abs(a.gap - PAST3_NEAREST_MS) - Math.abs(b.gap - PAST3_NEAREST_MS));
+    const earlier = all.find((r) => Math.abs(r.gap - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS);
+    if (earlier) return { past3: value - earlier.value, trend: value - earlier.value };
+    // No reading 3 hours back: the word alone is worked from the nearest within its reach, at the rate of 3 hours. The
+    // figure "past 3 hours" is not: it is shown only from a reading that stands 3 hours back.
+    const reached = all.find((r) => r.gap >= TREND_REACH_FROM_MS && r.gap <= TREND_REACH_TO_MS);
+    return { past3: null, trend: reached ? ((value - reached.value) * PAST3_NEAREST_MS) / reached.gap : null };
+  };
+  const { past3, trend: trendChange } = ((): { past3: number | null; trend: number | null } => {
+    if (!pressure) return { past3: null, trend: null };
+    const own = changeOf(pressure.station, pressure.value, pressure.time);
+    if (own.trend !== null) return own;
+    // The station shown has nothing in reach: the WORD alone from the next station of the ladder that has a fresh
+    // reading and one in reach (the lead's ruling D760). The figure stays the shown station's own.
+    for (const station of stations) {
+      if (station.id === pressure.station) continue;
+      const next = ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true, steps12: true, only: station.id });
+      const trend = next ? changeOf(next.station, next.value, next.time).trend : null;
+      if (trend !== null) return { past3: null, trend };
+    }
+    return own;
   })();
   const hourPressure = (k: number): number | null => {
     if (!pressure) return null;
@@ -668,8 +707,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (past3 !== null) {
       const change = past3;
       put('pres.past3', u.writePressureChange(change), change, u.speakPressureChange(change));
-      put('pres.trend', u.trendWord(change), u.roundInHg(change), lower(u.trendWord(change)));
     }
+    if (trendChange !== null) put('pres.trend', u.trendWord(trendChange), u.roundInHg(trendChange), lower(u.trendWord(trendChange)));
     const column7 = hourPressure(CHART_COLUMNS - 2);
     if (column7 !== null) {
       // Trap 6: the change shown is the difference of the two columns as shown.
@@ -705,7 +744,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     clock('sun.set', set);
     if (next !== null) {
       const minutes = u.minutesBetween(clockMs, next);
-      put('sun.until', u.writeUntil(minutes), minutes, `in ${u.speakLength(minutes)}`, { short: u.writeUntil(minutes, 'short') });
+      put('sun.until', u.writeUntil(minutes), minutes, u.speakUntil(minutes), { short: u.writeUntil(minutes, 'short') });
     }
     // The length of day is worked from its two ends as shown (5.2).
     const dayRise = minute(times.daySunriseMs);

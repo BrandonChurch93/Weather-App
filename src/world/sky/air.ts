@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -370,10 +370,22 @@ export function duskShare(sunAltitudeDeg: number): number {
  * depth named and with the sun on or under the horizon.
  */
 export function deckThrough(kind: string | null | undefined, sunY: number): number {
-  const depth = (kind ? DECK_SHEET.depthByKind[kind] : undefined) ?? 0;
+  // A kind fitted at a low sun takes another kind's sheet as the sun climbs (DECK_SHEET.highByKind): none of it under the first height, to the bit.
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined;
+  const depth = (kind ? DECK_SHEET.depthByKind[high ? high.as : kind] : undefined) ?? 0;
   const mu = Math.max(sunY, 0);
   if (!(depth > 0) || !(mu > 0)) return 0;
-  return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+  const share = high ? deckHigh(kind, (Math.asin(Math.min(1, mu)) * 180) / Math.PI) : 1;
+  if (!(share > 0)) return 0;
+  return (share * (mu / Math.PI)) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+}
+
+/** How much of its high sun's sheet a kind fitted at a low sun has (DECK_SHEET.highByKind): 0 under the first height and in a kind not named, 1 over the second. */
+export function deckHigh(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined;
+  if (!high) return 0;
+  const t = Math.max(0, Math.min(1, (sunAltitudeDeg - high.sunDeg[0]) / (high.sunDeg[1] - high.sunDeg[0])));
+  return t * t * (3 - 2 * t);
 }
 
 /** How far the day has turned a twilight row to its day set (DECK_SHEET.dayByDeg): 0 with the sun on or under the horizon, 1 from dayByDeg up. */
@@ -400,9 +412,13 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
 }
 
 /** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */
-export function deckSeen(kind: string | null | undefined): Rgb {
+export function deckSeen(kind: string | null | undefined, sunAltitudeDeg?: number): Rgb {
   const t = kind ? DECK_SHEET.seenByKind[kind] : undefined;
-  return t ? [t[0], t[1], t[2]] : [1, 1, 1];
+  if (t) return [t[0], t[1], t[2]];
+  // A kind fitted at a low sun goes over to the seen colour of its high sun's sheet as the sun climbs (DECK_SHEET.highByKind).
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined, to = high ? (high.seen ?? DECK_SHEET.seenByKind[high.as]) : undefined;
+  const share = to && sunAltitudeDeg !== undefined ? deckHigh(kind, sunAltitudeDeg) : 0;
+  return share > 0 && to ? [1 - share + to[0] * share, 1 - share + to[1] * share, 1 - share + to[2] * share] : [1, 1, 1];
 }
 
 /** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
@@ -569,6 +585,23 @@ export function lowSunColour(kind: string | null | undefined, sunDirection: read
   // as it stands with the sun at levelDeg and lessened by the exposure's own rise under it.
   const level = share > 0 ? share * Math.min(1, exposureOf(LOW_SUN.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
   return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, share], ring: LOW_SUN_RING.map((v) => v * level) as Rgb };
+}
+
+/**
+ * The warm light in the middle of a kind's sky (SUN_GLOW): its wide bell's light by channel at this sun height and on
+ * this layout, held level under the exposure as the low sun's colour is, and its place as a direction in the frame's
+ * rest heading. Light 0, 0, 0 in a kind not named, at every sun height outside the kind's own, and where the sun
+ * itself stands before the camera (SUN_GLOW.behind; a call with no direction asks by the height alone).
+ */
+export function sunGlow(kind: string | null | undefined, sunAltitudeDeg: number, layout?: string | null, sunDirection?: readonly number[]): { light: Rgb; at: Rgb } {
+  const row = SUN_GLOW.byKind[kind ?? ''];
+  if (!row) return { light: [0, 0, 0], at: [0, 1, 0] };
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = step(row.sunDeg[0], row.sunDeg[1], sunAltitudeDeg) * (1 - step(row.sunDeg[2], row.sunDeg[3], sunAltitudeDeg)) * ((layout ? SUN_GLOW.byLayout[layout] : undefined) ?? 1)
+    * (sunDirection ? step(SUN_GLOW.behind[0], SUN_GLOW.behind[1], (sunDirection[2] ?? 0) / Math.max(Math.hypot(sunDirection[0] ?? 0, sunDirection[2] ?? 0), 1e-9)) : 1);
+  const level = share > 0 ? share * Math.min(1, exposureOf(SUN_GLOW.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
+  const az = row.atDeg * RAD, el = row.upDeg * RAD;
+  return { light: row.light.map((v) => v * level) as Rgb, at: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)] };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */

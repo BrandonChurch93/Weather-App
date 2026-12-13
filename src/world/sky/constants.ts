@@ -282,6 +282,51 @@ export const LOW_SUN = {
 } as const;
 
 /**
+ * The warm light in the middle of a kind's sky (a FIRST FORM, Dec 12, 2026). Found on main 98f95558 beside the
+ * approved Showcase Hot: the picture's middle is a blown gold, a third of the frame wide, that falls to amber at the
+ * sides and to a dark brown at the top corners; ours was one even amber from side to side (the lack named in
+ * DECK_WALL's notes: "Hot's middle a dark amber for the picture's blown gold"). The picture paints the kind's sun
+ * where its sculpture stands, and round it the aureole: the air's larger grains throw the sun's light forward in a
+ * narrow lobe, so the sky is brightest next to the sun and falls away with the angle from it
+ * (https://en.wikipedia.org/wiki/Mie_scattering). AUTHORED, a painted light of the approved picture as LOW_GLOW is,
+ * not reckoned from a grain size and not at the model's own sun (which at Hot's hour stands outside the frame): two
+ * bells round its place, a core and a wide one, that only add. Each is taller than wide, as the picture's light is
+ * (a column from the sea's line to over the sculpture), and the page asks for it too: its soft shade begins beside
+ * the showcase, and a round light as tall as this one lay under the shade's rim, where the shade held the sky level
+ * and the light's flank ended on an arc the eye could follow (trials of Dec 12, 2026, read on the Desktop page).
+ * byKind: light, the wide bell's light by channel in the sky's own measure; atDeg and upDeg, its place in degrees
+ * right of the frame's rest heading and over the line (it stays in the world when the camera turns); sunDeg, the
+ * sun's four heights it stands between: none at or under the first, whole from the second to the third, none at or
+ * over the fourth. Hot's upper two are its amber's own (DECK_WALL's row), so the two come together as the sun falls;
+ * its lower two stand over the line: with the amber's own (-6, 0) the gold stood whole in the violet dusk of 8:30 PM
+ * and of the dawn of 5:30 AM, a cream lamp in a cold sky (MEASURED on 2e11e72b, Desktop Now with the page off).
+ * behind: the sun's bearing from the camera's rest heading, as the cosine's negative (1 straight behind, -1 straight
+ * before), between which it comes: none at or under the first, whole at or over the second. The picture's hour is the
+ * evening, when the model's sun stands behind the camera; in the morning the sun itself stands before the camera and
+ * lights the frame (DECK_WALL: "a red morning where the sun stands before the camera"), and a painted light beside
+ * it was a second sun (the same reading, 7:00 AM). A kind not named has 0, 0, 0 and its sky is as it was to the bit.
+ * core: the core's light as a multiple of the wide bell's, by channel. coreDeg, wideDeg: each bell's two measures in
+ * degrees, along the line and up from it, at which it has fallen to 1/e (exp(-((az / across)^2 + (el / up)^2)), az
+ * and el the degrees from its place along the line and in height).
+ * levelDeg: the sun's height at which the light is what the frame shows; under it the frame's exposure rises
+ * (EXPOSURE_CURVE) and the light is lessened by as much, as LOW_SUN's is. hid: the share of it the sky's cloud on
+ * the line of sight hides. byLayout: a layout's own share of the whole, where the type's judge asks for it. iPhone
+ * has none of it: the hour ring's labels stand round the showcase there, and at 8:00 PM with a share of 0.3 the
+ * judge read two of them under 3 to 1 ("9 PM" 2.44, "11 PM" 2.65) where main read one ("9 PM" 2.75; "11 PM" 3.12;
+ * MEASURED on fd759a1c and on main 144dc33d, tests/standin-type-at.mjs), so its sky is as it was to the bit.
+ * It is in the seen sky alone: the panorama is not handed the uniforms, so no mirror and no light takes it (the
+ * sea's road of light is the water's own). The tight glare round the ball stays the world's.
+ */
+export const SUN_GLOW = {
+  byKind: { hot: { light: [1.2, 0.55, 0.12], atDeg: 0, upDeg: 6, sunDeg: [1, 6, 12, 20] } } as Readonly<Record<string, { light: readonly [number, number, number]; atDeg: number; upDeg: number; sunDeg: readonly [number, number, number, number] }>>,
+  core: [1.2, 1.25, 1.2] as readonly [number, number, number],
+  coreDeg: [6, 7.5] as readonly [number, number], wideDeg: [10.5, 13] as readonly [number, number],
+  levelDeg: 11.9, hid: 0.5,
+  behind: [-0.2, 0.2] as readonly [number, number],
+  byLayout: { ipad: 0.3, iphone: 0 } as Readonly<Record<string, number>>,
+} as const;
+
+/**
  * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
  * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
@@ -437,6 +482,35 @@ export const LOW_SUN = {
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
+  // highByKind (Dec 12, 2026; the named fault of D701 and D766: with the lilac bar gone the rain-with-rainbow day at
+  // 1:00 and 3:00 PM is one flat dark navy under a sun 73.7 degrees up, the night at midday that every other deck
+  // kind had before it was given a depth). A kind FITTED at a low sun keeps that fit: at its own hour its sheet has
+  // no sun through it, to the bit, and it takes the sheet of the kind named in `as` (that kind's depth, its seen
+  // colour and its relief with the band: depthByKind, seenByKind, DECK_RELIEF.byKind; not its lit masses, see below) as the sun
+  // climbs between the two heights of sunDeg: none of it under the first, the whole of it over the second.
+  // rainbow: the heights are LOW_GLOW.sunDeg's own, so the day's light comes through the sheet as the low sun's glow
+  // leaves; its sheet by day is `rain`'s, the one raining sheet with a picture of its day (approved Rain), since no
+  // picture of this kind under a high sun exists. Why the relief too: with the depth and the colour alone the sheet
+  // stood flat and pale (Desktop Now at 1:00 PM 115, 140, 167 at x300 y330 of 1408 by 792 where Rain has 69, 92,
+  // 119) and the type's judge named 11 words of Desktop Now under 3 to 1, lowest "in" at 2.28 (MEASURED on a
+  // trial), where the Rain kind at the same hour has none under 3.
+  // No lit masses: they keep off the type only in a frame with a soft shade (config look.shade.kinds), and a kind
+  // named here has none: with Rain's lit 2.4 a mass stood behind the Desktop readings ("Gusts 17" 2.12 and "mph"
+  // 2.46 to 1, MEASURED on a third trial; 3.24 and 3.56 without). LACKS: the day sheet's bright masses.
+  // The bank's far feet: by the same share the bank no longer runs on past the field's open edge (shaders.ts,
+  // uDeckWhole): no number of its own.
+  // seen: a row's own seen colour in place of the named kind's. rainbow: under a high sun its sky stands
+  // paler than Rain's with the same sheet (its deck is the one with the break, BREAK; which of that deck's parts
+  // lifts it is NOT FOUND): with Rain's own row 0.58, 0.91, 1.47 and the relief the
+  // same spot read 97, 121, 148 and the judge named 12 words of Desktop Now, lowest "Gusts 17" at 1.71 (MEASURED on
+  // a second trial). First FITTED to the Rain kind's own sky at 1:00 PM on Desktop Now (0.33, 0.5, 0.88: 69, 92,
+  // 119 at x300 y330 and 64, 87, 114 at x1000 y300). Dec 13, 2026 (D929, D941): the made day has no soft shade
+  // behind its type (config look.shade.kinds), and with that row the kit's judge (tests/type-ground.mjs, 4.5 to 1)
+  // named 8 runs of Desktop Now at 1:00 PM, lowest "Gusts 17" at 3.41 to 1 on a ground of 0.172 where its ink
+  // allows 0.109, and runs at 3:00 PM on the three layouts, where main's navy midday had none. The row is that
+  // row times 0.56, the palest tried that the judge passes with room ("Gusts 17" 4.69 to 1 on 0.101; at 0.6 it
+  // stood at 4.51 on 0.108). LACKS: the day is a dark slate, darker than the Rain kind's. AUTHORED, as seenByKind is.
+  highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493] } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number] }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
@@ -587,6 +661,27 @@ export const DECK_SHEET = {
  * masses are Tornado's small puffs, not a storm's shelf, and nothing in them is lit by the lightning.
  * lean, a row's own share kept at the right where it names one (the rows' shared lean where it does not): the
  * picture's haze stands right across the frame.
+ * bandSun, a row's own sun heights for its band (a FIRST FORM, Dec 12, 2026): none of the band at the first and
+ * under, the whole of it from the second up, level at both ends. Tornado's names them because the band is a gain on
+ * the sheet, and at sunset the sheet is the twilight's blue and violet: at 8:30 PM, the sun 0.5 degrees under, the
+ * gap stood as a bright lavender bar across the frame with the ring's words on it (iPad 6 words under 3 to 1, the
+ * lowest 1.75; iPhone 2, the lowest 2.12; MEASURED on main 144dc33d, tests/standin-type-at.mjs). A gap under a
+ * storm's base is lit by the sun's own light from the clear air beyond the storm, so it goes with the sun (STATED;
+ * the heights are AUTHORED, not measured from a picture: there is no approved picture of this kind at dusk).
+ * bandSunBy, the power the share between the heights is raised to, by channel (1, 1, 1 where a row names none): the
+ * blue goes first and the red last, as the low sun's light does through its long way in the air
+ * ( https://en.wikipedia.org/wiki/Sunset#Colors ), so the gap turns from pale to amber as it goes. AUTHORED.
+ * bandLate, the band's gains at the first height and under (0, 0, 0 where a row names none), coming in as the day's
+ * band goes: with no band at all the gap showed the clear twilight behind the storm, a hard edged bar of pure blue
+ * (43, 57, 125 of 255 beside a deck of 60, 64, 63 at 8:30 PM, MEASURED on a trial of this head, Desktop Now with the
+ * page off). The blue's gain is under 0, a share taken off: the gap is then near the deck's own grey (STATED: far
+ * rain and cloud shut a storm's gap once the sun's own light is off it). FITTED toward that grey on three trials:
+ * with these gains the bar's middle reads 61, 57, 79 (MEASURED, the same frame); taking more of the blue off does
+ * no more, so what blue is left is not the sheet's. LACKS: the bar's upper edge is still hard. AUTHORED.
+ * bandByLayout, a row's share of its band on a layout (a FIRST FORM, Dec 12, 2026): on iPad and iPhone the hour
+ * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
+ * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
+ * numbers are in the head's mail. Desktop keeps the whole band, to the bit at its own hour.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -601,12 +696,12 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
-    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045 },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
@@ -962,7 +1057,16 @@ export const REFLOW_STEEPEST = 0.1;
 // 4, 49, 90 against 24, 53, 82; at the horizon 63, 126, 168 against 86, 95, 102. deepen: what the clear air's light is
 // multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so the mirrors); the light that falls
 // on the bodies and the sea is the air's own and does not take it. Only a clear kind (NIGHT.clearKinds) takes it, and
-// only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// only by day: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// sunDeg stood at 20 and 45, read off Sunny's noon alone (fault D608, the lead's of 3:08 PM MT, Dec 12, 2026: the
+// live card on Denver at 2:57 PM, 98 minutes before sunset, read as dusk, slate navy with a rose band on the line).
+// MEASURED on main d881decf: Denver's sun on Dec 12 stands 27.2 degrees up at noon and 14.1 at 2:57 PM, so a winter
+// day had a fifth of the blue at noon and none after about 2:05 PM; in June the same slate stood at 6:00 PM, the sun
+// 26 degrees up and two and a half hours from setting (sky top 40, 68, 101 and at the line 114, 113, 133, against
+// noon's 41, 87, 132 and 168, 183, 194). A real sky is a day's blue until the sun is a few degrees over the line:
+// the warm hour is taken as the sun under about 6 degrees (STATED: https://en.wikipedia.org/wiki/Golden_hour_(photography)).
+// So the blue enters from 6 degrees and is whole at 16, and the low sun's warm band (LOW_SUN, whole under 3 degrees
+// and gone by 12) takes the line over as it leaves. AUTHORED; the two heights are FITTED by eye on the lab pair.
 // deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
 // band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
 // FITTED to that picture's clear sky at seven heights over its line (the lead's order of 12:46 AM MT, Dec 7, 2026:
@@ -984,7 +1088,36 @@ export const CLEAR_DAY = {
   deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
   lowUp: 0.08,
   lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
-  sunDeg: [20, 45] as readonly [number, number],
+  // lowSunDegByLayout: the sun heights between which a layout's band comes in (none of it up to the first, the
+  // layout's whole share from the second); a layout not named has its share at every height. iPad (D639, the lead's
+  // of 6:07 PM MT, Dec 12, 2026): since D608 the day's blue stands from 16 degrees of sun and not only near noon, so
+  // the band lies behind the ring's words for hours more of a day, and the rain's share in blue ink at the ring's two
+  // ends on the line fell from 6.17 to 1 on main (whose sky was a dusk by then) to 4.21 at Showers' 7:10 PM, the sun
+  // 13.5 degrees up (MEASURED by TYPE's judge and by my lab copy of it alike; the term is 4.5). The shade's field is
+  // at its whole depth there, so the band itself gives way: on iPad it enters from 16 degrees and has its share at
+  // 28, just under Cold's winter noon (28.15 degrees), the lowest own hour of a kind that has the band, so every
+  // kind's own hour stands to the bit. MEASURED on the lab's frames with the type off, the light behind that word
+  // at 7:10 PM: 0.210 at the share 0.2, 0.197 at 0.1 (the word then 4.41), 0.182 with none (4.58). The same word
+  // reads 3.36 at Showers' own 1:00 PM on main and here alike, and 4.02 at 6:00 PM here (5.38 on main): the day's
+  // sky is brighter than the dusk it replaces, and no share of this band brings 6:00 PM to 4.5. AUTHORED.
+  lowSunDegByLayout: { ipad: [16, 28] } as Readonly<Record<string, readonly [number, number]>>,
+  sunDeg: [6, 16] as readonly [number, number],
+  // topSunDeg: the same two heights for the high sky's share alone (deepen); sunDeg above is then the line's
+  // (deepenLow), the far banks' and the high cloud's. With one pair of heights the last hour of a day was a dusk with
+  // the sun up (MEASURED on the lab pair of 4:19 PM MT, Dec 12, 2026: Denver's 4:00 PM of Dec 12, the sun 5 degrees
+  // up and 35 minutes from setting, navy 21, 51, 103 over an orange line). In the warm hour the sky overhead is still
+  // blue and only the low sky turns warm (STATED: https://en.wikipedia.org/wiki/Golden_hour_(photography)), so the
+  // high sky's blue enters from just under the line and the line's own only once the warm band thins. FITTED by eye
+  // (0 and 10 left 4:15 PM, the sun 2.6 degrees up, a royal blue: hue 216 at the top against the day's 208).
+  topSunDeg: [-1, 8] as readonly [number, number],
+  // deepenLate, lateSunDeg: the high sky's gain while the sun is low, in place of deepen: whole up to lateSunDeg[0],
+  // deepen's own from lateSunDeg[1]. The air's own blue turns to violet as the sun sinks (its light has crossed the
+  // ozone on a long way, which takes the green out), and deepen, fitted at noon, only made that violet brighter: the
+  // last hour was a royal blue (the lead's of 4:54 PM MT, Dec 12, 2026; MEASURED at Denver's 4:00 PM of Dec 12, the
+  // sun 5 degrees up: hue 215 at the top and 228 a third of the way down, against 204 to 210 on the approved Sunny
+  // and Partly Cloudy). So with the sun low the gain gives more green and less blue. FITTED by eye to that hue.
+  deepenLate: [0.4, 2.2, 2.1] as readonly [number, number, number],
+  lateSunDeg: [5, 9] as readonly [number, number],
   // A kind's own row: its own gains and the sun heights between which they come in, in place of the row above.
   // cold: the approved Showcase Cold's air is a pale icy blue well up the frame (the air of a hard frost is full of
   // fine ice crystals, diamond dust, which scatter every colour alike and so whiten the blue:
@@ -994,8 +1127,14 @@ export const CLEAR_DAY = {
   // 0.72): ours 14, 51, 89; 22, 59, 98; 33, 71, 110; 52, 88, 125; 87, 116, 145 against the picture's 20, 63, 108;
   // 41, 86, 132; 70, 114, 157; 99, 138, 173; 139, 163, 182. Its sun heights are low so the winter noon has the
   // whole of it and the twilight none. A first form: the picture's pale reaches higher than one fall can follow.
+  // Its heights are the common row's since D608 (they stood at 8 and 24: the pale was half gone at 3:00 PM of its
+  // January day and gone by 4:00 PM, an hour before sunset); its own hour, 28.15 degrees, has the whole as before.
+  // hot: the common gains between its own heights. Its approved hour stands 11.91 degrees up with no day blue in
+  // it, so the blue enters only over that (none at 16, whole at 24: with 12 and 20 its 6:40 PM, the sun 18 degrees up,
+  // drew a candy pink band on the line where main has a mauve dusk) and the picture's frame stands to the bit.
   byKind: {
-    cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [8, 24] },
+    cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [6, 16] },
+    hot: { deepen: [0.9, 1.76, 2.42], deepenLow: [4.3, 5.4, 6.85], sunDeg: [16, 24] },
   } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number] }>>,
 };
 
@@ -1151,6 +1290,16 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // picture 175, 124, 120). The strip under 2 degrees keeps its light as before (hideFromKm).
 export const LOW_GLOW = {
   farKm: 30, fall: 3, hideFromKm: 15,
+  // sunDeg: the sun's heights between which the authored glow leaves as the sun climbs, whole under the first and
+  // gone over the second (Dec 12, 2026; the lead's ask of 6:36 PM MT). The glow is a light of the LOW sun under the
+  // break, FITTED to the approved Rainbow at its own hour (the sun 7.5 degrees up), and it is drawn in the sun's own
+  // band light, which grows several times over as the sun climbs: on the made day's 1:00 PM (the sun 73.7 degrees up)
+  // the same gain stood as a bright lilac bar on the line under a dark navy sky, the Sun page's Desktop pixel x100
+  // y520 177, 170, 220 against 46, 66, 88 with the glow off (MEASURED by knock-out on main 80977ca5). The fall
+  // follows the sun's height, not the clock (D608's rule). AUTHORED: the first height stands over the Rainbow's own,
+  // so its own hour is as it was, to the bit; a warm light on the line is of the first and last hour of the day
+  // (https://en.wikipedia.org/wiki/Golden_hour_(photography)).
+  sunDeg: [9, 18] as readonly [number, number],
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],

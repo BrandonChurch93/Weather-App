@@ -156,6 +156,16 @@ export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
  */
 export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
 
+/**
+ * THE WALL BY THE SUN'S HEIGHT (the glass's `slabTop.light.wallDay`, src/world/glass/shaders.ts SLAB_WALL_DAY). The rolled
+ * wall is clear glass: it shows the day behind it and takes the land's own light, so with the sun up it stood as a pale pink
+ * outline round the whole country, brighter than the land's crests (SEEN at FRI 8 AM, 12 hours past NOW, Dec 12, 2026;
+ * approved 09 shows the wall at dusk alone). The wall keeps 1 less `share` of its colour as the sine of the sun's altitude
+ * goes from `from` to `to`: nothing at NOW (the sun about 8 degrees up, 0.14), the whole of it from about 27 degrees up.
+ * A SCALE, not a cap. A START.
+ */
+export const WALL_DAY = { share: 0.8, from: 0.15, to: 0.3 } as const;
+
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
 
@@ -170,12 +180,19 @@ export const FLAT_RADIUS_M = 100;
  * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
  * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
  * stood a little darker between them (one look beside approved 09).
+ * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
+ * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
+ * and 5 times as tall. At cells 2 cm wide and 3 times as tall the points stood as a few round beads. With them the wall's
+ * own light stood at 0.6 for one head, the glints at an amount of 50 and 3 of the sky: a pink-orange glow lay on the sea at
+ * the south-west wall's foot, which approved 09 lacks (the lead's look, Dec 12, 2026). So the wall's light is 0.3 again and
+ * the glints are 10 and 2 of the sky; by day the wall goes by WALL_DAY above.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.3, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
+  slabSparkle: { amount: 10, sky: 2, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
@@ -330,6 +347,19 @@ export const FLOW = {
  * the country's reading that gathers the water of this many texels or more is on a line (./piece.ts); 0: no such line.
  * No state line lies in the box about Atlanta, and the app ships no line finer than a state's.
  */
+/**
+ * THE STORM'S LIGHTS GIVE WAY TO TYPE (the lead's row of 4:38 PM MT, Dec 12, 2026: on Short phones, 393 x 660 and 360 x 640, thin
+ * white lines on the lit slab ran through the facts row; TYPE's find of 3:17 PM: on phones on their side they passed under
+ * the left column's words, which then measured under 3 to 1). Every light laid on the slab's top (the cracks' light side, the
+ * face's glints, the edge's and the shore's lines) keeps `keep` of itself inside a text block that stands on the open scene
+ * and has the whole from `fallPx` CSS px off it (./valleys.ts, `clear`). The dark cracks stay: they take light. `keep` 0: at 0.08 a
+ * glint's point still stood between CLOUD and TOP at 393 x 660 (SEEN 6:20 PM MT). `runPx`: the fall along a line's own way on
+ * the frame (the lead's D686 of Dec 12, 2026: at 667 x 375 a pale line started again close after "ft" and read as broken; a
+ * flat 18 px fall ends a line beside the words). A line that runs out from under the words comes back over `runPx` of its
+ * own run; one that passes beside them is dimmed only within `fallPx`. A FIRST FORM.
+ */
+export const STORM_CLEAR = { fallPx: 18, keep: 0, runPx: 56 } as const;
+
 export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 12, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
   /**
@@ -346,15 +376,18 @@ export const STORM_SLAB = {
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
    * A FIRST FORM of Dec 12, 2026 (SEEN beside approved Desktop 13: its cracks read first by their warm pale light, where
    * ours at 0.0012 m, a gain of 0.22 and a cold blue read as rows of dots beside a dark hair): wider, warm and brighter.
+   * `fullAtPx`: that was judged on the Desktop's picture, 1,584 pixels high; on a short frame (667 x 375, 740 x 360) every
+   * crack's light stood as a pale scratch on the ground, so under that height it has as much less light (./valleys.ts,
+   * lightOnFrame). The three approved sizes' pictures are all that high or higher: nothing changes on them. A FIRST FORM.
    */
-  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, fullAtPx: 1584, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006, clear: STORM_CLEAR },
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
    * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long. Few, of uneven
    * size and level, and next to none on the far half (the lead's eye, Dec 6, 2026, 6:04 PM MT: the first read as salt).
    */
-  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.05, 2.0], unevenM: 0.045, everyM: 0.03, growM: 0.15, share: 0.2, longM: 0.002 },
+  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.05, 2.0], unevenM: 0.045, everyM: 0.03, growM: 0.15, share: 0.2, longM: 0.002, clear: STORM_CLEAR },
   /**
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
@@ -402,7 +435,7 @@ export const STORM_SLAB = {
    * (the box's side or the coast) is over `landShare` of `insetTexels`, so the line stops at the shore where the sea
    * cuts the near side (a hurricane at the coast) and never runs out over the open sea.
    */
-  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52, landShare: 0.5 },
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52, landShare: 0.5, clear: STORM_CLEAR },
   /**
    * THE SHORE'S LINE, A FIRST FORM (Dec 12, 2026; under a hurricane the piece is cut about Miami, and its right end is
    * Florida's own east coast: with no line on it that end read as a plate's cut with the open sea beyond): where the
@@ -410,7 +443,7 @@ export const STORM_SLAB = {
    * the piece's texels in from it, traced over squares of `everyTexels` (./piece.ts, `shoreLines`). The box's cut
    * sides carry none; about Atlanta no coast lies in the box and nothing is drawn.
    */
-  shore: { widthM: 0.014, liftM: 0.002, cuts: 2, colour: [0.9, 0.95, 1], gain: 0.4, leastPx: 1.5, insetTexels: 4, everyTexels: 8 },
+  shore: { widthM: 0.014, liftM: 0.002, cuts: 2, colour: [0.9, 0.95, 1], gain: 0.4, leastPx: 1.5, insetTexels: 4, everyTexels: 8, clear: STORM_CLEAR },
   /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
    * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle

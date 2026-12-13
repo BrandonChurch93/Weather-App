@@ -23,7 +23,7 @@ import { isFallingKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
-import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
@@ -50,6 +50,16 @@ export const RAIN_FORMS = { fresh: 'fresh', old: 'old', forecast: 'forecast' } a
 const RAIN_HOUR_MS = 3600000;
 /** Search asks the weather of its rows this long after typing stops (DATA 3.10: 400 ms). */
 export const SEARCH_HOLD_MS = 400;
+/** The texts a lawful minute of typing asks rows for: a name is typed with a pause or two, and then another name. */
+export const SEARCH_TEXTS_A_MINUTE = 3;
+/**
+ * The ceiling on the calls of Search's rows in any 60 seconds: the most a lawful minute of typing asks, times two as
+ * the host's own (D55). The second and third try of a failed call are not counted in: a row is owed no reading, so
+ * where calls fail the rows are left alone the sooner.
+ */
+export const ROW_CEILING = CEILING_TIMES * SEARCH_TEXTS_A_MINUTE * SEARCH_ROWS * ROW_CALLS;
+/** The places asked in the last minute and since left that the ceiling counts: the saved list's own length at most, so a loop of picks is still stopped. */
+export const PLACES_LEFT_COUNTED = SAVED_PLACES_MOST;
 
 export interface SourceValues extends Values, SceneValues {
   get(name: ValueName | string): Value | undefined;
@@ -86,6 +96,11 @@ export interface SourceValues extends Values, SceneValues {
    * layer in view, so in a change of layer the Map's chips cross from what they read on the layer left.
    */
   layer(of: Address['layer']): SourceValues;
+  /**
+   * The same address under another kind, at that kind's hour and in its place (the keeper's seam of Dec 12, 2026): in a change
+   * of kind the Map's chips of one side are told from the other side's. Undefined while that kind's set is not held.
+   */
+  kind(of: Address['kind'], time?: Address['time'], place?: Address['place']): SourceValues | undefined;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -125,8 +140,13 @@ export interface SourceOptions {
   stateLines?: () => Promise<unknown | null>;
   /** Live: reads the bytes of a picture of the data repo (FIELDS, 6.6). With it, Live reads the data repo: STORMS, the aurora grid, and the `pres` steps on Pressure. Left out: Live reads the forecast source alone. */
   outsideBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
-  /** The most calls to one host in any 60 seconds. Left out (the app leaves it out): twice the most a lawful minute asks (`ceilingOf`). */
-  ceiling?: (host: string) => number;
+  /**
+   * The most calls to one host in any 60 seconds. Left out (the app leaves it out): twice the most a lawful minute asks
+   * (`ceilingOf`). `places`: how many places that minute asks for (those of the page, and those asked in the last 60 seconds).
+   */
+  ceiling?: (host: string, places: number) => number;
+  /** The most calls Search's rows make to one host in any 60 seconds. Left out (the app leaves it out): `ROW_CEILING`. */
+  rowCeiling?: (host: string) => number;
   /** The device's store: the saved places, and POINT and STATIONS kept 7 days per place (2.4). Left out: nothing is kept. */
   kept?: Kept | null;
   /** Live: true while the device gives its position; a function is read at each `values()` (the browser's own permission, kept fresh by the page). */
@@ -271,6 +291,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   // The app's own clock: the latest instant handed in. The ceiling counts by it, and it never runs back
   // (two readers of one frame may hand in instants a little apart).
   let lastMs = 0;
+  /** The readings 3 hours back the visit has asked for, by station (load.ts, `past3Window`). */
+  const windows = new Map<string, Past3Reading[]>();
   /** How many calls the ceiling has refused: a round in which it refused one is a round cut short. */
   let refusals = 0;
   /** The same count for the data repo: a read of the Map during which it refused a call is a read cut short, and is asked again. */
@@ -281,9 +303,36 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (new URL(address).host === DATA_REPO_HOST) repoRefusals += 1;
     return false;
   };
+  /**
+   * The places asked in the last 60 seconds, by id, with the instant of the ask: a place picked a moment ago was asked
+   * lawfully though the page has since left it. MEASURED on a live page at 667 by 375, Dec 12, 2026, 3:57 PM MT: a
+   * first visit, one search and two places picked made 90 calls in 41 s, all answered 200; the ceiling for one place
+   * is 90, so the weather service was left alone for 60 seconds and the place just picked stood under "Forecast
+   * unavailable", first with "No weather for this place right now." and then over its whole weather. The schedule the
+   * ceiling is set from (D55) had not counted Search's rows nor a place picked.
+   */
+  const askedAt = new Map<string, number>();
+  const markAsked = (places: readonly { id: string }[]): void => places.forEach((place) => askedAt.set(place.id, lastMs));
+  /** How many places a lawful minute asks for now: those of the page, and those asked in the last 60 seconds that it has left. */
+  const placesAsked = (): number => {
+    const now = new Set(livePlaces().map((place) => place.id));
+    let left = 0;
+    for (const [id, at] of askedAt) {
+      if (lastMs - at >= CEILING_WINDOW_MS) askedAt.delete(id);
+      else if (!now.has(id)) left += 1;
+    }
+    return now.size + Math.min(left, PLACES_LEFT_COUNTED);
+  };
   // Every call of Live to an outside host passes the ceiling (D55). Past it the host is left alone for 60 seconds.
   const guard = callGuard(
-    (host) => options.ceiling?.(host) ?? ceilingOf(host, livePlaces().length),
+    (host) => options.ceiling?.(host, placesAsked()) ?? ceilingOf(host, placesAsked()),
+    () => lastMs,
+  );
+  // Search's rows (3.10) are counted by themselves, against what Search can lawfully ask in a minute: typing never
+  // takes a call from the weather of the page. Past their ceiling the rows are left alone for 60 seconds and stand
+  // with name and state, as a row does whose values have not come.
+  const rowGuard = callGuard(
+    (host) => options.rowCeiling?.(host) ?? (host === NWS_HOST ? ROW_CEILING : 0),
     () => lastMs,
   );
   // The browser's own word that there is no connection (12.1): a call then never leaves the device (the browser answers
@@ -295,6 +344,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (noLine() || allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  /** A window of readings (load.ts, `past3Window`) is asked only while the ceiling has a call left for it. */
+  const room = (address: string): boolean => guard.room(address);
+  /** The reader of Search's rows: the same calls, counted by the rows' own ceiling; nothing while the host itself is left alone. */
+  const rowOutside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || (!leftAlone(address) && rowGuard.allow(address)) ? givenOutside(address) : null);
+  const rowsLeftAlone = (address: string): boolean => leftAlone(address) || rowGuard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
   // THE LAST GOOD REPLY. The fields' index is asked of its host again on every read (./browser.ts), so each drawer of
@@ -337,6 +391,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let changedWhileAsking = false;
   /** Live: the browser said at the last read that it has no connection (`SourceOptions.online`). */
   let cutOff = false;
+  /**
+   * Ends when the connection is next seen to return. A call that failed with no connection waits 5 and then 30 seconds
+   * for its next try (2.4); with this its wait ends at the return. MEASURED on a live page, Dec 12, 2026, 4:46 PM MT:
+   * the browser said the connection was back at +0.03 s, the weather service was first asked at about +31 s, and until
+   * then the page said "No connection".
+   */
+  let backGo: () => void = () => undefined;
+  let backSeen = new Promise<void>((go) => { backGo = go; });
+  const back = (): Promise<void> => backSeen;
+  /** The instant of the last return that was answered at once: a connection that goes and comes is answered at once only once in 60 seconds. */
+  let backAnswered: number | null = null;
   /** Live: the replies of the first round so far, shown as each arrives; the instant the warnings were last asked. */
   let arriving: { raw: RawSet; worldMs: number; values: SetValues | null } | null = null;
   let alertsAsked: number | null = null;
@@ -570,6 +635,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
 
   async function readLive(key: string, worldMs: number): Promise<void> {
     const places = livePlaces();
+    markAsked(places);
     if (outside === null || options.wait === undefined || places.length === 0) {
       log('Live has no reader or no place: nothing is called.');
       asked = worldMs;
@@ -589,8 +655,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const raw = await liveSet(places, outside, options.wait, {
       dataRepo: outsideBytes !== null,
       leftAlone,
+      back,
       kept: options.kept ?? null,
       nowMs: worldMs,
+      windows,
+      room,
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
       onReply: first
         ? (set) => {
@@ -670,7 +739,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (outside === null || options.wait === undefined) return;
     alertsRunning = true;
     alertsAsked = worldMs;
-    void courteous(outside, options.wait, leftAlone)(ALERTS_ADDRESS)
+    void courteous(outside, options.wait, leftAlone, back)(ALERTS_ADDRESS)
       .then(async (reply) => {
         const found = held.get(key);
         if (!isHeld(found) || (reply === null && guard.stopped(NWS_HOST))) return;
@@ -699,7 +768,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    * no hour and no "NEXT 6 HOURS" until the set was read anew, up to 5 minutes later.
    */
   const repoTried = (address: string): Promise<unknown | null> =>
-    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone)(address);
+    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone, back)(address);
 
   /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
   function askSteps(key: string, worldMs: number): void {
@@ -762,7 +831,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (!isHeld(found) || outside === null || options.wait === undefined || outsideBytes === null) return;
     held.set(key, { ...found, map: found.map === undefined ? 'asked' : found.map, mapMs: worldMs });
     const [reader, bytes] = [outside, outsideBytes];
-    void courteous(outside, options.wait, leftAlone)(`${DATA_REPO}index.json`)
+    void courteous(outside, options.wait, leftAlone, back)(`${DATA_REPO}index.json`)
       .then((list) => {
         const now = held.get(key);
         if (!isHeld(now) || (list === null && guard.stopped(DATA_REPO_HOST))) return;
@@ -1084,10 +1153,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const found = held.get(key);
     if (!isHeld(found) || found.way !== 'live' || outside === null || options.wait === undefined || asking.has(place.id)) return;
     asking.add(place.id);
+    markAsked([place]);
     const endFill = beginFill(place.id);
     // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
     const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, kept: options.kept ?? null, nowMs: worldMs, onReply })
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, windows, room, onReply })
       .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
       .finally(() => {
@@ -1107,15 +1177,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
    */
   function askRows(address: Readonly<Address>, key: string, worldMs: number): void {
     const typed = address.q ?? '';
-    if (typed === rowsFor || outside === null || options.wait === undefined) return;
+    if (typed === rowsFor || rowOutside === null || options.wait === undefined) return;
     rowsFor = typed;
     if (typed.split(',')[0]!.trim().length < SEARCH_FROM_LETTERS) return;
-    const [reader, wait] = [outside, options.wait];
+    const [reader, wait] = [rowOutside, options.wait];
     void wait(SEARCH_HOLD_MS).then(() => {
       // Typing went on: the newer text has its own wait.
       const list = listForSearch();
       const found = held.get(key);
-      if (rowsFor !== typed || list === null || !isHeld(found) || guard.stopped(NWS_HOST)) return void (rowsFor = rowsFor === typed ? null : rowsFor);
+      if (rowsFor !== typed || list === null || !isHeld(found) || guard.stopped(NWS_HOST) || rowGuard.stopped(NWS_HOST)) return void (rowsFor = rowsFor === typed ? null : rowsFor);
       for (const i of searchPlaces(list, typed, STATE_NAMES)) {
         const at = placeAt(list, i);
         const id = placeId(list.name[i]!, list.state[i]!);
@@ -1123,7 +1193,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         if (found.values.places.some((p) => p.id === id) || rowAsking.has(id) || (had !== undefined && worldMs - had.atMs < LIVE_REFRESH_MS)) continue;
         rowAsking.add(id);
         const place: LivePlace = { id, name: at.name, state: at.state, latitude: at.latitude, longitude: at.longitude };
-        void liveSet([place], reader, wait, { readingsAlone: true, leftAlone, kept: options.kept ?? null, nowMs: worldMs })
+        void liveSet([place], reader, wait, { readingsAlone: true, leftAlone: rowsLeftAlone, back, kept: options.kept ?? null, nowMs: worldMs })
           .then((raw) => {
             refuseAuthored(raw);
             rowRead.set(id, { values: setValues(raw, 'live', { instantMs: worldMs, currentPlace: null }), atMs: worldMs });
@@ -1256,9 +1326,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (live && cutOff && !cut) {
       // Until that round answers, the last word stands: SEEN live, the second before it did, "Warnings unavailable" took
       // the note's place (the warnings' call had failed while the connection was gone).
-      offline = true;
-      if (loading.has('live')) changedWhileAsking = true;
-      else asked = null;
+      if (backAnswered === null || worldMs - backAnswered >= CEILING_WINDOW_MS) {
+        backAnswered = worldMs;
+        offline = true;
+        if (loading.has('live')) changedWhileAsking = true;
+        else asked = null;
+        // The calls that wait for their next try make it now.
+        backGo();
+        backSeen = new Promise<void>((go) => { backGo = go; });
+      } else {
+        // A connection that goes and comes: its second return inside 60 seconds starts no round and ends no wait. The
+        // set falls due when those 60 seconds are over, so a line that flaps cannot ask its way to the ceiling (D55).
+        const due = backAnswered + CEILING_WINDOW_MS - LIVE_REFRESH_MS;
+        if (asked !== null && asked > due) asked = due;
+      }
     }
     if (live) cutOff = cut;
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
@@ -1315,7 +1396,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1348,6 +1429,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         layers.set(of, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
       }
       return layers.get(of)!;
+    };
+    // The same address under another kind and its hour, made once for these values; nothing is told to the world's drawers.
+    const kinds = new Map<string, SourceValues | undefined>();
+    const kind = (of: Address['kind'], time: Address['time'] = address.time, place: Address['place'] = address.place): SourceValues | undefined => {
+      const id = `${of ?? ''}|${time ?? ''}|${place}`;
+      if (!kinds.has(id)) {
+        const there = { ...address, kind: of, time, place };
+        const thereKey = keyOf(there);
+        const thereClock = clockOf(there, thereKey, live);
+        kinds.set(id, isHeld(held.get(thereKey)) ? withRows(there, thereKey, live, make(there, thereKey, live, seen, thereClock), seen, thereClock) : undefined);
+      }
+      return kinds.get(id);
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1421,11 +1514,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       of,
       step,
       layer,
+      kind,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1490,7 +1584,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer' | 'kind'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || cutOff || outside === null));

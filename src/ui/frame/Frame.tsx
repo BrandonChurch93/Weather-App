@@ -3,7 +3,7 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
@@ -25,13 +25,13 @@ import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
-import { glassByCanvasAt, listRoom, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
+import { glassByCanvasAt, listClear, listRoom, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
-import { arrivedShare, controlsShare } from './opening';
+import { arrivedShare, controlsShare, unseenInOpening } from './opening';
 import { openFocus, opensAtSearch } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
@@ -89,6 +89,8 @@ export interface FrameProps {
   ringRun?: RingRun | null;
   /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
   opening?: OpeningView | null;
+  /** How much of the preloader's cover the page's type stands over, 1 to 0: 1 while the page is held under it whole, less as it fades (src/app/main.tsx, `unseen`); left out, 0. Live only. */
+  coverStands?: number;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
   hours?: HoursHand | null;
   timeBar?: TimeBar | null;
@@ -210,7 +212,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -372,8 +374,43 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     toTitle();
   }, [route]);
 
+  // What is not seen takes no finger and no focus (D656; opening.ts, `unseenInOpening`): after every draw of the
+  // interface while an opening runs, a part whose own strength is under the half is made inert and marked, and is
+  // freed in the draw its strength passes it or the opening ends. A part inert for a reason of its own is left alone.
+  // A part that held the focus when it was put out of reach (Search opened by its own address: the field takes the
+  // focus on the first draw, before the opening has begun) is given it back in the draw it is freed, if the focus is
+  // nowhere then. MEASURED Dec 12, 2026, live page 1408x792: without this the field lost the focus for good.
+  const openingRuns = opening !== null;
+  const unseenMarked = useRef(false);
+  const unseenFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!root.current || (!openingRuns && !unseenMarked.current)) return;
+    let marked = false;
+    for (const part of root.current.querySelectorAll<HTMLElement>('[data-part], [data-unseen]')) {
+      const mine = part.hasAttribute('data-unseen');
+      if (unseenInOpening(part.style.opacity, openingRuns)) {
+        if (!mine && !part.inert) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && part.contains(active)) unseenFocus.current = active;
+          part.inert = true;
+          part.setAttribute('data-unseen', '');
+        }
+      } else if (mine) {
+        part.inert = false;
+        part.removeAttribute('data-unseen');
+        const back = unseenFocus.current;
+        if (back !== null && part.contains(back)) {
+          unseenFocus.current = null;
+          if (document.activeElement === null || document.activeElement === document.body) back.focus({ preventScroll: true });
+        }
+      }
+      marked = marked || part.hasAttribute('data-unseen');
+    }
+    unseenMarked.current = marked;
+  });
+
   // Search opened by its own address takes the focus once, when the field first stands in the page (openFocus.ts).
-  // Under the cover the page takes no focus (main.tsx holds it unseen and inert until the cover leaves), so the field is
+  // A part not yet seen in the opening takes no focus (the effect above holds it inert until it is), so the field is
   // asked again after each frame the page draws, until it has it or the visitor has gone elsewhere. No timer: the frame
   // is drawn again with every picture, and that is the only clock the page has (tests/no-wall-clock.test.ts).
   const openWatch = useRef<boolean | null>(null);
@@ -422,9 +459,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
-  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`), by the room the
-  // list takes when it is full (`listRoom`): nothing of the screen underneath stands half covered under a short list.
-  const listCut = canvasGlass && route === 'search' ? underCut(listRoom(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null, frame.s)) : null;
+  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
+  // list's own box and down the room the full list takes (`listRoom`), thinning only over the room's last stretch
+  // (`listClear`), so under a short list nothing stands half covered and nothing stands half read.
+  const listPanel = canvasGlass && route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
+  const listFoot = listRoom(listPanel, frame.s);
+  const listCut = underCut(listPanel, listFoot ? listFoot.rect.y + listFoot.rect.height : null, listClear(listPanel, frame.s));
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame, fade ? fade.own : null);
   // THE SHEET ARRIVES (sheet.ts; MOTION 8.4): through the whole of its move the Warning sheet is drawn, on its way from the
@@ -449,6 +489,22 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   }, [route, sheetOver]);
   const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
     const shownShare = controlsArrived * share;
+    return shownShare < 1 ? { ...style, opacity: shownShare } : style;
+  };
+  // The tab pill's words do not wait for the opening on a live page (D682 (c), D756, Dec 12, 2026): they stand from
+  // the first paint, on the cover too, and answer, so a visitor can go to Map or Places while the world loads
+  // (MEASURED before, LIVE WINDOW, three sizes: for about 37 s only Add could be pressed). The pill's glass is the
+  // canvas's and still arrives last in the opening, under them (face.ts); until it has, the word stood on wears a
+  // flat lit fill, and the three a faint outline (`earlyLit`), going as the glass comes. While the cover stands the
+  // two hold whole (`coverStands`): where the slow card ended the opening the cover leaves a frame later, and where
+  // no opening plays the pill's share reads arrived from the start, so by the share alone the words stood bare on
+  // the cover's ground. Where the cover fades (a return visit) the two go by the share of it that is left, as the
+  // glass comes in over it (row 498). Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+  const wordsEarly = held.mode !== 'capture';
+  const earlyLit = wordsEarly ? Math.max(1 - controlsShare(opening), coverStands) : 0;
+  const fadingPill = <T extends object>(style: T, share: number): T & { opacity?: number } => {
+    if (!wordsEarly) return fading(style, share);
+    const shownShare = cover * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
   };
   // The tab pill's lit inner pill in a move between two tabs (D197): it travels from the old word to the new, or
@@ -567,8 +623,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
+        <div key="tab-pill" className={`${styles.part}${near}`} style={fadingPill(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
+          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} flatLit={earlyLit} />
         </div>
       ) : null}
       {places.searchField ? (

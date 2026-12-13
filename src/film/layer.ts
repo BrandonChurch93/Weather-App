@@ -227,7 +227,12 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const { glint, swell, press } = layer.icon;
         // The press: the icon is smaller about its own centre for a quarter beat from the tap.
         const rect = { x: layer.icon.rect.x + (layer.icon.rect.width * (1 - press)) / 2, y: layer.icon.rect.y + (layer.icon.rect.height * (1 - press)) / 2, width: layer.icon.rect.width * press, height: layer.icon.rect.height * press };
-        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: layer.phone ? layer.phone.wake : 1, frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0 });
+        // Where the app's own cloud stands on its first frame: the icon's cloud goes there as the icon swells.
+        const { appCloud } = HOME_SCREEN;
+        const cloud = layer.phone
+          ? { x: layer.phone.pane.x + (appCloud.x - appCloud.width / 2) * layer.phone.pane.width, y: layer.phone.pane.y + (appCloud.y - appCloud.height / 2) * layer.phone.pane.height, width: appCloud.width * layer.phone.pane.width, height: appCloud.height * layer.phone.pane.height }
+          : null;
+        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: (layer.phone ? layer.phone.wake : 1) * (layer.icon.cover ?? 1), frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0, cloud, cloudBreath: layer.icon.cloudBreath ?? 0 });
         if (swell < 1) {
           const label = box(over, { x: rect.x - rect.width, y: rect.y + rect.height + 4, width: rect.width * 3, height: 24 }, `display:flex;justify-content:center;opacity:${1 - swell};`, 'icon-label');
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");

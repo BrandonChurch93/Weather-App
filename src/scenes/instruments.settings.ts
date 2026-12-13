@@ -113,7 +113,22 @@ export const LAB_ARCH_TICKS = {
 export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
-export const ARCH_SUN_UP_SHARE = 0.39;
+export const ARCH_SUN_UP_SHARE = 0.43;
+/**
+ * The path's two ends and its top (the lead's D691 and D707, Dec 12, 2026). `ARCH_SUN_ENDS_SHARE`: the share of the day, at each
+ * end, over which the sun comes down from resting whole on the water to its middle on the water line (0.05 of the made day's 898
+ * minutes is 45 minutes: 7:42 PM, 0.947 of the day, stands outside it, so approved 07's place holds). `ARCH_SUN_UP_SHARE` was 0.39:
+ * MEASURED at 1:00 PM from the top mark's lower end to the sun's middle, in sun widths: 0.66 Desktop, 0.67 iPad, 1.16 iPhone at
+ * 0.39; 0.55 Desktop and 1.0 iPhone at 0.43, the top ray's tip just under the marks' line; at 0.47 the upper rays stood among the
+ * marks. At 7:42 PM 0.43 lifts the sun about 5 px of Desktop's 2816, inside the 6 px either way of the grid approved 07 was read on.
+ */
+export const ARCH_SUN_ENDS_SHARE = 0.05;
+/**
+ * The sun at night (./sun/index.ts, THE SUN UNDER THE WATER): how far under the water line its middle rests, a share of its width.
+ * The family draws the sun 1.06 of the box across with its rays, so 0.6 puts the highest ray tip 0.07 of the width under the line
+ * and its small hover never lifts a tip over it. A starting number.
+ */
+export const ARCH_SUN_UNDER_SHARE = 0.6;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it
@@ -176,10 +191,18 @@ export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
  * WHEN THE READING CHANGES ON THE PAGE (new data, a new time shown; `needleHeld`, `needleChangeDeg` there): the needle goes from where it stands to `deg`
  * past its new mark the way it came, and settles back, in the same `beats`. `least`: the least change of the mark, in degrees, that is a change of the
  * reading (half of a hundredth of an inch of mercury at 60 degrees an inch).
- * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock); the 1-beat fade to the new angle with reduced motion (the needle
- * stands on its new mark at once).
+ * NOT MADE: a cue of the film for it (`needle.tap` is no event name of the clock).
  */
 export const NEEDLE_TAP = { deg: 3, beats: 2, out: 0.25, least: 0.3 } as const;
+/**
+ * Pressure: the tap with reduced motion (kit/spec/MOTION.md 6.3, Reduced motion: "`needle.tap` becomes a 1-beat fade to the new angle"). A line of the
+ * small things' builder, Dec 12, 2026 (./pressure/alive.ts, `needleFadeShare`, `needleFaded`), DECIDED BY THAT BUILDER: a first form. When the reading
+ * changes on the page the needle does not move: a needle on the new mark comes as the needle on the old mark goes, both over `beats`, so nothing travels.
+ * On arrival nothing (there is no angle before). A change told while a fade runs begins from the dial as it stands (the lead's term, Dec 12, 2026,
+ * 5:28 PM MT): every needle seen then goes from its own share as the newest comes. `gone`: the share under which a going needle is dropped.
+ * The tip's light goes and comes with its needle: src/world/small/settings.ts, NEEDLE_TIP.fade.
+ */
+export const NEEDLE_FADE = { beats: 1, gone: 0.004 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
@@ -220,7 +243,18 @@ export const TICK_STEP_DEG = 6;
  * 0.148, 0.143 and 0.113 of the ball became 0.151, 0.146 and 0.115, the same real sizes within 0.3 percent (ours 187, 181 and 142 px
  * on Desktop). The middles are shares of the ball still: with its middle 4.4 px lower on Desktop they stand 3 to 5 px lower.
  */
-const MOON_STAR_WIDTHS = [0.151, 0.146, 0.115] as const;
+/**
+ * The stars' widths as the pictures show them: shares of the ball's width at the ball's front face on Desktop 08 (the comment above).
+ * `MOON_STAR_SIZE_SHARE`: the share of those the one real size is (the lead's ruling D649 of Dec 12, 2026, 6:07 PM MT): the stars stand
+ * nearer than the front face (`MOON_STARS_NEARER_SHARE`), where one real size is seen wider, by 6.3 percent on Desktop, 4.3 on iPad
+ * and 2.8 on iPhone; at 0.959 the three layouts' seen widths stand 1.9 percent over, level with and 1.4 percent under what they were
+ * at the front face (tests/stage-star.test.ts holds each within 2 percent). One size on every layout still (SP35).
+ */
+export const MOON_STAR_SEEN_WIDTHS = [0.151, 0.146, 0.115] as const;
+export const MOON_STAR_SIZE_SHARE = 0.959;
+/** The front face, a share of the ball's width nearer the camera than its middle: where `MOON_STAR_SEEN_WIDTHS` were fit. */
+export const MOON_STAR_FIT_SHARE = 0.5;
+const MOON_STAR_WIDTHS = [MOON_STAR_SEEN_WIDTHS[0] * MOON_STAR_SIZE_SHARE, MOON_STAR_SEEN_WIDTHS[1] * MOON_STAR_SIZE_SHARE, MOON_STAR_SEEN_WIDTHS[2] * MOON_STAR_SIZE_SHARE] as const;
 export const MOON_STARS: readonly MoonStar[] = [
   { across: -0.11, up: 0.1, width: MOON_STAR_WIDTHS[0] },
   { across: -0.31, up: -0.01, width: MOON_STAR_WIDTHS[1] },
@@ -228,7 +262,17 @@ export const MOON_STARS: readonly MoonStar[] = [
 ];
 /** One star of the Moon's ball: its middle and its width, shares of the ball's width. */
 export type MoonStar = { across: number; up: number; width: number };
-export const MOON_STARS_NEARER_SHARE = 0.5;
+/**
+ * How far nearer the camera than the ball's middle the stars stand, a share of the ball's width (`src/scenes/moon/index.ts`: each star
+ * is drawn along the camera's line to its place in the ball's plane, so it is seen where the table puts it, at its table's width).
+ * 0.6, one number at every phase and on both tables (the lead's ruling of Dec 12, 2026, 5:28 PM MT on the lab's sheet). It was 0.5,
+ * the ball's front face: the ball's lit part is drawn nearer than that face (the family's, tests/family-moon-screen.test.ts), so
+ * READ in lab stills at lit 0.80 and 1.00 it hid the upper star and cut the two others, on Desktop and on iPhone; at 0.6 the three
+ * stand whole at lit 0.20, 0.50, 0.80 and 1.00 on both. THE COST: a star of one real size, standing nearer, is wider on the frame than at
+ * 0.5: 6.3 percent on Desktop (the eye 1.42 m from the ball's middle), 4.3 on iPad (1.91 m), 2.8 on iPhone (2.69 m); its middle
+ * keeps its place on the frame. The one real size is made smaller for it (`MOON_STAR_SIZE_SHARE`, D649).
+ */
+export const MOON_STARS_NEARER_SHARE = 0.6;
 /**
  * The stars on iPhone, where approved iPhone 08 draws them in other places than Desktop 08 and iPad 08 (the lead's rulings of Dec 9, 2026,
  * 12:13 AM and 12:51 AM MT). The three's middles MEASURED on iPhone 08 with a grid, about 10 px either way: the ball 654 px wide about

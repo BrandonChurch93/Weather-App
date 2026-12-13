@@ -36,7 +36,7 @@ describe('the panels of the interface', () => {
     const { panels } = interfacePanels(at('search'), desktop, 'wind', wide);
     // The tab pill is dimmed with the screen (SCREENS.md 3): once, under the dim, never again over it.
     expect(panels.map((panel) => panel.id)).toEqual(['under:back-pill', 'under:tab-pill', 'under:tab-pill:now', 'search-dim', 'search-field']);
-    expect(panels[3]).toEqual({ id: 'search-dim', rect: { x: 0, y: 0, width: 1408, height: 792 }, radius: 0, kind: 'dim', brightness: 0.72, state: 'rest', phase: 1 });
+    expect(panels[3]).toEqual({ id: 'search-dim', rect: { x: 0, y: 0, width: 1408, height: 792 }, radius: 0, kind: 'dim', brightness: 0.66, state: 'rest', phase: 1 });
   });
   it('iPhone: the round search button; on Search the field\'s glass in its dark look and no dim, and the glyph', () => {
     expect(interfacePanels(at('now'), iphone, null, wide).panels.map((panel) => panel.id)).toEqual(['tab-pill', 'tab-pill:now', 'search-button']);

@@ -13,8 +13,9 @@ import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
+import { stormFraming } from '../../../scenes/storm/framing';
 import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
-import { stagedOn } from '../shared/staged';
+import { stagedOn, type Staged } from '../shared/staged';
 import styles from './group3.module.css';
 import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
@@ -170,6 +171,15 @@ export function rodY(box: Box, layout: Group3Layout, topFt: number, ft: number):
   return low - (ft / topFt) * (low - high);
 }
 
+/**
+ * The Storm picture on a phone lower than the reference frame, as the stage frames it there (shared/staged.ts, `stagedOn`), or
+ * null on the reference frame, on a taller phone and on every other layout: the marks then keep their reference places, to the bit.
+ */
+export function phoneRodStaged(frame: FrameLayout): Staged | null {
+  if (frame.layout !== 'iphone') return null;
+  return stormFraming(loadConfig(), { layout: 'iphone', width: frame.W, height: frame.H }) ? stagedOn(frame, 'storm') : null;
+}
+
 /** The rod marks as parts. They are type on a picture already described aloud as one thing (section 9), so they are not read again. */
 export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
@@ -180,19 +190,24 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (!box || first === undefined) return [];
   const at = ROD[layout];
   let marks = given;
+  // A phone lower than the reference frame: the stage lays the picture in the room between the heading and the facts
+  // (src/scenes/storm/framing.ts), so the marks stand where that framing lays the rod (shared/staged.ts); null elsewhere.
+  const staged = phoneRodStaged(frame);
   if (layout === 'iphone') {
     // A phone narrower than the reference frame has less room at the right of the rod: the marks stand as written
     // where each ends clear of the frame's edge, else the top mark is its number alone, as the marks under it are
     // written (the unit stands in the CLOUD TOP fact), else none stand (Short's own rule, `shortRodMarks`). The
     // width is the type box's safe one (capitals), some 10 px over the mark as drawn.
-    const room = (frame.W - frame.insets.right - PHONE_ROD_CLEAR - frame.x(box.x1 + at.out, 'centre')) / frame.s - at.rule - at.ruleGap;
+    const room = (frame.W - frame.insets.right - PHONE_ROD_CLEAR - (staged ? staged.x(box.x1) + at.out * frame.s : frame.x(box.x1 + at.out, 'centre'))) / frame.s - at.rule - at.ruleGap;
     const wide = (list: readonly RodMark[]): number => Math.max(...list.map((mark) => labelWide(mark.text, layout)));
     if (wide(marks) > room) marks = given.map((mark) => (mark.top ? { ...mark, text: writeHeightNumber(mark.ft) } : mark));
     if (wide(marks) > room) return [];
   }
   return marks.map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
-    at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
+    at: staged
+      ? { x: staged.x(box.x1) + at.out * frame.s, y: staged.y(rodY(box, layout, first.ft, mark.ft)), space: 'frame', from: ['left', 'top'], hang: ['left', 'middle'] }
+      : { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals after the rule.
     block: { x: at.rule + at.ruleGap, width: labelWide(mark.text, layout), height: roleHigh('label', layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (

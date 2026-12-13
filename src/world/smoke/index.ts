@@ -16,6 +16,7 @@ import { glassOfFrame } from '../glass/dress';
 import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
+import { VEIL, createVeil } from '../haze/veil';
 
 /** One layer of smoke: a card and its read of the tile. */
 export interface BillowLayer {
@@ -82,12 +83,22 @@ export const BILLOWS = {
   mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
   /** The finer read over the first: how many times finer across and up (it is as deep as the first, so it turns over with its billow and no faster), and its share of the field. */
   fine: [2.3, 0.34],
+  /** The fray at a billow's rim (SEEN Dec 12, 2026, 2:05 PM MT beside the approved picture: each billow ended on a smooth drawn line, flat sheets of soft cloth where the picture's smoke is torn at every rim; a harder edge alone, tries c1 and c2, stood as cut paper): the tile's grain, read `fine` times finer than the field and `seed` deeper in the tile, travelling with its layer, moves the field's level by `wear` times its distance from its middle (`mid`, the grain's median on the tile), so a rim is worn into threads and holes. Two reads a loop apart, mixed as the field's are, with their spread kept, so the loop closes at any speed. The light on a billow reads `lit` of it (all of it: the light stood as grain). By eye. */
+  fray: { fine: 6, mid: 0.502, wear: 0.12, lit: 0.35, seed: 0.31 },
   /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
   top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
   /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
   edge: [0.5, 0.6], core: [0.57, 0.66], thin: [0.5, 0.58],
   /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. More relief, Dec 12, 2026 (the billows of the mass above were not told one from another): gain 9 to 14, shade 0.3 to 0.2. */
   step: 0.035, toLight: [0.35, 0.94], gain: 14, shade: 0.2,
+  /**
+   * The far side is the sun's doing (fault row 522, SEEN Dec 12, 2026, 10:40 PM MT at 8:55 PM, the sun 4.1 degrees down,
+   * at 3 times the light: the lit band of the bank held upright dark blocks with level tops, and a Moon ball's glass
+   * showed them small as a blocky rectangle; by knock-out the blocks were the billows' far sides, lit from above by a
+   * sun that had set): the far side keeps `shade` with the sun at and over `shadeSunDeg[1]` (and where the height is
+   * not known) and all of the light at and under `shadeSunDeg[0]`, eased between, as the sun's body leaves (D724).
+   */
+  shadeSunDeg: [-3, 0],
   /**
    * The light by height (SEEN Dec 12, 2026, 12:25 AM MT, the film's close-up beside the approved picture: ours one even
    * brown from top to foot, the picture's a charcoal mass over the orb and a pale glow low, by the horizon): the smoke
@@ -181,7 +192,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
 ${SHADE_GLSL}
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright, uShade;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -209,13 +220,19 @@ void main(){
   vec2 px = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${f(B.pxLeast)});
   float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));
   stands += ${f(B.glowRightStands)} * peach;
-  float d = smoke(q), x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
-  float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
+  float d = smoke(q);
+  // The fray: fine threads and grain wear the billow's rim, so its edge is torn smoke and never a drawn line. Two reads a loop apart, as the field's.
+  vec3 fq = vec3(q * ${f(B.fray.fine)}, uLayer.z + ${f(B.fray.seed)});
+  vec4 f1 = texture(uVapourNoise, fq - vec3(uFlow.x * uFlow.z * ${f(B.fray.fine)}, 0.0, 0.0)), f2 = texture(uVapourNoise, fq - vec3(uFlow.x * (uFlow.z - 1.0) * ${f(B.fray.fine)}, 0.0, 0.0));
+  float fray = (mix(f1.a, f2.a, uFlow.z) - ${f(B.fray.mid)}) / sqrt(uFlow.z * uFlow.z + (1.0 - uFlow.z) * (1.0 - uFlow.z));
+  float d0 = d; d += ${f(B.fray.wear)} * fray;
+  float x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
+  float lit = clamp(0.5 + ${f(B.gain)} * (d0 + ${f(B.fray.wear * B.fray.lit)} * fray - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   high = max(high, ${f(B.massDark)} * inMass);
   vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);
   vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, xc)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, xc));
-  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
+  vec3 col = body * light * mix(uShade, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
   col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach;
   ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
@@ -264,6 +281,14 @@ export function billowHue(sunDeg: unknown): number {
   return 1 - (1 - B.duskHue) * under;
 }
 
+/** The share of the light a billow's far side keeps at a sun height: `shade` at and over `shadeSunDeg[1]` (and where the height is not known), all of it at and under `shadeSunDeg[0]`, eased between. */
+export function billowShade(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return B.shade;
+  const t = Math.min(1, Math.max(0, (sunDeg - B.shadeSunDeg[0]) / (B.shadeSunDeg[1] - B.shadeSunDeg[0])));
+  const day = t * t * (3 - 2 * t);
+  return B.shade * day + (1 - day);
+}
+
 /** How far the right of the orb is bright at a sun height: whole at and over `glowRightSunDeg[1]` (and where the height is not known), none at and under `glowRightSunDeg[0]`, eased between. */
 export function billowBright(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
@@ -298,11 +323,12 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 }, uShade: { value: B.shade } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
   let made = false, cards = 0;
+  const veil = createVeil(renderer);
   // The frame's own light and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
@@ -333,6 +359,9 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       material.uniforms.uHue!.value = billowHue(sunDeg);
       material.uniforms.uGlow!.value = billowGlow(sunDeg);
       material.uniforms.uBright!.value = billowBright(sunDeg);
+      material.uniforms.uShade!.value = billowShade(sunDeg);
+      // D687 (lab): after the glass, the warm veil before the Moon (../haze/veil.ts).
+      if (pass.name === VEIL.pass) veil.draw(pass, VEIL.kinds.smoke);
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;
@@ -360,7 +389,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
       return false;
     },
-    dispose() { material.dispose(); mesh.geometry.dispose(); },
+    dispose() { material.dispose(); mesh.geometry.dispose(); veil.dispose(); },
   };
 }
 
