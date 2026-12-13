@@ -230,15 +230,21 @@ export function ribbonLine(pieces: readonly WorldObject[], sunrise: WorldObject 
   if (!pieces.length) return [];
   const L = RIBBON.line, middle = pieces[pieces.length >> 1].at.position, tubeM = pieces[0].box[1] / 2;
   const to = (sunrise && sunrise.values.held !== true ? sunrise.at.position[0] : Infinity) - middle[0];
-  const path = ribbonPath(pieces).path.filter((point) => point[0] <= to);
+  const whole = ribbonPath(pieces).path, west = whole.filter((point) => point[0] <= to);
+  // LAB cell C3: the line runs on from the sunrise to the east end, there of the gold's colour (`RIBBON.line.on` chords); it starts at the west reach's last point, so no gap stands between the two.
+  const east = west.length ? [west[west.length - 1], ...whole.filter((point) => point[0] > to)] : [];
+  return [...lineOn(west, L.bands, tubeM, RIBBON.bead.rgb), ...lineOn(east, L.on, tubeM, RIBBON.glow.rgb)];
+}
+function lineOn(path: [number, number][], bands: number, tubeM: number, tint: readonly [number, number, number]): GlassInnerLight[] {
+  const L = RIBBON.line;
   if (path.length < 2) return [];
   // The chords: from a point of the line the farthest point whose chord leaves the line by no more than `within`; the least `within` that takes `bands` chords or fewer.
   const off = (a: number, b: number): number => { let most = 0; const dx = path[b][0] - path[a][0], dy = path[b][1] - path[a][1], long = Math.hypot(dx, dy) || 1; for (let k = a + 1; k < b; k++) most = Math.max(most, Math.abs((path[k][0] - path[a][0]) * dy - (path[k][1] - path[a][1]) * dx) / long); return most; };
   const chords = (within: number): number[] => { const knots = [0]; while (knots[knots.length - 1] < path.length - 1) { let b = knots[knots.length - 1] + 1; while (b + 1 < path.length && off(knots[knots.length - 1], b + 1) <= within) b++; knots.push(b); } return knots; };
   let low = 0, high = tubeM * 64;
-  for (let turn = 0; turn < 24; turn++) { const mid = (low + high) / 2; if (chords(mid).length - 1 <= L.bands) high = mid; else low = mid; }
+  for (let turn = 0; turn < 24; turn++) { const mid = (low + high) / 2; if (chords(mid).length - 1 <= bands) high = mid; else low = mid; }
   const knots = chords(high);
-  return knots.slice(1).map((b, k) => { const w = path[knots[k]], e = path[b]; return { at: [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2, 0] as const, along: [(e[0] - w[0]) / 2, (e[1] - w[1]) / 2, 0] as const, radiusM: tubeM * L.radius, amount: L.amount, tint: RIBBON.bead.rgb }; });
+  return knots.slice(1).map((b, k) => { const w = path[knots[k]], e = path[b]; return { at: [(w[0] + e[0]) / 2, (w[1] + e[1]) / 2, 0] as const, along: [(e[0] - w[0]) / 2, (e[1] - w[1]) / 2, 0] as const, radiusM: tubeM * L.radius, amount: L.amount, tint }; });
 }
 
 /**

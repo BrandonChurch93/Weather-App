@@ -330,7 +330,7 @@ export const RIBBON = {
   /** LAB (row 612, cell T1): the tube's own words over the rod's dress. `clear`: the body is never darker than what stands straight behind it. */
   dress: { clear: true },
   /** LAB (row 612, cell T2): the tube's standing line, of the bead's colour: `bands` lights end to end from the west end to the sunrise (the dress takes 8 lights: the gold's bands are 4 for it), `radius` in times of the tube's, `amount` its light. Starting numbers. */
-  line: { bands: 4, radius: 0.07, amount: 3 },
+  line: { bands: 4, radius: 0.07, amount: 3, on: 3 }, // LAB cell C3: `on` chords more carry the line on from the sunrise to the east end, in the gold's colour
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
