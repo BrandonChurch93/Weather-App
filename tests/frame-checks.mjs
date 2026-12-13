@@ -275,10 +275,10 @@ await withApp(async ({ browser, origin }) => {
         // Who dims (METHOD part 15): the canvas, by the panel `search-dim` over the picture, the page dimming the interface underneath by the same share and laying no layer of its own; or the page's one flat layer (the named fallback).
         if (fromWind.panelsBy === 'canvas') {
           if (fromWind.dimBy !== 'canvas' || fromWind.dim !== 'rgba(0, 0, 0, 0)') failures.push(`${size}: the canvas draws the glass and the page's dim is ${fromWind.dim} by ${fromWind.dimBy}`);
-          if (fromWind.underFilter !== 'brightness(0.72)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.72)`);
+          if (fromWind.underFilter !== 'brightness(0.66)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.66)`);
           const handed = await page.evaluate(() => window.drawn.interfacePanels().panels.filter((panel) => panel.kind === 'dim').map((panel) => ({ id: panel.id, brightness: panel.brightness })));
-          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.72) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.72`);
-        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
+          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.66) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.66`);
+        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.34)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
         if (fromWind.route !== 'search') failures.push(`${size}: "/" did not open Search`);
       }
       await page.keyboard.press('Escape');
