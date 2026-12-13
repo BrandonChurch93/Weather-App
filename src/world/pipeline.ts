@@ -62,7 +62,7 @@ import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
 import { COLD_HALO, HALO_VERT, HALO_FRAG, haloShare } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
-import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
+import { DIM_FRAG, lightOfShown, POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
@@ -764,6 +764,19 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
+  // Row 486: the dim of the seen picture (./light/post.ts, DIM_FRAG). The scene as it stands is copied into the
+  // target behind the glass (free once the front is drawn) and written back as the light that shows `keep` of it.
+  const dimTex = new THREE.DataTexture(Uint16Array.from(lightOfShown(GRADE.contrast), (v) => THREE.DataUtils.toHalfFloat(v)), 512, 1, THREE.RedFormat, THREE.HalfFloatType);
+  dimTex.minFilter = dimTex.magFilter = THREE.LinearFilter; dimTex.needsUpdate = true;
+  const dimMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: DIM_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture }, uLightOf: { value: dimTex }, uExposure: postMat.uniforms.uExposure, uContrast: postMat.uniforms.uContrast, uSat: postMat.uniforms.uSat, uKeep: { value: 1 } } });
+  const sDim = single(new THREE.Mesh(quad, dimMat));
+  const dimShown = (keep: number): void => {
+    const into = renderer.getRenderTarget();
+    if (!(keep < 1) || !into) return;
+    copyMat.uniforms.uTex.value = into.texture; renderer.setRenderTarget(rtBehind); renderer.render(sCopy, cam);
+    dimMat.uniforms.uTex.value = rtBehind.texture; dimMat.uniforms.uKeep.value = Math.max(0, keep);
+    renderer.setRenderTarget(into); renderer.render(sDim, cam);
+  };
   // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
   // size of the one before. No config for it, or a strength of zero, draws none of it.
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
@@ -1387,7 +1400,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, dim: dimShown, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
     const view = frame.format.diagnostic;
     const layer = view === null ? undefined : LAYER_VIEWS.get(view);
@@ -1533,7 +1546,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pano.dispose();
       publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
     }
-    if (last !== false) ownMats.forEach((m) => m.dispose());
+    if (last !== false) { ownMats.forEach((m) => m.dispose()); dimTex.dispose(); }
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: every
   // held mesh of the cloud (the finest too: a page that begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame), every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
