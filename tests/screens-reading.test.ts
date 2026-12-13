@@ -189,7 +189,9 @@ describe('the five reading pages on the showcase day', () => {
     expect(textOf(part(parts, 'own:line'))).toBe('Waxing crescent');
     expect(textOf(part(parts, 'own:sentence'))).toBe('Sets before midnight. Stars after.');
     expect(textOf(part(parts, 'fact:0'))).toBe('MOONSET|11:46|PM');
-    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|10:45|AM');
+    // Restated Dec 13, 2026 (the lead's D1294 item 9 and D1302): the made day's next rise is Friday's, and a time that
+    // is not on the page's own day wears its day. It read 'MOONRISE|10:45|AM' after a set of 11:46 PM.
+    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|Fri 10:45|AM');
     expect(textOf(part(parts, 'fact:2'))).toBe('FULL MOON|June 29');
   });
 
@@ -198,7 +200,7 @@ describe('the five reading pages on the showcase day', () => {
     const at = (text: string, raw: number): Value => ({ text, spoken: text, raw });
     const labels = (set: Value | undefined, rise: Value | undefined): string[] => riseAndSet(set, rise).map((fact) => `${fact.label} ${fact.values[0]?.text ?? ''}`.trim());
     expect(labels(at('7:29 PM', 2000), at('3:19 PM', 1000))).toEqual(['MOONRISE 3:19 PM', 'MOONSET 7:29 PM']);
-    expect(labels(at('11:46 PM', 1000), at('10:45 AM', 2000))).toEqual(['MOONSET 11:46 PM', 'MOONRISE 10:45 AM']);
+    expect(labels(at('11:46 PM', 1000), at('Fri 10:45 AM', 2000))).toEqual(['MOONSET 11:46 PM', 'MOONRISE Fri 10:45 AM']);
     expect(labels(undefined, at('3:19 PM', 1000))).toEqual(['MOONSET', 'MOONRISE 3:19 PM']);
     expect(labels(at('7:29 PM', 2000), undefined)).toEqual(['MOONSET 7:29 PM', 'MOONRISE']);
     // The made day keeps the pictures' order: its set comes first.
