@@ -538,7 +538,16 @@ export const RING_MARK = {
    * and back on the tube, it stands at the tip of the ray that lies along the tube, as on the tree. NOT CURED HERE: a wider reach would
    * cure it and would move rainbow's mark at 7:42 PM (0.0345 m from the 8 seat).
    */
-  beside: { reach: 0.4, clear: 0.62, power: 4 },
+  beside: { reach: 0.4, clear: 0.642, power: 4, gap: 0.05, round: 2 },
+  /**
+   * LAB (the lead's D1168 (b) of Dec 13, 2026): the reach follows the seat's icon's own extent. `extent`: how far an icon's body
+   * reaches from its box's middle, in shares of the span, MEASURED from its mesh on the ring (I01, the rayed sun: 0.515 at medium,
+   * 0.592 at small; the larger is entered). An icon entered here is passed on a round path about its seat: reach and clear are both
+   * its extent and `beside.gap`, and the path's power is `beside.round` (2: at one distance from the seat all the way, less the
+   * tube's curve). An icon not entered keeps `beside.reach`. `beside.clear` is the sun's (0.592 + 0.05) so the ball does not
+   * step when the hour passes and the seat's icon changes.
+   */
+  extent: { I01: 0.592 } as Readonly<Record<string, number>>,
 } as const;
 export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 /**

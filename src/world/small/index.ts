@@ -15,7 +15,7 @@ import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
 import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { markBeside } from './beside';
+import { besideOf, markBeside } from './beside';
 import { byNight, markLevel, ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
@@ -1057,7 +1057,7 @@ const markWear = (r: number, level: number, own: number = RING_MARK.steps): Glas
 /** LAB: the mark's night share and its path's numbers, tried on the page (globalThis.__labNow = { night, clear, power }); absent: the settings'. */
 const LAB_NOW = (): { night?: number; clear?: number; power?: number } | undefined => (globalThis as { __labNow?: { night?: number; clear?: number; power?: number } }).__labNow;
 // The NOW mark's place by an hour's seat is ./beside.ts (pure, so the word NOW's seat reads the same rule without a draw).
-export { markBeside, markInward, markInwardAt } from './beside';
+export { besideOf, markBeside, markInward, markInwardAt } from './beside';
 /** The glass's opacity for the mark at a seen share `o` (settings: RING_MARK.even): the peak rises evenly to the knee, then the glow comes in. */
 const markSeen = (o: number, q0?: number): number => {
   const lab = LAB_MARK(), e = RING_MARK.even, q = q0 ?? lab?.[2] ?? e.q, power = lab?.[3] ?? e.power, knee = lab?.[4] ?? e.knee, top = lab?.[5] ?? e.top, fit = (u: number): number => (q * u ** power) / (1 + q - u), low = fit(top), t = (o - knee) / (1 - knee);
@@ -1228,7 +1228,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       }
       for (const { object: mark, glass, vapour, opacity, radius } of ownHere ? marks : []) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
-        const labAt = (globalThis as { __labMarkAt?: number }).__labMarkAt, at0 = labAt === undefined || !hours[labAt] ? mark.at.position : hours[labAt].at.position /* LAB: the mark staged at an hour's seat */, seat = hours.reduce<(typeof hours)[number] | undefined>((least, hour) => (!least || Math.hypot(hour.at.position[0] - at0[0], hour.at.position[1] - at0[1]) < Math.hypot(least.at.position[0] - at0[0], least.at.position[1] - at0[1]) ? hour : least), undefined), [x, y, z] = seat && middle ? markBeside(at0, seat.at.position, middle, seat.box[0] * seat.at.scale[0], r, { ...RING_MARK.beside, ...LAB_NOW() }) : at0, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, all = Math.hypot(dx, dy, dz) || 1, front0 = (tubeM * RING.frontTubes) / all;
+        const labAt = (globalThis as { __labMarkAt?: number }).__labMarkAt, at0 = labAt === undefined || !hours[labAt] ? mark.at.position : hours[labAt].at.position /* LAB: the mark staged at an hour's seat */, seat = hours.reduce<(typeof hours)[number] | undefined>((least, hour) => (!least || Math.hypot(hour.at.position[0] - at0[0], hour.at.position[1] - at0[1]) < Math.hypot(least.at.position[0] - at0[0], least.at.position[1] - at0[1]) ? hour : least), undefined), [x, y, z] = seat && middle ? markBeside(at0, seat.at.position, middle, seat.box[0] * seat.at.scale[0], r, { ...besideOf(typeof seat.values.code === 'string' ? seat.values.code : null), ...LAB_NOW() }) : at0, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, all = Math.hypot(dx, dy, dz) || 1, front0 = (tubeM * RING.frontTubes) / all;
         // A mark in a move stands before an hour that forms at its seat (the stage's finding of Dec 9, 2026, 7:10 PM MT: the hour's bodies hid it in one frame): nearer the eye along the sight by `before` of an hour's span, and smaller by as much, so its place and size in the picture are the same.
         const before = (globalThis as { __labMarkBefore?: number }).__labMarkBefore ?? RING_MARK.before, front = !rest && (opacity < 1 || radius < 1) && hours[0] ? front0 + (before * hours[0].box[0] * hours[0].at.scale[0]) / all : front0, held0 = (1 - front) / (1 - front0);
         // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.

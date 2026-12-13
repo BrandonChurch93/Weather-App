@@ -7,6 +7,17 @@ import { RING_MARK } from './settings';
 export type Beside = { readonly reach: number; readonly clear: number; readonly power: number };
 
 /**
+ * The path's numbers for the icon on the nearest seat (settings: RING_MARK.extent; the lead's D1168 (b)): an icon whose extent is
+ * entered is passed on a round path that clears it by `gap`; any other keeps the settings' reach.
+ */
+export function besideOf(code?: string | null): Beside {
+  const B = RING_MARK.beside, extent = code == null ? undefined : RING_MARK.extent[code];
+  if (extent === undefined) return B;
+  const reach = Math.max(B.reach, extent + B.gap);
+  return { reach, clear: Math.max(B.clear, reach), power: B.round };
+}
+
+/**
  * How far toward the ring's middle the mark stands off the tube's line when its place on the tube is `d` from the middle of the
  * nearest hour's seat. `span` is the hour's box, `r` the ball's radius, all in one unit. Outside the reach: 0. At the hour:
  * `span * clear + r`.

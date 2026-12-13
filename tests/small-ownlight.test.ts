@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { exposureOf } from '../src/world/sky/air';
 import { heldFire, markBeside, piecesOf } from '../src/world/small';
-import { markInward, markInwardAt } from '../src/world/small/beside';
+import { besideOf, markInward, markInwardAt } from '../src/world/small/beside';
 import { markLevel, ownLightLevel, ownLightShare } from '../src/world/small/ownlight';
 import { DRAWN_CODES, DUST, NIGHT_LINE, OWN_LIGHT, RING_MARK } from '../src/world/small/settings';
 
@@ -116,6 +116,22 @@ describe('the NOW mark and Dust\'s hour icon against the hour', () => {
     expect(markInwardAt(7.7, radius, span, r)).toBe(0); // rainbow at 7:42 PM: on the tube
     expect(markInwardAt(10 + 16 / 60, radius, span, r)).toBeGreaterThan(0); // 10:16 PM: still beside
     expect(markInwardAt(10 + 17 / 60, radius, span, r)).toBe(0); // 10:17 PM: back on the tube
+  });
+  it('a rayed sun on the seat is passed on a round path whose every minute is clear of its ray tips, and no other icon changes the reach (D1168 b)', () => {
+    const B = RING_MARK.beside, sun = besideOf('I01'), ringM = 0.22, spanM = 0.0594, r = 0.008, tips = RING_MARK.extent.I01! * spanM;
+    for (const code of ['I12', 'I06', 'clear-night', null, undefined]) expect(besideOf(code)).toBe(B); // rainbow's 8 seat holds I12: its reach is as it was
+    expect(sun.reach).toBeCloseTo(RING_MARK.extent.I01! + B.gap, 12);
+    expect(sun.clear).toBe(B.clear); // the ball does not step when the hour passes and a sun takes the seat
+    expect(sun.power).toBe(B.round);
+    const seat = [ringM * Math.sin((10 * Math.PI) / 6), ringM * Math.cos((10 * Math.PI) / 6)] as const;
+    let least = Infinity, off = 0;
+    for (let minute = -30; minute <= 30; minute += 0.05) {
+      const face = 10 + minute / 60, inward = markInwardAt(face, ringM, spanM, r, sun), at = [(ringM - inward) * Math.sin((face * Math.PI) / 6), (ringM - inward) * Math.cos((face * Math.PI) / 6)] as const;
+      least = Math.min(least, Math.hypot(at[0] - seat[0], at[1] - seat[1]) - r - tips);
+      if (inward > 0) off += 0.05;
+    }
+    expect(least).toBeGreaterThan(0.0005); // the ball's edge at least half a millimetre off the ray tips at every minute
+    expect(off).toBeGreaterThan(46); expect(off).toBeLessThan(49); // MEASURED consequence: off the tube about 24 minutes each side of a sun's hour
   });
   it('Dust\'s hour icon I30 keeps DUST.night of its held lights in the full night, and with the sun up they are as they were', () => {
     for (const [scale, where] of [['small', 'box'], ['medium', 'ring']] as const) {
