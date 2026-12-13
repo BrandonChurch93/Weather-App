@@ -373,8 +373,12 @@ export const RIBBON = {
  * upright (0 at the crown, whole on the legs), which thins its outline's bright lines: MEASURED on Desktop at 7:42 PM, the left side's
  * marks' brightest over their ground 126 to 147 at 0 (white bars), 106 to 141 at 0.5, 70 to 105 at 0.65, none found at 0.72 and 0.8
  * (flat grey, no line); the picture's 24 to 43. The crown's rows are the same at all five. Starting numbers.
+ * `image.tube` (Dec 13, 2026; the lead's D937): the share of the tube that its image in the water is drawn at. The times at the feet
+ * ("5:32 AM", "8:30 PM") stand on the feet's image, and at the whole the type judge read five lines over their ink's limit (0.141) on
+ * main `35741145`: MEASURED, the ground of "8:30 PM" on Desktop at 7:42 PM 0.183 at 1, 0.140 at 0.7 (under by 0.001, too thin), 0.115 at
+ * 0.55; the greatest of eleven turns at 0.55 is 0.121. The pale flat feet are the cause and stay open; this holds the type meanwhile.
  */
-export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, lieFlat: 0.65, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 } } as const;
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, leanDeg: 25, lieFlat: 0.65, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] }, body: { blur: 0.35, rim: 1 }, marks: { blur: 1, rim: 7, rimThin: 0.4, edgeCoverPx: 1 }, image: { tube: 0.55 } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
