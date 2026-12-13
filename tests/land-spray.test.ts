@@ -23,7 +23,9 @@ describe('the rain\'s light under a Map cloud as a spray', () => {
   it('the cloud\'s light is a spray on every layout and the cell\'s is none; whole, it is the frame\'s light of a cloud that stands, and stands for one that is not there', () => {
     for (const layout of ['', 'ipad', 'iphone']) {
       const [cloud, cell] = cloudGlows([body('map-clouds'), body('storm-cells')], UV, SIZE[0], SIZE[1], layout);
-      expect(cloud!.spray, layout).toEqual(layout ? { ...SPRAY, wash: 1, rag: cloud!.spray!.rag } : SPRAY);
+      // Restated Dec 13, 2026 (lab (b), D947). Old: the tablet's and the phone's spray is the one spray but for its wash and rag. New: but for its light's own dust too (more of it there, held less).
+      expect(cloud!.spray, layout).toEqual(layout ? { ...SPRAY, wash: 1, rag: cloud!.spray!.rag, own: { ...SPRAY.own!, dustFade: cloud!.spray!.own!.dustFade, dustGain: cloud!.spray!.own!.dustGain } } : SPRAY);
+      if (layout) { expect(cloud!.spray!.own!.dustFade, layout).toBeLessThan(SPRAY.own!.dustFade); expect(cloud!.spray!.own!.dustGain, layout).toBeGreaterThan(SPRAY.own!.dustGain); }
       expect(cloud!.spray!.rag, layout).toBeGreaterThan(0);
       expect(cell!.spray, layout).toBeUndefined();
       expect(cloudGlowWhole(body('map-clouds'), UV, SIZE[0], SIZE[1], layout)).toEqual(cloud);

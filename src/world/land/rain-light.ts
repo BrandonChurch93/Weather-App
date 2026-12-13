@@ -5,7 +5,7 @@
  * own body, a sheet draped on the land's top under the cloud. The picture is the same numbers in every call: no clock, no
  * chance. What it still lacks is said in the lab's mail (it is a first form).
  */
-import { BufferAttribute, BufferGeometry, CustomBlending, DataTexture, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, CustomBlending, DataTexture, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, type Camera, type Matrix4, type WebGLRenderer } from 'three';
 import { hashToUnit } from '../../core/random';
 import { warmScene } from './door';
 import type { RainOwn } from './settings';
@@ -38,7 +38,7 @@ export function rainLightAt(x: number, y: number, set: RainOwn): { light: number
   const wisps = smooth(1 - set.wispThin, 1, ridge) * Math.exp(-far * set.fall * set.wispReach);
   // The milk and the knots stand on a calmer body (the streaks taken out of it by the share calm): a wide core, not bands.
   const still = 1 - Math.exp(-set.full * Math.exp(-far * set.fall) * (1 - set.tear + 2 * set.tear * lumps(1.5 * wx + 7, 1.5 * wy + 19, 3)) * (streak + (1 - streak) * set.calm));
-  return { light: Math.min(1, Math.max(0, 1.35 * body - 0.12) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
+  return { light: Math.min(1, 1.25 * body * smooth(0.03, 0.35, body) + set.wisps * wisps * (1 - body)), milk: smooth(set.milk[0], set.milk[1], still), knot: smooth(set.knotAt[0], set.knotAt[1], still) };
 }
 
 /**
@@ -54,6 +54,24 @@ export function rainLightPicture(set: RainOwn): { width: number; height: number;
     bytes[(j * width + i) * 4] = Math.round(255 * at.light * edge); bytes[(j * width + i) * 4 + 1] = Math.round(255 * at.milk); bytes[(j * width + i) * 4 + 2] = Math.round(255 * at.knot); bytes[(j * width + i) * 4 + 3] = 255;
   }
   return { width, height, bytes };
+}
+
+/** The grain's picture: `GRAIN_SIDE` texels a side, the same at both ends of each side (it is laid again and again), 0 to 255: fine grains over soft lumps. */
+export const GRAIN_SIDE = 64;
+export function rainLightGrain(): Uint8Array {
+  const bytes = new Uint8Array(GRAIN_SIDE * GRAIN_SIDE * 4), wrap = (n: number, of: number): number => ((n % of) + of) % of;
+  // A soft lump of a grid that closes on itself (`cells` a side).
+  const soft = (x: number, y: number, cells: number, k: number): number => {
+    const gx = (x / GRAIN_SIDE) * cells, gy = (y / GRAIN_SIDE) * cells, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const at = (i: number, j: number): number => hashToUnit(SEED + k, wrap(i, cells), wrap(j, cells));
+    const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+    return a + (b - a) * sx + (c + (d - c) * sx - a - (b - a) * sx) * sy;
+  };
+  for (let j = 0; j < GRAIN_SIDE; j++) for (let i = 0; i < GRAIN_SIDE; i++) {
+    const value = 0.5 * hashToUnit(SEED + 21, i, j) + 0.3 * soft(i, j, 16, 22) + 0.2 * soft(i, j, 5, 23);
+    bytes.fill(Math.round(255 * value), (j * GRAIN_SIDE + i) * 4, (j * GRAIN_SIDE + i) * 4 + 4);
+  }
+  return bytes;
 }
 
 /** Where the light's patch lies on the stage's ground for a light at (x, z) of radius `radiusM`, `wide` times as wide: its middle and its half sides, metres. */
@@ -73,12 +91,14 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 const FRAG = `
-uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost; uniform vec2 uCover;
+uniform sampler2D uPicture; uniform vec2 uShow; uniform vec3 uWash; uniform vec3 uMilk; uniform vec3 uKnot; uniform float uMost; uniform vec2 uCover; uniform sampler2D uGrain; uniform vec2 uGrainSet;
 varying vec2 vUv; varying float vOn;
 void main() {
   vec4 picture = texture2D(uPicture, vUv);
   // A light rain's light is thin, not grey: what stands there rises fast with the light and never passes the whole.
-  float there = (1.0 - exp(-uMost * picture.r * uShow.x)) * vOn;
+  // The grain: the light is thinner at the grain's dark points (the picture is twice as many times across as down, as the patch is).
+  float grain = 1.0 - uGrainSet.x * (1.0 - texture2D(uGrain, vUv * vec2(uGrainSet.y, 0.5 * uGrainSet.y)).r);
+  float there = (1.0 - exp(-uMost * picture.r * grain * uShow.x)) * vOn;
   // What is under it is hidden only by the share uCover (less at the wash, more at the milk): the land's relief stands in the light.
   gl_FragColor = vec4(mix(mix(uWash, uMilk, picture.g), uKnot, picture.b) * there, there * mix(uCover.x, uCover.y, picture.g));
 }`;
@@ -106,11 +126,13 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
   geometry.setIndex(new BufferAttribute(index, 1));
   const made = rainLightPicture(set), picture = new DataTexture(made.bytes, made.width, made.height, RGBAFormat);
   picture.magFilter = LinearFilter; picture.minFilter = LinearFilter; picture.flipY = false; picture.needsUpdate = true;
+  const grain = new DataTexture(rainLightGrain(), GRAIN_SIDE, GRAIN_SIDE, RGBAFormat);
+  grain.magFilter = LinearFilter; grain.minFilter = LinearFilter; grain.wrapS = RepeatWrapping; grain.wrapT = RepeatWrapping; grain.flipY = false; grain.needsUpdate = true;
   const show = new Vector2();
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most }, uCover: { value: new Vector2(set.cover[0], set.cover[1]) } },
+    uniforms: { uPicture: { value: picture }, uShow: { value: show }, uWash: { value: new Vector3(...set.wash) }, uMilk: { value: new Vector3(...set.core) }, uKnot: { value: new Vector3(...set.knot) }, uMost: { value: set.most }, uCover: { value: new Vector2(set.cover[0], set.cover[1]) }, uGrain: { value: grain }, uGrainSet: { value: new Vector2(set.grain[0], set.grain[1]) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -142,6 +164,6 @@ export function drawRainLight(renderer: WebGLRenderer | null, set: RainOwn): Rai
       warmScene(renderer, scene);
       return true;
     },
-    dispose() { geometry.dispose(); material.dispose(); picture.dispose(); },
+    dispose() { geometry.dispose(); material.dispose(); picture.dispose(); grain.dispose(); },
   };
 }
