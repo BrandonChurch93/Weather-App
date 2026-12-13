@@ -770,7 +770,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const localAt = (dayOffset: number, hour: number): number => u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + dayOffset, hour, 0, zone);
     const moonriseShown = inReach(moonTimes.moonriseMs);
     const darkAt = (ms: number | null): boolean => ms !== null && (sunAt(ms)?.altitudeDeg ?? 0) <= 0;
-    const said = moonSentence({ hour: clockDay.hour, noonMs: localAt(0, 12), midnightMs: localAt(1, 0), nextNoonMs: localAt(1, 12), moonsetMs: moonset, moonriseMs: moonriseShown, moonsetDark: darkAt(moonset), moonriseDark: darkAt(moonriseShown), altitudeDeg: moon.altitudeDeg });
+    const said = moonSentence({ hour: clockDay.hour, noonMs: localAt(0, 12), eveningMs: localAt(0, 18), midnightMs: localAt(1, 0), nextNoonMs: localAt(1, 12), moonsetMs: moonset, moonriseMs: moonriseShown, moonsetDark: darkAt(moonset), moonriseDark: darkAt(moonriseShown), altitudeDeg: moon.altitudeDeg });
     const starsAfter = said.setMs !== null && everyHour(Math.max(said.setMs - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07']);
     put('moon.outlook', starsAfter ? `${said.words} ${MOON_WORDS.stars}` : said.words, said.setMs ?? clockMs);
   }

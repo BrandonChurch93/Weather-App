@@ -3,14 +3,14 @@
 //
 // The first sentence says what the moon does next, in the words of the approved picture ("Sets before midnight."):
 //
-//   the moon is up     the next set    this morning | before midnight | after midnight | not this night: "Up all night."
-//   the moon is down   the next rise   this morning | before midnight | after midnight | not this night: "Down all night."
+//   the moon is up     the next set    this morning | this afternoon | before midnight | after midnight | not this night: "Up all night."
+//   the moon is down   the next rise   this morning | this afternoon | before midnight | after midnight | not this night: "Down all night."
 //
-// "This morning" is before noon of the clock's own day; "before midnight" from that noon to the midnight that ends the
-// day; "after midnight" from that midnight to the noon after it, and only while the sun is down (a moon that sets after
-// sunrise was up all night). Between midnight and 4 AM the night in progress is the one spoken of, so an event of the
-// afternoon or later is "not this night". With no event in reach (a polar moon that circles above the horizon or stays
-// under it) the moon is up or down "all night" by where it stands now.
+// "This morning" is before noon of the clock's own day; "this afternoon" from that noon to 6 PM; "before midnight" from
+// 6 PM to the midnight that ends the day; "after midnight" from that midnight to the noon after it, and only while the
+// sun is down (a moon that sets after sunrise was up all night). Between midnight and 4 AM the night in progress is the
+// one spoken of, so an event of the afternoon or later is "not this night". With no event in reach (a polar moon that
+// circles above the horizon or stays under it) the moon is up or down "all night" by where it stands now.
 //
 // The second sentence, "Stars after.", follows a set only, and only when the caller finds the sky clear from that set
 // until 4 AM (the kit's rule: every hour's icon I06 or I07).
@@ -19,8 +19,9 @@
 export interface MoonNight {
   /** The clock's local hour, 0 to 23. */
   hour: number;
-  /** Noon of the clock's local day, the midnight that ends that day, and the noon after it. */
+  /** Noon and 6 PM of the clock's local day, the midnight that ends that day, and the noon after it. */
   noonMs: number;
+  eveningMs: number;
   midnightMs: number;
   nextNoonMs: number;
   moonsetMs: number | null;
@@ -33,8 +34,8 @@ export interface MoonNight {
 }
 
 export const MOON_WORDS = {
-  set: { morning: 'Sets this morning.', before: 'Sets before midnight.', after: 'Sets after midnight.', none: 'Up all night.' },
-  rise: { morning: 'Rises this morning.', before: 'Rises before midnight.', after: 'Rises after midnight.', none: 'Down all night.' },
+  set: { morning: 'Sets this morning.', afternoon: 'Sets this afternoon.', before: 'Sets before midnight.', after: 'Sets after midnight.', none: 'Up all night.' },
+  rise: { morning: 'Rises this morning.', afternoon: 'Rises this afternoon.', before: 'Rises before midnight.', after: 'Rises after midnight.', none: 'Down all night.' },
   stars: 'Stars after.',
 } as const;
 
@@ -59,6 +60,7 @@ export function moonSentence(night: MoonNight): { words: string; setMs: number |
   const inProgress = night.hour < NIGHT_ENDS_HOUR;
   let said: string = words.none;
   if (event !== null && event < night.noonMs) said = words.morning;
+  else if (event !== null && event < night.eveningMs && !inProgress) said = words.afternoon;
   else if (event !== null && event < night.midnightMs && !inProgress) said = words.before;
   else if (event !== null && event < night.nextNoonMs && !inProgress && dark) said = words.after;
   return { words: said, setMs: up && said !== words.none ? event : null };
