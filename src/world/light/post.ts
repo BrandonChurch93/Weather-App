@@ -93,3 +93,49 @@ void main(){
   c = mix(c * 12.92, 1.055 * vec3(safePow(c.r, 1.0 / 2.4), safePow(c.g, 1.0 / 2.4), safePow(c.b, 1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
   gl_FragColor = vec4(c, 1.0);
 }`;
+
+/**
+ * Row 486: THE DIM OF THE SEEN PICTURE. A dim laid in the scene takes a share of the LIGHT, and the curve after
+ * it gives a bright place most of itself back (MEASURED on main, Search open at 0.72: a dark pixel keeps 0.73 of what
+ * is shown, one at 180 to 230 keeps 0.93, one at 255 stays 255), where the type over it, dimmed by the page, keeps
+ * 0.72 at every level. This pass writes into the scene the light whose SHOWN colour is `uKeep` of what was shown: the
+ * curve and the grade of the last pass without its glow (the glow is made after, of the dimmed scene). Each channel
+ * is first taken as a grey (the table `uLightOf`: the light of a grey by what is shown of it), then set right twice
+ * by what the whole curve shows of the three together. A light under 0 is taken as 0.
+ */
+export const DIM_FRAG = /* glsl */ `
+#include <common>
+#include <tonemapping_pars_fragment>
+${GUARD}
+varying vec2 vUv; uniform sampler2D uTex, uLightOf; uniform float uExposure, uContrast, uSat, uKeep;
+vec3 raised(vec3 c, float e){ return vec3(safePow(c.r, e), safePow(c.g, e), safePow(c.b, e)); }
+vec3 displayed(vec3 c){ return mix(c * 12.92, 1.055 * raised(c, 1.0 / 2.4) - 0.055, step(vec3(0.0031308), c)); }
+vec3 shown(vec3 c){
+  c = AgXToneMapping(c);
+  return displayed(raised(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uSat), uContrast));
+}
+vec3 grey(vec3 v){
+  vec3 x = clamp((log2(max(v, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0), x2 = x * x, x4 = x2 * x2;
+  x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+  return displayed(raised(min(raised(x, 2.2), 1.0), uContrast));
+}
+float lightAt(float d){ return exp2(texture2D(uLightOf, vec2((clamp(d, 0.0, 1.0) * 511.0 + 0.5) / 512.0, 0.5)).r); }
+vec3 lightOf(vec3 d){ return vec3(lightAt(d.r), lightAt(d.g), lightAt(d.b)); }
+void main(){
+  vec4 at = texture2D(uTex, vUv);
+  vec3 c = min(max(at.rgb, 0.0) * uExposure, 32.0), want = uKeep * shown(c), y = lightOf(uKeep * grey(c));
+  for(int i = 0; i < 2; i++) y = lightOf(grey(y) + want - shown(y));
+  gl_FragColor = vec4(y / uExposure, at.a);
+}`;
+
+/** The table of DIM_FRAG: log2 of the light of a grey, at 512 shown values from 0 to 1 evenly (the curve and the grade's contrast as the pass has them). */
+export function lightOfShown(contrast: number): Float32Array {
+  const shown = (log2: number): number => {
+    const x = Math.min(1, Math.max(0, (log2 + 12.47393) / 16.5)), x2 = x * x, x4 = x2 * x2;
+    const c = Math.min(1, Math.max(1e-6, 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232) ** 2.2) ** contrast;
+    return c >= 0.0031308 ? 1.055 * c ** (1 / 2.4) - 0.055 : c * 12.92;
+  };
+  const out = new Float32Array(512);
+  for (let i = 0, l = -14; i < 512; i++) { while (l < 5 && shown(l) < i / 511) l += 1 / 256; out[i] = l; }
+  return out;
+}

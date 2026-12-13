@@ -17,13 +17,16 @@ const sky = (kind: string, deg: number) => {
 describe('a day sheet\'s relief', () => {
   it('stands in the kinds named and in no other: 0, 0, 0 elsewhere, so their sky is as it was', () => {
     for (const kind of Object.keys(showcase.kinds)) {
-      const u = sky(kind, 40), row = DECK_RELIEF.byKind[kind];
-      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
+      // A kind fitted at a low sun (DECK_SHEET.highByKind) has the relief of the kind its row names over the row's second height.
+      const u = sky(kind, 40), row = DECK_RELIEF.byKind[DECK_SHEET.highByKind[kind]?.as ?? kind];
+      // Such a row may name its sheet's own band, the band's fall and its lean (the made day's cool band, Dec 13, 2026).
+      const high = DECK_SHEET.highByKind[kind];
+      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, high?.bandUp ?? row.up] : [0, 0, 0]);
       // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
-      expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...row.band] : [0, 0, 0]);
+      expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...(high?.band ?? row.band)] : [0, 0, 0]);
       // The share of the band kept at the frame's right is the row's own where it names one (blizzard, whose white
       // low haze stands right across its picture), else the rows' shared lean.
-      expect(u.uDeckLean.value, kind).toBe(row?.lean ?? DECK_RELIEF.lean);
+      expect(u.uDeckLean.value, kind).toBe(high?.lean ?? row?.lean ?? DECK_RELIEF.lean);
     }
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeGreaterThan(DECK_RELIEF.lean);
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
@@ -203,6 +206,8 @@ describe('a day sheet\'s relief', () => {
     // (Two more since the band's lean is a row's own: the holder's first value and the write, no fill among them;
     // one more since a heavy deck is a row's own, in the comment over its write.)
     expect(index.split('DECK_RELIEF').length - 1).toBe(6);
-    expect(index).toContain('const relief = clear ? undefined : DECK_RELIEF.byKind[kind];');
+    expect(index).toContain('const relief = clear ? undefined : DECK_RELIEF.byKind[upShare > 0 ? DECK_SHEET.highByKind[kind]!.as : kind];');
+    // A kind with its high sun's sheet (DECK_SHEET.highByKind) has no lit masses: its frames have no shade to say where type stands.
+    expect(index).toContain('u.uDeckLit.value = relief && !(upShare > 0) ? relief.lit : 1;');
   });
 });

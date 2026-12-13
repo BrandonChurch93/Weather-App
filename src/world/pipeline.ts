@@ -52,9 +52,9 @@ import { seaNightTimes, seaOwnAtNight, warmDuskShare, warmNightShare } from './w
 import { seaStormLook, seaStormMud, stormBodyShare, stormCloseSwell } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
-import { TUBE, tubeLine } from './water/tube';
+import { TUBE, tubeLine, tubeShare } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
-import { glitterRead, glitterSpots, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
+import { glitterRead, glitterSpots, roadShare, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 // After the sea's shaders, which bring the slush's file first: the page keeps that file's place in its order (this line
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
@@ -62,7 +62,7 @@ import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
 import { COLD_HALO, HALO_VERT, HALO_FRAG, haloShare } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
-import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
+import { DIM_FRAG, lightOfShown, POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
@@ -79,7 +79,7 @@ import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive
 import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { REFLOW_TURN } from './sky/constants'; // the share at which the layout of the instant changes its name, the sky's measure
 import { fireShare, registerFamilyParts, rowBare, sunLights } from './family';
-import { kindSunDay } from './family/settings';
+import { kindSunBody, kindSunDay } from './family/settings';
 import { KIND_SUNS, SUN } from './family/settings'; // the shoulder suns' shape, read for `vapourFrame.sunBall` alone
 import { sunBallOf } from './light/sun-ball';
 import { towerPieces } from './stage/tower';
@@ -764,6 +764,19 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
+  // Row 486: the dim of the seen picture (./light/post.ts, DIM_FRAG). The scene as it stands is copied into the
+  // target behind the glass (free once the front is drawn) and written back as the light that shows `keep` of it.
+  const dimTex = new THREE.DataTexture(Uint16Array.from(lightOfShown(GRADE.contrast), (v) => THREE.DataUtils.toHalfFloat(v)), 512, 1, THREE.RedFormat, THREE.HalfFloatType);
+  dimTex.minFilter = dimTex.magFilter = THREE.LinearFilter; dimTex.needsUpdate = true;
+  const dimMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: DIM_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture }, uLightOf: { value: dimTex }, uExposure: postMat.uniforms.uExposure, uContrast: postMat.uniforms.uContrast, uSat: postMat.uniforms.uSat, uKeep: { value: 1 } } });
+  const sDim = single(new THREE.Mesh(quad, dimMat));
+  const dimShown = (keep: number): void => {
+    const into = renderer.getRenderTarget();
+    if (!(keep < 1) || !into) return;
+    copyMat.uniforms.uTex.value = into.texture; renderer.setRenderTarget(rtBehind); renderer.render(sCopy, cam);
+    dimMat.uniforms.uTex.value = rtBehind.texture; dimMat.uniforms.uKeep.value = Math.max(0, keep);
+    renderer.setRenderTarget(into); renderer.render(sDim, cam);
+  };
   // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
   // size of the one before. No config for it, or a strength of zero, draws none of it.
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
@@ -1265,6 +1278,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
     state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
+    { const tube = bgMat.uniforms.uTube.value as THREE.Vector4; tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number); } // the water's: the tube's image by the frame's exposure, read after `state` has set it (./water/tube.ts)
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -1338,7 +1352,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const times = seaOwnAtNight(seaDeepAfterDark(acrossKinds(frame.air, (kind) => seaOwnAtDusk(kind, [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))], warmDusk)), byAlt(stormBodyShare)), acrossKinds(frame.air, (kind) => seaNightTimes(kind)), byAlt(warmNightShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined; // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, standM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
-      const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) * byAlt((deg) => kindSunDay(frame.air.kind, deg)) : 0); // the family's foreign line (Dec 12, 2026): a kind's sun gone by night lights no road (./family/settings.ts, KIND_SUN_NIGHT)
+      const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) * byAlt((deg) => roadShare(frame.air.kind, kindSunDay(frame.air.kind, deg), kindSunBody(frame.air.kind, deg))) : 0); // the family's foreign line (Dec 12, 2026): a kind's sun gone by night lights no road (./family/settings.ts, KIND_SUN_NIGHT); the water's (Dec 12, 2026): the road follows the body too, gone when the body is gone (kindSunBody, the same settings)
       (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
       (glitterMat.uniforms.uGlitterTint.value as THREE.Vector3).set(lit.tint[0], lit.tint[1], lit.tint[2]); glitterMat.uniforms.uGlitterGrey.value = lit.grey;
@@ -1386,7 +1400,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, dim: dimShown, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
     const view = frame.format.diagnostic;
     const layer = view === null ? undefined : LAYER_VIEWS.get(view);
@@ -1532,7 +1546,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pano.dispose();
       publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
     }
-    if (last !== false) ownMats.forEach((m) => m.dispose());
+    if (last !== false) { ownMats.forEach((m) => m.dispose()); dimTex.dispose(); }
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: every
   // held mesh of the cloud (the finest too: a page that begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame), every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
