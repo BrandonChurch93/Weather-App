@@ -1,13 +1,18 @@
 // The cloud over the place by the hour (the lead's ruling D577; src/scenes/map/hour.ts): the Map's cloud and what falls under it
 // follow the values' two words, `map.cloud_share` and `map.rain_rate`; with no word they are the kind's, as before.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
+import { isFallingKind, isRainKind, type Kind } from '../src/data/codes';
+import { createSource } from '../src/data/source';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { cloudSizeAt, fallsAt, mapHourTold } from '../src/scenes/map/hour';
-import { CLOUD_BY_HOUR, CLOUD_HEIGHT_SHARE } from '../src/scenes/map/settings';
+import { CLOUD_BY_HOUR, CLOUD_HEIGHT_SHARE, FALL_PARTS } from '../src/scenes/map/settings';
+import { fromDisk } from './dataSet';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -104,4 +109,54 @@ describe('the cloud over the place by the hour', () => {
     const objects = frameOf('/map?mode=capture', null).objects;
     expect(fallsAt(objects, { cloudShare: 0.5, rainInHr: null }, true)).toEqual(objects);
   });
+});
+
+// THE STAGE'S SIDE OF D603 (the lead's ruling of Dec 12, 2026; the data keeper's head 54aed754, tests/falls-at-now.test.ts, pins the
+// rate told; nothing of that is pinned twice here). SEEN on main 23dad846 by the rain's builder: the Map at NOW under Snow and under
+// Ice drew a bare cloud. Held here, from the source's own values to the frame: at NOW on the Rain layer a fall is DRAWN under its
+// cloud in every kind in which something falls, the rain kinds among them, and none in a kind in which nothing falls.
+describe("the Map at NOW, by the source's own values (D603)", () => {
+  const ROOT = join(__dirname, '..');
+  const KINDS = Object.keys(config.kinds) as Kind[];
+  const nowOn = async (kind: Kind): Promise<{ told: WorldFrame; bare: WorldFrame; rate: unknown }> => {
+    const address = `/map?mode=capture&layer=rain&kind=${kind}`, parsed = parseAddress(address, config);
+    const source = createSource(config, parsed, {
+      shipped: (file) => fromDisk(join(ROOT, file)),
+      shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+    });
+    await source.load(parsed);
+    const values = source.values(parsed, WORLD_MS);
+    expect(values.get('now.kind')?.raw, kind).toBe(kind);
+    return { told: frameOf(address, values as unknown as SceneValues), bare: frameOf(address, null), rate: values.get(CLOUD_BY_HOUR.rate)?.raw };
+  };
+  const fallsOf = (frame: WorldFrame) => frame.objects.filter((object) => FALL_PARTS.includes(object.part)).map((object) => object.part).sort();
+  const bodyOf = (frame: WorldFrame) => frame.objects.find((object) => object.id === 'map.cloud.denver' || object.id === 'map.hurricane');
+
+  it('is on the kinds the showcase holds: snow, ice, blizzard, thunderstorm, tornado and hurricane fall, and so do the rain kinds', () => {
+    for (const kind of ['snow', 'ice', 'blizzard', 'thunderstorm', 'tornado', 'hurricane', 'rain', 'showers', 'heavy_rain', 'rainbow'] as Kind[]) {
+      expect(KINDS, kind).toContain(kind);
+      expect(isFallingKind(kind), kind).toBe(true);
+    }
+    expect(KINDS.some((kind) => !isFallingKind(kind))).toBe(true);
+  });
+
+  for (const kind of Object.keys(config.kinds) as Kind[]) {
+    if (isFallingKind(kind)) {
+      it(`${kind}: the kind's own fall is drawn under its cloud, part for part`, async () => {
+        const { told, bare } = await nowOn(kind);
+        expect(fallsOf(told).length, kind).toBeGreaterThan(0);
+        expect(fallsOf(told), kind).toEqual(fallsOf(bare));
+        // Under a body: the place's cloud, or the hurricane's own spiral.
+        expect(bodyOf(told), kind).toBeDefined();
+        // A rain kind's rain is there by its own id.
+        if (isRainKind(kind)) expect(rainOf(told), kind).toBeDefined();
+      });
+    } else {
+      it(`${kind}: nothing falls on the Map`, async () => {
+        const { told, rate } = await nowOn(kind);
+        expect(fallsOf(told), kind).toEqual([]);
+        expect(typeof rate === 'number' && rate > 0, kind).toBe(false);
+      });
+    }
+  }
 });

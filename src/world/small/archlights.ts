@@ -57,3 +57,24 @@ export function archLights(all: readonly ArchThing[], sun: readonly number[] | n
   }
   return lights;
 }
+
+/**
+ * THE SUN'S GLOW BY NIGHT (settings: ARCH_LIGHTS.glow; MOTION 6.4: outside sunrise to sunset the sun rests just under the water at a foot "as a glow beneath the surface"): one
+ * standing light in the leg's glass at the water line (`waterY`, the world's height of the resting water) under the first mark, the foot the sun will rise from, rising and
+ * falling by `breath` once a loop. None while a sun stands on the arch.
+ */
+export function archGlow(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, sunDeg: unknown = null, waterY = 0): GlassInnerLight[] {
+  const ticks = archTicks(all);
+  if (sun || ticks.length < 2) return [];
+  const G = ARCH_LIGHTS.glow, origin = all[all.length >> 1].at.position, short = Math.min(...ticks.map((mark) => mark.box[1]));
+  // The leg the first mark stands by: of the arch's pieces (the things that are no mark) on the first mark's side, the lowest; its middle line is where the glow stands.
+  const first = ticks[0].at.position, side = Math.sign(first[0] - origin[0]) || -1;
+  const legs = all.filter((one) => typeof one.values.tick !== 'number' && Math.sign(one.at.position[0] - origin[0]) === side).sort((a, b) => a.at.position[1] - b.at.position[1]);
+  const x = legs.length ? legs[0].at.position[0] : first[0];
+  return [{ at: [x - origin[0], waterY - origin[1], 0], radiusM: short * G.radius, amount: G.amount * ownShareOf(sunDeg) * (1 + G.breath * Math.sin(Math.PI * 2 * loop)) }];
+}
+
+/** All the arch's lights of its own for a draw: by night the glow at the foot first, then the running points (never more than the glass's most). */
+export function archInner(all: readonly ArchThing[], sun: readonly number[] | null | undefined, loop: number, reduced = false, sunDeg: unknown = null): GlassInnerLight[] {
+  return [...archGlow(all, sun, loop, sunDeg), ...archLights(all, sun, loop, reduced, sunDeg)];
+}

@@ -11,7 +11,7 @@ import { loadConfig } from '../../../core/config';
 import { instrumentFraming, SHARED_CAMERA_SCREEN } from '../../../scenes/instruments';
 import { controlPlaces } from '../../controls/places';
 import { typeClass } from '../../type';
-import type { Across, FrameLayout, ScreenPart, ScreenProps } from '../contract';
+import type { Across, FrameLayout, ScreenPart, ScreenProps, ValueName, Values } from '../contract';
 import { stagedOn, stagingNear, type Staged } from '../shared/staged';
 import { SHORT_COLUMN } from './places';
 import styles from './reading.module.css';
@@ -60,6 +60,20 @@ export function markPoint(box: Box, place: MarkPlace): { x: number; y: number } 
   if (place.from === 'left foot') return { x: box.x0 + place.dx, y: box.y1 + place.dy };
   if (place.from === 'right foot') return { x: box.x1 + place.dx, y: box.y1 + place.dy };
   return { x: (box.x0 + box.x1) / 2 + place.dx, y: (box.y0 + box.y1) / 2 + place.dy };
+}
+
+/**
+ * Whether an instrument has a figure to show: one of the values its body is the figure of came (Wind: the speed or the
+ * bearing; Pressure: the reading). Where none came the stage draws no instrument (src/scenes/settings.ts, `NO_WEATHER`: no
+ * values at all, or the forecast alone down), and its marks would be letters in the air: N, E, S, W round no ring, LOW and
+ * HIGH on no dial. SEEN Dec 12, 2026 by the stage's builder on a Live Desktop page with the forecast's host cut. So a
+ * screen gives its marks only where this is true.
+ */
+export function figureCame(values: Pick<Values, 'get'>, names: readonly ValueName[]): boolean {
+  return names.some((name) => {
+    const raw = values.get(name)?.raw;
+    return raw !== undefined && raw !== null;
+  });
 }
 
 export interface Mark {

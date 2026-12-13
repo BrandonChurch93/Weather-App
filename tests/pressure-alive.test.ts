@@ -111,7 +111,7 @@ describe("the rings of light on Pressure's hub", () => {
       for (const way of [1, 0, -1]) {
         let before = '';
         for (let frame = 0; frame < FRAMES; frame += 1) {
-          const lights = hubLights(hub.box, way, frame / FRAMES, false, DAY);
+          const lights = hubLights(hub.box, way, frame / FRAMES, false, DAY, true);
           expect(lights.length).toBe(GLASS.innerMost);
           for (const light of lights) {
             expect(Math.abs(light.at[0]) + Math.abs(light.along![0])).toBeLessThanOrEqual(wide / 2);
@@ -123,14 +123,20 @@ describe("the rings of light on Pressure's hub", () => {
           expect(now).not.toBe(before);
           before = now;
         }
-        expect(key(hubLights(hub.box, way, 1, false, DAY))).toBe(key(hubLights(hub.box, way, 0, false, DAY)));
+        expect(key(hubLights(hub.box, way, 1, false, DAY, true))).toBe(key(hubLights(hub.box, way, 0, false, DAY, true)));
       }
     }
   });
   it('are held against the hour and lower by night', () => {
-    const box = [0.2, 0.217, 0.02], day = hubLights(box, 0, 0.25, false, 40)[0].amount, night = hubLights(box, 0, 0.25, false, -30)[0].amount;
-    expect(hubLights(box, 0, 0.25)[0].amount).toBe(day);
+    const box = [0.2, 0.217, 0.02], day = hubLights(box, 0, 0.25, false, 40, true)[0].amount, night = hubLights(box, 0, 0.25, false, -30, true)[0].amount;
+    expect(hubLights(box, 0, 0.25, false, null, true)[0].amount).toBe(day);
     expect(night).toBeLessThan(day);
     expect(night).toBeGreaterThan(0);
+  });
+  // RESTATED Dec 12, 2026 (the small things' builder; the lead's ruling of 2:37 PM MT: "Take the ring out until a round line exists"): the three tests above
+  // ask for the ring by name (`shown` true); as the settings stand the hub draws no light of its own.
+  it('is not shown as the settings stand: the hub is handed no light of its own', () => {
+    expect(HUB_RINGS.shown).toBe(false);
+    for (const way of [1, 0, -1]) for (const reduced of [false, true]) expect(hubLights([0.2, 0.217, 0.02], way, 0.25, reduced, 40)).toEqual([]);
   });
 });
