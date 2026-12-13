@@ -208,7 +208,7 @@ export interface GlassDressOptions {
    * through the body, leaves toward the sun, its gain and its lobe (left out: none of either). `edge`: `lean`, how far the water's own light leans to the sun on the side toward it and to the overhead light on the far side; `shine` and `wide`, the pale band of the top under its dark line, its gain and its width in half widths of that line. The top itself is given for each draw with `GlassDress.level`;
    * none is drawn until then. Left out: no water, and the text is as before.
    */
-  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number; tint?: readonly [number, number, number] }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number }; fine?: { cells: number; size: number; gain: number } };
+  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number; tint?: readonly [number, number, number] }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number }; fine?: { cells: number; size: number; gain: number; ring?: number; dot?: number; day?: number } };
   /**
    * A small solid with gauge marks etched on its wall (shaders.ts, SMALL_MARKS): level strokes one over another from
    * `from` to `to` (shares of the mesh's own height from its lowest point), `gaps` gaps between them, every `every`th
@@ -462,6 +462,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uLevel = { value: new THREE.Vector4(0, 0, 0, 0) };
       own.uLevelLook = { value: new THREE.Vector4(opts.level.lens, opts.level.top, opts.level.line, opts.level.dark) };
       own.uLevelFine = { value: new THREE.Vector3(opts.level.fine?.cells ?? 1, opts.level.fine?.size ?? 0, opts.level.fine?.gain ?? 0) };
+      own.uLevelRing = { value: new THREE.Vector3(opts.level.fine?.ring ?? 0, opts.level.fine?.dot ?? 1, opts.level.fine?.day ?? 0) };
       own.uLevelTint = { value: new THREE.Vector3(...(opts.level.lit?.tint ?? [1, 1, 1])) };
       own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };
       own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };
