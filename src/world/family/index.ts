@@ -152,10 +152,10 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (code === 'I28') return [...sun(HAZE.sunShare), piece('bars', 'bars', 'solid', null, barsMesh(spanM, HAZE.bars, HAZE.thickShare, HAZE.around[scale]), { opacity: HAZE.glass, reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * HAZE.bars[0][2], [0, HAZE.bars[0][1] * spanM, 0]), cover: pale * HAZE.cover } })];
   // I29's strands hold the light that climbs them (settings: SMOKE.climb; motion.ts, `strandClimb`): one band a strand on its middle line, lying the way the strand runs there.
   const climb: NonNullable<IconPiece['climb']> = { own: SMOKE.climb.rgb, most: SMOKE.climb.most, lights: (loop, reduced, share) => SMOKE.strands.flatMap(([x, y, tall, wave, lean], n): GlassInnerLight[] => {
-    const C = SMOKE.climb, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * SMOKE.waves * now.at, dx = lean * wave * 2 * Math.PI * SMOKE.waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
-    return now.size > 0 ? [{ at: [(x + lean * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
+    const C = SMOKE.climb, waves = scale === 'small' ? SMOKE.small.waves : SMOKE.waves, now = strandClimb(loop, n, reduced), turn = 2 * Math.PI * waves * now.at, way = scale === 'small' && SMOKE.small.oneLean ? 1 : lean, dx = way * wave * 2 * Math.PI * waves * Math.cos(turn), far = Math.hypot(dx, tall) || 1;
+    return now.size > 0 ? [{ at: [(x + way * wave * Math.sin(turn)) * spanM, (y + tall * now.at) * spanM, 0], radiusM: C.radius * spanM, amount: C.amount * now.size * share, along: [(dx / far) * C.half * spanM, (tall / far) * C.half * spanM, 0] }] : [];
   }) };
-  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...glossOf(GLOSS.bar), milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * SMOKE.bright, cover: pale * SMOKE.cover }, climb })];
+  if (code === 'I29') return [...sun(SMOKE.sunShare), piece('strands', 'strands', 'solid', null, strandsMesh(spanM, scale), { reachM: SMALL_GLASS.fingerReachM, ...(scale === 'small' ? { rim: SMOKE.small.rim, blur: SMOKE.small.blur } : glossOf(GLOSS.bar)), milk: { ...paleBody(spanM * 0.6), bright: BOLT.body.bright * (scale === 'small' ? SMOKE.small.bright : SMOKE.bright), cover: scale === 'small' ? SMOKE.small.cover : pale * SMOKE.cover }, climb })];
   // Group 3 of the guests, first forms. I30 Dust (`DUST`): three thick ribbons of tawny glass, one draw. I31 Hot (`HOT`): the sun, then the thermometer's red liquid and its clear glass over it (`THERMO`).
   // I32 Cold (`COLD`): one large flake, then the thermometer with its blue liquid low. I33 Tornado (`TORNADO`): the funnel of glass, then the dark cloud over its mouth.
   // The liquid takes its light across ITS OWN bulb (the glass's less its wall; Dec 12, 2026: across the glass's, now the cut's stout one, the red and the blue stood paler than they had).
@@ -461,12 +461,12 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   const toEye = (Math.asin(-hollow) * 180) / Math.PI, turn = MOON_BALL.turnDeg[code] ?? (lit < 0 ? 180 - toEye : toEye), left = -core * Math.sin((turn * Math.PI) / 180);
   // At the small size on a plate, the ring or the list the pearl's own bell and colour (`MOON_BALL.small`); the bell's place is the one it has, and the gleam's band keeps the amount it had
   // (by the brighter bell's it whitened the list's face past the cut's: (238, 233, 233) where the gleam stood).
-  const small = !screen && scale === 'small' ? MOON_BALL.small : null, bell = small ?? MOON_BALL.light;
-  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
+  const small = !screen && scale === 'small' ? MOON_BALL.small : null, seat = screen ? screen.light : MOON_BALL.light, bell = small ?? seat;
+  const whole: GlassInnerLight = { at: [(left + core) / 2 + seat.at[0] * core, seat.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
   const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : 1), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
-  if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.ball.glint }];
+  if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.crescent.glint }];
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
     inner: { own: small?.rgb ?? look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
@@ -926,6 +926,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
           if (nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
+          // THE MOON SCREEN'S BALL AND ITS IMAGE IN THE WATER (`MOON_BALL.screen.imageNear`): in the mirror's pass alone the ball is drawn lower by that share of its foot's height over the resting water, so its
+          // image begins that much nearer under its foot. The ball itself stands where the stage seats it.
+          if (pass.mirrored && icon.part === MOON_BALL.screen.row) model.premultiply(turn.makeTranslation(0, -MOON_BALL.screen.imageNear * Math.max(0, y - span / 2), 0));
           if (piece.name === 'beads') {
             // I24's beads (settings: FREEZE.bead): a place for each icicle's bead in the icicles' own space, on the icicle's near face; an icicle with no bead out is hidden by a scale of 0. One draw.
             const F = FREEZE, B = F.bead, small = scale !== 'medium';

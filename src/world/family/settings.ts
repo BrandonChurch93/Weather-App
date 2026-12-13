@@ -279,6 +279,10 @@ export const HAZE = { sunShare: 0.88, bars: [[0, -0.071, 1], [0.18, -0.31, 0.445
  * foot stands 0.088 left and 0.49 under and rises 0.70 (ours 0.48 and 0.69, to stay inside the span), the middle 0.077 right, 0.45 under, 0.905, the right 0.226 right, 0.46 under, 0.70; the sun with its rays 330 px across (0.72), its ball 185.
  * Until then: thin strands (0.07) of one wave from 0.42 under to 0.34 over with a hooked top, before a sun of 0.86. `tipFrom`: the share of its height from which a strand thins to its top's
  * `endShare`. Each strand now [foot across, foot up, height, the wave's reach, which way it first leans].
+ * AT ROW SIZE (`small`; the lead's order of Dec 12, 2026, 2:37 PM MT, item d: "the wisps striped at row size"). SEEN on the live iPhone at the low level (4:29 PM MT): three wisps of a wave and a half,
+ * each a pale middle between two bright rim lines with the gloss band down it, stood about 35 px wide as a comb of thin broken stripes. At the small scale a wisp is one plain pale body: one wave,
+ * whole cover, no rim line, no gloss band, nothing seen through it, a little thicker than at the medium scale (`thickShare`), and all three lean the same way (`oneLean`): with the middle
+ * wisp leaning against its neighbours, as at the medium scale, the three of one wave met and stood as a letter M (SEEN, iPhone live low, 5:12 PM MT).
  */
 export const SMOKE = {
   sunShare: 0.74,
@@ -286,6 +290,7 @@ export const SMOKE = {
   strands: [[-0.088, -0.48, 0.69, 0.04, 1], [0.077, -0.45, 0.905, 0.045, -1], [0.226, -0.46, 0.7, 0.04, 1]],
   waves: 1.5, thickShare: 0.1, footShare: 0.2, swellBy: 0.3, tipFrom: 0.6, endShare: 0.15, depth: 0.7, bright: 0.55, cover: 0.9,
   steps: { medium: 20, small: 10 }, around: { medium: 8, small: 6 },
+  small: { waves: 1, thickShare: 0.11, oneLean: true, bright: 1, cover: 1, rim: 0, blur: 1 },
 } as const;
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 3 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
@@ -1533,12 +1538,22 @@ export const MOON_BALL = {
    * `ball`, `glass`: the ball's and the crescent's own glass at this size, by eye in five LAB stills of Desktop's Moon screen beside approved Desktop 8 (Dec 7, 2026, 12:50 to 12:56 PM MT). The first drawing wore
    * the plates' dress (the small bodies' glint, gain 400, tight 60; the ball's rim 30, thinned by 6; I06's crescent): on a ball 830 px across the low sun's glint was a burning orange band a tenth of the ball
    * wide down the whole left limb with a halo outside the outline, and the same line stood down the crescent's inner edge (rim at 0 and reach at 0.3 each left the band as it was: it was the glint). `glint`: at
-   * gain 40, tight 60 a soft warm arc and no burn; at 100 and 400 a short hot point with a small halo; between them. `rim`, `rimThin`: the outline as a fine line (the picture's). The crescent: no image
+   * gain 40, tight 60 a soft warm arc and no burn; at 100 and 400 a short hot point with a small halo; between them (`crescent.glint`: the crescent keeps it). THE BALL'S OWN (the lead's row of Dec 12,
+   * 2026, 3:29 PM MT: a hot round point of light inside the ball at the upper left, by the upper star, and the picture has none): MEASURED on the live page with the ball's gain at 0, the point's
+   * warm halo went and a small core stood (not this number: the stage's star heart by the world's reading), so the ball's own gain is 0 and the crescent's is as it was. `rim`, `rimThin`: the outline as a fine line (the picture's). The crescent: no image
    * through it (`blur` 1: the picture's is a solid pearl), its outline and its inner line quieter (`rim`, `tubeAmount`; at I06's 10 and 4 it stood as a sheet with two edges), its light whole.
    * `pearlFine`: the crescent cut this many times finer than I06's (the lead's fault of Dec 7, 2026, 1:14 PM MT, the toothed top horn at three times the size): I06's cut is a plate icon's (72 stations by
    * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   * `light`: THE HALF BALL'S OWN BELL ON THE SCREEN (Dec 12, 2026, 3:05 to 3:12 PM MT; the stage's open row "Moon's full disc flat"). SEEN on Desktop at lit 1: under the plates' bell (0.85, 0.8 of the pearl,
+   * low and to the right) the full face stood a flat grey, (165, 166, 167) at its middle, with the ball's glint as its one light. At 2.4 and a radius of 1 the middle read 212; at 3.4 and 1.1, a little
+   * up and to the left, 224 at the middle falling to 195 near the limb (the approved Free full-moon's face (232, 225, 225)): a pearl ball. A 78 percent gibbous under it: a bright pearl, the clear half dark.
+   * The crescent (under `half`) is I06's and reads none of it.
+   * `imageNear`: THE BALL'S IMAGE IN THE WATER (the same row: "Moon's ball too high for its image (Desktop, iPad)"). MEASURED on approved 08 beside ours (3:15 PM MT): the picture's image begins 32 CSS px
+   * under the ball's foot on Desktop, 33 on iPad, 26 on iPhone; ours began twice the hover under it (125 px on iPad, outside the frame on Desktop). The seat is the stage's and the kit's (0.084 m over the
+   * water) and stays: in the mirror's pass alone the ball is drawn lower by this share of its foot's height over the resting water (1: as if it stood on the water), so the image begins one hover under
+   * the foot: at 0.92 of Desktop's height (the picture's 0.92), 0.90 of iPad's (0.89), 0.70 of iPhone's (0.72). STILL WRONG: the image is a dark ball with a pale outline, the picture's a blaze of light.
    * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
    * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline (the tools' outline box). The plate icons keep theirs.
    * The box's own size and place beside approved 08 are the stage's, open (the lead's ruling of Dec 8, 2026, 10:27 AM MT: the picture decides, not the outline).
@@ -1547,7 +1562,7 @@ export const MOON_BALL = {
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 0, tight: 150 } }, crescent: { glint: { gain: 60, tight: 150 } }, light: { at: [-0.1, 0.15] as readonly [number, number], radius: 1.1, amount: 3.4 }, imageNear: 1, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
