@@ -11,6 +11,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
 import { WARNING_BOX, WARNING_INK } from '../src/ui/screens/now/desktop';
+import { SHORT_WARNING_UNDER_FEELS } from '../src/ui/screens/now/small';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const FRAMES: Record<string, FrameLayout> = {
@@ -95,6 +96,47 @@ describe('R12: the warning line on Now', () => {
     expect(box.y).toBeGreaterThanOrEqual(readings.y + readings.height);
   });
 
+  it('a phone on its side (Short): the same label line between the feels line and the readings, its target 8 px clear of their boxes', () => {
+    for (const [w, h] of [[667, 375], [560, 320], [852, 393], [640, 360]] as const) {
+      const frame = frameLayout(w, h);
+      expect(frame.layout, `${w}x${h}`).toBe('short');
+      const give2 = (values: Values) => now.parts({
+        frame,
+        address: { mode: 'capture', data: 'showcase', state: null, route: 'now', place: 'atlanta-ga', kind: null } as unknown as ScreenProps['address'],
+        nav: { go: (route: string, change?: unknown) => went.push([route, change]), set: () => {}, back: () => {}, openSearch: () => {}, closeSearch: () => {} } as unknown as ScreenProps['nav'],
+        values,
+        state: { name: null, words: [], slot: null, note: null, bare: false },
+        time: { motionBars: 0, worldMinutes: 0 },
+        reducedMotion: false,
+      });
+      expect(named(give2(day), 'own:warning'), `${w}x${h}`).toBeUndefined();
+      const parts = give2(warned);
+      const part = named(parts, 'own:warning')!;
+      expect(pieces(part), `${w}x${h}`).toEqual(['Severe Thunderstorm Warning']);
+      const html = markup(part);
+      expect(html).toContain('data-warning="label"');
+      expect(html).toContain('data-dot');
+      const box = boxOf(part, frame);
+      const s = frame.s;
+      expect(box.x).toBe(frame.margin);
+      expect(box.height).toBeCloseTo(44 * s, 6);
+      expect(box.width).toBeCloseTo(WARNING_BOX.widthLabel * s, 6);
+      // The line's top stands under the feels line's top (the hero's box begins 48 px under the frame's top, the feels line 110 px under that).
+      expect(box.y + WARNING_BOX.leadShort * s).toBeCloseTo(frame.top + (48 + 110 + SHORT_WARNING_UNDER_FEELS) * s, 6);
+      // Two controls keep 8 px between their boxes (SCREENS 9): the four readings under it, the hours to its right.
+      for (const name of ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun']) {
+        const reading = boxOf(named(parts, name)!, frame);
+        expect(reading.y - (box.y + box.height), `${w}x${h} ${name}`).toBeGreaterThanOrEqual(8 * s - 1e-6);
+      }
+      for (const hour of parts.filter((p) => p.name.startsWith('hour:'))) {
+        const other = boxOf(hour, frame);
+        const left = hour.at.hang?.[0] === 'centre' ? other.x - other.width / 2 : other.x;
+        expect(left - (box.x + box.width), `${w}x${h} ${hour.name}`).toBeGreaterThanOrEqual(8 * s - 1e-6);
+      }
+      expect(part.spoken).toBe('Severe Thunderstorm Warning. Until 11:00 PM EDT. Opens Storm.');
+    }
+  });
+
   it('it is a control: read aloud with both lines, and pressed it opens Storm on the warning\'s storm', () => {
     for (const layout of Object.keys(FRAMES)) {
       const part = named(give(layout, warned), 'own:warning')!;
@@ -116,5 +158,7 @@ describe('R12: the warning line on Now', () => {
     expect(WARNING_BOX.widthLabel).toBeGreaterThanOrEqual(224);
     expect(WARNING_BOX.leadLabel - WARNING_BOX.height + 18).toBeGreaterThanOrEqual(8);
     expect(WARNING_BOX.leadLabel).toBeLessThanOrEqual(WARNING_BOX.height - 8);
+    // Short: the target's foot stands 8 px over the readings' boxes, which begin 32 px under the feels line's top.
+    expect(SHORT_WARNING_UNDER_FEELS + WARNING_BOX.height - WARNING_BOX.leadShort).toBeLessThanOrEqual(32 - 8);
   });
 });

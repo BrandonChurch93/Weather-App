@@ -190,6 +190,8 @@ export interface GlassDressOptions {
   slabFill?: readonly [number, number, number];
   /** How far behind the glass the leaving ray is landed on the picture behind, metres. A small solid: behind its round far face, GLASS.smallReachM where none is given. A shell: its own reach in place of the one all shells share (GLASS.reachM, GLASS.singleReachM on the single route), read only where the dress is a shell. */
   reachM?: number;
+  /** A small solid ball: the picture seen through it is a small upright one of a wide field: the sight leaves bent away from the ball's middle by this many times the bend the glass gave it toward the middle (0 or none: the glass's own way, as before). */
+  seenWide?: number;
   // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
   /** A solid only: the share of what is seen through the body that is the sky's and the sea's soft light and no image (0 clear, 1 no image survives). */
   blur?: number;
@@ -213,7 +215,7 @@ export interface GlassDressOptions {
    * through the body, leaves toward the sun, its gain and its lobe (left out: none of either). `edge`: `lean`, how far the water's own light leans to the sun on the side toward it and to the overhead light on the far side; `shine` and `wide`, the pale band of the top under its dark line, its gain and its width in half widths of that line. The top itself is given for each draw with `GlassDress.level`;
    * none is drawn until then. Left out: no water, and the text is as before.
    */
-  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number } };
+  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number; tint?: readonly [number, number, number] }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number }; fine?: { cells: number; size: number; gain: number; ring?: number; dot?: number; day?: number } };
   /**
    * A small solid with gauge marks etched on its wall (shaders.ts, SMALL_MARKS): level strokes one over another from
    * `from` to `to` (shares of the mesh's own height from its lowest point), `gaps` gaps between them, every `every`th
@@ -441,11 +443,12 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
     own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
+    if (opts.seenWide !== undefined && opts.seenWide > 0) own.uSeenWide = { value: opts.seenWide };
     own.uSlabMirror = { value: opts.slabMirror ?? GLASS.slabMirror };
     own.uSlabDew = { value: opts.slabDew ?? GLASS.slabDew };
     own.uSlabNear = { value: opts.slabNear ?? 0 };
@@ -468,6 +471,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (opts.level) {
       own.uLevel = { value: new THREE.Vector4(0, 0, 0, 0) };
       own.uLevelLook = { value: new THREE.Vector4(opts.level.lens, opts.level.top, opts.level.line, opts.level.dark) };
+      own.uLevelFine = { value: new THREE.Vector3(opts.level.fine?.cells ?? 1, opts.level.fine?.size ?? 0, opts.level.fine?.gain ?? 0) };
+      own.uLevelRing = { value: new THREE.Vector3(opts.level.fine?.ring ?? 0, opts.level.fine?.dot ?? 1, opts.level.fine?.day ?? 0) };
+      own.uLevelTint = { value: new THREE.Vector3(...(opts.level.lit?.tint ?? [1, 1, 1])) };
       own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };
       own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };
       own.uLevelEdge = { value: new THREE.Vector3(opts.level.edge?.lean ?? 0, opts.level.edge?.shine ?? 0, opts.level.edge?.wide ?? 1) };

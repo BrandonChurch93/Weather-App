@@ -23,10 +23,12 @@ export interface ValleySet {
   /**
    * A light that gives way to type: inside a text block of the frame that stands on the open scene (the soft shade's blocks,
    * `WorldShade.blocks`, read off the frame's own holders and never written) the line keeps `keep` of its light, 0 to 1, and it
-   * has the whole of it from `fallPx` CSS px off a block; a block that stands in part takes as much less. None: the same light
-   * under type as beside it.
+   * has the whole of it from `fallPx` CSS px off a block; a block that stands in part takes as much less. `runPx`: the fall
+   * along the line's own way on the frame, CSS px (none: `fallPx`): a line that runs out from under a block comes back over
+   * that much of its own run and has no end beside the words, while one that passes beside a block is dimmed only within
+   * `fallPx` of it. None: the same light under type as beside it.
    */
-  clear?: { fallPx: number; keep: number };
+  clear?: LineClear;
   /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
   uneven?: readonly [number, number]; unevenM?: number;
   /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
@@ -76,10 +78,11 @@ attribute float across;
 attribute vec3 middle; // the line's middle beside this corner
 attribute vec3 along;  // the line's way on the stage there
 uniform vec2 uLeast; // half the least width of a line, of the frame's half width and half height
-varying float vAcross; varying float vThin;
+varying float vAcross; varying float vThin; varying vec2 vWay; // the line's way on the frame, a unit, y down (0, 0 where it has none)
 void main() {
   vAcross = across;
   vThin = 1.0;
+  vWay = vec2(0.0);
   mat4 all = projectionMatrix * viewMatrix * modelMatrix;
   vec4 at = all * vec4(position, 1.0), mid = all * vec4(middle, 1.0), on = all * vec4(middle + along * 0.01, 1.0);
   if (at.w > 0.0 && mid.w > 0.0 && on.w > 0.0) {
@@ -88,6 +91,7 @@ void main() {
     vec2 m = mid.xy / mid.w / uLeast, way = on.xy / on.w / uLeast - m;
     float far = length(way);
     if (far > 1e-6) {
+      vWay = vec2(way.x, -way.y) / far;
       vec2 side = vec2(-way.y, way.x) / far;
       float wide = dot(at.xy / at.w / uLeast - m, side);
       if (abs(wide) < 1.0) { vThin = mix(0.5, 1.0, abs(wide)); at = vec4((m + side * (wide < 0.0 ? -1.0 : 1.0)) * uLeast * mid.w, mid.z, mid.w); }
@@ -95,39 +99,46 @@ void main() {
   }
   gl_Position = at;
 }`;
+/** A light that gives way to type (`ValleySet.clear`). */
+export interface LineClear { fallPx: number; keep: number; runPx?: number }
 /**
  * How much of its light a line keeps at a place `offPx` CSS px off a text block that stands by `share`: `keep` on the block, the
- * whole from `fallPx` off it, level at both ends between. The fragment's own lines below, in script, for the proof.
+ * whole from `fallPx` off it, level at both ends between. `alongPx`: how much of that distance lies along the line's own way
+ * on the frame (none: 0, the line passes beside the block); along its way the fall is `runPx` long. The fragment's own lines
+ * below, in script, for the proof.
  */
-export function clearOfType(offPx: number, share: number, clear: { fallPx: number; keep: number }): number {
-  const t = Math.min(Math.max(1 - offPx / Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX), 0), 1);
+export function clearOfType(offPx: number, share: number, clear: LineClear, alongPx = 0): number {
+  const fall = Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX), run = Math.max(clear.runPx ?? clear.fallPx, CLEAR_FALL_LEAST_PX), along = Math.min(Math.abs(alongPx), offPx);
+  const t = Math.min(Math.max(1 - Math.sqrt((along * along) / (run * run) + (offPx * offPx - along * along) / (fall * fall)), 0), 1);
   return 1 - (1 - clear.keep) * share * t * t * (3 - 2 * t);
 }
 /** The least fall the division is guarded with, CSS px, and the least CSS px a pixel of the target. */
 const CLEAR_FALL_LEAST_PX = 1e-3;
 
 /** The type's blocks by the soft shade's own names (../shared/shade.ts), and this body's frame: the target's height in its own pixels and the CSS px one of them is. */
-const CLEAR_GLSL = (clear: { fallPx: number; keep: number }): string => `
+const CLEAR_GLSL = (clear: LineClear): string => `
 uniform vec4 uSoftShadeBlocks[${SHADE_BLOCKS_MOST}];
 uniform float uSoftShadeBlockShares[${SHADE_BLOCKS_MOST}];
 uniform int uSoftShadeBlockCount;
 uniform vec2 uClearFrame;
 float clearOfType() {
   vec2 p = vec2(gl_FragCoord.x, uClearFrame.x - gl_FragCoord.y) * uClearFrame.y;
-  float type = 0.0;
+  float type = 0.0, wayIs = dot(vWay, vWay); // the line's way on the frame, CSS px's turn (y down); none where the corner told none
   for (int i = 0; i < ${SHADE_BLOCKS_MOST}; i++) {
     if (i >= uSoftShadeBlockCount) break;
     vec4 r = uSoftShadeBlocks[i];
     vec2 h = r.zw * 0.5;
-    float t = clamp(1.0 - length(max(abs(p - (r.xy + h)) - h, 0.0)) / ${Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX).toFixed(3)}, 0.0, 1.0);
+    vec2 off = max(abs(p - (r.xy + h)) - h, 0.0) * sign(p - (r.xy + h)); // from the block's nearest point to this place
+    float far2 = dot(off, off), a = wayIs > 0.25 ? dot(off, vWay) / sqrt(wayIs) : 0.0, along2 = min(a * a, far2);
+    float t = clamp(1.0 - sqrt(along2 / ${(Math.max(clear.runPx ?? clear.fallPx, CLEAR_FALL_LEAST_PX) ** 2).toFixed(3)} + (far2 - along2) / ${(Math.max(clear.fallPx, CLEAR_FALL_LEAST_PX) ** 2).toFixed(3)}), 0.0, 1.0);
     type = max(type, uSoftShadeBlockShares[i] * t * t * (3.0 - 2.0 * t));
   }
   return 1.0 - ${(1 - clear.keep).toFixed(3)} * type;
 }`;
 
-const FRAG = (dark: boolean, covers = false, clear?: { fallPx: number; keep: number }): string => `
+const FRAG = (dark: boolean, covers = false, clear?: LineClear): string => `
 uniform vec4 uColour; // the line's light (a crack's: what it leaves of the frame's), and the share of it shown
-varying float vAcross; varying float vThin;${clear ? CLEAR_GLSL(clear) : ''}
+varying float vAcross; varying float vThin; varying vec2 vWay;${clear ? CLEAR_GLSL(clear) : ''}
 void main() {
   float soft = 1.0 - vAcross * vAcross; // strongest along its middle, nothing at its sides
   float by = uColour.a * vThin * soft * soft${clear ? ' * clearOfType()' : ''};
