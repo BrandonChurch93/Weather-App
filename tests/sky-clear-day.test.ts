@@ -48,7 +48,7 @@ describe('sky-clear-day', () => {
     for (const deg of [45, 73.7, 90]) expect(ozoneSeen(deg), `${deg}`).toBe(AIR.ozoneSeen.high);
     let last = ozoneSeen(20);
     for (let deg = 21; deg <= 45; deg++) { const now = ozoneSeen(deg); expect(now, `${deg}`).toBeLessThan(last); last = now; }
-    expect(sky('sunny', CLEAR_DAY.sunDeg[0]).uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
+    expect(sky('sunny', CLEAR_DAY.topSunDeg[0]).uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
     expect(sky('sunny', 73.7).uOzoneSeen.value).toBe(AIR.ozoneSeen.high);
     expect(skyUniforms().uOzoneSeen.value).toBe(AIR.ozoneSeen.low);
     expect(SKY).toContain('exp(-SKY_OZONE * (ms + mv * uOzoneSeen))');

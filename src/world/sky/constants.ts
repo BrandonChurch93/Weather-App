@@ -999,8 +999,17 @@ export const CLEAR_DAY = {
   // the sun up (MEASURED on the lab pair of 4:19 PM MT, Dec 12, 2026: Denver's 4:00 PM of Dec 12, the sun 5 degrees
   // up and 35 minutes from setting, navy 21, 51, 103 over an orange line). In the warm hour the sky overhead is still
   // blue and only the low sky turns warm (STATED: https://en.wikipedia.org/wiki/Golden_hour_(photography)), so the
-  // high sky's blue enters from the line itself and the line's own only once the warm band thins. FITTED by eye.
-  topSunDeg: [0, 10] as readonly [number, number],
+  // high sky's blue enters from just under the line and the line's own only once the warm band thins. FITTED by eye
+  // (0 and 10 left 4:15 PM, the sun 2.6 degrees up, a royal blue: hue 216 at the top against the day's 208).
+  topSunDeg: [-1, 8] as readonly [number, number],
+  // deepenLate, lateSunDeg: the high sky's gain while the sun is low, in place of deepen: whole up to lateSunDeg[0],
+  // deepen's own from lateSunDeg[1]. The air's own blue turns to violet as the sun sinks (its light has crossed the
+  // ozone on a long way, which takes the green out), and deepen, fitted at noon, only made that violet brighter: the
+  // last hour was a royal blue (the lead's of 4:54 PM MT, Dec 12, 2026; MEASURED at Denver's 4:00 PM of Dec 12, the
+  // sun 5 degrees up: hue 215 at the top and 228 a third of the way down, against 204 to 210 on the approved Sunny
+  // and Partly Cloudy). So with the sun low the gain gives more green and less blue. FITTED by eye to that hue.
+  deepenLate: [0.4, 2.2, 2.1] as readonly [number, number, number],
+  lateSunDeg: [5, 9] as readonly [number, number],
   // A kind's own row: its own gains and the sun heights between which they come in, in place of the row above.
   // cold: the approved Showcase Cold's air is a pale icy blue well up the frame (the air of a hard frost is full of
   // fine ice crystals, diamond dust, which scatter every colour alike and so whiten the blue:

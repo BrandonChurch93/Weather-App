@@ -47,13 +47,25 @@ describe('sky-day-by-sun', () => {
     for (let deg = CLEAR_DAY.sunDeg[0] + 1; deg <= CLEAR_DAY.sunDeg[1]; deg += 1) { const now = line(deg); expect(now, `${deg}`).toBeGreaterThan(last); last = now; }
   });
 
-  it('the last hour is blue over a warm line: the high sky has half its blue with the sun 5 degrees up, the line none', () => {
+  it('the last hour is the day\'s blue over a warm line: with the sun 5 degrees up the high sky has most of its late gain, the line none', () => {
+    const t = (5 - CLEAR_DAY.topSunDeg[0]) / (CLEAR_DAY.topSunDeg[1] - CLEAR_DAY.topSunDeg[0]);
+    const ts = t * t * (3 - 2 * t);
     for (const kind of ['sunny', 'windy', 'partly_cloudy', 'showers']) {
-      expect(share(kind, 5), kind).toBeCloseTo(0.5, 12);
+      const got = v(sky(kind, 5), 'uClearDay');
+      CLEAR_DAY.deepenLate.forEach((gain, i) => expect(got[i], `${kind} ${i}`).toBeCloseTo(gain * ts + 1 - ts, 12));
       expect(v(sky(kind, 5), 'uClearDayLow'), kind).toEqual([1, 1, 1]);
-      expect(sky(kind, 5).uOzoneSeen.value, kind).toBe(AIR.ozoneSeen.low);
+      expect(sky(kind, 5).uOzoneSeen.value, kind).toBeCloseTo(AIR.ozoneSeen.low * (1 - ts), 12);
+      // From lateSunDeg[1] up the gain is the day's own, to the bit.
+      expect(v(sky(kind, CLEAR_DAY.lateSunDeg[1]), 'uClearDay'), kind).toEqual([...CLEAR_DAY.deepen]);
     }
-    expect(CLEAR_DAY.topSunDeg[0]).toBeGreaterThanOrEqual(0);
+    expect(ts).toBeGreaterThan(0.5);
+    // The late gain keeps the day's hue: more green and less blue than the day's, since the low sun's air is short of green.
+    expect(CLEAR_DAY.deepenLate[1]).toBeGreaterThan(CLEAR_DAY.deepen[1]);
+    expect(CLEAR_DAY.deepenLate[2]).toBeLessThan(CLEAR_DAY.deepen[2]);
+    expect(CLEAR_DAY.lateSunDeg[0]).toBe(5);
+    expect(CLEAR_DAY.lateSunDeg[1]).toBeGreaterThanOrEqual(CLEAR_DAY.topSunDeg[1]);
+    // No blue in the deep of the twilight: the high sky's share begins no lower than the low sun's band does.
+    expect(CLEAR_DAY.topSunDeg[0]).toBeGreaterThanOrEqual(LOW_SUN.sunDeg[0]);
     expect(CLEAR_DAY.topSunDeg[1]).toBeLessThanOrEqual(CLEAR_DAY.sunDeg[1]);
     // A kind with its own row keeps one pair of heights.
     expect(v(sky('hot', 11.91), 'uClearDay')).toEqual([1, 1, 1]);
@@ -85,7 +97,7 @@ describe('sky-day-by-sun', () => {
   it('the line is the day\'s pale where the blue stands: the ozone seen leaves with the blue, and only for a kind on the common row', () => {
     const seen = (kind: string, deg: number) => sky(kind, deg).uOzoneSeen.value as number;
     for (const kind of ['sunny', 'windy', 'partly_cloudy', 'showers']) {
-      expect(seen(kind, CLEAR_DAY.sunDeg[0]), `${kind} low`).toBe(AIR.ozoneSeen.low);
+      expect(seen(kind, CLEAR_DAY.topSunDeg[0]), `${kind} low`).toBe(AIR.ozoneSeen.low);
       expect(seen(kind, CLEAR_DAY.sunDeg[1]), `${kind} whole`).toBeCloseTo(AIR.ozoneSeen.high + (AIR.ozoneSeen.low - AIR.ozoneSeen.high) * (1 - share(kind, CLEAR_DAY.sunDeg[1])), 12);
       expect(seen(kind, 14.1), `${kind} 2:57 PM`).toBeLessThan(AIR.ozoneSeen.low * 0.2);
       expect(seen(kind, -6), `${kind} dusk`).toBe(AIR.ozoneSeen.low);

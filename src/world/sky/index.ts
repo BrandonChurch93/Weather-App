@@ -209,14 +209,19 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const ownHigh = ownDay ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - ownDay.sunDeg[0]) / (ownDay.sunDeg[1] - ownDay.sunDeg[0]))) : high;
   const dayShare = ownDay ? (deck < 1 ? ownHigh * ownHigh * (3 - 2 * ownHigh) : 0) : deep;
   const dayGain = ownDay?.deepen ?? CLEAR_DAY.deepen, dayLow = ownDay?.deepenLow ?? CLEAR_DAY.deepenLow;
-  // Where the common day's blue stands the line is the day's pale and not the dusk's rose: the ozone a line of sight
-  // crosses goes to the high sun's share with the blue (D608). A kind with its own row and a kind with a whole deck
-  // keep the share of their sun's height, so every approved frame stands to the bit.
-  if (!ownDay) u.uOzoneSeen.value = (u.uOzoneSeen.value as number) + (AIR.ozoneSeen.high - (u.uOzoneSeen.value as number)) * deep;
   // The high sky's blue comes in lower than the line's (CLEAR_DAY.topSunDeg): the last hour is blue over a warm line.
   const top = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.topSunDeg[0]) / (CLEAR_DAY.topSunDeg[1] - CLEAR_DAY.topSunDeg[0])));
   const topShare = ownDay ? dayShare : deck < 1 ? top * top * (3 - 2 * top) : 0;
-  u.uClearDay.value = dayGain.map((v) => v * topShare + (1 - topShare));
+  // Where the common day's blue stands the sky is the day's and not the dusk's rose and violet: the ozone a line of
+  // sight crosses, which takes the green out, goes to the high sun's share with the high sky's blue (D608). A kind
+  // with its own row and a kind with a whole deck keep the share of their sun's height, so every approved frame
+  // stands to the bit.
+  if (!ownDay) u.uOzoneSeen.value = (u.uOzoneSeen.value as number) + (AIR.ozoneSeen.high - (u.uOzoneSeen.value as number)) * topShare;
+  // With the sun low the high sky's gain is the late one (CLEAR_DAY.deepenLate): the last hour keeps the day's hue.
+  const lateAt = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.lateSunDeg[0]) / (CLEAR_DAY.lateSunDeg[1] - CLEAR_DAY.lateSunDeg[0])));
+  const lateShare = ownDay ? 1 : lateAt * lateAt * (3 - 2 * lateAt);
+  const topGain = lateShare >= 1 ? dayGain : dayGain.map((v, i) => CLEAR_DAY.deepenLate[i]! + (v - CLEAR_DAY.deepenLate[i]!) * lateShare);
+  u.uClearDay.value = topGain.map((v) => v * topShare + (1 - topShare));
   const band = (state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1;
   u.uClearDayLow.value = dayLow.map((v, i) => (dayGain[i]! + (v - dayGain[i]!) * band) * dayShare + (1 - dayShare));
   // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
