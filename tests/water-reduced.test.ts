@@ -30,6 +30,7 @@ describe('the sea under reduced motion', () => {
     expect(pipeline.split('seaMat.uniforms.uSeaCalm.value = seaCalm(frame.reducedMotion === true);').length - 1).toBe(1);
     expect(pipeline.split('uSeaCalm: { value: 1 }').length - 1).toBe(1); // made once, at 1
     expect(pipeline.split('uSeaCalm: seaMat.uniforms.uSeaCalm').length - 1).toBe(1); // the sea reads the tile's own
-    expect(pipeline.split('backgroundFrag(').length - 1).toBe(1); // one material is made of the sea's program, so none is left without the uniform
+    expect(pipeline.split('backgroundFrag(').length - 1).toBe(2); // the sea's program is made twice: the sea, and the Moon screen's blaze in the front pass
+    expect(pipeline.split('uniforms: bgMat.uniforms }').length - 1).toBe(1); // the second reads the first's own uniforms, so none is left without this one
   });
 });
