@@ -19,7 +19,7 @@ import type { PartPass } from '../index';
  */
 export interface VeilLook {
   through: readonly [number, number, number];
-  /** Of the sky behind the ball that the air takes, the share it gives back, once the Moon is here by `VEIL.airBy`. By measure at the ball's rim (Dec 12, 2026, 11:42 PM MT): the glass under Haze stands at 0.75 of the sky beside it and under Smoke at 1.45 (it gathers the lit bank), so Haze gives back nearly all it takes and Smoke less. With all of it Haze's unlit side stood 0.3 of a level (of 255) over the sky at 10 PM on Desktop. */
+  /** Of the sky behind the ball that the air takes, the share it gives back, once the Moon is here by `VEIL.airBy`. By measure at the ball's rim (Dec 12, 2026, 11:42 PM MT): the glass under Haze stands at 0.75 of the sky beside it and under Smoke at 1.45 (it gathers the lit bank), so on main alone Haze gave back nearly all it took and Smoke 0.89. With the family's ball drawn at its kind's own share (`KIND_MOON_AIR`, 12:38 AM MT Dec 13) the glass shows less of the bank and both give back the same. With all of it Haze's unlit side stood 0.3 of a level (of 255) over the sky at 10 PM on Desktop. */
   air: number;
 }
 
@@ -32,7 +32,7 @@ export interface VeilLook {
  */
 export const VEIL = {
   row: 'moon-ball', pass: 'front', reach: 1.2, edge: [1, 1.03] as readonly [number, number], airBy: 0.3,
-  kinds: { haze: { through: [0.15, 0.18, 0.25], air: 0.94 }, smoke: { through: [0.13, 0.06, 0.008], air: 0.89 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
+  kinds: { haze: { through: [0.24, 0.29, 0.4], air: 0.94 }, smoke: { through: [0.2, 0.092, 0.012], air: 0.94 } } as Readonly<Record<'haze' | 'smoke', VeilLook>>,
 } as const;
 
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : `${n}`);
