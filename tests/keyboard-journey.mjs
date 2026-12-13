@@ -168,12 +168,16 @@ await withApp(async ({ browser, origin }) => {
 
   // Enter in the field of an open Search opens the lit row, or the first row where none is lit (SCREENS line 563).
   // Desktop: "/" from where the journey stands, letters, Enter. iPhone: Enter on the round button, letters, Enter.
-  const rowOne = () => page.evaluate(() => document.querySelector('[data-interface] [data-part="own:row:0"] button')?.getAttribute('aria-label') ?? null);
+  // The list's rows come a moment after the letters (the places are fetched at first use): the read waits for the first row, 8 s at most.
+  const rowOne = async () => {
+    await page.waitForFunction(() => document.querySelector('[data-interface] [data-part="own:row:0"] button') !== null, null, { timeout: 8000 }).catch(() => undefined);
+    return page.evaluate(() => document.querySelector('[data-interface] [data-part="own:row:0"] button')?.getAttribute('aria-label') ?? null);
+  };
   const place = () => page.evaluate(() => `${location.search} ${location.hash}`.replace(/mode=capture&diag=interface&size=[a-z]+&?/, ''));
   {
     await page.keyboard.press('/');
     await page.keyboard.type('den');
-    const inSearch = await where(), row = await rowOne(), from = await place();
+    const row = await rowOne(), inSearch = await where(), from = await place();
     await page.keyboard.press('Enter');
     const entered = await where(), to = await place();
     record.steps.push({ key: 'Enter in the field of Search, desktop', row, from, to, ...entered });
@@ -220,7 +224,7 @@ await withApp(async ({ browser, origin }) => {
     await page.focus('[data-control="search-button"]');
     await page.keyboard.press('Enter');
     await page.keyboard.type('den');
-    const inSearch = await where(), row = await rowOne(), from = await place();
+    const row = await rowOne(), inSearch = await where(), from = await place();
     await page.keyboard.press('Enter');
     const entered = await where(), to = await place();
     record.steps.push({ key: 'Enter in the field of Search, iphone', row, from, to, ...entered });
@@ -230,6 +234,7 @@ await withApp(async ({ browser, origin }) => {
     await page.focus('[data-control="search-button"]');
     await page.keyboard.press('Enter');
     await page.keyboard.type('de');
+    await rowOne();
     const rowsNow = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
     const ringed = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-interface] [data-part^="own:row:"]')).filter((part) => part.querySelector('[data-focus]') !== null).map((part) => part.dataset.part));
     const none = await ringed();
