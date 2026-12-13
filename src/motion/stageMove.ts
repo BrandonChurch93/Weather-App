@@ -27,7 +27,7 @@
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
-import { ease, form, unform, type EaseWord } from './ease';
+import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
 import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -42,10 +42,6 @@ const mix = (a: number, b: number, way: number): number => (a === b ? a : a + (b
 const mixVec = (a: Vec3, b: Vec3, way: number): Vec3 => [mix(a[0], b[0], way), mix(a[1], b[1], way), mix(a[2], b[2], way)];
 /** As `mixVec`, with its own share for the two axes across (east, and toward the eye) and `way` for the height alone. */
 const mixHeld = (a: Vec3, b: Vec3, way: number, across: number): Vec3 => [mix(a[0], b[0], across), mix(a[1], b[1], way), mix(a[2], b[2], across)];
-/** The share of a word's time at which its way is `way` (the words rise all the way, so one share answers): halved 40 times. */
-function timeOfWay(word: EaseWord, way: number): number {
-  let low = 0, high = 1;
-  for (let i = 0; i < 40; i += 1) { const middle = (low + high) / 2; if (ease(word, middle) < way) low = middle; else high = middle; }
   return (low + high) / 2;
 }
 /** How far of its rise above the sea a crown is, by the way of the thing that rises (settings.ts, `CROWN_AT_SEA_WAY`): 0 while it is under. */
@@ -486,7 +482,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const at = beneath ? beneath.at.position : object.at.position;
       const over = object.values[OVER_BOX_KEY];
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
-      const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
+      const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? thing.underM ?? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
       return { way, across: (beneath ? acrossBy(thing.traveller, rising) : null) ?? way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]] };
     }
     return null;
@@ -512,7 +508,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // Its FOOT is what is held and carried up, since it changes size on the way: a centre held would sink its foot into its plate.
       const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
       const flown = far.held ? mixHeld(old.at.position, far.next.at.position, far.held.up, far.held.across) : null;
-      objects.push(withArrival(far.held && flown ? posed(carried, [flown[0], mix(footOf(old), footOf(far.next), far.held.up) + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
+      // It rides what it stands on at its held end (`on`): by as much as that thing of the sea is under its place on this frame.
+      const rides = (one: MovedObject, other: ReadonlyMap<string, MovedObject>, sinking: boolean): number => {
+        const row = HELD_ACROSS.find((each) => numberIn(each.held, one.id) !== null);
+        const on = row ? (sinking ? fromById : toById).get(idOf(row.on, numberIn(row.held, one.id)!)) : undefined;
+        const sea = on ? ofTheSea(on, other, false, !sinking) : null;
+        return on && sea ? (sea.under[1] - on.at.position[1]) * (sinking ? sea.way : 1 - sea.way) : 0;
+      };
+      const feet = far.held ? [footOf(old) + rides(old, toById, true), footOf(far.next) + rides(far.next, fromById, false)] : null;
+      objects.push(withArrival(far.held && flown && feet ? posed(carried, [flown[0], mix(feet[0], feet[1], far.held.up) + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);

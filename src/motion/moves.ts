@@ -6,8 +6,9 @@
 
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clock';
-import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
+import { ease, form, timeOfWay, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
 import {
+  CROWN_AT_SEA_WAY,
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
   SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
@@ -140,6 +141,15 @@ export const WEEK_LIFT_BEATS = [1, 3.5] as const;
  * nothing that was in the frame. The camera waits half a beat; a whole beat holds too and costs the camera's pace more.
  */
 export const WEEK_CAMERA_FROM_BEAT = 0.5;
+/**
+ * Now to This Week, the beat by which the plates are under (kit/FAULTS.md rows 580 and 594, the lead's D1167 item 6, agreed with
+ * the family's builder, Dec 13, 2026, 9:00 AM MT): the beat the pillars' crowns are at the sea (settings.ts, `CROWN_AT_SEA_WAY`,
+ * on the lift's own word). 9.4: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the
+ * water." The plate sank over the whole lift and its top was 7 to 9 mm over the sea when the crown came to the sea beneath it;
+ * the crown's top passed the plate's top 3 to 9 frames later by the day. Now the plate's top is at the sea on the frame the crown
+ * is, on all seven days: one hand-over, at one height. Going back is the mirror: the plate comes up as the crown goes under.
+ */
+export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
 const screen = (from: string, to: string, travels: Traveller[], source = S94, cameraFromBeat = 0): MoveSpec => ({
@@ -154,7 +164,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)], S94, WEEK_CAMERA_FROM_BEAT);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_PLATES_UNDER_BEAT), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)], S94, WEEK_CAMERA_FROM_BEAT);
   if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
