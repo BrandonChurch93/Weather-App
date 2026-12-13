@@ -5,25 +5,27 @@ import { MAP_CLOUDS } from '../src/world/land/settings';
 
 /**
  * THE GLOW ON A SMALL FRAME (kit/FAULTS.md row 569; LAB): the light a Map cloud throws on the land is dimmer and softer
- * where the frame holds few CSS pixels to a metre of the stage, whole on a wide one.
+ * where the frame holds few CSS pixels to a metre of the stage, whole on a wide one; the field of grains under it keeps a
+ * share of its light there, and its wide soft ones at the middle less or none.
  */
 describe('the glow on a small frame', () => {
-  const SET = { fromPxPerM: 100, fullPxPerM: 200, share: 0.25, to: 0.5, field: 0.75 };
+  const SET = { fromPxPerM: 100, fullPxPerM: 200, share: 0.25, to: 0.5, field: 0.75, cores: 0 };
 
   it('is whole at the full scale and over, and with no scale known', () => {
-    expect(glowOnSmall(200, SET)).toEqual({ share: 1, to: 1, field: 1 });
-    expect(glowOnSmall(900, SET)).toEqual({ share: 1, to: 1, field: 1 });
-    expect(glowOnSmall(0, SET)).toEqual({ share: 1, to: 1, field: 1 });
-    expect(glowOnSmall(50, null)).toEqual({ share: 1, to: 1, field: 1 });
+    expect(glowOnSmall(200, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1 });
+    expect(glowOnSmall(900, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1 });
+    expect(glowOnSmall(0, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1 });
+    expect(glowOnSmall(50, null)).toEqual({ share: 1, to: 1, field: 1, cores: 1 });
   });
 
   it('keeps the shares told at the least scale and under, and lies evenly between', () => {
-    expect(glowOnSmall(100, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75 });
-    expect(glowOnSmall(40, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75 });
+    expect(glowOnSmall(100, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0 });
+    expect(glowOnSmall(40, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0 });
     const half = glowOnSmall(150, SET);
     expect(half.share).toBeCloseTo(0.625, 9);
     expect(half.to).toBeCloseTo(0.75, 9);
     expect(half.field).toBeCloseTo(0.875, 9);
+    expect(half.cores).toBeCloseTo(0.5, 9);
   });
 
   it('never brightens a glow: the shares set are under 1 and the full scale over the least', () => {
@@ -32,6 +34,11 @@ describe('the glow on a small frame', () => {
     expect(set.share).toBeLessThan(1);
     expect(set.to).toBeGreaterThan(0);
     expect(set.to).toBeLessThanOrEqual(1);
+    expect(set.field).toBeGreaterThan(0);
+    expect(set.field).toBeLessThanOrEqual(1);
+    // The wide soft ones at the field's middle are the white of the bar: under a tenth of their light on the least frame.
+    expect(set.cores).toBeGreaterThanOrEqual(0);
+    expect(set.cores).toBeLessThan(0.1);
     expect(set.fullPxPerM).toBeGreaterThan(set.fromPxPerM);
   });
 
