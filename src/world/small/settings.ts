@@ -379,6 +379,26 @@ export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, 
 export const RING_NIGHT = { star: { medium: { amount: 10, radius: 4 }, small: { amount: 4, radius: 2 } }, moon: { glows: 2.5 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
+ * THE GAUGE'S PALE BODY BY NIGHT (the lead's ruling D805 of Dec 12, 2026, 9:20 PM MT: "about 8 times, with the needle held to its amber"; the lab cell of
+ * 9:10 PM MT). FOUND: the gauge's band is a clear plate inside an edge line half a pixel wide (GAUGE.tube), and the pale mass that makes both read
+ * (FROST) is lit only by the sky's horizon light, near nothing by night: the band stood blacker than the sky and the line was caught as dots, on every
+ * night kind, while the wind and the drop read by their wider lines. The night line's number did not mend it (6 to 14 times: no change seen), nor a
+ * thicker line (0.028 and 0.038 of the span: specks by night, and the picture's thin line lost by day). `fill`: the pale mass's own light (FROST.fill)
+ * times this at full night, by the sun's height as the night line goes (NIGHT_LINE.fullDeg; exactly 1 from the horizon up). MEASURED on Now, Desktop,
+ * clear night: the needle's reddest pixels 191, 102, 73 before and 189, 105, 78 at 8 times (at 10 times its foot over the hub reads salmon).
+ *
+ * THE GAUGE AS GLASS BY NIGHT (the lead's ruling D930 of Dec 13, 2026, 12:50 AM MT, on the lab cell of 12:22 AM MT; fault row 502). At 8 times the
+ * body read a flat pale shape with a smooth outline, not glass. By the title glyph of approved Desktop 06 Pressure (a wall with two edges and a
+ * lit line, the body lifted over its sky) the night's gauge goes, each by the sun's height as the fill goes and exactly the day's from the horizon up:
+ * `fill` 16 times; `line`: the edge lines' look at full night (all of the pale mass: GAUGE.lineLook holds half); `plate`: the band's and the hub's
+ * (GAUGE.plateLook holds 0.07 of it; at 0.03 the band stood darker than the sky on Now, at 0.10 it stands over it as the picture's does); `tint`:
+ * what the pale mass keeps of the light's red, green and blue at full night (the lines came the sky's blue white, 124, 135, 164, where the picture's
+ * are near neutral, 137, 143, 150), from `tintDay` (all of it: no tint) by day. The tint is live only on a dress that names a tint (the glass's
+ * `milk.tint`): the gauge's one dress names `tintDay`, and the frame tells it the hour's tint each draw. The needle has no pale mass, so none of
+ * these reach it. With these the edge line and the ticks went thinner at every hour (GAUGE.tube 0.018 to 0.014, GAUGE.tickTube 0.016 to 0.012).
+ */
+export const GAUGE_NIGHT = { code: 'gauge', fill: 16, line: [1, 0], plate: [0.1, 0], tint: [1, 0.85, 0.6], tintDay: [1, 1, 1] } as const;
+/**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
  * approved cut-free picture at 512 px, in shares of the span (the box's middle is 0, 0; y up), and drawn plain: where the picture has a thick clear body
  * (the star, the leaf's blade, the shield, the plates) these are its outline or a flat gem. `tube`: a line's radius; `sides`: a tube's sides round.
@@ -1087,9 +1107,9 @@ export const GAUGE = {
    * 150, 128, 90 and 40 degrees; the hub is a clear disc 48 px in radius about (252, 401), and the needle runs 174 px from it, 33 degrees right of up.
    * So: the band's edge is a thin line (`tube`), the band a clear plate inside it (./glyphs.ts: gaugePlateMesh), the ticks on the plate.
    */
-  outer: 0.426, inner: 0.256, tube: 0.018, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
+  outer: 0.426, inner: 0.256, tube: 0.014, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
   /** The ticks on the band: where each stands, from and to as shares of the span, and its thickness. */
-  ticksDeg: [192, 171, 150, 128, 90, 40] as const, tickFrom: 0.285, tickTo: 0.35, tickTube: 0.016,
+  ticksDeg: [192, 171, 150, 128, 90, 40] as const, tickFrom: 0.285, tickTo: 0.35, tickTube: 0.012,
   hub: [0, -0.283] as const, hubR: 0.094, hubSteps: 12, needle: 0.34, needleFoot: 0.036, restDeg: -33,
   /**
    * The needle's one light: a light ALONG the needle (`half` each way from its middle), thin, so the clear band beside it is not lit amber (a round light as wide as the needle is long filled the band tan, MEASURED on the lab grid at dusk).
