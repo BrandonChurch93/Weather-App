@@ -208,6 +208,15 @@ describe('settings by kind: uniforms, one program', () => {
     expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
   });
 
+  it("partly cloudy night's body is dark under and lit on top (Dec 12, 2026, 4:59 PM MT, order 278; old row: darkBase 0.7, bright 10, milk 0.8 and VAPOUR's own shade): by night its whole light is the sky's fill, and the row leaves that on the skin toward the light's way", () => {
+    const night = kindSet('partly_cloudy_night');
+    expect(night.shadeDepth).toBe(12); expect(night.shadeDepth).toBeGreaterThan(VAPOUR.shadeDepth * 5); // the body's own shade counts far deeper than a day body's
+    expect(night.skyShade).toBe(0.01); expect(night.skyShade).toBeLessThan(VAPOUR.skyShade); // less of the sky's light left in the deepest shade
+    expect(night.lightFront).toBe(0); // the face the eye sees is not lifted: the lit side is the light's own
+    expect(night.darkBase).toBe(1); expect(night.bright).toBe(30); expect(night.milk).toBe(0.65);
+    expect(VAPOUR.kinds.partly_cloudy_night.sunGain).toBeUndefined(); // the sun's gain is not raised
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);
