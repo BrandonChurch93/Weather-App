@@ -256,7 +256,8 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
-  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: lump && !late ? Math.max(CHOSEN_LEAST, clamp01((1 - clouded) / CHOSEN_GONE)) : 1, weatherBorn: late });
+  const gone = clamp01((1 - clouded) / CHOSEN_GONE); // eased at both its ends (the lead's D1363 item 3): under snow the plain ramp's last pairs next to the middle rose (717, 783, 976 px), eased they fall to nothing
+  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: lump && !late ? Math.max(CHOSEN_LEAST, gone * gone * (3 - 2 * gone)) : 1, weatherBorn: late });
 }
 
 /** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
