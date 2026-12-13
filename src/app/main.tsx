@@ -30,7 +30,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, paceCap, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
@@ -768,7 +768,7 @@ function start(): void {
       // told `gate=off` is a page whose time a check steps: there the step is the check's, and motion is the clock.
       const wall = capture ? null : createLiveClock();
       const stepped = (frameGateOf(window.location.href) ?? FRAME_GATE) === 'off';
-      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance);
+      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance, paceCap);
       runtime = createRuntime({
         config,
         canvas,
