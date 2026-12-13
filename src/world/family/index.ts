@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -50,6 +50,8 @@ export interface IconPiece {
   climb?: { own?: readonly [number, number, number]; lights: (loop: number, reduced: boolean, share: number, windMph?: number | null) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
+  /** The glass's `seenWide` (the world's): a ball holds a small upright picture of a wide field. The Moon screen's ball. */
+  seenWide?: number;
   /** A mesh of pieces under one dress (geometry.ts, `pieced`; the glass's `pieceLook`): for each piece of the mesh, in its order, the place it stands at (a name of the icon's `PLACES`) and its look,
    * [share of the dress's body (`milk`), share of its absorb colour]. One draw. The piece's own light (`inner`), where it has one, is the first part's. */
   parts?: readonly { place: 'moon' | 'bolt'; look: readonly [number, number] }[];
@@ -247,6 +249,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   // Every small solid may be drawn forming (the glass's `arrival`): the drawer tells each body's own before its draws, (1, 1, 1) where it has none.
   solid.arrival = { ...ARRIVAL };
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
+  if (piece.seenWide !== undefined) solid.seenWide = piece.seenWide;
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
   // The sun's amber is told across its body's own middle (the body is `SUN.bodyShare` of the ball).
@@ -438,7 +441,17 @@ export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number
     const inner = innerAt(a), mid = (R + inner) / 2;
     // Two bands that meet end to end each end `join` soft radii short of the join, so the two bells sum to one amount there (as crescent.ts).
     const soft = Math.max((R - inner) / 2, (widest / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
-    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (glass ? glass.lightShare : 1) * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
+    const amount = look.amount * (glass ? glass.lightShare : 1) * (1 - (1 - look.horn) * off);
+    // THE STEP AT THE HORNS (faults row 472, the lead's D732, Dec 12, 2026): a band was laid along the tangent of a circle about the ball's middle, and a true phase's middle line is no such circle near
+    // its horns (it runs out to the rim: 0.89 R to R over the last 35 degrees at 21 percent), so the last band lay askew, one end in the hollow and the other by the outer rim, and the hollow's edge
+    // between the last two bands stood unlit: a dark notch. A true phase's band lies along its own piece of the middle line: from its end to its end, half the bow toward its middle. I06's own
+    // crescent (no phase: the plates') keeps the tangent, so no plate's moon moves.
+    if (phase) {
+      const on = (b: number): [number, number] => { const m = (R + innerAt(b)) / 2; return [Math.cos(axis + b) * m, Math.sin(axis + b) * m]; };
+      const p0 = on(a0), p1 = on(a1), dx = (p1[0] - p0[0]) / 2, dy = (p1[1] - p0[1]) / 2, half = Math.hypot(dx, dy), keep = half > 0 ? Math.max(0, half - join * soft) / half : 0;
+      return { at: [((p0[0] + p1[0]) / 2 + x * mid) / 2, ((p0[1] + p1[1]) / 2 + y * mid) / 2, 0] as [number, number, number], radiusM: soft, amount, along: [dx * keep, dy * keep, 0] as [number, number, number] };
+    }
+    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount, along: [-y * reach, x * reach, 0] as [number, number, number] };
   });
   return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: glass ? glass.blur : MOON.blur, rim: glass ? glass.rim : MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube, ...(glass ? { amount: glass.tubeAmount } : {}) }, ...(glass ? { sheen: glass.sheen } : {}), inner: { own: look.rgb, most: look.most,
     // The gleam (MOTION 4.4): the bands under a bell that stands `gleam.at` of the way from horn to horn are brighter by `MOON.gleam.gain` of their own amount, times `gleam.share`.
@@ -728,6 +741,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
         const { floats, carry, moving, grow, span, step, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        // The Moon in a kind's place by night (settings: `kindMoonHere`): the stage says how far it is here (`values.show`); with none of it here nothing of it is drawn, and the door still makes its dresses.
+        const moon = icon.part === MOON_BALL.screen.row ? kindMoonHere(frame.air.kind, icon.values.show) : 1;
+        if (moon <= 0 && !way.open) { readout.push({ id: icon.id, code, scale, triangles: 0, draws: 0 }); continue; }
         // A carried icon (`standOf`): what is put is `grow` times as large about the icon's middle.
         const grown = (at: Matrix4): Matrix4 => (grow === 1 ? at : at.premultiply(turn.makeScale(grow, grow, grow).setPosition(x * (1 - grow), y * (1 - grow), z * (1 - grow))));
         if (make === 'unbuilt-code-bead' && part === 'small-icons') {
@@ -856,7 +872,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
-          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share); } else if (!way.open && glassHere(icon) <= 0) continue;
+          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share * moon); } else if (!way.open && glassHere(icon) <= 0) continue;
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;

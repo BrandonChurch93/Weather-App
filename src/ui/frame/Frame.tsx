@@ -89,6 +89,8 @@ export interface FrameProps {
   ringRun?: RingRun | null;
   /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
   opening?: OpeningView | null;
+  /** How much of the preloader's cover the page's type stands over, 1 to 0: 1 while the page is held under it whole, less as it fades (src/app/main.tsx, `unseen`); left out, 0. Live only. */
+  coverStands?: number;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
   hours?: HoursHand | null;
   timeBar?: TimeBar | null;
@@ -210,7 +212,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -489,6 +491,22 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
   };
+  // The tab pill's words do not wait for the opening on a live page (D682 (c), D756, Dec 12, 2026): they stand from
+  // the first paint, on the cover too, and answer, so a visitor can go to Map or Places while the world loads
+  // (MEASURED before, LIVE WINDOW, three sizes: for about 37 s only Add could be pressed). The pill's glass is the
+  // canvas's and still arrives last in the opening, under them (face.ts); until it has, the word stood on wears a
+  // flat lit fill, and the three a faint outline (`earlyLit`), going as the glass comes. While the cover stands the
+  // two hold whole (`coverStands`): where the slow card ended the opening the cover leaves a frame later, and where
+  // no opening plays the pill's share reads arrived from the start, so by the share alone the words stood bare on
+  // the cover's ground. Where the cover fades (a return visit) the two go by the share of it that is left, as the
+  // glass comes in over it (row 498). Capture's opening is as it was, frame for frame: there the words arrive with their glass.
+  const wordsEarly = held.mode !== 'capture';
+  const earlyLit = wordsEarly ? Math.max(1 - controlsShare(opening), coverStands) : 0;
+  const fadingPill = <T extends object>(style: T, share: number): T & { opacity?: number } => {
+    if (!wordsEarly) return fading(style, share);
+    const shownShare = cover * share;
+    return shownShare < 1 ? { ...style, opacity: shownShare } : style;
+  };
   // The tab pill's lit inner pill in a move between two tabs (D197): it travels from the old word to the new, or
   // under reduced motion goes and comes with the fade, on the boxes the canvas's face is formed from (panels.ts).
   // The lit word turns with the pill, at the half of its travel (D214). At rest the fill is the lit word's own box
@@ -605,8 +623,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           </div>
         ) : null))
       ) : places.tabPill ? (
-        <div key="tab-pill" className={`${styles.part}${near}`} style={fading(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
+        <div key="tab-pill" className={`${styles.part}${near}`} style={fadingPill(posed('tab-pill', boxStyle(places.tabPill)), leaves.tabPill * pillFade.own)} data-part="tab-pill">
+          <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} flatLit={earlyLit} />
         </div>
       ) : null}
       {places.searchField ? (
