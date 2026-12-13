@@ -1,10 +1,11 @@
 // A changed answer on a Live page (kit/spec/DATA.md 12.2: Live asks again while the page is open, and a station's
-// reading can land after the grid's). The stage reads some values as raw numbers: the needle of Pressure, the arrow
+// reading can land after the grid's). The stage reads some values as raw numbers: the arrow
 // of Wind, the water of Humidity, the air's figures of Now (the wind's speed, the cloud's cover, the rain's rate).
 // Until Dec 11, 2026 a new answer moved each of them in one frame. Here the raw number the stage reads goes from the
 // old answer to the new one over `EASE_MS` of the page's time; the words a visitor reads are the new answer's at once.
 // A first form. It does not ease a value's first arrival (from nothing: the stage's rest is the stage's own), a change
 // of place, or a made page (Showcase, capture, a recorded day: their values never change).
+// The needle of Pressure reads a raw number too and is not eased here: it has a move of its own (see `EASED`).
 export const EASE_MS = 2000;
 
 /** The values eased, by how: along the number line, or round the compass by the shorter way. */
@@ -19,7 +20,9 @@ export const EASED: Readonly<Record<string, 'line' | 'turn'>> = {
   'air.cover': 'line',
   'air.visibility': 'line',
   'air.rain': 'line',
-  'pres.value': 'line',
+  // NOT 'pres.value' (Dec 12, 2026; the lead's ruling for the small things' builder): the needle of Pressure moves itself
+  // to a changed reading (kit/spec/MOTION.md 6.3, needle.tap, in src/scenes/pressure/alive.ts): it passes its new mark and
+  // settles once, and that move begins only when the mark changes in one frame. Two easings of one number left it gliding.
 };
 
 interface Move { from: number; to: number; startMs: number }
