@@ -103,10 +103,24 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
   it('is torn: eight short rags, no two at one row, length or lift, each lifted at its lee end, the sheet longer than the frame is wide', () => {
     expect(SPRAY.rags.length).toBe(8); expect(SPRAY.long).toBeGreaterThan(1);
     expect(SPRAY.per).toEqual({ final: 8, high: 8, medium: 5, low: 3 }); // old: 3, 3, 2, 1 long rags, a draw each
-    for (const rag of SPRAY.rags) { expect(rag[2]).toBeLessThanOrEqual(0.3); expect(rag[6]).toBeGreaterThan(0); expect(rag[6]).toBeLessThan(12); }
+    // Restated Dec 13, 2026, 12:50 AM MT (row 487, the lead's D852: the rags were pale lozenges). Old: a rag at most 0.3 of the frame long, lifted under 12 degrees.
+    // New: at most 0.2 long, lifted 5 to under 20 degrees (shorter and more lifted: the long low ones were thin level streaks, SEEN).
+    for (const rag of SPRAY.rags) { expect(rag[2]).toBeLessThanOrEqual(0.2); expect(rag[6]).toBeGreaterThanOrEqual(5); expect(rag[6]).toBeLessThan(20); }
     expect(new Set(SPRAY.rags.map((rag) => rag[1])).size).toBe(8); expect(new Set(SPRAY.rags.map((rag) => rag[6])).size).toBe(8); expect(new Set(SPRAY.rags.map((rag) => rag[4])).size).toBe(8);
     const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
     expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('card.makeRotationZ((lift - 90) * RAD)');
+  });
+
+  // TORN SPRAY, NOT A PALE LOZENGE (Dec 13, 2026, 12:50 AM MT, row 487, D852): the text's two strands are thin and their cover over whole, so
+  // the strands' own grain is what is seen; they do not sway; a rag thins to its lee end.
+  it('is grain and not a soft patch: thin strands in a wide veil at a cover over whole, no sway, thinning to the lee end', () => {
+    expect(SPRAY.strand).toBeLessThanOrEqual(0.2); expect(SPRAY.card[3]).toBeGreaterThan(4 * SPRAY.strand); // old: strands 0.5 in a veil 0.7 ran together
+    expect(SPRAY.cover).toBeGreaterThan(1); // old: 0.5, a soft even patch
+    expect(SPRAY.card[2]).toBe(0); // no turns: the pair of strands was a ruled braid at 2 (SEEN)
+    expect(Number.isInteger(SPRAY.card[1])).toBe(true); // whole tiles a rag
+    expect(SPRAY.thin).toBeGreaterThan(0);
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
+    expect(drawer.slice(0, drawer.indexOf('\n}, true, Y.rags.length);'))).toContain('u.uThin!.value = Y.thin');
   });
 
   it('is one draw, made before the sheet\'s share under type is put back, and falls round type over more than the shade\'s own fall by a holder of its own', () => {
