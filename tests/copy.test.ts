@@ -49,7 +49,7 @@ function leaves(value: unknown, into: string[] = []): string[] {
   return into;
 }
 /** Ruling D17: the groups that hold words section 6 does not list. They are checked in their own block below. */
-const D17_GROUPS = ['title', 'screen', 'mapTitle', 'weekdayLong', 'month', 'compass', 'inOneMinute', 'readAloud'] as const;
+const D17_GROUPS = ['title', 'screen', 'mapTitle', 'weekdayLong', 'month', 'compass', 'inOneMinute', 'inUnderAMinute', 'readAloud'] as const;
 // The credits no row of DATA 12.4 holds: the two of ruling D17 and the state lines (the lead's ruling of Dec 5, 2026).
 const D17_CREDITS = ['stars', 'moon', 'stateLines'] as const;
 const ofTable = Object.fromEntries(

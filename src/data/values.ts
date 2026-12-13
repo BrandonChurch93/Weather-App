@@ -705,7 +705,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     clock('sun.set', set);
     if (next !== null) {
       const minutes = u.minutesBetween(clockMs, next);
-      put('sun.until', u.writeUntil(minutes), minutes, `in ${u.speakLength(minutes)}`, { short: u.writeUntil(minutes, 'short') });
+      put('sun.until', u.writeUntil(minutes), minutes, u.speakUntil(minutes), { short: u.writeUntil(minutes, 'short') });
     }
     // The length of day is worked from its two ends as shown (5.2).
     const dayRise = minute(times.daySunriseMs);
