@@ -19,7 +19,11 @@ describe('the near ground of the facts on a phone on its side', () => {
 
   it('on Short the facts wear the one close shadow, under every kind and with none', () => {
     expect(close).toBeTruthy();
-    for (const route of NEAR_SHORT_FACT_ROUTES) for (const kind of ['sunny', 'tornado', 'fog', 'clear_night', null, undefined]) for (const part of ['fact:0', 'fact:2', 'own:chart']) expect(nearClass(route, kind, part, 'short'), `${route} ${String(kind)} ${part}`).toBe(close);
+    // Storm's facts wear a place's three close shadows: its lower row stands on the lit ground on the lowest frames (fault 598).
+    const three = nearClass('places', 'fog', 'cell:0');
+    expect(three).toBeTruthy();
+    expect(three).not.toBe(close);
+    for (const route of NEAR_SHORT_FACT_ROUTES) for (const kind of ['sunny', 'tornado', 'fog', 'clear_night', null, undefined]) for (const part of ['fact:0', 'fact:2', 'own:chart']) expect(nearClass(route, kind, part, 'short'), `${route} ${String(kind)} ${part}`).toBe(route === 'storm' ? three : close);
   });
 
   it('no other layout, screen or part wears it', () => {
