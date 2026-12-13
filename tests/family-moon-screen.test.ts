@@ -32,7 +32,7 @@ import { GLASS_PASSES } from '../src/world/glass/dress';
 import { nearUniforms } from '../src/world/light/bodies';
 import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, pearlFines, registerFamilyParts, type IconPiece } from '../src/world/family/index';
 import { triangleCount, type FamilyMesh } from '../src/world/family/geometry';
-import { MOON_BALL, PLACES, type PlateCode } from '../src/world/family/settings';
+import { MOON, MOON_BALL, PLACES, type PlateCode } from '../src/world/family/settings';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -234,7 +234,10 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
       const bell = litPart(code)!.inner!.lights(1)[0];
       expect(bell.amount, code).toBe(S.light.amount); expect(bell.radiusM, code).toBeCloseTo(core * S.light.radius, 12); expect(bell.at[1], code).toBeCloseTo(core * S.light.at[1], 12);
     }
-    expect(S.light).toEqual({ at: [-0.1, 0.15], radius: 0.9, amount: 0.85 });
+    expect(S.light).toEqual({ at: [-0.1, 0.15], radius: 0.9, amount: 0.85, most: 64 });
+    // The bell by the hour: the screen's half ball may be given the crescent's own most toward dusk (the 3.4 was 0.85 times the stand-in's 4, fit at dusk); a plate's pearl keeps the stand-in's.
+    expect(S.light.most).toBe(MOON.light.most); expect(litPart('0.78')!.inner!.most).toBe(S.light.most); expect(litPart('0.16')!.inner!.most).toBe(MOON.light.most);
+    for (const code of MOON_BALL.codes) expect(moonBallPieces(code, SPAN, 'medium')[1].inner!.most, code).toBeLessThan(S.light.most);
     expect(S.light.amount).toBe(MOON_BALL.light.amount); expect(S.light.radius).toBeGreaterThan(MOON_BALL.light.radius);
     // At full the bell stands `at` of the pearl's radius from its middle, as the eye has it.
     expect(litPart('1')!.inner!.lights(1)[0].at[0]).toBeCloseTo(core * S.light.at[0], 9);
