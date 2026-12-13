@@ -491,7 +491,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     return joined((pieces) => ({ ...pieces[0].dress, inner: {}, milk: frostWide(scale, spanM, spanM * S.strands[0][3] * 2, { ...FROST, bright: S.bright }).milk }), [
       ...familyPieces('I01', spanM * S.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: still(...S.sunAt) })),
       lit({ key: 'strands', mesh: () => merge(paths.map((path, n) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * S.strands[n][3] * Math.sin(Math.PI * u) ** 0.5, S.sides, 1))), dress: pale, pose: still(0, 0, S.before) }, runs(paths, () => S.climbs)),
-    ], [J.amber, J.line], 0);
+    ], [J.amber, S.look], 0);
   }
   if (code === 'I39' || code === 'I37' || code === 'I38') {
     // Full moon (settings: FULL_MOON; MOTION 4.5, I39, small: gleam crosses): a ball of clear glass and, before it, the family's pearl, smaller than the ball, so the ball's wall is seen round it as the cut has it, lit as the family lights it. ONE draw.
