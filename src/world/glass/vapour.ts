@@ -37,6 +37,9 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
+#ifdef VAPOUR_SKYWAY
+uniform float uVSkyWay; // a free body's own share by which the way its shade is counted along stands up (../vapour/settings.ts, a body's skyWay)
+#endif
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
@@ -331,6 +334,14 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
   // And by a share toward the eye (lightFront): the face the eye sees is lit, so a head on it has a lit side.
   vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);
+#ifdef VAPOUR_SKYWAY
+  // A BODY LIT FROM ITS SKY (lab, Dec 13, 2026; the fog through the glass: the picture's bank is pale at its top and
+  // slate at its heart). Under a covered sky the light comes from above, not from the sun's side: by the row's share
+  // the way the shade is counted along stands up, so the body's own top is in the light and its heart in its own
+  // shade. Only in a material that carries the define (../vapour/body.ts, a row with skyWay): every other program's
+  // text after the fence is its text of before.
+  ld = safeNormalize(mix(ld, vec3(0.0, 1.0, 0.0), uVSkyWay));
+#endif
   float phase = min(mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566, ${f(V.phaseTop)}); // the forward lobe's top (phaseTop)
   // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
   // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and

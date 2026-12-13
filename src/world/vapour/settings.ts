@@ -808,7 +808,16 @@ export const VAPOUR = {
     // frame's light is grey at 1 PM and the sea's own share gave no blue (zenithShare 20, seaShare 6: 6, 6, 7, near
     // black), so the body's row carries its own cast (bodies, `tint`), the picture's heart 92, 101, 111 as shares of
     // its blue; bright 0.04 to 0.044 gives back the light the cast takes. MEASURED: 63, 68, 74 on the lower glass.
-    'fog-heart': { dense: 0.34, darkBase: 0.6, fill: 0.5, bright: 0.044, sunGain: 0.3, air: 1.4, milk: 0.8 },
+    // THE PALE LIT TOP (lab, Dec 13, 2026, 6:37 AM MT; the lead's order of 6:25 AM: a flat dark band, no pale top). The
+    // body's row asks the light from above (bodies, `skyWay` 1: the way the shade is counted along stands up), so its
+    // top is in the sky's light and its heart in its own shade. By five stills on Desktop Now, frame 240: darkBase 1
+    // alone left the top the darkest part (the top is where the body is thickest); with skyWay, shadeDepth 6 and
+    // skyShade 0.3 the body stood one even pale grey (heart 101, 107, 114): too thin to shade itself; shadeDepth 30
+    // with skyShade 0.12 gave a pale fringe over a slate band; `flat` 0.75 to 0.9 gave the fringe room over the front
+    // lobes' rim; bright 0.16 to 0.3 with skyShade 0.12 to 0.06 holds the heart and lifts the top. MEASURED heart
+    // 73, 79, 86 on a sky of 147: 0.50 of the sky (the picture's 0.44), blue over red 1.18. sunGain stays 0.3.
+    // WRONG STILL: the top is grey-white, not the picture's cream; the band is level; it veils the front lobes' rim.
+    'fog-heart': { dense: 0.34, darkBase: 0.6, fill: 0.5, bright: 0.3, sunGain: 0.3, shadeDepth: 30, skyShade: 0.06, air: 1.4, milk: 0.8 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -972,9 +981,11 @@ export const VAPOUR = {
     // swells every mass to a disc over the whole glass whatever its depth. MEASURED heart 60,65,71 on a sky of 147:
     // 0.45 of the sky, blue over red 1.18. On iPhone the 3 o'clock icon's box 5 levels off at most, the 9 o'clock 19.
     // WRONG STILL: no pale lit top; it ends at the side lobes and does not stream past the glass; a fixed cast.
+    // LIT FROM ITS SKY (`skyWay`, lab, Dec 13, 2026): the share by which the way its shade is counted along stands up
+    // (../glass/vapour.ts, VAPOUR_SKYWAY; ./body.ts sets the define for a row that names it). Left out: none.
     // ONE BODY WITH THE BANK OVER A MOVE (STAGE's term of Dec 13, 2026, 5:57 AM MT): no ramp of its own; `of` names
     // the part whose object's arrival it comes and goes by, the bank's, and where no bank stands it draws nothing.
-    'fog-heart': { free: 1, of: 'fog-bank', airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 2.4, flat: 0.75, long: 2.25, section: 1.25, tile: 1.28, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
+    'fog-heart': { free: 1, of: 'fog-bank', skyWay: 1, airDay: 0, front: 1, day: 1, tint: [0.8, 0.9, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 2.4, flat: 0.9, long: 2.25, section: 1.25, tile: 1.28, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -1034,7 +1045,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; of?: string; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; of?: string; skyWay?: number; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
