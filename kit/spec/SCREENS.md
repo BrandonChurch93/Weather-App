@@ -349,7 +349,7 @@ Purpose: the humidity in full, with dew point, comfort, visibility and the next 
 - VISIBILITY is in whole miles. A value under 1 mile before rounding reads "Under 1 mi", so the fact never reads "0 mi"; 10 miles or more reads "10 mi" (section 6, row 45). Test: in the `fog` set of the showcase data the fact reads "Under 1 mi".
 
 - The fill level of the drop equals the reading. Test: at 71% the water line stands at 71% of the gauge, within 2%.
-- R18: the third fact reads "LOWEST TONIGHT" when h0 is from 4 PM to 3 AM and "LOWEST TODAY" otherwise, the same split as R15.
+- R18: the third fact reads "LOWEST TONIGHT" when h0 is from 4 PM to 3 AM and "LOWEST TODAY" otherwise, the same split as R15. Where the place has neither a sunrise nor a sunset in the day ahead (a polar night, a polar day) it reads "LOWEST AHEAD" and takes in every hour held.
 
 ### Screen 6. Pressure
 
@@ -656,7 +656,7 @@ One spelling for each thing. The canonical form is used wherever it fits. The sh
 | 15 | "Dew point 54°" | none | Now, Humidity | |
 | 16 | "In 48 minutes" | "In 48 min" | Sun page | third line on Now |
 | 17 | "In 9 h 12 min", "14 h 58 min" | none | Sun page, Now | |
-| 18 | "GUSTS", "DIRECTION", "SCALE", "COMFORT", "VISIBILITY", "LOWEST TONIGHT", "LOWEST TODAY", "NEXT 6 HOURS", "PAST 3 HOURS", "SUNRISE", "SUNSET", "DAYLIGHT", "LAST LIGHT", "FIRST LIGHT", "MOONSET", "MOONRISE", "FULL MOON" | none | fact labels on the reading pages | |
+| 18 | "GUSTS", "DIRECTION", "SCALE", "COMFORT", "VISIBILITY", "LOWEST TONIGHT", "LOWEST TODAY", "LOWEST AHEAD", "NEXT 6 HOURS", "PAST 3 HOURS", "SUNRISE", "SUNSET", "DAYLIGHT", "LAST LIGHT", "FIRST LIGHT", "MOONSET", "MOONRISE", "FULL MOON" | none | fact labels on the reading pages | |
 | 19 | "N", "E", "S", "W"; "LOW", "HIGH" | none | marks on the Wind and Pressure instruments | |
 | 20 | "From the west" | "W" | Wind line | Now, Wind fact, Storm fact ("NE") |
 | 21 | "LIGHT", "HEAVY", "COOLER", "WARMER", "0", "15", "30", "mph", "0%", "50%", "100%" | none | Map legends | |
