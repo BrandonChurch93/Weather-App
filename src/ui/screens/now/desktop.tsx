@@ -542,8 +542,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
           )}
-          {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. */}
-          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'inline-block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
+          {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. The wrapper is a block: an inline block sat on its parent line's baseline and set the line 5 px lower at f 1 too (row 527, MEASURED at 393 x 852). */}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
         </Box>
         ),
     },
@@ -569,7 +569,9 @@ export interface HeroRows {
    * times (f - 1), nothing at f 1. For the layouts whose two rows stand closer than the condition is tall at f 1.3.
    * FOUND on live stills with f 1.3, Dec 12, 2026: the condition's descenders stood on the feels line at 667 x 375
    * and at 393 x 852. iPad and Desktop keep their rows: there the two lines stay apart (2 px on an iPad still), and
-   * a feels line set lower ran into the ring's label of 9 PM.
+   * a feels line set lower ran into the ring's label of 9 PM. The wrapper that carries the shift is a block: as an
+   * inline block it sat on its parent line's baseline, 6 px lower at f 1 too, half a px over a warning's label
+   * (row 527, MEASURED at 393 x 852, Dec 12, 2026).
    */
   feelsFollows?: boolean;
 }
@@ -703,7 +705,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'inline-block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
                 <Seated frame={frame} flow={flow} was={noteSeat(old, 0, 0)} here={noteSeat(rows, 0, 0)}>
