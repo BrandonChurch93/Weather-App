@@ -195,6 +195,15 @@ export const CROWN = {
   // Dec 6 at frame 1320 of the close-up, the brightest 0.5 % of the crowns' line away from the foot stood at 207,
   // 204, 219 against the picture's 149, 153, 165 (white dots along the whole line before the bolt reaches the
   // water), and it was this term's (67, 81, 105 with no flash). The lead's ruling of 2:24 PM MT: 20.
+  // Row 535 (LAB, the lead's order D899): on iPad and iPhone the sculpture stands smaller in pixels than on Desktop
+  // and the sea is seen flatter, and a bead is never under burst.leastPx of a pixel: the same beads fill a smaller
+  // patch of the screen and read as one level white row at the hour ring's foot. `thin`: there a crown's cover falls
+  // by the share of sea a pixel holds on Desktop (at `refRatio`, at its own stand) against the crown's own pixel: the
+  // square of the metres a pixel, times the sine of the look down on the sea. Never over 1; a farther crown less.
+  // That share is then squared, by the eye: at the share itself (about 0.27 at iPad's stand) a pale level band of
+  // specks still stood each side of the ring's lowest icon, a strip about 12 px tall on a 2388 px screen.
+  // Desktop: the cover is multiplied by 1 and the picture is the same to the bit.
+  thin: { refRatio: 2 },
   near: 20.0,
   // Where that light comes from (the lead's rulings of Dec 6, 2:24 and 2:33 PM MT): the bolt's foot on the water
   // (`uBoltFoot`, the pipeline's seam), not the heart in the cloud, which stands about as far from every crown and

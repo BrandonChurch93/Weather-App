@@ -642,6 +642,7 @@ export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
+uniform vec3 uCrownFine; // see settings, CROWN.thin: Desktop's metres a pixel and the sine of its look down on the sea, and 1 where the cover is kept whole
 uniform float uCrownStill; // 1 where the device asks for reduced motion (see settings, CROWN.reduced): low mounds, no thrown bead, no spray
 uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
@@ -710,6 +711,11 @@ void main(){
   float nearFall = ${f(CROWN.nearFoot.far)};
   if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${f(CROWN.nearFoot.reach[0])}, ${f(CROWN.nearFoot.reach[1])}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
   col += crownLight.nearby * uCrownNear * nearFall;
-  float a = vFall.y * clamp(beads, 0.0, 0.95);
+  // The sea a pixel holds grows with the square of its metres and as the look down on the sea flattens, and the beads
+  // in it with it (a bead is never under a pixel): the cover falls by that share of Desktop's. Desktop: 1, to the bit.
+  float fineK = uCrownFine.x / max(fwidth(q.x), 1e-9);
+  float lookDown = abs(cameraPosition.y) / max(distance(cameraPosition, vWp), 1e-4);
+  float thin = min(1.0, fineK * fineK * lookDown / uCrownFine.y); thin = max(thin * thin, uCrownFine.z); // squared: see settings, by the eye
+  float a = vFall.y * clamp(beads, 0.0, 0.95) * thin;
   gl_FragColor = vec4(col * a, a) * uLand;
 }`;
