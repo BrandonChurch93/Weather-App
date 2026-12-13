@@ -113,6 +113,17 @@ export const NEAR_ROW_PARTS = /^day:\d+$/;
  * The shares of white keep their order, as in the week row.
  */
 export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'hurricane', 'rainbow', 'heavy_rain'];
+/**
+ * Of those kinds, the ones whose days row and small line beside the readings are bare (not in `NEAR_ROW_KINDS`): there
+ * the full rim read heavier than the type above and below it (the lead's word, D684, Dec 12, 2026), so the four
+ * readings wear a lighter rim, half the week row's (`NEAR_SHORT_LIGHT_SHADOW`), all four alike. Tornado and Hurricane,
+ * whose days row wears the full rim, keep it. MEASURED by the judge in a trial on the readings' head, frame 600, the
+ * lowest reading word: at 667 x 375 Snow 3.62, Ice 3.78, Rainbow 5.34, Heavy rain 5.64; under Tornado the same half
+ * rim read 3.02 there and 2.93 at 560 x 320, which is why Tornado keeps the full one. A rim by need (each reading by
+ * its own ground) was tried and left: two rimmed and two bare readings read as two weights of type in one block.
+ */
+export const NEAR_SHORT_LIGHT_KINDS: readonly string[] = ['snow', 'ice', 'rainbow', 'heavy_rain'];
+export const NEAR_SHORT_LIGHT_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 2 }, close: { blurPx: 6, share: 0.9, times: 1 } } as const;
 /** The layout it is for, and the parts that wear it there: the readings on Now. */
 export const NEAR_SHORT_LAYOUT = 'short';
 export const NEAR_SHORT_PARTS = /^reading:[a-z]+$/;
