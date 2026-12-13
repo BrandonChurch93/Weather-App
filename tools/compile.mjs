@@ -2,6 +2,7 @@
 // npm run compile -- --whole                        the whole set: every step and every live level
 // npm run compile -- --sizes desktop --only kinds   a part of it (names of `--list`; the count of texts is then not whole)
 // npm run compile -- --size desktop --query "kind=rain" [--route map] [--frame 120]   one address, as a seat asks it
+//   (with COMPILE_AT=1 one address prints first `at <path?query#route>`, as the page itself says it when read: D1166)
 // npm run compile -- --list                         the set
 // npm run compile -- --whole --full-pixels --only <the walk's parts>   the capture walks at each size's own pixels (the proof's other half)
 // npm run compile -- --whole --same-as-full         the proof: the walks at pixel ratio 1 against the same at full pixels; draws nothing
@@ -250,6 +251,9 @@ async function oneAddress(browser, origin, size) {
   await app.page.evaluate(async (n) => { await window.drawn.frame(n); await window.drawn.pixelHash(); }, Number(arg('frame', String(FRAME))));
   const links = await app.links();
   const out = { programs: links.programs, lost: links.lost, bad: links.bad.map((bad) => bad.words), errors: [...app.errors], bare: await bareOf(app.page) };
+  // Where the page itself says it stands when it has been read (the lead's order D1166 of Dec 13, 2026: a gate's line
+  // prints each page's own route as read back, not the one asked). Printed only where COMPILE_AT is set.
+  out.at = await app.page.evaluate(() => `${location.pathname}${location.search}${location.hash}`);
   await app.close();
   return out;
 }
@@ -262,6 +266,8 @@ if (one) {
   await withApp(async ({ browser, origin }) => {
     for (const size of sizes) {
       const out = await oneAddress(browser, origin, size);
+      if (process.env.COMPILE_AT) console.log(`at ${out.at}`);
+      delete out.at;
       const bare = bareLines([{ page: `${size} ${arg('route') ?? ''}?${arg('query') ?? ''}`, bare: out.bare }]);
       // The built text's lines go first: the size's JSON line stays the last line and holds what it held.
       for (const line of bare.fails) console.log(`FAIL  ${line}`);
