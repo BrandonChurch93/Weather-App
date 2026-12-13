@@ -28,7 +28,7 @@ import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_DAY, WALL_ROLL, WARM, WATER_CUT } from './settings';
+import { ARRIVAL, COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_DAY, WALL_ROLL, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
@@ -135,6 +135,22 @@ export interface LandGiven {
 export function cameShare(bars: number, cameAt: number | null, comeBars: number): number {
   if (cameAt === null || !(comeBars > 0) || bars < cameAt) return 1;
   return Math.min(1, (bars - cameAt) / comeBars);
+}
+
+/**
+ * ONE ARRIVAL (the lead's ruling D884 of Dec 12, 2026, fault row 511: "the Map's land arrives as a flat blue shape, then
+ * lines, then lights"). LAB, A FIRST FORM. How much of its light the land keeps: the small first body stands DIM
+ * (`ARRIVAL.dim` of its light) for as long as it stands; the country's own body takes its place as dim, and its light comes
+ * up with its lines and its towns' lights on the ONE share `grow` (eased as theirs is). A body that followed no first
+ * body (`grow` 1: the land made under the cover, every capture) keeps its light whole.
+ */
+export function arrivalLit(fine: boolean, grow: number, dim: number = ARRIVAL.dim): number {
+  const at = Math.min(1, Math.max(0, grow));
+  return fine ? dim + (1 - dim) * at * at * (3 - 2 * at) : dim;
+}
+/** The day held (./night.ts, `heldLight`) with the arrival's share of it; the held light itself where the land's light is whole. */
+export function arrivalHeld(held: readonly [number, number, number] | undefined, lit: number): readonly [number, number, number] | undefined {
+  return lit < 1 ? [(held?.[0] ?? 1) * lit, (held?.[1] ?? 1) * lit, (held?.[2] ?? 1) * lit] : held;
 }
 
 /** The glass's pass an eye sees a body's near faces by (the last of the glass's three). */
@@ -283,6 +299,10 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     // The land that comes late (live frames only): whether a frame with the slab was drawn without it, the bars at which it
     // first drew after that, and the share of it there in the frame being drawn.
     let late = false, cameAt: number | null = null, share = 0;
+    // ONE ARRIVAL WHEN THE COVER GOES (lab; the lead's D947 of Dec 13, 2026, item 4, on row 511): whether a live frame has
+    // been drawn here yet. The land that stands whole in a visitor's FIRST frame (made behind the cover) was simply there;
+    // it now comes as a late land does, from the beginning, once.
+    let began = false;
     // The build in hand (one at a time), and the body each of the frame's objects is shown by, set in the frame's first pass.
     let making: { key: string; steps: Steps<Built> } | null = null;
     // THE DOOR'S OWN MAKING, apart from the frames' (kit/FAULTS.md 149): with one in hand between them, a door asked for
@@ -496,10 +516,15 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const bars = pass.frame.motionBars, comeBars = given.comeBars ?? 0;
           if (!shown.some((one) => one !== null)) {
             // No land in this frame. In a live frame the land that comes after it comes late, from the beginning.
-            if (live) { late = true; cameAt = null; }
+            if (live) { late = true; cameAt = null; began = true; }
             share = 0;
             given.came?.(0, pass.frame);
           } else {
+            if (live && !began) { began = true; if (ARRIVAL.cover) late = true; }
+            // The country's own body that begins its rise in this frame with no first body before it: its lines, its
+            // lights and its own light come on the ONE share of that rise (D884: "the land rises once, with lines and
+            // lights on one share of that rise").
+            if (live && late && cameAt === null && ARRIVAL.cover && !firstShown && grewAt === null && shown.every((one) => one === null || one.fine)) grewAt = bars;
             if (live && late && cameAt === null) cameAt = bars;
             share = given.comeShare ?? (live ? cameShare(bars, cameAt, comeBars) : 1);
             given.came?.(share, pass.frame);
@@ -573,7 +598,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
           const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), heldNow, left)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider).flatMap((rider) => { const wet = wetOf(rider); return wet <= 0 ? [] : cloudGlows([rider], one.night!.uvOfStage, one.night!.picture.width, one.night!.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)).map((glow) => (wet < 1 ? { ...glow, share: glow.share * wet } : glow)); }), arrivalHeld(heldNow, arrivalLit(one.fine, grow)), left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
