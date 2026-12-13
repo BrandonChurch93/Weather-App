@@ -905,7 +905,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // glass as the mover folds them, its depth each end's at that end's own instant (the frame's less the start the mover carries) and
     // carried as a number is, so the start is the left address's own shade and nothing steps, through a night of the glide or not.
     // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
-    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, shadeSeat(staged), moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
+    // A state of the move that keeps the sculpture's box beside one that keeps none (Now and Places): the box crosses, it does not go at one frame (kit/FAULTS.md row 610).
+    const boxes = [mover.shown, ...mover.legs.map((leg) => leg.to)].map((shown) => (aloneOf(shown).shade?.keep.length ?? 0) > 0);
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, shadeSeat(staged), moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))), boxes.includes(true) && boxes.includes(false));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),

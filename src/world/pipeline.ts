@@ -1002,7 +1002,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
     // The family's foreign line (Dec 11, 2026): a row with no forecast does not stand (the family's `rowBare`), so the water reads no plate of it: no depth, no disc, no top.
     const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;
-    const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    // The world's line (Dec 13, 2026; the lead's D1042, row 374): the large sculpture leaves the list on the one frame its way is done and comes on the one frame its
+    // way begins (src/motion/stageMove.ts), and the far depth fell from its own to the plates' in that frame. In a move the depths are read with it and without it
+    // and stand between the two by how much of it is left (its own arrival share), so they are the plates' alone by the frame it is gone. Nothing is carried from
+    // frame to frame; a frame with no arrival on the sculpture, and the opening, read as they did.
+    const stoodOf = (objects: readonly WorldObject[]) => standDepths(objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    const going = frame.opening == null ? rowStood.objects.find((object) => object.part === 'glass' && (object.arrival?.way === 'unform' || object.arrival?.way === 'form')) : undefined;
+    const stood = leavingDepths(stoodOf(rowStood.objects), going ? stoodOf(rowStood.objects.filter((object) => object !== going)) : null, going?.arrival ? (going.arrival.way === 'unform' ? 1 - going.arrival.share : going.arrival.share) : 1);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     { const week = standWeek(frame.objects), band = week ? weekQuietBand(WATER.tightFoot.week[layout], frame.shade?.blocks, rtH / pr) : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
@@ -1617,6 +1623,16 @@ export function madeFor(format: { layout: string; capture: boolean }): string {
  */
 export function fitStartHeightM(config: { world: { sculptureWidthM: number } }): number {
   return config.world.sculptureWidthM * GLASS.fitStartShare;
+}
+
+/**
+ * The mirror read's two depths while the large sculpture leaves or comes in a move: between the read with it (`whole`) and the read without it (`bare`) by how
+ * much of it is left (`left`: 1 whole, 0 gone). With no such sculpture (`bare` null), and at either end, the read is the one or the other to the bit.
+ */
+export function leavingDepths(whole: { nearM: number; farM: number }, bare: { nearM: number; farM: number } | null, left: number): { nearM: number; farM: number } {
+  if (bare === null || left >= 1) return whole;
+  if (!(left > 0)) return bare;
+  return { nearM: bare.nearM + (whole.nearM - bare.nearM) * left, farM: bare.farM + (whole.farM - bare.farM) * left };
 }
 
 /**
