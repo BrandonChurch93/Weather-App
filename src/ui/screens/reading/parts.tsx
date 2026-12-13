@@ -368,7 +368,8 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
-        block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
+        // One column alone is the lit one, so its box carries the lit ink's row and no stricter one.
+        block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: columns.length > 1 ? limitUnder('label.lit', CHART_VALUE.white, 'label') : limitUnder('label.lit') },
         content: <HourChart columns={columns} places={chart} px={px} />,
       });
     }

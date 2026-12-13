@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { screenValues, setValues } from '../src/data/load';
+import { limitUnder } from '../src/ui/frame/ink';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import humidity from '../src/ui/screens/humidity';
@@ -84,6 +85,9 @@ describe('Pressure where the field has no later hour: the NOW column alone', () 
     expect(one.at).toEqual(eight.at);
     expect(wide(eight) / wide(one)).toBeCloseTo(8, 6);
     expect((one.block as { height: number }).height).toBe((eight.block as { height: number }).height);
+    // The one column is the lit one: its box carries the lit ink's row; the eight carry the dim labels' stricter row.
+    expect((one.block as { limit: number }).limit).toBe(limitUnder('label.lit'));
+    expect((eight.block as { limit: number }).limit).toBeLessThan(limitUnder('label.lit'));
     const first = (html: string) => html.match(/<li[^>]*data-column="0"[^>]*>/)![0];
     expect(first(markupOf(one))).toBe(first(markupOf(eight)));
   });
