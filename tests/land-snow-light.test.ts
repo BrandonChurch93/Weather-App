@@ -31,13 +31,16 @@ describe('the snow\'s light under a place\'s cloud', () => {
     expect(snowGlow({ ...glow, share: ipad }, 'ipad').share).toBeCloseTo(SNOW_LIGHT.share, 9);
   });
 
-  it('is matte: no flat white top, even over the three colours, and no rain grain', () => {
+  it('is matte: no flat white top, even over the three colours, and no blue grain', () => {
     expect(SNOW_LIGHT.share).toBeGreaterThan(0);
     expect(SNOW_LIGHT.share).toBeLessThan(1);
     expect(Math.max(...SNOW_LIGHT.to) / Math.min(...SNOW_LIGHT.to)).toBeLessThan(1.2);
     // Its level is set against the rain light's (D1274): about the rain's brightest colour, not over it by a tenth.
     expect(Math.max(...SNOW_LIGHT.to)).toBeLessThanOrEqual(Math.max(...MAP_CLOUDS.cloud.glow.to) * 1.1);
     expect(SNOW_LIGHT.radiusTimes).toBeGreaterThanOrEqual(1);
-    expect(SNOW_LIGHT.grain).toBe(0);
+    // The form (D1299): the rain's own field of grains is drawn in the snow's tone, paler than the rain's, and no blue.
+    expect(SNOW_LIGHT.grain).toBeGreaterThan(0);
+    expect(SNOW_LIGHT.grain).toBeLessThan(1);
+    expect(Math.max(...SNOW_LIGHT.grainLight) / Math.min(...SNOW_LIGHT.grainLight)).toBeLessThan(1.2);
   });
 });
