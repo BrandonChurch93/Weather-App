@@ -12,7 +12,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { domedDress, rodDress, starDress } from '../src/world/stage';
+import { domedDress, rodDress, seaRimTimes, starDress } from '../src/world/stage';
 import { ARCH, ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -50,11 +50,29 @@ const pillarsAt = (from: string, to: string, layout: Layout, frame: number): Wor
   return motion.moverStaged(mover, bars, (state) => staged(state, bars)).objects.filter((one) => PILLAR.test(one.id));
 };
 
+describe('the pillars: the lit rim comes with the crown out of the sea (row 565)', () => {
+  it('at the water the rim is its low share, from `fullM` up it is the rim\'s own number to the bit, and it never falls on the way', () => {
+    expect(seaRimTimes(0)).toBe(1);
+    expect(seaRimTimes(-0.05)).toBe(1);
+    for (const over of [ROD.seaRim.fullM, 0.1, 0.4]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
+    let last = 0;
+    for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullM * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
+  });
+  it('at rest no pillar\'s crown stands lower over the water than `fullM`, so the rest frame is as it was', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const rest = staged(shown('/week', layout), START_BARS).objects.filter((one) => PILLAR.test(one.id));
+      expect(rest.length, layout).toBeGreaterThan(0);
+      for (const one of rest) expect(top(one), `${layout} ${one.id}`).toBeGreaterThan(ROD.seaRim.fullM);
+    }
+  });
+});
+
 describe('the pillars: cut at the water', () => {
   it('the pillar\'s words name the glass\'s cut at the sea\'s level, one pixel soft, as the arch\'s does', () => {
     expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1 } });
     expect(ROD.inSea.waterCut).toEqual(ARCH.waterCut);
-    expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea });
+    // Restated Dec 13, 2026 (row 565): it read `{ ...ROD.domed, ...ROD.inSea }`; the dress now holds the low share of the rim and the draw gives the rest back.
+    expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low });
     // The cut takes no word of the pillar's dress.
     for (const word of Object.keys(ROD.inSea)) expect(Object.keys(ROD.domed), word).not.toContain(word);
   });
