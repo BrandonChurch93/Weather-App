@@ -71,7 +71,7 @@ uniform int uSoftShadeBlockCount;
 uniform vec4 uSoftShadeKeeps[SHADE_KEEPS_MOST];
 uniform float uSoftShadeKeepFalls[SHADE_KEEPS_MOST];
 uniform int uSoftShadeKeepCount;
-uniform float uSoftShadeGone; // how far the kept box's sculpture is gone, 0 to 1 (one less WorldShade.keepShare): 0 it stands whole
+uniform float uSoftShadeGone; // how far the field has crossed to its form with no box, 0 to 1 (shadeGone): 0 the sculpture stands whole
 // 1 where the field is asked for with the showcase's box, 0 while it is asked for with none (softShadeScene's cross; the need's second row).
 float softShadeBoxed = 1.0;
 uniform float uSoftShadeFallPx;
@@ -243,9 +243,25 @@ export function shadeStandsAt(shade: WorldShade | null | undefined, x: number, y
   return block;
 }
 
-/** How far the kept box's sculpture is gone, 0 to 1: one less `WorldShade.keepShare`; 0 with no box or no shade. `uSoftShadeGone`. */
+/**
+ * The share of the sculpture's going at which the field begins to cross to its form with no box (SHADE_CROSS_FROM, 0 to 1).
+ * Source: the type judge's reading run inside the move, Now to This Week on iPhone under rain, Dec 13, 2026. With the cross
+ * begun at the move's first frame the ground under "61°" stood at 0.200 at frame 60 and 0.282 at frame 90 of the 120 the
+ * sculpture takes to go, where main's held 0.164 and 0.184 (limit 0.183) and the word still stood 2.47 and 1.57 to 1 on it;
+ * by frame 117 the word is 1.05 to 1. So the form with the box holds while the leaving words can be read and the cross runs
+ * through the last quarter of the going (frames 90 to 120), smooth at both ends, and the first quarter of a coming.
+ */
+export const SHADE_CROSS_FROM = 0.75;
+
+/**
+ * How far the field has crossed from its form round the kept box to its form with none, 0 to 1 (`uSoftShadeGone`): none
+ * until the sculpture is SHADE_CROSS_FROM gone (one less `WorldShade.keepShare`), whole when it is all gone, smooth between;
+ * 0 with no box or no shade.
+ */
 export function shadeGone(shade: WorldShade | null | undefined): number {
-  return shade && shade.keep.length > 0 ? 1 - unit(shade.keepShare ?? 1) : 0;
+  if (!shade || shade.keep.length === 0) return 0;
+  const t = unit((1 - unit(shade.keepShare ?? 1) - SHADE_CROSS_FROM) / (1 - SHADE_CROSS_FROM));
+  return t * t * (3 - 2 * t);
 }
 
 /** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */

@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldArrival, WorldObject, WorldShade } from '../src/core/frame';
 import { shadeKeepShare } from '../src/scenes/shade';
-import { SHADE_GLSL, shadeFieldAt, shadeGone, shadeHolders, shadeUniforms } from '../src/world/shared/shade';
+import { SHADE_CROSS_FROM, SHADE_GLSL, shadeFieldAt, shadeGone, shadeHolders, shadeUniforms } from '../src/world/shared/shade';
 import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIT_GLSL } from '../src/world/sky/shade';
 import { SKY } from '../src/world/sky';
@@ -46,12 +46,18 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
   it('the field\'s uniform is the share gone: 0 whole, with no box and with no shade, so nothing crosses there', () => {
     expect(shadeGone(OWN)).toBe(0);
     expect(shadeGone({ ...OWN, keepShare: 1 })).toBe(0);
-    expect(shadeGone({ ...OWN, keepShare: 0.25 })).toBe(0.75);
+    expect(shadeGone({ ...OWN, keepShare: 0.25 })).toBe(0);
+    expect(shadeGone({ ...OWN, keepShare: 0.5 })).toBe(0);
+    expect(shadeGone({ ...OWN, keepShare: 0.125 })).toBe(0.5);
+    expect(shadeGone({ ...OWN, keepShare: 0.0625 })).toBe(0.84375);
+    expect(shadeGone({ ...OWN, keepShare: 0 })).toBe(1);
+    expect(SHADE_CROSS_FROM).toBe(0.75);
     expect(shadeGone({ ...OWN, keepShare: -1 })).toBe(1);
     expect(shadeGone({ ...OWN, keep: [], keepShare: 0.25 })).toBe(0);
     expect(shadeGone(null)).toBe(0);
     expect(shadeUniforms(OWN).uSoftShadeGone).toBe(0);
-    expect(shadeUniforms({ ...OWN, keepShare: 0.25 }).uSoftShadeGone).toBe(0.75);
+    expect(shadeUniforms({ ...OWN, keepShare: 0.25 }).uSoftShadeGone).toBe(0);
+    expect(shadeUniforms({ ...OWN, keepShare: 0.125 }).uSoftShadeGone).toBe(0.5);
     expect(shadeUniforms(null).uSoftShadeGone).toBe(0);
     expect(shadeHolders().uSoftShadeGone).toEqual({ value: 0 });
   });
@@ -61,7 +67,8 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     for (const [x, y] of [[250, 160], [420, 200], [690, 310], [800, 400], [600, 250]] as const) {
       expect(shadeFieldAt({ ...OWN, keepShare: 1 }, x, y)).toBe(shadeFieldAt(OWN, x, y));
       expect(shadeFieldAt({ ...OWN, keepShare: 0 }, x, y)).toBe(shadeFieldAt(bare, x, y));
-      const half = shadeFieldAt({ ...OWN, keepShare: 0.5 }, x, y);
+      expect(shadeFieldAt({ ...OWN, keepShare: 0.5 }, x, y)).toBe(shadeFieldAt(OWN, x, y));
+      const half = shadeFieldAt({ ...OWN, keepShare: 0.125 }, x, y);
       expect(half).toBeGreaterThanOrEqual(shadeFieldAt(OWN, x, y));
       expect(half).toBeLessThanOrEqual(shadeFieldAt(bare, x, y));
     }
