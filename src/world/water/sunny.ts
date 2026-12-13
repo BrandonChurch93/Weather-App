@@ -56,7 +56,7 @@ export const RAINBOW_SEA = {
   // The deep colour's lift toward blue, by channel, as a share of the sea's own deep colour ADDED to it by the
   // sky's own share (`steep` in ./shaders.ts): whole where the sea gives the whole sky back, nothing at the
   // frame's foot, so the foot keeps the picture's level. The red is taken from (never to nothing: over -1).
-  deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0, 0, 0] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
+  deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0.9, 2.2, 2.2] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
 } as const;
 
 // The sea of `dust` and of `smoke` (fault 285; the lead, Dec 8, 2026, 6:04, 7:10 and 7:59 PM MT, on the sky's sheet
@@ -88,6 +88,7 @@ export const FOOT_SEA = { fallOverTimes: { desktop: 2.4, ipad: 1, iphone: 1 } } 
 type Layout = keyof typeof RAINBOW_SEA.fallOverTimes;
 
 const OWN: Vec3 = [1, 1, 1];
+const NONE: Vec3 = [0, 0, 0];
 
 /** The sea's deep colour by kind, times the sea's own by channel: 1, 1, 1 for every kind but `sunny`, `dust` and `smoke`. */
 export function seaDeepTimes(kind: string | null): Vec3 {
@@ -112,7 +113,7 @@ export function seaCloseTimes(kind: string | null, close: number): Vec3 {
 
 /** The deep colour's lift by the sky's own share, by kind and layout, as a share of the sea's own by channel: 0, 0, 0 for every kind but `rainbow` and `smoke`. */
 export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
-  return kind === RAINBOW_SEA.kind ? RAINBOW_SEA.deepFarTimes[layout] : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepFarTimes : RAINBOW_SEA.deepFarTimes.ipad;
+  return kind === RAINBOW_SEA.kind ? RAINBOW_SEA.deepFarTimes[layout] : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepFarTimes : NONE;
 }
 
 /**
