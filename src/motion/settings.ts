@@ -294,6 +294,12 @@ export const CROWN_AT_SEA_WAY = UNDER_SEA_SHARE / (1 + UNDER_SEA_SHARE);
  */
 export const HELD_TURN_M = 0.018;
 /**
+ * The turn is shut at rest and opens over this share of the way of what sinks under the held thing (on the word `swell`), so the
+ * foot at rest is its own to the bit: a short pillar starts so little under the sea that its line stands within `HELD_TURN_M` of
+ * the foot before anything moves (iPad and iPhone, the showcase's day 5: 0.2 and 0.8 millionths of a metre off at rest).
+ */
+export const HELD_TURN_OPENS_BY = 0.15;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.

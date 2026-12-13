@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_TURN_M, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -49,9 +49,10 @@ const fromSea = (way: Share): number => (way - CROWN_AT_SEA_WAY) / (1 - CROWN_AT
 /**
  * The higher of two heights, turned round where they cross (settings.ts, `HELD_TURN_M`): the higher one itself where they are
  * `turnM` apart or more, and between, over it by a cube that is 0 with its slope and its bend at the edges and `turnM` / 6 where
- * the two are level. So a foot handed from what sinks to what rises has no frame at which its path bends.
+ * the two are level. So a foot handed from what sinks to what rises has no frame at which its path bends. `open`: how far the turn
+ * is open, 0 to 1 (settings.ts, `HELD_TURN_OPENS_BY`): shut at rest, where a short pillar's line is near the foot before anything moves.
  */
-const higherTurned = (a: number, b: number, turnM: number): number => { const near = Math.max(turnM - Math.abs(a - b), 0) / turnM; return Math.max(a, b) + (near * near * near * turnM) / 6; };
+const higherTurned = (a: number, b: number, turnM: number, open: Share): number => { const near = Math.max(turnM - Math.abs(a - b), 0) / turnM; return Math.max(a, b) + (open * near * near * near * turnM) / 6; };
 /**
  * How far across a held thing has gone (travellers.ts, `HELD_ACROSS`; settings.ts, `CROWN_AT_SEA_WAY`): nothing until the crown is
  * at the sea, then the traveller's own word over the rest of its time. `leaving`: it goes from its held end (Now to This Week);
@@ -530,7 +531,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const ride = rides(here, far.held!.leaving ? toById : fromById, far.held!.leaving);
         const sunkFoot = footOf(here) + ride.sunk;
         const line = far.held!.leaving ? mix(sunkFoot, footOf(there), far.held!.line) : mix(footOf(there), sunkFoot, far.held!.line);
-        return higherTurned(footOf(here) + ride.now, line, HELD_TURN_M);
+        return higherTurned(footOf(here) + ride.now, line, HELD_TURN_M, ride.sunk === 0 ? 1 : ease('swell', clamp01(ride.now / ride.sunk / HELD_TURN_OPENS_BY)));
       };
       objects.push(withArrival(far.held && flown ? posed(carried, [flown[0], foot() + (carried.box[1] * carried.at.scale[1]) / 2, flown[2]]) : carried, arrives));
       continue;
