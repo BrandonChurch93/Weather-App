@@ -715,11 +715,14 @@ export const SNOW = {
    * the box's scale, its width over this one (the Map's 0.444 m of 3.6 m: 0.123 of Now's travel), so it can be followed
    * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
    * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
+   * D648 (the lead's ruling of Dec 12, 2026, 6:07 PM MT, on the snow lab beside the picture): Desktop's count doubled at 0.7 of
+   * the size, a fleck drawn longer along its way, the nearest and the farthest layers fewer, softer and fainter. Desktop's low
+   * share is 0.3 so the blizzard's fullest frame stays under its line of draws and no fleck is held back.
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.5 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 31 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 2000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.3 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 31 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.0056, 0.0168] as const, wide: 0.28, blunt: 3.5, sides: 12,
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
-    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
-      sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
+    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.012, 0.03, 0.16, 0.25, 0.288, 0.26] as const, deep: 0.2,
+      sharp: [0.7, 0.8, 1.3, 1.6, 1.3, 1.0] as const, opacity: [0.28, 0.36, 0.75, 0.85, 0.45, 0.28] as const, blurM: [0.022, 0.009, 0.003, 0.0015, 0.003, 0.008] as const, streak: [0.12, 0.25, 0.7, 0.7, 0.5, 0.3] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
   /**
    * The blizzard's two events on the open driving snow (MOTION 3.10; the frame's events), a first form. `gust`: "speed
    * x 1.4 ... for 3 beats"; `lull`: "speed x 0.6 for 4 beats". `speedK`: the stream's speed at the event's middle, times
