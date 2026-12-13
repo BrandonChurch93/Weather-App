@@ -750,9 +750,10 @@ export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height:
  * label line under the feels line: a violet dot and the event in capitals. It is a control and opens Storm on that
  * storm. `at` is the slot's top left (the bar's top; on iPhone the label line's top); the target stands centred
  * on it. No picture shows it (section 12), so the bar and the two lines stand as the note's own do. Left out with
- * no warning, in a bare state, and while the hours are turned (R50), as the note is.
+ * no warning, in a bare state, and while the hours are turned (R50), as the note is. `held`: the text size the words
+ * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1.
  */
-export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'): ScreenPart[] {
+export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number): ScreenPart[] {
   const { frame, values, state, nav } = props;
   if (state.bare || turnedHour(props) !== null || (state.slot === 'hero' && state.words.length > 0)) return [];
   const event = values.get('place.warning');
@@ -802,6 +803,8 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
           <span data-warning={form} data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {flow && formWas && formWas !== form ? (
               <Sized flow={flow}><Crossed flow={flow} was={drawn(formWas, (n) => fromOld(n, flow))}>{drawn(form, same)}</Crossed></Sized>
+            ) : held !== undefined ? (
+              <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: held } as CSSProperties}><Sized flow={flow}>{drawn(form, same)}</Sized></span>
             ) : (
               <Sized flow={flow}>{drawn(form, same)}</Sized>
             )}
