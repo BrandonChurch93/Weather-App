@@ -179,7 +179,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
-  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
+  // It leaves as the sun climbs (LOW_GLOW.sunDeg): whole under the first height, to the bit, and 0 over the second.
+  const glowT = Math.max(0, Math.min(1, (state.sunAltitudeDeg - LOW_GLOW.sunDeg[0]) / (LOW_GLOW.sunDeg[1] - LOW_GLOW.sunDeg[0])));
+  const glowLow = 1 - glowT * glowT * (3 - 2 * glowT);
+  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0] * glowLow, glow.gain * glow.tint[1] * glowLow, glow.gain * glow.tint[2] * glowLow] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
   // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
@@ -215,8 +218,23 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const ownHigh = ownDay ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - ownDay.sunDeg[0]) / (ownDay.sunDeg[1] - ownDay.sunDeg[0]))) : high;
   const dayShare = ownDay ? (deck < 1 ? ownHigh * ownHigh * (3 - 2 * ownHigh) : 0) : deep;
   const dayGain = ownDay?.deepen ?? CLEAR_DAY.deepen, dayLow = ownDay?.deepenLow ?? CLEAR_DAY.deepenLow;
-  u.uClearDay.value = dayGain.map((v) => v * dayShare + (1 - dayShare));
-  const band = (state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1;
+  // The high sky's blue comes in lower than the line's (CLEAR_DAY.topSunDeg): the last hour is blue over a warm line.
+  const top = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.topSunDeg[0]) / (CLEAR_DAY.topSunDeg[1] - CLEAR_DAY.topSunDeg[0])));
+  const topShare = ownDay ? dayShare : deck < 1 ? top * top * (3 - 2 * top) : 0;
+  // Where the common day's blue stands the sky is the day's and not the dusk's rose and violet: the ozone a line of
+  // sight crosses, which takes the green out, goes to the high sun's share with the high sky's blue (D608). A kind
+  // with its own row and a kind with a whole deck keep the share of their sun's height, so every approved frame
+  // stands to the bit.
+  if (!ownDay) u.uOzoneSeen.value = (u.uOzoneSeen.value as number) + (AIR.ozoneSeen.high - (u.uOzoneSeen.value as number)) * topShare;
+  // With the sun low the high sky's gain is the late one (CLEAR_DAY.deepenLate): the last hour keeps the day's hue.
+  const lateAt = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.lateSunDeg[0]) / (CLEAR_DAY.lateSunDeg[1] - CLEAR_DAY.lateSunDeg[0])));
+  const lateShare = ownDay ? 1 : lateAt * lateAt * (3 - 2 * lateAt);
+  const topGain = lateShare >= 1 ? dayGain : dayGain.map((v, i) => CLEAR_DAY.deepenLate[i]! + (v - CLEAR_DAY.deepenLate[i]!) * lateShare);
+  u.uClearDay.value = topGain.map((v) => v * topShare + (1 - topShare));
+  // A layout's band comes in between its own sun heights (CLEAR_DAY.lowSunDegByLayout), where it names them.
+  const bandSun = state.layout ? CLEAR_DAY.lowSunDegByLayout[state.layout] : undefined;
+  const bandAt = bandSun ? Math.min(1, Math.max(0, (state.sunAltitudeDeg - bandSun[0]) / (bandSun[1] - bandSun[0]))) : 1;
+  const band = ((state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1) * bandAt * bandAt * (3 - 2 * bandAt);
   u.uClearDayLow.value = dayLow.map((v, i) => (dayGain[i]! + (v - dayGain[i]!) * band) * dayShare + (1 - dayShare));
   // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
   const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
