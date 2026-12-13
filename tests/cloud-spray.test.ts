@@ -26,6 +26,15 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
     expect(sprayAt({ reducedMotion: true, events: [event(0.5)] }, 1, SPRAY.long)).toEqual([]);
   });
 
+  it('draws no sheet for a gust that began before the motion did, so none stands whole on the first frame, and draws one that began at it', () => {
+    // Capture's first frame of Hurricane (MEASURED Dec 12, 2026): the schedule's gust that began at bar -0.5 is two thirds through.
+    expect(at(0.667, { startBars: -0.5 })).toEqual([]);
+    expect(at(0.999, { startBars: -0.001 })).toEqual([]);
+    expect(at(0.2, { startBars: SPRAY.fromBars }).length).toBe(1);
+    expect(at(0.2, { startBars: 1.5 }).length).toBe(1);
+    expect(SPRAY.fromBars).toBe(0);
+  });
+
   it('is wholly past the frame\'s left edge at a gust\'s start and past its right at its end, with no cover at either', () => {
     const [[first, begins]] = at(0) as [[number, number, number]], [[last, ends]] = at(1) as [[number, number, number]];
     expect(first + SPRAY.long / 2).toBeCloseTo(-0.5, 9); expect(last - SPRAY.long / 2).toBeCloseTo(0.5, 9);
