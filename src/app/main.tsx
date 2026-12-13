@@ -310,7 +310,8 @@ function start(): void {
   let shownView: string | null = null;
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
-    shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
+    // A move another state waits on (a row of Search: the list closes, then the place changes; src/motion/mover.ts `leads`) is stood on to its end.
+    shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : moving?.leads ? moving.to : store.address();
     const hand = (window.drawn as { map?: MapHand } | undefined)?.map ?? (live as { map?: MapHand }).map ?? null;
     shownView = shown.route === 'map' && hand ? (hand.read()?.view ?? null) : null;
   };

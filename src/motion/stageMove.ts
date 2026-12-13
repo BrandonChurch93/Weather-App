@@ -380,12 +380,16 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // the frame (`carry`, `come`). WHAT ATTENDS THE HERO GOES WITH IT (row 30, the lead's line of Dec 13, 2026, 8:52 AM MT, "the sun must not arrive as a flat grey
   // disc"; MEASURED on the cell b138be21: the sun's rays came in as vapour alone and its orb and core arrived by `form` at rest, in place, after them): a thing
   // of one word under the hero's screen (`attends`: the sun's orb and core, a storm's lightning) slides, thins and gathers as its hero does.
-  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = !moves || moves.share < turn, both = KIND_BOTH;
+  const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
+  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * Math.max(PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]), (PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
+  // Both stand only where the slide parts them (MEASURED Dec 13, 2026, 11:30 AM MT, lab 01e9034b, Desktop, kind to kind, rainbow to sunny, with both standing in one place:
+  // the world marches one glass body a frame, src/world/pipeline.ts line 1238, and the sun that came showed only as a sliver and ray tips outside the going cloud's hull
+  // from beat 1.7 to 1.9, then whole in one frame at beat 2.0, 50,184 px by over 24 of 255 where main's turn changes 44,022). Where nothing slides the turn is main's.
+  const both = far !== 0 ? KIND_BOTH : 0;
+  const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = !moves || moves.share < turn;
   const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
   const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
   const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
-  const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
-  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * Math.max(PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]), (PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
   const gone = moves ? (leaving + moves.share) / 2 : 0, toCome = moves ? 1 - moves.share : 0;
   // How far the old place's sculpture has slid off across the frame, in the world's metres: 0 where nothing slides. Where a finger had carried it the slide's
   // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.

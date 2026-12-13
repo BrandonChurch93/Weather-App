@@ -15,7 +15,7 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
+import { LIST_ROUTE, MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
@@ -44,9 +44,17 @@ export interface Mover {
    * waits on them; they are kept only so that the fall's two words stay on the frame until `FALL_AFTER_BEATS` after the end.
    */
   landed?: readonly Leg[];
+  /**
+   * The state waiting (`queued`) waits for the END of the move running, not for room: "Choosing a row closes the list, then place to
+   * place" (kit/spec/MOTION.md 9.4, Any screen to Search; `listClosesOver`). Absent where it waits for room alone.
+   */
+  waits?: true;
 }
-/** What a screen reads of the frame's move. */
-export interface MoveNow { from: Address; to: Address; move: MoveSpec; state: MoveState }
+/**
+ * What a screen reads of the frame's move. `leads`: another state waits for this move's end (`Mover.waits`), so past its half the
+ * page stands on this move's own `to` and not yet on the address asked for.
+ */
+export interface MoveNow { from: Address; to: Address; move: MoveSpec; state: MoveState; leads?: true }
 
 export function moverAt(shown: Shown, reducedMotion = false): Mover {
   return { shown, legs: [], queued: null, reducedMotion };
@@ -129,6 +137,24 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
   return { ...mover, legs: [...mover.legs, leg], queued: null };
 }
 
+/**
+ * "Choosing a row closes the list, then place to place" (kit/spec/MOTION.md 9.4, Any screen to Search): the state a row of Search
+ * leads through, the screen the list closes onto with the place the list stood over. Null where no list closes or the place holds.
+ * MEASURED before it (Dec 13, 2026, 11:11 AM MT, the live page in headless Chrome on iPad, the row "Nampa, Idaho" tapped): the
+ * route's change took the whole move (`moveBetween`), the sculpture stood at x 0 through it and clouded over in place.
+ */
+export function listClosesOver(from: Shown, to: Shown): Shown | null {
+  const a = from.address, b = to.address;
+  if (a.route !== LIST_ROUTE || b.route === LIST_ROUTE || a.place === b.place) return null;
+  return { layout: to.layout, address: { ...b, place: a.place } };
+}
+
+function withoutWait(mover: Mover): Mover {
+  if (mover.waits === undefined) return mover;
+  const { waits: _gone, ...rest } = mover;
+  return rest;
+}
+
 function withoutLanded(mover: Mover): Mover {
   if (mover.landed === undefined) return mover;
   const { landed: _gone, ...rest } = mover;
@@ -145,7 +171,7 @@ export function moverSettle(mover: Mover, nowBars: MotionBars, underFinger = fal
   const landed = [...(mover.landed ?? []), ...mover.legs.slice(0, lastDone + 1)].filter((leg) => fallInTheAir(legState(leg, nowBars)));
   const kept: Mover = landed.length ? { ...mover, landed } : withoutLanded(mover);
   let next: Mover = lastDone < 0 ? kept : { ...kept, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
-  if (next.queued && next.legs.length < (underFinger ? 1 : MAX_RUNNING_MOVES)) next = startLeg(next, next.queued, nowBars, underFinger);
+  if (next.queued && next.legs.length < (underFinger || next.waits ? 1 : MAX_RUNNING_MOVES)) next = withoutWait(startLeg(next, next.queued, nowBars, underFinger));
   return next;
 }
 
@@ -155,7 +181,13 @@ export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars, opti
   if (sameShown(moverTarget(settled), next)) return settled;
   // Under the finger only one change runs at a time (9.5): the newest kind waits for the one running.
   if (settled.legs.length >= (options.underFinger ? 1 : MAX_RUNNING_MOVES)) return { ...settled, queued: next };
-  return startLeg(settled, next, nowBars, options.underFinger);
+  // A row of Search: the list closes over the place it stood on, and the place changes when it has closed (9.4).
+  const over = listClosesOver(moverTarget({ ...settled, queued: null }), next);
+  if (over) {
+    const closing = withoutWait(startLeg(settled, over, nowBars, options.underFinger));
+    if (closing.legs.length > settled.legs.length) return { ...closing, queued: next, waits: true };
+  }
+  return withoutWait(startLeg(settled, next, nowBars, options.underFinger));
 }
 
 /** Every state the mover holds, restated (the Map's view, folded into its address as the Map is left). No move starts or ends by it. */
@@ -327,7 +359,7 @@ export function moveNow(mover: Mover, nowBars: MotionBars): MoveNow | null {
   for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
     const leg = mover.legs[i];
     const state = legState(leg, nowBars);
-    if (state.running) return { from: leg.from.address, to: leg.to.address, move: leg.move, state };
+    if (state.running) return { from: leg.from.address, to: leg.to.address, move: leg.move, state, ...(mover.waits && i === mover.legs.length - 1 ? { leads: true as const } : {}) };
   }
   return null;
 }

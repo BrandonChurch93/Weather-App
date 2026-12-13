@@ -34,7 +34,7 @@ const shown = (path: string, layout: Layout): motion.Shown => ({ address: addres
 /** A place staged with its kind: the mover is told the places alone, as a swipe tells it. */
 const stage = (state: motion.Shown, falls?: motion.FallWords): Staged => {
   const size = config.sizes[state.layout];
-  const kind = state.address.place === NEW.place ? NEW.kind : OLD.kind;
+  const kind = state.address.kind ?? (state.address.place === NEW.place ? NEW.kind : OLD.kind);
   const frame = stageFrame({
     address: address(`/now?place=${state.address.place}&kind=${kind}`),
     format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
@@ -346,5 +346,70 @@ describe.each(['desktop', 'iphone'] as Layout[])('the glass of the slide\'s two 
     }
     expect(comers).toBeGreaterThan(0);
     expect(oldLeast).toBe(0);
+  });
+});
+
+// "Choosing a row closes the list, then place to place" (kit/spec/MOTION.md 9.4, Any screen to Search). MEASURED before it on the live page (Dec 13, 2026,
+// 11:11 AM MT, headless Chrome, iPad): the route's change took the whole move and the sculpture clouded over in place.
+describe('a row of Search', () => {
+  const list = shown(`/search?place=${OLD.place}`, 'ipad'), row = shown(`/now?place=${NEW.place}`, 'ipad');
+  const closeBars = motion.barsOfBeats(motion.screenMove('search', 'now')!.lengthBeats);
+  /** A frame of the live rate, in bars. */
+  const FRAME_BARS = 1 / FRAMES_PER_BAR;
+  it('closes the list over the place it stood on, and the place waits', () => {
+    const mover = motion.moverFollow(motion.moverAt(list), row, START_BARS);
+    expect(mover.legs.map((leg) => [leg.move.name, leg.to.address.route, leg.to.address.place])).toEqual([[motion.screenMove('search', 'now')!.name, 'now', OLD.place]]);
+    expect(motion.sameShown(motion.moverTarget(mover), row)).toBe(true);
+    // The same state asked again starts nothing, and through the close no second move runs.
+    const later = motion.moverFollow(mover, row, START_BARS + closeBars - FRAME_BARS);
+    expect(later.legs.length).toBe(1);
+    expect(motion.moveNow(later, START_BARS + closeBars - FRAME_BARS)?.leads).toBe(true);
+    expect(motion.moveNow(later, START_BARS + closeBars - FRAME_BARS)?.to.place).toBe(OLD.place);
+  });
+  it('then goes place to place, from the frame the list has closed on', () => {
+    const closing = motion.moverFollow(motion.moverAt(list), row, START_BARS);
+    const after = motion.moverFollow(closing, row, START_BARS + closeBars);
+    expect(after.legs.map((leg) => [leg.move.name, leg.from.address.place, leg.to.address.place, leg.startedAtBars])).toEqual([['place-to-place', OLD.place, NEW.place, START_BARS + closeBars]]);
+    expect(after.queued).toBeNull();
+    expect(after.waits).toBeUndefined();
+    expect(motion.moveNow(after, START_BARS + closeBars + FRAME_BARS)?.leads).toBeUndefined();
+    // The sculpture slides in it as it does for a swipe: a frame in the vapour's beat stands off its rest.
+    const staged = motion.moverStaged(after, START_BARS + closeBars + motion.barsOfBeats(1), stage);
+    const hero = staged.objects.find((one) => one.id === `${HERO}.was`) ?? staged.objects.find((one) => one.id === HERO);
+    expect(Math.abs(hero!.at.position[0])).toBeGreaterThan(0);
+  });
+  it('a row of the place the list stands over closes the list and nothing else', () => {
+    const same = shown(`/now?place=${OLD.place}`, 'ipad');
+    const mover = motion.moverFollow(motion.moverAt(list), same, START_BARS);
+    expect(mover.legs.length).toBe(1);
+    expect(mover.queued).toBeNull();
+    expect(mover.waits).toBeUndefined();
+  });
+  it('a newer state asked while the place waits starts at once and nothing waits', () => {
+    const closing = motion.moverFollow(motion.moverAt(list), row, START_BARS);
+    const other = shown('/now?place=seattle-wa', 'ipad');
+    const mover = motion.moverFollow(closing, other, START_BARS + closeBars / 2);
+    expect(mover.legs.map((leg) => leg.to.address.place)).toEqual([OLD.place, 'seattle-wa']);
+    expect(mover.queued).toBeNull();
+    expect(mover.waits).toBeUndefined();
+  });
+});
+
+// D1150 item 2 (walked Dec 13, 2026, 11:30 AM MT, lab 01e9034b, Desktop, rainbow to sunny): with both bodies standing in one place the world's one marched
+// glass body hid the sun that came, all but a sliver, until the cloud had gone. Both stand only where the slide parts them.
+describe('a kind change in place', () => {
+  it('hands one body of the hero a frame, as main does: nothing parts two, so none stands inside the other', () => {
+    const from = shown(`/now?kind=${OLD.kind}`, 'desktop'), to = shown(`/now?kind=${NEW.kind}`, 'desktop');
+    const mover = motion.moverOfMove(from, to, START_BARS);
+    const lengthBars = motion.barsOfBeats(mover.legs[0].move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
+    const parts = new Set<string>();
+    for (let i = 0; i <= count; i += 1) {
+      const staged = motion.moverStaged(mover, START_BARS + (i / count) * lengthBars, stage);
+      const bodies = staged.objects.filter((one) => one.id === HERO || one.id.startsWith(`${HERO}.`));
+      expect(bodies.length, `frame ${i}`).toBe(1);
+      expect(bodies[0].at.position[0], `frame ${i}`).toBeCloseTo(0, NINTH_PLACE);
+      parts.add(bodies[0].part);
+    }
+    expect(parts.size).toBe(2);
   });
 });

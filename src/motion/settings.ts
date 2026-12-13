@@ -142,6 +142,8 @@ export const ANSWER_BEATS = 2;
 
 /** The most moves the live app runs one inside another. A state asked for beyond that waits and starts when a move ends, so nothing jumps. No place in the kit: kit/spec/MOTION.md, 9.2 is silent on a new address during a move. */
 export const MAX_RUNNING_MOVES = 6;
+/** The screen that is a list over another (kit/spec/MOTION.md 9.4, Any screen to Search): choosing a row of it closes the list, then place to place (./mover.ts, `listClosesOver`). */
+export const LIST_ROUTE = 'search';
 /** Minutes in an hour, for the hours an hour move crosses. */
 export const MINUTES_PER_HOUR = 60;
 
@@ -303,7 +305,8 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
 /**
  * LAB (fault row 30): the share of the vapour's own beat, on each side of its turn (`KIND_BODIES.turn`), through which both bodies of a hero whose
  * part changes stand together, the leaving one thinning to nothing and the arriving one gathering from nothing. 0 changes one for the other in the
- * turn's one frame, as main does.
+ * turn's one frame, as main does. ONLY WHERE THE SLIDE PARTS THEM (`PLACE_SLIDE`; ./stageMove.ts): a kind change in place keeps main's turn, because the
+ * world marches one glass body a frame and a body that comes inside the going one's hull is not seen (D1150 item 2, walked Dec 13, 2026).
  */
 export const KIND_BOTH: number = 0.5;
 
