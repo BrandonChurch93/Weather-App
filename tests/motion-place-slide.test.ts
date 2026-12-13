@@ -47,7 +47,7 @@ const stage = (state: motion.Shown, falls?: motion.FallWords): Staged => {
   });
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
-interface Body { id: string; part: string; x: number; opacity: number }
+interface Body { id: string; part: string; x: number; opacity: number; wide: number }
 /** A fall handed with its births stopped: where it stands and how long ago they stopped. */
 interface Fall { id: string; x: number; stoppedBeats: number }
 /** Every frame of the move: its beat, the hero's bodies handed on it and the falls whose births have stopped. `swipe` is the step of the swipe that asked for it; none is a tap. */
@@ -56,7 +56,7 @@ function walk(layout: Layout, swipe?: -1 | 1, held?: number): { move: motion.Mov
   const mover = motion.moverOfMove(from, to, START_BARS);
   expect(mover.legs.length).toBe(1);
   const move = mover.legs[0].move, lengthBars = motion.barsOfBeats(move.lengthBeats), count = Math.round(lengthBars * FRAMES_PER_BAR);
-  const body = (one: Staged['objects'][number]): Body => ({ id: one.id, part: one.part, x: one.at.position[0], opacity: (one as motion.MovedObject).arrival?.opacity ?? 1 });
+  const body = (one: Staged['objects'][number]): Body => ({ id: one.id, part: one.part, x: one.at.position[0], opacity: (one as motion.MovedObject).arrival?.opacity ?? 1, wide: one.box[0] });
   const heroOf = (staged: Staged) => staged.objects.filter((one) => one.id === HERO || one.id.startsWith(`${HERO}.`)).map(body);
   /** What attends the hero: the things of one word under its screen (the sun's orb and core). */
   const attendOf = (staged: Staged) => staged.objects.filter((one) => /^now\.[a-z-]+$/.test(one.id) && one.id !== HERO).map(body);
@@ -107,6 +107,19 @@ describe.each(['desktop', 'iphone'] as Layout[])('place to place between two dif
     // Both stand through `KIND_BOTH` of the vapour's beat on each side of the turn: one beat's frames at this setting, less the two ends.
     expect(KIND_BOTH).toBeGreaterThan(0);
     expect(together).toBeGreaterThanOrEqual(Math.round(KIND_BOTH * 2 * (FRAMES_PER_BAR / 4)) - 2);
+  });
+
+  it('the two bodies never stand in each other\'s box: their middles keep half the sum of their widths apart', () => {
+    // MEASURED on Desktop, Dec 13, 2026: 0.365 m apart at the nearest with boxes 0.600 and 0.389 m wide, the cloud that goes cut a bite from the sun that comes.
+    expect(PLACE_SLIDE.apart).toBeGreaterThanOrEqual(1);
+    let together = 0;
+    for (const frame of frames) {
+      if (frame.bodies.length !== 2) continue;
+      together += 1;
+      const [one, other] = frame.bodies;
+      expect(Math.abs(one.x - other.x), `beat ${frame.beat}`).toBeGreaterThanOrEqual((PLACE_SLIDE.apart * (one.wide + other.wide)) / 2 - 1e-9);
+    }
+    expect(together).toBeGreaterThan(0);
   });
 
   it('no body\'s opacity steps: it comes from nothing and goes to nothing by small shares', () => {

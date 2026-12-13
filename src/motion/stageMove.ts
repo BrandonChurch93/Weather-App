@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, settle, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KIND_BOTH, PLACE_SLIDE, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KIND_BOTH, PLACE_SLIDE, PLACE_SLIDE_NEAREST, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -385,7 +385,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
   const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
   const heroWas = fromById.get(PLACE_SLIDE.hero), heroWill = toById.get(PLACE_SLIDE.hero);
-  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]);
+  const far = !moves || !heroWas || !heroWill || heroWas.part === heroWill.part || wayOf(PLACE_SLIDE.traveller) === null ? 0 : (places?.back ? -1 : 1) * PLACE_SLIDE.way * Math.max(PLACE_SLIDE.boxes * Math.max(heroWas.box[0], heroWill.box[0]), (PLACE_SLIDE.apart * (heroWas.box[0] + heroWill.box[0])) / 2 / PLACE_SLIDE_NEAREST);
   const gone = moves ? (leaving + moves.share) / 2 : 0, toCome = moves ? 1 - moves.share : 0;
   // How far the old place's sculpture has slid off across the frame, in the world's metres: 0 where nothing slides. Where a finger had carried it the slide's
   // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.

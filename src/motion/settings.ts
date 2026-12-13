@@ -324,6 +324,11 @@ export const SWIPE_FOLLOW = { backBeats: 1, ledPx: 8 } as const;
  * flat grey disc (the lead's line of Dec 13, 2026, 8:52 AM MT; the family's vapour has the same cover on a face and on its outline, src/world/family/settings.ts,
  * `ARRIVAL`). Above 0 IT DEPARTS FROM THE KIT as `MAKES_GLASS_LEAST` does (./travellers.ts, the lead's ruling of Dec 8, 2026). It stands at 0: the lead's D1196 (Dec 13, 2026,
  * 9:48 AM MT) did not grant a floor at 0.5 held on both bodies; the cure asked of the world is the arriving sun's own lit forming state at glass 0.
+ * `apart`: how far apart the two bodies' middles stay at their nearest, in half the sum of their two boxes' widths (1: the boxes just touch; 0: `boxes` alone). MEASURED
+ * on Desktop, Denver to Nampa, with `boxes` alone (Dec 13, 2026, 10:32 AM MT): the two stood 0.365 m apart at their nearest where their boxes are 0.600 and 0.389 m
+ * wide, and the world's one marched body (the cloud that goes) cut a straight-edged bite from the lower left of the sun that comes, from beat 1.4 to about 2.0.
  */
-export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', boxes: 0.75, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[], attend: true as boolean, glassLeast: 0 as number } as const;
+export const PLACE_SLIDE = { traveller: 'old-sculpture-slides-off', boxes: 0.75, apart: 1 as number, way: -1, hero: 'now.sculpture', under: 'now.', many: ['now.star.'] as readonly string[], attend: true as boolean, glassLeast: 0 as number } as const;
+/** The slide's law at its nearest: the least of ((1 + s) / 2)^2 + s'^2 with s' = 1 - s over the vapour's beat (at s = 3/5), the share of the slide's whole way the two bodies stand apart there (./stageMove.ts, `carry`, `come`). */
+export const PLACE_SLIDE_NEAREST = 4 / 5;
 
