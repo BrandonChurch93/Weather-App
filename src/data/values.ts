@@ -231,10 +231,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the frame values (3.3) --
   const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
-  // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
-  // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
-  // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
-  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? zoneOfPlace(place.id) ?? input.deviceZone ?? 'UTC';
+  // The place's clock. A place of the place list keeps the list's own zone (./zones.ts), whatever its forecast office
+  // says. SEEN on Live pages, Dec 13, 2026: West Wendover, Nevada read 3:33 PM at 4:33 PM its own time (the office's
+  // word is Pacific), Adak 2:33 PM at 1:33 PM (the office's word is Alaska); the office's word was an hour off at 45
+  // places of 1,612 asked that day and at 34 more in daylight time, and the list is made on the law's own lines
+  // (pipeline/places/README.md). A place the list cannot place (the device's own position): the forecast office's
+  // word, the set's, a station's; the device's zone and UTC last.
+  const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);
