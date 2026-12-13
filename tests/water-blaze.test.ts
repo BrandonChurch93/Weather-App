@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BLAZE, BLAZE_GLSL, blazeRead } from '../src/world/water/blaze';
+import { readFileSync } from 'node:fs';
+import { BLAZE, BLAZE_FRONT_FAR_GLSL, BLAZE_FRONT_GLSL, BLAZE_FRONT_SKY_GLSL, BLAZE_GLSL, blazeFrontFarGlsl, blazeGlsl, blazeRead } from '../src/world/water/blaze';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
 import { MOON_BALL } from '../src/world/family/settings';
@@ -40,27 +41,82 @@ describe('the blaze on the water under the Moon screen\'s ball', () => {
     expect(blazeRead([ball({ lit: 0.5, waxing: false })]).face[1]).toBe(-1);
   });
 
-  it('reads nothing where the radius is 0, and is added after the sea\'s colour is made', () => {
+  it('reads nothing where the radius is 0, and is drawn in the front pass alone, not in the picture the glass reads', () => {
     expect(BLAZE_GLSL).toContain('if(uBlazeBall.w > 0.0){');
-    expect(frag).toContain('uniform vec4 uBlazeBall; uniform vec3 uBlazeLight; uniform vec2 uBlazeFace;');
-    const made = frag.indexOf('col = (uDeep + uDeepFar * steep)');
-    expect(made).toBeGreaterThan(0);
-    expect(frag.indexOf(BLAZE_GLSL.trim())).toBeGreaterThan(made);
-    expect(BLAZE_GLSL).toContain('col += uBlazeLight * (step(0.0, along)');
+    expect(BLAZE_GLSL).toContain('col += uBlazeLight * ((1.0 - smoothstep(');
+    expect(frag).toContain('uniform vec4 uBlazeBall; uniform vec3 uBlazeLight; uniform vec2 uBlazeFace; uniform vec4 uBlazeHide;');
+    // The sea's own shader holds no blaze: what the ball's glass reads is the sea as it was.
+    expect(frag).not.toContain(BLAZE_GLSL.trim());
+    expect(frag).not.toContain('uBlazeLight *');
+    // The front pass's build: the same text, with three pieces more, in the shader's own order.
+    const front = backgroundFrag(WATER.trains, undefined, undefined, 'desktop');
+    const sky = front.indexOf(BLAZE_FRONT_SKY_GLSL.trim()), far = front.indexOf(BLAZE_FRONT_FAR_GLSL.trim()), blaze = front.indexOf(BLAZE_FRONT_GLSL.trim());
+    expect(sky).toBeGreaterThan(front.indexOf('vec3 d = safeNormalize('));
+    expect(far).toBeGreaterThan(front.indexOf('vec3 p = uCamPos + d * t;'));
+    expect(far).toBeGreaterThan(sky);
+    expect(far).toBeLessThan(front.indexOf('textureLod(uSea')); // a place past the fade ends before any wave is read
+    expect(blaze).toBeGreaterThan(front.indexOf('vec3 r = reflect(d, n);'));
+    expect(blaze).toBeLessThan(front.indexOf('col = (uDeep + uDeepFar * steep)')); // it ends before the sea's colour is made
+    expect(BLAZE_FRONT_GLSL).toContain(BLAZE_GLSL.trim());
+    expect(BLAZE_FRONT_GLSL).toContain('gl_FragColor = vec4(col, 0.0); return;'); // added over the scene: no cover of its own
+    expect(front.replace(BLAZE_FRONT_SKY_GLSL, '').replace(BLAZE_FRONT_FAR_GLSL, '').replace(BLAZE_FRONT_GLSL, '')).toBe(frag); // the same ray, place and tilt as the sea's, to the letter
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline.split("if (part === 'water' && pass.name === 'front' && (bgMat.uniforms.uBlazeBall.value as THREE.Vector4).w > 0) r.render(sBlaze, c);").length - 1).toBe(1);
+    expect(pipeline.split('uniforms: bgMat.uniforms }); const sBlaze = single(new THREE.Mesh(quad, blazeMat));').length - 1).toBe(1); // on the sea's own uniforms
+  });
+
+  it('leaves the ball\'s own face free in the front pass', () => {
+    const read = blazeRead([ball({ lit: 0.16 })]);
+    expect(read.hide).toEqual([1, 3, -8, 1]); // the ball as it is drawn: its own middle and radius
+    expect(blazeRead([other]).hide).toEqual([0, 0, 0, 0]);
+    expect(BLAZE.hide[0]).toBeLessThan(BLAZE.hide[1]);
+    expect(BLAZE_FRONT_GLSL).toContain('if(alongH > 0.0 && alongH < t) col *= smoothstep(');
   });
 
   it('carries the read by the wave\'s own tilt, draws the image nearer the ball\'s foot, with soft edges that lie in order', () => {
     expect(BLAZE.reach).toBeGreaterThanOrEqual(1);
-    expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.toFixed(3)}, rb.z));`);
-    expect(BLAZE.near).toBeGreaterThanOrEqual(1);
+    expect(BLAZE_GLSL).toContain(`rb = r0 + (r - r0) * ${BLAZE.reach.toFixed(3)}; rb = safeNormalize(vec3(rb.x, rb.y * ${BLAZE.near.desktop.toFixed(3)}, rb.z));`);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(BLAZE.near[layout]).toBeGreaterThanOrEqual(1);
   });
 
-  it('fades out on the way to the eye before iPhone\'s bottom row of words (from 0.58 of that way)', () => {
-    expect(BLAZE.far[0]).toBeGreaterThan(0);
-    expect(BLAZE.far[1]).toBeGreaterThan(BLAZE.far[0]);
-    expect(BLAZE.far[1]).toBeLessThan(0.58);
-    expect(BLAZE_GLSL).toContain('float way = length(p.xz - uBlazeBall.xz) / max(length(uCamPos.xz - uBlazeBall.xz), 1e-4);');
-    expect(BLAZE_GLSL).toContain(`(1.0 - smoothstep(${BLAZE.far[0].toFixed(3)}, ${BLAZE.far[1].toFixed(3)}, way))`);
+  it('stands under the ball\'s middle at its foot: a whole white heart with broken gold round it', () => {
+    // Under the middle, not under the lit side alone: the lit part's test counts for a share only.
+    expect(BLAZE.side).toBeGreaterThan(0);
+    expect(BLAZE.side).toBeLessThan(0.5);
+    expect(BLAZE_GLSL).toContain(`mix(1.0, smoothstep(-${BLAZE.soft.toFixed(3)}, ${BLAZE.soft.toFixed(3)}, u - uBlazeFace.x * sqrt(1.0 - v * v)), ${BLAZE.side.toFixed(3)})`);
+    // At the foot: the ball the sea reads stands back from the eye, level, by its own radii.
+    expect(BLAZE.back).toBeGreaterThan(0);
+    expect(BLAZE_GLSL).toContain(`vec3 seat = uBlazeBall.xyz + safeNormalize(vec3(uBlazeBall.x - uCamPos.x, 0.0, uBlazeBall.z - uCamPos.z)) * (uBlazeBall.w * ${BLAZE.back.toFixed(3)});`);
+    expect(BLAZE_GLSL).toContain('toC = seat - p;');
+    // The heart counts the wave's tilt less than the wings and holds the tighter round, so it stands whole.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(BLAZE.heart.reach[layout]).toBeGreaterThanOrEqual(1);
+      expect(BLAZE.heart.reach[layout]).toBeLessThan(BLAZE.reach);
+      expect(blazeGlsl(layout)).toContain(`vec3 rh = r0 + (r - r0) * ${BLAZE.heart.reach[layout].toFixed(3)}; rh = safeNormalize(vec3(rh.x, rh.y * ${BLAZE.near[layout].toFixed(3)}, rh.z));`);
+    }
+    expect(BLAZE.heart.rim[1]).toBeLessThan(BLAZE.rim[1]);
+    expect(BLAZE.wings).toBeGreaterThan(0);
+    expect(BLAZE.wings).toBeLessThan(1);
+    // Gold: blue falls first and red last with the blaze's strength; at full strength the light is its own.
+    expect(BLAZE.gold[0]).toBe(1);
+    expect(BLAZE.gold[1]).toBeGreaterThan(BLAZE.gold[0]);
+    expect(BLAZE.gold[2]).toBeGreaterThan(BLAZE.gold[1]);
+    expect(BLAZE.light[0]).toBeGreaterThan(BLAZE.light[1]);
+    expect(BLAZE.light[1]).toBeGreaterThan(BLAZE.light[2]);
+    expect(BLAZE_GLSL).toContain(`float fall = max(heart, wings * ${BLAZE.wings.toFixed(3)});`);
+    expect(BLAZE_GLSL).toContain(`vec3(${BLAZE.gold.map((one) => `safePow(fall, ${one.toFixed(3)})`).join(', ')})`);
+  });
+
+  it('fades out on the way to the eye, by layout, before the frame\'s bottom words (the type judge is the measure of that)', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const far = BLAZE.far[layout];
+      expect(far[0]).toBeGreaterThan(0);
+      expect(far[1]).toBeGreaterThan(far[0]);
+      expect(far[1]).toBeLessThan(1);
+      expect(blazeGlsl(layout)).toContain(`(1.0 - smoothstep(${far[0].toFixed(3)}, ${far[1].toFixed(3)}, way))`);
+      expect(blazeFrontFarGlsl(layout)).toContain(`> ${far[1].toFixed(3)} * length(uCamPos.xz - uBlazeBall.xz)`);
+    }
+    expect(BLAZE_GLSL).toContain('float way = length(p.xz - seat.xz) / max(length(uCamPos.xz - seat.xz), 1e-4);');
   });
 
   it('has soft edges that lie in order and a cream light', () => {

@@ -12,7 +12,7 @@ import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
 import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 import { PAW_GLSL } from './paw';
-import { BLAZE_GLSL } from './blaze';
+import { BLAZE_FRONT_SKY_GLSL, type BlazeLayout, blazeFrontFarGlsl, blazeFrontGlsl } from './blaze';
 import { BEAD_RING_GLSL } from './bead';
 import { RAIN_FIELD_GLSL } from './field';
 import { STRAY_RINGS_GLSL, STRAY_RINGS_UNIFORMS_GLSL } from './strays';
@@ -36,7 +36,7 @@ void main(){
   gl_FragColor = vec4(a * uSeaCalm, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
-export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
+export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop, blazeFront: BlazeLayout | false = false): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
 #define FOOTA ${footTaps[0]}
@@ -59,7 +59,7 @@ uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, f
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uStreak;      // how much of its light a crown's image keeps: 0 where the frame has no rain (see settings, streak)
-uniform vec4 uBlazeBall; uniform vec3 uBlazeLight; uniform vec2 uBlazeFace; // the Moon screen's ball as the sea reads it for the blaze under it: its middle and the lit part's radius (0 on every other frame), the light, the lit part's face (./blaze.ts)
+uniform vec4 uBlazeBall; uniform vec3 uBlazeLight; uniform vec2 uBlazeFace; uniform vec4 uBlazeHide; // the Moon screen's ball as the sea reads it for the blaze under it: its middle and the lit part's radius (0 on every other frame), the light, the lit part's face (./blaze.ts)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
@@ -119,11 +119,11 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
-  vec3 col;
+  vec3 col;${blazeFront ? BLAZE_FRONT_SKY_GLSL : ''}
   if(d.y >= 0.0){ col = skySharp(d); }
   else {
     float t = -uCamPos.y / min(d.y, -1e-5);
-    vec3 p = uCamPos + d * t;
+    vec3 p = uCamPos + d * t;${blazeFront ? blazeFrontFarGlsl(blazeFront) : ''}
     float foot = t * uPix / max(-d.y, 1e-4);
     // The camera come close (see settings, closeNear): 0 on every layout's own screen.
     float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
@@ -200,7 +200,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
     }
     // The ring where Humidity's bead lands (./bead.ts): nothing read where none falls.${BEAD_RING_GLSL}    // The rings that leave the rain's field (./field.ts): nothing read with no rain.${RAIN_FIELD_GLSL}    // The single fine rings far out round the rain (./strays.ts): nothing read with no rain.${STRAY_RINGS_GLSL}    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
-    vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
+    vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);${blazeFront ? blazeFrontGlsl(blazeFront) : ''}
     // The far mirror. Waves too small to draw still tilt the water. Seen at a grazing angle, the faces that show are
     // those tilted toward the eye, so far water returns the sky from above the horizon, not the horizon's own row:
     // the mean tilt of the faces seen, for slopes of mean square lost looked at from the angle th, is
@@ -447,7 +447,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float Fs = F * steep;
     Fs = mix(Fs, max(Fs, ${f(WATER.slabFoot.least)}), slabW); F = max(F, Fs); // under the slab the sea gives back at least this share of that sky
     col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
-    // The blaze under the Moon screen's ball (./blaze.ts); nothing read on a frame without it.${BLAZE_GLSL}    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
+    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
       vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN); // how far ahead of the camera the ray runs: the marks are let go where it runs down or behind (a steep camera)
       float seaN = textureLod(uSea, vec2(dot(d.xz, vec2(-fwdN.y, fwdN.x)) * ${f(WATER.nightSwell.across / (2 * Math.PI), 5)}, -d.y * ${f(WATER.nightSwell.down, 2)}) / max(aheadN, 1e-4), ${f(WATER.nightSwell.level, 1)}).r - 0.5;
       float markN = smoothstep(${f(WATER.nightSwell.light[0])}, ${f(WATER.nightSwell.light[1])}, seaN);
