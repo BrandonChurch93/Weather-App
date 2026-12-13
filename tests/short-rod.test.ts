@@ -32,11 +32,14 @@ const WRITTEN = [[896, 414], [915, 412], [926, 428], [932, 430], [1180, 600], [1
 /** Phones on their side with less room at the right of the rod: the top mark is its number alone. */
 const NUMBER = [[800, 360], [812, 375], [844, 390], [852, 393]] as const;
 /** The rod stands at the frame's right edge: the marks stand at its left, the top one its number alone. */
-const LEFT = [[620, 430], [667, 375], [700, 350], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
+const LEFT = [[620, 430], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
 /** The lowest of them: the picture is small under type of the same size, and the top mark's number would lie on the anvil. */
 const OVER = [[560, 320], [560, 340], [568, 320], [580, 320], [600, 340], [640, 360]] as const;
-/** Between them: the number would lie on the anvil at the left and under the search button over the rod, so it is left out. */
-const OUT = [[600, 320], [660, 320], [720, 320], [610, 330], [740, 330], [630, 340], [700, 340], [750, 340], [650, 350]] as const;
+/**
+ * Between them: the number would lie on the anvil at the left and under the search button over the rod, so it is left out.
+ * The last three: at the left it would stand under 3 px off the end spheres and the button leaves no room to raise it (ruling D1215).
+ */
+const OUT = [[600, 320], [660, 320], [720, 320], [610, 330], [740, 330], [630, 340], [700, 340], [750, 340], [650, 350], [670, 350], [700, 350], [760, 350]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
 
 function propsOf(size: readonly [number, number], route: string, values: Values, bare = false): ScreenProps {
@@ -137,11 +140,12 @@ describe('Short: the rod of Storm carries its marks', () => {
         const y = style.top as number;
         const ft = part.name === 'own:rod-top' ? topFt : Number(part.name.replace('own:rod-', ''));
         expect(x, `${tag} x`).toBeCloseTo(staged.x(box.x0) - SHORT_ROD.out, 6);
-        // The top mark is raised to its rest over the anvil's end spheres, by no more than its room under the button.
+        // The top mark is raised to its rest over the anvil's end spheres, and it stands there only with that room under the button.
         const at = staged.y(rodY(box, staged.as, topFt, ft));
         const crown = staged.y(cap.y0);
         const corner = controlPlaces(props.frame, 'storm', true).searchButton!;
-        const raised = Math.min(at, Math.max(crown + SHORT_ROD_TOP.rest * (under - crown) - half, corner.y + corner.height + SHORT_ROD_UNDER_BUTTON + half));
+        const raised = Math.min(at, crown + SHORT_ROD_TOP.rest * (under - crown) - half);
+        if (part.name === 'own:rod-top') expect(raised - half, `${tag} under the button`).toBeGreaterThanOrEqual(corner.y + corner.height + SHORT_ROD_UNDER_BUTTON);
         expect(y, `${tag} y`).toBeCloseTo(part.name === 'own:rod-top' ? raised : at, 6);
         expect(part.at.hang, tag).toEqual(['right', 'middle']);
         const html = renderToStaticMarkup(part.content as ReactElement);
@@ -202,8 +206,9 @@ describe('Short: the rod of Storm carries its marks', () => {
     for (const size of LEFT) expect(renderToStaticMarkup(rodOf('storm', propsOf(size, 'storm', showcase))[0]!.content as ReactElement), size.join('x')).toContain('data-rod-side="left"');
   });
 
-  it('kept at the left, the top number stands off the anvil\'s end spheres: raised to its rest where it stood lower, never where it stood higher', () => {
+  it('kept at the left, the top number stands off the anvil\'s end spheres: raised to its rest wherever it stood lower', () => {
     // SEEN on stills, Dec 13, 2026 (667 x 375 and 700 x 350): the number's foot stood within a pixel of the spheres' rim.
+    // MEASURED on stills the same day with the rest at 0.12: 2 px clear at 740 x 360 and 620 x 430; the rest is 0.1 since (D1215).
     const half = roleHigh('label', 'short') / 2;
     const footShare = (size: readonly [number, number]): { share: number; raise: number } => {
       const props = propsOf(size, 'storm', showcase);
@@ -212,14 +217,12 @@ describe('Short: the rod of Storm carries its marks', () => {
       const y = placeStyle(rodOf('storm', props)[0]!.at, props.frame).top as number;
       return { share: (y + half - staged.y(cap.y0)) / (staged.y(cap.y1) - staged.y(cap.y0)), raise: staged.y(rodY(rodBox(staged.as)!, staged.as, 50000, 50000)) - y };
     };
-    for (const size of [[620, 430], [667, 375], [700, 350], [720, 360], [740, 360], [780, 360]] as const) {
+    for (const size of [[620, 430], [667, 375], [720, 360], [740, 360], [780, 360], [1024, 600]] as const) {
       const { share, raise } = footShare(size);
       expect(share, size.join('x')).toBeCloseTo(SHORT_ROD_TOP.rest, 6);
       expect(raise, size.join('x')).toBeGreaterThan(1.5);
-      expect(raise, size.join('x')).toBeLessThan(3.5);
+      expect(raise, size.join('x')).toBeLessThan(4.5);
     }
-    expect(footShare([1024, 600]).raise).toBeCloseTo(0, 6);
-    expect(footShare([1024, 600]).share).toBeLessThan(SHORT_ROD_TOP.rest);
   });
 
   it('where the top number can stand neither clear at the left nor over the rod it is left out: three marks at the left, none on the anvil', () => {
@@ -252,10 +255,10 @@ describe('Short: the rod of Storm carries its marks', () => {
         const names = marks.map((part) => part.name);
         const out = !names.includes('own:rod-top');
         expect(names, `${W}x${H}`).toEqual(left ? NAMES.filter((name) => name !== 'own:rod-40000' && !(out && name === 'own:rod-top')) : NAMES);
-        // The top number is left out only on low frames between the two forms: 600 to 750 px wide, 320 to 350 px high.
+        // The top number is left out only on low frames between the two forms: 600 to 760 px wide, 320 to 350 px high.
         if (out) {
           topOut += 1;
-          expect(W >= 600 && W <= 750 && H >= 320 && H <= 350, `${W}x${H}`).toBe(true);
+          expect(W >= 600 && W <= 760 && H >= 320 && H <= 350, `${W}x${H}`).toBe(true);
         }
       }
     }
