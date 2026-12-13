@@ -469,6 +469,17 @@ export function lineBesidePill(line: string, note: string | null, room: number, 
   return { line: '', note: note.split(SEPARATOR)[0] ?? note };
 }
 
+/**
+ * How far the date line goes down for each 1 the text size stands over 1, reference px. Its own row, so it follows
+ * the name by proportion; on an upright phone the name's size instead, so the gap under the name stays the px it has
+ * at text size 1 and the line keeps clear of the numeral under it. FOUND on live stills of main e078f60d with f 1.3,
+ * Dec 13, 2026: at 375 x 667 the line's descenders met the numeral's top (0 px between the inks), at 320 x 640
+ * 1.5 px; the gap under the name had grown from 3 px to 5.1 px.
+ */
+export function lineDown(frame: Pick<FrameLayout, 'layout'>, lineY: number): number {
+  return frame.layout === 'iphone' ? roleSize('title', 'iphone') : lineY;
+}
+
 export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; form: 'canonical' | 'short'; lineY: number } = placeOn(props.frame)): ScreenPart[] {
   const { frame, values, address, state } = props;
   const date = state.bare ? undefined : values.get('place.date');
@@ -543,7 +554,7 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
             <Unseen>{copy.tab.now}</Unseen>
           )}
           {/* The line stands under the name, which is higher by f at a raised text size (R44): its row goes down with it. FOUND on a live still at 1024 x 768 with f 1.3, Dec 12, 2026: the line stood against the name's descenders. The wrapper is a block: an inline block sat on its parent line's baseline and set the line 5 px lower at f 1 too (row 527, MEASURED at 393 x 852). */}
-          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(lineY)}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
+          {line !== '' || note !== null ? <Put frame={frame} y={lineY}><span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(lineDown(frame, lineY))}px * (${F} - 1))` }}><T role="body"><Noted line={line} note={note} separator={SEPARATOR} /></T></span></Put> : null}
         </Box>
         ),
     },
@@ -574,12 +585,27 @@ export interface HeroRows {
    * (row 527, MEASURED at 393 x 852, Dec 12, 2026).
    */
   feelsFollows?: boolean;
+  /**
+   * How far the numeral goes down for each 1 the text size stands over 1, reference px: nothing at f 1. Only where
+   * the numeral is fitted smaller (a short upright phone): there the name and the date line over it grow into the
+   * room it had (12 px at 375 x 667, 21.5 px at 393 x 852, MEASURED between the inks on main e078f60d, Dec 13, 2026).
+   */
+  numeralDown?: number;
 }
+
+/** The numeral's way down at the largest text size for a numeral fitted away to nothing, reference px: a numeral fitted to 0.78 of its size goes down 0.22 of this (3.5 px). */
+export const NUMERAL_DOWN = 16;
 
 /** Where the numeral's baseline stands under the top of its line box, as a share of its size (line height 1): my reading of the face's rise and fall, not measured on a still. */
 export const NUMERAL_BASELINE = 0.86;
 /** The room kept between the numeral and the readings' column on iPhone, reference px. */
 export const NUMERAL_ROOM = 10;
+
+/** The numeral's own style: its fit where it is set smaller, and its way down at a raised text size (`numeralDown`). */
+function numeralStyle(fit: number | undefined, down: number): CSSProperties | undefined {
+  const fitted = fit && fit !== 1 ? ({ '--hero-fit': fit } as CSSProperties) : undefined;
+  return down > 0 ? { ...fitted, position: 'relative', top: `calc(${down}px * (${F} - 1))` } : fitted;
+}
 
 /**
  * The hero's rows on Now in each layout, reference px from the block's corner. iPhone's follow the room its bands
@@ -590,7 +616,7 @@ export function heroRowsOn(layout: TypeLayout, frame: Pick<FrameLayout, 'bands' 
   if (layout === 'desktop') return { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 };
   if (layout === 'ipad') return { numeral: -15, condition: 148, feels: 187.5, note: 231, inset: 11.5 };
   const fit = frame.bands ? frame.bands.heroNumeral / (112 * frame.s) : 1;
-  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit, feelsFollows: true };
+  return { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit, feelsFollows: true, numeralDown: fit < 1 ? (NUMERAL_DOWN * (1 - fit)) / (TEXT_SIZE_FACTOR.max - 1) : undefined };
 }
 
 /** The top of the note's first line under the top of its bar, reference px, as Desktop 01 has it. */
@@ -698,7 +724,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
         <Sized flow={flow}>
         <Box>
           {temp ? (
-            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={fitDrawn && fitDrawn !== 1 ? ({ '--hero-fit': fitDrawn } as CSSProperties) : undefined}>{temp.text}</T></Seated>
+            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
