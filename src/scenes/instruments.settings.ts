@@ -129,6 +129,12 @@ export const ARCH_SUN_ENDS_SHARE = 0.05;
  * and its small hover never lifts a tip over it. A starting number.
  */
 export const ARCH_SUN_UNDER_SHARE = 0.6;
+/**
+ * The minutes after sunset, and before sunrise, over which the sun eases between the water line and its rest under it (fault row
+ * 477, Dec 12, 2026). 30: with its rays the sun is 1.06 of its box across, so its last ray tip goes under about 25 minutes after
+ * sunset, and a step of the hour that crosses sunset at its half still ends whole under the line. A starting number.
+ */
+export const ARCH_SUN_UNDER_MINUTES = 30;
 
 /**
  * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it

@@ -8,7 +8,7 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { ARCH_SUN_ACROSS_SHARE, ARCH_SUN_ENDS_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UP_SHARE } from '../src/scenes/instruments.settings';
+import { ARCH_SUN_ACROSS_SHARE, ARCH_SUN_ENDS_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UNDER_MINUTES, ARCH_SUN_UNDER_SHARE, ARCH_SUN_UP_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { ARCH_SUN } from '../src/world/family/settings';
 
@@ -82,6 +82,46 @@ describe('the Sun page: the two ends of the sun\'s path', () => {
       // Going down all the way through the last stretch.
       let last = Infinity;
       for (let step = 0; step <= 10; step += 1) { const up = sunAt(1 - ARCH_SUN_ENDS_SHARE * (1 - step / 10), layout).at.position[1]; expect(up, `${layout} step ${step}`).toBeLessThan(last); last = up; }
+    }
+  });
+});
+
+// THE SUN GOES UNDER BY THE CLOCK (fault row 477, the lead's D742 of Dec 12, 2026). MEASURED on 5d8319bb, one still a minute: a half
+// sun on the line at 8:30 PM, none at 8:31 PM; none at 5:32 AM, a half sun at 5:33 AM: half a disc cut in one step. Held here: over
+// the night's first and last `ARCH_SUN_UNDER_MINUTES` the sun eases between the line and its rest under it.
+describe('the Sun page: the sun goes under by the clock', () => {
+  const NIGHT_MINUTES = 24 * 60 - DAY_MINUTES;
+  /** The sun `minutes` after the last sunset (the next sunrise the night's length on from it). */
+  const afterSet = (minutes: number, layout: Layout): WorldObject => {
+    const set = MOMENT - minutes * MINUTE_MS, rise = set + NIGHT_MINUTES * MINUTE_MS;
+    return sunOf(staged({ get: (name: string) => (name === 'sun.rise' ? { raw: rise, text: '' } : name === 'sun.set' ? { raw: set, text: '' } : undefined), ids: () => [] }, layout));
+  };
+
+  it.each(LAYOUTS)('%s: a minute after sunset the sun has hardly left the line; it goes on down and rests whole under it once the ease has ended', (layout) => {
+    const first = afterSet(1, layout);
+    expect(first.values.sunk).toBe(1);
+    expect(first.at.position[1]).toBeLessThan(0);
+    expect(first.at.position[1]).toBeGreaterThan(-first.box[1] * 0.01);
+    let last = 0;
+    for (let minute = 1; minute <= ARCH_SUN_UNDER_MINUTES; minute += 1) { const up = afterSet(minute, layout).at.position[1]; expect(up, `minute ${minute}`).toBeLessThan(last); last = up; }
+    for (const minute of [ARCH_SUN_UNDER_MINUTES, ARCH_SUN_UNDER_MINUTES + 1, 120]) expect(afterSet(minute, layout).at.position[1], `minute ${minute}`).toBeCloseTo(-first.box[1] * ARCH_SUN_UNDER_SHARE, 12);
+  });
+
+  it.each(LAYOUTS)('%s: before sunrise it comes up the same way at the left foot', (layout) => {
+    for (const minute of [1, 7, 15, 29]) {
+      const evening = afterSet(minute, layout), small = afterSet(NIGHT_MINUTES - minute, layout), arch = archOf(layout);
+      expect(small.at.position[1], `minute ${minute}`).toBeCloseTo(evening.at.position[1], 9);
+      expect(arch.middle - small.at.position[0], `minute ${minute}`).toBeCloseTo(evening.at.position[0] - arch.middle, 9);
+    }
+  });
+
+  it('from 45 minutes before sunset to 45 after, no minute moves the sun more than a twentieth of its width up or down', () => {
+    for (const layout of LAYOUTS) {
+      const at = (minute: number): WorldObject => (minute <= 0 ? sunAt(1 + minute / DAY_MINUTES, layout) : afterSet(minute, layout));
+      let most = 0;
+      for (let minute = -45; minute < 45; minute += 1) most = Math.max(most, Math.abs(at(minute + 1).at.position[1] - at(minute).at.position[1]) / at(minute).box[1]);
+      expect(most, layout).toBeLessThan(0.05);
+      expect(most, layout).toBeGreaterThan(0.01);
     }
   });
 });
