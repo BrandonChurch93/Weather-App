@@ -279,6 +279,12 @@ export const UNDER_SEA_M = 0.02;
  */
 export const UNDER_SEA_SHARE = 0.02 / 0.41;
 /**
+ * The share of its way at which the crown of a thing that rises beneath another is at the sea (the top of its box at level 0):
+ * it starts `UNDER_SEA_SHARE` of its height under and rises its height and that much more, whatever its height. Until then it
+ * stands where the thing it rises beneath stands; it goes across to its own place from there (kit/FAULTS.md row 580; stageMove.ts).
+ */
+export const CROWN_AT_SEA_WAY = UNDER_SEA_SHARE / (1 + UNDER_SEA_SHARE);
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.

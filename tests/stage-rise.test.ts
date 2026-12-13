@@ -1,0 +1,96 @@
+// Now to This Week and back, on the three layouts (kit/FAULTS.md row 580; the lead's D1141, Dec 13, 2026): each day's icon
+// stands over its plate, its foot at its height on its plate, on every frame until the crown of the pillar that rises beneath it is at the
+// sea; the pillar stands under its icon on every frame; the icon's foot is never under the pillar's top; going back is the
+// mirror. With STAGE_RISE_ROWS set to a folder, the frame's own numbers are written there (the lab's rows; nothing else reads them).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseAddress, type Address } from '../src/app/address';
+import { loadConfig, type Layout } from '../src/core/config';
+import * as motion from '../src/motion';
+import { stageFrame } from '../src/scenes';
+import type { Staged } from '../src/scenes/contract';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+
+const config = loadConfig();
+const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
+const real = (state: motion.Shown, motionBars: number): Staged => {
+  const size = config.sizes[state.layout];
+  const frame = stageFrame({
+    address: state.address, format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars, worldMs: 0, place: { id: state.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 }, values: null, config,
+  });
+  return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+};
+type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] } };
+type Frame = { share: number; camera: unknown; objects: Placed[] };
+const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
+/** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
+function frames(from: string, to: string, layout: Layout): Frame[] {
+  let mover = motion.moverFollow(motion.moverAt({ address: address(from), layout }), { address: address(to), layout }, START);
+  const out: Frame[] = [];
+  for (let f = 0; f <= FRAMES; f += 1) {
+    const bars = START + f / FRAMES;
+    mover = motion.moverSettle(mover, bars);
+    const moving = motion.moveNow(mover, bars);
+    const staged = motion.moverStaged(mover, bars, (state) => real(state, bars));
+    out.push({ share: moving ? moving.state.share : f === 0 ? 0 : 1, camera: staged.camera, objects: staged.objects as unknown as Placed[] });
+  }
+  return out;
+}
+const tall = (one: Placed): number => one.box[1] * one.at.scale[1];
+const topOf = (one: Placed): number => one.at.position[1] + tall(one) / 2;
+const footOf = (one: Placed): number => one.at.position[1] - tall(one) / 2;
+const across = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const find = (frame: Frame, id: string): Placed | undefined => frame.objects.find((one) => one.id === id);
+const iconOf = (frame: Frame, day: number): Placed | undefined => find(frame, `now.plate.${day}.icon`) ?? find(frame, `week.pillar.${day}.icon`);
+const rows = process.env.STAGE_RISE_ROWS;
+
+describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s: the icon stands on glass (row 580)', (layout) => {
+  const there = frames('/?kind=rain', '/week?kind=rain', layout);
+  const back = frames('/week?kind=rain', '/?kind=rain', layout);
+
+  it('a bar of 240 frames, and the move over by its last', () => {
+    expect(there).toHaveLength(FRAMES + 1);
+    expect(there[FRAMES].share).toBe(1);
+  });
+
+  it('until the crown is at the sea the icon stands over its plate at its plate\'s height; the pillar is under its icon on every frame', () => {
+    const wrong: string[] = [];
+    const out: unknown[] = [];
+    for (let day = 0; day < DAYS; day += 1) {
+      const plateAt = find(there[0], `now.plate.${day}`)!.at.position, footAt = footOf(iconOf(there[0], day)!);
+      let crowned = -1, left = -1;
+      there.forEach((frame, f) => {
+        const icon = iconOf(frame, day), pillar = find(frame, `week.pillar.${day}`), plate = find(frame, `now.plate.${day}`);
+        if (!icon) { wrong.push(`day ${day}, frame ${f}: no icon`); return; }
+        const under = !pillar || topOf(pillar) < 0;
+        if (!under && crowned < 0) crowned = f;
+        const off = across(icon.at.position, plateAt);
+        if (off > NEAR && left < 0) left = f;
+        if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
+        if (under && Math.abs(footOf(icon) - footAt) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - footAt} m off its height on its plate with the crown under the sea`);
+        if (pillar && across(pillar.at.position, icon.at.position) > NEAR) wrong.push(`day ${day}, frame ${f}: the pillar is ${across(pillar.at.position, icon.at.position)} m off its icon`);
+        if (pillar && footOf(icon) < topOf(pillar) - NEAR) wrong.push(`day ${day}, frame ${f}: the pillar stands through its icon`);
+        if (rows) out.push({ day, f, share: frame.share, icon: icon.at.position, foot: footOf(icon), plate: plate ? plate.at.position : null, plateTop: plate ? topOf(plate) : null, plateWide: plate ? plate.box[0] * plate.at.scale[0] : null, pillar: pillar ? pillar.at.position : null, pillarTop: pillar ? topOf(pillar) : null, camera: day === 0 ? frame.camera : undefined });
+      });
+      if (crowned < 0 || left < crowned) wrong.push(`day ${day}: the icon leaves its plate at frame ${left}, the crown is at the sea at frame ${crowned}`);
+      if (rows) out.push({ day, crowned, left });
+    }
+    if (rows) { mkdirSync(rows, { recursive: true }); writeFileSync(`${rows}/rise-${layout}.json`, JSON.stringify(out)); }
+    expect(wrong).toEqual([]);
+  });
+
+  it('going back is the mirror: the icon of a frame of the way back stands where it stood as far before the end of the way there', () => {
+    const wrong: string[] = [];
+    for (let day = 0; day < DAYS; day += 1) {
+      back.forEach((frame, f) => {
+        const icon = iconOf(frame, day), mirror = iconOf(there[FRAMES - f], day);
+        if (!icon || !mirror) { wrong.push(`day ${day}, frame ${f}: no icon`); return; }
+        const off = Math.hypot(...icon.at.position.map((value, i) => value - mirror.at.position[i]));
+        if (Math.abs(footOf(icon) - footOf(mirror)) > NEAR) wrong.push(`day ${day}, frame ${f}: its foot is ${footOf(icon) - footOf(mirror)} m from its height on the way there`);
+        if (off > NEAR) wrong.push(`day ${day}, frame ${f}: ${off} m from its place on the way there`);
+      });
+    }
+    expect(wrong).toEqual([]);
+  });
+});

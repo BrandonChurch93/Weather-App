@@ -40,6 +40,20 @@ export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'plates-sink', id: 'now.plate.#', beneath: null },
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];
+/**
+ * WHAT IS HELD OVER THE THING IT LEAVES (kit/FAULTS.md row 580; the lead's D1141, Dec 13, 2026). MEASURED on the frame's own
+ * numbers, Now to This Week on iPhone and iPad: the icon and the pillar under it went across from their plate from the lift's
+ * first frame, so by the frame the pillar's crown broke the sea (frame 80 of 240) the icon stood three plate radii behind its
+ * plate, over bare water. A carried thing named here goes up and down by its traveller as before, but ACROSS (east and toward
+ * the eye) it stands at its end named `held` until the thing that rises beneath has its crown at the sea, and goes across in the
+ * rest of the traveller's time by the traveller's own word. A thing of the sea that rises beneath another is held the same way
+ * with no row here (it stands beneath that thing until its crown is at the sea). Going back is the mirror.
+ * Its HEIGHT is held the same way: its held end's until the crown is at the sea, then up with the crown, as far of its own rise
+ * as the crown is of its rise above the sea, so it is not in the air over its plate while the crown is still under the water.
+ */
+export const HELD_ACROSS: readonly { traveller: string; held: string }[] = [
+  { traveller: 'platform-icons-rise', held: 'now.plate.#.icon' },
+];
 
 /**
  * 9.4, Map to Storm: "The slab under the cell becomes the Storm page's slab." THE CARRY'S DOOR, a first form (the lead's
