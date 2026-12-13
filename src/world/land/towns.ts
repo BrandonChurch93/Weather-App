@@ -7,6 +7,7 @@
 // so the same frame is the same picture.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Mesh, Scene, ShaderMaterial, Vector2, Vector3, type Camera, type Matrix4, type Texture, type WebGLRenderer } from 'three';
 import type { WorldEvent } from '../../core/frame';
+import { hashToUnit } from '../../core/random';
 import type { FieldGrid } from '../../data/fields';
 import type { LandSamplers } from './baked';
 import type { LandLay } from './mesh';
@@ -123,6 +124,33 @@ export function fieldLight(halfPx: number, leastPx: number, pxPerM: number, full
   return Math.min(1, held * held);
 }
 
+/**
+ * A TORN ORDER OF A FIELD'S GRAINS (LAB; kit/FAULTS.md row 569, the lead's D1367): which of the first `count` specks are
+ * drawn first where only a share of them is. Not the first laid (an even sprinkle in an oval) but those that lie where a
+ * lumpy noise over the field stands highest, `across` lumps to the field's own half width and half depth: the share drawn
+ * is then gathered in clumps with torn ends. The same specks, the same order: no clock, no chance.
+ */
+export function tornOrder(specks: ArrayLike<number>, count: number, across: number): Uint32Array {
+  let mx = 0, mz = 0, rx = 0, rz = 0;
+  for (let i = 0; i < count; i++) { mx += specks[i * 5]!; mz += specks[i * 5 + 2]!; }
+  if (count > 0) { mx /= count; mz /= count; }
+  for (let i = 0; i < count; i++) { rx = Math.max(rx, Math.abs(specks[i * 5]! - mx)); rz = Math.max(rz, Math.abs(specks[i * 5 + 2]! - mz)); }
+  const lump = (x: number, y: number, k: number): number => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hashToUnit(TORN_SEED + k, x0, y0), b = hashToUnit(TORN_SEED + k, x0 + 1, y0), c = hashToUnit(TORN_SEED + k, x0, y0 + 1), d = hashToUnit(TORN_SEED + k, x0 + 1, y0 + 1);
+    return a + (b - a) * sx + (c + (d - c) * sx - a - (b - a) * sx) * sy;
+  };
+  const rank = new Float32Array(count), order = new Uint32Array(count);
+  for (let i = 0; i < count; i++) {
+    const u = rx > 0 ? ((specks[i * 5]! - mx) / rx) * across : 0, v = rz > 0 ? ((specks[i * 5 + 2]! - mz) / rz) * across : 0;
+    rank[i] = 0.65 * lump(u + 40, v + 40, 0) + 0.35 * lump(2.3 * u + 57, 2.3 * v + 91, 1);
+    order[i] = i;
+  }
+  // The highest first; equal ranks by their laying, so the order is one order.
+  return order.sort((a, b) => rank[b]! - rank[a]! || a - b);
+}
+const TORN_SEED = 0x70a2e5;
+
 export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
@@ -162,7 +190,7 @@ void main() {
 export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** Which of them where a share is drawn: over 0, a torn order of so many lumps across the field (`tornOrder`); none said or 0: the first laid. */ torn?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** The least half side a speck is drawn at, times this (none said: 1). */ leastTimes?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
@@ -207,6 +235,23 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
+  // The torn order's own body (LAB): the same corners, places and specks under another list of triangles, made when first asked for.
+  let tornBody: Mesh | null = null, tornOf: TownSpecks | null = null, tornAcross = 0;
+  const tornFor = (across: number, grains: number): Mesh => {
+    if (!tornBody) {
+      const other = new BufferGeometry();
+      other.setAttribute('position', geometry.getAttribute('position')); other.setAttribute('corner', geometry.getAttribute('corner')); other.setAttribute('speck', geometry.getAttribute('speck'));
+      other.setIndex(new BufferAttribute(new Uint32Array(room * 6), 1));
+      tornBody = new Mesh(other, material); tornBody.frustumCulled = false; tornBody.matrixAutoUpdate = false; tornBody.visible = false;
+      scene.add(tornBody);
+    }
+    if (tornOf !== of || tornAcross !== across) {
+      const order = tornOrder(of.specks, grains, across), list = tornBody.geometry.getIndex()!, into = list.array as Uint32Array;
+      for (let j = 0; j < grains; j++) { const i = order[j]!; into.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], j * 6); }
+      list.needsUpdate = true; tornOf = of; tornAcross = across;
+    }
+    return tornBody;
+  };
   const scene = new Scene();
   scene.matrixAutoUpdate = false;
   scene.add(body);
@@ -217,7 +262,8 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
     draw(camera, model, at) {
       if (!renderer || count === 0 || at.share <= 0) return;
       drawnSize(renderer, size);
-      least.set((2 * set.leastPx) / size.x, (2 * set.leastPx) / size.y);
+      const leastPx = set.leastPx * (at.leastTimes ?? 1);
+      least.set((2 * leastPx) / size.x, (2 * leastPx) / size.y);
       material.uniforms.uFull!.value = set.fullPxPerM > 0 ? size.x / (2 * set.fullPxPerM) : 0;
       // Under reduced motion no town takes a turn: every speck swells once a loop.
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
@@ -229,8 +275,18 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       // A field that goes with its cloud thins by its grains' number, so a few grains stand before none do (fault 376).
       // And its last `keep`, the wide soft ones at its middle, keep `cores` of their light (none said: all), drawn apart then.
       const keep = (set as { keep?: number }).keep ?? 0, thin = (at.number ?? 1) < 1, cores = at.cores ?? 1, apart = keep > 0 && (thin || cores < 1);
-      geometry.setDrawRange(0, (thin ? Math.ceil((count - keep) * at.number!) : apart ? count - keep : count) * 6);
-      renderer.render(scene, camera);
+      const torn = thin && (at.torn ?? 0) > 0 ? tornFor(at.torn!, count - keep) : null;
+      if (torn) {
+        // The share drawn in the torn order: the other body alone, then the first again for what follows.
+        torn.matrix.copy(model); torn.matrixWorld.copy(model);
+        torn.geometry.setDrawRange(0, Math.ceil((count - keep) * at.number!) * 6);
+        body.visible = false; torn.visible = true;
+        renderer.render(scene, camera);
+        body.visible = true; torn.visible = false;
+      } else {
+        geometry.setDrawRange(0, (thin ? Math.ceil((count - keep) * at.number!) : apart ? count - keep : count) * 6);
+        renderer.render(scene, camera);
+      }
       if (apart && cores > 0) { show.x = at.share * (at.number ?? 1) * cores; geometry.setDrawRange((count - keep) * 6, keep * 6); renderer.render(scene, camera); }
     },
     warm() {
@@ -239,6 +295,6 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       warmScene(renderer, scene);
       return true;
     },
-    dispose() { geometry.dispose(); material.dispose(); },
+    dispose() { geometry.dispose(); tornBody?.geometry.dispose(); material.dispose(); },
   };
 }

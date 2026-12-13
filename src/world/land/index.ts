@@ -644,7 +644,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
             // On a small frame (kit/FAULTS.md row 569; ./reach.ts, `glowOnSmall`) a cloud's field keeps the share of its light told, its wide soft ones theirs.
             const small = cell ? WHOLE_GLOW : glowOnSmall(framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height));
-            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number });
+            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number, torn: small.torn, leastTimes: small.least });
           }
         });
       },
