@@ -184,7 +184,7 @@ await withApp(async ({ browser, origin }) => {
     const leaveField = () => page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
     await leaveField();
     await page.keyboard.press('/');
-    for (const tried of ['den', 'd', 'b', 's', 'a']) {
+    for (const tried of ['den', 'de', 'bo', 'sa', 'al']) {
       await page.keyboard.type(tried);
       count = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
       if (count >= 2) { letters = tried; break; }
@@ -226,9 +226,10 @@ await withApp(async ({ browser, origin }) => {
     record.steps.push({ key: 'Enter in the field of Search, iphone', row, from, to, ...entered });
     check(inSearch.route === 'search' && row !== null && entered.route === 'now' && to !== from, `iphone: Enter in the field of an open Search opens the first row (Search ${inSearch.route}, row "${row}", then ${entered.route}, address ${to})`);
     // iPhone: no row is lit until Down, which lights the first (it wears the keyboard's ring); Down again the second.
+    // Two letters: Search answers from two (src/data/places.ts, SEARCH_FROM_LETTERS).
     await page.focus('[data-control="search-button"]');
     await page.keyboard.press('Enter');
-    await page.keyboard.type('d');
+    await page.keyboard.type('de');
     const rowsNow = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
     const ringed = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-interface] [data-part^="own:row:"]')).filter((part) => part.querySelector('[data-focus]') !== null).map((part) => part.dataset.part));
     const none = await ringed();
@@ -236,10 +237,10 @@ await withApp(async ({ browser, origin }) => {
     const one = await ringed();
     await page.keyboard.press('ArrowDown');
     const two = await ringed(), held = await where();
-    await page.keyboard.type('e');
+    await page.keyboard.type('n');
     const afterLetter = await ringed();
     record.steps.push({ key: 'Down, Down in the field of Search, iphone', rowsNow, none, one, two, afterLetter, ...held });
-    check(none.length === 0 && one.join() === 'own:row:0' && (rowsNow < 2 || two.join() === 'own:row:1') && held.focus === 'search-input', `iphone: no row is marked until Down; Down marks the first, Down again the second, the focus stays in the field (rows ${rowsNow}; ${JSON.stringify(none)}, ${JSON.stringify(one)}, ${JSON.stringify(two)}, focus ${held.focus})`);
+    check(rowsNow >= 1 && none.length === 0 && one.join() === 'own:row:0' && (rowsNow < 2 || two.join() === 'own:row:1') && held.focus === 'search-input', `iphone: no row is marked until Down; Down marks the first, Down again the second, the focus stays in the field (rows ${rowsNow}; ${JSON.stringify(none)}, ${JSON.stringify(one)}, ${JSON.stringify(two)}, focus ${held.focus})`);
     check(afterLetter.length === 0, `iphone: a letter typed after Down leaves no row marked (${JSON.stringify(afterLetter)})`);
   }
 
