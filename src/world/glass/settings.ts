@@ -242,7 +242,10 @@ export const GLASS = {
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5 },
+  // fog (LAB, Dec 13, 2026, the lead's D1357 of 3:17 PM MT): the share of the gain left in fog (by the air's share of fog's drops, written in ../pipeline.ts beside the clear body's
+  // blue). MEASURED on Desktop Now, Fog at 7:42 PM, frame 240, with the blue already off: the dome's clear patch (x 578-598, y 160-185) over the sky beside it (x 420-470, y 150-220)
+  // 1.60 with the gain whole, 1.43 at a half, 1.34 at 0.3, 1.14 at 0. A starting number.
+  faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5, fog: 0 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;

@@ -1377,6 +1377,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
     const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
+    // LAB (the same day, on the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
+    // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
+    (glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');

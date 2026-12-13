@@ -47,4 +47,12 @@ describe('the large cloud\'s clear body holds the blue of the sky above', () => 
     expect(dropShare(farVisibilityKm('fog', null))).toBe(1);
     for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(1 - (1 - blue.fog) * dropShare(farVisibilityKm(kind, null))).toBe(1);
   });
+
+  // LAB (Dec 13, 2026, the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face goes down by the same share of the air.
+  it('the face\'s sky light keeps a named share of itself in fog and its whole gain, to the bit, in clear air', () => {
+    expect(GLASS.faceSky.fog).toBeGreaterThanOrEqual(0);
+    expect(GLASS.faceSky.fog).toBeLessThan(1);
+    expect(pipeline).toContain('(glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);');
+    for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * dropShare(farVisibilityKm(kind, null)))).toBe(GLASS.faceSky.gain);
+  });
 });
