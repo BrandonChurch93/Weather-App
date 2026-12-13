@@ -185,7 +185,7 @@ export const CROWN = {
     // levels; with these 1,072), where the picture has separate bursts with dark water between.
     parts: 8, blobs: 2, outMS: [0.04, 0.15], upShare: [0.33, 0.52], highShare: 0.3, highUp: 0.44, highMost: 0.55, highOut: 0.5,
     sizeM: [0.00016, 0.0004], tilt: 0.5, dim: 0.5, most: 0.95, hard: 0.55, leastPx: 0.75,
-    // LAB, row 503: the thrown beads and the fine spray are whole where the frame's height takes in under the first of
+    // Row 503 (the lead's ruling D1312; tests/water-crown-reach.test.ts): the thrown beads and the fine spray are whole where the frame's height takes in under the first of
     // these metres of the world at the landing, and gone from the second. Desktop Now takes in about 1.1 m there and
     // its approved screen shows the specks; iPad and iPhone Now take in over 1.55 m and theirs show none.
     sprayFrameM: [1.3, 1.55] as [number, number],
