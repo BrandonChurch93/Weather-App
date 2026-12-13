@@ -67,6 +67,16 @@ export const ROD = {
    * so the line stays bright; written twice (the lead's ruling of 6:29 PM MT) and held equal by tests/stage-pillars.test.ts.
    */
   domed: { reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } },
+  /**
+   * A pillar stands IN the sea and rises out of it in the move from Now (kit/spec/MOTION.md 9.4: "their pillars rise out
+   * of the sea beneath them as rigid wholes"; the mover poses it under the water and lifts it, src/motion/stageMove.ts).
+   * The sea is a picture and hides nothing, so the glass cuts the pillar at the resting water (the glass's own
+   * `waterCut`, the arch's word, `ARCH.waterCut`), in the eye's view and in the sea's image. `levelM`: the water's
+   * level, metres; `softPx`: how soft the waterline is, pixels. Without it the whole pillar stood drawn under the sea,
+   * and its image over it, from the first frame of its rise (kit/FAULTS.md row 374; MEASURED on main e078f60d, iPad,
+   * Now to This Week under rain: no pillar at frame 60 of 240, seven whole at 61 with their tops 7 to 20 mm under).
+   */
+  inSea: { waterCut: { levelM: 0, softPx: 1 } },
 } as const;
 
 /**
