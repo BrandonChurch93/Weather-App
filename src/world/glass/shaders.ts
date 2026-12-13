@@ -668,14 +668,34 @@ const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform floa
 // a bell of the light's soft radius. x, y, z and the radius in uGleam; the half-length and the amount in uGleamAlong.
 // The colour is the body's sun of light() (so it is dark when that is), unless the dress names one of its own
 // (uGleamOwn, its fourth 1), which only what the kit says glows may.
-const gleamText = (most: number): string => /* glsl */ `
+// A ROUND LINE (./dress.ts, GlassInnerLight.round; compiled only for a dress whose `inner` names `round`, so every other
+// program has the text it had): a light whose middle line is a closed round, an ellipse about its middle by two half
+// axes at right angles. It takes two places of the list: its own (the middle, and its soft radius written under 0 as
+// the mark; the first half axis and the amount) and the next (the second half axis, amount 0, so that place adds
+// nothing of its own). The sight is met with the round's plane, the nearest point of the round to that meeting is
+// taken along the line from the middle (at the very middle: the end of the first half axis, so no point of light
+// stands there), and the bell is of the nearest the sight passes to that point: exact for a circle, near for an ellipse.
+const GLEAM_ROUND = /* glsl */ `
+    if(uGleam[i].w < 0.0){
+      vec3 gc = uGleam[i].xyz - ro; vec3 gu = uGleamAlong[i].xyz; vec3 gv = uGleam[i + 1 < GLEAM_MOST ? i + 1 : i].xyz;
+      vec3 gn = cross(gu, gv); float gd = dot(rd, gn); gd = abs(gd) > 1e-9 ? gd : 1e-9;
+      vec3 gp = rd * (dot(gc, gn) / gd) - gc;
+      float ga = dot(gp, gu) / max(dot(gu, gu), 1e-12); float gb = dot(gp, gv) / max(dot(gv, gv), 1e-12);
+      float gl = sqrt(ga * ga + gb * gb); vec2 gt = gl > 1e-6 ? vec2(ga, gb) / gl : vec2(1.0, 0.0);
+      vec3 gq = gc + gu * gt.x + gv * gt.y;
+      gq -= rd * max(dot(gq, rd), 0.0);
+      sum += uGleamAlong[i].w * exp(-dot(gq, gq) / (uGleam[i].w * uGleam[i].w));
+      continue;
+    }
+`;
+const gleamText = (most: number, round = false): string => /* glsl */ `
 #define GLEAM_MOST ${most}
 uniform vec4 uGleam[GLEAM_MOST]; uniform vec4 uGleamAlong[GLEAM_MOST]; uniform vec4 uGleamOwn; uniform int uGleamCount;
 float gleamAt(vec3 ro, vec3 rd){
   float sum = 0.0;
   for(int i = 0; i < GLEAM_MOST; i++){
     if(i >= uGleamCount) break;
-    vec3 h = uGleamAlong[i].xyz; vec3 w0 = ro - uGleam[i].xyz;
+${round ? GLEAM_ROUND.slice(1) : ''}    vec3 h = uGleamAlong[i].xyz; vec3 w0 = ro - uGleam[i].xyz;
     float hh = dot(h, h); float b = dot(rd, h); float d = dot(rd, w0); float e = dot(h, w0);
     float den = hh - b * b; float s = den > 1e-12 ? clamp((e - b * d) / den, -1.0, 1.0) : 0.0;
     float t = max(b * s - d, 0.0);
@@ -803,6 +823,8 @@ export interface GlassOwn {
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
   gleam?: number;
+  /** With `gleam`: the lights may be round lines (./dress.ts, `inner.round`; GLEAM_ROUND). Left out: none, and the text is as before. */
+  gleamRound?: boolean;
   /**
    * A dressed body of pieces whose pieces differ in look inside one draw (./dress.ts, `pieceLook`): each piece's share
    * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
@@ -956,7 +978,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam, own.gleamRound === true).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 #ifdef GLASS_RING
 uniform vec2 uRing;
 #endif

@@ -60,7 +60,15 @@ export function pieceCount(piece: Float32Array, vertices: number, most: number =
  * before exposure; the same colour the bright lines are made of), or one time the dress's own colour where it names
  * one. `along`: a half-length in the model's space, which stretches the ball into a band from `at - along` to `at + along`.
  */
-export interface GlassInnerLight { at: readonly [number, number, number]; radiusM: number; amount: number; along?: readonly [number, number, number] }
+export interface GlassInnerLight {
+  at: readonly [number, number, number]; radiusM: number; amount: number; along?: readonly [number, number, number];
+  /**
+   * A ROUND LINE of light (only in a dress whose `inner` names `round`): the light's middle line is the closed round
+   * `at + u cos t + v sin t`, `u` and `v` its two half axes in the model's space, at right angles (a circle where they
+   * are of one length), `radiusM` its soft half width. It takes two of the dress's places for lights. `along` is not read.
+   */
+  round?: { u: readonly [number, number, number]; v: readonly [number, number, number] };
+}
 
 export interface GlassDressOptions {
   body: GlassBody;
@@ -91,7 +99,7 @@ export interface GlassDressOptions {
    * alone and are carried by its milk. Their colour is the body's sun of light(), so they are dark when it is (D63),
    * unless `own` names one, which only what the kit says glows may (METHOD line 73). Unset: none, the text as before.
    */
-  inner?: { own?: readonly [number, number, number] };
+  inner?: { own?: readonly [number, number, number]; /** The lights handed may be round lines (GlassInnerLight.round): their text is compiled for this dress. Left out: none, and the text is as before. */ round?: true };
   /**
    * A mesh of pieces only (GlassMesh.piece): its pieces may differ in look inside the one draw. `draw` then takes, for
    * each piece, two shares: of the body's milk (0: that piece is clear glass, 1: the body's milk) and of the body's
@@ -443,7 +451,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.inner?.round ? { gleamRound: true } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -667,13 +675,26 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       // The lights stand in the model's space: their middles go by the model, their half-lengths by its turn and
       // scale, their radii by its scale (the length of its first column: a model's scale is even).
       const e = object.matrix.elements, scale = Math.hypot(e[0], e[1], e[2]);
-      gleamCount.value = lights.length;
-      lights.forEach((light, i) => {
+      let i = 0;
+      for (const light of lights) {
         spot.set(light.at[0], light.at[1], light.at[2]).applyMatrix4(object.matrix);
+        if (light.round) {
+          // A round line: its own place holds the middle, the mark (a radius under 0) and the first half axis; the next holds the second and adds nothing.
+          const { u, v } = light.round;
+          gleamAt[i].set(spot.x, spot.y, spot.z, -light.radiusM * scale);
+          spot.set(u[0], u[1], u[2]).transformDirection(object.matrix).multiplyScalar(Math.hypot(u[0], u[1], u[2]) * scale);
+          gleamAlong[i].set(spot.x, spot.y, spot.z, light.amount);
+          spot.set(v[0], v[1], v[2]).transformDirection(object.matrix).multiplyScalar(Math.hypot(v[0], v[1], v[2]) * scale);
+          gleamAt[i + 1].set(spot.x, spot.y, spot.z, 0); gleamAlong[i + 1].set(0, 0, 0, 0);
+          i += 2;
+          continue;
+        }
         gleamAt[i].set(spot.x, spot.y, spot.z, light.radiusM * scale);
         spot.set(light.along?.[0] ?? 0, light.along?.[1] ?? 0, light.along?.[2] ?? 0).transformDirection(object.matrix).multiplyScalar(Math.hypot(light.along?.[0] ?? 0, light.along?.[1] ?? 0, light.along?.[2] ?? 0) * scale);
         gleamAlong[i].set(spot.x, spot.y, spot.z, light.amount);
-      });
+        i += 1;
+      }
+      gleamCount.value = i;
     }
     renderer.render(scene, pass.camera);
     if (ringPx > 0 && as === 'glass') {
@@ -691,6 +712,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   function inner(list: readonly GlassInnerLight[]): void {
     if (!opts.inner) throw new Error('GlassDress.inner: the dress named no `inner`');
     if (list.length > GLASS.innerMost) throw new Error(`GlassDress.inner: ${list.length} lights, the most is ${GLASS.innerMost}`);
+    const places = list.reduce((sum, light) => sum + (light.round ? 2 : 1), 0); // a round line takes two
+    if (places > GLASS.innerMost) throw new Error(`GlassDress.inner: ${list.length} lights in ${places} places, the most is ${GLASS.innerMost}`);
+    if (!opts.inner.round && list.some((light) => light.round)) throw new Error('GlassDress.inner: a round line, and the dress named no `inner.round`');
     lights = list;
   }
 
