@@ -309,28 +309,31 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
       content: <Reading text={spec.reading.text} hang={px(places.hang * hangShare(spec.reading.text))} />,
     });
   }
-  if (frame.layout === 'glance') return parts;
-
   // A page whose reading is absent while its line stands (Sun where the sun does not rise or set: "No sunrise today.", fault row 506):
   // the line stands in the reading's place and what follows closes up by as much, so no empty line reads as a missing number.
-  const closed = !bare && spec.reading === undefined && spec.line !== undefined ? places.line - places.reading : 0;
+  const stoodFor = !bare && spec.reading === undefined && spec.line !== undefined;
+  // Glance holds the title and the reading alone; where the line stands for the reading it holds that line, alone (fault row 528).
+  const glance = frame.layout === 'glance';
+  if (glance && !stoodFor) return parts;
+  const closed = stoodFor ? places.line - places.reading : 0;
 
-  const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
+  const words = glance ? spec.line : state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
+  const note = glance ? null : state.note;
   // R49: on a reading page the data note follows the line under the reading, after a raised dot.
-  if (words !== undefined || state.note !== null) {
+  if (words !== undefined || note !== null) {
     parts.push({
       name: 'own:line',
       at: at(left, places.line - closed),
-      block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, state.note !== null ? 'body' : null) },
+      block: { y: -1, width: roleWide(`${words ?? ''}${note !== null ? `   ${note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, note !== null ? 'body' : null) },
       content: (
         <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
           {words}
-          {state.note !== null ? <StateNote note={state.note} after={words !== undefined} /> : null}
+          {note !== null ? <StateNote note={note} after={words !== undefined} /> : null}
         </p>
       ),
     });
   }
-  if (bare) return parts;
+  if (bare || glance) return parts;
 
   if (spec.sentence !== undefined) {
     parts.push({ name: 'own:sentence', at: at(left, places.sentence - closed), block: { width: roleWide(spec.sentence.text, 'sentence', frame.layout), height: roleHigh('sentence', frame.layout) }, content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
