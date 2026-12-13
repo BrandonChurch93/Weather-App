@@ -15,7 +15,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
+import { burstHour, burstPlace, burstSpecks, drawBurst, fieldSeat, seatLay, type BurstSet } from './burst';
 import { cloudCome, cloudGlows, fallPlace, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { fieldLight, rainLight, rainNear, rainRates } from './field';
@@ -399,23 +399,28 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // top where the cell's light falls; ONE for a cell (by its name), made once and laid again where the cell has moved
       // or changed its width (a move between layouts moves it every frame): no buffer is made for that. The few last
       // cells' are kept, the oldest let go.
-      const bursts = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
-      const grains = new Map<string, { at: string; asked: string; drawn: TownsDrawn }>();
+      const bursts = new Map<string, { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4 }>();
+      const grains = new Map<string, { at: string; drawn: TownsDrawn; seated: TownsDrawn; lay: Matrix4 }>();
+      const seatedModel = new Matrix4();
       const burst = towns && night && slabTop ? (cell: string, x: number, z: number, widthM: number, set?: BurstSet, most = set): TownsDrawn => {
-        const at = [x, z, widthM, set?.specks ?? 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
-        const ground = { x: x - middle[0], z: z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) };
+        // The rain's field (a `set` handed) is too many specks for every frame of a move: it is laid at its seat, a function
+        // of its place and width alone (./burst.ts, `fieldSeat`; fault row 495: it lay as it had lain on the frames before,
+        // so a frame was not one picture), and drawn at its own place and width by a matrix. A cell's burst is laid where it is.
+        const seat = set ? fieldSeat(x, z, widthM) : { x, z, widthM, scale: 1 };
+        const at = [seat.x, seat.z, seat.widthM, set?.specks ?? 0].map((one) => Math.round(one * 1e4)).join(' '), kept = set ? grains : bursts;
+        const ground = { x: seat.x - middle[0], z: seat.z - middle[1], top: (bx: number, bz: number) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) };
         let one = kept.get(cell);
         if (!one) {
           if (kept.size >= BURSTS_KEPT) { const [oldest, gone] = kept.entries().next().value!; gone.drawn.dispose(); kept.delete(oldest); }
-          one = { at: most === set ? at : '', asked: at, drawn: drawBurst(context.renderer, widthM, night.shown, slabTop.uv, ground, most) };
+          const drawn = drawBurst(context.renderer, seat.widthM, night.shown, slabTop.uv, ground, most), lay = new Matrix4();
+          // The same drawer, drawn through the seat's matrix (the land's own times it).
+          one = { at: most === set ? at : '', drawn, lay, seated: { get specks() { return drawn.specks; }, get towns() { return drawn.towns; }, get triangles() { return drawn.triangles; }, warm: () => drawn.warm(), fill: (of) => drawn.fill(of), dispose: () => drawn.dispose(), draw: (camera, model, show) => drawn.draw(camera, seatedModel.multiplyMatrices(model, lay), show) } };
           kept.set(cell, one);
         }
-        // A cell's burst is laid again in the frame its place moves. The rain's field (a `set` handed) is too many specks
-        // for a frame of a move: it lies as it lay, rigid with the land, until its place has stood one frame, and is laid
-        // again in that frame.
-        if (one.at !== at && (!set || one.asked === at)) { one.drawn.fill(burstSpecks(widthM, set, ground)); one.at = at; }
-        one.asked = at;
-        return one.drawn;
+        if (one.at !== at) { one.drawn.fill(burstSpecks(seat.widthM, set, ground)); one.at = at; }
+        if (!set) return one.drawn;
+        one.lay.fromArray(seatLay(ground.x, ground.z, x - middle[0], z - middle[1], seat.scale));
+        return one.seated;
       } : null;
       // THE SLAB BY THE LEVEL: the same land on a wider lattice, laid and dressed as this one and under this one's pictures.
       const meshOptions = { cellMetres: fields.grid.cellMetres, wallM, wallRoll: WALL_ROLL, ...given.trial, samplers: read, box: landBoxOf };
