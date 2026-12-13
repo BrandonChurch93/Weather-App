@@ -87,24 +87,32 @@ describe('the shade\'s cross: the showcase\'s box never comes or goes at one fra
     expect(panorama).toContain("'uSoftShadeCam', 'uSoftShadeTurn', 'uSoftShadeGone'];");
   });
 
-  it('blocks over the most: two of one share are made one before two of different shares, so a block that stays never takes in one that goes', () => {
+  it('blocks over the most: the nearest two are made one, and their box follows the weaker share, so a block that stays never takes in the whole of one that goes', () => {
     const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     const part = (name: string, x: number, y: number, width: number, height: number): ScreenPart => ({ name, at: { x, y, width, height, space: 'frame' }, content: null }) as ScreenPart;
     const opening = (shares: Partial<OpeningView['parts']>): OpeningView => ({ state: 'opening', parts: { condition: 1, readings: 1, hours: 1, week: 1, 'tab-pill': 1, ...shares }, numbers: true, words: false });
     const made = (parts: ScreenPart[], view: OpeningView | null): ShadeSide => ({ props: { address: parseAddress('#/', CONFIG), frame: frameLayout(1408, 792), opening: view }, parts });
     // The place stands whole (share 1); a reading 30 px right of it and a day 330 px right of that arrive at one share.
     const three = [part('place', 0, 0, 20, 20), part('reading:wind', 50, 0, 20, 20), part('day:0', 400, 0, 20, 20)];
-    // In a move (here the opening's shares): the two that arrive are one box at their share, and the place is itself, whole.
-    expect(shadeBlocksOf(made(three, opening({ readings: 0.4, week: 0.4 })), null, [], 2)).toEqual([
-      { rect: { x: 0, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE },
-      { rect: { x: 50, y: 0, width: 370, height: 20 }, limit: SHADE_LIMIT_WHITE, share: 0.4 },
-    ]);
-    // At rest every share is the same: the nearest two are made one, as before.
+    const boxAt = (share: number) => shadeBlocksOf(made(three, opening({ readings: share, week: share })), null, [], 2)[0]!;
+    // At rest every share is the same: the nearest two are one box over both, as on main.
     expect(shadeBlocksOf(made(three, null), null, [], 2)).toEqual([
       { rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE },
       { rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE },
     ]);
-    // No two of one share left: the nearest two after all, the larger share kept (as before).
-    expect(shadeBlocksOf(made(three.slice(0, 2), opening({ readings: 0.4 })), null, [], 1)).toEqual([{ rect: { x: 0, y: 0, width: 70, height: 20 }, limit: SHADE_LIMIT_WHITE }]);
+    // In a move the pair is the same two (nothing changes partner as the shares part) and the place keeps its whole share,
+    // but the box reaches toward the arriving reading only as far as the reading's share: 20 px of its own and 0.4 of the 50 more.
+    const part04 = shadeBlocksOf(made(three, opening({ readings: 0.4, week: 0.4 })), null, [], 2);
+    expect(part04).toHaveLength(2);
+    expect(part04[0]!.share ?? 1).toBe(1);
+    expect(part04[0]!.rect.x).toBe(0);
+    expect(part04[0]!.rect.width).toBeCloseTo(20 + 0.4 * 50, 9);
+    expect(part04[1]).toEqual({ rect: { x: 400, y: 0, width: 20, height: 20 }, limit: SHADE_LIMIT_WHITE, share: 0.4 });
+    // No step at either end of the move: a share next to 0 is next to the place alone, a share next to 1 next to the box at rest.
+    expect(boxAt(0.001).rect.width).toBeCloseTo(20, 0);
+    expect(boxAt(0.999).rect.width).toBeCloseTo(70, 0);
+    let last = boxAt(0.01).rect.width;
+    for (let s = 0.02; s <= 1.0001; s += 0.01) { const w = boxAt(Math.min(1, s)).rect.width; expect(w).toBeGreaterThanOrEqual(last); expect(w - last).toBeLessThan(0.6); last = w; }
+    expect(last).toBe(70);
   });
 });

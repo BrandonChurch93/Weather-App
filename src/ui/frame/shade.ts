@@ -147,29 +147,37 @@ function tiled(list: readonly Entry[]): Entry[] {
 }
 
 /**
- * No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share and the stricter limit kept.
- * Two of one share before two of different shares (kit/FAULTS.md rows 538 and 539): in a move a block that leaves or arrives stands
- * at the move's share and one that stays at 1, and made one with a staying block it took that block's whole share for its own
- * larger box and stricter limit, until the frame it was gone. MEASURED Dec 13, 2026, iPad, Now to This Week under rain: the page
- * switch (244 by 44 CSS px, limit 0.183, share 1) made one with a leaving block at share 0.008 stood as 244 by 119 at limit 0.099
- * and share 1 on frame 119 and as itself on frame 120. With every share the same (a page at rest) the pair is the one it was.
+ * No more than `most`: the two that stand nearest are made one (the earliest such two), the larger share kept.
+ * THE BOX OF THE TWO FOLLOWS THE WEAKER SHARE (kit/FAULTS.md rows 538 and 539; the type seat's 13 lines of Dec 13, 2026,
+ * 6:25 AM MT, written here by the sky seat with its word): in a move a block that leaves or arrives stands at the move's
+ * share and one that stays at 1, and made one with a staying block it took that block's whole share for the two's larger box
+ * and stricter limit, until the frame it was gone. MEASURED Dec 13, 2026, iPad, Now to This Week under rain: the page switch
+ * (244 by 44 CSS px, limit 0.183, share 1) made one with a leaving block at share 0.008 stood as 244 by 119 at limit 0.099
+ * and share 1 on frame 119 and as itself on frame 120. So the box and the limit go from the stronger one's own to the two's
+ * by the weaker share over the stronger: equal shares (a page at rest) give the box and the limit they were, to the bit; a
+ * weaker share of 0 gives the stronger block alone, so nothing is left to go at one frame. The pair stays the nearest two:
+ * a rule that chose the pair by its shares moved the step to the move's first frame (the type seat, MEASURED on the blocks:
+ * 46,608 px2 at frame 1 where this has 912 at most between any two frames).
  */
 function within(list: readonly Entry[], most: number): Entry[] {
   const out = [...list];
   while (out.length > Math.max(1, most)) {
     let best: [number, number] = [0, 1];
     let least = Infinity;
-    let one = false;
     for (let i = 0; i < out.length; i += 1) {
       for (let j = i + 1; j < out.length; j += 1) {
         const far = gap(out[i]!.rect, out[j]!.rect);
-        const same = Math.abs(out[i]!.share - out[j]!.share) <= SAME_SHARE;
-        if ((same && !one) || (same === one && far < least)) { least = far; best = [i, j]; one = same; }
+        if (far < least) { least = far; best = [i, j]; }
       }
     }
     const [i, j] = best;
     const a = out[i]!, b = out[j]!;
-    out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: Math.max(a.share, b.share), side: a.side };
+    const strong = a.share >= b.share ? a : b, weak = strong === a ? b : a;
+    const t = strong.share > 0 ? weak.share / strong.share : 1;
+    const whole = around(a.rect, b.rect);
+    const mix = (from: number, to: number) => from + (to - from) * t;
+    const rect = t >= 1 ? whole : { x: mix(strong.rect.x, whole.x), y: mix(strong.rect.y, whole.y), width: mix(strong.rect.width, whole.width), height: mix(strong.rect.height, whole.height) };
+    out[i] = { rect, limit: t >= 1 ? Math.min(a.limit, b.limit) : mix(strong.limit, Math.min(a.limit, b.limit)), share: strong.share, side: a.side };
     out.splice(j, 1);
   }
   return out;
