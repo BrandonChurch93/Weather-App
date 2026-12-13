@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "a87bebe010f512f0ca918c0e8ae94883920adc02c2e7f4d38f1cbb451a3cccf2",
+      "sha256": "23e08eb58847c81f264805639ac19c6b915e5adf439e9e00286c389b9c15cd0a",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "0fe3a5c02a7e3820a24ce6a5002092ddc864299e84160aa07df055b369802c6e",
+      "sha256": "61ec7be3d4704e56cee9e3ce1a070457a2f49632ee0b1f4878b0c979d8ebf504",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {

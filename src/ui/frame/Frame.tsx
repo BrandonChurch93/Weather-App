@@ -32,7 +32,7 @@ import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './she
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare, unseenInOpening } from './opening';
-import { openFocus, opensAtSearch } from './openFocus';
+import { createLitRow, openFocus, opensAtSearch, rowAfterKey, rowForEnter, type LitRow } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -122,6 +122,8 @@ export interface FrameProps {
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
+  /** The holder of the row of Search the keys have lit, where the canvas reads it too (./openFocus.ts); left out, the frame keeps its own. */
+  rowLit?: LitRow;
 }
 
 /** The 16 screens and the Sources page, as the review menu lists them. */
@@ -212,7 +214,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, coverStands = 0, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [], rowLit: rowLitGiven }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -235,6 +237,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // what is typed into it is the address's text, and the field proper takes the focus from it when Search is in view.
   // A phone's own keyboard comes only with a focus given inside a press: this is that focus (on a real card UNKNOWN).
   const early = useRef<HTMLInputElement | null>(null);
+  // The row of Search the keys have lit (SCREENS line 563): held outside React, since the canvas draws its plate.
+  const rowLit = useMemo(() => rowLitGiven ?? createLitRow(), [rowLitGiven]);
+  const [, rowLitMoved] = useState(0);
   const openByButton = () => {
     store.nav.openSearch();
     early.current?.focus({ preventScroll: true });
@@ -289,6 +294,28 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         store.nav.openSearch();
         return;
       }
+      // Enter in the field of an open Search opens the lit row, or the first where none is lit (SCREENS line 563;
+      // ./openFocus.ts, `rowForEnter`): the field proper, and the unseen one that holds the keys while Search comes.
+      const inField = store.address().route === 'search' && (event.target === field.current || event.target === early.current);
+      if (inField && (event.key === 'Enter' || event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        const rows = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-part][data-group="rows"]') ?? []).filter((row) => row.closest('[data-under]') === null && row.querySelector('button') !== null);
+        const places = rows.filter((row) => (row.dataset.part ?? '').startsWith('own:row:')).length;
+        const wideNow = before.current === 'desktop' || before.current === 'ipad';
+        const q = store.address().q;
+        // Down and Up move the lit row and the caret stays where it is; the focus stays in the field.
+        if (event.key !== 'Enter') {
+          rowLit.set(rowAfterKey(event.key, rowLit.read(q), places, wideNow), q);
+          rowLitMoved((n) => n + 1);
+          event.preventDefault();
+          return;
+        }
+        const lit = rowLit.read(q);
+        const name = lit !== null && places > 0 ? `own:row:${Math.min(lit, places - 1)}` : rowForEnter(rows.map((row) => row.dataset.part ?? ''), wideNow);
+        const button = name === null ? null : rows.find((row) => row.dataset.part === name)?.querySelector<HTMLButtonElement>('button') ?? null;
+        event.preventDefault();
+        if (button && button.getAttribute('aria-disabled') !== 'true') button.click();
+        return;
+      }
       if (event.key === 'Escape') {
         if (typing) (event.target as HTMLElement).blur();
         store.escape();
@@ -301,7 +328,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store]);
+  }, [store, rowLit]);
+  // Search left: the next one opens with its layout's own row lit.
+  useEffect(() => {
+    if (route !== 'search') rowLit.set(null, '');
+  }, [route, rowLit]);
 
   // R48: with `review=1` set, the backquote key hides and shows the menu.
   const [menuShown, setMenuShown] = useState(true);
@@ -456,7 +487,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
   // LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT): a visitor's own step from iPhone (no rest arrived at is handed) takes tree 37's road: tree 37's screens read no change of size, so none is handed and every block is drawn as it rests.
   const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
-  const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
+  const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll, litRow: rowLit.read(address.q) });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
   // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
@@ -547,6 +578,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
+  // Where no plate marks the lit row (off Desktop and iPad) the row the keys have lit wears the keyboard's ring (Press.tsx, `FocusShown`); the focus itself stays in the field.
+  const litRowNow = searching ? rowLit.read(address.q) : null;
+  const litRing = !wide && litRowNow !== null ? `own:row:${litRowNow}` : null;
   // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
   const underAddress = searching && wide ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
@@ -559,10 +593,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
 
   return (
     <LookTime.Provider value={motionBars}>
-    <FocusShown.Provider value={store.address().focus}>
+    <FocusShown.Provider value={store.address().focus ?? litRing}>
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} data-rows-round={wide ? undefined : ''} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) && !canvasGlass ? PHONE_SEARCH_GLASS : null), ...(sizeFade !== null && sizeFade < 1 ? { opacity: sizeFade } : null) }} data-interface="" data-size-fade={sizeFade !== null && sizeFade < 1 ? sizeFade.toFixed(3) : undefined} data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {!wide && frame.layout !== 'glance' ? (
         <input
           key="early-keys"

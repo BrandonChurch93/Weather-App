@@ -166,6 +166,89 @@ await withApp(async ({ browser, origin }) => {
   record.steps.push({ key: 'Space on a tab', from: onPill, ...spaced });
   check(spaced.route !== 'map', `Space on another tab opens it (${spaced.route}, focus was ${onPill})`);
 
+  // Enter in the field of an open Search opens the lit row, or the first row where none is lit (SCREENS line 563).
+  // Desktop: "/" from where the journey stands, letters, Enter. iPhone: Enter on the round button, letters, Enter.
+  // The list's rows come a moment after the letters (the places are fetched at first use): the read waits for the first row, 8 s at most.
+  const rowOne = async () => {
+    await page.waitForFunction(() => document.querySelector('[data-interface] [data-part="own:row:0"] button') !== null, null, { timeout: 8000 }).catch(() => undefined);
+    return page.evaluate(() => document.querySelector('[data-interface] [data-part="own:row:0"] button')?.getAttribute('aria-label') ?? null);
+  };
+  const place = () => page.evaluate(() => `${location.search} ${location.hash}`.replace(/mode=capture&diag=interface&size=[a-z]+&?/, ''));
+  {
+    await page.keyboard.press('/');
+    await page.keyboard.type('den');
+    const row = await rowOne(), inSearch = await where(), from = await place();
+    await page.keyboard.press('Enter');
+    const entered = await where(), to = await place();
+    record.steps.push({ key: 'Enter in the field of Search, desktop', row, from, to, ...entered });
+    check(inSearch.route === 'search' && row !== null && entered.route === 'now' && to !== from, `desktop: Enter in the field of an open Search opens the lit row (Search ${inSearch.route}, row "${row}", then ${entered.route}, address ${to})`);
+    // Down and Up move the lit row (the same line 563); the focus stays in the field and Enter opens the row they lit.
+    // Letters that leave two rows or more: the first of these that does.
+    let letters = null, count = 0;
+    const leaveField = () => page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    await leaveField();
+    await page.keyboard.press('/');
+    for (const tried of ['den', 'de', 'bo', 'sa', 'al']) {
+      await page.keyboard.type(tried);
+      count = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
+      if (count >= 2) { letters = tried; break; }
+      for (let i = 0; i < tried.length; i += 1) await page.keyboard.press('Backspace');
+    }
+    check(letters !== null, `desktop: some letters leave two rows or more in Search (last count ${count})`);
+    if (letters !== null) {
+      const labelOf = (i) => page.evaluate((n) => document.querySelector(`[data-interface] [data-part="own:row:${n}"] button`)?.getAttribute('aria-label') ?? null, i);
+      const second = await labelOf(1), first = await labelOf(0);
+      await page.keyboard.press('ArrowDown');
+      const afterDown = await where();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowUp');
+      if (count === 2) await page.keyboard.press('ArrowDown');
+      const stillIn = await where();
+      await page.keyboard.press('Enter');
+      const opened = await where(), toSecond = await place();
+      // The first row's place, by the same letters and Enter alone.
+      await leaveField();
+      await page.keyboard.press('/');
+      await page.keyboard.type(letters);
+      await page.keyboard.press('Enter');
+      const toFirst = await place();
+      record.steps.push({ key: 'Down, Down, Up, Enter in the field of Search, desktop', letters, count, first, second, toFirst, toSecond, ...opened });
+      check(afterDown.focus === 'search-input' && stillIn.route === 'search' && stillIn.focus === 'search-input', `desktop: Down and Up keep the focus in the field and Search open (${afterDown.focus}, ${stillIn.route}, ${stillIn.focus})`);
+      check(opened.route === 'now' && toSecond !== toFirst, `desktop: Down, Down, Up, Enter opens the second row "${second}", not the first "${first}" (${opened.route}; second ${toSecond}; first ${toFirst})`);
+    }
+  }
+  {
+    await page.goto(`${origin}/index.html?mode=capture&diag=interface&size=iphone#/wind`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    await page.focus('[data-control="search-button"]');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('den');
+    const row = await rowOne(), inSearch = await where(), from = await place();
+    await page.keyboard.press('Enter');
+    const entered = await where(), to = await place();
+    record.steps.push({ key: 'Enter in the field of Search, iphone', row, from, to, ...entered });
+    check(inSearch.route === 'search' && row !== null && entered.route === 'now' && to !== from, `iphone: Enter in the field of an open Search opens the first row (Search ${inSearch.route}, row "${row}", then ${entered.route}, address ${to})`);
+    // iPhone: no row is lit until Down, which lights the first (it wears the keyboard's ring); Down again the second.
+    // Two letters: Search answers from two (src/data/places.ts, SEARCH_FROM_LETTERS).
+    await page.focus('[data-control="search-button"]');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('de');
+    await rowOne();
+    const rowsNow = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part^="own:row:"] button').length);
+    const ringed = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-interface] [data-part^="own:row:"]')).filter((part) => part.querySelector('[data-focus]') !== null).map((part) => part.dataset.part));
+    const none = await ringed();
+    await page.keyboard.press('ArrowDown');
+    const one = await ringed();
+    await page.keyboard.press('ArrowDown');
+    const two = await ringed(), held = await where();
+    await page.keyboard.type('n');
+    const afterLetter = await ringed();
+    record.steps.push({ key: 'Down, Down in the field of Search, iphone', rowsNow, none, one, two, afterLetter, ...held });
+    check(rowsNow >= 1 && none.length === 0 && one.join() === 'own:row:0' && (rowsNow < 2 || two.join() === 'own:row:1') && held.focus === 'search-input', `iphone: no row is marked until Down; Down marks the first, Down again the second, the focus stays in the field (rows ${rowsNow}; ${JSON.stringify(none)}, ${JSON.stringify(one)}, ${JSON.stringify(two)}, focus ${held.focus})`);
+    check(afterLetter.length === 0, `iphone: a letter typed after Down leaves no row marked (${JSON.stringify(afterLetter)})`);
+  }
+
   for (const problem of problems) failures.push(problem);
   await context.close();
 
