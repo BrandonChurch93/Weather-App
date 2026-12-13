@@ -73,9 +73,12 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
     }
     reached = middle + tall / 2;
   }
-  // A whole dome (`round` 1) ends in the upper pole itself: its last ring would have no radius, and is left out.
-  for (let k = 0; k <= shape.roundSteps - (round < 1 ? 0 : 1); k += 1) {
-    const t = (QUARTER * k) / shape.roundSteps;
+  // A rounding is cut by its size: the top's own (`ROD.topRoundShare`) in the shape's points, a larger one in as many more as it
+  // is larger (a pillar's dome, close in the move to This Week, showed its five flat faces). A whole dome (`round` 1) ends in
+  // the upper pole itself: its last ring would have no radius, and is left out.
+  const steps = Math.ceil(shape.roundSteps * Math.max(1, round / ROD.topRoundShare));
+  for (let k = 0; k <= steps - (round < 1 ? 0 : 1); k += 1) {
+    const t = (QUARTER * k) / steps;
     const y = high - top + top * Math.sin(t);
     if (y > reached || k > 0) points.push([radiusM - top + top * Math.cos(t), y]);
   }
