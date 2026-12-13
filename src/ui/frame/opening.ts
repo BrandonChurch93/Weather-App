@@ -29,6 +29,24 @@ export function arrivedShare(part: ArrivingPart, opening: OpeningView | null | u
   return arrival === null ? 1 : clamp01(opening.parts[arrival]);
 }
 
+/**
+ * WHAT IS NOT SEEN TAKES NO FINGER (the lead's D656, Dec 12, 2026): while the opening runs, or is held behind the
+ * cover before its first frame, a part that has not arrived is drawn at a strength under this and is inert: a visitor
+ * cannot aim at what is not drawn, and a tap on bare sky must not turn the page. From this strength up it answers.
+ */
+export const UNSEEN_BELOW = 0.5;
+
+/**
+ * Whether a part drawn at `opacity` (its own inline strength as the page wrote it; '' where it stands whole) is
+ * inert: only while an opening runs, and only under `UNSEEN_BELOW`. A fade of a move is not the opening's: there the
+ * part keeps its finger and the focus it holds. Pure.
+ */
+export function unseenInOpening(opacity: string, openingRuns: boolean): boolean {
+  if (!openingRuns || opacity === '') return false;
+  const strength = Number(opacity);
+  return Number.isFinite(strength) && strength < UNSEEN_BELOW;
+}
+
 /** How far the frame's own controls have arrived: with the tab pill, the last. */
 export function controlsShare(opening: OpeningView | null | undefined): number {
   return opening ? clamp01(opening.parts['tab-pill']) : 1;

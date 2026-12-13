@@ -82,6 +82,8 @@ export const BILLOWS = {
   mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
   /** The finer read over the first: how many times finer across and up (it is as deep as the first, so it turns over with its billow and no faster), and its share of the field. */
   fine: [2.3, 0.34],
+  /** The fray at a billow's rim (SEEN Dec 12, 2026, 2:05 PM MT beside the approved picture: each billow ended on a smooth drawn line, flat sheets of soft cloth where the picture's smoke is torn at every rim; a harder edge alone, tries c1 and c2, stood as cut paper): the tile's grain, read `fine` times finer than the field and `seed` deeper in the tile, travelling with its layer, moves the field's level by `wear` times its distance from its middle (`mid`, the grain's median on the tile), so a rim is worn into threads and holes. Two reads a loop apart, mixed as the field's are, with their spread kept, so the loop closes at any speed. The light on a billow reads `lit` of it (all of it: the light stood as grain). By eye. */
+  fray: { fine: 6, mid: 0.502, wear: 0.12, lit: 0.35, seed: 0.31 },
   /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
   top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
   /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
@@ -209,8 +211,14 @@ void main(){
   vec2 px = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${f(B.pxLeast)});
   float peach = right * (1.0 - high) * uBright * (1.0 - softShadeStands(px));
   stands += ${f(B.glowRightStands)} * peach;
-  float d = smoke(q), x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
-  float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
+  float d = smoke(q);
+  // The fray: fine threads and grain wear the billow's rim, so its edge is torn smoke and never a drawn line. Two reads a loop apart, as the field's.
+  vec3 fq = vec3(q * ${f(B.fray.fine)}, uLayer.z + ${f(B.fray.seed)});
+  vec4 f1 = texture(uVapourNoise, fq - vec3(uFlow.x * uFlow.z * ${f(B.fray.fine)}, 0.0, 0.0)), f2 = texture(uVapourNoise, fq - vec3(uFlow.x * (uFlow.z - 1.0) * ${f(B.fray.fine)}, 0.0, 0.0));
+  float fray = (mix(f1.a, f2.a, uFlow.z) - ${f(B.fray.mid)}) / sqrt(uFlow.z * uFlow.z + (1.0 - uFlow.z) * (1.0 - uFlow.z));
+  float d0 = d; d += ${f(B.fray.wear)} * fray;
+  float x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
+  float lit = clamp(0.5 + ${f(B.gain)} * (d0 + ${f(B.fray.wear * B.fray.lit)} * fray - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   high = max(high, ${f(B.massDark)} * inMass);
   vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);

@@ -61,7 +61,7 @@ describe('haze-band', () => {
     expect(bandAt(0, 0, 0, 1, thickOf(HAZE.clearM))).toBeLessThan(bandAt(0, 0, 0, 1, 1));
   });
 
-  it('the text takes light away and adds none, reads no texture, and holds no bare pow, normalize, asin, acos or atan', () => {
+  it('the day\'s draw of the text takes light away and adds none (the night\'s second draw: tests/haze-night.test.ts), reads no texture, and holds no bare pow, normalize, asin, acos or atan', () => {
     expect(HAZE_FRAG).toContain('mix(vec3(1.0), vec3(');
     expect(HAZE_FRAG).not.toMatch(/sampler|texture\(/);
     expect(HAZE_FRAG).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);

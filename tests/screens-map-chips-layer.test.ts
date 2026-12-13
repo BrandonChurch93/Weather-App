@@ -102,7 +102,7 @@ describe('a change of layer on the showcase day', () => {
   });
 
   it('on the frame of the turn every chip that stays still reads the layer left; chips of one layer alone fade whole', () => {
-    let crossed = 0, came = 0, went = 0;
+    let crossed = 0, came = 0, went = 0, turned = 0;
     for (const size of SIZES) for (const from of LAYERS) for (const to of LAYERS) {
       if (from === to) continue;
       const before = drawn(props(all[from], FRAMES[size], from));
@@ -121,6 +121,14 @@ describe('a change of layer on the showcase day', () => {
           // A chip the layer left did not have on this side: it comes by a fade, from nothing.
           came += 1;
           expect(fadeOf(markup), `${size} ${from} ${to} ${id}`).toBe(0);
+        } else if (/data-chip-label-fade="0"/.test(markup)) {
+          // A chip whose label stands on the other side on the new layer: its dot stays, its new label is not seen yet, and the
+          // label of the layer left stands whole under it with no dot of its own (chips.tsx, sideTurnLabel).
+          turned += 1;
+          expect(turn.leaving.get(id), `${size} ${from} ${to} ${id}`).toBeDefined();
+          expect(turn.leaving.get(id)!, `${size} ${from} ${to} ${id}`).toMatch(/visibility:hidden[^>]*data-chip-dot/);
+          expect(turn.leaving.get(id)!, `${size} ${from} ${to} ${id}`).not.toContain('data-chip-label-fade');
+          expect(text(turn.leaving.get(id)!), `${size} ${from} ${to} ${id}`).toBe(text(old ?? ''));
         } else {
           // Same city, same side, same words: nothing to cross.
           expect(text(markup), `${size} ${from} ${to} ${id}`).toBe(text(old ?? ''));
@@ -135,6 +143,8 @@ describe('a change of layer on the showcase day', () => {
     }
     expect(crossed).toBeGreaterThan(30);
     expect(came + went).toBeGreaterThan(0);
+    // New York on iPad from Rain to Wind is one such label.
+    expect(turned).toBeGreaterThan(0);
   });
 
   it('Rain to Temperature: the storm chip turns into the city chip in its own glass; the leader eases and fades, the dots cross', () => {
