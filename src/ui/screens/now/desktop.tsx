@@ -715,9 +715,11 @@ export const WARNING_INK = { bar: '#b79cff', dot: '#e3d9ff', glow: '0 0 10px #b7
  * MEASURED on the build with Atlanta in view. iPad: the ring's label of the twelfth hour starts at x 336, so the box
  * ends at x 324 (`widthPad`; the words end at x 290). iPhone: the line is 224 px long with its dot (`widthLabel`
  * holds it), and the ring's top label starts 18 px under the line's top, so the target stands over the line, its
- * foot 8 px over that label (`leadLabel`), and not centred on it.
+ * foot 8 px over that label (`leadLabel`), and not centred on it. A phone on its side (the Short layout): the line
+ * stands between the feels line and the readings, whose boxes begin 32 px under the feels line's top, so the target
+ * stands higher over the line (`leadShort`), its foot 8 px over the readings' boxes.
  */
-export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34 } as const;
+export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34, leadShort: 37 } as const;
 
 /**
  * R12: the place in view is inside a warning, so the note's slot holds the warning instead: a violet bar, the event
@@ -737,15 +739,16 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   const k = at.space === 'frame' ? frame.px(1) : 1;
   // The room above the ink inside the 44 px target.
-  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const leadOf = (layout: string): number => (layout === 'short' ? WARNING_BOX.leadShort : WARNING_BOX.leadLabel);
+  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(frame.layout);
   const width = form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width;
   // Inside a move between two layouts (shared/reflow.tsx): the bar with its two lines and iPhone's one label line
   // are two forms of one thing, so they cross in place: the form left goes out whole, then this one comes in. Each
   // is drawn from the part's corner at its own lengths (`q` turns a length of the layout left into this one's px).
   const flow = flowOf(props, 'own:warning');
   const formWas: 'bar' | 'label' | null = flow ? (flow.from === 'iphone' ? 'label' : 'bar') : null;
-  const drawn = (as: 'bar' | 'label', q: (n: number) => number): ReactNode => {
-    const top = as === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const drawn = (as: 'bar' | 'label', q: (n: number) => number, layout: string = frame.layout): ReactNode => {
+    const top = as === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : leadOf(layout);
     return as === 'bar' ? (
       <>
         <Put frame={frame} y={q(top)}>
@@ -776,7 +779,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
         <Box>
           <span data-warning={form} data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {flow && formWas && formWas !== form ? (
-              <Sized flow={flow}><Crossed flow={flow} was={drawn(formWas, (n) => fromOld(n, flow))}>{drawn(form, same)}</Crossed></Sized>
+              <Sized flow={flow}><Crossed flow={flow} was={drawn(formWas, (n) => fromOld(n, flow), flow.from)}>{drawn(form, same)}</Crossed></Sized>
             ) : (
               <Sized flow={flow}>{drawn(form, same)}</Sized>
             )}
