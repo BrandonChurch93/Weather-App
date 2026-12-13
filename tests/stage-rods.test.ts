@@ -113,7 +113,7 @@ describe('the rods: their bodies', () => {
   });
 
   it('the counts: a pillar whole, fewer and fewest', () => {
-    expect([ROD, ROD.less.fewer, ROD.less.fewest].map((shape) => triangles(rodMesh(0.05, 0.4, [], shape, 1)))).toEqual([880, 336, 160]);
+    expect([ROD, ROD.less.fewer, ROD.less.fewest].map((shape) => triangles(rodMesh(0.05, 0.4, [], shape, 1)))).toEqual([1680, 624, 288]); // restated Dec 13, 2026: [880, 336, 160] before the dome was cut by its size (tests/stage-pillar-dome.test.ts)
   });
 
   it('the narrowing rod is one closed mesh that looks outward, its foot as wide as its box and its top `tip` of that', () => {
