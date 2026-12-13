@@ -18,10 +18,12 @@ import { eventGone, eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
-import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
+import { Camera, DoubleSide, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { glassOfFrame } from '../glass/dress';
+import { TYPE_PX_AT } from '../glass/vapour';
+import { SHADE_GLSL } from '../shared/shade';
 import { bodyModel } from './parts';
 
 /** The sheet's numbers. */
@@ -291,20 +293,39 @@ export const VEIL = {
  * and a dark thread of this text covers little, so its cover is raised (the card's own is still capped at whole).
  * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
  * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
+ * THE RAG IS AN ARM THAT TRAILS ROUND THE FUNNEL (Dec 12, 2026, 7:25 PM MT, order 278, the lead's rows of D679: the
+ * rags were straight stippled leaning streaks with hard specks where the picture has two dark curling arms, and
+ * nothing stood beside the funnel at the loop's quarters, where one rag was end on before it and the other hidden
+ * behind). No new text, three things in numbers. (1) An arm: its inner end goes round close to the axis (`inner`)
+ * and its outer end round a wide circle a share of a turn BEHIND it (`lagDeg`), rising by its own height on the way;
+ * the card is the straight run between the two as the eye sees it. So at the loop's quarters, where the inner ends
+ * stand before and behind the funnel, the two arms reach out to its two sides, and what is end on to the eye is now
+ * an eighth of a loop on and brief. (2) The curl: the text's own centre line (two waves and the warp of the place)
+ * was there all along but drawn on a narrow card under a veil as wide as the card, so nothing of it showed; the card
+ * is wider and its veil narrow (`card`'s fourth), so the arm snakes inside it. (3) Soft: one tile across the card
+ * (`across`, the stretch) where there were more than three, so the smoke has no fine specks.
+ * WRONG STILL: bluer and darker than the picture's grey smoke; a few thin dark kinks; an arm is not cut by the
+ * funnel's edge where it passes behind; both arms are end on to the eye at once twice a loop (an eighth past each
+ * half); the arms are smaller and lower than the picture's (since 10:20 PM MT the foot stands on past the inner end,
+ * `past`, so what is seen begins at the funnel, where it began a funnel's width off it).
  */
 export const WISPS = {
   /** The part whose objects it circles. */
   of: 'tornado-funnel',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. */
-  across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
-  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 1, 1, 0.6],
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. `across` was 2 until 7:25 PM MT: fine specks. `skyShare` was 0.6 until 10:20 PM MT: the arms were blue violet beside a grey green funnel (SEEN); at 1 bluer, at 0.15 brown. */
+  across: 0.6, strand: 0.5, travel: 1, skyShare: 0.35,
+  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width (0.3 and 0.6 until 7:25 PM MT: a veil as wide as its narrow card showed none of its centre line's curl). */
+  card: [1.0, 1, 1, 0.35],
   /** The cover of a card (over 1: the text's threads are thin, and a dark one at 0.85 was a faint scratch, MEASURED; what is drawn is capped at whole); how far nearer the eye than its orbit's near side it is tested, of the box's width. */
   cover: 2, before: 0.6,
-  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark since 6:10 PM MT: they were 0.065 and 0.08, 4.4 and 3.6 long, 1.2 and 1.0 wide, on orbits of 1.4 and 1.2; the orbits are wider so that a rag whole beside the funnel has its inner end at it, as the picture's). */
-  two: [[0.3, 1.9, 4.0, 0.9, 0.23, 1, 0.010], [0.52, 1.6, 3.4, 0.8, 0.67, 0.85, 0.011]],
-  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees (24 until 6:20 PM MT: the picture's rise more steeply); the share of its length seen where its run points at the eye (before and behind the axis: it runs outward; 0.45 left a short grey level smear across the funnel at the loop's quarter, MEASURED, at 0.2 it is narrower than the funnel there); behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
-  turns: 1, tiltDeg: 32, endOn: 0.2, hide: [0.3, 0.75],
+  /** The two, each: the height of its middle from the funnel's foot (a share of the box's height), the circle its outer end goes round, the height its outer end stands over its inner one and its card's width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT; dark since 6:10 PM MT). Until 7:25 PM MT the second and third were an orbit's radius (1.9, 1.6) and a length (4.0, 3.4) and the cards 0.9 and 0.8 wide. */
+  two: [[0.3, 5.0, 2.0, 2.4, 0.23, 1, 0.010], [0.5, 4.4, 1.7, 2.1, 0.67, 0.85, 0.011]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the circle its inner end goes round (of the box's width: the end's own fade in the text hides it, so it stands inside the funnel's edge); how far round its outer end trails its inner one, degrees; behind the funnel, the cover is none while the card's middle is within the first of these of the axis on the screen and whole from the second (box widths). */
+  turns: 1, inner: 0.2, lagDeg: 45, hide: [0.3, 0.9],
+  /** How far past its inner end the card's foot stands, a share of the run (Dec 12, 2026, 10:15 PM MT: the text's own fade at a card's foot hides its first fifth, so an arm that began at the funnel was seen to begin a funnel's width off it; the foot now stands this far on, through the axis, and what is seen begins at the funnel). */
+  past: 0.25,
+  /** Before the funnel: the share of its cover an arm keeps where it is end on to the eye (its middle within the second of these of the axis on the screen, box widths), whole again from the third (Dec 12, 2026, 10:55 PM MT, the lead's D867: near frame 180 the arm that stood end on before the funnel was a grey patch across it, whole, where behind it an arm is hidden; 11:02 PM MT: with `hide`'s own two a pale veil still lay over the funnel's lower half at frame 200, SEEN, so it comes back later, when its middle is clear of the funnel). */
+  front: [0.25, 0.5, 1.15],
   /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -312,14 +333,18 @@ export const WISPS = {
 } as const;
 
 /**
- * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its middle across and
- * toward the eye from the axis (box widths), its tilt in degrees, its length as seen (box widths) and the share of its
- * cover that shows. The near side goes from screen left to right (3.19: counterclockwise from above).
+ * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its card's middle across
+ * and toward the eye from the axis (box widths), the angle its run stands at on the screen from level right (degrees:
+ * its inner end is the card's foot), its length as seen (box widths) and the share of its cover that shows. The inner
+ * end's near side goes from screen left to right (3.19: counterclockwise from above); the outer end trails it.
  */
 export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
-  const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
-  const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
-  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * c * c), s < 0 ? t * t * (3 - 2 * t) : 1];
+  const T = WISPS, [, far, rise] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), b = a + T.lagDeg * Math.PI / 180;
+  const x0 = T.inner * Math.cos(a), z0 = T.inner * Math.sin(a), x1 = far * Math.cos(b), z1 = far * Math.sin(b);
+  // The card's foot stands `past` of the run beyond the inner end; the card is the straight run from that foot to the outer end.
+  const x = (x0 + x1 - T.past * (x1 - x0)) / 2, z = (z0 + z1 - T.past * (z1 - z0)) / 2;
+  const [least, from, to] = z < 0 ? [0, T.hide[0], T.hide[1]] : T.front, t = Math.min(1, Math.max(0, (Math.abs(x) - from) / (to - from)));
+  return [x, z, Math.atan2(rise, x1 - x0) * 180 / Math.PI, (1 + T.past) * Math.hypot(x1 - x0, rise), least + (1 - least) * t * t * (3 - 2 * t)];
 }
 
 /**
@@ -477,6 +502,15 @@ export const SPRAY = {
   /** The cover of the sheet at a gust's height, and its tone (the share of the sheet's level its light stands at, as the bands' rags'). */
   cover: 0.45, tone: 0.8,
   /**
+   * WHERE TYPE STANDS THE SHEET GIVES UP ITS COVER (Dec 12, 2026, 7:40 PM MT, order 278, the lead's D729; MEASURED on
+   * c5e509c9, Desktop Now with a gust's band standing, the type's judge: "Falling" 1.61 to 1 and "In 6 h 30 min" 1.84
+   * to 1, both under the floor of 3; on iPhone "4 PM" on the ring 3.30 where it is 7.87 with no gust). The sheet is a
+   * layer behind type (kit/spec/SCREENS.md 8), and the scene's field does not hold it up: Hurricane's shade has a depth
+   * of 0 (MEASURED: the blocks are handed, the field is 0 everywhere). `under`: the share of its cover the sheet gives
+   * up at a block of type (../shared/shade.ts, softShadeStands: 1 on the block, falling to 0 over the shade's own fall).
+   */
+  under: 1,
+  /**
    * The sheet is a few rags, placed by the screen so they are in the frame of the close view too (there the sea at the
    * spiral's own depth is under the frame's foot). `long`: the whole sheet's length, of the frame's width (every rag
    * lies inside it, so all of it is past the frame's edge at a gust's two ends). A rag: where its middle is along the
@@ -561,16 +595,40 @@ export function spillAt(n: number, widthM: number, heightM: number): [number, nu
 const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, L = LAYERS, Y = SPRAY, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
+#ifdef SHEET_MANY
+// MANY CARDS IN ONE DRAW (the bands; Dec 12, 2026, order 278, the lead's D781): a card's model and its place before the
+// eye come a card (the second made on the CPU as the renderer makes modelViewMatrix, so the sums here are the same
+// sums), and its seed, cover, tone and card's four go to the fragment as they stand, never blended across the card.
+attribute mat4 aView; attribute vec4 aOne, aCard; flat varying vec4 vOne, vCard;
+#define SHEET_MODEL instanceMatrix
+#define SHEET_VIEW aView
+#else
+#define SHEET_MODEL modelMatrix
+#define SHEET_VIEW modelViewMatrix
+#endif
 void main(){
   // THE SEA'S FADE: beside the card's two places goes the point's height over the sea (the world's level 0) in the
   // card's own widths (its model's first column), so the fade is the same share of the pillar on every layout.
-  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));
-  vec4 m = modelViewMatrix * vec4(position, 1.0);
+  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (SHEET_MODEL * vec4(position, 1.0)).y / length(SHEET_MODEL[0].xyz));
+  vec4 m = SHEET_VIEW * vec4(position, 1.0);
   m.xyz *= 1.0 - uNear / length(m.xyz);
   gl_Position = projectionMatrix * m;
+#ifdef SHEET_MANY
+  vOne = aOne; vCard = aCard;
+#endif
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uThin, uNight, uUnder; uniform vec4 uStreak; uniform vec3 uSunCol, uHorizonLight;
+#ifdef SHEET_MANY
+flat varying vec4 vOne, vCard;
+#define uSeed vOne.x
+#define uBright vOne.y
+#define uTone vOne.z
+#define uCard vCard
+#else
+uniform float uSeed, uBright, uTone; uniform vec4 uCard;
+#endif
+${SHADE_GLSL}
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -584,6 +642,10 @@ void main(){
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
   gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), min(a * uBright, 1.0) * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  // A ROW THAT LIES BEHIND TYPE GIVES UP ITS COVER WHERE TYPE STANDS (uUnder: the share it gives up at a block's own
+  // place, falling to none over the shade's own fall round it; 0 for every row but the gust's spray, which then runs
+  // none of this). By the blocks alone, with no depth in it: Hurricane's frame has blocks and a depth of 0 (MEASURED).
+  if(uUnder > 0.0) gl_FragColor.a *= 1.0 - uUnder * softShadeStands(${TYPE_PX_AT});
 }`;
 
 /**
@@ -602,8 +664,8 @@ export function wispOverSea(card: Matrix4, x: number, y: number): number {
 export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === S.of);
 
 /** A row's cards of one pass: it sets the card's words and its place, then asks for the draw. */
-type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void) => void;
-const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler();
+type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void, flush: () => void) => void;
+const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler(), before = new Matrix4();
 
 /**
  * THE FAN AND THE TYPE (P.type): the share of a card's length left where the frame holds type on the open scene (the
@@ -698,8 +760,8 @@ export const createWispsSheetDrawer = (context: PartContext): PartDrawer => shee
   for (const o of pass.frame.objects) {
     if (o.part !== T.of) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * sheetShare(o);
-    T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
-      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
+    T.two.forEach(([up, far, rise, wide, seed, share, grey], n) => {
+      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h - T.past * rise * w / 2;
       if (n < from || !(k * shown > 0)) return;
       u.uSeed!.value = seed; u.uBright!.value = k * share * shown; u.uTone!.value = grey; u.uNear!.value = (T.before + far - z) * w;
       // The funnel's own lean (the world's: its top stands to the side of its foot), so the orbit's middle is on the axis at the card's height.
@@ -755,7 +817,7 @@ export const createSpraySheetDrawer = (context: PartContext): PartDrawer => shee
   (u.uStreak!.value as Vector4).z = Y.travel; (u.uCard!.value as Vector4).set(...Y.card); u.uThin!.value = 0; u.uNear!.value = 0; u.uAhead!.value = 0;
   const { camera: eye, format } = pass.frame;
   if (eye.horizonY === null) return; // the Map has no horizon and no sea to stand on
-  u.uTone!.value = Y.tone;
+  u.uTone!.value = Y.tone; u.uUnder!.value = Y.under;
   for (const o of pass.frame.objects) {
     if (o.part !== Y.of) continue;
     const k = Y.cover * sheetShare(o);
@@ -770,7 +832,7 @@ export const createSpraySheetDrawer = (context: PartContext): PartDrawer => shee
       }
     }
   }
-  u.uTone!.value = 1;
+  u.uTone!.value = 1; u.uUnder!.value = 0;
 }, true);
 
 /** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
@@ -796,8 +858,10 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   }
 }, true);
 
+/** The most cards a spiral's bands are at any level: its two arms' bands, the body between and the rags. They are ONE draw (the lead's D781, fault row 163: at high they were 24 draws of iPhone's 140). */
+export const BANDS_MOST = 2 * (Math.max(...Object.values(B.per)) + Math.max(...Object.values(B.between.per)) + Math.max(...Object.values(B.rags.per)));
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
-export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
+export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw, flush) => {
   (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST; MOTION 3.20: "`gust`, bands x 1.3 ... 3 beats"): the bands, the body between and the rags run ahead, a whole length a gust
   (u.uCard!.value as Vector4).set(...B.card);
@@ -833,8 +897,9 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
     (u.uCard!.value as Vector4).set(...B.card); u.uTone!.value = 1;
+    flush(); // a spiral's cards are one draw: the next spiral's stand at its own depth before the glass (uNear)
   }
-}, true);
+}, true, BANDS_MOST);
 
 /** The wisp's drawer: one card a pillar of the frame. */
 export function createWispSheetDrawer(context: PartContext): PartDrawer {
@@ -853,14 +918,34 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 }
 
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
-function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
-  const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
-  const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false, many = 0): PartDrawer {
+  const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, defines: many > 0 ? { SHEET_MANY: '' } : {},
+    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uUnder: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+  // MANY (`many` over 0: the most cards of one draw): the row's cards are held as it asks for them and drawn as ONE
+  // instanced draw, in the order asked, when the row ends, when it says `flush` (before it changes a word every card
+  // of the draw shares: uNear, uAhead, uThin, uUnder, the streaks' four) or when `many` are held. A card holds what
+  // stood at its ask: its model, its place before the eye, its seed, cover and tone, the card's four.
+  const plane = new PlaneGeometry(1, 1), cards = many > 0 ? new InstancedMesh(plane, material, many) : null, mesh: Mesh = cards ?? new Mesh(plane, material);
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  const views = new InstancedBufferAttribute(new Float32Array(16 * many), 16), ones = new InstancedBufferAttribute(new Float32Array(4 * many), 4), fours = new InstancedBufferAttribute(new Float32Array(4 * many), 4);
+  if (cards) { plane.setAttribute('aView', views); plane.setAttribute('aOne', ones); plane.setAttribute('aCard', fours); }
+  const place = cards ? new Matrix4() : mesh.matrix;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
-  let made = false, camera: Camera = door;
-  const draw = (): void => { renderer.render(scene, camera); made = true; };
+  let made = false, camera: Camera = door, held = 0;
+  const flush = (): void => {
+    if (!cards || held === 0) return;
+    cards.count = held; held = 0;
+    cards.instanceMatrix.needsUpdate = true; views.needsUpdate = true; ones.needsUpdate = true; fours.needsUpdate = true;
+    renderer.render(scene, camera); made = true;
+  };
+  const draw = cards ? (): void => {
+    const u = material.uniforms;
+    if (held === 0 && camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); // as the renderer does before it reads the eye
+    place.toArray(cards.instanceMatrix.array, 16 * held); before.multiplyMatrices(camera.matrixWorldInverse, place).toArray(views.array, 16 * held);
+    ones.setXYZW(held, u.uSeed!.value as number, u.uBright!.value as number, u.uTone!.value as number, 0); (u.uCard!.value as Vector4).toArray(fours.array, 4 * held);
+    held += 1; if (held === many) flush();
+  } : (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   // THE LOOP'S SHARE of a row that says `own` (the plume, Windy's vapour, the bands) is the vapour's own (uVLoop,
   // ../pipeline.ts: the loop's at full motion; under the reduced-motion word half rate, closing over two loops), as
@@ -869,14 +954,14 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // one length became a half, and their read jumped half a length in one frame at every loop's end.
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; for (const name in frame) if (name.startsWith('uSoftShade')) u[name] = frame[name]!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
     return !!frame;
   };
   return {
     passes,
     draw(pass: PartPass) {
       camera = pass.camera;
-      if (lit()) row(pass, material.uniforms, mesh.matrix, draw);
+      if (lit()) { row(pass, material.uniforms, place, draw, flush); flush(); }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
     // drawn: the program and the card's buffers are made here, and none on the frame where the pillars arrive.
@@ -884,8 +969,8 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
       if (step === 'fill' || made) return false;
       if (!lit()) return true;
       const auto = renderer.autoClear;
-      renderer.autoClear = false; mesh.matrix.makeScale(0, 0, 0);
-      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      renderer.autoClear = false; place.makeScale(0, 0, 0); camera = door;
+      try { draw(); flush(); } finally { renderer.autoClear = auto; }
       return false;
     },
     dispose() { material.dispose(); mesh.geometry.dispose(); },

@@ -23,7 +23,7 @@ import { isFallingKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
-import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { pressureStepsWithFar } from './farPressure';
@@ -292,6 +292,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   // The app's own clock: the latest instant handed in. The ceiling counts by it, and it never runs back
   // (two readers of one frame may hand in instants a little apart).
   let lastMs = 0;
+  /** The readings 3 hours back the visit has asked for, by station (load.ts, `past3Window`). */
+  const windows = new Map<string, Past3Reading[]>();
   /** How many calls the ceiling has refused: a round in which it refused one is a round cut short. */
   let refusals = 0;
   /** The same count for the data repo: a read of the Map during which it refused a call is a read cut short, and is asked again. */
@@ -343,6 +345,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (noLine() || allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  /** A window of readings (load.ts, `past3Window`) is asked only while the ceiling has a call left for it. */
+  const room = (address: string): boolean => guard.room(address);
   /** The reader of Search's rows: the same calls, counted by the rows' own ceiling; nothing while the host itself is left alone. */
   const rowOutside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || (!leftAlone(address) && rowGuard.allow(address)) ? givenOutside(address) : null);
   const rowsLeftAlone = (address: string): boolean => leftAlone(address) || rowGuard.stopped(new URL(address).host);
@@ -655,6 +659,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       back,
       kept: options.kept ?? null,
       nowMs: worldMs,
+      windows,
+      room,
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
       onReply: first
         ? (set) => {
@@ -1152,7 +1158,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const endFill = beginFill(place.id);
     // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
     const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, onReply })
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, back, kept: options.kept ?? null, nowMs: worldMs, windows, room, onReply })
       .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
       .finally(() => {
