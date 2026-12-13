@@ -203,7 +203,7 @@ export function ribbonHeightAt(pieces: readonly WorldObject[], x: number): numbe
  * is). None when the stage hands no sunrise, or holds it at the run's end because it is later than the run.
  */
 export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject | undefined, loop: number): GlassInnerLight[] {
-  if (!pieces.length || !sunrise || sunrise.values.held === true) return [];
+  if (!pieces.length || !sunrise || !ribbonGold(sunrise)) return [];
   const G = RIBBON.glow, middle = pieces[pieces.length >> 1].at.position, last = pieces[pieces.length - 1].at.position;
   const from = sunrise.at.position[0], to = last[0];
   if (!(to > from)) return [];
@@ -214,6 +214,11 @@ export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject 
     const [wy, ey] = [heightAt(west), heightAt(east)];
     return { at: [(west + east) / 2 - middle[0], (wy + ey) / 2 - middle[1], 0], along: [(east - west) / 2, (ey - wy) / 2, 0], radiusM, amount: G.amount * swell * (G.least + ((1 - G.least) * (band + 1)) / G.bands) };
   });
+}
+
+/** Whether the ribbon holds the sunrise's gold: the stage hands a sunrise and does not hold it at the run's end (no sunrise in the night, or one later than the run). */
+export function ribbonGold(sunrise: Pick<WorldObject, 'values'> | undefined): boolean {
+  return !!sunrise && sunrise.values.held !== true;
 }
 
 /**
@@ -331,7 +336,14 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
   // inside: the gold from the sunrise on (`ribbonGlow`) and the travelling bead (`ribbonBead`), both held against the hour (`ribbonLightsAt`). The part `sunrise-glow` is that gold: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
-  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg)));
+  // Row 533 (the lead's D905): a dress has ONE colour for its own lights, so the bead was gold wherever it went. Where the night holds no sunrise
+  // (`ribbonGold`) the tube is dressed with the bead's night colour (`RIBBON.bead.rgb`) in place of the gold: a second dress, made at its own first draw.
+  register(RIBBON.part, (context) => {
+    const tube = (rgb: readonly [number, number, number]): PartDrawer => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: rgb } }), (pass) => ribbonLightsAt([...ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars), ...ribbonBead(pass.objects, pass.frame.objects.filter((object) => object.part === RIBBON.bead.hours), pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion)], pass.shared.light?.sunAltitudeDeg));
+    const gold = tube(RIBBON.glow.rgb), night = tube(RIBBON.bead.rgb);
+    let last = gold;
+    return { passes: gold.passes, draw(pass: PartPass) { last = ribbonGold(pass.frame.objects.find((object) => object.part === RIBBON.glow.part)) ? gold : night; last.draw(pass); }, info: () => last.info?.() ?? {}, dispose() { gold.dispose?.(); night.dispose?.(); } };
+  });
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   // THE POINTS OF LIGHT ALONG ITS MARKS (a line of the small things' builder, Dec 12, 2026; ../small/archlights.ts, settings ARCH_LIGHTS; MOTION 6.4, Ambient): lights of

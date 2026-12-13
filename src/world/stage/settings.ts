@@ -340,8 +340,13 @@ export const RIBBON = {
    * `amount`: its light; `reduced`: the resting glow's least share and its swell. Its colour is the dress's own (`glow.rgb`: one
    * colour a dress), so it is gold, not yet a white light. Starting numbers, read by eye on Desktop 02's page; no approved picture
    * shows the bead apart from the tube's warm lights.
+   * `rgb` (row 533, the lead's D905 of Dec 13, 2026): the bead's colour where the night holds no sunrise (Utqiagvik in December: the
+   * kit gives gold to the sunrise alone, MOTION 7.3, and there a gold bead walked a tube with no gold on it): the tube's pale night
+   * blue. Where the gold stands the bead is still gold, one colour a dress. MEASURED at Utqiagvik on Desktop (a live window, one
+   * instant): the tube beside the bead stands 42 levels bluer than red; with 0.55 0.7 1 the bead stood 28 (grey white by eye), with
+   * 0.4 0.62 1 it stands 38 and reads pale blue. A starting number.
    */
-  bead: { hours: 'hour-sculptures', radius: 1.6, long: 0.5, amount: 1.5, reduced: { rest: 0.5, swell: 0.5 } },
+  bead: { hours: 'hour-sculptures', radius: 1.6, long: 0.5, amount: 1.5, reduced: { rest: 0.5, swell: 0.5 }, rgb: [0.4, 0.62, 1] },
 } as const;
 
 /**
