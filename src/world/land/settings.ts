@@ -723,6 +723,12 @@ export const JARS = {
     wet: { top: 0.5, colour: [1.2, 1.2, 1.3] },
   },
   drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
+  // THE WEATHER'S OWN VAPOUR (./dome-inside.ts, `vapourOf`; kit/FAULTS.md row 610's second cause; LAB, a first form): the
+  // thing chosen changes hands under its own vapour at the half of Now to Places (src/motion/stageMove.ts, `chosenBetween`),
+  // and from there its part is the jar's weather, which had no vapour to draw: the lump went in one frame. `row`: the
+  // vapour's free body drawn in the weather's own box while its arrival is one of `ways` (the vapour's row, by import, as
+  // the fog's jar has it); `wide`, `high`, `deep`: the body's box, times the weather's.
+  vapour: { row: 'jar-thunder', ways: ['cloud'], wide: 1, high: 1, deep: 1 },
 } as const;
 
 /**

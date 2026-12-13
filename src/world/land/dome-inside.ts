@@ -17,6 +17,9 @@ import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
+import { createVapourBody, type BodyGiven, type VapourBody } from '../vapour/body';
+import { bodyModel, bodyShapeOf } from '../vapour/parts';
+import { VAPOUR } from '../vapour/settings';
 import { drawnSize, warmScene } from './door';
 import { JARS } from './settings';
 import { drawValleys, type ValleyRibbons, type ValleysDrawn } from './valleys';
@@ -136,6 +139,17 @@ export function dropsMesh(widthM: number, heightM: number, count: number): Valle
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: count };
 }
 
+/**
+ * How far a jar's weather is its own vapour, 0 to 1: under an arrival of JARS.vapour's ways, the vapour gathered where
+ * its glass is not clear, by its opacity; whole glass, no arrival or another way: none. The fall's box has none.
+ */
+export function vapourOf(one: Pick<WorldObject, 'arrival' | 'values'>): number {
+  const a = one.arrival;
+  if (!a || one.values.piece === 'fall' || !(JARS.vapour.ways as readonly string[]).includes(a.way)) return 0;
+  const unit = (v: number) => Math.min(1, Math.max(0, v));
+  return unit(a.vapour) * (1 - unit(a.glass)) * unit(a.opacity);
+}
+
 export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const bolts = new Map<string, ReturnType<typeof createBolt>>(), size = new Vector2();
   const airs = new Map<string, ValleysDrawn>(), model = new Matrix4();
@@ -153,6 +167,14 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     if (!drops) airs.set(key, (drops = drawValleys(context.renderer, dropsMesh(jar.box[0], jar.box[1], count), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.drops.colour, gain: 1, leastPx: 1, over: true })));
     return drops;
   };
+  // THE WEATHER'S OWN VAPOUR (JARS.vapour): the vapour's free body of the row named, one a weather under its vapour, in the
+  // weather's own box (the vapour's own drawer and shape, ../vapour/parts.ts; nothing of this file's make).
+  const puffRow = VAPOUR.bodies[JARS.vapour.row], puffs = new Map<string, { body: VapourBody; given: BodyGiven; key: string }>();
+  const puffGiven = (one: WorldObject): BodyGiven => {
+    const V = JARS.vapour, box = { ...one, box: [one.box[0] * V.wide, one.box[1] * V.high, one.box[2] * V.deep] as WorldObject['box'] }, shape = bodyShapeOf(box, puffRow?.masses ?? []);
+    return { boxM: [shape.widthM, shape.heightM, box.box[2] * one.at.scale[2]], masses: shape.lobes };
+  };
+  let puffDraws = 0;
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
@@ -167,12 +189,27 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
   return {
     // `stamp` is the frame's first pass: the lights are entered there, before any body reads them.
-    passes: ['stamp', 'glass'],
+    passes: ['stamp', 'behind', 'glass'],
     draw(pass) {
       if (pass.name === 'stamp') {
         const near = jarLights(pass.objects);
         lights = near.length;
         if (pass.shared.near) setNear(pass.shared.near, near);
+        puffDraws = 0;
+        return;
+      }
+      // The weather's own vapour, behind the jar's glass: the thing chosen, handed on as the jar's weather under its vapour, is still there.
+      if (pass.name === 'behind') {
+        if (puffRow?.masses) for (const one of pass.objects) {
+          const share = vapourOf(one);
+          if (share <= 0) continue;
+          const key = [...one.box, ...one.at.scale].join(' ');
+          let puff = puffs.get(one.id);
+          if (!puff) puffs.set(one.id, (puff = { body: createVapourBody(context, JARS.vapour.row), given: puffGiven(one), key }));
+          else if (puff.key !== key) { puff.given = puffGiven(one); puff.key = key; }
+          puff.given.arrival = { glass: 1, vapour: share, opacity: 1 };
+          if (puff.body.draw(pass, bodyModel(one, model), puff.given)) puffDraws += puff.body.info().draws;
+        }
         return;
       }
       draws = 0;
@@ -206,7 +243,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       warmScene(context.renderer, boltOf(next, 1).scene);
       return true;
     },
-    info: () => ({ draws, lights }),
-    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); },
+    info: () => ({ draws: draws + puffDraws, lights }),
+    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); puffs.forEach((puff) => puff.body.dispose()); puffs.clear(); },
   };
 };
