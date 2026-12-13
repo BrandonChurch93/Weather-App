@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldEvent } from '../src/core/frame';
 import { KIND_EVENT_LINES } from '../src/motion/eventLines';
 import { registerVapourParts } from '../src/world/vapour/parts';
+import { TYPE_PX_AT, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { BANDS, GUST, SPRAY, sprayAt } from '../src/world/vapour/sheet';
 
 const NAME = 'hurricane-spray', text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
@@ -81,5 +82,25 @@ describe('the gust\'s spray on the hurricane\'s sea', () => {
     expect(text.split('new ShaderMaterial(').length - 1).toBe(1); // one material's text for every sheet: no new shader text
     const row = (JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as { parts: { name: string; state: string; file: string }[] }).parts.find((one) => one.name === NAME);
     expect(row).toMatchObject({ state: 'built', file: 'src/world/vapour/sheet.ts' });
+  });
+
+  it('gives up its cover where type stands, by the blocks the shade is handed and with no depth in it, and no other sheet does', () => {
+    // MEASURED Dec 12, 2026 on the head before this one, Desktop Now with a gust's band on the readings: "Falling" 1.61 to 1.
+    expect(SPRAY.under).toBe(1);
+    expect(text).toContain('if(uUnder > 0.0) gl_FragColor.a *= 1.0 - uUnder * softShadeStands(${TYPE_PX_AT});');
+    expect(text).toContain('${SHADE_GLSL}');
+    const drawer = text.slice(text.indexOf('export const createSpraySheetDrawer'));
+    const own = drawer.slice(0, drawer.indexOf('\n}, true);') + 10);
+    expect(own).toContain('u.uUnder!.value = Y.under;'); expect(own).toContain('u.uUnder!.value = 0;');
+    expect(text.split('uUnder!.value').length - 1).toBe(2); // the spray's two lines alone: every other row draws with 0
+    expect(text).toContain('uUnder: { value: 0 }');
+    expect(text).toContain("if (name.startsWith('uSoftShade')) u[name] = frame[name]!;"); // the frame's own holders, read and never written
+  });
+
+  it('reads a pixel\'s place among the type by the one line the free body reads it by', () => {
+    expect(VAPOUR_FRAG).toContain('vec2 at = ' + TYPE_PX_AT + ';');
+    const body = readFileSync('src/world/glass/vapour.ts', 'utf8');
+    expect(body.split('uSoftShadeFrame.x - gl_FragCoord.y').length - 1).toBe(1); // once, in the one constant
+    expect(text).not.toContain('uSoftShadeFrame.x - gl_FragCoord.y');
   });
 });

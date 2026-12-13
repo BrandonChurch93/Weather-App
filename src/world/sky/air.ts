@@ -370,10 +370,22 @@ export function duskShare(sunAltitudeDeg: number): number {
  * depth named and with the sun on or under the horizon.
  */
 export function deckThrough(kind: string | null | undefined, sunY: number): number {
-  const depth = (kind ? DECK_SHEET.depthByKind[kind] : undefined) ?? 0;
+  // A kind fitted at a low sun takes another kind's sheet as the sun climbs (DECK_SHEET.highByKind): none of it under the first height, to the bit.
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined;
+  const depth = (kind ? DECK_SHEET.depthByKind[high ? high.as : kind] : undefined) ?? 0;
   const mu = Math.max(sunY, 0);
   if (!(depth > 0) || !(mu > 0)) return 0;
-  return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+  const share = high ? deckHigh(kind, (Math.asin(Math.min(1, mu)) * 180) / Math.PI) : 1;
+  if (!(share > 0)) return 0;
+  return (share * (mu / Math.PI)) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+}
+
+/** How much of its high sun's sheet a kind fitted at a low sun has (DECK_SHEET.highByKind): 0 under the first height and in a kind not named, 1 over the second. */
+export function deckHigh(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined;
+  if (!high) return 0;
+  const t = Math.max(0, Math.min(1, (sunAltitudeDeg - high.sunDeg[0]) / (high.sunDeg[1] - high.sunDeg[0])));
+  return t * t * (3 - 2 * t);
 }
 
 /** How far the day has turned a twilight row to its day set (DECK_SHEET.dayByDeg): 0 with the sun on or under the horizon, 1 from dayByDeg up. */
@@ -400,9 +412,13 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
 }
 
 /** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */
-export function deckSeen(kind: string | null | undefined): Rgb {
+export function deckSeen(kind: string | null | undefined, sunAltitudeDeg?: number): Rgb {
   const t = kind ? DECK_SHEET.seenByKind[kind] : undefined;
-  return t ? [t[0], t[1], t[2]] : [1, 1, 1];
+  if (t) return [t[0], t[1], t[2]];
+  // A kind fitted at a low sun goes over to the seen colour of its high sun's sheet as the sun climbs (DECK_SHEET.highByKind).
+  const high = kind ? DECK_SHEET.highByKind[kind] : undefined, to = high ? (high.seen ?? DECK_SHEET.seenByKind[high.as]) : undefined;
+  const share = to && sunAltitudeDeg !== undefined ? deckHigh(kind, sunAltitudeDeg) : 0;
+  return share > 0 && to ? [1 - share + to[0] * share, 1 - share + to[1] * share, 1 - share + to[2] * share] : [1, 1, 1];
 }
 
 /** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */

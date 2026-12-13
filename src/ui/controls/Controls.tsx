@@ -30,6 +30,11 @@ const glass = (s: number, height: number): CSSProperties => ({
 });
 
 export interface TabPillProps<T extends string> {
+  /**
+   * 0 to 1: how much of the flat stand-in the pill wears while the canvas's glass has not arrived (a live page's
+   * opening, the cover up; D756): the word stood on a flat lit fill, the three a faint outline. Left out: none.
+   */
+  flatLit?: number;
   s: number;
   tabs: readonly { id: T; word: string }[];
   lit: T;
@@ -51,11 +56,15 @@ export interface TabPillProps<T extends string> {
   litWord?: T;
 }
 
-export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit }: TabPillProps<T>) {
+/** The white under the word stood on, and of the outline round the three, while the canvas's glass has not arrived (D756): the flat fill's own two numbers (standIn.ts, `FLAT.glassLit` and `FLAT.edge`). START. */
+const FLAT_LIT = 0.3;
+const FLAT_EDGE = 0.3;
+
+export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit, flatLit = 0 }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
   const pill = CONTROL.pillHeight * s;
   return (
-    <nav className={styles.pill} style={{ ...glass(s, pill), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav className={styles.pill} style={{ ...glass(s, pill), ...(flatLit > 0 ? { boxShadow: `inset 0 0 0 1px rgba(255, 255, 255, ${(FLAT_EDGE * flatLit).toFixed(3)})` } : null), padding: `0 ${CONTROL.pillInset * s}px`, gap: CONTROL.tabGap * s, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
       {fills
         ? fills.map((fill, i) => (
             <span
@@ -78,7 +87,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
-            background: tab.id === litWord && !fills ? PAGE.glassLit : 'none',
+            background: tab.id === litWord && flatLit > 0 ? `rgba(255, 255, 255, ${(FLAT_LIT * flatLit).toFixed(3)})` : tab.id === litWord && !fills ? PAGE.glassLit : 'none',
           }}
         >
           <span className={typeClass('tabWord', { lit: tab.id === litWord })}>{tab.word}</span>

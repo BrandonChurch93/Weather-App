@@ -15,6 +15,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
+import { SHADE_GLSL } from '../src/world/shared/shade';
 import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars, wispOverSea } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
@@ -92,7 +93,8 @@ describe("the pillars' wisp", () => {
 
   it('stands on the eye\'s side of the pillar\'s near wall: each point is tested nearer the eye by more than the pillar\'s own half depth, at the same place on the screen', () => {
     // The text's own line: the point in the eye's frame is drawn toward the eye along its own ray by uNear metres.
-    expect(SHEET_VERT).toContain('vec4 m = modelViewMatrix * vec4(position, 1.0);');
+    // Restated Dec 12, 2026 (order 278, the lead's D781: the bands' cards are one draw). Old: 'vec4 m = modelViewMatrix * vec4(position, 1.0);'. New: the same line by a name that is the renderer's modelViewMatrix on a card drawn alone and the card's own on many.
+    expect(SHEET_VERT).toContain('vec4 m = SHEET_VIEW * vec4(position, 1.0);'); expect(SHEET_VERT).toContain('#define SHEET_VIEW modelViewMatrix');
     expect(SHEET_VERT).toContain('m.xyz *= 1.0 - uNear / length(m.xyz);');
     expect(SHEET_VERT).toContain('gl_Position = projectionMatrix * m;');
     expect(S.before).toBeGreaterThan(1);
@@ -182,12 +184,13 @@ describe("the pillars' wisp", () => {
   it("fades into the sea: a point of the card keeps a share of its light by its height over the sea in the card's own widths, none at the sea and under it, all of it from the fade's reach up; no point is moved (the lead's ruling of 11:17 AM MT, Dec 8, 2026)", () => {
     // The texts: the world's height by the card's own model over its own width, carried to the fragment beside the card's
     // two places; one factor on the cover; no new uniform; the card stands where it stood (a hard end read as a cut picture).
-    expect(SHEET_VERT).toContain('vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));');
+    // Restated Dec 12, 2026 (order 278, the lead's D781: the bands' cards are one draw). Old: the line by modelMatrix. New: by SHEET_MODEL, which is modelMatrix on a card drawn alone.
+    expect(SHEET_VERT).toContain('vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (SHEET_MODEL * vec4(position, 1.0)).y / length(SHEET_MODEL[0].xyz));'); expect(SHEET_VERT).toContain('#define SHEET_MODEL modelMatrix');
     expect(SHEET_VERT.match(/uniform /g)?.length).toBe(1);
     expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
     expect(SHEET_FRAG).toContain(`min(a * uBright, 1.0) * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
     expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
-    expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
+    expect(SHEET_FRAG.split(SHADE_GLSL).join('').match(/uniform /g)?.length).toBe(6); /* restated Dec 12, 2026 (D781; old: 4): the four a card of many carries for itself stand on a line of their own, two words more */ expect(SHEET_FRAG.split(SHADE_GLSL).length - 1).toBe(1); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // Restated Dec 12, 2026 (order 278; old: 4 in the whole text): the stage's chunk stands in the text, imported whole, with its own holders (the gust's spray gives way where type stands, ./cloud-spray.test.ts); the sheet's own lines are 4 still. No new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
     const cardOf = (ask: { matrix: number[] }) => new Matrix4().fromArray(ask.matrix);
     // The reach is the wisp's own measure: a share of the card's width, so the same share of the pillar on every layout
@@ -237,7 +240,7 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uVapourNoise']); // Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
+    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uUnder', 'uVapourNoise']); // Restated Dec 12, 2026 (order 278; old: no uUnder): the share of its cover a sheet gives up where type stands, 0 on the wisp (./cloud-spray.test.ts). Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
     // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
     expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
     expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);

@@ -82,7 +82,12 @@ export function rainUniforms(o: RainSetup) {
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
     uTake: { value: new THREE.Vector3(RAIN.take.k, RAIN.take.at, RAIN.take.most) },
-    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    // What a driven rain keeps of this layout's dress (RAIN.driven): a thread's length, a lead's width and a lead's
+    // cover. No shader reads it: `rainDress` mixes the three toward it by the frame's wind.
+    uDriven: { value: new THREE.Vector3(RAIN.streak.lenM * (o.layout ? RAIN.driven.len[o.layout] : 1), RAIN.lead.wide * (o.layout ? RAIN.driven.wide[o.layout] : 1), RAIN.lead.cover * (o.layout ? RAIN.driven.cover[o.layout] : 1)) },
+    // The driven share of the frame (RAIN.driven.mph), by the frame's own wind whole: the air's writer sets it, `rainDress` reads it.
+    uDrivenBy: { value: 0 },
+    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover * (o.layout ? RAIN.lead.layoutCover[o.layout] : 1), RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
@@ -178,6 +183,25 @@ export function rainBlown(windMph: number | null | undefined): number {
   return Math.min(Math.max(((windMph ?? 0) - RAIN.blown.fromMph) / (RAIN.blown.fullMph - RAIN.blown.fromMph), 0), 1);
 }
 
+/**
+ * The wind a blown fall leans by where no ring stands (RAIN.blown.leanMph; D764, the lead's ruling of Dec 12, 2026, 8:01 PM MT,
+ * on the lab beside the picture). Not blown: the frame's own. Blown whole: the cap's. Between the two the SEEN lean goes
+ * evenly: the tangent of the veil's column (one size of drop over `fallM`, the law's own lines) lies by the blown share
+ * between the law's at the frame's wind and the law's at the cap, and the wind handed on is the one whose tangent that is,
+ * found by halving (RAIN.blown.leanSteps). By the wind read alone the fall held the law's most to about 58 mph and then
+ * righted itself all at once. The law is read here and not changed; the side stays the wind's.
+ */
+export function blownLeanMph(air: LeanAir & { windMph: number }, blown: number, fallM: number): number {
+  const cap = Math.min(air.windMph, RAIN.blown.leanMph);
+  if (!(blown > 0)) return air.windMph;
+  if (blown >= 1) return cap;
+  const tanAt = (windMph: number): number => Math.abs(leanTan(RAIN.veil.leanMm, fallM, rainLean({ ...air, windMph }), MOTION.g));
+  const want = tanAt(air.windMph) + blown * (tanAt(cap) - tanAt(air.windMph));
+  let low = cap, high = air.windMph;
+  for (let step = 0; step < RAIN.blown.leanSteps; step += 1) { const mid = (low + high) / 2; if (tanAt(mid) < want) low = mid; else high = mid; }
+  return (low + high) / 2;
+}
+
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
@@ -186,10 +210,11 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // Inside the hour ring the lean reads no more wind than RAIN.ringedMostMph: the fall stays in the ring's disc.
   // Where no ring stands a blown fall (RAIN.blown.leanMph) leans by no more wind than that, by its blown share: upright under its cloud.
   const blown = rainBlown(air.windMph), inRing = !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
-  const windMph = air.windMph === null ? null : inRing ? Math.min(air.windMph, RAIN.ringedMostMph) : air.windMph + blown * (Math.min(air.windMph, RAIN.blown.leanMph) - air.windMph);
+  const windMph = air.windMph === null ? null : inRing ? Math.min(air.windMph, RAIN.ringedMostMph) : blownLeanMph({ ...air, windMph: air.windMph }, blown, u.uVeilLean.value.y);
   const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean({ ...air, windMph });
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
+  u.uDrivenBy.value = THREE.MathUtils.smoothstep(air.windMph ?? 0, RAIN.driven.mph[0], RAIN.driven.mph[1]); // the frame's wind itself: no gust and no hold on the lean is heard here
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
@@ -301,12 +326,17 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
-const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uLead', 'uLeadLight'] as const;
+const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
+  // A driven rain (RAIN.driven): by the frame's own wind (`uDrivenBy`, the air's writer's) the three give way to
+  // what the layout keeps for it. With no wind over the first speed, and where the two are one number, none moves.
+  const give = u.uDrivenBy.value, d = u.uDriven.value;
+  const toward = (now: number, driven: number): number => (give <= 0 || now === driven ? now : now * (1 - give) + driven * give);
+  u.uStreak.value.w = toward(u.uStreak.value.w, d.x); u.uLead.value.z = toward(u.uLead.value.z, d.y); u.uLeadSky.value.y = toward(u.uLeadSky.value.y, d.z);
 }
 
 /**
