@@ -976,7 +976,7 @@ export const VAPOUR = {
     // with no table: 0.44 at 1 PM (the sun 74 degrees up), 0.36 at 5 PM (38), 0.33 at 6 PM (26), 0.27 at 7 PM (15), 0.25
     // at 7:20 PM (11.4), 0.22 at 7:42 PM (7.5: 21 of 255 on a sky of 95). With the table: 0.43 at 6 PM, 7:20 PM and
     // 7:42 PM. Over its highest row the gain is 1, so 1 PM is the frame that stood to the bit; under its lowest the gain
-    // holds and the body leaves by its night share (`day`). FITTED by measure on the made day; no real sky is behind it.
+    // holds and the body leaves by its night share (`day`). FITTED by measure on the made day; no real sky is behind it. OPEN (the lead's D1300, Dec 13, 2026): the table was fitted on Desktop only; on iPhone the heart at dusk is lighter against its sky than by day (MEASURED 0.60 at 7 PM, 0.61 at 7:20 PM, 0.63 at 7:42 PM against 0.52 at 1 PM).
     // airDay (Dec 13, 2026, 3:05 AM MT): the share of the kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (./body.ts). Left out: the floor at every hour.
     // THE BANK PAST BOTH SIDES IS THE HEART'S OWN BLUE-GREY (9:03 AM MT; the lead's order of 8:54 AM: "one bank ... that
     // streams on past both sides of the glass"; D1068 allows a tint fitted to the picture). The heart is cut by the
