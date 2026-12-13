@@ -336,8 +336,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
   // wind chill of the next station stood under a temperature it was not worked from (Stanley: 12° at a calm station,
   // "Feels like 8°" from a windy one). A station that sends neither leaves it to the forecast's grid (3.4).
+  // A heat index is worked from the humidity, so a record whose dew point has failed (above) has no heat index
+  // either. SEEN from the sources, Dec 13, 2026, 9:50 AM MT, Ponce, Puerto Rico: TJPS sent 33/M31, a humidity of
+  // 0.92 % and a heat index of 29.4 °C worked from it, and Now read "91°, Feels like 85°" beside a humidity of 70%.
+  // A wind chill is worked from the wind and stays.
   const own = temp ? { only: temp.station } : {};
-  const feelsReading = ladder((o) => fahrenheit(o.heatIndex), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
+  const feelsReading = ladder((o) => (dewSound(o) ? fahrenheit(o.heatIndex) : null), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
   const feelsF = feelsReading?.value ?? fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
 
   // -- the hours (3.5): h0 is the whole hour nearest the instant --
