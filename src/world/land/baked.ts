@@ -232,6 +232,13 @@ export interface LandReading {
    * (SEEN Dec 12, 2026 beside approved Desktop 09: the plains about Chicago carried short raised squiggles, each a lip found
    * in near flat ground, where the picture's plain is smooth).
    */
+  /**
+   * A third kind, in place of both (a lab by look, toward approved 09's ground): the ground's own folds. The ground less
+   * itself under a bell `overTexels` wide, over AND under, pressed toward `fullM` metres, kept by `share`, softened under
+   * `softTexels`; none where the country about it (that standing's size under a bell `nearTexels` wide) is under
+   * `plainM[0]` metres, whole from `plainM[1]`: a plain is smooth.
+   */
+  ground?: { overTexels: number; share: number; fullM: number; softTexels: number; nearTexels: number; plainM: readonly [number, number] };
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
     crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number; noneM?: number } };
@@ -281,6 +288,18 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
       const risen = rises;
       yield* eachSteps(count, (i) => { risen[i] = risen[i]! + lips[i]! + flanks[i]!; });
     }
+  } else if (reading.ground) {
+    // THE GROUND'S OWN FOLDS (lab): what the ground stands over and under its own wide mean, both ways, so a valley is a
+    // valley and a range has two sides; pressed toward `fullM`, and by the country about it: none on a plain.
+    const g = reading.ground;
+    const under = yield* softenedBroadSteps(heights, width, height, g.overTexels);
+    const over = yield* field((i) => heights[i]! - under[i]!);
+    const rough = yield* softenedBroadSteps(yield* field((i) => Math.abs(over[i]!)), width, height, g.nearTexels);
+    const folds = yield* softenedSteps(yield* field((i) => {
+      const t = Math.min(1, Math.max(0, (rough[i]! - g.plainM[0]) / (g.plainM[1] - g.plainM[0]))), there = t * t * (3 - 2 * t);
+      return (g.share * there * over[i]!) / (1 + Math.abs(over[i]!) / g.fullM);
+    }), width, height, g.softTexels);
+    rises = yield* field((i) => Math.max(folds[i]!, -reading.baseShare * base[i]!)); // never under the sea's level
   } else {
     const under = yield* softenedBroadSteps(heights, width, height, reading.ridgeOverTexels);
     const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };

@@ -68,7 +68,9 @@ export const RELIEF_BAND = {
 } as const;
 
 /** The whole reading, as the baked land's samplers take it. */
-export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, band: RELIEF_BAND } as const;
+/** The ground's own folds (lab; ./baked.ts, `LandReading.ground`). STARTS by the pictures against approved Desktop 09. */
+export const RELIEF_GROUND = { overTexels: 20, share: 0.9, fullM: 700, softTexels: 0.7, nearTexels: 40, plainM: [25, 90] } as const;
+export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, ground: RELIEF_GROUND } as const;
 
 /**
  * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. In the
