@@ -530,6 +530,7 @@ ${GUARD}${ENV_PANO}${VAPOUR}
 #ifdef VAPOUR_FREE
 ${SHADE_GLSL}
 uniform float uVField;
+uniform vec3 uVTint;
 #endif
 varying vec3 vWp, vN; varying float vR;
 uniform float uVSteps;
@@ -546,6 +547,8 @@ void main(){
   float stay = 1.0 - vThin();
   gl_FragColor *= stay * stay;
 #ifdef VAPOUR_FREE
+  // A free body's own cast (../vapour/settings.ts, a body's tint): its colour times the row's three shares; a row with none hands 1, 1, 1.
+  gl_FragColor.rgb *= uVTint;
   // A body that stands free of glass is a layer behind type (kit/spec/SCREENS.md 8): under type it gives up light as the
   // sky behind it does, by the scene's one line, on its own colour (the march's answer is its colour times its cover).
   // In the frame's own picture alone (uVField): the mirror's copy is shaded by the water's line.

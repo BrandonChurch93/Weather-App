@@ -295,7 +295,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
-    const march = marchOf({ ...bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), uSoftShadeFrame: { value: [0, 1] }, uVField: { value: 0 } }, near, !!row.free);
+    const march = marchOf({ ...bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), uSoftShadeFrame: { value: [0, 1] }, uVField: { value: 0 }, uVTint: { value: new THREE.Vector3(...(row.tint ?? [1, 1, 1])) } }, near, !!row.free);
     return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, ls: scene.lobes.map((l) => l.clone()) };
   };
 

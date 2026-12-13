@@ -804,8 +804,11 @@ export const VAPOUR = {
     // saucer; 0.36 is soft at its top and lets the lower rims be read through it. bright: 0.012 to 0.02 left its right
     // end near black (47 to 64 of a sky of 146); at 0.04 the body stands at 59 to 93, 0.41 to 0.63 of the sky, for the
     // picture's 0.44. sunGain is lowered, never raised (3.1 to 0.3): the sun's own light made a pale lit left and a
-    // black right. WRONG STILL: grey where the picture is blue-grey (the frame's light is grey; the row has no tint).
-    'fog-heart': { dense: 0.36, darkBase: 0.6, fill: 0.5, bright: 0.04, sunGain: 0.3, air: 1.4 },
+    // black right. THE CAST (4:43 AM MT, the lead's D1068: a tint fitted to approved Fog's blue-grey is allowed): the
+    // frame's light is grey at 1 PM and the sea's own share gave no blue (zenithShare 20, seaShare 6: 6, 6, 7, near
+    // black), so the body's row carries its own cast (bodies, `tint`), the picture's heart 92, 101, 111 as shares of
+    // its blue; bright 0.04 to 0.044 gives back the light the cast takes. MEASURED: 63, 68, 74 on the lower glass.
+    'fog-heart': { dense: 0.36, darkBase: 0.6, fill: 0.5, bright: 0.044, sunGain: 0.3, air: 1.4 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -946,7 +949,7 @@ export const VAPOUR = {
     // inside and the march stops at the glass's depth (MEASURED: at the sculpture's plane it showed only beside the
     // glass). `day`: it stands by day alone, its cover falling with the frame's night share (uNight), so the night's
     // frame is the one that stood (MEASURED at 10 PM: no pixel differs from 1a4b9fb7).
-    'fog-heart': { free: 1, airDay: 0, front: 1, day: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
+    'fog-heart': { free: 1, airDay: 0, front: 1, day: 1, tint: [0.83, 0.91, 1], join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: HEART_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -1006,7 +1009,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; airDay?: number; front?: number; day?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; airDay?: number; front?: number; day?: number; tint?: readonly [number, number, number]; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
