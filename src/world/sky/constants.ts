@@ -1041,7 +1041,11 @@ export const REFLOW_TURN = {
   // Dec 11, 2026: "the right cloud jumps about 13% of the width in one frame at the iPad to Desktop flip"). By the
   // share alone it travels the whole move long, 1.5 / 120 of the way in its fastest frame. The bank is a body with a
   // place, not a level of light under the type.
-  whole: ['uHeaps'] as readonly string[],
+  // The low glow's long side (uLowGlowTail, the layout's share of it) goes the same way: it is a body of light with a
+  // place right of the ring, and by the short cross it went out in about eight frames. MEASURED Dec 13, 2026, iPad to
+  // Desktop at 7:42 PM, RAIN's box: 10.2 levels of 255 in the steepest frame (305) with one form and the short cross
+  // (15.1 at frame 304 with the form crossing too, kit/FAULTS.md row 563), beside 2.3 at the flip with no long side.
+  whole: ['uHeaps', 'uLowGlowTail'] as readonly string[],
   // wholeSpan: the part of the move's share in which such a set travels, by pair; a pair with no row has the whole
   // of it. Desktop's readings stand on the line right of the bank's place there, and the bank's place on iPad is
   // right of them, so by the whole share the white bank passed behind PRESSURE and SUNSET for about half a second
