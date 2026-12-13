@@ -89,6 +89,17 @@ export function bodyLen(scene: BodyScene, section = Infinity): number {
 }
 
 /** How far the read has travelled through the body, left to right, the march's own metres (its frame goes that far the other way): `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
+/**
+ * A body's gain as the sun goes down (settings.ts, a body's sunLow): the row's table of the sun's height in degrees and a
+ * gain, read along straight lines between its rows; under its lowest row that row's gain, over its highest 1.
+ */
+export function bodySunLow(table: readonly (readonly [number, number])[], sunDeg: number): number {
+  if (table.length === 0 || sunDeg >= table[table.length - 1][0]) return table.length === 0 ? 1 : table[table.length - 1][1];
+  if (sunDeg <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) if (sunDeg <= table[i][0]) return table[i - 1][1] + (table[i][1] - table[i - 1][1]) * (sunDeg - table[i - 1][0]) / (table[i][0] - table[i - 1][0]);
+  return 1;
+}
+
 export function bodyTravel(travel: number, loop: number, tileM: number): number {
   return travel * loop * tileM / VAPOUR.baseScale;
 }
@@ -347,6 +358,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: paced(a ? a.vapour * a.opacity : 1, row.pace) * (row.day && typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1), opacity: 1 } });
       // A BODY'S AIR BY DAY (settings.ts, a body's airDay): the share of its kind's air floor that stands by day; the rest of it comes in as the frame's night share falls (uNight, GLASS.night: 1 by day). The row's air is written anew each frame just above, so nothing adds up.
       if (row.airDay !== undefined) { const night = typeof frame.uNight?.value === 'number' ? frame.uNight.value : 1; made.own.uVAir.value *= row.airDay + (1 - row.airDay) * (1 - night); }
+      // A BODY HELD TO ITS SKY AS THE SUN GOES DOWN (settings.ts, a body's sunLow; the lead's D1261): the row's cast times the
+      // table's gain at the sun's height now, read from the frame's own sun (never written). A row with no table: its cast as made.
+      if (row.sunLow) { const sun = frame.uSunDir?.value as THREE.Vector3 | undefined, gain = bodySunLow(row.sunLow, sun ? Math.asin(Math.max(-1, Math.min(1, sun.y / Math.max(sun.length(), 1e-6)))) * 180 / Math.PI : 90), cast = row.tint ?? [1, 1, 1]; (made.march.uniforms.uVTint.value as THREE.Vector3).set(cast[0] * gain, cast[1] * gain, cast[2] * gain); }
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

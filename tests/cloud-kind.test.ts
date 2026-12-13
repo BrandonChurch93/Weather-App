@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { VAPOUR, VAPOUR_FRAG, kindSet, vapourUniforms, updateVapourUniforms, setVapourProgram } from '../src/world/vapour/index';
 import type { VapourKind } from '../src/world/vapour/index';
 import { makeVapourModel, type ModelLight } from '../src/world/vapour/model';
+import { bodySunLow } from '../src/world/vapour/body';
 import { GLASS } from '../src/world/glass/settings';
 import { SEED, box, lightOfTheMoment, lobes, model } from './cloud-shared';
 
@@ -230,6 +231,21 @@ describe('settings by kind: uniforms, one program', () => {
     expect(k.sunGain).toBe(0.3); expect(k.sunGain).toBeLessThan(VAPOUR.sunGain); // the sun's gain is not raised
     const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
     expect(text).toContain('if (row.lie) {'); expect(text).toContain("row.front && pass.name === 'front'");
+  });
+
+  it("the fog's heart keeps its level against its sky as the sun goes down (the lead's D1261): its table rises in height and falls in gain to 1, is 1 at the made day's 1 PM and over, holds under its lowest row, and no other row names one", () => {
+    const table = VAPOUR.bodies['fog-heart']!.sunLow!;
+    for (let i = 1; i < table.length; i++) { expect(table[i][0]).toBeGreaterThan(table[i - 1][0]); expect(table[i][1]).toBeLessThan(table[i - 1][1]); }
+    expect(table[table.length - 1][1]).toBe(1); expect(table[table.length - 1][0]).toBeLessThan(73); // the made day's 1 PM, the sun 73.7 degrees up: the frame that stood
+    expect(table[0][0]).toBe(7.5); // the showcase's dusk, 7:42 PM: under it the night share takes the body away
+    expect(bodySunLow(table, 90)).toBe(1); expect(bodySunLow(table, 73.7)).toBe(1); expect(bodySunLow(table, 64)).toBe(1);
+    expect(bodySunLow(table, 7.5)).toBe(table[0][1]); expect(bodySunLow(table, -20)).toBe(table[0][1]);
+    expect(bodySunLow(table, (table[0][0] + table[1][0]) / 2)).toBeCloseTo((table[0][1] + table[1][1]) / 2, 9);
+    for (let deg = -10; deg < 90; deg += 0.5) expect(bodySunLow(table, deg + 0.5)).toBeLessThanOrEqual(bodySunLow(table, deg)); // no step up as the sun rises
+    expect(bodySunLow([], 10)).toBe(1);
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'fog-heart') expect(row.sunLow, name).toBeUndefined();
+    const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
+    expect(text).toContain('if (row.sunLow) {'); expect(text).toContain('frame.uSunDir?.value');
   });
 
   it("partly cloudy night's body is dark under and lit on top (Dec 12, 2026, 4:59 PM MT, order 278; old row: darkBase 0.7, bright 10, milk 0.8 and VAPOUR's own shade): by night its whole light is the sky's fill, and the row leaves that on the skin toward the light's way", () => {
