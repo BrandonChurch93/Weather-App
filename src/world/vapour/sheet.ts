@@ -22,6 +22,8 @@ import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderM
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { glassOfFrame } from '../glass/dress';
+import { TYPE_PX_AT } from '../glass/vapour';
+import { SHADE_GLSL } from '../shared/shade';
 import { bodyModel } from './parts';
 
 /** The sheet's numbers. */
@@ -477,6 +479,15 @@ export const SPRAY = {
   /** The cover of the sheet at a gust's height, and its tone (the share of the sheet's level its light stands at, as the bands' rags'). */
   cover: 0.45, tone: 0.8,
   /**
+   * WHERE TYPE STANDS THE SHEET GIVES UP ITS COVER (Dec 12, 2026, 7:40 PM MT, order 278, the lead's D729; MEASURED on
+   * c5e509c9, Desktop Now with a gust's band standing, the type's judge: "Falling" 1.61 to 1 and "In 6 h 30 min" 1.84
+   * to 1, both under the floor of 3; on iPhone "4 PM" on the ring 3.30 where it is 7.87 with no gust). The sheet is a
+   * layer behind type (kit/spec/SCREENS.md 8), and the scene's field does not hold it up: Hurricane's shade has a depth
+   * of 0 (MEASURED: the blocks are handed, the field is 0 everywhere). `under`: the share of its cover the sheet gives
+   * up at a block of type (../shared/shade.ts, softShadeStands: 1 on the block, falling to 0 over the shade's own fall).
+   */
+  under: 1,
+  /**
    * The sheet is a few rags, placed by the screen so they are in the frame of the close view too (there the sea at the
    * spiral's own depth is under the frame's foot). `long`: the whole sheet's length, of the frame's width (every rag
    * lies inside it, so all of it is past the frame's edge at a gust's two ends). A rag: where its middle is along the
@@ -570,7 +581,8 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight, uUnder; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+${SHADE_GLSL}
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -584,6 +596,10 @@ void main(){
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + uThin * v + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
   gl_FragColor = vec4(${f(S.level)} * uTone * uNight * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), min(a * uBright, 1.0) * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  // A ROW THAT LIES BEHIND TYPE GIVES UP ITS COVER WHERE TYPE STANDS (uUnder: the share it gives up at a block's own
+  // place, falling to none over the shade's own fall round it; 0 for every row but the gust's spray, which then runs
+  // none of this). By the blocks alone, with no depth in it: Hurricane's frame has blocks and a depth of 0 (MEASURED).
+  if(uUnder > 0.0) gl_FragColor.a *= 1.0 - uUnder * softShadeStands(${TYPE_PX_AT});
 }`;
 
 /**
@@ -755,7 +771,7 @@ export const createSpraySheetDrawer = (context: PartContext): PartDrawer => shee
   (u.uStreak!.value as Vector4).z = Y.travel; (u.uCard!.value as Vector4).set(...Y.card); u.uThin!.value = 0; u.uNear!.value = 0; u.uAhead!.value = 0;
   const { camera: eye, format } = pass.frame;
   if (eye.horizonY === null) return; // the Map has no horizon and no sea to stand on
-  u.uTone!.value = Y.tone;
+  u.uTone!.value = Y.tone; u.uUnder!.value = Y.under;
   for (const o of pass.frame.objects) {
     if (o.part !== Y.of) continue;
     const k = Y.cover * sheetShare(o);
@@ -770,7 +786,7 @@ export const createSpraySheetDrawer = (context: PartContext): PartDrawer => shee
       }
     }
   }
-  u.uTone!.value = 1;
+  u.uTone!.value = 1; u.uUnder!.value = 0;
 }, true);
 
 /** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
@@ -855,7 +871,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
 function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uUnder: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -869,7 +885,7 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   // one length became a half, and their read jumped half a length in one frame at every loop's end.
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; for (const name in frame) if (name.startsWith('uSoftShade')) u[name] = frame[name]!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
     return !!frame;
   };
   return {
