@@ -228,7 +228,9 @@ void main(){
   // The dark plume is smoke, not a veil: four sizes of billow, each bent by the one before, carried across itself by the greatest; it shows
   // where its dust and the billows' lift together are enough, softly, so it has torn wisps at its edge and no outline; its thick places are
   // its dark brown core and its thin ones the lit gold of the dust in the air. Every size comes round in a pattern's length, so the loop closes.
-  float dark = mix(1.0 - step(0.5, abs(vRun.w - uRunDark.x)), step(uRunEach.x, vRun.w) * (1.0 - step(uRunEach.y, vRun.w)), uRunEach.z), each = (vRun.w - uRunDark.x) * uRunEach.w; // a torn plume off every stream, each with its own billows
+  float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));
+  float lesser = 1.0 - dark, each = (vRun.w - uRunDark.x) * uRunEach.w;
+  dark = mix(dark, step(uRunEach.x, vRun.w) * (1.0 - step(uRunEach.y, vRun.w)), uRunEach.z); // a torn plume off every stream, each with its own billows
   if (dark > 0.5 && vOff > 0.0) {
     float sx = a * cx, sweep = runNoise(vec2(b * cx * 2.0, vRun.y * 1.5 + 3.0), cx * 2.0);
     float sy = vRun.y + uRunDark.z * (sweep - 0.5) * smoothstep(0.0, uRunPlume.y, vOff);
@@ -256,7 +258,7 @@ void main(){
     float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
     float powder = runNoise(vec2(sx * uRunPowder.x + 3.0 * f3, sy * uRunPowder.y + 17.0), cx * uRunPowder.x);
     float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5) + uRunThrown.x * (1.0 - smoothstep(0.0, uRunSmokeRoot.x, vOff)) * smoothstep(uRunThrown.y, uRunThrown.z, powder));
-    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(uRunLesser, 1.0, 1.0 - step(0.5, abs(vRun.w - uRunDark.x)));
+    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser);
     // A strand hides all that is behind it wherever it stands, thin dust or thick: it is the plume's dark figure, the pale dust its air.
     float hides = clamp(uRunLook.w * mix(smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder), 1.0, core) * uRunMove.w, 0.0, 1.0);
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
