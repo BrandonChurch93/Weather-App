@@ -25,6 +25,7 @@ import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, withHeldReplies, deviceSeed, deviceWrites, type Past3Reading, type ReplyStore, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, CEILING_TIMES, CEILING_WINDOW_MS, ROW_CALLS, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
+import { createFader } from './fadeLive';
 import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry, tellMadeClock, type FieldDoor, type KindCountry, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
@@ -178,6 +179,12 @@ export interface Source {
   scene(address: Readonly<Address>, worldMs: number): SceneValues | null;
   /** Calls back each time values arrive or change. Gives the call that ends it. */
   onChange(listener: () => void): () => void;
+  /**
+   * Live, row 573 (./fadeLive.ts): the answer that stood on the screen of the address before the one `values` gives
+   * now, and how far the new one has come, 0 to 1 over one beat of the page; null while nothing is crossing, on the
+   * Map and Search, and on a made page.
+   */
+  fading(address: Readonly<Address>, worldMs: number): { before: SourceValues; share: number } | null;
   /** What was ignored or refused, in plain lines (1.3: ignored parameters are logged). */
   log(): readonly string[];
   /** The app wrote the saved places (9.4): Live asks for the new list on the next read. */
@@ -1330,6 +1337,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   }
 
   const ease = createEaser();
+  // Row 573: a changed answer's words cross over one beat of the page (./fadeLive.ts).
+  const fader = createFader<SourceValues>(config.motion.liveBeatSeconds * 1000);
+  const fadeView = (address: Readonly<Address>): string | null =>
+    address.route === 'map' || address.route === 'search' ? null : `${address.route}|${address.place}|${address.storm ?? ''}`;
+  const noted = (address: Readonly<Address>, made: SourceValues, worldMs: number): SourceValues => {
+    const view = fadeView(address);
+    if (view !== null) fader.note(view, made, worldMs);
+    return made;
+  };
+  const shown = (address: Readonly<Address>, made: SourceValues, worldMs: number): SourceValues => ease(noted(address, made, worldMs), worldMs, address.place);
   function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
     const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
@@ -1383,9 +1400,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadHour(address);
     }
     const cacheKey = `${live && cutOff ? 'c' : ''}${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
-    if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
+    if (live && arriving !== null && !isHeld(found)) return noted(address, withRows(address, key, live, makeArriving(address)), worldMs);
     // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
-    if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
+    if (cache !== null && cache.key === cacheKey) return live ? shown(address, cache.values, worldMs) : cache.values;
     const clock = clockOf(address, key, live);
     // The world's drawers read the made day's fields at the set's own hour while the address moves the clock (./fieldDoor.ts).
     const under = held.get(key);
@@ -1394,7 +1411,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     tellKindCountry(key.startsWith('kind:') && isHeld(under) ? kindCountryOf(under.values, Date.parse(config.showcase.moment)) : null);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
-    return live ? ease(made, worldMs, address.place) : made;
+    return live ? shown(address, made, worldMs) : made;
   }
 
   /** PLACES for Search: read once, when the first text is typed or a recent place is not in the set. */
@@ -1746,6 +1763,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // In Live a scene reads at the page's own instant: one clock asks, and counts, for both readers.
       const now = values(address, keyOf(address) === 'live' && lastMs > 0 ? lastMs : worldMs);
       return now.instantMs === null ? null : now;
+    },
+    fading(address, worldMs) {
+      const view = keyOf(address) === 'live' ? fadeView(address) : null;
+      return view === null ? null : fader.fading(view, worldMs);
     },
     onChange(listener) {
       listeners.add(listener);
