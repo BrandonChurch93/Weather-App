@@ -32,7 +32,7 @@ const WRITTEN = [[896, 414], [915, 412], [926, 428], [932, 430], [1180, 600], [1
 /** Phones on their side with less room at the right of the rod: the top mark is its number alone. */
 const NUMBER = [[800, 360], [812, 375], [844, 390], [852, 393]] as const;
 /** The rod stands at the frame's right edge: the marks stand at its left, the top one its number alone. */
-const LEFT = [[560, 340], [568, 320], [620, 430], [640, 360], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
+const LEFT = [[600, 340], [620, 430], [640, 360], [660, 320], [667, 375], [704, 396], [720, 360], [736, 414], [740, 360], [780, 360], [1024, 600]] as const;
 /** The lowest of them: the picture is small under type of the same size, and the top mark's number would lie on the anvil. */
 const OVER = [[560, 320], [560, 340], [568, 320], [580, 320]] as const;
 const NAMES = ['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'];
