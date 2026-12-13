@@ -13,7 +13,9 @@
 //
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
-/** `clouds`: its two ends are two parts, and it changes hands under its own vapour at the half of its way (as the pair of the place chosen does), not whole in one frame. */
+import { DRAWN_OF_BOX } from './settings';
+
+/** `clouds`: its two ends are two parts of two drawers, and its vapour moves from the one outline into the other over the middle of its way (`HAND_OVER`; stageMove.ts, `handedBetween`), not whole in one frame. */
 export interface CarriedPair { traveller: string; one: string; other: string; clouds?: true }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
@@ -43,13 +45,26 @@ export const CARRIED: readonly CarriedPair[] = [
  * `ringStaged`), so that end stays in the frame where it stood with nothing of it drawn, and the ring leaves (or comes) round it
  * with the rest of its screen. `bears` is the other end: the traveller bears its name and its part all the way, whole, from the
  * seat to its place (and back). A ring hour Tonight does not show leaves with the old screen's rest, and an hour of Tonight past
- * the ring's twelve arrives with the new screen's. The hours list of the Desktop is type and stages no object: there the hours
- * arrive by `new-rest`.
+ * the ring's twelve arrives with the new screen's. The hours list of the Desktop is type and stages no object: its hours' seats
+ * are handed in by the runtime (listHours.ts), places alone that are never drawn.
  */
-export interface MatchedPair { traveller: string; seat: string; bears: string; key: string }
+export interface MatchedPair { traveller: string; seat: string; bears: string; key: string; /** How many times the seat's box the traveller's box is at the seat, so it is seen there as large as what stood in the seat (`DRAWN_OF_BOX`). */ fill: number }
 export const MATCHED: readonly MatchedPair[] = [
-  { traveller: 'hour-sculptures', seat: 'now.ring.hour.#', bears: 'tonight.hour.#', key: 'k' },
+  { traveller: 'hour-sculptures', seat: 'now.ring.hour.#', bears: 'tonight.hour.#', key: 'k', fill: DRAWN_OF_BOX.ringHour / DRAWN_OF_BOX.tonightHour },
+  // The Desktop: the seats of the hours list (listHours.ts), places alone, handed in by the runtime while the move runs. A seat's box is its icon box.
+  { traveller: 'hour-sculptures', seat: 'now.list.hour.#', bears: 'tonight.hour.#', key: 'k', fill: DRAWN_OF_BOX.listIcon / DRAWN_OF_BOX.tonightHour },
 ];
+/**
+ * A pair that `clouds` (the showcase and the first hour of Tonight): the shares of its traveller's time the old part starts to leave at and has left by, and
+ * the new part comes from. The old one goes whole to `leavesFrom`, leaves by `unform` from there to `leftBy`, and the new one arrives by `form` from
+ * `comesFrom` to the end; the old one's vapour thins (the second half of its window) while the new one's gathers (the first half of its own), so the two
+ * together are never less than one whole body of vapour. By time and not by the way gone, so each grade takes as long as the others.
+ * SEEN on stills of iPhone by eighths, Dec 13, 2026, with the lab's table (the showcase's way beats 1 and 2):
+ * - windows from the way's start (two thirds and one third, then three quarters and one quarter): the hour gathered while the travelling box was still near the
+ *   showcase's size, and stood as pieces of a large outline over the sculpture's vapour. So it comes late, where the box is near its own size.
+ * - at two thirds and one third the frame at the half held thin shards of the one and near nothing of the other: neither drawer's picture is even in its share.
+ */
+export const HAND_OVER = { leavesFrom: 0.35, leftBy: 0.85, comesFrom: 0.5 } as const;
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."
  * 9.4, Now to Map: "The slab rises out of the sea as a rigid whole."

@@ -98,7 +98,14 @@ const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
  * frame beside. What the eye gets at the hand-over is the land's drawers' (they lay and sink the bodies by that share) and is
  * measured by frames, not here.
  */
-function travelsIn(object: WorldFrame['objects'][number], beside: ReadonlySet<string>): boolean {
+function travelsIn(object: WorldFrame['objects'][number], beside: ReadonlySet<string>, besideObjects: readonly WorldFrame['objects'][number][] = []): boolean {
+  // A pair carried by what it shows (travellers.ts, `MATCHED`; the keeper, Dec 13, 2026): the seat and the bearer that show one hour are one thing under two names.
+  for (const pair of motion.MATCHED) {
+    for (const [here, there] of [[pair.seat, pair.bears], [pair.bears, pair.seat]]) {
+      if (motion.numberIn(here, object.id) === null) continue;
+      if (besideObjects.some((other) => motion.numberIn(there, other.id) !== null && other.values[pair.key] === object.values[pair.key])) return true;
+    }
+  }
   // The carried ground first: the Map's slab is a thing of the sea in its other moves, and here it is carried.
   const ground = motion.GROUND_CARRIED;
   for (const [here, there] of [[ground.map, ground.storm], [ground.storm, ground.map]]) {
@@ -217,8 +224,8 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
       // A fall in a move that stops it begins empty (its first frame says its births began within that frame) and is gone only when its hold has run out.
       const begins = (one: motion.StagedMove['objects'][number]) => stops && fallOf(one) && (one.values[BORN_STARTED_VALUE] as number) <= FRAME_BEATS + 1e-9;
       const landed = (one: motion.StagedMove['objects'][number]) => stops && fallOf(one) && one.values.born === 0 && (one.values[BORN_STOPPED_VALUE] as number) >= FALL_HELD_BEATS - FRAME_BEATS - 1e-9;
-      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one) && !travelsIn(one, was) && !begins(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
-      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one) && !travelsIn(one, now) && !landed(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
+      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one) && !travelsIn(one, was, before.objects) && !begins(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
+      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one) && !travelsIn(one, now, staged.objects) && !landed(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
     }
     // The loop phase never jumps: it goes on by one frame's share of the loop, and the weather's speed S eases across.
     const here = motion.loopPhase(bars);

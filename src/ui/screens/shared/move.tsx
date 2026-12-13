@@ -126,6 +126,12 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     if (mark !== null) return mark;
   }
 
+  // The words of Tonight's hours come after their hours have landed and go before they leave (`tonightHourWordsShown`).
+  if (routes && part !== undefined && TONIGHT_HOUR_PARTS.test(part)) {
+    const words = tonightHourWordsShown(move, drawn);
+    if (words !== null) return words;
+  }
+
   const fade = traveller(move, 'fade');
   // The keeper's line (Dec 12, 2026): the hurricane is the one kind with a place of its own (Miami), so its change of kind
   // changes the place too, and every word of the Map changed in one frame at the half again. The Map dips there as well.
@@ -223,6 +229,25 @@ export function nowWordsShown(move: MoveNow | null | undefined, drawn: Ends | nu
   if (other === null || other === 'now' || other === 'week' || drawn.route !== 'now' || traveller(move, 'fade')) return null;
   const whole = partShown(move, drawn);
   const share = NOW_WORDS_BEATS / 2;
+  return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
+}
+
+/**
+ * The words of Tonight's hours (an hour's label and its temperature over the ribbon) in a move between Now and Tonight, 0 to 1; null in
+ * every other move and with none. The hour sculptures travel to their places over the whole bar (9.4) and come down through the place
+ * their words stand at: MEASURED on stills of iPhone and iPad (a build of `aff74f15`, Dec 13, 2026): the words came with the rest from
+ * beat 2 and each hour stood on its own words from beat 2.25 to 3. So the words come over the last `TONIGHT_HOUR_WORDS_BEATS` of the
+ * coming's two beats and go over the first as much of the leaving's (the lead's ruling of Dec 9, 2026, about 4:53 PM MT: no icon over
+ * type that is still seen). Reduced motion keeps its one fade.
+ */
+export const TONIGHT_HOUR_WORDS_BEATS = 0.5;
+export const TONIGHT_HOUR_PARTS = /^hour:\d+$/;
+export function tonightHourWordsShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  const between = (move.from.route === 'now' && move.to.route === 'tonight') || (move.from.route === 'tonight' && move.to.route === 'now');
+  if (!between || drawn.route !== 'tonight' || traveller(move, 'fade')) return null;
+  const whole = partShown(move, drawn);
+  const share = TONIGHT_HOUR_WORDS_BEATS / 2;
   return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
 }
 

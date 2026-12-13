@@ -12,6 +12,7 @@
 // stageMove.ts a move in the staging: two stagings and a move's state give one (M11)
 // travellers.ts which objects of the stage each traveller of 9.4 is
 // glyph.ts      the reading's glyph carried from Now to its instrument (9.4; D256 i 3)
+// listHours.ts  the hours of the Desktop's hours list as seats of the move from Now to Tonight (9.4)
 // mover.ts    what the live app holds between frames: the state shown, the moves running
 // hand.ts     the hours' hand between frames (9.5), the Map's time bar playing (8.2), the portfolio loop as a ring
 // mapHand.ts  the Map's hand: its view under a drag, a pinch, a let go and a nudge (8.2; SCREENS, Moving the map)
@@ -26,6 +27,7 @@ export * from './readout';
 export * from './stageMove';
 export * from './travellers';
 export * from './glyph';
+export * from './listHours';
 export * from './mover';
 export * from './hand';
 export * from './events';

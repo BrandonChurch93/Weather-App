@@ -321,13 +321,20 @@ describe('every row of 9.4 at its middle: what is handed there', () => {
   });
 
   it('going back at share s hands what the way there hands at 1 - s: every object by its name, part, place, box, values, glass and vapour, the camera and the air (the lead\'s ruling, Dec 5, 2026)', () => {
-    /** What a frame hands, without what it says of the way it runs: an arrival's word and share, and the air's words of the move. */
+    /**
+     * What a frame hands, without what it says of the way it runs: an arrival's word and share, the air's words of the move, and a fall's words of its
+     * births. A fall runs one way in time (stageMove.ts, `goingBack`; the keeper, Dec 13, 2026): the fall of a screen whose showcase changes hands is
+     * stopped on the way there (`born` 0 and the beats since) and begins on the way back (its own `born` and the beats since), read below.
+     */
+    const BIRTH_WORDS = [motion.BORN, motion.BORN_STOPPED, motion.BORN_STARTED];
+    const fall = (one: motion.MovedObject): boolean => one.id.startsWith(motion.WORLDS) && typeof one.values[motion.BORN] === 'number';
+    const said = (one: motion.MovedObject) => (fall(one) ? Object.fromEntries(Object.entries(one.values).filter(([key]) => !BIRTH_WORDS.includes(key))) : one.values);
     const handed = (staged: motion.StagedMove) => ({
       camera: staged.camera,
       air: { ...staged.air, kindFrom: null, kindTo: null, kindShare: null, timeScale: null },
       objects: [...staged.objects].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((one) => {
         const arrival = arrivalOf(one);
-        return { id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, values: one.values, arrival: arrival ? { vapour: arrival.vapour, glass: arrival.glass, opacity: arrival.opacity } : null };
+        return { id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, values: said(one), arrival: arrival ? { vapour: arrival.vapour, glass: arrival.glass, opacity: arrival.opacity } : null };
       }),
     });
     /** Numbers to the ninth place: the two instants are each read from their own start, a last bit apart. */
@@ -343,6 +350,13 @@ describe('every row of 9.4 at its middle: what is handed there', () => {
         for (const share of [QUARTER, HALF, 1 - QUARTER]) {
           const i = Math.round(share * last);
           expect(rounded(handed(back[i].staged)), `${row}, going back at ${share}, ${layout}`).toEqual(rounded(handed(there[last - i].staged)));
+          // A fall's births: the same words both ways, or stopped there and begun here, the two counts of beats making up `form`'s length.
+          for (const one of back[i].staged.objects.filter(fall)) {
+            const theirs = there[last - i].staged.objects.find((other) => other.id === one.id)!;
+            const stopped = theirs.values[motion.BORN_STOPPED], began = one.values[motion.BORN_STARTED];
+            if (theirs.values[motion.BORN] === 0 && typeof stopped === 'number' && typeof began === 'number') expect(began + stopped, `${row}, going back at ${share}, ${layout}: ${one.id}`).toBeCloseTo(motion.motionSettings.FORM_BEATS, NINTH_PLACE);
+            else expect(BIRTH_WORDS.map((key) => one.values[key]), `${row}, going back at ${share}, ${layout}: ${one.id}`).toEqual(BIRTH_WORDS.map((key) => theirs.values[key]));
+          }
           // What is said of the way it runs is the way back's own: what forms there unforms here.
           const forward = new Map(there[last - i].staged.objects.map((one) => [one.id, arrivalOf(one)]));
           for (const one of back[i].staged.objects) {

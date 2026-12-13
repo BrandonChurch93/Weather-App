@@ -12,7 +12,7 @@ import { recordedClock } from './recorded';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, WorldRing, WorldShadeBlock, WorldWeek } from '../core/frame';
 import {
-  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, listHoursCarried, listIconHour, listSeats, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, LIST_HOURS_HOME, LIST_HOURS_TO, OTHER_SIDE_START, SEAT_ONLY, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
@@ -872,13 +872,47 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * camera, the air and the objects are the two stagings folded by the move
    * (src/motion/stageMove.ts); the rest is the frame of the state arrived at.
    */
+  /**
+   * Now to Tonight and back where Now has no ring (the Desktop; 9.4: the hour sculptures travel "from the hours list on desktop, growing from
+   * list size to medium"; src/motion/listHours.ts): while that move runs, Now's staging is handed to the mover with a seat for each hour of
+   * the list that Tonight shows too, seen where Now's face at rest holds that hour's icon. The seats are places alone: none reaches the world.
+   * The face is asked for Now at rest once a frame (the clock of this frame), as it is for the reading's glyph.
+   */
+  let listSeatsHeld: { key: string; seats: WorldObject[] } | null = null;
+  const listSeatsOf = (shown: Shown, frame: WorldFrame): WorldObject[] => {
+    if (!options.face || faceAsked || shown.address.route !== LIST_HOURS_HOME) return [];
+    const leg = mover.legs.find((one) => legState(one, motionBars).running && [one.from, one.to].some((end) => end.address.route === LIST_HOURS_HOME) && [one.from, one.to].some((end) => end.address.route === LIST_HOURS_TO));
+    if (!leg || frame.objects.some((one) => one.part === RING_PART)) return [];
+    const key = `${formatAddress(shown.address)}|${motionBars}|${worldMs}|${css.width}|${css.height}`;
+    if (listSeatsHeld?.key === key) return listSeatsHeld.seats;
+    const own = unstagedLayoutOf(css.width, css.height, before);
+    const size: FaceSize = { width: css.width, height: css.height, layout: frame.format.layout, ...(own !== null ? { own } : {}) };
+    let icons: readonly WorldIcon[] = [];
+    faceAsked = true;
+    try {
+      icons = options.face(seenAddress(shown.address), size, { motionBars, worldMs, move: null, opening: null, worldMinutes: localMinutes(worldMs), late: lateNumbers(lateBy.get(formatAddress(shown.address)), motionBars) }).icons;
+    } finally {
+      faceAsked = false;
+    }
+    const other = leg.from.address.route === LIST_HOURS_TO ? leg.from : leg.to;
+    const seats = listSeats(icons, frame.camera, css.height, stageShown(other).objects);
+    listSeatsHeld = { key, seats };
+    return seats;
+  };
+  /** The seats of the list's hours handed to the mover for the frame last staged; none at rest. */
+  let listSeatsNow: readonly WorldObject[] = [];
   const frameNow = (): WorldFrame => {
+    listSeatsNow = [];
     // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
     if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
-    const staged = moverStaged(mover, motionBars, (shown, falls) => {
+    const folded = moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
-      return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+      const seats = listSeatsOf(shown, frame);
+      if (seats.length > 0) listSeatsNow = seats;
+      return { camera: frame.camera, air: frame.air, objects: [...frame.objects, ...seats] };
     });
+    // A seat that is a place alone is the mover's: the world is handed none, whatever the move's state.
+    const staged = listSeatsNow.length > 0 ? { ...folded, objects: folded.objects.filter((one) => one.values[SEAT_ONLY] !== true) } : folded;
     const arrived = stageShown(moverTarget(mover));
     // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
     // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
@@ -1028,7 +1062,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const own = unstagedLayoutOf(css.width, css.height, before);
       const size: FaceSize = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout, ...(own !== null ? { own } : {}) };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
-      return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
+      // The hours that travel from the hours list (`listSeatsOf`) are the move's while it runs: their icons are left out of the face, on either side.
+      const travelling = held ? [] : listHoursCarried(listSeatsNow, frame.objects);
+      const listed = (icons: readonly WorldIcon[]): readonly WorldIcon[] => (travelling.length === 0 ? icons : icons.filter((one) => { const k = listIconHour(one.id.startsWith(OTHER_SIDE_START) ? one.id.slice(OTHER_SIDE_START.length) : one.id); return k === null || !travelling.includes(k); }));
+      return { ...frame, panels: face.panels, icons: held ? face.icons : listed(glyphCarried(frame, face.icons, size)), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
       faceAsked = false;
     }

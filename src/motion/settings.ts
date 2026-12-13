@@ -40,6 +40,12 @@ export const SPRING_PAST = 0.05;
 /** `form` and `unform`: 2 beats, one for the vapour and one for the glass. kit/spec/MOTION.md, 9.1. */
 export const FORM_BEATS = 2;
 /**
+ * How far across its box a small thing is drawn, the small things' own numbers (src/world/small/settings.ts, READ Dec 13, 2026; proved equal in
+ * tests/motion-hours-travel.test.ts): an hour of Tonight 0.65 of its box (`TONIGHT_HOURS_SHARE`), an icon of the hours list 0.85 of its icon box
+ * (`BOX_FILL.icon`), an hour of the ring its whole box. What travels between two of them is given, at the one it leaves, the box it is seen as large in.
+ */
+export const DRAWN_OF_BOX = { tonightHour: 0.65, listIcon: 0.85, ringHour: 1 } as const;
+/**
  * Values that land late on a live page (kit/PROGRESS.md, O20; ruling D222: "the numbers cross over in 1 beat, objects by `form`"):
  * the numbers' beat, and the beats the objects take, which are `form`'s own.
  */

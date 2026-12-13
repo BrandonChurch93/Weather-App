@@ -222,6 +222,21 @@ export function pointOnFrame(point: Vec, camera: PointerCamera, heightPx: number
   if (depthM <= camera.near) return null;
   return { xPx: camera.axisX + (camera.focalPx * x) / depthM, yPx: (camera.horizonY ?? heightPx / 2) - (camera.focalPx * y) / depthM, depthM };
 }
+/**
+ * The other way: the point of stage space that is seen at a point of the frame (CSS px) and lies on the plane z = `z`. Null where the
+ * line of sight does not meet that plane in front of the near plane. `pointOnFrame` of what it gives is the point handed in.
+ */
+export function pointOfFrame(xPx: number, yPx: number, camera: PointerCamera, heightPx: number, z: number): Vec | null {
+  const [cy, sy, cp, sp] = [Math.cos(camera.yawDeg * RAD), Math.sin(camera.yawDeg * RAD), Math.cos(camera.pitchDeg * RAD), Math.sin(camera.pitchDeg * RAD)];
+  // In the camera's own axes the point is (u, v, 1) times its depth; each of its stage coordinates is that depth times a fixed number.
+  const u = (xPx - camera.axisX) / camera.focalPx, v = ((camera.horizonY ?? heightPx / 2) - yPx) / camera.focalPx;
+  const back = -(v * sp + cp), dy = v * cp - sp;
+  const perDepth: Vec = [u * cy + back * sy, dy, -u * sy + back * cy];
+  if (perDepth[2] === 0) return null;
+  const depthM = (z - camera.position[2]) / perDepth[2];
+  if (!(depthM > camera.near)) return null;
+  return [camera.position[0] + perDepth[0] * depthM, camera.position[1] + perDepth[1] * depthM, z];
+}
 /** The eight corners of an object's box in stage space: its size by its scale, turned about x, y and z in that order, about its centre. */
 function cornersOf(object: Boxed): Vec[] {
   const [rx, ry, rz] = [object.at.rotation[0] * RAD, object.at.rotation[1] * RAD, object.at.rotation[2] * RAD];
