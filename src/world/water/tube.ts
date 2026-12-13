@@ -41,6 +41,12 @@ export const TUBE = {
  */
 export const tubeDim = (exposure: number): number => (Number.isFinite(exposure) && exposure > TUBE.tuned ? TUBE.tuned / exposure : 1);
 
+/**
+ * The share the sea is handed: nothing with no tube, else the frame's dim. It reads only whether the share it is
+ * given is over 0, so a frame that hands it its own last answer gets the same answer: nothing shrinks frame by frame.
+ */
+export const tubeShare = (on: number, exposure: number): number => (on > 0 ? tubeDim(exposure) : 0);
+
 export interface TubeLine { on: number; x0: number; x1: number; z: number; radiusM: number; gold: number; ys: number[] }
 
 /**
