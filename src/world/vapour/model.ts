@@ -135,7 +135,7 @@ export function makeVapourModel(scene: ModelScene) {
     const t = 1 - smoothstep(0, reach * R[0], dd + (1 - VAPOUR.formThinHead) * VAPOUR.formHead * R[0] * head(pf)); const thin = VAPOUR.formThin * (1 - (1 - VAPOUR.formThinUp) * smoothstep(VAPOUR.formThinUpFrom, VAPOUR.formThinUpTo, u[1]) * (1 - smoothstep(VAPOUR.formThinUpRight[0], VAPOUR.formThinUpRight[1], u[0]))) * t * t; // the same body thinning out past its heads
     let bore = 1; // the big hollow: a bore in the form, open toward the eye, its floor round
     if (VAPOUR.formHollow[3] > 0) { const h = VAPOUR.formHollow; bore = 1 - (1 - h[6]) * (1 - smoothstep(1 - h[5], 1, Math.hypot((u[0] - h[0]) * R[0], (u[1] - h[1]) * R[1] / h[4], Math.min((u[2] - h[2]) * R[2], 0)) / (h[3] * R[0]))); }
-    const val = (core + (1 - core) * thin) * cleft * bore;
+    const val = (core + (1 - core) * thin) * cleft * bore * (1 - kind.clear * smoothstep(VAPOUR.clearWay[0], VAPOUR.clearWay[1], u[0] + VAPOUR.clearWay[2] * u[1] + VAPOUR.clearWay[3] * (n0 - 0.5)));
     if (VAPOUR.formHaze[0] > 0) { // the right lobe's even haze: no form of its own; hzS the share by which the place is that haze
       const hz = VAPOUR.formHaze[0] * kind.haze * smoothstep(VAPOUR.formHaze[1], VAPOUR.formHaze[2], u[0]);
       hzS = Math.min(Math.max(2 - val / Math.max(hz, 1e-4), 0), 1);

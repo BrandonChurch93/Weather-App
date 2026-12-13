@@ -40,6 +40,22 @@ describe('the authored low glow', () => {
     }
   });
 
+  it('leaves as the sun climbs: whole at the kind\'s own hour, less between the two heights, none over the second (LOW_GLOW.sunDeg)', () => {
+    const u = skyUniforms();
+    const at = (deg: number): number[] => { setSky(u, { ...stateOf('desktop'), sunAltitudeDeg: deg }); return three(u.uLowGlowGain.value); };
+    const g = LOW_GLOW.byLayout.desktop;
+    expect(sun.altitudeDeg).toBeLessThan(LOW_GLOW.sunDeg[0]);
+    expect(LOW_GLOW.sunDeg[1]).toBeGreaterThan(LOW_GLOW.sunDeg[0]);
+    expect(at(sun.altitudeDeg)).toEqual(g.tint.map((t) => g.gain * t));
+    expect(at(LOW_GLOW.sunDeg[0])).toEqual(g.tint.map((t) => g.gain * t));
+    const mid = at((LOW_GLOW.sunDeg[0] + LOW_GLOW.sunDeg[1]) / 2);
+    for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo(g.gain * g.tint[i] * 0.5, 10);
+    expect(at(LOW_GLOW.sunDeg[1])).toEqual([0, 0, 0]);
+    expect(at(73.7)).toEqual([0, 0, 0]);
+    let last = Infinity;
+    for (let deg = 0; deg <= 30; deg += 0.5) { const v = at(deg)[2]!; expect(v).toBeLessThanOrEqual(last); last = v; }
+  });
+
   it('stands left of the heading, on the side of the sun, at or inside the left edge of its frame', () => {
     expect(sun.direction[0]).toBeLessThan(0);
     const sizes = showcase.sizes as Record<string, { width: number }>;

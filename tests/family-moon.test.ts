@@ -111,10 +111,10 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       // No cloud at this size (ruled): one bell and the gleam's band, nothing more.
       expect(small.inner!.lights(1, { at: 0.5, share: 1 })).toHaveLength(2);
     }
-    // The Moon screen's lit part (a code that is a number) keeps the moon's own colour and bell at either scale.
+    // The Moon screen's lit part (a code that is a number) keeps the moon's own colour at either scale; its half ball's bell is the screen's own (`MOON_BALL.screen.light`, Dec 12, 2026; was the plates').
     for (const scale of ['medium', 'small'] as const) {
       const screen = moonBallPieces('1', SPAN, scale)[1];
-      expect(screen.inner!.own).toEqual(NIGHT_MOON.light.rgb); expect(screen.inner!.lights(1)[0].amount).toBe(MOON_BALL.light.amount);
+      expect(screen.inner!.own).toEqual(NIGHT_MOON.light.rgb); expect(screen.inner!.lights(1)[0].amount).toBe(MOON_BALL.screen.light.amount);
     }
   });
   it('the pearl is turned to the eye from wherever its plate stands', () => {
