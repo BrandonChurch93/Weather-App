@@ -200,6 +200,18 @@ describe("the dust's run along the glass", () => {
     expect(W.tile.tear[0]).toBeGreaterThan(W.tile.tear[1]);
     expect(W.tile.tear[1]).toBeGreaterThan(W.tile.tear[2]);
     expect(W.tile.grain).toBeLessThan(0.5);
+    // Their sizes (the lead's row of 3:29 PM MT, Dec 12, 2026: the billows read alike in size): the tile's body read once more, wider by a whole number, travelling whole tiles a cycle, so the loop closes.
+    const G = W.tile.big;
+    expect(Number.isInteger(G.over)).toBe(true);
+    expect(G.over).toBeGreaterThan(1);
+    expect(Number.isInteger(G.laps)).toBe(true);
+    expect(G.laps).toBeGreaterThanOrEqual(1);
+    expect(G.tear).toBeGreaterThan(0);
+    expect(G.tear).toBeLessThan(W.tear);
+    expect(G.air).toBeGreaterThan(0);
+    expect(G.air).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('vec3(at.x / uRunWall.z * uRunWallBig.x - uRunWall.y * uRunWallBig.y, at.y / uRunWall.z * uRunWallBig.x, uRunWallTile.w + uRunWallBig.z)');
+    expect(RUN_FRAG).toContain(' + uRunWallBig.w * (w0 - 0.5), mix(w2, w3, uRunWallShare.w), mix(0.6 * w1 + 0.4 * w2, w0, uRunWallBigAir));');
     expect(RUN_FRAG).toContain('dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w)');
     // Darker in its shade than on its fringe, hiding more there, and never all.
     expect(W.shade).toBeLessThan(W.lit);

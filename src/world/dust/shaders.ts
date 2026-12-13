@@ -124,6 +124,8 @@ uniform vec4 uRunWallLow; // the wall's foot: the heights over the horizon under
 uniform vec3 uRunWallWord; // where type stands: the share of the lit fringe that turns to the wall's shade, the share of its light the air gives up, and the least device px a CSS px
 uniform highp sampler3D uVapourNoise; // the frame's own tile of billows, read and never written
 uniform vec4 uRunWallTile; // the wall's billows: whole tiles a pattern, the gain on a channel about its middle, how far the wide billows bend the fine read (tiles), where in the tile's depth it reads
+uniform vec4 uRunWallBig; // the great billows: the tiles a pattern of their read, the whole tiles they travel a cycle, how much deeper they read, and how far they move the line (frame heights)
+uniform float uRunWallBigAir; // the great billows' share of the air's billows
 uniform vec4 uRunWallMid; // the tile's middle levels (its body, its grain), how many times finer the fine read is (whole), and how much deeper it reads
 uniform vec4 uRunWallShare; // the three billows' shares of the line's tear (widest first; they sum to 1), and the grain's share of the forms in the shade (the rest is the second billow's)
 uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
@@ -147,7 +149,9 @@ vec3 wallPast(vec2 at){
   float w1 = clamp(0.5 + uRunWallTile.y * (wide.r - uRunWallMid.x), 0.0, 1.0);
   vec4 fine = texture(uVapourNoise, vec3(w * uRunWallMid.z + uRunWallTile.z * (w1 - 0.5), uRunWallTile.w + uRunWallMid.w));
   float w2 = clamp(0.5 + uRunWallTile.y * (fine.r - uRunWallMid.x), 0.0, 1.0), w3 = clamp(0.5 + uRunWallTile.y * (fine.a - uRunWallMid.y), 0.0, 1.0);
-  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5), mix(w2, w3, uRunWallShare.w), 0.6 * w1 + 0.4 * w2);
+  // The great billows: the same tile's body read wider, travelling whole tiles a cycle.
+  float w0 = clamp(0.5 + uRunWallTile.y * (texture(uVapourNoise, vec3(at.x / uRunWall.z * uRunWallBig.x - uRunWall.y * uRunWallBig.y, at.y / uRunWall.z * uRunWallBig.x, uRunWallTile.w + uRunWallBig.z)).r - uRunWallMid.x), 0.0, 1.0);
+  return vec3(uRunWallLie.x - at.x - uRunWallLie.y * at.y + uRunWallLie.z * (dot(uRunWallShare.xyz, vec3(w1, w2, w3)) - 0.5) + uRunWallBig.w * (w0 - 0.5), mix(w2, w3, uRunWallShare.w), mix(0.6 * w1 + 0.4 * w2, w0, uRunWallBigAir));
 }
 void main(){
   // The wall: a dark mass of dust in its own shadow left of a leaning line the billows tear, lit where it faces the light.
