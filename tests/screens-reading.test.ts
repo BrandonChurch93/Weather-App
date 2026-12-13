@@ -139,7 +139,9 @@ describe('the five reading pages on the showcase day', () => {
     // These turn on when their values reach the map; until then the part is left out, never drawn empty.
     expect(part(parts, 'own:sentence') !== undefined).toBe(day.get('pres.outlook') !== undefined);
     expect(part(parts, 'fact:0') !== undefined).toBe(day.get('pres.next6') !== undefined);
-    expect(part(parts, 'own:chart') !== undefined).toBe(day.get('hour[2].pres') !== undefined);
+    // The chart is there with the reading now; with no later hour it holds the NOW column alone (DATA 3.5; row 526; tests/pressure-now-column.test.ts).
+    expect(part(parts, 'own:chart') !== undefined).toBe(day.get('hour[0].pres') !== undefined);
+    if (day.get('hour[0].pres') !== undefined && day.get('hour[2].pres') === undefined) expect(chartOf(parts).values).toEqual(['29.92']);
     if (day.get('pres.outlook') !== undefined) expect(textOf(part(parts, 'own:sentence'))).toBe('Rising slowly overnight.');
     if (day.get('pres.next6') !== undefined) expect(textOf(part(parts, 'fact:0'))).toBe('NEXT 6 HOURS|+0.05|in');
     if (day.get('hour[8].pres') !== undefined) expect(chartOf(parts).values).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
