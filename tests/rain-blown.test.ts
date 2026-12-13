@@ -102,7 +102,7 @@ describe('the blown fall', () => {
     // The noise the veil is handed repeats up its second axis, the one the fall runs along.
     const noise = buildNoise(1, 8);
     expect(noise.wrapS).toBe(THREE.RepeatWrapping); expect(noise.wrapT).toBe(THREE.RepeatWrapping); expect(noise.wrapR).toBe(THREE.RepeatWrapping);
-    expect(VEIL_FRAG).toMatch(/texture\(uNoise, vec3\([^;]*, mid\.y \* uVeilStreak\.z \+ uLoop \* uVeilStreak\.w, [0-9.]+\)\)\.r;/);
+    expect(VEIL_FRAG).toMatch(/texture\(uNoise, vec3\([^;]*, mid\.y \* uVeilStreak\.z \+ uLoop \* uVeilStreak\.w, layer\)\)\.r;/); // the slice is the helper's word now: both reads share the row
     for (const objects of [[fall], [fall, ring]]) {
       const u = own(); updateRainUniforms(u, { ...airOf('hurricane'), objects });
       const row = (loop: number, y: number) => y * u.uVeilStreak.value.z + loop * u.uVeilStreak.value.w;
