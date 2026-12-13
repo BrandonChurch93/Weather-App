@@ -153,6 +153,17 @@ export const NEAR_SHORT_LINE_PARTS = /^hero$/;
 export const NEAR_WARNING_SHADOW = { blurPx: 6, share: 0.9, times: 1 } as const;
 /** The part that wears it on Now. */
 export const NEAR_WARNING_PARTS = /^own:warning$/;
+/**
+ * The facts of a reading page and of Storm on a phone held on its side: they stand along the foot, on the scene's low
+ * light, and their small words fell just under 3 to 1. MEASURED by the judge on the tip of batch 8b (8b04a336), frame
+ * 600, 45 pages of the Short layout: at 667 x 375 Humidity "%" 2.74, Pressure "in" 2.85, Moon "PM" 2.92, Sun "AM"
+ * 2.94, Wind "mph" 2.99; at 560 x 320 Storm "ft" 2.90, Sun "LAST LIGHT" 2.97, Humidity "VISIBILITY" 3.00; at
+ * 852 x 393 the Wind chart's "5" 2.98. On that layout those parts wear the warning's one close shadow
+ * (`NEAR_WARNING_SHADOW`), the lightest of the near grounds, under every kind; the shares of white keep their order.
+ */
+export const NEAR_SHORT_FACT_ROUTES: readonly string[] = ['wind', 'humidity', 'pressure', 'sun', 'moon', 'storm'];
+/** The parts that wear it there: the facts, and the chart's words. */
+export const NEAR_SHORT_FACT_PARTS = /^(fact:\d+|own:chart)$/;
 
 /**
  * The patch behind a word (fault 367): in a kind whose sky carries bright curtains that move behind the type, a word of
