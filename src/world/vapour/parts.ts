@@ -36,8 +36,8 @@ export function travelOf(travel: number | undefined, windMph: unknown): number {
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
 export function createFreeBodyDrawer(context: PartContext, name: string): PartDrawer {
   const row = VAPOUR.bodies[name];
-  if (!row?.masses) throw new Error(`vapour part: the row '${name}' names no masses`);
-  const masses = row.masses;
+  if (!row?.masses && !row?.glass) throw new Error(`vapour part: the row '${name}' names no masses`);
+  const masses = row.masses ?? []; // a row in the glass's own shape (./settings.ts, `glass`) is handed its masses by the body's drawer
   const bodies = new Map<string, { body: VapourBody; given: BodyGiven; key: string }>();
   const givenOf = (object: WorldObject): BodyGiven => { const shape = bodyShapeOf(object, masses); return { boxM: [shape.widthM, shape.heightM, object.box[2] * object.at.scale[2]], masses: shape.lobes }; };
   const model = new Matrix4();
@@ -97,7 +97,7 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   // The fog's veil before the glass: the sheet's text on two cards before the sculpture's lower third; no object of its own, so its word is yes where a fog bank stands.
   register('fog-veil', createVeilSheetDrawer, (frame) => frame.objects.some((one) => one.part === VEIL.of));
   // A body that asks the front pass stands before the veil: its drawer is given after the veil's (lab, Dec 13, 2026).
-  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses && VAPOUR.bodies[name].front) register(name, (context) => createFreeBodyDrawer(context, name));
+  for (const name of Object.keys(VAPOUR.bodies)) if ((VAPOUR.bodies[name].masses || VAPOUR.bodies[name].glass) && VAPOUR.bodies[name].front) register(name, (context) => createFreeBodyDrawer(context, name));
   // Hot's heat shimmer (MOTION 3.17): rings of bent light round the orb, the picture behind read at a bent place (./shimmer.ts); no object of its own, so its word is yes where an orb of Hot stands.
   register('hot-shimmer', createShimmerDrawer, shimmerStands);
   // The tornado's two wisps (MOTION 3.19): the sheet's text on two cards that go round the funnel; no object of its own, so its word is yes where a funnel stands.

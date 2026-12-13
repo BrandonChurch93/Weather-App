@@ -269,6 +269,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
   let countedFor: unknown = null;
   const inv = new THREE.Matrix4(), whole = new THREE.Matrix4();
+  const glassModel = new THREE.Matrix4();
+  let inGlass: { frame: unknown; given: BodyGiven } | null = null;
   const floatOk = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   // The half-size march's small targets, ONE A PASS (fault 158: the mirror's picture is the water's own share of the
   // frame and `behind` is whole, so one target for both was re-sized twice in every live frame, its storage thrown
@@ -292,7 +294,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   const keyOf = (pass: string): string => pass + (row.small ?? '');
 
   const make = (frame: Readonly<Record<string, THREE.IUniform>>, shape: BodyShape, steps: number) => {
-    const scene = bodyScene(shape, row);
+    // A row in the glass's own shape joins its masses as the glass joins its lobes (the frame's uLobeK), not by a word of its own.
+    const scene = bodyScene(shape, row.glass && typeof frame.uLobeK?.value === 'number' ? { ...row, join: frame.uLobeK.value / Math.max(...shape.lobes.map((l) => l[3])) } : row);
     const own = vapourUniforms({ seed, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: name }, frame.uVapourNoise && frame.uVBlue ? { noise: frame.uVapourNoise, blue: frame.uVBlue } : undefined);
     // The march's frame in the body's own: moved to the bounds' middle and scaled; and the hull in the march's frame.
     const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale * scene.long, scene.scale * scene.flat, scene.scale));
@@ -312,6 +315,21 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!(BODY_PASSES as readonly string[]).includes(pass.name) && !(row.front && pass.name === 'front')) return false;
       const frame = glassOfFrame(renderer);
       if (!frame) return false;
+      // A ROW THAT STANDS IN THE GLASS'S OWN SHAPE (./settings.ts, `glass`; the lead's ruling D1124 of Dec 13, 2026, 7:20
+      // AM MT: "cut by the glass's own reach as at rest"). Its masses are the frame's glass's own lobes and its frame the
+      // glass's own model, read and never written, so the body ends where the vapour inside the glass ends, at every
+      // instant and under the glass's own hover. No glass in the frame: nothing drawn.
+      if (row.glass) {
+        const lobes = frame.uLobe?.value as THREE.Vector4[] | undefined, back = frame.uInvModel?.value as THREE.Matrix4 | undefined;
+        if (!lobes?.length || !back) return false;
+        if (inGlass?.frame !== frame) {
+          const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+          for (const l of lobes) { lo.min(new THREE.Vector3(l.x - l.w, l.y - l.w, l.z - l.w)); hi.max(new THREE.Vector3(l.x + l.w, l.y + l.w, l.z + l.w)); }
+          inGlass = { frame, given: { boxM: [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z], masses: lobes.slice(0, BODY_LOBES).map((l) => [l.x, l.y, l.z, l.w] as const) } };
+        }
+        inGlass.given.arrival = given.arrival; inGlass.given.travel = 0;
+        given = inGlass.given; model = glassModel.copy(back).invert();
+      }
       const format = pass.frame.format;
       const level = format.tier === 'final' ? 'high' : format.tier;
       if (pass.name === 'mirror' && !bodyInMirror(format.layout, level, format.capture)) return false;
