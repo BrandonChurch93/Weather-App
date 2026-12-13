@@ -871,7 +871,7 @@ export const SUN = {
   // The lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (RAYS TWELVE, 10:27 PM: "for every sun of the family, Search's row suns with it"; 11:48 PM: one count, one shape, one head): the three
   // approved Now pages show 12 on FRI's sun (counted by lab/family/rays.py on Desktop, iPad and iPhone 01), so the icon's sun has 12 again and the two rows below end at 12. The 14 of fault 260 is struck.
   rays: 12, kindRays: 12,
-  /** The rays' reaches read off I01 as shares of the longest, clockwise from the top. EVERY RAY TAKES THEIR MEAN (geometry.ts, `sunReach`; the lead's ruling D1188 of Dec 13, 2026: the rays are built alike so
+  /** The rays' reaches read off I01 as shares of the longest, clockwise from the top. EVERY RAY TAKES THE ONE REACH OF THE SUN'S BOX (geometry.ts, `sunReach`; the lead's ruling D1188 of Dec 13, 2026, and D1214 item 2 (b): the rays are built alike so
    * the turn closes), and none is bent: the list of bends that stood here (by eye off I01, 0 to 0.02 of a ray's length either way) left with that ruling. */
   reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94],
   /**

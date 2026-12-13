@@ -1,7 +1,7 @@
 // THE SUN'S RAYS AT THE LOOP'S SEAM (fault row 584; the lead's ruling D1188 of Dec 13, 2026, 9:28 AM MT; kit/spec/MOTION.md line 751: "Rays are built alike and evenly spaced so the turn
 // closes."). The ring turns one ray spacing a loop and begins again; with rays of unequal reach and bend the figure stepped from the loop's last frame to its first (MEASURED on main 4b1a69d0,
 // Desktop 1408x792, /?kind=sunny, pixels over 24 of 255 within the rays: 627 from frame 478 to 479, 2,851 from 479 to 480). Held here, for the icon's sun at both sizes, the row's and every
-// kind's: the rays are alike, each the mean reach of its own list, and THE STEP FROM FRAME 479 TO FRAME 480 IS NO LARGER THAN ITS NEIGHBOURS' (478 to 479, 480 to 481). Not held here: that
+// kind's: the rays are alike, each the one reach of its own list (the reach of the sun's box), and THE STEP FROM FRAME 479 TO FRAME 480 IS NO LARGER THAN ITS NEIGHBOURS' (478 to 479, 480 to 481). Not held here: that
 // frames 0 and 480 are equal, which they were all along.
 import { describe, expect, it } from 'vitest';
 import { sunBallFacing, sunBallMesh, sunMesh, sunRaysMesh, sunReach, triangleCount, type FamilyMesh, type SunShape } from '../src/world/family/geometry';
@@ -38,10 +38,15 @@ const SUNS: readonly (readonly [string, number, SunShape, 'medium' | 'small'])[]
 ];
 
 describe('the sun\'s rays are built alike, so the ring\'s turn closes (D1188, fault row 584)', () => {
-  it('every ray takes the mean reach of its own list: the icon\'s 0.9475 of the longest, a kind\'s or a row\'s its own', () => {
-    expect(sunReach()).toBeCloseTo(0.9475, 12);
-    expect(sunReach(SUN.rays, { 0: 0.95 })).toBeCloseTo(0.9475 - 0.05 / 12, 12);
-    expect(sunReach(SUN.kindRays, KIND_SUNS.sunny.shape.reach)).toBeCloseTo((SUN.reach.reduce((sum, v) => sum + v, 0) - SUN.reach[3] - SUN.reach[9] + 1 + 0.99) / 12, 12);
+  it('every ray takes the reach of its sun\'s box: on each of the four sides the longer of the two rays nearest it at the loop\'s middle, the mean of the four (D1214 item 2 (b): tip to tip as it stood)', () => {
+    // The icon's list: top 1 (of 1, 0.93), right 0.94 (of 0.94, 0.92), bottom 0.97 (of 0.97, 0.93), left 0.96 (of 0.92, 0.96).
+    expect(sunReach()).toBeCloseTo((1 + 0.94 + 0.97 + 0.96) / 4, 12);
+    // The week row's lone sun (its top ray 0.95): top 0.95.
+    expect(sunReach(SUN.rays, { 0: 0.95 })).toBeCloseTo((0.95 + 0.94 + 0.97 + 0.96) / 4, 12);
+    // A kind's sun (its side rays 1 and 0.99): top 1, right 1, bottom 0.97, left 0.99.
+    expect(sunReach(SUN.kindRays, KIND_SUNS.sunny.shape.reach)).toBeCloseTo((1 + 1 + 0.97 + 0.99) / 4, 12);
+    // Not the mean of the whole list (0.9475), which stood 3 to 4 in 100 narrower tip to tip, and not the longest.
+    expect(sunReach()).toBeGreaterThan(0.9475); expect(sunReach()).toBeLessThan(1);
   });
 
   it.each(SUNS)('%s: each ray is the first one turned by whole ray spacings', (_name, rays, shape, scale) => {

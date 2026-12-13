@@ -162,11 +162,18 @@ export function halfBallMesh(radiusM: number, turnDeg: number, scale: Scale): Fa
 
 /** Rings in a shouldered ray's round foot. */
 const SHOULDER_STEPS = 5;
-/** The one reach every ray of a sun takes, as a share of the longest: the mean of its own list (`reach`: a kind's or a row's own, a ray it leaves out taking the icon's, `SUN.reach`). */
+/**
+ * The one reach every ray of a sun takes, as a share of the longest: THE REACH OF THE SUN'S BOX. Of its own list (`reach`: a kind's or a row's own, a ray it leaves out taking the icon's,
+ * `SUN.reach`), on each of the box's four sides (top, right, bottom, left) the longer of the two rays that stand nearest that side at the loop's middle (the showcase's still frame: the ring
+ * half a ray spacing on, so the ray that stood on the side and the next one clockwise stand either side of it); the mean of the four. So the sun stands tip to tip as wide and as tall as it
+ * did with its rays uneven (the lead's D1214 item 2 (b) of Dec 13, 2026: a head that mends motion may not give the suns' width back). The mean of the whole list, which D1188's first head
+ * took, stood 3 to 4 in 100 narrower (MEASURED Desktop 2816x1584, Sunny at frame 240, the box of the rays' bright cores: 553 by 548 px with the rays uneven, 534 by 534 px at the mean).
+ */
 export function sunReach(rays: number = SUN.rays, reach?: Readonly<Record<number, number>>): number {
+  const of = (r: number): number => reach?.[r % rays] ?? SUN.reach[r % rays];
   let sum = 0;
-  for (let r = 0; r < rays; r++) sum += reach?.[r] ?? SUN.reach[r];
-  return sum / rays;
+  for (let side = 0; side < 4; side++) { const on = Math.round((side * rays) / 4); sum += Math.max(of(on), of(on + 1)); }
+  return sum / 4;
 }
 
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, built alike and evenly spaced (see `sunReach`). One mesh. */
@@ -174,7 +181,7 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [], rays = shape.rays ?? SUN.rays;
   // THE RAYS ARE BUILT ALIKE (the lead's ruling D1188 of Dec 13, 2026, 9:28 AM MT, on fault row 584; kit/spec/MOTION.md line 751: "Rays are built alike and evenly spaced so the turn
-  // closes."): every ray takes the MEAN reach of its own list (`sunReach`) and none is bent, so the ring turned by one ray spacing is the ring it was and the loop's last frame meets its first.
+  // closes."): every ray takes the ONE reach of its own list (`sunReach`: the reach of the sun's box) and none is bent, so the ring turned by one ray spacing is the ring it was and the loop's last frame meets its first.
   // Before it each ray had its own reach and bend, and the ring stepped where the loop began again (MEASURED on main 4b1a69d0, Desktop 1408x792, /?kind=sunny, pixels over 24 of 255 within the
   // rays, 90 to 150 px from the sculpture's middle: 627 from frame 478 to 479, 2,851 from 479 to 480).
   const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * sunReach(rays, shape.reach) - from;
