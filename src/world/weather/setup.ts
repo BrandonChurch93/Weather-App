@@ -165,6 +165,9 @@ const RINGED = new WeakMap<object, boolean>();
 // frame's rain and no other. Written every frame before it is read; not a clock and not a memory.
 const ON_LAND = new WeakMap<object, ReturnType<typeof rainUniforms>>();
 
+/** How much of a boxed rain is drawn beside a thing still kept in its place (RAIN.box.kept; LAB): 1 less the stage's number, 1 where none is said. */
+const keptLeft = (held: RainHeld | null | undefined): number => 1 - Math.min(Math.max(num(held?.rain.values[RAIN.box.kept]) ?? 0, 0), 1);
+
 /** How much of a boxed rain stands over a land that has come by `share` (RAIN.land): 0 under `from`, 1 at 1, a smooth step between. */
 export function rainLandAmount(share: number): number {
   const t = Math.min(Math.max((share - RAIN.land.from) / (1 - RAIN.land.from), 0), 1);
@@ -179,7 +182,7 @@ export function rainLandAmount(share: number): number {
 export function rainLandCame(objects: readonly WorldObject[], share: number): boolean {
   const u = ON_LAND.get(objects);
   if (!u) return false;
-  u.uLand.value = rainLandAmount(share);
+  u.uLand.value = rainLandAmount(share) * keptLeft(HELD.get(u));
   return true;
 }
 
@@ -243,7 +246,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
   const ringed = !!funnel && inRing;
   RINGED.set(u, ringed);
-  u.uLand.value = (funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1) * (1 + blown * (RAIN.blown.mark - 1));
+  u.uLand.value = (funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1) * (1 + blown * (RAIN.blown.mark - 1)) * keptLeft(held);
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;

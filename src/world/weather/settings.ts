@@ -142,7 +142,10 @@ export const RAIN = {
   // floor, between which its drop thins to nothing, by layout. Approved iPad 16 and Desktop 16 hold their drops high
   // under the cloud's foot and none in the lower half or on the floor; ours fell evenly to the floor (MEASURED on iPad:
   // 27 marks high, 16 low). Approved iPhone 16's streaks reach nearly to the jar's floor: from 1 on, no drop thins.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, layoutGone: { desktop: [0.25, 0.5], ipad: [0.25, 0.5], iphone: [1.0, 1.25] }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
+  // thing is still kept in its place, 1 whole to 0 gone. The rain is drawn at 1 less it, so it comes as that thing
+  // thins and not whole in one frame. Absent: nothing is kept and the rain draws as it did.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, layoutGone: { desktop: [0.25, 0.5], ipad: [0.25, 0.5], iphone: [1.0, 1.25] }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
