@@ -372,7 +372,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number; placeGiver?: string }; clouds?: VapourPair }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number; placeGiver?: string; shareKey?: string }; clouds?: VapourPair }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -402,7 +402,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         if (numberIn(here, old.id) === null) continue;
         const next = (to.objects as MovedObject[]).find((one) => numberIn(there, one.id) !== null && one.values[pair.key] === value && !fromIds.has(one.id) && !carriedTo.has(one.id));
         if (next) {
-          pairs.set(old.id, { next, way, worn: { toOther: here === pair.one, spanOne: pair.spanOne, placeGiver: pair.placeGiver } });
+          pairs.set(old.id, { next, way, worn: { toOther: here === pair.one, spanOne: pair.spanOne, placeGiver: pair.placeGiver, shareKey: pair.shareKey } });
           carriedTo.add(next.id);
           break;
         }
@@ -505,7 +505,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // LAB: the `one` end gives its part its place still (travellers.ts, `placeGiver`): staged where it rests, nothing of it standing,
       // for as long as the rest of its part is staged (the leaving's length there, the arriving's back).
       if (far.worn.placeGiver !== undefined && (far.worn.toOther ? leaving < 1 : arriving > 0)) objects.push(withArrival({ ...here, id: far.worn.placeGiver + here.id }, { way: far.worn.toOther ? 'unform' : 'form', share: state.share, vapour: 0, glass: 0, opacity: 0, weatherBorn: false }));
-      objects.push({ ...objectBetween(sized, there, toward, true), id: late ? far.next.id : old.id });
+      const went = objectBetween(sized, there, toward, true);
+      objects.push({ ...went, id: late ? far.next.id : old.id, ...(far.worn.shareKey === undefined ? {} : { values: { ...went.values, [far.worn.shareKey]: 1 - toward } }) });
       continue;
     }
     if (far && far.clouds && old.part !== far.next.part) {

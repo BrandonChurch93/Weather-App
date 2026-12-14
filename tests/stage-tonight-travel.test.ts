@@ -89,16 +89,28 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
         const way = frames.map((objects) => objects.find((object) => object.id === ring.id || object.id === hour.id)!);
         const whole = Math.hypot(...hour.at.position.map((v, i) => v - ring.at.position[i]));
         let gone = 0;
+        const bore: number[] = [];
         for (let f = 1; f < way.length; f += 1) {
           const now = Math.hypot(...way[f].at.position.map((v, i) => v - ring.at.position[i]));
           expect(now, `frame ${f}, ${ring.id}`).toBeGreaterThanOrEqual(gone - 1e-9);
           gone = now;
+          // On its way it bears the pair's share for its drawer: 1 at the ring, 0 at Tonight's place, never turning back.
+          const share = way[f].values[PAIR.shareKey!], before = way[f - 1].values[PAIR.shareKey!];
+          if (typeof share === 'number') {
+            bore.push(share);
+            expect(share, `frame ${f}, ${ring.id}`).toBeGreaterThanOrEqual(0);
+            expect(share, `frame ${f}, ${ring.id}`).toBeLessThanOrEqual(1);
+            if (typeof before === 'number') expect(share, `frame ${f}, ${ring.id}`).toBeLessThanOrEqual(before + 1e-9);
+          }
           const drawn = way[f].box[0] * (way[f].part === TONIGHT_HOURS_PART ? TONIGHT_HOURS_SHARE : 1);
           const low = Math.min(ring.box[0], hour.box[0] * TONIGHT_HOURS_SHARE), high = Math.max(ring.box[0], hour.box[0] * TONIGHT_HOURS_SHARE);
           expect(drawn, `frame ${f}, ${ring.id}`).toBeGreaterThanOrEqual(low - 1e-9);
           expect(drawn, `frame ${f}, ${ring.id}`).toBeLessThanOrEqual(high + 1e-9);
         }
         expect(gone).toBeCloseTo(whole, 9);
+        expect(bore.length).toBeGreaterThan(100);
+        expect(bore[0]).toBeGreaterThan(0.99);
+        expect(bore[bore.length - 1]).toBeLessThan(0.01);
       }
     });
     it(`${layout}: the way back is the mirror, ending on the ring's own hours`, () => {
@@ -109,6 +121,7 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
     });
     it(`${layout}: the ring keeps the place of every hour that travels, there and back, and nothing of the place-giver stands`, () => {
       expect(PAIR.placeGiver).toBeDefined();
+      expect(PAIR.shareKey).toBe('ring');
       for (const [from, to] of [['/now', '/tonight'], ['/tonight', '/now']] as const) {
         const { frames, a, b } = walk(shown(from, layout), shown(to, layout));
         const now = from === '/now' ? a : b, rings = ringHours(now), ringPart = rings[0].part;

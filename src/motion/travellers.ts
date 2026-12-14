@@ -69,9 +69,9 @@ export const CARRIED_UNDER_VAPOUR: readonly VapourPair[] = [
  * drawer). So while a pair travels in the other's part, the `one` end stays staged in its own part at its rest place with nothing of it
  * standing (glass 0, vapour 0, opacity 0), under its own id behind this word. Nothing of it is drawn; it only gives its place.
  */
-export interface ValuePair extends CarriedPair { key: string; spanOne: number; placeGiver?: string }
+export interface ValuePair extends CarriedPair { key: string; spanOne: number; placeGiver?: string; /** The value each traveller of the pair bears on its way, for its drawer: 1 at the `one` end, 0 at the other, by the traveller's own ease (asked by the small things' seat, Dec 14, 2026, 4:36 PM MT). */ shareKey?: string }
 export const CARRIED_BY_VALUE: readonly ValuePair[] = [
-  { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k', spanOne: 0.65, placeGiver: 'place.' },
+  { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k', spanOne: 0.65, placeGiver: 'place.', shareKey: 'ring' },
 ];
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."
