@@ -45,10 +45,10 @@ export function domedDress(): Partial<GlassDressOptions> {
   return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
 }
 
-/** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, the whole from `fullShare` up. */
+/** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, `whole` of the dress's rim from `fullShare` up. */
 export function seaRimTimes(topOverShare: number): number {
   const t = Math.min(1, Math.max(0, (topOverShare - ROD.seaRim.fromShare) / (ROD.seaRim.fullShare - ROD.seaRim.fromShare))), share = Math.pow(t, ROD.seaRim.power);
-  return 1 + (1 / ROD.seaRim.low - 1) * share;
+  return 1 + (ROD.seaRim.whole / ROD.seaRim.low - 1) * share;
 }
 
 /**

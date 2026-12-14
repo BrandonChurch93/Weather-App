@@ -100,8 +100,12 @@ export const ROD = {
    * of a pillar's own height that stands over the water (the top of its box over the sea over its box's height; the same for
    * every pillar at a frame, src/motion/settings.ts UNDER_SEA_SHARE). 0.13 and 0.43 are cell C's 0.04 m and 0.13 m on a pillar
    * 0.73 of the tallest (0.299 m); on the lowest a week can stand (0.139 m) they are 18 mm and 60 mm. At rest the share is 1.
+   * CELL E (row 565's hard white rim, decided by the stage's seat at 9:33 PM MT, Dec 13, 2026, LAB ONLY): `whole`, the share of
+   * `domed.rim` a standing pillar's rim reaches, This Week's rest too. At 1 (main's) the line's warm white (`domed.rimTint`)
+   * is blown past white on every channel; under it the line keeps its colour. A starting number for a sheet beside approved
+   * iPad 03 and Desktop 03, ruled by nobody. The tube's foot and the other wearers of `domed` keep the whole rim.
    */
-  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3 },
+  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3, whole: 0.5 },
 } as const;
 
 /**
