@@ -186,8 +186,8 @@ float skyTwilight(){
   // exponent is at most (twilightFall - fall) * sin(toDeg), a small number.
   float gone = 1.0 - smoothstep(${f(Math.sin(-AIR.twilightSlow.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightSlow.outDeg[1] * (Math.PI / 180)))}, d);
   // The law comes in evenly from inDeg[0] and meets its own line at inDeg[1]; the divisor is a constant over zero.
-  float reach = d < ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} ? ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} * clamp((d - ${f(Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}) / ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)) - Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}, 0.0, 1.0) : min(d, ${f(Math.sin(-AIR.twilightSlow.toDeg * (Math.PI / 180)))});
-  float linger = 1.0 + (exp(${f(AIR.twilightFall - AIR.twilightSlow.fall)} * reach) - 1.0) * gone;
+  float lawAt = d < ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} ? ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)))} * clamp((d - ${f(Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}) / ${f(Math.sin(-AIR.twilightSlow.inDeg[1] * (Math.PI / 180)) - Math.sin(-AIR.twilightSlow.inDeg[0] * (Math.PI / 180)))}, 0.0, 1.0) : min(d, ${f(Math.sin(-AIR.twilightSlow.toDeg * (Math.PI / 180)))});
+  float linger = 1.0 + (exp(${f(AIR.twilightFall - AIR.twilightSlow.fall)} * lawAt) - 1.0) * gone;
   return exp(-d * ${f(AIR.twilightFall)}) * linger;
 }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of

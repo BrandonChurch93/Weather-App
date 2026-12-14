@@ -11,7 +11,7 @@
 // at 7 under); the shader's line of the gain and four sines is now the law's two lines.
 // Restated again with the head of the dusk law (D1494), which begins the law 2.1 under: 1.92 at 1.78 under is 1 again;
 // 12.93 at 7 under is now 11.35; the slower fall alone holds from 8 under and no longer from sunset; the shader's
-// two lines are three (the reach).
+// two lines are three (lawAt, the depth the law is read at).
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { AIR, DUSK } from '../src/world/sky/constants';
@@ -97,8 +97,8 @@ describe('the twilight falls by one slower law', () => {
     const sine = (deg: number) => num(Math.sin(-deg * RAD));
     expect(body).toContain('float d = -min(uSunDir.y, 0.0);');
     expect(body).toContain(`float gone = 1.0 - smoothstep(${sine(ROW.outDeg[0])}, ${sine(ROW.outDeg[1])}, d);`);
-    expect(body).toContain(`float reach = d < ${sine(ROW.inDeg[1])} ? ${sine(ROW.inDeg[1])} * clamp((d - ${sine(ROW.inDeg[0])}) / ${num(Math.sin(-ROW.inDeg[1] * RAD) - Math.sin(-ROW.inDeg[0] * RAD))}, 0.0, 1.0) : min(d, ${sine(ROW.toDeg)});`);
-    expect(body).toContain(`float linger = 1.0 + (exp(${num(AIR.twilightFall - ROW.fall)} * reach) - 1.0) * gone;`);
+    expect(body).toContain(`float lawAt = d < ${sine(ROW.inDeg[1])} ? ${sine(ROW.inDeg[1])} * clamp((d - ${sine(ROW.inDeg[0])}) / ${num(Math.sin(-ROW.inDeg[1] * RAD) - Math.sin(-ROW.inDeg[0] * RAD))}, 0.0, 1.0) : min(d, ${sine(ROW.toDeg)});`);
+    expect(body).toContain(`float linger = 1.0 + (exp(${num(AIR.twilightFall - ROW.fall)} * lawAt) - 1.0) * gone;`);
     expect(body).toContain(`return exp(-d * ${num(AIR.twilightFall)}) * linger;`);
   });
 });
