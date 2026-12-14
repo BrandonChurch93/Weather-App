@@ -31,9 +31,9 @@ describe('a listed place with no reply at all keeps its own clock', () => {
     expect(placeValues({ instantMs: AT, place: place('new-york-ny', 'New York', 'NY', 40.7128, -74.006), replies: NONE, alerts: null }).values['place.time']?.text).toBe('7:47 PM');
     expect(placeValues({ instantMs: AT, place: place('seattle-wa', 'Seattle', 'WA', 47.6062, -122.3321), replies: NONE, alerts: null }).values['place.time']?.text).toBe('4:47 PM');
   });
-  it('the forecast office\'s own word still comes first, and a place the list cannot place falls to the device\'s zone', () => {
+  it('a listed place keeps the list\'s zone whatever the forecast office says, and a place the list cannot place falls to the device\'s zone', () => {
     const said = { ...NONE, point: { zone: 'America/Chicago' } as never };
-    expect(placeValues({ instantMs: AT, place: place('denver-co', 'Denver', 'CO', 39.7392, -104.9903), replies: said, alerts: null }).zone).toBe('America/Chicago');
+    expect(placeValues({ instantMs: AT, place: place('denver-co', 'Denver', 'CO', 39.7392, -104.9903), replies: said, alerts: null }).zone).toBe('America/Denver');
     expect(placeValues({ instantMs: AT, place: place('here', 'Here', null as never, 39.7, -104.9), replies: NONE, alerts: null, deviceZone: 'America/Boise' }).zone).toBe('America/Boise');
   });
 });
