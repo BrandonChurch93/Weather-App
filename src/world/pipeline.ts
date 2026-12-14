@@ -40,7 +40,7 @@ import { glassHere, plateDiscs, plateShares, slushLies, standDepths } from './wa
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
 import { slabEdge, standFoot, standSlab, standWeek, weekQuietBand } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
-import { rainField } from './water/field';
+import { fallSeen, rainField } from './water/field';
 import { seaShore } from './water/shore';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -642,7 +642,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const seaCards = seaLight(layout, capture); // the water's: a live iPad or iPhone draws the stamps and the crowns as cards, the crowns in one run (./water/cost.ts)
   const ringShape = ringStampShape(seaCards); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
-  ringMat.uniforms.uRingOut = { value: ringShape.out };
+  ringMat.uniforms.uRingOut = { value: ringShape.out }; ringMat.uniforms.uRingSeen = { value: 1 }; // D1411 (a head by D1449): the rain's rings fade with the leaving fall
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
@@ -666,7 +666,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
-    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uCrownStill: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot, uSwing: rainOwn.uSwing, uBurst: rainOwn.uBurst } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
+    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uFallSeen: ringMat.uniforms.uRingSeen, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uCrownStill: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot, uSwing: rainOwn.uSwing, uBurst: rainOwn.uBurst } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
   const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
@@ -1383,7 +1383,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
     // between a move's two kinds by the share of the way.
     const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
-    const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    const fogBetween = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    // The lead's D1434: a move hands ONE eased reading for both its kinds, which crosses fog's two ends only near the move's end: the patch formed with the arriving
+    // cloud and then faded (MEASURED, sunny to fog). The cloud is drawn once in a cross-over, so it goes as the one sun goes (O27, SUN_HANDS): the leaving end's own share
+    // (its own kind and its own reading, the rest's very numbers) until the hands change, in the beat the sculpture is all vapour, and the arriving end's after it,
+    // crossed over SUN_HANDS.wide to either side so that no frame steps. By the two skies' own parts the blue was still 0.29 of itself with the cloud clear again (MEASURED: 1.36).
+    const fogEnd = (end: WorldSkyEnd) => dropShare(farVisibilityKm(end.air.kind ?? null, end.air.visibilityM == null ? null : mToMiles(end.air.visibilityM)));
+    const leaving = frame.skyEnds ? THREE.MathUtils.smoothstep(frame.skyEnds.share, SUN_HANDS.at - SUN_HANDS.wide, SUN_HANDS.at + SUN_HANDS.wide) : 0;
+    const fogHere = frame.skyEnds ? fogEnd(frame.skyEnds.from) * leaving + fogEnd(frame.skyEnds.to) * (1 - leaving) : fogBetween;
     cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
     // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
     // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
@@ -1414,7 +1421,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
-    ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
+    ringMat.uniforms.uRingSeen.value = fallSeen(rain); // D1411 (a head by D1449): the rain's rings and crowns fade with the leaving fall
+    ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     rainFieldOwn.set(rain, rainBirthsNow, envU.uLoop.value, loopSec); // the water's line (Dec 12, 2026): the field's rings gather and thin with the rain's veil
