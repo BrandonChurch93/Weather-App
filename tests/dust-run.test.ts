@@ -504,7 +504,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float onCurl = max(-vOff, 0.0);');
   });
 
-  it('travels its torn plumes as one body, slower than the stream, and a lull wears them thinner: never carried off, never bare, never faded where they stand', () => {
+  it('travels its torn plumes as one body, slower than the stream, and a lull takes none of their dust: never carried off, never bare, never faded where they stand', () => {
     // They go whole pattern lengths a cycle (the loop closes), fewer than the stream's and never none.
     expect(RUN.dark.travel).toBeGreaterThan(0);
     expect(RUN.dark.travel).toBeLessThan(1);
@@ -517,11 +517,8 @@ describe("the dust's run along the glass", () => {
       expect(slow).toBeLessThanOrEqual(patterns);
     }
     expect(runTravel(RUN.mostPatterns)).toBeLessThan(RUN.mostPatterns);
-    // At a lull's clearest they keep the greater part of their dust.
-    expect(RUN.dark.lull).toBeGreaterThan(0.5);
-    expect(RUN.dark.lull).toBeLessThanOrEqual(1);
-    // The lull takes dust under the same billows (the smoke's own measure); what the plume hides is not faded by it.
-    expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, uRunTravel.y * (body + ');
+    // No event is in the smoke's own measure, and what the plume hides is not faded by one.
+    expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, body + ');
     expect(RUN_FRAG).toContain(' * uRunPlumeHere, 0.0, 1.0);');
     expect(RUN_FRAG).not.toContain('carried *');
     // Its far end keeps its dust longer than a pale plume's; its grit is thrown under the root; behind type its pale body hides nothing.
@@ -563,7 +560,7 @@ describe("the dust's run along the glass", () => {
     expect(S.spray.chip[0]).toBeGreaterThan(0);
     expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
     expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
-    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunTravel.z, fract(chip * 57.0) * fract(chip * 57.0));');
+    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunTravel.y, fract(chip * 57.0) * fract(chip * 57.0));');
     expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser));');
   });
 
