@@ -224,7 +224,7 @@ export interface Source {
 
 /** The Map's place at an hour, read off the fields of a set (`loadHour`): null with no word. */
 type HourReader = (step: number, place: { latitude: number; longitude: number }, atMs?: number | null) => Promise<MapHour['place']>;
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; winds?: 'asked' | 'read'; windLayer?: LayerRead | null; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[]; rainReader?: () => Promise<RainCells | null>; rainAsked?: boolean; hourReader?: HourReader } | { failed: string };
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; winds?: 'asked' | 'read'; windLayer?: LayerRead | null; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[]; stepViewed?: readonly string[]; rainReader?: () => Promise<RainCells | null>; rainAsked?: boolean; hourReader?: HourReader } | { failed: string };
 
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
@@ -911,7 +911,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (address.route !== 'map' || address.step === 0 || layer === undefined) return Promise.resolve();
     const key = keyOf(address);
     const found = held.get(key);
-    if (!isHeld(found) || found.stepLayers?.includes(layer)) return Promise.resolve();
+    if (!isHeld(found)) return Promise.resolve();
+    // Live: a place put in view after a layer's hours were read (held for the view, not saved) was read under none of
+    // them, and its chip stood with a name and no number at every hour after NOW (seen Dec 13, 2026, 8:08 PM MT, Boise
+    // put in view on Temperature at step 3). The layer is read once more for it; `stepViewed` keeps who was read for.
+    const viewed = found.way === 'live' ? found.values.places.filter((place) => !found.values.saved.includes(place.id)).map((place) => `${layer}|${place.id}`) : [];
+    if (found.stepLayers?.includes(layer) && viewed.every((one) => found.stepViewed?.includes(one))) return Promise.resolve();
     // Live: the same read off the data repo, at the instant of the set as it is held.
     const [reader, bytes] = [outside, outsideBytes];
     const liveAt = found.made?.instantMs ?? lastMs;
@@ -937,7 +942,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
           if (guard.stopped(DATA_REPO_HOST) || repoRefusals !== refusedBefore) return;
           if (read !== null) readAgain(key, now.made?.instantMs ?? liveAt, { mapSteps: mergedSteps(now.made?.mapSteps, read) });
           const again = held.get(key);
-          if (isHeld(again)) held.set(key, { ...again, stepLayers });
+          if (isHeld(again)) held.set(key, { ...again, stepLayers, stepViewed: [...new Set([...(again.stepViewed ?? []), ...viewed])] });
           if (read !== null) tell();
           return;
         }
