@@ -1404,6 +1404,16 @@ export const LOW_GLOW = {
   // iPad's height at 1.725 (it was tried at 1.83), that line stands on 0.159 at 7:20 PM and 0.160 at 7:30 PM and the
   // ring's 8 PM on 0.111 and 0.119 (MEASURED in the lab of the look by the kit's judge).
   underDownSky: 0.4,
+  // farByLayout (the lead's D1539, Dec 13, 2026): the reach, height, tint and held height a layout's glow takes with
+  // the camera at the Places seat, where the row above it is the one at Now's. The iPad row above was fitted beside
+  // approved iPad 01 Now and is by layout, so it reached Places too: behind the jars the band stood a wide pale lilac
+  // bar (146, 117, 135 in the box x 462 to 498, y 520 to 560 of 1194 by 834, between the second and third jars, the
+  // made day at 7:42 PM) where approved iPad 16 has a dusky rose (92, 69, 98) and main 35a6605b had 101, 75, 90
+  // (MEASURED). The row here is main 35a6605b's iPad row, as it was. Between the two seats the glow goes over evenly
+  // with the camera's distance from the stage's upright (index.ts lowGlowSeat): whole at the Places seat's distance
+  // (camera.screens.places of config/showcase.json) and none at or nearer than the farthest other level seat of the
+  // layout, so every other seat keeps the row above, to the bit. A layout not named has one row at every seat.
+  farByLayout: { ipad: { reachDeg: 3.1, heightDeg: 1.5, tint: [1, 0.66, 2.8], levelDeg: 0 } } as Record<string, { reachDeg: number; heightDeg: number; tint: readonly [number, number, number]; levelDeg: number }>,
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
     ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },

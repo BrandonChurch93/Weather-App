@@ -89,7 +89,8 @@ uniform vec3 uSunBand, uHaze;
 uniform vec3 uHazeOwn;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
-uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
+uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide, uLowGlowFar, uLowGlowFarGain;
+uniform float uLowGlowSeat;
 uniform vec3 uNightCloud;
 // The northern lights' strength and the sine of the dark shore's highest top (index.ts setSky); 0, 0 in other kinds.
 uniform vec3 uAurora;
@@ -642,27 +643,31 @@ vec3 skySunGlow(vec3 d){
 // The low glow (D148): authored, a painted light of the approved pictures, given by layout. A band on the horizon
 // that only adds; its colour is the sun where it meets the low cloud, after the low air on the way.
 vec3 skyGlow(vec3 d){
-  float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - uLowGlow.x; // degrees from the glow, along the horizon
+  // The row at the Places seat (LOW_GLOW.farByLayout) by the camera's share of that seat (uLowGlowSeat): the row's
+  // own at 0, to the bit, and where the layout has one row the two are the same numbers.
+  vec3 lowAt = uLowGlowSeat >= 1.0 ? uLowGlowFar : uLowGlow + (uLowGlowFar - uLowGlow) * uLowGlowSeat;
+  vec3 lowGain = uLowGlowSeat >= 1.0 ? uLowGlowFarGain : uLowGlowGain + (uLowGlowFarGain - uLowGlowGain) * uLowGlowSeat;
+  float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - lowAt.x; // degrees from the glow, along the horizon
   float el = safeAtan(max(d.y, 0.0), length(d.xz)) * ${f(180 / Math.PI)};
   // One smooth fall up and to both sides, with no flat top and no end: the distance from the glow's foot in its own
   // two measures, to the power LOW_GLOW.fall.
   // Toward the left of its foot the fall along the horizon is longer by the layout's leftReach (uLowGlowHide.z).
-  float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));
+  float reach = lowAt.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));
   // Where the light is the longer to the left (leftReach over 1) its short right side thins out the slower the
   // farther: past endFrom of its reach the distance along the horizon counts by its root, so the light has no end one
   // can point at (D190). The measure is unbroken at the foot and at endFrom.
   float ra = abs(az) / max(reach, 1e-2);
   ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * clamp((uLowGlowHide.z - 1.0) / ${f(Math.max(...Object.values(LOW_GLOW.byLayout).map((row) => row.leftReach - 1), 1e-3))}, 0.0, 1.0) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
-  float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
+  float r = length(vec2(ra, el / max(lowAt.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
   // Its form is a level streak (LOW_GLOW.ownLiftDeg, ownEnd): one height along its length over the line, a soft end;
   // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
   // Toward its end it thins as it dims (LOW_GLOW.ownThin), so the end is a point that goes out and not the square end of a bar.
-  float ownLeft = 1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2));
-  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2), ${f(LOW_GLOW.ownFall)})) * ownLeft;
+  float ownLeft = 1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(lowAt.y, 1e-2));
+  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(lowAt.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2), ${f(LOW_GLOW.ownFall)})) * ownLeft;
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_GLOW.wideDeg[0] * LOW_GLOW.wideDeg[0])} + el * el / vec3(${f(LOW_GLOW.wideDeg[1] * LOW_GLOW.wideDeg[1])}, ${f(LOW_GLOW.wideDeg[2] * LOW_GLOW.wideDeg[2])}, ${f(LOW_GLOW.wideDeg[3] * LOW_GLOW.wideDeg[3])})));
-  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
+  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * lowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
 }
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the

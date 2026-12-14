@@ -55,7 +55,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uSunGlow: { value: writable() }, uSunGlowAt: { value: [0, 1, 0] }, uSunGlowNear: { value: [0, 1, 0] }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckWhole: { value: 0 }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uSkySlow: { value: 0 }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowFar: { value: writable() }, uLowGlowFarGain: { value: writable() }, uLowGlowSeatM: { value: [0, 0] }, uLowGlowSeat: { value: 0 }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uLowSun: { value: writable() }, uSunGlow: { value: writable() }, uSunGlowAt: { value: [0, 1, 0] }, uSunGlowNear: { value: [0, 1, 0] }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckLean: { value: DECK_RELIEF.lean }, uDeckHeavy: { value: writable() }, uDeckTint: { value: [1, 1, 1] }, uDeckDusk: { value: writable() }, uDeckLate: { value: writable() }, uDeckGrey: { value: 0 }, uDeckSeen: { value: writable() }, uDeckWhole: { value: 0 }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uWallOwn: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -200,6 +200,16 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
   put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
   if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
+  // The glow at the Places seat (LOW_GLOW.farByLayout): the row's place and gain there, and the two distances the
+  // camera goes between (lowGlowSeatM). Where the layout names no such row the place and gain are the row's own, so
+  // the glow is one at every seat, to the bit.
+  const far = (glow && state.layout && LOW_GLOW.farByLayout[state.layout]) || null;
+  const farKeep = glowHeld(far ? far.levelDeg : 0, state.sunAltitudeDeg, heightM, visibilityKm);
+  put(u.uLowGlowFar, far && glow && !own.place ? [glow.atDeg, far.reachDeg, far.heightDeg] : (u.uLowGlow.value as number[]));
+  put(u.uLowGlowFarGain, far && glow ? [glow.gain * far.tint[0] * glowLow * farKeep[0], glow.gain * far.tint[1] * glowLow * farKeep[1], glow.gain * far.tint[2] * glowLow * farKeep[2]] : (u.uLowGlowGain.value as number[]));
+  // The distances stand for every layout, so a change of size mixes two true pairs; with one row they move nothing.
+  const seatM = state.layout ? lowGlowSeatM(state.layout) : [0, 0], seatHeld = u.uLowGlowSeatM.value as number[];
+  seatHeld[0] = seatM[0]!; seatHeld[1] = seatM[1]!;
   // The low sun's colour in the open sky (LOW_SUN): the sun's bearing and the kind's share at this sun height; its
   // mean over the ring joins the horizon's fill. 0 in a kind not named and at every other hour, to the bit.
   const warm = lowSunColour(kind, sunRest, state.sunAltitudeDeg);
@@ -285,6 +295,38 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
  * light is as authored there to the bit. It is the frame's, as the shade is: `setSkyShade` fills it once a frame
  * and no end of a cross-over keeps it.
  */
+/**
+ * THE LOW GLOW'S TWO SEATS (LOW_GLOW.farByLayout; the lead's D1539): the two distances from the stage's upright the
+ * glow goes between on a layout, metres, read from config/showcase.json: the farthest level seat of the layout but
+ * Places (`camera.now` and every `camera.screens` row with a distance), and the Places seat's own. 0, 0 where the
+ * Places seat is not the farther.
+ */
+export function lowGlowSeatM(layout: string): [number, number] {
+  const held = SEAT_M.get(layout);
+  if (held) return held;
+  const cam = showcase.camera as unknown as { now: Record<string, { distanceM?: number | null } | undefined>; screens: Record<string, Record<string, { distanceM?: number | null } | undefined> | undefined> };
+  const far = cam.screens.places?.[layout]?.distanceM ?? 0;
+  let near = cam.now[layout]?.distanceM ?? 0;
+  for (const name in cam.screens) if (name !== 'places') near = Math.max(near, cam.screens[name]?.[layout]?.distanceM ?? 0);
+  const pair: [number, number] = far > near && near > 0 ? [near, far] : [0, 0];
+  SEAT_M.set(layout, pair);
+  return pair;
+}
+const SEAT_M = new Map<string, [number, number]>();
+
+/**
+ * The share of the Places seat's row in the low glow for a camera place and the two distances (lowGlowSeatM): 0 at
+ * or nearer than the first, 1 at or past the second, evenly between; 0 with no camera place, on a view with no
+ * horizon (the Map) and where the two distances are 0. It is the frame's, as the shade is: `setSkyShade` fills it
+ * once a frame and no end of a cross-over keeps it.
+ */
+export function lowGlowSeat(position: readonly number[] | null | undefined, seatM: readonly number[], horizonY: number | null | undefined): number {
+  const near = seatM[0] ?? 0, far = seatM[1] ?? 0;
+  if (!position || horizonY == null || !(far > near)) return 0;
+  const t = Math.max(0, Math.min(1, (Math.hypot(position[0] ?? 0, position[2] ?? 0) - near) / (far - near)));
+  return t * t * (3 - 2 * t);
+}
+
 export function sunGlowNear(position?: readonly number[] | null): [number, number, number] {
   const rest = showcase.camera.now.desktop;
   const away = position ? Math.hypot(position[0] ?? 0, position[2] ?? 0) : 0;
@@ -342,6 +384,7 @@ export function shadeKindShare(air?: ShadeAir | null): number {
  */
 export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON, air?: ShadeAir | null): void {
   if (u.uSunGlowNear) put(u.uSunGlowNear, sunGlowNear(camera?.position)); // the warm light of a kind in a close view (SUN_GLOW.near): the frame's, as the shade is
+  if (u.uLowGlowSeat && u.uLowGlowSeatM) u.uLowGlowSeat.value = lowGlowSeat(camera?.position, u.uLowGlowSeatM.value as number[], camera?.horizonY); // the low glow's share of its Places row (LOW_GLOW.farByLayout): the frame's, as the shade is
   const kindShare = shadeKindShare(air);
   const given = on && kindShare > 0 && shade && camera && camera.horizonY != null ? shade : null;
   const seen = given && kindShare < 1 ? { ...given, blocks: given.blocks.map((block) => ({ ...block, share: (block.share ?? 1) * kindShare })) } : given;
@@ -366,7 +409,7 @@ const SKY_LIGHT_NAMES: readonly string[] = ['uSunCol', 'uSunSeen', 'uSunBand', '
 export type SkyEnd = Record<string, number | number[]>;
 const skyKeep = (u: SkyUniforms): SkyEnd => {
   const end: SkyEnd = {};
-  for (const name in u) if (!name.includes('Shade') && name !== 'uSunGlowNear') { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
+  for (const name in u) if (!name.includes('Shade') && name !== 'uSunGlowNear' && name !== 'uLowGlowSeat') { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
   return end;
 };
 /** One end's numbers, written back into the holders. */
