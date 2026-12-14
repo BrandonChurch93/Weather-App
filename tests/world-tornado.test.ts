@@ -137,4 +137,22 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(spiralDress(1).ior).toBe(1);
     expect(read('src/world/glass/dress.ts')).toContain('if (opts.ior !== undefined) own.uIor = { value: opts.ior };');
   });
+
+  it('LAB (D1567): the spiral\'s lit masses show a flash of light() in the flash\'s own colour, by a named share while a flash gives light and none otherwise', () => {
+    const plain = glassFrag(1, false, 'solid', false, { small: true, body: 3 }), tinted = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true });
+    // One uniform and one guarded line, only in a dress with a tint; added over the tint, by the heart's own share, so the dark body takes none.
+    expect(plain).not.toContain('uMilkGlow');
+    expect(tinted.split('uMilkGlow').length - 1).toBe(3);
+    expect(tinted).toContain('Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs; if(uMilkGlow > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby) * (uMilkGlow * hs); }');
+    const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
+    expect(dress).toContain('own.uMilkGlow = { value: 0 }; }'); // nought as dressed: a body that is never told shows none
+    expect(dress).toContain('if (own.uMilkGlow) own.uMilkGlow.value = glow;');
+    // The share is the pipeline's, a frame at a time: 0 unless a flash's light is entered, so a frame with no flash is drawn as it was; whole by day, its night share after dusk.
+    expect(pipeline).toContain('spiral.milkNear?.(0, boltsLit > 0 ? lab?.glow ?? g.share * (1 - (1 - g.night.share) * (1 - byAlt((deg) => THREE.MathUtils.smoothstep(deg, g.night.sunDeg[0], g.night.sunDeg[1])))) : 0); }');
+    expect(TORNADO.glow.share).toBeGreaterThan(0);
+    expect(TORNADO.glow.night.share).toBeGreaterThan(0);
+    expect(TORNADO.glow.night.share).toBeLessThan(1);
+    expect(TORNADO.glow.night.sunDeg[0]).toBeLessThan(TORNADO.glow.night.sunDeg[1]);
+    expect(spiralDress(0.263).milk?.near).toBeUndefined(); // the body's own share of the small lights before the tint stays none
+  });
 });

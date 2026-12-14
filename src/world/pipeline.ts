@@ -1155,6 +1155,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       } else {
         const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
+        // LAB (the world's builder, Dec 14, 2026, the lead's order D1567; LAB ONLY): the spiral's lit masses show the glow's light of light() while a flash gives light, in the light's own violet, by a named share
+        // (TORNADO.glow: whole by day, its night share after dusk); 0 with no flash, so a frame with none is drawn as it was. `__labGlow.glow` names another share for a measure.
+        { const g = TORNADO.glow, lab = (globalThis as { __labGlow?: { glow?: number } }).__labGlow; spiral.milkNear?.(0, boltsLit > 0 ? lab?.glow ?? g.share * (1 - (1 - g.night.share) * (1 - byAlt((deg) => THREE.MathUtils.smoothstep(deg, g.night.sunDeg[0], g.night.sunDeg[1])))) : 0); }
         formed(spiral, object);
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
@@ -1294,6 +1297,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
+    if ((globalThis as { __labGlow?: { off?: boolean } }).__labGlow?.off) flashes = []; // LAB (D1567): the same frame with no flash, to measure a flash against
     const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
     // The cloud's middle and its size as the frame has them: the built ones where the frame's glass is the built width.
     const heartHere = sized.share === 1 ? [heartAt.x, heartAt.y, heartAt.z] as const : toFrame([heartAt.x, heartAt.y, heartAt.z], sized.low, sized.share);

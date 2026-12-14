@@ -318,6 +318,8 @@ export interface GlassDress {
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void;
   /** How far the vapour of a dress with `milk.flow` has moved, in tiles of its noise, for the draws that follow (until it is called again). A whole tile is the same picture. Nothing for a dress with no flow. */
   milkClimb(tiles: number): void;
+  /** The share of light()'s nearby lights the body's vapour takes, for the draws that follow (until it is called again): the dress's own `milk.near` where this is never called. The weather's short lights (a flash) are entered for some frames only, so a body that is to show them is given its share for those frames and 0 for the rest. Nothing for a dress with no `milk`. */
+  milkNear(share: number, glow?: number): void;
   /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
   /**
    * A ball drawn before this body shows through it (the lead's ruling of Dec 8, 2026, 9:21 PM MT: a sun behind its
@@ -537,7 +539,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uMilk = { value: new THREE.Vector4(opts.milk.sigmaPerM, opts.milk.tileM, opts.milk.noise, opts.milk.bright) };
       own.uMilkLook = { value: new THREE.Vector4(opts.milk.cover, opts.milk.sun, opts.milk.thinBright ?? 0, opts.milk.facet ?? 0) };
       own.uMilkEven = { value: opts.milk.sunEven ?? 0 };
-      if (opts.milk.tint) { own.uMilkTint = { value: new THREE.Vector4(...opts.milk.tint, opts.milk.litPerM ?? 0) }; own.uMilkHeart = { value: new THREE.Vector4(...(opts.milk.heart ?? [0, 0, 0, 1])) }; }
+      if (opts.milk.tint) { own.uMilkTint = { value: new THREE.Vector4(...opts.milk.tint, opts.milk.litPerM ?? 0) }; own.uMilkHeart = { value: new THREE.Vector4(...(opts.milk.heart ?? [0, 0, 0, 1])) }; own.uMilkGlow = { value: 0 }; }
       own.uMilkNear = { value: opts.milk.near ?? 0 };
       if (opts.milk.flow) own.uMilkClimb = { value: 0 };
       if (opts.milk.flow) own.uMilkWisp = { value: new THREE.Vector4(...(opts.milk.wisp ?? [0, 0, 1, 1])) };
@@ -765,9 +767,13 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   function milkClimb(tiles: number): void {
     if (own.uMilkClimb) own.uMilkClimb.value = tiles;
   }
+  function milkNear(share: number, glow = 0): void {
+    if (own.uMilkNear) own.uMilkNear.value = share;
+    if (own.uMilkGlow) own.uMilkGlow.value = glow; // a dress with a `tint`: the lit masses' share of the same lights in the lights' own colour, over the tint
+  }
   function fireLight(share: number): void {
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, milkNear, fireLight, warmBuffers };
 }

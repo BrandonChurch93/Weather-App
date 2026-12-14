@@ -51,6 +51,13 @@ export const TORNADO = {
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
+  // LAB (Dec 14, 2026, the lead's order D1567): the page's `lightning.glow` (MOTION 3.19: purple, inside the spiral, 3 a schedule). The flash's light was entered in light()
+  // and nothing of the spiral read it: MEASURED on main f21aa1e8, Desktop, beat 17 (frame 1020), the same frame with the flash and without, the cloud's box rose 0.18 in 100 at
+  // 5:00 PM and 1.99 in 100 at 11 PM. `share`: what the spiral's lit masses (its arms and its heart, by the heart's own share) show of light()'s nearby lights, in the lights' own
+  // colour, over the tint; `night`: what is left of that share after dusk, between the two sun heights (the flash is fit at deep night and given at most 4 times by day, so
+  // the same share by night stood many times higher: 30 raised the box 6.89 in 100 at 5:00 PM and 44.62 at 11 PM). Set so the box's own mean rises under 10 in 100 (law M10's
+  // number, read on the cloud's box, not only on the frame).
+  glow: { share: 40, night: { share: 0.065, sunDeg: [-6, -1] as const } },
   // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).

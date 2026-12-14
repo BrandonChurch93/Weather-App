@@ -34,7 +34,7 @@ describe('a dressed body\'s own lights', () => {
     expect(dress).toContain('inner(lights: readonly GlassInnerLight[]): void;');
     expect(dress).toContain("if (opts.inner && opts.body !== 'solid') throw new Error('dressGlass: `inner` is for a solid body');");
     expect(dress).toContain('if (list.length > GLASS.innerMost) throw new Error(');
-    expect(dress).toContain('return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, fireLight, warmBuffers };');
+    expect(dress).toContain('return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, milkNear, fireLight, warmBuffers };');
   });
 
   // The same sum as the shader's, by hand: one light, the sight straight through its middle and one radius beside it.
