@@ -71,6 +71,15 @@ const quiet = process.argv.includes('--failing');
 const cssFile = arg('css');
 const css = cssFile ? readFileSync(cssFile, 'utf8') : null;
 const tag = arg('tag');
+/**
+ * `--pagemove=now>week --at=108,112 --start=33`: every case is drawn in the move from the first page to the second, at each
+ * film frame of `--at` counted from the move's start, the move begun at bar `--start` (as `window.drawn.setMove` takes it).
+ * A run's name then begins "at N" and its stills end "-atN"; the JSON is type-ground-move.json (with the tag, where one is
+ * given), so a move's run never writes over the plain run's. With no `--pagemove` nothing of the file's output changes.
+ */
+const pageMove = arg('pagemove')?.split('>') ?? null;
+const moveAts = pageMove ? (arg('at') ?? '118').split(',').map(Number) : [null];
+const moveStart = Number(arg('start') ?? 33);
 /** `--reduced`: every case is drawn under reduced motion (law M10), told to the page as a check tells it in capture (`window.drawn.setReducedMotion`). */
 const reduced = process.argv.includes('--reduced');
 /**
@@ -135,16 +144,23 @@ await withApp(async ({ browser, origin }) => {
   const bench = await browser.newPage();
   for (const layout of layouts) {
     const format = formatFor(config, layout);
-    for (const { route, kind, query: own, to } of cases) {
+    for (const at of moveAts) for (const { route, kind, query: own, to } of cases) {
       const words = [own, extra].filter(Boolean).join('&');
       const query = [kind ? `kind=${kind}` : null, words].filter(Boolean).join('&');
-      const name = `${layout} ${route}${kind ? ` ${kind}` : ''}${to ? ` to ${to}` : ''}${words ? ` ${words}` : ''}`;
-      const file = `${layout}-${route}${kind ? `-${kind}` : ''}${to ? `-to-${to}` : ''}${words ? `-${words.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}`;
+      const name = `${at === null ? '' : `at ${at} `}${layout} ${route}${kind ? ` ${kind}` : ''}${to ? ` to ${to}` : ''}${words ? ` ${words}` : ''}`;
+      const file = `${layout}-${route}${kind ? `-${kind}` : ''}${to ? `-to-${to}` : ''}${words ? `-${words.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}${at === null ? '' : `-at${at}`}`;
       const app = await openCapture(browser, origin, format, query, route);
       try {
         if (css) await app.page.addStyleTag({ content: css });
         if (reduced) await app.page.evaluate(() => window.drawn.setReducedMotion(true));
-        await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
+        if (at !== null) {
+          // A page's move at film frame `at` from its start: the frame is the move's own, set as a film sets it.
+          const q = [words, format.query].filter(Boolean).join('&');
+          await app.page.evaluate(async ([from, there, start, n]) => {
+            const bar = window.drawn.info().barSeconds;
+            await window.drawn.setMove({ from, to: there, startedAtBars: start, lengthBeats: null }, null, start + n / 60 / bar);
+          }, [`/${pageMove[0]}?${q}`, `/${pageMove[1]}?${q}`, moveStart, at]);
+        } else await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
         if (to) {
           // The middle of the move: the same bar as the frame just drawn, the move begun half its length before it.
           const address = (one) => `/now?${[`kind=${one}`, words, format.query].filter(Boolean).join('&')}`;
@@ -183,7 +199,7 @@ await withApp(async ({ browser, origin }) => {
   await bench.close();
 });
 
-writeFileSync(join(OUT, 'type-ground.json'), `${JSON.stringify({ frame: FRAME, percentile: PERCENTILE, inkStep: INK_STEP, route, rows, faults }, null, 1)}\n`);
+writeFileSync(join(OUT, pageMove ? `type-ground-move${tag ? `-${tag}` : ''}.json` : 'type-ground.json'), `${JSON.stringify({ frame: FRAME, percentile: PERCENTILE, inkStep: INK_STEP, route, rows, faults }, null, 1)}\n`);
 if (faults.length > 0) {
   console.error(`type-ground: ${faults.length} fault(s) in ${judged} runs`);
   for (const fault of faults.slice(0, 400)) console.error(`  ${fault}`);
