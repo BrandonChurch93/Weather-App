@@ -10,6 +10,7 @@ import { glassFrag } from '../src/world/glass/shaders';
 import { dropShare, farVisibilityKm } from '../src/world/sky/air';
 
 const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+const OTHER_KINDS = ['sunny', 'partly_cloudy', 'cloudy', 'rain', 'showers', 'rainbow', 'heavy_rain', 'thunderstorm', 'snow', 'blizzard', 'ice', 'haze', 'smoke', 'dust', 'windy', 'hot', 'cold', 'tornado', 'hurricane', 'clear_night', 'stars', 'partly_cloudy_night', 'full_moon', 'northern_lights'];
 
 describe('the large cloud\'s clear body holds the blue of the sky above', () => {
   const large = glassFrag(0, true, 'shell', true, { vapour: 'lift', arrival: true });
@@ -45,14 +46,23 @@ describe('the large cloud\'s clear body holds the blue of the sky above', () => 
     expect(pipeline).toContain('cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;');
     expect(pipeline).toContain('const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));');
     expect(dropShare(farVisibilityKm('fog', null))).toBe(1);
+    // D1434: the kind's own word is taken beside the reading and the larger stands, at rest as in a move (a move's one eased reading crosses fog's ends only near its end).
+    expect(pipeline).toContain('const fogOwn = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, null));');
+    expect(pipeline).toContain('const fogBy = (of: (kind: string | null | undefined) => number) => between === null ? of(frame.air.kind) : of(airBetween.kindFrom) * (1 - between) + of(airBetween.kindTo) * between;');
+    expect(pipeline).toContain('const fogHere = Math.max(fogBy(fogOf), fogBy(fogOwn));');
     for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(1 - (1 - blue.fog) * dropShare(farVisibilityKm(kind, null))).toBe(1);
+    // Every other kind's own word is exactly 0, so the larger of the two is its reading's share alone: no other kind moves.
+    for (const kind of OTHER_KINDS) expect(dropShare(farVisibilityKm(kind, null))).toBe(0);
   });
 
   // Dec 13, 2026 (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face goes down by the same share of the air.
   it('the face\'s sky light keeps a named share of itself in fog and its whole gain, to the bit, in clear air', () => {
     expect(GLASS.faceSky.fog).toBeGreaterThanOrEqual(0);
     expect(GLASS.faceSky.fog).toBeLessThan(1);
-    expect(pipeline).toContain('(glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);');
+    // D1434: on the large cloud's own number, so the small bodies that read the shared one do not move: no frame writes the shared one.
+    expect(pipeline).toContain('cloudWallU.uFaceSky.value.y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);');
+    expect(pipeline).not.toContain('glassU.uFaceSky.value');
+    expect(pipeline.split('uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }').length).toBe(3);
     for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * dropShare(farVisibilityKm(kind, null)))).toBe(GLASS.faceSky.gain);
   });
 });
