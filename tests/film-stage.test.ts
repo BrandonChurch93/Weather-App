@@ -35,7 +35,7 @@ describe('film stage: the echo of the app in the frost', () => {
   it('is the app\u2019s own picture of the frame, taken after the app is drawn and before the layer', () => {
     expect(main).toContain('pen.drawImage(from, 0, 0, width, height);');
     const shown = main.indexOf('await showApp(state, n);');
-    const drawn = main.indexOf('layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);');
+    const drawn = main.indexOf('layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined, icon);');
     expect(shown).toBeGreaterThan(0);
     expect(drawn).toBeGreaterThan(shown);
     // Under the phone and everything else of the layer: laid right after the frost.

@@ -13,6 +13,8 @@ import { DAY_SUN_ALTITUDE_DEG } from '../data/astro/settings';
 import type { SceneInput } from './contract';
 import { corners, seenBy } from './closeup';
 import { SCULPTURE_ID } from './plates';
+import { SHADE_CROSS_FROM } from '../world/shared/shade';
+import { SHADE_LONE_FROM } from '../world/sky/constants';
 
 /** The rows of `look.shade` in the config. */
 interface ShadeRows {
@@ -74,6 +76,34 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
   return [{ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }];
 }
 
+/**
+ * How much of the sculpture is here, 0 to 1 (`WorldShade.keepShare`): its arrival's share where it forms, one less it where it
+ * unforms, its opacity in a fade; 1 where it stands whole, changes under vapour (one object, kind to kind) or the frame stages
+ * none. A leaving sculpture is off the frame's list from the instant its way is done, and its box with it: by this share the
+ * field has already crossed to its form with no box (kit/FAULTS.md rows 538 and 539: the box went at one frame, Now to This
+ * Week, frames 119 to 120).
+ * `lone` says the sculpture stands at one end of the move only (kit/FAULTS.md row 610). Then a sculpture under vapour is one of
+ * two makes of one thing (src/motion/stageMove.ts, `makes`: Now's sculpture and the weather in a dome of Places) and leaves the
+ * list where the move's words change hands, at its half, or joins it there: it is here by how far the move is from its half, as
+ * an unforming one is by its way. MEASURED on b24ac9ba at iPad, Now to Places under rain, frames 120 to 121: 252,902 px moved
+ * over 8 levels in that one frame, 15,627 with this line as a lab (the way back, frames 119 to 120: 252,305 and 15,475).
+ * There the cross begins later (SHADE_LONE_FROM for the shared SHADE_CROSS_FROM): the share is laid out so that the field,
+ * which begins its cross at SHADE_CROSS_FROM gone, begins it when the sculpture is SHADE_LONE_FROM gone.
+ */
+export function shadeKeepShare(objects: readonly WorldObject[], lone = false): number {
+  const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;
+  if (!arrival) return 1;
+  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? loneShare(Math.abs(2 * arrival.share - 1)) : 1;
+  return Math.min(Math.max(here, 0), 1);
+}
+/** A lone sculpture's share as the field reads it: 1 less SHADE_CROSS_FROM when it is SHADE_LONE_FROM gone, straight to both ends. */
+function loneShare(here: number): number {
+  const gone = 1 - here;
+  return 1 - (gone <= SHADE_LONE_FROM ? (gone * SHADE_CROSS_FROM) / SHADE_LONE_FROM : SHADE_CROSS_FROM + ((gone - SHADE_LONE_FROM) / (1 - SHADE_LONE_FROM)) * (1 - SHADE_CROSS_FROM));
+}
+/** The share as a shade carries it: left out where the sculpture is whole, so a frame at rest is the object it was. */
+const kept = (objects: readonly WorldObject[]): { keepShare?: number } => { const share = shadeKeepShare(objects); return share < 1 ? { keepShare: share } : {}; };
+
 /** The shade of a staged frame: the interface's blocks as given, the sculpture's box kept, the fall-off by the frame's short side. */
 export function shadeOf(input: SceneInput, kind: string | null, staged: { camera: WorldCamera; objects: readonly WorldObject[] }): WorldShade {
   const rows = shadeRows(input.config);
@@ -82,6 +112,7 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
     keep: shadeKeep(staged.camera, input.format, staged.objects),
     fallPx: rows.fallShare * Math.min(input.format.width, input.format.height),
     depth: shadeDepth(input, kind),
+    ...kept(staged.objects),
   };
 }
 
@@ -91,10 +122,14 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
  * and its blocks are laid on after (`shadeWithBlocks`). `staged` is the mover's fold of this frame: the keep-out is the sculpture's
  * seen box as it stands at this instant under this instant's camera, so it is the left's on the first frame, the arrived's on the
  * last and goes with the glass between. `depth` is the two ends' depths carried by the mover as any number of a state is.
+ * `lone` is true where a state of the move keeps a box and another keeps none (`shadeKeepShare`).
  */
-export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number): WorldShade | null | undefined {
+export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number, lone = false): WorldShade | null | undefined {
   if (!shade) return shade;
-  return { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
+  const next: WorldShade = { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
+  const share = shadeKeepShare(staged.objects, lone);
+  if (share < 1) next.keepShare = share; else delete next.keepShare;
+  return next;
 }
 
 /**
