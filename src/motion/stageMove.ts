@@ -499,7 +499,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const far = next ? undefined : pairs.get(old.id);
     if (far && far.worn) {
       // LAB: a pair carried told by a value wears the part and the values of the pair's `other` end all the way, its box sized so that its drawn width eases.
-      if (far.way <= 0 || far.way >= 1) { objects.push(far.way <= 0 ? old : far.next); continue; }
+      // At either end of its way it rests as that end's own object; its name is the old screen's until the words change hands, as on its way.
+      if (far.way <= 0 || far.way >= 1) { objects.push({ ...(far.way <= 0 ? old : far.next), id: late ? far.next.id : old.id }); continue; }
       const there = far.worn.toOther ? far.next : old, here = far.worn.toOther ? old : far.next, toward = far.worn.toOther ? far.way : 1 - far.way;
       const sized: MovedObject = { ...here, part: there.part, unit: there.unit, values: there.values, box: [here.box[0] / far.worn.spanOne, here.box[1] / far.worn.spanOne, here.box[2] / far.worn.spanOne] };
       // LAB: the `one` end gives its part its place still (travellers.ts, `placeGiver`): staged where it rests, nothing of it standing,
