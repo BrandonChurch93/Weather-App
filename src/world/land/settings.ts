@@ -722,6 +722,12 @@ export const JARS = {
     },
     wet: { top: 0.5, colour: [1.2, 1.2, 1.3] },
   },
+  // THE CHOSEN PLACE'S WEATHER UNDER ITS CLOUD (kit/FAULTS.md row 610; the lead's D1381; ./dome-inside.ts, `lumpMesh`): a lump of
+  // vapour in the body's box while the stage hands the thing on under its cloud. `masses`: each round's middle (x in the box's
+  // half widths, y in its half heights), its reach in half widths and its cover at its middle; `tall`: a round's height by its
+  // width, in the box's own measures; `core`: the share of a round's reach that is as whole as its middle; `steps`: the corners of a round; `colour` and `most`: as the fog's body (JARS.air).
+  // Working numbers of a first form, no picture's.
+  lump: { masses: [[-0.6, -0.2, 0.38, 0.95], [-0.2, -0.3, 0.42, 0.95], [0.25, -0.3, 0.42, 0.95], [0.62, -0.2, 0.36, 0.95], [-0.3, 0.2, 0.4, 0.95], [0.1, 0.33, 0.42, 0.95], [0.42, 0.13, 0.34, 0.9]], tall: 1.4, core: 0.55, steps: 24, colour: [2, 2, 2.1], most: 1.7 },
   drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;
 

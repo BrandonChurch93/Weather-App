@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -302,6 +302,36 @@ describe('what stands inside the jars of Places', () => {
         const normal = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
         expect(normal[0]! * x + normal[2]! * z, `${i} ${f}`).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('the chosen place\'s weather under its cloud (row 610, a first form): the body\'s box alone holds a lump of vapour, whole where no glass is clear and nothing where all of it is', () => {
+    const body = (arrival?: WorldObject['arrival'], piece = 'body', part: string = DOME_WEATHER): WorldObject => ({ id: 'places.dome.0.weather', part, at: { position: [0, 0, 0] }, box: [0.2, 0.1, 0.1], values: { piece, kind: 'rain', index: 0 }, ...(arrival ? { arrival } : {}) }) as unknown as WorldObject;
+    const cloud = (glass: number, opacity = 1): WorldObject['arrival'] => ({ way: 'cloud', share: 0.5, vapour: 1, glass, opacity, weatherBorn: true });
+    // At rest, and under any way but the cloud's: nothing.
+    expect(lumpCover(body())).toBe(0);
+    expect(lumpCover(body({ way: 'form', share: 0.5, vapour: 1, glass: 0, opacity: 1, weatherBorn: true }))).toBe(0);
+    // Under the cloud: whole at the half of the way (no glass clear), less as the glass clears, nothing at the end; never a step.
+    expect(lumpCover(body(cloud(0)))).toBe(1);
+    expect(lumpCover(body(cloud(1)))).toBe(0);
+    let before = 1;
+    for (let i = 1; i <= 120; i++) { const now = lumpCover(body(cloud(i / 120))); expect(before - now, `${i}`).toBeGreaterThan(0); expect(before - now, `${i}`).toBeLessThan(0.01); before = now; }
+    expect(lumpCover(body(cloud(0, 0.25)))).toBe(0.25);
+    // The fall's box and any other part: nothing.
+    expect(lumpCover(body(cloud(0), 'fall'))).toBe(0);
+    expect(lumpCover(body(cloud(0), 'body', 'domes'))).toBe(0);
+    // The body: one round a mass, in a box one wide and one high about its middle, whole by its cover over each core and nothing at every rim.
+    const mesh = lumpMesh(), L = JARS.lump, each = 2 * L.steps + 1;
+    expect(mesh.pieces).toBe(L.masses.length);
+    expect(mesh.position.length / 3).toBe(L.masses.length * each);
+    expect(mesh.index.length / 3).toBe(L.masses.length * L.steps * 3);
+    for (let i = 0; i < mesh.position.length / 3; i++) {
+      expect(Math.abs(mesh.position[i * 3]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(Math.abs(mesh.position[i * 3 + 1]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(mesh.position[i * 3 + 2]).toBe(0);
+      const soft = 1 - mesh.across[i]! ** 2, cover = soft * soft;
+      // A mass's middle and its core's rim (every second corner after the middle) are whole by its cover; its own rim is nothing.
+      if (i % each === 0 || (i % each) % 2 === 1) expect(cover, `${i}`).toBeCloseTo(L.masses[Math.floor(i / each)]![3]!, 5); else expect(cover, `${i}`).toBe(0);
     }
   });
 });

@@ -8,7 +8,7 @@
 //   the air (the fog, a mist at the foot): the valleys' lines (./valleys.ts), a body of this file's own make (airMesh);
 //   the small lights inside (the storm's, the sun's): light()'s near lights, a group of their own in the stated order
 //     (../light/near.ts), entered in the frame's first pass, so the plate and the glass take the weather's light.
-import { Matrix4, Vector2 } from 'three';
+import { Matrix4, Vector2, Vector3 } from 'three';
 import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
 import { createIconsDrawer, glassHere, makeOf } from '../family/index';
@@ -106,6 +106,40 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
   return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: n };
 }
 
+/**
+ * How far the lump of vapour stands in a jar's body box (kit/FAULTS.md row 610; the lead's D1381): the stage hands the chosen
+ * place's weather on under its own vapour (src/motion/stageMove.ts, `chosenBetween`: way `cloud`, the old part clouding over to
+ * the half of the way and the new one clearing from there), and of the two parts the dome's drew no vapour, so the thing was
+ * gone in one frame at the half. By the arrival alone: whole where no glass is clear, nothing where all of it is, and nothing
+ * for any object that is not the body's box under a cloud.
+ */
+export function lumpCover(one: WorldObject): number {
+  const arrival = one.arrival;
+  return one.part === DOME_WEATHER && one.values.piece === 'body' && arrival?.way === 'cloud' ? Math.min(1, Math.max(0, arrival.vapour * (1 - arrival.glass) * arrival.opacity)) : 0;
+}
+
+/**
+ * The lump (JARS.lump): a few rounds in one upright plane, each whole by its cover over its core and nothing at its rim, in a
+ * box one wide and one high about its middle; the drawer turns it to the eye and gives it the body's box, so one body serves
+ * every size the stage hands on. Drawn by the valleys' program as the air is.
+ */
+export function lumpMesh(): ValleyRibbons {
+  const L = JARS.lump, n = L.steps, position: number[] = [], across: number[] = [], index: number[] = [];
+  for (const [x, y, reach, cover] of L.masses) {
+    const first = position.length / 3;
+    const whole = Math.sqrt(1 - Math.sqrt(cover));
+    position.push(x / 2, y / 2, 0); across.push(whole);
+    // Each corner twice: on the core's rim, as whole as the middle, and on the round's own rim, nothing.
+    for (let i = 0; i < n; i++) {
+      const t = (2 * Math.PI * i) / n, cx = reach * Math.cos(t), cy = reach * L.tall * Math.sin(t), a = first + 1 + 2 * i, b = first + 1 + 2 * ((i + 1) % n);
+      position.push((x + cx * L.core) / 2, (y + cy * L.core) / 2, 0, (x + cx) / 2, (y + cy) / 2, 0); across.push(whole, 1);
+      index.push(first, a, b, a, a + 1, b + 1, a, b + 1, b);
+    }
+  }
+  const at = new Float32Array(position);
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: L.masses.length };
+}
+
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
 const told = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -138,7 +172,7 @@ export function dropsMesh(widthM: number, heightM: number, count: number): Valle
 
 export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const bolts = new Map<string, ReturnType<typeof createBolt>>(), size = new Vector2();
-  const airs = new Map<string, ValleysDrawn>(), model = new Matrix4();
+  const airs = new Map<string, ValleysDrawn>(), model = new Matrix4(), size3 = new Vector3();
   /** The air of a jar's kind and height: one body a kind and a height, made where there is none; a jar whose kind holds no air has none. */
   const airOf = (jar: WorldObject): ValleysDrawn | undefined => {
     const of = airOfKind(jar.values.kind, context.config.kinds), key = jar.values.kind + ' ' + jar.box[1];
@@ -154,6 +188,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
+  /** The lump of vapour, one body for every jar and size: made where there is none. */
+  let lump: ValleysDrawn | undefined;
+  const lumpOf = (): ValleysDrawn => (lump ??= drawValleys(context.renderer, lumpMesh(), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.lump.colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.most }));
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
   const boltOf = (one: WorldObject, here: number) => {
@@ -187,6 +224,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         const [x, y, z] = jar.at.position;
         dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1;
       }
+      // The chosen place's weather under its cloud (row 610): the lump in the body's box as the stage hands it on, turned to the eye.
+      if (light) for (const one of pass.objects) {
+        const cover = lumpCover(one);
+        if (cover <= 0) continue;
+        const [x, y, z] = one.at.position;
+        lumpOf().draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).scale(size3.set(one.box[0], one.box[1], 1)).setPosition(x, y, z), cover, undefined, light); draws += 1;
+      }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) {
         const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), here = jar ? glassHere(jar) ** JARS.bolt.ease : 0;
@@ -201,12 +245,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
+      if (lumpOf().warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next, 1).scene);
       return true;
     },
     info: () => ({ draws, lights }),
-    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); },
+    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); lump?.dispose(); },
   };
 };
