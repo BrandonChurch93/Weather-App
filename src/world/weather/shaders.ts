@@ -267,7 +267,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uKnot, uKnotBy; uniform vec2 uSkirt; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uKnot, uKnotBy; uniform vec2 uSkirt; uniform vec3 uWander; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 // A thread's own light: the least share of it, the skew of its seed toward that least, and the whole's gain.
 float ownLight(vec3 by, float seed){ return by.z * mix(by.x, 1.0, safePow(seed, by.y)); }
@@ -371,7 +371,11 @@ void main(){
   den = mix(den, max(den, uSwell.z * rs * pointK), swellB);
   // A line narrower than a pixel is drawn a share of a pixel wide and dimmed by the same ratio (the floor's law,
   // per pixel). Drawn thinner, a leaning thread met the pixels' middles only here and there and read as dashes.
-  float pxW = max(fwidth(px), 1e-5) * uLensB.z; float denF = max(den, pxW); float across = px / denF;
+  float px1 = max(fwidth(px), 1e-5); float pxW = px1 * uLensB.z;
+  // LAB (row 503): a long thread is not ruled: its line bends aside by its seed, uWander.x pixels at most, over
+  // uWander.y to uWander.z turns of its length, and not at all where it swells into its drop (0: as it stands).
+  px += uWander.x * px1 * sin(6.2831853 * (mix(uWander.y, uWander.z, fract(vInfo.z * 61.3 + 0.37)) * down + fract(vInfo.z * 7.7 + 0.61))) * leadL * (1.0 - max(swell, swellB));
+  float denF = max(den, pxW); float across = px / denF;
   float denC = max(den * inversesqrt(uCore.y), pxW); float acrossC = px / denC;
   // The thread's low end by night is its own wide end, blunt (no bead apart): its light falls over the line's own
   // half width as drawn there, not over the card's soft edge. Where a body shows, the drop at the foot stands there.
