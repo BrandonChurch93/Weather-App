@@ -83,9 +83,22 @@ export function riseInJar(glass: number): number {
 
 /** LAB (the lead's D1662 d): the word under which a thing carried under two names of two parts carries how far it is handed on (`values`; ./settings.ts, `HANDED`). Absent: it is whole in its own part. */
 export const HANDED_SHARE = 'handed';
+/** LAB (the lead's D1794, 2; LAND's line): the word the leaving sculpture bears while the two bodies cross as vapour: how far the Map's own body has come, 0 to 1. Its drawer reads it to draw the sculpture over the land behind it (src/world/pipeline.ts). */
+export const CROSSING_SHARE = 'crossing';
 /** That number by the beats from the frame the name changes (under 0 before it, over 0 after): 1 on that frame, 0 from `HANDED.beats` either side of it, even in time between. */
 export function handedShare(beatsFromHands: number): number {
   return 1 - evenWay(Math.abs(beatsFromHands) / HANDED.beats, HANDED.soft);
+}
+/**
+ * LAB (the lead's D1794, way B for a thing under two names of two parts): how far the ARRIVING name's body is there, by the beats from the frame the name changes:
+ * 0 from `HANDED.cross` beats before it, a half on it, 1 from as many after it, even in time between. The leaving name's is 1 less it: the two sum to 1 on every frame.
+ */
+export function crossShare(beatsFromHands: number): number {
+  return evenWay((beatsFromHands + HANDED.cross) / (2 * HANDED.cross), HANDED.soft);
+}
+/** LAB (D1794, 2): how far each glass of the pair is clear by the beats from that frame: 0 while the two cross (`HANDED.cross` each side), 1 from `HANDED.beats` either side, even in time between. */
+export function clearShare(beatsFromHands: number): number {
+  return evenWay((Math.abs(beatsFromHands) - HANDED.cross) / (HANDED.beats - HANDED.cross), HANDED.soft);
 }
 
 /** What the stage is told of the carried thing on the jar's side of the half. */

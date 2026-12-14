@@ -28,8 +28,8 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, unform } from './ease';
-import { handOver, handedShare, heldLift, keptInJar, keptInsideBy, riseInJar, HANDED_SHARE, KEPT_SHARE, RISE_SHARE } from './kept';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KEPT, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { clearShare, crossShare, handOver, handedShare, heldLift, keptInJar, keptInsideBy, riseInJar, CROSSING_SHARE, HANDED_SHARE, KEPT_SHARE, RISE_SHARE } from './kept';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, HANDED, KEPT, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import { MOVES, type MoveState, type TravellerState } from './moves';
 
@@ -623,7 +623,24 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
       // LAB (the lead's D1662 d; LAND's line): where its part changes with its name it carries how far it is handed on (`HANDED_SHARE`), so no body changes whole in one frame.
       const carried = carriedBetween(old, far.next, far.way, late), fromHands = old.part !== far.next.part ? beatsFromHands(state) : null, handed = fromHands === null ? 0 : handedShare(fromHands);
-      objects.push(withArrival(handed > 0 ? { ...carried, values: { ...carried.values, [HANDED_SHARE]: handed } } : carried, arrives));
+      // LAB (the lead's D1794, way B for the pair; LAND's line): `HANDED.cross` beats each side of that frame BOTH names stand in the list on the one pose, the leaving
+      // name's body at 1 less the arriving one's opacity (`crossShare`), so the two glasses cross and neither is swapped whole in one frame.
+      // SECOND TRY (D1794, 2): at the crossing both are vapour. Each glass is clear by `clearShare`, 0 while the two cross; `handed` goes on the land's body alone.
+      const cross = fromHands === null ? (late ? 1 : 0) : crossShare(fromHands), clear = fromHands === null ? 1 : clearShare(fromHands);
+      if (clear < 1) {
+        const worded = (one: MovedObject): MovedObject => (one.part === HANDED.sculpture ? { ...one, values: { ...one.values, [CROSSING_SHARE]: cross } } : handed <= 0 ? one : { ...one, values: { ...one.values, [HANDED_SHARE]: handed } });
+        // How much of each is there: the sculpture's by its opacity, the land's body by its vapour (SEEN Dec 14, 2026: the land's body at an opacity under 1 is a flat grey
+        // shape, at any glass; its own way to come is its vapour gathering). The two shares sum to 1 on every frame.
+        const there = (one: MovedObject, share: number): { vapour: number; opacity: number } => (one.part === HANDED.sculpture ? { vapour: 1, opacity: share } : { vapour: share, opacity: share > 0 ? 1 : 0 });
+        // The land's body stands in the list all the window through, not there (opacity 0) while its share is 0: it bears `handed` from the window's first frame, by which what
+        // stands round the sculpture leaves evenly (SEEN Dec 14, 2026, iPhone Fog: with the word first borne at F174 the bank went in that one frame, a step of 9.2 against 4.6).
+        const stands = (one: MovedObject, share: number): boolean => share > 0 || one.part !== HANDED.sculpture;
+        const leaving = worded(carriedBetween(old, far.next, far.way, false)), arriving = worded(carriedBetween(old, far.next, far.way, true));
+        if (stands(leaving, 1 - cross)) objects.push(withArrival(leaving, { way: 'cloud', share: state.share, glass: clear, ...there(leaving, 1 - cross), weatherBorn: true }));
+        if (stands(arriving, cross)) objects.push(withArrival(arriving, { ...WHOLE, share: sinceHands(state), glass: clear, ...there(arriving, cross) }));
+        continue;
+      }
+      objects.push(withArrival(carried, arrives));
       continue;
     }
     const made = next ? undefined : makes.get(old.id);

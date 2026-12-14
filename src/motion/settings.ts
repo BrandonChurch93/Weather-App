@@ -350,5 +350,14 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * that frame over which the number runs (0.4: 24 frames of 60 a beat). `soft`: the share of that time over which its pace rises, and falls at the end (`evenWay`); its
  * most in one frame is 1 / ((1 - soft) * 24).
  */
-export const HANDED = { beats: 0.4, soft: 0.15 } as const;
+/**
+ * LAB (the lead's D1794, way B for the pair; LAND's line, not for main): `cross` is the beats each side of the frame the name changes over which BOTH names stand in the
+ * list, the leaving one's opacity at 1 less the arriving one's, so the two sum to 1 (./kept.ts, `crossShare`). 0.1: 6 frames a side; the most in one frame is
+ * 1 / ((1 - soft) * 12), under the 0.10 of D1739.
+ * SECOND TRY (D1794, 2; way B alone failed by sight: two outlines at once and the Map cloud's pane): AT THE CROSSING BOTH ARE VAPOUR, as in the jar (D1739). Each glass clouds
+ * over from `beats` to `cross` before the frame the name changes and clears from `cross` to `beats` after it (./kept.ts, `clearShare`), so the two forms cross as two bodies
+ * of vapour and no glass is swapped for another. The word `handed` is written on the land's body alone (the part that is not `sculpture`): it tells the land which body is
+ * the carried one, and the vapour's layers how far the sculpture is handed on; the sculpture keeps its own vapour whole.
+ */
+export const HANDED = { beats: 0.4, soft: 0.15, cross: 0.1, sculpture: 'glass' } as const;
 export const KEPT = { seatBy: 0.58, lead: 0.08, through: 1, iconBy: [0.9692, 1], cloudBy: [0.9692, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15, riseFrom: 2 / 3 } as const;

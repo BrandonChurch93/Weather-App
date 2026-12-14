@@ -125,11 +125,13 @@ export function cloudLight(arrival: WorldObject['arrival']): number {
  * turn by the share of its way (`MAP_CLOUDS.arrival.stand`). Only a body the stage carries whole (vapour 1, glass 1)
  * is handed: a forming one, a leaving one and one with no arrival stand as at rest.
  */
-export function cloudStand(arrival: WorldObject['arrival']): number {
-  if (!arrival || arrival.vapour < 1 || arrival.glass < 1) return 1;
+export function cloudStand(arrival: WorldObject['arrival'], values?: WorldObject['values']): number {
+  // LAB (D1794, 2): the carried one bears the stage's word `handed` while its glass is clouded over, and stands by its way all the same, so its outline does not step when the glass is clear again.
+  if (!arrival || ((arrival.vapour < 1 || arrival.glass < 1) && typeof values?.handed !== 'number')) return 1;
   return over(MAP_CLOUDS.arrival.stand, unit(arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1));
 }
 
+const OWN_BY_HANDED: boolean = false;
 /**
  * HOW MUCH OF A HANDED CLOUD'S OWN VAPOUR STANDS, 0 to 1 (the lead's ruling D1768 of Dec 14, 2026, 7:56 AM MT, LAB: the
  * Map cloud's own body is drawn at 1 less the handed share, as the sculpture's vapour is in its glass on the other side
@@ -137,8 +139,9 @@ export function cloudStand(arrival: WorldObject['arrival']): number {
  * word `handed` (src/motion/kept.ts, `HANDED_SHARE`): 1 on the frame the part changes, 0 a little after. No such word: 1.
  */
 export function cloudOwn(values: WorldObject['values'] | undefined): number {
+  // LAB (D1794, 2): at the crossing both bodies are vapour, so the Map cloud keeps its own vapour whole; `OWN_BY_HANDED` puts D1768's thinning back.
   const handed = values?.handed;
-  return typeof handed === 'number' ? 1 - unit(handed) : 1;
+  return OWN_BY_HANDED && typeof handed === 'number' ? 1 - unit(handed) : 1;
 }
 
 const clip = new Vector4(), seen = new Matrix4();
@@ -217,7 +220,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           // the clear way under it) and leans back about that foot, the land's own lean, so its side faces the pitched view.
           const turn = object.at.rotation;
           // A handed one comes to that stand from the sculpture's (`cloudStand`); at rest the line below is as it was.
-          const stand = from ? cloudStand(object.arrival) : 1, A = MAP_CLOUDS.arrival;
+          const stand = from ? cloudStand(object.arrival, object.values) : 1, A = MAP_CLOUDS.arrival;
           if (stand < 1) turned.makeRotationX(-mix(A.leanFromDeg, MAP_CLOUDS[kind].leanDeg, stand) * RAD).multiply(move.makeScale(1, mix(heightM / one.tallM, 1, stand), 1));
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
