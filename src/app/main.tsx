@@ -26,7 +26,7 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, debugShadersOf, drawerOf, formatAddress, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
@@ -35,7 +35,7 @@ import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, hol
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { holdFieldZoom } from './fieldZoom';
-import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
+import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame, type GroundStop } from './ground';
 import { coverOf, coverWithPage, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, mapStepAlone, ringClock, type MoveNow } from '../motion';
@@ -938,12 +938,37 @@ function start(): void {
     Object.assign(window.drawn as object, { standMs: () => standMs });
     /** The live road's slide, for a test to see: the layout left and the rest left's size, or null where no slide stands. */
     Object.assign(window.drawn as object, { slideRead: () => (slideFrom === null ? null : { from: slideFrom, rest: slideRest ? [slideRest.W, slideRest.H, slideRest.layout] : null }) });
+    /**
+     * LAB CELL, THE GROUND'S READ IS KEPT WHILE THE DOOR WARMS (kit/FAULTS.md row 639; the lead's D1658 of Dec 14, 2026, 4:11 AM MT; lab only,
+     * no head). STATED by the world seat: a step back to a layout already met, taken while the walk of the doors of the step before is still
+     * in hand, held the page 1,897 ms on Desktop, 1,810 ms of it in the one `getImageData` of `stopsOfFrame`: reading the canvas waits for
+     * every pipeline the card is still building. The way chosen: KEEP THE LAST STOPS. The stops are the sky's rows alone, which the layouts
+     * share (src/app/ground.ts, `stopsOfFrame`), so the stops read at the step that began the walk, off a frame at rest a moment before, are
+     * a fair ground for the next step too. While a walk is in hand (`walking`) and stops are kept for the address shown, a step takes them
+     * and reads nothing; at any other step the canvas is read as before and what is read is kept. No timer and no read off the step's path:
+     * a read is only ever made where main made one. `groundRead`: the last step's, for a test to see (`window.drawn.groundRead()`).
+     */
+    let keptStops: { stops: GroundStop[]; of: string } | null = null;
+    let groundRead: { kept: boolean; ms: number; walking: boolean } | null = null;
+    Object.assign(window.drawn as object, { groundRead: () => groundRead });
+    const stopsNow = (): GroundStop[] | null => {
+      const of = formatAddress(store.address());
+      if (walking && keptStops !== null && keptStops.of === of) {
+        groundRead = { kept: true, ms: 0, walking };
+        return keptStops.stops;
+      }
+      const from = liveClock!.seconds();
+      const stops = stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world));
+      groundRead = { kept: false, ms: (liveClock!.seconds() - from) * 1000, walking };
+      if (stops !== null) keptStops = { stops, of };
+      return stops;
+    };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
       const was = live.drawn.info().format.layout;
       // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
       // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
-      const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
+      const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsNow() : null;
       // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
         slideOld = live.moveNow()?.move;
