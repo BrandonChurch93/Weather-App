@@ -286,17 +286,15 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
       if (cue === waits) running.push({ name: cue.name, share: 0, startBars: span.startBars, strength: 1, by: 'cue', fade: input.reducedMotion, on: cue.on ?? null, waiting: true });
     }
   } else if (input.kind !== null) {
+    // A natural schedule by its name: its events that run now, the moves holding it off.
+    const natural = (name: string, lines: readonly EventLine[]): void => {
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(eventSchedule(input.seed, name, lines), input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+    };
     const lines = linesFor(input.kind, input.reducedMotion);
-    if (lines.some((line) => line.timesPerSchedule > 0)) {
-      const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
-      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
-      for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
-    }
+    if (lines.some((line) => line.timesPerSchedule > 0)) natural(`showcase:${input.kind}`, lines);
     const screens = screenLinesFor(input.screen, input.reducedMotion);
-    if (screens.length > 0) {
-      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
-      for (const one of eventsAt(eventSchedule(input.seed, `screen:${input.screen}`, screens), input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
-    }
+    if (screens.length > 0) natural(`screen:${input.screen}`, screens);
   }
   for (const told of input.moves) {
     const left = told.endBars - input.motionBars;
