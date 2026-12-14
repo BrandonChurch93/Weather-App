@@ -161,6 +161,8 @@ export const copy = {
     visibility: 'VISIBILITY',
     lowestTonight: 'LOWEST TONIGHT',
     lowestToday: 'LOWEST TODAY',
+    /** Where the place has neither a sunrise nor a sunset in the day ahead (a polar night, a polar day): the lead's D1358. */
+    lowestAhead: 'LOWEST AHEAD',
     next6Hours: 'NEXT 6 HOURS',
     past3Hours: 'PAST 3 HOURS',
     sunrise: 'SUNRISE',

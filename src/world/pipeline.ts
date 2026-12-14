@@ -29,7 +29,7 @@ import { RAIN } from './weather/settings';
 import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainDress, rainTurn, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainDress, rainTurn, rainTurnAt, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -52,7 +52,7 @@ import { seaNightTimes, seaOwnAtNight, warmDuskShare, warmNightShare } from './w
 import { seaStormLook, seaStormMud, stormBodyShare, stormCloseSwell } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
-import { TUBE, tubeLine, tubeShare } from './water/tube';
+import { TUBE, tubeLine } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
 import { glitterRead, glitterSpots, roadShare, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
@@ -62,7 +62,7 @@ import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
 import { COLD_HALO, HALO_VERT, HALO_FRAG, haloShare } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
-import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
+import { DIM_FRAG, lightOfShown, POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
@@ -77,6 +77,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
 import type { WorldFrame, WorldObject, WorldSkyEnd } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
 import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
+import { dropShare, farVisibilityKm } from './sky/air'; // the sky's measures of the air: the far visibility of a kind and its share of fog's drops (the clear blue in fog)
 import { REFLOW_TURN } from './sky/constants'; // the share at which the layout of the instant changes its name, the sky's measure
 import { fireShare, registerFamilyParts, rowBare, sunLights } from './family';
 import { kindSunBody, kindSunDay } from './family/settings';
@@ -677,8 +678,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // (rainDress). The texts are the rain's and the crowns' own, so no program is made; the list left and its runs are made in the turn's frame.
   const dressOf = new Map<Layout, ReturnType<typeof rainUniforms>>();
   const dressFor = (of: Layout) => { if (!dressOf.has(of)) dressOf.set(of, rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: of === layout ? focal / kFrame : config.camera.focalPx[of], pixelRatio: pr, layout: of, level, lean: slotU.uLeanK })); return dressOf.get(of)!; };
-  let left: { atBars: number; births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null, turnSeen = false;
-  const leftOf = (from: Layout, atBars: number) => {
+  let left: { births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null;
+  const leftOf = (from: Layout) => {
     const k = RAIN.layoutCount[from] * RAIN.levelCount[level], count = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, k)), inUse = Math.round(RAIN.bornPerShownSecond * loopSec * k);
     if (!slotsBy.has(count)) slotsBy.set(count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH));
     if (!listOf.has(inUse)) listOf.set(inUse, count);
@@ -688,7 +689,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const geo = inst(unit, inUse), mirrorGeo = inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm);
     const crowns = crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture);
     const air = RAIN.hangShownS + fallMostS(inUse);
-    return { atBars, births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
+    return { births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
   };
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
@@ -764,6 +765,19 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
+  // Row 486: the dim of the seen picture (./light/post.ts, DIM_FRAG). The scene as it stands is copied into the
+  // target behind the glass (free once the front is drawn) and written back as the light that shows `keep` of it.
+  const dimTex = new THREE.DataTexture(Uint16Array.from(lightOfShown(GRADE.contrast), (v) => THREE.DataUtils.toHalfFloat(v)), 512, 1, THREE.RedFormat, THREE.HalfFloatType);
+  dimTex.minFilter = dimTex.magFilter = THREE.LinearFilter; dimTex.needsUpdate = true;
+  const dimMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: DIM_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture }, uLightOf: { value: dimTex }, uExposure: postMat.uniforms.uExposure, uContrast: postMat.uniforms.uContrast, uSat: postMat.uniforms.uSat, uKeep: { value: 1 } } });
+  const sDim = single(new THREE.Mesh(quad, dimMat));
+  const dimShown = (keep: number): void => {
+    const into = renderer.getRenderTarget();
+    if (!(keep < 1) || !into) return;
+    copyMat.uniforms.uTex.value = into.texture; renderer.setRenderTarget(rtBehind); renderer.render(sCopy, cam);
+    dimMat.uniforms.uTex.value = rtBehind.texture; dimMat.uniforms.uKeep.value = Math.max(0, keep);
+    renderer.setRenderTarget(into); renderer.render(sDim, cam);
+  };
   // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
   // size of the one before. No config for it, or a strength of zero, draws none of it.
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
@@ -888,12 +902,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
     const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
     const bowRn = BOW.noRing.radiusShare * W * (1 - ringWay) + BOW.ring.radiusM * ringWay, bowLiftN = BOW.noRing.liftM * (1 - ringWay) + BOW.ring.liftM * ringWay;
-    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
+    // The bow's circle stands in the sculpture's own place (`offset`, as the cloud's model above takes it; the lead's D1185 of Dec 13, 2026, kit/spec/MOTION.md line 79): through a change of place the leaving
+    // cloud slides off and its bow goes with it. At a rest the offset is nothing and the circle is where it was, to the bit.
+    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
     // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
-    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);
-    bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);
+    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];
+    bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
@@ -901,7 +917,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
-        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
       }, aEnd);
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
@@ -909,7 +925,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
     const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.z = bowZ; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
@@ -989,7 +1005,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
     // The family's foreign line (Dec 11, 2026): a row with no forecast does not stand (the family's `rowBare`), so the water reads no plate of it: no depth, no disc, no top.
     const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;
-    const stood = standDepths(rowStood.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    // The world's line (Dec 13, 2026; the lead's D1042, row 374): the large sculpture leaves the list on the one frame its way is done and comes on the one frame its
+    // way begins (src/motion/stageMove.ts), and the far depth fell from its own to the plates' in that frame. In a move the depths are read with it and without it
+    // and stand between the two by how much of it is left (its own arrival share), so they are the plates' alone by the frame it is gone. Nothing is carried from
+    // frame to frame; a frame with no arrival on the sculpture, and the opening, read as they did.
+    const stoodOf = (objects: readonly WorldObject[]) => standDepths(objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    const going = frame.opening == null ? rowStood.objects.find((object) => object.part === 'glass' && (object.arrival?.way === 'unform' || object.arrival?.way === 'form')) : undefined;
+    const stood = leavingDepths(stoodOf(rowStood.objects), going ? stoodOf(rowStood.objects.filter((object) => object !== going)) : null, going?.arrival ? (going.arrival.way === 'unform' ? 1 - going.arrival.share : going.arrival.share) : 1);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
     bgMat.uniforms.uTight.value = standTight(frame.objects); // Tonight's hours: their images tight, cut by the waves (the small things' builder's foreign line, Dec 11, 2026)
     { const week = standWeek(frame.objects), band = week ? weekQuietBand(WATER.tightFoot.week[layout], frame.shade?.blocks, rtH / pr) : WATER.tightFoot.band; (bgMat.uniforms.uTightFoot.value as THREE.Vector3).set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]); } // the water's line (Dec 12, 2026): quiet under iPhone's page names and dock, and behind the week's words
@@ -1114,6 +1136,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       for (const object of pass.objects) {
         const share = (object.box[0] * object.at.scale[0]) / W;
         capModel.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]).multiply(capTmp.makeScale(share, share, share)).multiply(capTmp.makeTranslation(0, -cloudCy, 0));
+        formed(backCloud, object); // row 562 (Dec 13, 2026): it leaves and comes by its own arrival; with none it stood whole until the frame it left the list
         backCloud.draw({ name: pass.name, camera: c }, capModel);
       }
     }
@@ -1265,7 +1288,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
     state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
-    { const tube = bgMat.uniforms.uTube.value as THREE.Vector4; tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number); } // the water's: the tube's image by the frame's exposure, read after `state` has set it (./water/tube.ts)
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -1316,7 +1338,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         bgMat.uniforms.uLostA.value = lo.lostA.map((v, i) => v + (hi.lostA[i] - v) * place); bgMat.uniforms.uLostB.value = lo.lostB.map((v, i) => v + (hi.lostB[i] - v) * place); } }
     const byLayout = (of: (l: Layout) => readonly number[]): number[] => { if (!resized) return [...of(layout)]; const to = of(reflow!.to), w = reflowWeight(reflow!.from, reflow!.to, reflow!.share); return of(reflow!.from).map((from, i) => from + (to[i] - from) * w); }; // a layout's own number through the move: the smaller layout's held longer, as the relay's place is
     (bgMat.uniforms.uClose.value as THREE.Vector3).x = standM; (crownMat.uniforms.uClose.value as THREE.Vector3).x = standM;
-    if (reflow) {
+    { // The water's (fault row 595, ruling D1184): written every frame, not only in a move. They were written only while the frame carried a reflow, and the frame after the move's end carries none: the last frame of the move left its mix of the two layouts in these numbers, so a page that came through a size move drew another sea than a fresh page, for good. At rest `byLayout` gives the layout's own numbers, the same the pipeline is made with.
       const u = bgMat.uniforms, one = (of: (l: Layout) => number) => byLayout((l) => [of(l)])[0];
       u.uCrest.value = one((l) => WATER.crestAcross[l]) * crestSide; (u.uChop.value as THREE.Vector2).fromArray(byLayout((l) => WATER.chop[l]));
       (u.uSteepCam.value as THREE.Vector4).fromArray(byLayout((l) => [...WATER.steepCam.relief[l], WATER.steepCam.crossBy[l]]));
@@ -1348,22 +1370,36 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
+    // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
+    // blue, at every hour, and the whole gain stood as a pale patch in the dome where no vapour stands behind. The blue keeps the share GLASS.clearBlue.fog of itself
+    // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
+    // between a move's two kinds by the share of the way.
+    const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
+    const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
+    // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
+    // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
+    (glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
     rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, kind: frame.air.kind, reducedMotion: frame.reducedMotion === true, events: frame.events });
-    // The turn of layout: how long ago and from which layout, by the stage's word on the fall's object where it carries one (a frame asked
-    // alone then draws its turn); where it carries none, the frame this layout arrived in is kept, once for each change of size.
+    // The turn of layout (D1184): the two lists change hands by the move's own clock alone, so a page that came through the move and
+    // a page begun at any frame of it draw the same. The list of the layout left stops its births, and the list of the layout arrived at
+    // begins them, the air's time and a crown's life before the move's END (./weather/setup.ts, rainTurnAt): the last drop of the list
+    // left has landed on the move's last frame and nothing of the turn stands after it. `from` is the other list of the two, whichever
+    // layout this pipeline is made for; the stage's word on the fall's object, where it carries one, is read first as before.
     { const turn = frame.format.reflow ?? null, said = rainTurnSaid(rain, loopSec), hold = RAIN.births.airShownS + CROWN.lifeS / RAIN.S;
       const drop = () => { if (left) [...left.geos, ...left.mats].forEach((made) => made.dispose()); left = null; };
       rainDress(rainOwn, dressFor(turn ? turn.from : layout), dressFor(turn ? turn.to : layout), turn ? turn.share : 0);
-      if (said) { turnSeen = true; if (said.from === layout || said.sinceS > hold) drop(); else if (!left || left.from !== said.from) { drop(); left = leftOf(said.from, frame.motionBars - (said.sinceS * MOTION.loopBars) / loopSec); } }
-      else if (!turn || turn.from === layout) turnSeen = false;
-      else if (turn.from !== layout && !left && !turnSeen) { left = leftOf(turn.from, frame.motionBars); turnSeen = true; }
-      if (left) {
-        const sinceS = said ? said.sinceS : ((frame.motionBars - left.atBars) * loopSec) / MOTION.loopBars;
-        if (sinceS < 0 || sinceS > hold) drop();
-        else { rainTurn(rainOwn.uBirths.value, left.births, sinceS, loopSec); rainBirthsNow = { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, sinceS) }; }
+      const ends = turn && turn.from !== turn.to && (turn.from === layout || turn.to === layout) && turn.ran !== undefined && turn.whole !== undefined;
+      const hand = said ? { from: said.from, sinceS: said.sinceS, leaving: false }
+        : turn && ends ? { from: turn.from === layout ? turn.to : turn.from, sinceS: rainTurnAt(turn.ran!, turn.whole!, hold, loopSec), leaving: turn.from === layout } : null;
+      if (!hand || hand.from === layout || hand.sinceS < 0 || hand.sinceS >= hold || (hand.leaving && hand.sinceS === 0)) drop();
+      else {
+        if (!left || left.from !== hand.from) { drop(); left = leftOf(hand.from); }
+        rainTurn(rainOwn.uBirths.value, left.births, hand.sinceS, loopSec, hand.leaving);
+        rainBirthsNow = hand.leaving ? { ...rainBirthsNow, stoppedS: Math.max(rainBirthsNow.stoppedS, hand.sinceS) } : { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, hand.sinceS) };
       }
     }
     // Where the rain stands: its object's place across and in depth, metres from the sculpture's axis (the rain's own
@@ -1387,7 +1423,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, dim: dimShown, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
     const view = frame.format.diagnostic;
     const layer = view === null ? undefined : LAYER_VIEWS.get(view);
@@ -1526,6 +1562,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
       [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
       noise.dispose();
+      dimTex.dispose(); // the dim's one 512 by 1 picture: a picture, so in the first step (D1088; tests/world-height.test.ts)
       bolt.dispose();
       snowCap?.dispose(); backCloud?.dispose(); funnel?.dispose(); spiral?.dispose();
       feetRings.dispose(); // the water's
@@ -1602,6 +1639,16 @@ export function madeFor(format: { layout: string; capture: boolean }): string {
  */
 export function fitStartHeightM(config: { world: { sculptureWidthM: number } }): number {
   return config.world.sculptureWidthM * GLASS.fitStartShare;
+}
+
+/**
+ * The mirror read's two depths while the large sculpture leaves or comes in a move: between the read with it (`whole`) and the read without it (`bare`) by how
+ * much of it is left (`left`: 1 whole, 0 gone). With no such sculpture (`bare` null), and at either end, the read is the one or the other to the bit.
+ */
+export function leavingDepths(whole: { nearM: number; farM: number }, bare: { nearM: number; farM: number } | null, left: number): { nearM: number; farM: number } {
+  if (bare === null || left >= 1) return whole;
+  if (!(left > 0)) return bare;
+  return { nearM: bare.nearM + (whole.nearM - bare.nearM) * left, farM: bare.farM + (whole.farM - bare.farM) * left };
 }
 
 /**

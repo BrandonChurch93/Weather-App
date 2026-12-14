@@ -52,7 +52,7 @@ export interface WorldFormat {
    * two ends by `share`, so nothing steps in the frame where `layout`, the layout of the instant, changes. Null or absent at rest and
    * in every other move: the layout's own numbers, whole. The runtime fills it (src/capture/drawn.ts).
    */
-  reflow?: { from: Layout; to: Layout; share: number; /** LAB (the ring's entrance): the beats of the move done, and its whole length in beats. */ beat?: number; beats?: number } | null;
+  reflow?: { from: Layout; to: Layout; share: number; /** LAB (the ring's entrance): the beats of the move done, and its whole length in beats. */ beat?: number; beats?: number; /** LAB (D1184, the fall's two lists change hands by the move's own clock): the move's own beats run and its whole length, in plain beats of motion time of the move as it truly runs (a live move lengthened to a beat is the longer), not rescaled; `whole - ran` is the motion time left; given at every share, share 0 too. */ ran?: number; whole?: number } | null;
   /**
    * True where the frame's own layout is Glance (kit/spec/SCREENS.md line 58: smaller than any phone, the showcase, the temperature
    * and the condition, nothing else; line 59: its fallback for a frame that would get Short). Now's stage then places the showcase
@@ -290,6 +290,11 @@ export interface WorldShadeBlock {
    * out: 1, the block whole.
    */
   share?: number;
+  /**
+   * The names of the interface's parts whose type the block shades, joined by ` + ` where blocks were made one (`tab-pill`: the
+   * switch's three words). For the judge's sheets, which say which block shades which type; the field and the drawers do not read it.
+   */
+  name?: string;
 }
 
 /**
@@ -307,6 +312,12 @@ export interface WorldShade {
   fallPx: number;
   /** The field inside a block, 0 to 1: 0 by night and in a kind that is not bright behind type. */
   depth: number;
+  /**
+   * How much of the kept box's sculpture is here, 0 to 1, while it arrives or leaves in a move (its arrival's share). The field
+   * crosses by it between its form round the box and its form with no box, so the box never comes or goes at one frame. Left
+   * out: 1, the sculpture whole.
+   */
+  keepShare?: number;
 }
 
 /** Everything the world needs for one frame. */

@@ -5,6 +5,7 @@
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
 import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { MOON_WORDS, moonSentence } from './moonWords';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
@@ -14,6 +15,62 @@ import { zoneOfPlace } from './zones';
 // ---- named settings of this module (numbers the kit gives with no config key) ----
 
 export const LADDER_STATIONS = 4;
+/**
+ * THE PRESSURE STATION. SEEN from the sources, Dec 13, 2026, 10:05 AM MT, Castaic, California: the four nearest
+ * stations (DLVC1, SAUC1, WMSC1, TCLC1) are fire weather stations with no barometer, so the Live Pressure page stood
+ * with its title and its gauge and nothing else; the nearest airport's station (KSDB) was ninth in the list, 18.5
+ * miles off. Where none of the ladder's four stations is an airport's (an id of four letters), the nearest airport's
+ * station further down the same list is asked too, for the pressure alone, when it stands within this many miles of
+ * the list's first station. A place whose four hold an airport's station asks nothing more. A first form.
+ */
+export const PRESSURE_STATION_MILES = 50;
+/** The forecast grid's feels like is shown beside a reading only when the grid's temperature for the hour is this near the reading (row 606). */
+export const FEELS_GRID_WITHIN_F = 2;
+const AIRPORT_ID = /^[A-Z]{4}$/;
+type Listed = { id: string; latitude: number | null; longitude: number | null };
+/** The pressure station of a list of stations (nearest first, as it comes), or null: the four hold an airport's, or none stands near enough. */
+export function pressureStation<T extends Listed>(list: readonly T[] | null): T | null {
+  const all = list ?? [];
+  const first = all[0];
+  if (!first || all.slice(0, LADDER_STATIONS).some((station) => AIRPORT_ID.test(station.id))) return null;
+  if (first.latitude === null || first.longitude === null) return null;
+  const milesOff = (station: T): number | null => {
+    if (station.latitude === null || station.longitude === null) return null;
+    const north = (station.latitude - first.latitude!) * 69.05;
+    const east = (station.longitude - first.longitude!) * 69.05 * Math.cos((first.latitude! * Math.PI) / 180);
+    return Math.hypot(north, east);
+  };
+  for (const station of all.slice(LADDER_STATIONS)) {
+    const miles = AIRPORT_ID.test(station.id) ? milesOff(station) : null;
+    if (miles !== null && miles <= PRESSURE_STATION_MILES) return station;
+  }
+  return null;
+}
+/** A station of the ladder stands at the place's height when it is within this many feet of it (row 607, the lead's ruling D1216). */
+export const LADDER_HEIGHT_FT = 1500;
+/**
+ * THE ORDER THE LADDER'S FOUR ARE WALKED IN (fault row 607). The weather service lists a place's stations nearest
+ * first and knows nothing of height. SEEN from the sources, Dec 13, 2026: Honokaa, Hawaii (the forecast grid's height
+ * for it 755 ft) read 44 degrees from Bradshaw Army Airfield in the saddle at 6,138 ft while Hilo's airport, second in
+ * its list, stood at 36 ft; North Lakeport, California (1,375 ft) read a ridge station at 4,807 ft with Ukiah's
+ * airport (597 ft) third. The ladder walks first the stations of its four that stand within `LADDER_HEIGHT_FT` of the
+ * place's height (the station's own height against the forecast grid's height for the place), in the list's order,
+ * and then the others in the list's order. No value is hidden for height: a place none of whose four stands near its
+ * height (Upper Bear Creek, Colorado, 7,612 ft over Denver's airports) reads as before. With no height on either
+ * side (the forecast not come, a station that states none) the list's order stands. MEASURED on 130 places drawn at
+ * random, Dec 13, 2026, 10:17 AM MT: the first station stood more than 1,500 ft off the place at 4, and at 2 of them
+ * another of the four stood near.
+ */
+export function ladderOrder<T extends { elevation: u.Quantity | null }>(four: readonly T[], placeM: number | null): T[] {
+  if (placeM === null) return [...four];
+  const near = (station: T): boolean => station.elevation === null || station.elevation.unit !== 'wmoUnit:m' || Math.abs(station.elevation.value - placeM) <= LADDER_HEIGHT_FT * 0.3048;
+  return [...four.filter(near), ...four.filter((station) => !near(station))];
+}
+/** The stations a place's readings are asked of: the ladder's four (3.2) and its pressure station, when it has one. */
+export function askedStations<T extends Listed>(list: readonly T[] | null): T[] {
+  const more = pressureStation(list);
+  return [...(list ?? []).slice(0, LADDER_STATIONS), ...(more ? [more] : [])];
+}
 export const FRESH_MS = 90 * 60000;
 export const STALE_MS = 12 * 3600000;
 export const FUTURE_MS = 10 * 60000;
@@ -46,6 +103,10 @@ export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
 /** The wind outlook says "overnight" from this local hour until `WIND_OVERNIGHT_TO_HOUR`; at other hours it names the hour. */
 export const WIND_OVERNIGHT_FROM_HOUR = PRESSURE_OUTLOOK_AFTER_HOUR;
 export const WIND_OVERNIGHT_TO_HOUR = 4;
+/** The hour of the figure is the night's until this local hour; from it on the sentence names the hour, whatever the clock. */
+export const WIND_NIGHT_ENDS_HOUR = 6;
+/** The Humidity page names its third fact TODAY from this local hour (SCREENS R18); "lowest humidity tonight" follows it. */
+export const LOWEST_TODAY_FROM_HOUR = 4;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
 /** The steps of the Map's time bar after NOW (DATA 7.3: 25 steps, NOW and the next 24 whole hours). */
@@ -79,6 +140,8 @@ export interface PlaceReplies {
   stations: Station[] | null;
   obs: Record<string, Observation | null>;
   obsList: Record<string, Observation[] | null>;
+  /** Live: a station's latest records of the rounds before, while the page stands (`withLatestSeen`, load.ts). */
+  obsSeen?: Record<string, Observation[] | null>;
   hourly: Periods | null;
   forecast: Periods | null;
   grid: Grid | null;
@@ -223,11 +286,18 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const from = (r: Reading): Partial<Written> => ({ station: r.station, time: r.time, stale: r.stale });
 
   // -- the frame values (3.3) --
-  const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
-  // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
-  // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
-  // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
-  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? zoneOfPlace(place.id) ?? input.deviceZone ?? 'UTC';
+  // The four, those at the place's height first (`ladderOrder`, row 607): one order for every reading of the ladder.
+  const stations = ladderOrder((replies.stations ?? []).slice(0, LADDER_STATIONS), replies.hourly?.elevationM ?? replies.forecast?.elevationM ?? null);
+  /** The ladder for the pressure alone: the four and, behind them, the pressure station (`pressureStation`), always last. */
+  const pressureMore = pressureStation(replies.stations);
+  const pressureLadder = [...stations, ...(pressureMore ? [pressureMore] : [])];
+  // The place's clock. A place of the place list keeps the list's own zone (./zones.ts), whatever its forecast office
+  // says. SEEN on Live pages, Dec 13, 2026: West Wendover, Nevada read 3:33 PM at 4:33 PM its own time (the office's
+  // word is Pacific), Adak 2:33 PM at 1:33 PM (the office's word is Alaska); the office's word was an hour off at 45
+  // places of 1,612 asked that day and at 34 more in daylight time, and the list is made on the law's own lines
+  // (pipeline/places/README.md). A place the list cannot place (the device's own position): the forecast office's
+  // word, the set's, a station's; the device's zone and UTC last.
+  const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);
@@ -267,11 +337,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the station ladder (3.2, D4) --
   const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
   const staleness: { any: boolean; oldest: number | null; first: number | null } = { any: false, oldest: null, first: null };
-  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string } = {}): Reading | null {
-    for (const station of stations) {
+  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean; only?: string; pressure?: boolean } = {}): Reading | null {
+    const walked = how.pressure ? pressureLadder : stations;
+    for (const station of walked) {
       if (how.only !== undefined && station.id !== how.only) continue;
       const latest = replies.obs[station.id] ?? null;
-      const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
+      const seen = replies.obsSeen?.[station.id] ?? [];
+      const records = [...(latest ? [latest] : []), ...seen, ...(how.list ? (replies.obsList[station.id] ?? []) : [])];
       for (const record of records.sort((a, b) => b.time - a.time)) {
         const value = fits(record, FRESH_MS) ? pick(record) : null;
         if (value !== null) return { value, station: station.id, time: record.time, stale: false };
@@ -279,7 +351,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     }
     if (how.steps12) return null;
     let best: Reading | null = null;
-    for (const station of stations) {
+    for (const station of walked) {
       for (const record of [replies.obs[station.id] ?? null, ...(replies.obsList[station.id] ?? [])]) {
         if (!record || !fits(record, STALE_MS)) continue;
         const value = pick(record);
@@ -327,14 +399,29 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const humidity = shown(ladder((o) => (dewSound(o) ? percent(o.relativeHumidity) : null)));
   const dew = shown(ladder((o) => (dewSound(o) ? fahrenheit(o.dewpoint) : null)));
   const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
-  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true }));
-  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true });
+  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true, pressure: true }));
+  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true, pressure: true });
   // Feels like is the reading of the station whose temperature is shown, for the same reason as the gust above: a
   // wind chill of the next station stood under a temperature it was not worked from (Stanley: 12° at a calm station,
   // "Feels like 8°" from a windy one). A station that sends neither leaves it to the forecast's grid (3.4).
+  // A heat index is worked from the humidity, so a record whose dew point has failed (above) has no heat index
+  // either. SEEN from the sources, Dec 13, 2026, 9:50 AM MT, Ponce, Puerto Rico: TJPS sent 33/M31, a humidity of
+  // 0.92 % and a heat index of 29.4 °C worked from it, and Now read "91°, Feels like 85°" beside a humidity of 70%.
+  // A wind chill is worked from the wind and stays.
   const own = temp ? { only: temp.station } : {};
-  const feelsReading = ladder((o) => fahrenheit(o.heatIndex), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
-  const feelsF = feelsReading?.value ?? fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+  const feelsReading = ladder((o) => (dewSound(o) ? fahrenheit(o.heatIndex) : null), { steps12: true, ...own }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true, ...own });
+  // THE FORECAST'S FEELS LIKE BELONGS TO THE FORECAST'S TEMPERATURE (row 606, the lead's ruling D1208). A station that
+  // sends neither a heat index nor a wind chill (50° to 80°, or a calm) left feels like to the grid, which is worked
+  // from the temperature the forecast expected for the hour. SEEN from the sources, Dec 13, 2026, 9:49 AM MT: Adak
+  // 19° with "Feels like 30°" in a calm, Jacksonville 67° with 72°. The grid's is shown only when the grid's own
+  // temperature for the hour stands within `FEELS_GRID_WITHIN_F` of the reading shown, both as shown; else the words
+  // and the number are hidden together. It is never moved towards the temperature.
+  const gridFeelsF = ((): number | null => {
+    const ahead = fahrenheit(layerAt(grid, 'temperature', instantMs));
+    if (!temp || ahead === null || Math.abs(u.roundTemp(ahead) - u.roundTemp(temp.value)) > FEELS_GRID_WITHIN_F) return null;
+    return fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+  })();
+  const feelsF = feelsReading?.value ?? gridFeelsF;
 
   // -- the hours (3.5): h0 is the whole hour nearest the instant --
   const h0 = Math.floor((instantMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
@@ -654,7 +741,10 @@ export function placeValues(input: ValueInputs): PlaceValues {
       // WHEN. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: "Rising to 6 mph overnight." over hours
       // that ran to 4 PM. The seven hours are the night's only from late afternoon (the hour of the pressure outlook,
       // 3.11) until 4 AM; at any other time the sentence names the hour of the figure it gives.
-      const when = (hour: { start: number }): string => (today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
+      // SEEN on a Live page, Dec 13, 2026, 3:50 AM in New York: "Rising to 8 mph overnight." for a figure of 11 AM.
+      // The hour of the figure is the night's too, or the sentence names it.
+      const nightHour = (ms: number): boolean => ((h) => h >= WIND_OVERNIGHT_FROM_HOUR || h < WIND_NIGHT_ENDS_HOUR)(u.zoneParts(ms, zone).hour);
+      const when = (hour: { start: number }): string => ((today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR) && nightHour(hour.start) ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
       if (u.roundMph(lowest.mph) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest.mph)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest.mph)} ${when(lowest)}.`, lowest.mph);
       else if (u.roundMph(highest.mph) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest.mph)} ${when(highest)}.`, highest.mph);
     }
@@ -690,8 +780,18 @@ export function placeValues(input: ValueInputs): PlaceValues {
   if (visibility) put('air.visibility', u.writeDistance(visibility.value), visibility.value);
   const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
   let lowTonight: number | null = null;
-  if (humidity && nextSunrise !== null) {
-    const through = hours.filter((h) => h.start <= nextSunrise && h.humidity !== null).map((h) => h.humidity as number);
+  if (humidity && sky) {
+    // SEEN on a Live page, Dec 13, 2026, 4:58 AM in San Juan: "LOWEST TODAY 76%" over a chart that fell to 60% by noon.
+    // The screen names the figure TODAY from 4 AM (R18); before that day's sunrise the hours to it are the night's
+    // last, so the day to come is taken in: the hours run to the sunrise after the next (as far as the hours held reach).
+    const h0Hour = hours.length > 0 ? u.zoneParts(hours[0]!.start + listOn, zone).hour : null;
+    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && !sky.isDay(instantMs, skyPlace);
+    // The sky looks one day ahead: asked from 12 hours after the first sunrise, the next one found is the day after's.
+    // NO SUNRISE IN THAT DAY: the hours held all stand in, since none of them is past a sunrise. MEASURED Dec 13, 2026:
+    // Utqiagvik in its polar night had no "LOWEST" fact at all, and Denver had none for 54 s after each sunrise (the
+    // next one comes a minute later than a day on, Dec 5), so the fact left the Humidity page and came back.
+    const until = nextSunrise === null ? Infinity : beforeTheDay ? (sky.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
+    const through = hours.filter((h) => h.start <= until && h.humidity !== null).map((h) => h.humidity as number);
     if (through.length > 1) lowTonight = through.reduce((a, b) => ((u.roundPercent(b) ?? 101) < (u.roundPercent(a) ?? 101) ? b : a));
   }
   if (lowTonight !== null) {
@@ -717,7 +817,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const size = Math.abs(change);
       if (size >= PRESSURE_OUTLOOK_FROM && today.hour >= PRESSURE_OUTLOOK_AFTER_HOUR) {
         const word = change > 0 ? copy.trend.rising : copy.trend.falling;
-        put('pres.outlook', `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`, change);
+        const said = `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`;
+        // D1015 (e). SEEN on a Live page of Honolulu, Dec 13, 2026: "Rising" (the station's past 3 hours) over "Falling
+        // slowly overnight." (the next 6). The two may differ only as a turn: when the word above points the other way,
+        // the sentence leads with "Then".
+        const past = trendChange === null ? null : u.trendWord(trendChange);
+        const turns = (past === copy.trend.rising && change < 0) || (past === copy.trend.falling && change > 0);
+        put('pres.outlook', turns ? `Then ${lower(said)}` : said, change);
       }
     }
   }
@@ -765,11 +871,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
     put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
     // Each stays through the gap after it (the next one comes about 50 minutes later in the day): looked for 36 hours on,
-    // and one a day or more ahead says its day, "Mon 12:14 AM" (fault row 534).
+    // and one that does not fall on the day of the page's own clock says its day, "Mon 10:59 AM" (fault row 534; the lead's
+    // D1294, item 9: at 12:59 PM a rise of 10:59 AM the next morning read as if it were today's, after a set of 8:54 PM).
     const inReach = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 36 * HOUR_MS ? u.nearestMinute(ms) : null);
     const moonClock = (name: string, ms: number | null): void => {
       if (ms === null) return;
-      const time = u.writeClock(ms, zone), day = ms - clockMs >= 24 * HOUR_MS ? u.writeWeekday(ms, zone) : null;
+      const time = u.writeClock(ms, zone), day = dateOf(ms) !== dateOf(clockMs) ? u.writeWeekday(ms, zone) : null;
       put(name, day === null ? time : `${day.slice(0, 3)} ${time}`, ms, day === null ? time : `${day} ${time}`);
     };
     const moonTimes = sky.moonTimes(clockMs, skyPlace);
@@ -778,8 +885,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
     moonClock('moon.rise', inReach(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
     if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
-    const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
-    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
+    // The sentence, from the moon's own events (src/data/moonWords.ts); "Stars after." by the kit's rule of 3.11.
+    const localAt = (dayOffset: number, hour: number): number => u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + dayOffset, hour, 0, zone);
+    const moonriseShown = inReach(moonTimes.moonriseMs);
+    const darkAt = (ms: number | null): boolean => ms !== null && (sunAt(ms)?.altitudeDeg ?? 0) <= 0;
+    const said = moonSentence({ hour: clockDay.hour, noonMs: localAt(0, 12), eveningMs: localAt(0, 18), midnightMs: localAt(1, 0), nextNoonMs: localAt(1, 12), moonsetMs: moonset, moonriseMs: moonriseShown, moonsetDark: darkAt(moonset), moonriseDark: darkAt(moonriseShown), altitudeDeg: moon.altitudeDeg });
+    const starsAfter = said.setMs !== null && everyHour(Math.max(said.setMs - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07']);
+    put('moon.outlook', starsAfter ? `${said.words} ${MOON_WORDS.stars}` : said.words, said.setMs ?? clockMs);
   }
 
   // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.

@@ -280,7 +280,10 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
  * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
  * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
- * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top.
+ * `fullPxPerM`: 0 for the towns (few, far apart: each keeps its light at its least size). A FIELD of specks drawn by the
+ * same drawer (./burst.ts: the rain's grain, a cell's burst) says FIELD_FULL_PX_PER_M: on a frame with fewer pixels to a
+ * metre of the stage than that, a speck held at its least size is as much fainter as its drawn area is larger. A
  * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
  * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
  * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
@@ -293,10 +296,16 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
  * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
  */
+/**
+ * A FIELD OF SPECKS ON A SMALL FRAME: the pixels a metre of the stage at and over which a field's specks keep their
+ * light whole. The three approved sizes stand over it (their pictures are equal with and without it, by the pixels'
+ * hash); a phone held sideways (667x375) stands under it, where the grain's thousands summed to one white oval.
+ */
+export const FIELD_FULL_PX_PER_M = 450;
 export const TOWNS = {
   perSpeckThousands: 8, most: 40,
   spreadKm: [4, 7],
-  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, fullPxPerM: 0, liftM: 0.0015, shoreTexels: 4,
   glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
   smallShare: 0.6, wholeThousands: 1000,
   light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
@@ -525,9 +534,25 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/**
+ * THE GLOW ON A SMALL FRAME (kit/FAULTS.md row 569; LAB): where the frame holds few pixels to a metre of the stage (the
+ * Map at 667x375: the whole country some 270 pixels wide) the glow's middle, whole white on a wide frame under its dust,
+ * stands as a hard white bar a few pixels deep. By the frame's CSS pixels to a metre at the glow's place: whole at
+ * `fullPxPerM` and over, at `fromPxPerM` and under `share` of its share and `to` of its light, even between; `field`: what
+ * the field of grains under the same cloud (./burst.ts) keeps of its light there, every grain of it; `cores`: what its few
+ * wide soft ones at the middle, the white of the bar, keep of what `field` left them (the grains are the patch a visitor
+ * reads as rain; the wide ones sum to a white core hard by the town's dot). In CSS pixels, not the buffer's: the bar is as
+ * wide to the eye at pixel ratio 1 as at 3.
+ * THE NUMBERS (MEASURED Dec 13, 2026, CSS pixels to a metre at Denver's cloud): a phone on its side 568x320 69, 667x375 97,
+ * 740x360 118, 812x375 138, 844x390 147, 896x414 162, 932x430 172; 375x667 upright 113; 1024x600 198; 1024x768 286,
+ * 1280x720 288, the approved iPhone 393x852 293, iPad 1194x834 333, Desktop 1408x792 334 (the same day, later, on main
+ * 5bde33d2: 667x375 98, 844x390 151, 1024x600 202, iPad 342, Desktop 342). So every phone on its side and 1024x600, where
+ * the white middle stood on at part of the rule, are under `fromPxPerM` and the approved sizes are over `fullPxPerM`, whole.
+ */
+export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
-export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
+export type CloudGlow = { to: readonly [number, number, number]; share: number; small?: GlowSmall; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
@@ -559,7 +584,7 @@ export const MAP_CLOUDS = {
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
-    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
+    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 215, fullPxPerM: 280, share: 0.6, to: 0.5, field: 3.5, cores: 0, number: 0.1 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
@@ -747,9 +772,9 @@ export const FIELD = {
    * land's own where the data's picture of the hour tells a rate. `fullAtMmHr`: the rate at which the light is 63 % of
    * its most; `heavyAtMmHr`: the rate at which the colour is the heavy end's; `light` and `heavy`: the two ends, in the
    * measure of the land's light (`NIGHT.day`); `least`: a rate under this, mm an hour, is no rain.
-   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there by the
-   * most rain the hour's picture tells within `nearTexels` texels of the land's light picture about the fall's place:
-   * whole from `wetAtMmHr`, none at none, so at an hour with no rain there the cloud throws no rain on the land.
+   * THE FALL UNDER A CLOUD BY THE HOUR: a glass cloud's fall on the land (its thrown light and its grains) is there where
+   * the hour's picture rains over the place's own cell, a rate at or over `least` (./field.ts, `rainOver`; kit/FAULTS.md
+   * row 579), and not there under it, so at an hour with no rain over the place the cloud throws no rain on the land.
    */
-  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4], nearTexels: 10, wetAtMmHr: 0.5 },
+  rain: { fullAtMmHr: 1.5, heavyAtMmHr: 10, least: 0.1, light: [1.3, 2.3, 4.2], heavy: [3.2, 1.2, 5.4] },
 } as const;

@@ -333,7 +333,9 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
           fill="none"
           stroke="transparent"
           strokeWidth={2 * BAND_HALF}
-          style={{ pointerEvents: 'stroke', touchAction: 'none', cursor: 'pointer' }}
+          // The browser's own shade on a touch tap is off, as on every control (controls.module.css): it stood as a dark box over the whole ring for the
+          // press frame (MEASURED Dec 13, 2026: 37,493 px on iPhone, 87,838 px on iPad).
+          style={{ pointerEvents: 'stroke', touchAction: 'none', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={(event) => up(event, true)}

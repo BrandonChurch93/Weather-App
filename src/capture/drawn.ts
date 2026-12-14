@@ -321,7 +321,8 @@ export interface Runtime {
   timeBar: TimeBar;
   /** The Map's hand: the same object as on `drawn`. */
   map: MapHand;
-  resize(width: number, height: number, devicePixelRatio: number): void;
+  /** `jump` (row 568; src/ui/frame/slide.ts, `sizeJumps`): this step of layout is a jump, so nothing of the world travels in its size move. Left out: none. */
+  resize(width: number, height: number, devicePixelRatio: number, jump?: boolean): void;
   /**
    * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): where the frame drawn last lies in a frame of
    * `width` by `height` as the first frame of the step of layout to that size will have the world: the camera of the
@@ -767,14 +768,34 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * left drawn alone took 178 ms. That the pipeline is the cost is read from the text, not measured. Null at every other frame.
    */
   let standLeft: Layout | null = null;
-  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
+  /**
+   * Row 568 (MEASURED Dec 13, 2026 on a visitor's own window, Now, 1194 by 834 set to 393 by 852 in one step, the page's clock held and
+   * stepped: the world folded from the layout left staged on the narrower window, a third of its size in the window's top, and its ring
+   * lay on the hero and its day row on the hero's line for the first 2,125 ms of the move, while the interface stood at rest by its own
+   * cut, src/ui/frame/slide.ts). The layout a jump arrived at (`resize`, `jump`), or null: in the size move to it the camera and the
+   * bodies are the state arrived at, staged alone, from the first frame. The move itself runs on (the interface's clocks read it), and
+   * every number kept by a layout's name still mixes by its share (`reflowNow`). A step of layout that is no jump sets it back to null.
+   */
+  let sizeCut: Layout | null = null;
+  /** Row 568: the size move in hand is a jump's (`sizeCut`), so nothing of the world travels in it. False under reduced motion and in every other move. */
+  const cutNow = (): boolean => sizeCut !== null && !mover.reducedMotion && moverTarget(mover).layout === sizeCut && moveNow(mover, motionBars)?.move.name === 'size-to-size';
+  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number; ran?: number; whole?: number } } => {
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
     // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
     // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
-    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 ? { beat: ring.beat, beats: ring.beats } : {};
-    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
+    // Row 568 (MEASURED Dec 13, 2026, a visitor's window, 1408 by 792 set to 393 by 852 in one step): a jump's first frame is the layout
+    // arrived at, so with no clock at share 0 its ring stood whole on that frame, through the walk after it, and was gone on the next.
+    // In a jump the clock is handed from share 0.
+    // D1184 (RAIN's seam): `ran` and `whole` are the move's own beats run and its whole length in PLAIN BEATS OF MOTION TIME, of the move as it
+    // truly runs (the live road lengthens a move by up to a beat to end on a beat, `moveEndBars`; the film's road and a way back inside a
+    // slide do not), not the ring's rescaled clock and not the written length: `whole - ran` is the motion time left to the move's last
+    // instant. At every share. The leg is the mover's newest running one, as `moveNow` finds it.
+    const leg = [...mover.legs].reverse().find((one) => legState(one, motionBars).running);
+    const whole = leg ? beatsOfBars(moving.state.endBars - leg.startedAtBars) : moving.move.lengthBeats;
+    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 || cutNow() ? { beat: ring.beat, beats: ring.beats } : {};
+    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock, ran: moving.state.share * whole, whole } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
@@ -905,7 +926,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     listSeatsNow = [];
     // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
     if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
-    const folded = moverStaged(mover, motionBars, (shown, falls) => {
+    const arrived = stageShown(moverTarget(mover));
+    // Row 568: in the size move a jump began nothing of the world travels (`sizeCut`).
+    const cut = cutNow();
+    const folded = cut ? { camera: arrived.camera, air: arrived.air, objects: [...arrived.objects] } : moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       const seats = listSeatsOf(shown, frame);
       if (seats.length > 0) listSeatsNow = seats;
@@ -913,7 +937,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     });
     // A seat that is a place alone is the mover's: the world is handed none, whatever the move's state.
     const staged = listSeatsNow.length > 0 ? { ...folded, objects: folded.objects.filter((one) => one.values[SEAT_ONLY] !== true) } : folded;
-    const arrived = stageShown(moverTarget(mover));
     // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
     // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
     const alone = new Map<Shown, WorldFrame>();
@@ -929,7 +952,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // glass as the mover folds them, its depth each end's at that end's own instant (the frame's less the start the mover carries) and
     // carried as a number is, so the start is the left address's own shade and nothing steps, through a night of the glide or not.
     // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
-    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
+    // A state of the move that keeps the sculpture's box beside one that keeps none (Now and Places): the box crosses, it does not go at one frame (kit/FAULTS.md row 610).
+    const boxes = [mover.shown, ...mover.legs.map((leg) => leg.to)].map((shown) => (aloneOf(shown).shade?.keep.length ?? 0) > 0);
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))), boxes.includes(true) && boxes.includes(false));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),
@@ -1726,7 +1751,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // after the walk, at that tick's motion time, as it does without this frame.
       const kept = mover;
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
-      standLeft = kept.shown.layout;
+      // Row 568 (MEASURED Dec 13, 2026, 1:07 PM MT, a visitor's own window, 1194 by 834 set to 393 by 852 in one step, the page's clock held,
+      // three reads of the frame-checks' held size stop 0: 848, 847 and 846 of 852 rows where main read 852; the day row's plates and their
+      // small icons, drawn at the layout left's size on this frame and at the arrived one's on the next, reach the window's edges on rows 678
+      // to 688). A jump's first frame is the layout arrived at (`sizeCut`), so its work is sized by that layout on this frame too, and the
+      // pipeline made for it is made in this turn and not at the first tick after the walk.
+      standLeft = cutNow() ? null : kept.shown.layout;
       try {
         draw();
       } finally {
@@ -1735,11 +1765,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       return true;
     },
-    resize(width, height, ratio) {
+    resize(width, height, ratio, jump = false) {
+      const left = layout();
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
       css = { width, height };
       devicePixelRatio = ratio;
+      // Row 568: a step of layout says whether the size move it begins is a jump's (`sizeCut`); a size inside one layout leaves it.
+      if (layout() !== left) sizeCut = jump && address.mode !== 'capture' ? layout() : null;
       fit();
     },
     setLevel(next) {

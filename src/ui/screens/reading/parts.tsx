@@ -3,14 +3,16 @@
 // hour chart. A page names what each slot holds; this file places it. The
 // bottom row is the frame's and the instrument is the world's.
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { controlPlaces } from '../../controls/places';
 import { copy } from '../../copy';
 import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import { limitUnder } from '../../frame/ink';
 import { labelWide, lineWide, roleHigh, roleSize, roleWide } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
+import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { splitUnit } from '../shared/words';
 import { CHART_COLUMNS, CHART_LABEL_LINE, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_CLEAR, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
@@ -76,10 +78,11 @@ export function FactValue({ texts, gap }: { texts: readonly string[]; gap: numbe
 }
 
 /** A small capitals label over a value. */
-export function Fact({ label, texts, width, gap = 0 }: { label: string; texts: readonly string[]; width: number; gap?: number }): ReactNode {
+export function Fact({ label, texts, width, gap = 0, grow }: { label: string; texts: readonly string[]; width: number; gap?: number; grow?: number }): ReactNode {
+  // `grow`: the text size factor the row holds its facts at (`factSeats`), where the page's own is larger.
   return (
-    <div className={styles.fact} style={{ width }} data-fact={label}>
-      <span className={typeClass('label')}>{label}</span>
+    <div className={styles.fact} style={grow !== undefined ? ({ width, [TEXT_SIZE_VARIABLE]: grow } as CSSProperties) : { width }} data-fact={label} data-held-f={grow !== undefined ? '' : undefined}>
+      <span className={`${styles.factLabel} ${typeClass('label')}`}>{label}</span>
       <FactValue texts={texts} gap={gap} />
     </div>
   );
@@ -114,9 +117,21 @@ export function dotHeights(raws: readonly number[]): number[] {
   return raws.map((raw) => (high > low ? (raw - low) / (high - low) : 0.5));
 }
 
+/**
+ * The number a column's dot stands by: the number the column shows, so two columns that read the same stand at one
+ * height. FOUND on a still, Dec 13, 2026 (Wind under the hurricane, iPhone): eight columns read 81 and the dot of NOW
+ * stood at the band's foot with the seven after it at its top, because the dots went by the readings before they
+ * were rounded (80.8 and 81.3). A value whose words hold no number stands by its reading.
+ */
+export function shownNumber(value: Value): number {
+  const shown = Number(value.text.replace(/,/g, '').replace('\u2212', '-'));
+  if (value.text.trim() !== '' && Number.isFinite(shown)) return shown;
+  return typeof value.raw === 'number' ? value.raw : 0;
+}
+
 /** The hour chart. `px` turns reference px into frame px. */
-export function HourChart({ columns, places, px }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number }): ReactNode {
-  const heights = dotHeights(columns.map((column) => (typeof column.value.raw === 'number' ? column.value.raw : 0)));
+export function HourChart({ columns, places, px, grow }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number; grow?: number }): ReactNode {
+  const heights = dotHeights(columns.map((column) => shownNumber(column.value)));
   const width = px(places.step * CHART_COLUMNS);
   const height = px(places.labels - places.values + 17);
   // A dot's centre keeps half a px inside the band at its top and at its foot.
@@ -162,7 +177,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         const side = px(lit ? DOT_LIT : DOT);
         return (
           <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
-            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style }} aria-hidden="true" data-chart-value="">
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style, ...(grow !== undefined ? { [TEXT_SIZE_VARIABLE]: grow } : null) } as CSSProperties} aria-hidden="true" data-chart-value="">
               {column.value.text}
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
@@ -236,24 +251,100 @@ export const FACTS_ACROSS = 3;
 /**
  * A phone's fact wider than its column (FOUND Dec 12, 2026, at 360 x 640: Humidity's label LOWEST TONIGHT broke in two and
  * its value stood a line lower than its neighbours'): the facts then stand each as wide as its own words, the room that is
- * left shared between them, the first at the left margin and the last ending where the row ends. `least`: the least room
- * between two facts, reference px; with less the columns stay as they were.
+ * left shared between them, the first at the left margin and the last ending where the row ends (`factSeats`). `least`:
+ * the least room between two facts, reference px.
  */
 export const FACT_BY_NEED = { least: 8 } as const;
 
-/** Where a phone's facts stand when one is wider than its column: each fact's x and width, reference px, in the row from `left` to `end`; null where the even columns hold them all, and where their own widths do not fit the row. */
-export function factsByNeed(needs: readonly number[], column: number, left: number, end: number): { x: number; width: number }[] | null {
-  if (needs.length < 2 || !needs.some((need) => need > column)) return null;
-  const span = end - left;
+/**
+ * Where the facts stand (R44; FOUND live Dec 12, 2026, on iPhone 393 x 852 at f 1.3: Wind's second fact
+ * "Moderate breeze" ran off the page's right edge). `needs` are the facts' widths at the factor 1, `seats` the
+ * layout's even columns (`x` and `width`, reference px), `end` where the row ends, `f` the text size factor.
+ *
+ * At the factor 1 the columns stand while every fact fits its own. One that does not (a phone's "Moderate breeze";
+ * fault row 534: the moon's time with its day, "Wed 12:48 AM", on a phone 360 px wide or on its side) is given its
+ * room: on a phone (`byWidths`) the facts stand by their own widths, the room left shared between them; elsewhere
+ * a fact keeps its seat or starts later, the least room (`FACT_BY_NEED`) after the label that passes its seat; and
+ * where the row does not hold them with that least room it is shared by their widths, so the widest has the most
+ * (the widths are the type's safe ones, a little over the type as drawn: src/ui/frame/typeBox.ts).
+ *
+ * At f a fact keeps that seat, or starts later where the fact before it passes its own; where the last would pass
+ * the row's end so, the facts stand by their own widths at f, the last ending where the row ends; where the row
+ * does not hold them at f, it holds its own factor lower, the largest at which it does, never under 1. `grow` is
+ * that factor where it is under f.
+ *
+ * `labels` are the widths of the facts' labels alone. A label's width is the type as drawn, so the least room
+ * follows it; a value's is the safe one, wider than the type as drawn by more than that room wherever the value
+ * passes a seat, so the next fact may start where it ends (SEEN Dec 13, 2026, iPad and Desktop at 1.15: MOONRISE
+ * moved 7.9 px off its seat beside a MOONSET that stood 12.4 px clear of it). Left out, every width is held a label's.
+ */
+/**
+ * A row too narrow for its facts with the least room between, shared by their widths (the widest has the most), and
+ * no fact with less than its own label is wide: one whose share would be under its label keeps the label's width and
+ * the others share what is left (FOUND Dec 13, 2026, on a phone 320 px wide with both of the Moon's times wearing a
+ * day, "Wed 12:59 AM" twice: FULL MOON had 69.3 px for a label 70.3 px wide, broke in two, and its date stood a line
+ * lower than its neighbours' values). Where the labels alone do not fit the row, the plain shares stand.
+ */
+export function sharedWidths(needs: readonly number[], labels: readonly number[], span: number): number[] {
   const total = needs.reduce((sum, need) => sum + need, 0);
-  const between = (span - total) / (needs.length - 1);
-  if (between < FACT_BY_NEED.least) return null;
-  let x = left;
-  return needs.map((width) => {
-    const one = { x, width };
-    x += width + between;
-    return one;
-  });
+  const plain = needs.map((need) => (need * span) / total);
+  const kept = new Set<number>();
+  for (let pass = 0; pass < needs.length; pass += 1) {
+    const held = [...kept].reduce((sum, i) => sum + labels[i]!, 0);
+    const rest = needs.reduce((sum, need, i) => (kept.has(i) ? sum : sum + need), 0);
+    if (kept.size === needs.length || held >= span) return plain;
+    const widths = needs.map((need, i) => (kept.has(i) ? labels[i]! : (need * (span - held)) / rest));
+    const under = widths.findIndex((width, i) => !kept.has(i) && width < labels[i]!);
+    if (under < 0) return widths;
+    kept.add(under);
+  }
+  return plain;
+}
+
+export function factSeats(needs: readonly number[], seats: readonly { x: number; width: number }[], end: number, f: number, byWidths = false, labels = needs): { seats: readonly { x: number; width: number }[]; grow?: number } {
+  if (needs.length === 0) return { seats };
+  const left = seats[0]!.x;
+  const total = needs.reduce((sum, need) => sum + need, 0);
+  const room = end - left - FACT_BY_NEED.least * (needs.length - 1);
+  /** Each fact at its seat, or later where the fact before it passes its own; null where the last would pass the row's end. */
+  const pushed = (factor: number, from: readonly { x: number; width: number }[]): { x: number; width: number }[] | null => {
+    let next = -Infinity;
+    let last = 0;
+    const made = from.map((seat, i) => {
+      const x = Math.max(seat.x, next);
+      const ends = seat.x + seat.width;
+      last = x + needs[i]! * factor;
+      next = Math.max(ends, last, x + labels[i]! * factor + FACT_BY_NEED.least);
+      return { x, width: Math.max(last, ends) - x };
+    });
+    return last <= end ? made : null;
+  };
+  /** Each fact its own width at the factor, the room left shared between them. */
+  const byNeed = (factor: number): { x: number; width: number }[] => {
+    const between = needs.length > 1 ? (end - left - total * factor) / (needs.length - 1) : 0;
+    let x = left;
+    return needs.map((need) => {
+      const one = { x, width: need * factor };
+      x += need * factor + between;
+      return one;
+    });
+  };
+  let plain = seats;
+  if (needs.some((need, i) => need > seats[i]!.width)) {
+    let x = left;
+    plain = (byWidths ? null : pushed(1, seats)) ?? (total <= room ? byNeed(1) : sharedWidths(needs, labels, end - left).map((width) => {
+      const one = { x, width };
+      x += width;
+      return one;
+    }));
+  }
+  if (f <= 1) return { seats: plain };
+  const later = pushed(f, plain);
+  if (later !== null) return { seats: later };
+  const grow = textSizeIn(total, room, f);
+  if (grow >= f) return { seats: byNeed(f) };
+  if (grow <= 1) return { seats: plain, grow: 1 };
+  return { seats: byNeed(grow), grow };
 }
 
 /**
@@ -276,6 +367,10 @@ export function shortChartFits(frame: FrameLayout): boolean {
   if (chart === null || row === null) return false;
   return chart.labels + CHART_LABEL_LINE + SHORT_CHART_CLEAR <= row.y;
 }
+
+/** The least room between two values of the hour chart at a larger text size (R44), reference px. */
+export const CHART_VALUE_CLEAR = 4;
+const heldGrow = (grow: number, f: number): number | undefined => (grow < f ? grow : undefined);
 
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
@@ -348,16 +443,20 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
 
   // A fact with an absent value is left out and the facts after it close up.
   const shown = spec.facts.map((fact, i) => ({ fact, i, texts: fact.values.map((value) => value?.text ?? '') })).filter(({ fact }) => !fact.values.some((value) => value === undefined));
-  // A phone's fact wider than its column: the facts stand by their own widths (`factsByNeed`); else three even columns.
-  const own = frame.layout === 'iphone' ? factsByNeed(shown.map(({ fact, texts }) => Math.ceil(Math.max(labelWide(fact.label, frame.layout), roleWide(texts.join(' '), 'value', frame.layout)))), factWidth, left, room - factsRight) : null;
+  const labels = shown.map(({ fact }) => labelWide(fact.label, frame.layout));
+  const needs = shown.map(({ texts }, place) => Math.ceil(Math.max(labels[place]!, roleWide(texts.join(' '), 'value', frame.layout))));
+  // Three even columns, or as the facts' widths and the text size need (`factSeats`).
+  const phone = frame.layout === 'iphone';
+  const f = textSizeNow();
+  const sized = factSeats(needs, shown.map((_, place) => ({ x: left + factWidth * place, width: factWidth })), phone ? room - factsRight : left + FACTS_ACROSS * factWidth, f, phone, labels);
   shown.forEach(({ fact, i, texts }, place) => {
-    const seat = own ? own[place]! : { x: left + factWidth * place, width: factWidth };
+    const seat = sized.seats[place]!;
     parts.push({
       name: `fact:${i}`,
       at: at(seat.x, places.facts - closed),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
       block: { y: -1, width: seat.width, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
-      content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} />,
+      content: <Fact label={fact.label} texts={texts} width={px(seat.width)} gap={px(places.factGap)} grow={sized.grow} />,
     });
   });
 
@@ -374,7 +473,8 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
         // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
         // One column alone is the lit one, so its box carries the lit ink's row and no stricter one.
         block: { width: chart.step * columns.length, height: chart.labels - chart.values + CHART_LABEL_LINE, limit: columns.length > 1 ? limitUnder('label.lit', CHART_VALUE.white, 'label') : limitUnder('label.lit') },
-        content: <HourChart columns={columns} places={chart} px={px} />,
+        // R44 (FOUND live Dec 12, 2026, iPhone at f 1.3: Pressure's values ran into one another): the values grow as far as a column holds the widest with `CHART_VALUE_CLEAR` beside it.
+        content: <HourChart columns={columns} places={chart} px={px} grow={heldGrow(textSizeIn(Math.max(...columns.map((column) => roleWide(column.value.text, 'secondLine', frame.layout))), chart.step - CHART_VALUE_CLEAR, f), f)} />,
       });
     }
   }

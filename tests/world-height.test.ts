@@ -105,6 +105,7 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     const whole = source.slice(source.indexOf('  function dispose(last?: boolean) {'), source.indexOf('  // What a step of level or a change of weather'));
     expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('publishGlass(renderer, null);'); // in the first step, before the next pipeline publishes its own
     expect(whole.slice(whole.indexOf('    if (last !== false)'))).toBe('    if (last !== false) ownMats.forEach((m) => m.dispose());\n  }\n'); // the materials alone outlive the step: no target, no picture, no buffer
+    expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('      dimTex.dispose();'); // the dim's one picture goes in the first step with the other pictures (D1088)
   });
 
   it('the seam keeps no height from one frame to the next, and the pipeline draws by the frame\'s offset', () => {

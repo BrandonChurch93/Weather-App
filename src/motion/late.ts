@@ -50,7 +50,7 @@ export function lateMove(kindWithout: string | null, kindWith: string | null, re
         t('old-rest', 'unform', 0, LATE_OBJECTS_BEATS), t('new-rest', 'form', 0, LATE_OBJECTS_BEATS), t('numbers', 'steady', 0, LATE_NUMBERS_BEATS),
         t(CLOUDS_OVER, 'swell', 0, LATE_NUMBERS_BEATS), t(CLEARS, 'swell', LATE_NUMBERS_BEATS, LATE_OBJECTS_BEATS),
       ],
-      oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
+      oldWeatherEndsBeat: null, newWeatherStartsBeat: null, // kit/PROGRESS.md, O20 (D222); kit/spec/MOTION.md, 9.1
     };
   return reducedMotion ? reducedMove(move) : move;
 }

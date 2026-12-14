@@ -64,6 +64,8 @@ export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uO
   return coats;
 }
 
+// A boxed rain's share of the sun (RAIN.box.layoutSun), kept by the set its layout made: `rainDress` reads it.
+const BOX_SUN = new WeakMap<object, readonly [number, number, number]>(); // the long streaks' share, and the rim's two
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
@@ -103,7 +105,7 @@ export function rainUniforms(o: RainSetup) {
     uDropRim: { value: new THREE.Vector4(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]) },
     uDropWedge: { value: new THREE.Vector4(RAIN.drop.wedge.at[0], RAIN.drop.wedge.at[1], RAIN.drop.wedge.wide, RAIN.drop.wedge.tall) },
     uDropSeen: { value: new THREE.Vector2(RAIN.drop.seen[0], RAIN.drop.seen[1]) },
-    uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]) },
+    uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]).multiplyScalar(o.layout ? RAIN.drop.layoutBody[o.layout] : 1) },
     uCardBare: { value: new THREE.Vector2(RAIN.lead.cardBare, RAIN.lead.cardBareFloors) },
     uNight: { value: new THREE.Vector4(RAIN.lead.night.wide, RAIN.lead.night.taper, RAIN.lead.night.fade, RAIN.lead.night.shown) },
     uNightC: { value: new THREE.Vector4(RAIN.lead.night.top, RAIN.lead.night.end, RAIN.lead.night.soft, RAIN.lead.night.long[0]) },
@@ -144,6 +146,7 @@ export function rainUniforms(o: RainSetup) {
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
+  { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK]); }
   return u;
 }
 
@@ -304,9 +307,27 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
  * (its births began then, `own`): no string leaves the air but by landing and none comes into it but by its birth.
  * Both are the live mask's own numbers (`uBirths`); the rate's share stays the frame's.
  */
-export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number, loopSeconds: number): void {
-  left.copy(own).setX(Math.max(own.x, sinceS));
-  own.y = Math.max(own.y, loopSeconds - sinceS);
+export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number, loopSeconds: number, leaving = false): void {
+  left.copy(own);
+  const stops = leaving ? own : left, begins = leaving ? left : own;
+  stops.x = Math.max(stops.x, sinceS);
+  begins.y = Math.max(begins.y, loopSeconds - sinceS);
+}
+
+/**
+ * When the two lists change hands in a size move (D1184), by the move's own clock alone: shown seconds since the
+ * births changed lists, where `ran` of the move's `whole` beats are run. The change stands `holdS` (the air's time and
+ * a crown's life) before the move's end, so the turn is over on the move's last frame; 0 before it (the list of the
+ * layout left still falls whole), `holdS` at the end.
+ * The change is never older than the move itself (D1391, Dec 13, 2026): a move shorter than the hold begins it at its
+ * own first instant, 0 there, so that instant is the layout left drawn alone, beads and crowns as well as strings, and
+ * from there it runs a shown second a second, no bead changing lists but by its birth. Such a move ends before the hold
+ * is run: on its last instant the turn is over all the same (`holdS`), and what the list left still holds then, the
+ * late crowns of its longest falls, goes with the move.
+ */
+export function rainTurnAt(ran: number, whole: number, holdS: number, loopSeconds: number): number {
+  const beatS = loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar);
+  return ran >= whole ? holdS : Math.max(0, Math.min(holdS - (whole - ran) * beatS, ran * beatS));
 }
 
 /**
@@ -322,13 +343,21 @@ export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number)
 /**
  * The dress through a turn of layout: the numbers the rain keeps by a layout's name (the floor of a mark and the focal
  * length it is reckoned by, the sun's and the light's share, the zenith's fill, a thread's length, a lead's width, a
- * speck's light and its dash, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
+ * speck's light and its dash, the veil's light, the size a drop's body shows from) mixed by the move's own share from the layout left's to the layout arrived at's, so
  * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
  * is `from` exactly and share 1 is `to` exactly.
  */
 const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky'] as const;
 export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
   for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
+  // A boxed rain takes the sun by its own share on each layout (RAIN.box.layoutSun), by the share it is boxed. (Each
+  // end times its own share: unboxed it is the layout's number to the last bit, boxed whole the box's.)
+  const boxed = HELD.get(u)?.share ?? 0, boxA = BOX_SUN.get(from), boxB = BOX_SUN.get(to);
+  if (boxed > 0 && boxA && boxB) {
+    const by = (now: number, i: 0 | 1 | 2): number => now * (1 - boxed) + (boxA[i] * (1 - share) + boxB[i] * share) * boxed;
+    u.uLeadLight.value.x = by(u.uLeadLight.value.x, 0); u.uRim.value.set(by(u.uRim.value.x, 1), by(u.uRim.value.y, 2));
+  }
+  u.uDropPx.value.lerpVectors(from.uDropPx.value, to.uDropPx.value, share); // the body's size on the screen is the layout's (RAIN.drop.layoutBody)
   u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
   u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
   u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;

@@ -7,7 +7,8 @@
 // pulse along the body; a mirror image at the full grade. A flat face is drawn as flat, and a body smaller than the
 // floor bends by its true radius, only where the dress names `slabM` or `floorM` (the small bodies' glass, D80).
 import * as THREE from 'three';
-import { GLASS } from './settings';
+import { FIRE_SWIRL, GLASS } from './settings';
+import { MOTION } from '../shared/motion';
 import { BACK_FRAG, GLASS_VERT, glassFrag, type GlassOwn } from './shaders';
 
 export type GlassBody = 'solid' | 'shell';
@@ -278,7 +279,7 @@ export interface GlassDress {
    * each piece in the model's space, by its number; a piece with no place given stands unmoved. Given to a mesh that
    * names none, it throws.
    */
-  draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean;
+  draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean;
   /**
    * The body's own lights for the draws that follow (until it is called again): at most GLASS.innerMost of them, in the
    * model's space. An empty list: none. Throws where the dress named no `inner`, or where the list is too long.
@@ -309,7 +310,7 @@ export interface GlassDress {
    * `vapour` 0 to 1, how far the vapour has gathered into the outline (a soft cover of light()'s own colours, at the
    * outline first, over the core last); `glass` 0 to 1, how far the glass is clear (from its core outward); `opacity`
    * 0 to 1, the whole body's. While glass or opacity is under 1 the body is drawn with its cover as alpha and blends
-   * with what is behind it, and its grown ring (`edgeRingPx`) is not drawn. (1, any, 1): the body whole, as it is drawn
+   * with what is behind it, and its grown ring (`edgeRingPx`) reaches by the lesser of the two. (1, any, 1): the body whole, as it is drawn
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
@@ -496,6 +497,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       const b = opts.bubbles;
       own.uSmallBubble = { value: [0, 1, 2, 3].map((k) => new THREE.Vector4(...(b.at[k] ?? [0, 0, 0, 0]))) };
       own.uSmallBubbleLook = { value: new THREE.Vector4(b.gain, b.fill, b.rim, b.tight) };
+      own.uSmallBubbleStill = { value: opts.fire?.swirl && FIRE_SWIRL.flow > 0 ? 1 : 0 }; // with a swirl that flows the bubbles stand with it (shaders.ts)
       if (b.light) own.uSmallBubbleLight = { value: new THREE.Vector2(b.light.sky, b.light.sun) };
     }
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
@@ -523,6 +525,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uFireArms = { value: new THREE.Vector3(f.arms?.count ?? 0, f.arms?.share ?? 0, f.arms?.turn ?? 0) };
       own.uFireSwirl = { value: new THREE.Vector4(f.swirl?.amount ?? 0, f.swirl?.threads[0] ?? 0, f.swirl?.threads[1] ?? 0, f.swirl?.white ?? 0) };
       own.uFireSwirlTint = { value: new THREE.Vector4(...(f.swirl?.tint ?? [1, 1, 1]), f.swirl?.ridge ?? 2) };
+      own.uFireSwirlFlow = { value: new THREE.Vector2(0, f.swirl ? FIRE_SWIRL.flow / (FIRE_SWIRL.arms[0] * FIRE_SWIRL.twist[0]) : 0) }; // .x: the loop's share, set at each draw; .y: the run a loop in e-folds (shaders.ts)
       own.uFireRayLine = { value: new THREE.Vector2(f.rayLine?.amount ?? 0, f.rayLine?.thin ?? 0) };
       own.uFireWall = { value: new THREE.Vector4(f.wall?.in ?? 0, f.wall?.rise ?? 0, f.wall?.topIn ?? 0, f.wall?.top ?? 0) };
       own.uFireWallTint = { value: new THREE.Vector3(...(f.wall?.tint ?? [1, 1, 1])) };
@@ -625,7 +628,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   object.frustumCulled = false; object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(object);
 
-  function draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean {
+  function draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean {
     if (looks && !opts.pieceLook) throw new Error('GlassDress.draw: looks given for pieces, but the dress named no `pieceLook`');
     if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');
     const u = live.get(renderer);
@@ -637,6 +640,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       const look = looks?.[i];
       lookU.value[i].set(look?.[0] ?? 1, look?.[1] ?? 1);
     }
+    // The swirl's own flow (shaders.ts, uFireSwirlFlow): the loop's share by the frame's bars; reduced motion runs it over two loops (kit/spec/MOTION.md 2.4: swirls at half speed; as the vapour's loop, pipeline.ts).
+    // A pass that carries no frame draws the loop's start.
+    const flow = own.uFireSwirlFlow?.value as THREE.Vector2 | undefined;
+    if (flow && flow.y > 0) flow.x = ((((pass.frame?.motionBars ?? 0) / ((pass.frame?.reducedMotion === true ? 2 : 1) * MOTION.loopBars)) % 1) + 1) % 1;
     object.material = materials(u)[as];
     if (arrives) {
       // A body with a ball behind it is thinned inside the ball, so it blends as a forming body does, whole or not.
@@ -677,11 +684,15 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
     renderer.render(scene, pass.camera);
     if (ringPx > 0 && as === 'glass') {
-      if (forming.glass < 1 || forming.opacity < 1) return true; // a forming body is drawn without its grown ring
+      // A forming body's grown ring reaches as far as the body has formed (the lesser of its glass and its opacity):
+      // none while the glass has not begun to clear, whole on the whole body, so the ring grows with the body and
+      // never arrives in one frame (fault 374: skipped while forming, it stood whole on the frame the move ended).
+      const reachPx = ringPx * Math.min(forming.glass, forming.opacity);
+      if (reachPx <= 0) return true;
       const size = u.uRT.value as THREE.Vector2;
       object.material = ringOf(u);
       for (const [x, y] of GLASS.ring.shifts) {
-        ringShift.value.set((2 * x * ringPx) / size.x, (2 * y * ringPx) / size.y);
+        ringShift.value.set((2 * x * reachPx) / size.x, (2 * y * reachPx) / size.y);
         renderer.render(scene, pass.camera);
       }
     }

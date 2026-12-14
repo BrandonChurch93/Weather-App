@@ -19,12 +19,14 @@ describe('a day sheet\'s relief', () => {
     for (const kind of Object.keys(showcase.kinds)) {
       // A kind fitted at a low sun (DECK_SHEET.highByKind) has the relief of the kind its row names over the row's second height.
       const u = sky(kind, 40), row = DECK_RELIEF.byKind[DECK_SHEET.highByKind[kind]?.as ?? kind];
-      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
+      // Such a row may name its sheet's own band, the band's fall and its lean (the made day's cool band, Dec 13, 2026).
+      const high = DECK_SHEET.highByKind[kind];
+      expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, high?.bandUp ?? row.up] : [0, 0, 0]);
       // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
-      expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...row.band] : [0, 0, 0]);
+      expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...(high?.band ?? row.band)] : [0, 0, 0]);
       // The share of the band kept at the frame's right is the row's own where it names one (blizzard, whose white
       // low haze stands right across its picture), else the rows' shared lean.
-      expect(u.uDeckLean.value, kind).toBe(row?.lean ?? DECK_RELIEF.lean);
+      expect(u.uDeckLean.value, kind).toBe(high?.lean ?? row?.lean ?? DECK_RELIEF.lean);
     }
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeGreaterThan(DECK_RELIEF.lean);
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
@@ -181,7 +183,7 @@ describe('a day sheet\'s relief', () => {
     // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
     // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
     // showcase's box up to the frame's top counts as standing type, by the chunk's own nearness over the frame's fall.
-    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));');
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, (1.0 - uSoftShadeGone) * softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));');
     // The gain falls to 1 on a block. The billow is the one the sheet read on this sight line (the same direction,
     // no softness, the day sheets' form), so the sharp sky calls no heap of its own; a kind with a lit side has a
     // relief, or the value would stand at 0.

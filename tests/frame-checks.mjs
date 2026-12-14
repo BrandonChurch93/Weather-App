@@ -36,6 +36,99 @@ const OUT = join(ROOT, 'out', 'work', 'frame-checks');
 const LOAD_MS = 120000;
 /** The longest a live Map is waited on for a place chip, ms: the chips stand once the land is whole (fault 128 A), which on a rig whose frame takes seconds is some thirty frames after the land's file is in. The wait ends when a chip stands. */
 const CHIP_WAIT_MS = 300000;
+/**
+ * The warnings a live Map is fed in the two finger cases (the lead's D1322 and D1323 of Dec 13, 2026). Both cases open a
+ * visitor's page, which asks the forecast service for the active warnings every minute, and a city under a warning is the
+ * storm's chip on Rain: a press on it opens Storm (kit/spec/SCREENS.md lines 440 to 444; src/ui/screens/map.tsx, the
+ * chips' press). So the chip a case took, and what a tap on it did, followed the weather by the minute (MEASURED Dec 13,
+ * 2026, 1:26 PM MT: the two tap lines red on lake-jackson-tx under KHGX.SV.W.0116). The warnings' ask alone is answered
+ * here, from tests/fixtures/alerts-khgx-sv-0116.json: the service's own reply of Dec 13, 2026, 20:41:40 UTC (1:41:40 PM
+ * MT; saved by TOOLS), one Severe Thunderstorm Warning of NWS Houston/Galveston over Brazoria, Texas, with its polygon as
+ * sent: the warning that put lake-jackson-tx among the iPhone Map's five chips. Its times alone are moved to the hour of
+ * the run (sent five minutes ago, ending in 45 minutes, in the reply's own offset), so the warning stands whenever the
+ * check runs. Every other ask is answered from a recording too (D1335, below).
+ */
+const WARNED = readJson('tests/fixtures/alerts-khgx-sv-0116.json');
+const ALERTS_ASK = /^https:\/\/api\.weather\.gov\/alerts\/active(\?|$)/;
+const warningsAt = (now) => {
+  const central = (ms) => new Date(ms - 6 * 3600000).toISOString().replace(/\.\d{3}Z$/, '-06:00');
+  const reply = JSON.parse(JSON.stringify(WARNED));
+  reply.updated = new Date(now).toISOString().replace(/\.\d{3}Z$/, '+00:00');
+  for (const feature of reply.features) {
+    const p = feature.properties;
+    for (const name of ['sent', 'effective', 'onset']) p[name] = central(now - 5 * 60000);
+    for (const name of ['expires', 'ends']) p[name] = central(now + 45 * 60000);
+    if (Array.isArray(p.parameters?.eventEndingTime)) p.parameters.eventEndingTime = [central(now + 45 * 60000)];
+  }
+  return reply;
+};
+/**
+ * The wire of the two finger cases (the lead's D1335 of Dec 13, 2026): with the warnings alone fed, one run still
+ * failed on a live ask of the data repository (its index.json answered once with no Access-Control-Allow-Origin). So the
+ * cases read no live service at all: every ask a page makes off its own host is answered from the recording in
+ * tests/fixtures/wire-map-rain/ (index.json names the instant it was recorded at and each address with its file, as the
+ * services sent them), and an ask the recording does not hold is refused and fails the case by name. The page's clock
+ * is set to the recording's instant and runs on from there, so the forecast's hours and the fields are read as on that
+ * hour whenever the check runs; the warnings' times are moved to that clock.
+ * A new recording is made by this file itself: FRAME_CHECKS_WIRE=record node tests/frame-checks.mjs, on a build, at 32
+ * to 50 minutes past an hour (the field read is the nearest whole hour's, and it must not turn inside a run). While
+ * recording, an address not yet held is asked of the live service once and kept; each page then rests 20 s before it is
+ * closed, so the asks that follow its last step are held too. Nothing else differs between the two ways.
+ */
+const WIRE = join(ROOT, 'tests', 'fixtures', 'wire-map-rain');
+const WIRE_RECORDING = process.env.FRAME_CHECKS_WIRE === 'record';
+if (WIRE_RECORDING) {
+  const minute = new Date().getUTCMinutes();
+  if (minute < 32 || minute > 50) {
+    console.error(`frame-checks: a recording is made at 32 to 50 minutes past an hour, not at ${minute}`);
+    process.exit(1);
+  }
+  mkdirSync(WIRE, { recursive: true });
+}
+const wire = WIRE_RECORDING ? { recorded: new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), asks: [] } : readJson('tests/fixtures/wire-map-rain/index.json');
+const WIRE_AT = Date.parse(wire.recorded);
+const wireHeld = new Map(wire.asks.map((ask) => [ask.url, ask]));
+/** Sets the page's clock to the recording's instant and answers its asks off its own host from the recording; counts them. */
+const feedWire = async (page, own) => {
+  const fed = { asks: 0, warnings: 0, notHeld: [] };
+  const began = Date.now();
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.clock.install({ time: new Date(WIRE_AT) });
+  await page.route((url) => url.origin !== own, async (route) => {
+    const url = route.request().url();
+    fed.asks += 1;
+    if (ALERTS_ASK.test(url)) {
+      fed.warnings += 1;
+      await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: cors, body: JSON.stringify(warningsAt(WIRE_AT + Date.now() - began)) });
+      return;
+    }
+    if (WIRE_RECORDING && !wireHeld.has(url)) {
+      const answer = await route.fetch().catch(() => null);
+      if (answer !== null && !wireHeld.has(url)) {
+        const body = await answer.body();
+        const type = answer.headers()['content-type'] ?? 'application/octet-stream';
+        const file = `${createHash('sha1').update(url).digest('hex').slice(0, 16)}.${/json/.test(type) ? 'json' : /png/.test(type) ? 'png' : 'bin'}`;
+        writeFileSync(join(WIRE, file), body);
+        const held = { url, status: answer.status(), type, file, bytes: body.length };
+        wireHeld.set(url, held);
+        wire.asks.push(held);
+        writeFileSync(join(WIRE, 'index.json'), `${JSON.stringify(wire, null, 2)}\n`);
+      }
+    }
+    const held = wireHeld.get(url);
+    if (!held) {
+      fed.notHeld.push(url);
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ status: held.status, contentType: held.type, headers: cors, body: readFileSync(join(WIRE, held.file)) });
+  });
+  return fed;
+};
+/** While a recording is made a page rests before it is closed, so the asks after its last step are held too. */
+const wireRest = async (page) => {
+  if (WIRE_RECORDING) await page.waitForTimeout(20000);
+};
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
 const ADDRESSES = [
@@ -783,10 +876,22 @@ await withApp(async ({ browser, origin }) => {
   // difference a channel no more than SIZE_STOP0_LEVELS. It is held against the window's height: SIZE_STOP0_SHARE of its rows
   // at the least. What stands for the world and is not its picture (a ground of the sky's colours, a copy of the frame before
   // laid small with its edge drawn out) does not count as the world drawn.
+  // THE WORLD'S CLOCK IS HELD FOR BOTH STILLS (the lead's ruling D1058, Dec 13, 2026): a still of this page takes seconds, and the
+  // world of Sunny at noon moves in them, so two stills a tick apart differed by more than 4 levels in the horizon's and the sea's rows (186 to 274) and the count
+  // moved with the world's time (831 to 835 of 852 rows on one build). `__hold()` stops the page's clock (`performance.now`, the one the live
+  // clock reads: src/core/liveClock.ts) two frames before the window is made the iPhone's, so the frame the walk leaves and the frame
+  // the first tick draws are one instant of the world, and what differs between the stills is what was not the world's picture.
+  // WHAT THE HOLD ALSO STOPS, so nobody reads more into this line: every reader of that clock stands with it. The walk of the doors
+  // (src/app/main.tsx, `warmUp`) has no end of a turn by time; the frame gate (src/app/frameGate.ts, `mayDraw`) measures a card that
+  // took no time and holds no tick back; the level's rule (src/app/level.ts) cannot step, and this page names its level besides.
+  // None of them draws another picture at the two stops, but a fault of theirs that comes by time does not show here: their own
+  // tests hold them. The page is closed at the block's end, so the hold is never let go.
   {
     const SIZE_STOP0_STRIP = 10;
     const SIZE_STOP0_LEVELS = 4;
-    const SIZE_STOP0_SHARE = 0.98;
+    // 0.995 (848 of 852 rows) with the clock held, where the count no longer moves with the world's time; it was 0.98 (835 rows) while it did.
+    // The lead's term (D1081, Dec 13, 2026): three reads on the cover head's own build read 852 of 852. MEASURED: nine reads of 852 on three builds.
+    const SIZE_STOP0_SHARE = 0.995;
     const FROM = { width: 1194, height: 834 }, TO = { width: 393, height: 852 };
     const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -796,6 +901,10 @@ await withApp(async ({ browser, origin }) => {
     await page.addInitScript(() => {
       const own = window.requestAnimationFrame.bind(window);
       const kept = [];
+      const real = window.performance.now.bind(window.performance);
+      let heldAt = null;
+      window.performance.now = () => (heldAt === null ? real() : heldAt);
+      window.__hold = () => { heldAt = real(); return heldAt; };
       window.__park = false;
       window.__until = Infinity;
       const frames = () => (window.drawn && window.drawn.info ? window.drawn.info().framesDrawn : 0);
@@ -829,6 +938,9 @@ await withApp(async ({ browser, origin }) => {
       if (rested === null && !again.opening && again.move === null) rested = again.frames;
       return rested !== null && again.frames >= rested + 2;
     }, 'two frames at rest');
+    // The clock is held, then two more frames are drawn at the held instant, so the picture at rest is that instant's before the size changes.
+    const heldFrom = await page.evaluate(() => { window.__hold(); return window.drawn.info().framesDrawn; });
+    await until((one) => one.frames >= heldFrom + 2, 'two frames at the held instant');
     const sizeWas = await page.evaluate(() => { window.__park = true; window.__until = 0; const canvas = document.querySelector('canvas'); return `${canvas.width}x${canvas.height}`; });
     await page.setViewportSize(TO);
     const walked = await until((one) => one.ended && one.canvas !== null && one.canvas !== sizeWas, 'the walk\'s end');
@@ -1324,6 +1436,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    const fed = await feedWire(page, origin); // the warnings from the fixture (D1322) and every other ask from the recording (D1335)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     // The opening is ended by a key, and the lines wait for it and for no move, by the page's motion.
@@ -1508,13 +1621,15 @@ await withApp(async ({ browser, origin }) => {
             const top = document.elementFromPoint(at.x + dx, at.y);
             return top !== null && top.closest('[data-control^="chip:"], [data-part^="chip:"]') !== null && named(top.closest('[data-control^="chip:"], [data-part^="chip:"]')) === id;
           });
-          if (own) found.push({ id, ...at, width: box.width });
+          if (own) found.push({ id, ...at, width: box.width, storm: el.querySelector('[data-chip-kind="storm"]') !== null });
         }
         return { place, found };
       });
-      // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first.
-      const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place) ?? chip.found.find((one) => one.id !== chip.place) ?? null;
-      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length };
+      // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first
+      // that is not a warned storm's chip (D1322: a press on the storm's chip opens Storm, which is the iPhone case's line below).
+      const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place && !one.storm) ?? chip.found.find((one) => one.id !== chip.place && !one.storm) ?? null;
+      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length, storms: chip.found.filter((one) => one.storm).map((one) => one.id), warningsFed: fed.warnings };
+      if (fed.warnings === 0) failures.push('map fingers: the page never asked for the warnings, so the fixture did not feed it');
       if (!on) failures.push(`map fingers: no place chip with its own middle in front was found on the Map (${chip.found.length} chips, the place in view ${chip.place})`);
       else {
         const hrefAt = () => page.evaluate(() => window.location.href);
@@ -1632,7 +1747,10 @@ await withApp(async ({ browser, origin }) => {
       }
       console.log(`map fingers: with a hand on the page a drag tells ${JSON.stringify(drag.filter((one) => one[0] === 'drag').pop())} and lets go, the view not turned; a wheel notch, a double tap, + and - nudge; the arrows only with the focus on the map (${focus.own ? 'the screen\'s own data-map-focus' : 'marked by the check: the screen marks none yet'}); a pinch scales by ${JSON.stringify(pinched.filter((one) => one[0] === 'drag').pop()?.[3])} with no finger cancelled; the rested view is written by replace at half a beat; Back after the Places tab finds ${record.mapFingers.back ?? 'nothing'}; touch-action ${record.mapFingers.touchAction} on the Map, ${record.mapFingers.touchActionOff ?? 'unread'} off it`);
     }
+    if (fed.notHeld.length > 0) failures.push(`map fingers: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`);
+    console.log(`map fingers: ${fed.asks} asks off the page's own host answered from the recording of ${wire.recorded}, ${fed.warnings} of them the warnings', ${fed.notHeld.length} not held`);
     for (const problem of problems) failures.push(`map fingers: ${problem}`);
+    await wireRest(page);
     await context.close();
   }
 
@@ -1648,12 +1766,13 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    const fed = await feedWire(page, origin); // the warnings from the fixture (D1322, D1323) and every other ask from the recording (D1335)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     await pastOpening(page, 'map fingers on iPhone');
     const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true, () => false);
     if (!loaded) failures.push(`map fingers on iPhone: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
-    const find = () => page.evaluate(() => {
+    const find = (on = page) => on.evaluate(() => {
       const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
       const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
       const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
@@ -1676,7 +1795,7 @@ await withApp(async ({ browser, origin }) => {
         seen.add(id);
         const box = el.getBoundingClientRect();
         const at = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
-        if (chipAt(at.x, at.y) === id) chips.push({ id, ...at, width: box.width, height: box.height });
+        if (chipAt(at.x, at.y) === id) chips.push({ id, ...at, width: box.width, height: box.height, storm: el.querySelector('[data-chip-kind="storm"]') !== null });
       }
       // A point of the scene for the pinch's second finger, with the point as far again from the chip inside the frame and free too.
       const pick = (chip) => {
@@ -1691,9 +1810,10 @@ await withApp(async ({ browser, origin }) => {
         }
         return null;
       };
-      const usable = chips.filter((chip) => chip.id !== place);
+      // The chip the fingers take is the first that is not a warned storm's: a tap on the storm's chip opens Storm (D1322).
+      const usable = chips.filter((chip) => chip.id !== place && !chip.storm);
       const on = usable.find((chip) => chip.id === 'seattle-wa' && pick(chip) !== null) ?? usable.find((chip) => pick(chip) !== null) ?? null;
-      return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
+      return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, storm: chips.find((chip) => chip.storm && chip.id !== place) ?? null, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
     });
     // The chips come as the places' data comes: the page is read again, for three minutes at most, until one can be used.
     let found = await find();
@@ -1702,6 +1822,7 @@ await withApp(async ({ browser, origin }) => {
       found = await find();
     }
     record.mapFingersPhone = { ...found };
+    if (fed.warnings === 0) failures.push('map fingers on iPhone: the page never asked for the warnings, so the fixture did not feed it');
     if (found.width !== 393) failures.push(`map fingers on iPhone: the window is ${found.width} px wide, not 393`);
     if (!found.on || !found.pinch) failures.push(`map fingers on iPhone: no place chip with its own middle in front and a free point of the scene for a second finger was found (${found.chips} chips, the place in view ${found.place})`);
     else {
@@ -1773,14 +1894,57 @@ await withApp(async ({ browser, origin }) => {
       const tappedTold = await calls();
       const after = await hrefAt();
       await cdp.detach();
-      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after };
+      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after, warningsFed: fed.warnings, asksFed: fed.asks, notHeld: fed.notHeld };
       if (!tapped) failures.push(`map fingers on iPhone: a finger's tap on the chip ${on.id} did not make it the place in view (${after})`);
       if (!after.includes('#/map')) failures.push(`map fingers on iPhone: a tap on the chip ${on.id} left the Map (${after})`);
       if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers on iPhone: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
-      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)})`);
+      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)}); the chips ${found.ids.join(', ')}; ${fed.warnings} asks for the warnings answered from the fixture, ${fed.asks} asks in all from the recording, ${fed.notHeld.length} not held`);
+    }
+    if (fed.notHeld.length > 0) failures.push(`map fingers on iPhone: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`);
+    await wireRest(page);
+    await context.close();
+    // The warned storm's chip (the fixture's warning, D1322 and D1323), on a page of its own with nothing pressed before:
+    // a finger's tap on it opens Storm. The chip is taken at rest: the same place on three reads half a second apart.
+    {
+      const visit = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
+      const second = await visit.newPage();
+      second.on('console', (message) => {
+        if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+      });
+      second.on('pageerror', (error) => problems.push(`page: ${error}`));
+      const fedSecond = await feedWire(second, origin);
+      await second.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
+      await second.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+      await pastOpening(second, 'map fingers on iPhone, the storm\'s chip');
+      let stormy = null;
+      let seen = await find(second);
+      for (let tries = 0, same = 0; tries < 360 && same < 2; tries += 1) {
+        await second.waitForTimeout(500);
+        seen = await find(second);
+        same = seen.storm && stormy && seen.storm.id === stormy.id && seen.storm.x === stormy.x && seen.storm.y === stormy.y ? same + 1 : 0;
+        stormy = tries === 359 && same < 2 ? null : seen.storm;
+      }
+      let opened = false;
+      if (stormy) {
+        const cdp = await visit.newCDPSession(second);
+        const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+        await touch('touchStart', [[1, stormy.x, stormy.y]]);
+        await touch('touchMove', [[1, stormy.x + 3, stormy.y]]);
+        await touch('touchEnd', []);
+        opened = await second.waitForFunction(() => window.location.hash.startsWith('#/storm'), null, { timeout: 30000 }).then(() => true, () => false);
+        await cdp.detach();
+      }
+      const afterStorm = await second.evaluate(() => window.location.href);
+      record.mapFingersPhoneStorm = { chips: seen.ids, place: seen.place, stormChip: stormy, openedStorm: opened, href: afterStorm, warningsFed: fedSecond.warnings, asksFed: fedSecond.asks, notHeld: fedSecond.notHeld };
+      if (fedSecond.notHeld.length > 0) failures.push(`map fingers on iPhone: the storm's page asked for ${fedSecond.notHeld.length} addresses the recording does not hold (${fedSecond.notHeld.slice(0, 3).join(', ')})`);
+      if (fedSecond.warnings === 0) failures.push('map fingers on iPhone: the storm\'s page never asked for the warnings, so the fixture did not feed it');
+      if (!stormy) failures.push(`map fingers on iPhone: with the fixture's warning fed (${fedSecond.warnings} asks answered) no warned storm's chip with its own middle in front stood at rest on the Map (chips ${seen.ids.join(', ')})`);
+      else if (!opened) failures.push(`map fingers on iPhone: a finger's tap on the warned storm's chip ${stormy.id} did not open Storm (${afterStorm})`);
+      console.log(`map fingers on iPhone, the storm's chip: of the chips ${seen.ids.join(', ')} the warned storm's is ${stormy ? `${stormy.id} at ${stormy.x}, ${stormy.y}` : 'NONE'}; a finger's tap on it ${opened ? 'opened Storm' : 'DID NOT open Storm'} (${afterStorm.slice(afterStorm.indexOf('/index.html') + 1)}); ${fedSecond.warnings} asks for the warnings answered from the fixture, ${fedSecond.asks} asks in all from the recording, ${fedSecond.notHeld.length} not held`);
+      await wireRest(second);
+      await visit.close();
     }
     for (const problem of problems) failures.push(`map fingers on iPhone: ${problem}`);
-    await context.close();
   }
 
   // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
