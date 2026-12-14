@@ -506,7 +506,7 @@ export const RAIN = {
   // picture holds as many marks in the lower half of each window as in the upper.
   // The third ruling: the picture's tile holds 124 / 124 / 131 marks in its top, middle and bottom thirds and ours
   // hold more at the top; a longer opening was tried and warmed the marks over the picture's, so it stands as it was.
-  skyOpen: [0.7, 0.1],
+  skyOpen: [0.7, 0.1, 0], // LAB: the third is the share of the opening the whole mark takes (0: the sky's part alone, as it stands)
   // The bead: a drop of this many mm and over (the drops that raise a crown, MOTION 2.2) is drawn as a fat teardrop,
   // round end down, this many times its own width (the picture's beads are 3 to 7 mm, MOTION 2.1). Its dark side
   // keeps this share of its light, and it covers this share of what is behind it.
@@ -648,6 +648,7 @@ export const RAIN = {
     // that stands out over the open sky is a haze with no edge and not a band (the lead's order of Dec 11, 2026, 6:41 PM MT).
     soft: { side: 2.0, sideOut: 4.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
+{ const L = (globalThis as { LAB?: { set?: Record<string, number> } }).LAB; for (const [path, v] of Object.entries(L?.set ?? {})) { const keys = path.split('.'); let o = RAIN as unknown as Record<string, unknown>; for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>; o[keys[keys.length - 1]!] = v; } } // LAB ONLY, never committed
 
 /**
  * The falling snow (kit/spec/MOTION.md 3.9, and 3.10 for the driving snow): the part `snow`, one thing under one id for
@@ -857,6 +858,7 @@ export const SNOW = {
   /** Flakes in one draw: the pieces of the snow's own dress (the glass's `piecesMost` for one dress, at most GLASS.piecesCap). */
   perDraw: 24,
 };
+{ const L = (globalThis as { LAB?: { snow?: Record<string, number> } }).LAB; for (const [path, v] of Object.entries(L?.snow ?? {})) { const keys = path.split('.'); let o = SNOW as unknown as Record<string, unknown>; for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>; o[keys[keys.length - 1]!] = v; } } // LAB ONLY, never committed
 
 /**
  * The ice's fall (kit/spec/MOTION.md 3.11; the part `ice-fall` of the unit `ice`): the drips of the icicles and the sleet's

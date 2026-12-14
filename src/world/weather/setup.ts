@@ -100,7 +100,7 @@ export function rainUniforms(o: RainSetup) {
     uPartShape: { value: new THREE.Vector3(RAIN.lead.parts.shape.round, RAIN.lead.parts.shape.tip, RAIN.lead.parts.shape.light) },
     uPartBend: { value: new THREE.Vector2(RAIN.lead.parts.bend[0], RAIN.lead.parts.bend[1]) },
     uPart: { value: new THREE.Vector4(RAIN.lead.parts.share[0], RAIN.lead.parts.share[1], RAIN.lead.parts.wide[0], RAIN.lead.parts.wide[1]) },
-    uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
+    uOpen: { value: new THREE.Vector2(RAIN.skyOpen[0], RAIN.skyOpen[1]) }, uOpenAll: { value: RAIN.skyOpen[2] },
     uDrop: { value: new THREE.Vector4(RAIN.drop.horizon, RAIN.drop.sea, RAIN.drop.hide, RAIN.drop.rim.light) },
     uDropRim: { value: new THREE.Vector4(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]) },
     uDropWedge: { value: new THREE.Vector4(RAIN.drop.wedge.at[0], RAIN.drop.wedge.at[1], RAIN.drop.wedge.wide, RAIN.drop.wedge.tall) },
