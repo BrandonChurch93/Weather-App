@@ -221,7 +221,10 @@ export const GLASS = {
   // arrival: the clouding of the glass into vapour and back (MOTION 9.1, 9.3). spread: how far the outline runs ahead
   // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
   // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
-  arrival: { spread: 1 },
+  // thin (Dec 13, 2026, D1351 item 2): the power, over the opacity itself, that the large cloud's shell and vapour are cut by while it leaves or gathers (0: by the
+  // opacity alone, as it was). MEASURED in lab on the lit vapour v2 (07b33268), rainbow to sunny, Desktop, the cloud's box x 460-780, y 140-400: the step into frame 90
+  // 45 levels at most and 17,779 px over 8 with 0; 14 and 974 with 0.5. A starting number.
+  arrival: { spread: 1, thin: 0.5 },
   // smallArrival: a small body's forming (MOTION 9.1 at the small bodies' size; the lead's ruling of Dec 6, 2026: a
   // cover of light()'s own colours inside the outline, not the vapour's march). spread: how soft the gathering's and
   // the clearing's fronts are (as arrival.spread); cover: the most the gathered vapour hides of what is behind; sun:
@@ -232,7 +235,17 @@ export const GLASS = {
   // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
   // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
   // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  // fireMist (LAB, the lead's D1201 and D1213): how a forming body with a fire lights its own vapour, for a dress that asks it
+  // (`arrival.fire`): the change at the middle, its width in the ball's radii, the change outside the ball, its reach in radii, the
+  // fire's gain, the depth of glass that colours it in radii, the power of its fade as the glass clears.
+  // The power is 2.5 (Dec 14, 2026, the lead's D1832 item 6): at 0 the lit vapour lay over the forming ball and smeared it from move
+  // frame 135 to 155 of a move of 240; MEASURED on iPhone and Desktop, frames 125 to 150, no frame more than 25 px over the 0 form's.
+  // The last three (Dec 14, 2026, the lead's D1840: lumps and no outline read as a fuzzy blob with no ring): the rim's share and its
+  // width in the face's turn, and the radius the outside share begins at. So the body is a lit core in a dark shell with a lit rim
+  // and lit rays, its outline whole: no lumps.
+  // fireThin: such a body's own thinning where its dress names none (as `arrival.thin`). MEASURED Dec 14, 2026, Desktop at 0.5, the
+  // body's box, px over 24 into its first frame (move frame 90), the leaving cloud thinned too: 1,480 with 0, none with 0.5.
+  smallArrival: { fireMist: [1, 0.35, 0.7, 3, 7, 0.45, 2.5, 1, 0.6, 0.95] as readonly [number, number, number, number, number, number, number, number, number, number], fireThin: 0.5, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
