@@ -144,6 +144,7 @@ export function rainUniforms(o: RainSetup) {
     // The boxed rain's own (RAIN.box.run, RAIN.box.drops): the longer run behind every drop, metres; a miniature's one size of drop, mm (0: the slots' own);
     // and how many times a slot's birth is taken (1: as it is).
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
+    uJarRim: { value: new THREE.Vector3(RAIN.box.rim.from, RAIN.box.rim.to, 0) }, // a miniature's dark rim: from, to, and how much (0 but in a miniature; LAB, row 625)
     // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.streak): its layout's share of beads, and the share of its length a streak is drawn at.
     uBoxLay: { value: o.layout ? new THREE.Vector3(RAIN.box.layoutMore[o.layout], RAIN.box.layoutSize[o.layout], RAIN.box.layoutLine[o.layout]) : new THREE.Vector3(1, 1, 1) }, // a miniature's count, size and line by layout (LAB, row 625)
     uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.streak, ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
@@ -257,8 +258,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
     u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop * u.uBoxLay.value.y, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
-    const edge = drop > 0 ? RAIN.box.rim : { hide: RAIN.bead.fleck.hide, at: RAIN.bead.fleck.at, wide: RAIN.bead.fleck.wide, round: RAIN.bead.fleck.tall };
-    u.uFleck.value.x = edge.hide; u.uFleck.value.y = edge.at; u.uFleck.value.w = edge.wide; u.uFleckB.value.x = edge.round; // a miniature's bead has a dark rim (RAIN.box.rim; LAB, row 625)
+    u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; // a miniature's bead has a dark rim (RAIN.box.rim; LAB, row 625)
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
@@ -266,7 +266,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uFleck.value.x = RAIN.bead.fleck.hide; u.uFleck.value.y = RAIN.bead.fleck.at; u.uFleck.value.w = RAIN.bead.fleck.wide; u.uFleckB.value.x = RAIN.bead.fleck.tall; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; }
 }
 
 /**
