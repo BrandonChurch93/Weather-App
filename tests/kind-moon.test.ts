@@ -2,7 +2,7 @@
 // (src/scenes/kind-moon.ts) and the heights it shares with the family's sun by night.
 import { describe, expect, it } from 'vitest';
 import { KIND_MOON, kindMoon, kindMoonShow } from '../src/scenes/kind-moon';
-import { KIND_SUN_NIGHT, kindSunBody } from '../src/world/family/settings';
+import { KIND_SUN_NIGHT, MOON_BALL, kindSunBody } from '../src/world/family/settings';
 import { moonState, sunPosition } from '../src/data/astro';
 import { readFileSync } from 'node:fs';
 import { VEIL, VEIL_FRAG, veilAir, veilKeeps } from '../src/world/haze/veil';
@@ -66,7 +66,9 @@ describe('the veil before the Moon (D687, D790, D819)', () => {
     expect(veil).toContain('blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor');
     expect(veil).toContain('material.blendSrc = give ? OneFactor : ZeroFactor; material.blendDst = give ? OneFactor : SrcColorFactor;');
     expect(VEIL_FRAG).toContain('vec3 keep = mix(uVeil.rgb, vec3(1.0), past);');
-    expect(VEIL_FRAG).toContain('texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * (1.0 - keep) * uVeil.a');
+    // Restated for row 509 (Dec 14, 2026): the sky behind the ball is read once, into `sky`, since the lid reads it too. Before: 'texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb * (1.0 - keep) * uVeil.a'.
+    expect(VEIL_FRAG).toContain('vec3 sky = texture2D(uBehind, gl_FragCoord.xy * uGive.xy).rgb');
+    expect(VEIL_FRAG).toContain('mix(keep, sky * (1.0 - keep) * uVeil.a, uGive.z)');
     // The air gives back no more than it took: so it is no lamp. With no Moon here it gives back all, so no disc stands in the sky; from `airBy` of the Moon on, the kind's own share.
     for (const look of Object.values(VEIL.kinds)) {
       expect(look.air).toBeGreaterThan(0.5); expect(look.air).toBeLessThanOrEqual(1);
@@ -101,10 +103,32 @@ describe('the veil before the Moon (D687, D790, D819)', () => {
 
   it("is drawn by a kind's drawer only in a frame with that kind's own row: Haze's veil never lies over Smoke's Moon or the Moon screen's ball", () => {
     const haze = readFileSync(new URL('../src/world/haze/index.ts', import.meta.url), 'utf8');
-    expect(haze).toContain('if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze); return; }');
+    // Restated for row 509 (Dec 14, 2026): Haze's veil is handed the night's share, for the lid. Before: '... last.draws += veil.draw(pass, VEIL.kinds.haze); return; }'.
+    // Restated (lab, D1675): the pass's own line now goes on to the band across the disc, so the line pinned is the veil's alone.
+    expect(haze).toContain('if (front && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze, night);');
     expect(readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8')).toContain("if (typeof object.values.show !== 'number') continue;");
     const smoke = readFileSync(new URL('../src/world/smoke/index.ts', import.meta.url), 'utf8');
     expect(smoke.indexOf('if (pass.objects.length === 0 || !lit()) return;')).toBeGreaterThan(-1);
     expect(smoke.indexOf('if (pass.objects.length === 0 || !lit()) return;')).toBeLessThan(smoke.indexOf('veil.draw(pass, VEIL.kinds.smoke)'));
+  });
+
+  it("holds the ball's unlit glass by night at or under its own share of the sky behind it and nowhere else: inside the rim's line, behind the lit part, no light added (row 509, D790)", () => {
+    const veil = readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8');
+    // The frame keeps the lesser of itself and the lid: nothing is lit. The lid is the glass's own share of the sky straight behind, under the whole of it (D790).
+    expect(veil).toContain('material.blendEquation = give > 1 ? MinEquation : AddEquation;');
+    expect(VEIL_FRAG).toContain(`vec4(sky * ${VEIL.back} / max(uLid * (1.0 - smoothstep(${VEIL.lidEdge[0]}, ${VEIL.lidEdge[1]}, r)), ${VEIL.lidLeast}), 1.0)`);
+    expect(VEIL.back).toBeGreaterThan(0.5); expect(VEIL.back).toBeLessThan(1);
+    expect(VEIL.lidLeast).toBeGreaterThan(0); expect(VEIL.lidLeast).toBeLessThan(0.01);
+    // Inside the rim's lit line, which stands from 0.96 of the radius out, and the sky beside the ball: both keep all they had.
+    expect(VEIL.lidEdge[0]).toBeGreaterThan(0.85); expect(VEIL.lidEdge[1]).toBeGreaterThan(VEIL.lidEdge[0]); expect(VEIL.lidEdge[1]).toBeLessThanOrEqual(0.96); expect(VEIL.lidEdge[1]).toBeLessThan(VEIL.edge[0]);
+    // Behind the lit part: the family draws it nearer the eye by its `nearerFlat` of a ball radius at the least, and the lid is drawn with the test of depth, the veil's own two with none.
+    expect(VEIL.lidNear).toBeGreaterThan(0); expect(VEIL.lidNear).toBeLessThan(MOON_BALL.screen.nearerFlat);
+    expect(veil).toContain('material.depthTest = give > 1;');
+    expect(veil).toContain('for (const give of held > 0 ? [2, 0, 1] : [0, 1]) {');
+    // It rides the ball's hover, the family's own, and comes with the night and with the Moon, as the air's share does.
+    expect(veil).toContain('at.y += hoverLift(0, pass.frame.motionBars / MOTION.loopBars, wide, false, pass.frame.reducedMotion);');
+    expect(veil).toContain('const held = Math.min(1, Math.max(0, lid)) * Math.min(1, show / VEIL.airBy);');
+    // Smoke hands its veil no lid: its two draws stand as they stood.
+    expect(readFileSync(new URL('../src/world/smoke/index.ts', import.meta.url), 'utf8')).toContain('veil.draw(pass, VEIL.kinds.smoke)');
   });
 });

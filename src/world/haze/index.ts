@@ -154,13 +154,15 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
       // Only in a frame with a band of Haze's own: every drawer is called in its passes whatever the frame holds, and
       // without this Haze's pale veil lay over Smoke's Moon as well (SEEN Dec 12, 2026, 8:36 PM MT).
+      // Row 509 (Dec 14, 2026): by night the veil also holds the ball's unlit glass under the sky behind it, where the
+      // glass gathered the lit band into one level streak across the unlit side (./veil.ts, `lid`).
+      const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       const front = pass.name === VEIL.pass;
-      if (front && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze);
+      if (front && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze, night);
       // After the glass, by day: the band once more, across the body's disc alone (settings: HAZE.disc).
       const disc = front ? discOf(pass) : null;
       if (front && !disc) return;
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
-      const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
         if (!(wide > 0) || !(high > 0)) continue;
