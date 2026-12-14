@@ -45,19 +45,34 @@ export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
   const kept = object.values.kept;
   return typeof kept === 'number' && kept > 0 ? Math.min(kept, 1) : 0;
 }
-/** The tone a free body is drawn at by its object's kept share (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept. */
-export function bodyToneOf(object: Pick<WorldObject, 'values'>): BodyGiven['tone'] {
+/** The tone a free body is drawn at by its object's kept share and its row's kept tone (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept or the row names none. */
+export function bodyToneOf(object: Pick<WorldObject, 'values'>, keptTone?: readonly [number, number, number] | null): BodyGiven['tone'] {
   const kept = keptShareOf(object);
-  if (kept === 0) return null;
-  // By a power, so the steps are even to the eye from the kept tone up to the body's own (a straight mix went most of the way in its first frames).
-  const s = Math.min(1, kept / VAPOUR.kept.by), [r, g, b] = VAPOUR.kept.tone;
+  if (kept === 0 || !keptTone) return null;
+  // By a power, so the steps are even to the eye from the kept tone up to the body's own (a straight mix went most of the way in its first frames);
+  // and that power eased (`ease`), because the frame's own curve flattens a bright body: MEASURED at a straight share the body was near white by
+  // a kept share of 0.3 (iPhone Fog, the brightest tenth of its box 215 of 255 with the kept share at 0.315, 240 at rest).
+  const s = Math.min(1, kept / VAPOUR.kept.by) ** VAPOUR.kept.ease, [r, g, b] = keptTone;
   return [r ** s, g ** s, b ** s];
 }
-/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour less the kept share; none where there is neither. */
+/**
+ * The share a free body is drawn at over a kept body of the share `kept`, its own arrival's vapour being `own` (the lead's D1732 item 3,
+ * Dec 14, 2026: body and puff together cover at every frame). Two blended bodies leave the ground showing by (1 - kept) times (1 - this
+ * share): at 1 less the kept share that was a quarter at the half (MEASURED 0.68 covered at frame 165 of Now to Places, iPhone Fog). So
+ * the free body LEADS: 1 less the kept share to the power `lead`, none while the kept body is whole (D1525: never two whole at once),
+ * nearly whole before the kept one is half gone. Its own arrival comes back in as the kept share falls under `own`, so the frame after
+ * the last kept one is no step.
+ */
+export function keptCoverOf(kept: number, own: number): number {
+  const K = VAPOUR.kept;
+  return (1 - kept ** K.lead) * (own + (1 - own) * Math.min(1, kept / K.own));
+}
+/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour by the kept share (keptCoverOf); none where there is neither. */
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
   const a = object.arrival, kept = keptShareOf(object);
   if (!a && kept === 0) return null;
-  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (1 - kept), opacity: a ? a.opacity : 1 };
+  const own = a ? a.vapour : 1;
+  return { glass: a ? a.glass : 1, vapour: kept > 0 ? keptCoverOf(kept, own) : own, opacity: a ? a.opacity : 1 };
 }
 
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
@@ -88,7 +103,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         one.given.arrival = bodyArrivalOf(object);
-        one.given.tone = bodyToneOf(object);
+        one.given.tone = bodyToneOf(object, row.keptTone);
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);

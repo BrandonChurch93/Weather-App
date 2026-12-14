@@ -59,12 +59,18 @@ const HEAPS_HOT = heaps([0.5, 0.5, 0.36, 0.5, 0.46, 0.34, 0.5, 0.5]);
 
 export const VAPOUR = {
   /**
-   * THE KEPT BODY'S TONE (lab, the lead's D1697 item 2, Dec 14, 2026). A free body that forms in a kept body's place (parts.ts, THE KEPT
-   * SHARE) is drawn at this tone while the kept share stands at `by` or over, and goes to its own, by even steps to the eye, as the share falls from `by` to none: SEEN on
-   * iPhone Fog, Now to Places, frames 161 to 167: a dark slate sculpture turned into a white puff in place. Start numbers, by eye against
-   * the kept Fog sculpture (MEASURED there, its darkest tenth 101,102,105 of 255; the puff's brightest tenth 246,246,247).
+   * THE KEPT BODY'S TONE (lab, the lead's D1697 item 2 and D1732, Dec 14, 2026). A free body that forms in a kept body's place (parts.ts,
+   * THE KEPT SHARE) is drawn at its row's `keptTone` (bodies, below: the kept body's own colour over the free body's, a row with none
+   * keeps its own) while the kept share stands at `by` or over, and goes to its own as the share falls from `by` to none, by a power
+   * eased by `ease`. SEEN on iPhone Fog, Now to Places: a dark slate sculpture turned into a white puff in place. Fog's tone is by eye
+   * against the kept Fog sculpture; Thunderstorm's row has none, its kept sculpture being as pale as its jar's cloud (SEEN: a slate tone
+   * there drew black lobes under a white body).
+   * lead, own (the lead's D1732 item 3: body and puff together cover at every frame; parts.ts, keptCoverOf): the power the free body's
+   * share leads the kept body's thinning by, and the kept share under which the body's own arrival comes back in. Start numbers, RECKONED
+   * from the page's own kept shares on iPhone Fog (0.85, 0.45, none over twenty frames): at 3 the ground shows by 0.105 at most, and
+   * the share moves by 3 times the kept share's own step at most (a tenth a frame for a kept step of 0.033).
    */
-  kept: { tone: [0.16, 0.165, 0.18], by: 0.75 },
+  kept: { by: 0.75, ease: 0.5, lead: 3, own: 0.25 },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the
@@ -884,7 +890,7 @@ export const VAPOUR = {
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
     // The jars' clouds of Places: inside glass, so the wall is their edge (free 0).
-    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    'jar-puff': { free: 0, join: 0.1, steps: 0.5, keptTone: [0.06, 0.062, 0.068], masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
@@ -987,7 +993,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; keptTone?: readonly [number, number, number]; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

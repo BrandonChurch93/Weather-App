@@ -16,7 +16,7 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, keptCoverOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -908,20 +908,33 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
       expect(bodyArrivalOf({ values, arrival })).toEqual(arrival);
     }
   });
-  it('the body is drawn at 1 less the kept share, on its vapour alone: whole kept, none of it; the two shares never sum past 1', () => {
-    expect(bodyArrivalOf({ values: { kept: 0.25 } })).toEqual({ glass: 1, vapour: 0.75, opacity: 1 });
-    expect(bodyArrivalOf({ values: { kept: 0.25 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * 0.75, opacity: 0.5 });
+  it('the body leads the kept one (the lead\'s D1732 item 3: the two cover together at every frame): whole kept, none of it (D1525: never two whole at once); its share only rises as the kept one falls; the ground shows by 0.11 at most; its own arrival comes back in at the end', () => {
     expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
+    expect(bodyArrivalOf({ values: { kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0, opacity: 0.5 });
     expect(keptShareOf({ values: { kept: 7 } })).toBe(1);
-    for (let kept = 0; kept <= 1; kept += 0.125) expect(bodyArrivalOf({ values: { kept } })?.vapour ?? 1).toBeCloseTo(1 - kept, 12);
+    expect(bodyArrivalOf({ values: { kept: 0.5 } })).toEqual({ glass: 1, vapour: 1 - 0.5 ** VAPOUR.kept.lead, opacity: 1 });
+    let before = 0;
+    for (let kept = 1; kept >= VAPOUR.kept.own; kept -= 1 / 64) { const share = keptCoverOf(kept, 1); expect(share).toBeGreaterThanOrEqual(before); expect(share).toBeLessThan(1); before = share; }
+    // The ground left showing by two blended bodies, (1 - kept)(1 - share): 0.11 at most while the body's own arrival is whole, where 1 less the kept share left a quarter.
+    let worst = 0, worstWas = 0;
+    for (let kept = 0; kept <= 1; kept += 1 / 256) { worst = Math.max(worst, (1 - kept) * (1 - keptCoverOf(kept, 1))); worstWas = Math.max(worstWas, (1 - kept) * kept); }
+    expect(worstWas).toBeCloseTo(0.25, 3); expect(worst).toBeLessThan(0.11);
+    // No step at the last kept frame: the share meets the body's own arrival as the kept share goes to none.
+    for (const own of [0.6, 0.9, 1]) expect(keptCoverOf(1e-6, own)).toBeCloseTo(own, 4);
+    // The share's slope against the kept share is `lead` at most while the body's own arrival is whole: a kept step of a tenth over `lead` moves it by a tenth at most (the land's term, D1697 item 4).
+    for (let kept = 1 / 128; kept <= 1; kept += 1 / 128) expect(Math.abs(keptCoverOf(kept, 1) - keptCoverOf(kept - 1 / 128, 1)) * 128).toBeLessThanOrEqual(VAPOUR.kept.lead + 1e-9);
   });
   it("a body that forms in a kept body's place starts at that body's tone and reaches its own as the kept share falls to none (the lead's D1697 item 2); with no share it has no tone, and the text's tone is 1", () => {
-    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values })).toBeNull();
-    expect(bodyToneOf({ values: { kept: 1 } })).toEqual(VAPOUR.kept.tone);
-    const at = bodyToneOf({ values: { kept: VAPOUR.kept.by } })!;
-    for (let c = 0; c < 3; c++) expect(at[c]).toBeCloseTo(VAPOUR.kept.tone[c]!, 12);
+    const slate = VAPOUR.bodies['jar-puff']!.keptTone!;
+    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values }, slate)).toBeNull();
+    // A row with no kept tone keeps its own colour at every share (the lead's D1732: Thunderstorm's kept sculpture is as pale as its jar's cloud).
+    expect(VAPOUR.bodies['jar-thunder']!.keptTone).toBeUndefined();
+    for (const kept of [0.1, 0.5, 1]) expect(bodyToneOf({ values: { kept } }, VAPOUR.bodies['jar-thunder']!.keptTone)).toBeNull();
+    expect(bodyToneOf({ values: { kept: 1 } }, slate)).toEqual(slate);
+    const at = bodyToneOf({ values: { kept: VAPOUR.kept.by } }, slate)!;
+    for (let c = 0; c < 3; c++) expect(at[c]).toBeCloseTo(slate[c]!, 12);
     let before = 1;
-    for (let i = 1; i <= 30; i++) { const tone = bodyToneOf({ values: { kept: (i / 30) * VAPOUR.kept.by } })!; expect(tone[0]).toBeLessThan(before); expect(before - tone[0]).toBeLessThan(0.07); before = tone[0]; }
+    for (let i = 1; i <= 30; i++) { const tone = bodyToneOf({ values: { kept: (i / 30) * VAPOUR.kept.by } }, slate)!; expect(tone[0]).toBeLessThan(before); before = tone[0]; }
     const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'jar-puff' }, { noise: { value: null }, blue: { value: null } });
     expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
     updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4] }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([0.2, 0.3, 0.4]);
