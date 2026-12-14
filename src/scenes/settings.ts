@@ -96,6 +96,30 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, nowDaysPx: 70, nowLinePx: 55, nowLineFromPx: 366, nowFallClearPx: 8, nowSkyPx: 304, nowLeastShare: 0.75, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
+ * THE SHARED CAMERA'S REACH ON SHORT (row 648, the lead's order D1695 of Dec 14, 2026, 5:23 AM MT). The five reading pages share one
+ * camera (./instruments.ts, `SHARED_CAMERA_SCREEN`; kit/spec/MOTION.md 12.6), and Short lays that camera by one page's box, the
+ * Wind ring's, 488 px of the reference frame wide. The Sun page's ring is 717 px wide there, so on a narrow Short frame it stood
+ * out of the room on both sides. FOUND, MEASURED by the screens' builder on main 304ddf4d's row files: the ring's left post begins
+ * at x 303 at 568 by 320, 3 px from the 300 px text column (kit/spec/SCREENS.md line 57) and 9 px inside the room's margin; the
+ * bottom row's last word ends 0.2 px before it. MEASURED again by this seat on a still of main at 568 by 320: the post's lit edge
+ * at x 304, its right post's outer edge past x 568, the frame's own edge.
+ * THE RULE (`shortOwnFraming` of ./camera.ts; the lead's D1730 of Dec 14, 2026, 6:19 AM MT): the camera is split on the narrowest
+ * Short frames alone. A page named here (`own`) whose seen box would stand left of the room under the shared camera's framing is
+ * laid by its own reach, its box and the shared camera's: moved right by what is wanting, and laid smaller where that reach is
+ * wider than the room, so the reach takes the room's whole width (the kit: "the screen's 3D object fills the rest"). The four
+ * other pages keep the shared camera's framing on every frame, and so does a page named here on a frame where its box is clear.
+ * WHAT GIVES: the Sun page's size, at 0.906 of what it was at 568 by 320 and 0.876 at 560 by 320, and the camera's hold in a change
+ * of tab to or from the Sun page on those two frames (kit/spec/MOTION.md 12.6: on every other frame the five share one camera, as
+ * before). At 640 by 360, 667 by 375, 704 by 396, 844 by 390 and 852 by 393 nothing changes (tests/stage-short-reach.test.ts).
+ * The reach's right edge is not held to the room on a frame whose left edge is clear: at 640 by 360 the Sun's right post stands
+ * 3 px into the frame's right margin, as before.
+ * `clearPx`: the room a page laid by its own reach keeps right of the room's left edge, px of the frame. MEASURED on stills of the
+ * first cut at 560 by 320 and 568 by 320 (at 2): the Sun ring's left post stood at 312.5 px over the sea, and its image in the
+ * sea, carried by the ripples, as far left as 311.0 px. With 2 px the post stands at 314.5 and its image stays right of 312.
+ */
+export const SHORT_REACH = { camera: 'wind', own: ['sun'], clearPx: 2 } as const;
+
+/**
  * A narrow phone (./camera.ts, `narrowShare`, `narrowFraming`). `marginPx`: the room kept, px of the frame, between a row of
  * objects' box and each edge of the frame: a day's word is wider than its pillar by 7 px a side and wants a clear edge (at 375 px
  * of width the reference picture's row stands 16 px in, so that frame and every wider one keep the fitted picture, to the bit).

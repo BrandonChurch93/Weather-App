@@ -114,6 +114,6 @@ export default defineScene({
     const under = nearMs < 0 ? 1 : Math.min(1, nearMs / (ARCH_SUN_UNDER_MINUTES * 60_000)), sunken = under * under * (3 - 2 * under);
     const upM = night ? -sun * ARCH_SUN_UNDER_SHARE * sunken : (sun / 2) * rested + Math.sin(turn) * arch.heightM * ARCH_SUN_UP_SHARE;
     if (!polarNight) objects.push(box(UNIT, 'sun.arch.sun', 'arch-sun', [place.x - (Math.cos(turn) * arch.widthM * ARCH_SUN_ACROSS_SHARE) / 2, upM, place.z], [sun, sun, sun], { share, make, phase: 0, sunk: night ? 1 : 0 }));
-    return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
+    return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg, UNIT), air: airOf(address, config), objects };
   },
 });

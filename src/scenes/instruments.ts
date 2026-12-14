@@ -6,15 +6,16 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { Vec3, WorldCamera, WorldFormat, WorldObject } from '../core/frame';
-import { metresPerPx, restCamera, roomFraming, screenRest, type FitFrame, type Framing } from './camera';
+import { metresPerPx, restCamera, roomFraming, screenRest, shortOwnFraming, type FitFrame, type Framing } from './camera';
 import { INSTRUMENT_PHONE_ROOM, TICK_LENGTH_SHARE, TICK_LONG_EVERY, TICK_LONG_SHARE, TICK_RADIUS_SHARE, TICK_STEP_DEG, TICK_THICK_SHARE } from './instruments.settings';
 import { box } from './shared';
 
 /** The screen whose hero sets the shared camera. */
 export const SHARED_CAMERA_SCREEN = 'wind';
 
-export function instrumentCamera(config: AppConfig, format: WorldFormat, headingDeg: number): WorldCamera {
-  return restCamera(config, format, screenRest(config, SHARED_CAMERA_SCREEN, format.layout), headingDeg, instrumentFraming(config, format));
+/** `screen`: the page that asks. One page is laid by its own reach on the narrowest Short frames (./camera.ts, `shortOwnFraming`; the lead's D1730); on every other frame, and for every other page, the camera is the shared one. */
+export function instrumentCamera(config: AppConfig, format: WorldFormat, headingDeg: number, screen?: string): WorldCamera {
+  return restCamera(config, format, screenRest(config, SHARED_CAMERA_SCREEN, format.layout), headingDeg, instrumentFraming(config, format) ?? (screen === undefined ? null : shortOwnFraming(config, format, screen)));
 }
 
 /**

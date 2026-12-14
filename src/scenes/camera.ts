@@ -4,7 +4,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldCamera, WorldFormat } from '../core/frame';
-import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, NARROW_PHONE, SHORT_ROOM } from './settings';
+import { CAMERA_FAR_M, CAMERA_NEAR_M, GLANCE_ROOM, NARROW_PHONE, SHORT_REACH, SHORT_ROOM } from './settings';
 
 export interface RestValue {
   /** The hero's box on the reference frame, CSS px. */
@@ -224,6 +224,31 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   // A frame so low that nothing clears the days keeps the whole room: the showcase is not laid at nothing.
   if (!(scale > 0)) return whole;
   return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: most - fall * scale };
+}
+
+/**
+ * A reading page's own framing on Short (settings.ts, `SHORT_REACH`; row 648, the lead's D1730): for a page named there (`own`),
+ * on a Short frame where the shared camera's framing leaves the page's seen box left of the room, the picture is moved right by
+ * what is wanting and, where the page's reach (its own box and the shared camera's) is wider than the room, laid smaller so the
+ * reach takes the room's whole width; the shared box's middle row stays in the room's. Null for every other page, on every frame
+ * that is not Short, and where the page's box stands in the room: the caller keeps the shared camera's framing, to the bit.
+ */
+export function shortOwnFraming(config: AppConfig, format: FitFrame & Pick<WorldFormat, 'short'>, screen: string): Framing | null {
+  if (!(SHORT_REACH.own as readonly string[]).includes(screen)) return null;
+  const screens = cameraConfig(config).screens;
+  const box = screens[SHORT_REACH.camera]?.[format.layout]?.box, own = screens[screen]?.[format.layout]?.box;
+  const whole = box ? shortFraming(config, format, box) : null;
+  if (!box || !own || !whole) return null;
+  const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: SHORT_ROOM.topPx, y1: format.height - SHORT_ROOM.footPx };
+  const x0 = Math.min(box.x0, own.x0), x1 = Math.max(box.x1, own.x1);
+  if (x0 * whole.scale + whole.shiftX >= room.x0) return null;
+  // The page's own room begins `clearPx` right of the shared one (settings.ts, `SHORT_REACH`: the post's image in the sea keeps the room's edge too).
+  const left = room.x0 + SHORT_REACH.clearPx;
+  const scale = Math.min(whole.scale, (room.x1 - left) / (x1 - x0));
+  const middle = (left + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale;
+  // The reach is no wider than the room now, so one of the two is 0: it stands at the room's left edge or at its right one, or between them where the box's middle puts it.
+  const shiftX = middle + Math.max(0, left - (x0 * scale + middle)) - Math.max(0, x1 * scale + middle - room.x1);
+  return { scale, shiftX, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
 }
 
 /**
