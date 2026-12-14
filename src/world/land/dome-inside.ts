@@ -235,7 +235,11 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       }
       draws = 0;
       // The air first, each jar's turned to the eye about the upright, then the storm's channel over it.
-      const light = glassOfFrame(context.renderer)?.uHorizonLight?.value as ArrayLike<number> | undefined, eye = pass.camera.position;
+      // THE NIGHT (LAB, Dec 14, 2026; the vapour seat's SEEN on iPhone, Fog at 10 PM, Now to Places from frame 224: a white body on the jar's floor in a night jar; MEASURED by
+      // knock-out by part at frame 236: this file's air). The air's colour is many times the horizon light, fit at the showcase's dusk, and the exposure rises after dark, so it
+      // stood blown white. It takes the frame's night share (the glass's uNight, ../glass/settings.ts: 1 at the fit's dusk and by day, so those hours are the same to the bit).
+      const frameLight = glassOfFrame(context.renderer), horizon = frameLight?.uHorizonLight?.value as ArrayLike<number> | undefined, share: unknown = frameLight?.uNight?.value, night = typeof share === 'number' ? Math.max(0, share) ** JARS.air.night : 1;
+      const light = horizon ? [horizon[0]! * night, horizon[1]! * night, horizon[2]! * night] : undefined, eye = pass.camera.position;
       if (light) for (const jar of jars(pass.frame.objects)) {
         const [x, y, z] = jar.at.position, air = airOf(jar);
         if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar) * (1 - keptIn(jar, pass.frame.objects)), undefined, light); draws += 1; }
