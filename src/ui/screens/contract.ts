@@ -394,6 +394,12 @@ export interface ScreenPart {
    */
   wears?: PartName;
   /**
+   * True on a part whose words wear no near ground (src/ui/type/settings.ts, the rims by need): it stands in a seat
+   * clear of the lit masses, among words that wear none (Short's warning line on the condition's line). Absent:
+   * the part wears what its name and the kind give it (`nearOf`).
+   */
+  bare?: boolean;
+  /**
    * The part's type for the scene's soft shade (kit/spec/SCREENS.md 8, the second of the three means): where a
    * bright kind stands behind type, the scene darkens that zone, and the frame tells it where the type is
    * (src/ui/frame/shade.ts). Left out: the part is a block of type by its own stated box, where `at` gives both
