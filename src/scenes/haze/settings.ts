@@ -38,10 +38,15 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * width, lower and thinner, so it runs between the ring's three o'clock seats and its four o'clock seats and
  * crosses none. The seats' icons reach 0.12 of the ring's radius either side of their rows, which stand at the
  * ring's middle and half a radius under it; the ball's middle stands 0.17 of a radius over the ring's (iPad; iPhone
- * 0.15). MEASURED at 1 PM on a sky column 0.72 of a radius either side, as a share of the sky above: at the three
- * o'clock seats' lower edge 0.99 to 1.00 on both, at the four o'clock seats' upper edge 1.00 to 1.01 on iPad and
- * 0.84 to 0.85 on iPhone (main there 0.90, the ground's own ripple); the band's darkest 0.48 (left) and 0.62
- * (right) at 0.23 of a radius under the ring's middle on iPad, 0.42 and 0.64 at 0.27 on iPhone. The cut across the
- * disc is given up on these layouts: the band passes under the ball's foot.
+ * 0.15). The cut across the disc is given up on these layouts: the band passes under the ball's foot.
+ * Cells B1 to B5 (7:50 to 8:00 AM MT, the lead's D1756 and D1760: R5 read as a straight ruled stripe across the
+ * ring, and stood as a pale stripe under the Moon at 10 PM). `ring` is now by layout, four numbers: `under`,
+ * `tall`, `fine` (how many times finer the bank's lumps run across the width, so both edges break into lumps
+ * instead of one level line) and `share` (of the bank's thickness, so it reads as haze lying low and not as a
+ * drawn bar). On these layouts the band goes with the day: ../../world/haze/index.ts takes its thickness to
+ * nothing at full night, so nothing of it stands under the Moon. MEASURED at 1 PM as above: iPad, the three
+ * o'clock seats' lower edge 0.97 and 1.00, the darkest 0.78 and 0.86 at 0.25 of a radius under; iPhone 0.92 and
+ * 0.98, the darkest 0.82 and 0.64 at 0.30 under, the four o'clock seats' upper edge 0.83 and 0.71 (the ground's
+ * line stands there). At 10 PM on iPad the sky under the Moon reads level with main, 10 to 11 of 255.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.43, 0.11] };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.44, 0.16, 4, 0.7], iphone: [0.41, 0.14, 4, 0.7] } };

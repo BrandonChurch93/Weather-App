@@ -16,7 +16,7 @@ const RAD = Math.PI / 180;
 /** The band's box by the orb (./settings.ts, BAND): the degrees over the rest camera's level at which its foot and head are seen. */
 export function bandBox(ctx: NowContext): FarBox {
   const { lowM, heightM, widthM } = ctx.sculpture, { heightM: eyeM, distanceM } = ctx.rest;
-  const [under, tall] = ctx.camera.ring[ctx.layout].seen ? BAND.ring : [BAND.under, BAND.tall];
+  const [under, tall] = BAND.ring[ctx.layout] ?? [BAND.under, BAND.tall];
   const at = lowM + heightM * (0.5 - under) - eyeM, half = (tall * widthM) / 2;
   return { ...BAND, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
 }
@@ -32,11 +32,12 @@ export default defineScene({
       own(ctx) {
         // D687: by night the Moon ball stands at the sun ball's seat while the place's moon is up (../kind-moon.ts).
         const moon = kindMoon(ctx.input);
+        const ring = BAND.ring[ctx.layout];
         return [
           ...(moon ? [inSculpture(ctx, 'now.moon', 'moon-ball', { ...ORB, w: ORB.w * KIND_MOON.widthShare, h: ORB.h * KIND_MOON.widthShare, d: ORB.d * KIND_MOON.widthShare }, { phase: 0, show: moon.show, lit: moon.lit, waxing: moon.waxing })] : []),
           inSculpture(ctx, 'now.sculpture', 'haze-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'haze-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'world.band', 'haze-band', bandBox(ctx), {}),
+          farAway(ctx, 'world.band', 'haze-band', bandBox(ctx), ring ? { fine: ring[2], share: ring[3] } : {}),
         ];
       },
     });

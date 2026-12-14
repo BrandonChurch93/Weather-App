@@ -195,11 +195,14 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         // How far before the camera the card's middle stands, along the view.
         const distance = -at.setFromMatrixPosition(mesh.matrix).applyMatrix4(pass.camera.matrixWorldInverse).z;
         if (!(distance > 0)) continue;
-        uniforms.uBand.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
+        // `fine` and `share` (the scene's words, where the hour ring is seen): the band's waves that many times as short, a low thin band in the
+        // same proportions, taking that share of what it takes on the open frame; it goes with the day and adds no light by night.
+        const fine = Number(object.values.fine ?? 1), share = fine === 1 ? 1 : Number(object.values.share) * (1 - night);
+        uniforms.uBand.value = [(fine * wide) / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         // With the sun low the band takes less (settings: HAZE.low).
-        uniforms.uThick.value = thickOf(air?.visibilityM) * (1 - HAZE.low[2] * sunOf(pass, lowOf)) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
+        uniforms.uThick.value = share * thickOf(air?.visibilityM) * (1 - HAZE.low[2] * sunOf(pass, lowOf)) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
         takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1;
-        if (night > 0 && !front) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
+        if (night > 0 && !front && fine === 1) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
