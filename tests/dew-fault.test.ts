@@ -72,3 +72,41 @@ describe('a failed dew point sensor', () => {
     expect(d.values['hum.value']?.text).toBe('1%');
   });
 });
+
+/** Denver on the recorded day with the nearest station sending 33 °C and a heat index of 29.4 °C, and, when asked, the failed dew point beside them. */
+const hot = (failed: boolean, heatC: number | null = 29.43): PlaceValues => {
+  const files = { ...raw.files };
+  const set = (p: Reply['properties']): void => {
+    if (p.temperature) p.temperature.value = 33;
+    if (p.heatIndex) p.heatIndex.value = heatC;
+    if (p.windChill) p.windChill.value = null;
+    if (failed && p.dewpoint) p.dewpoint.value = -31;
+    if (failed && p.relativeHumidity) p.relativeHumidity.value = 0.92;
+  };
+  const one = copyOf<Reply>(files['obs/KBJC.json']);
+  set(one.properties);
+  files['obs/KBJC.json'] = one;
+  const list = copyOf<List>(files['obslist/KBJC.json']);
+  for (const row of list.features) set(row.properties);
+  files['obslist/KBJC.json'] = list;
+  return setValues({ manifest: raw.manifest, files }, 'recorded').places[0]!;
+};
+
+describe('the heat index of a failed dew point sensor', () => {
+  it('a sound record with a heat index reads it: 91° and feels like 85°', () => {
+    const d = hot(false);
+    expect(d.values['now.temp']?.text).toBe('91°');
+    expect(d.values['now.temp']?.station).toBe('KBJC');
+    expect(d.values['now.feels']?.text).toBe('85°');
+  });
+  it('33/M31 with a heat index worked from 0.92 %: feels like is not that record\'s, it is what a record with no heat index gives', () => {
+    const d = hot(true);
+    const none = hot(true, null);
+    expect(d.values['now.temp']?.text).toBe('91°');
+    expect(d.values['now.temp']?.station).toBe('KBJC');
+    expect(d.values['now.feels']?.text).not.toBe('85°');
+    expect(d.values['now.feels']?.text).toBe(none.values['now.feels']?.text);
+    expect(d.values['now.feels']?.raw).toBe(none.values['now.feels']?.raw);
+    expect(d.values['hum.value']?.station).not.toBe('KBJC');
+  });
+});

@@ -383,11 +383,13 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   });
   it('3: now.feels is one value, written by the units module from its own number', () => {
     for (const p of day.places) {
-      const feels = p.values['now.feels']!;
+      const feels = p.values['now.feels'];
+      if (feels === undefined) continue;
       expect(feels.text, p.id).toBe(u.writeTemp(feels.raw as number));
       expect(screenValues(day, p.id).get('now.feels')?.text).toBe(feels.text);
     }
-    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', '67°', '58°']);
+    // Row 606: New York's station sent no index, and the forecast's feels like (58°) stood on a temperature 3° over the reading (55°): hidden.
+    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', '67°', undefined]);
   });
   it('5: every day high and low, days 1 to 6, is one value per day, written from its own number', () => {
     for (const p of day.places) {
