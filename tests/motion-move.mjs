@@ -118,7 +118,14 @@ await withApp(async ({ browser, origin }) => {
   check(px(sizes[0].width) === config.sizes.iphone.width && px(sizes[2].width) === config.sizes.ipad.width, 'a size move starts at the left size and ends at the arrived size');
   check(px(sizes[1].width) > px(sizes[0].width) && px(sizes[1].width) < px(sizes[2].width), 'and its middle is between the two');
   // D58 at a boundary (R04): inside a size move the layout is the one of the pane's width of the instant, with 24 px of give, both ways.
-  for (const [left, arrived, at] of [['1260x792', '1340x792', 1324], ['1340x792', '1260x792', 1276]]) {
+  // THE NINE INSTANTS LIE ACROSS THE ROOM, the 2 beats in which the frame travels (the lead's D1443 of Dec 13, 2026). On Now a step
+  // between the iPad's layout and Desktop's is a move in which the hour ring arrives or leaves (src/motion/mover.ts, `moveBetween`;
+  // src/motion/moves.ts, `sizeMove`; src/motion/settings.ts, `SIZE_RING`: 6 beats whatever shorter length is handed, the room 2 of
+  // them, since Dec 9, 2026): the room is the move's first 2 beats where the ring arrives (to the iPad's layout) and its last 2 where
+  // it leaves (to Desktop's). The line was written Dec 5 for a move of 2 beats and read the first 2 beats both ways, so to Desktop it
+  // read nine instants before the frame had begun to travel (1260 px wide and the iPad's layout at every one). `roomFromBeats`: the
+  // beat of the move the room begins on. The rule and its line are as they were.
+  for (const [left, arrived, at, roomFromBeats] of [['1260x792', '1340x792', 1324, 4], ['1340x792', '1260x792', 1276, 0]]) {
     const across = { from: `/now?size=${left}`, to: `/now?size=${arrived}`, startedAtBars: 17, lengthBeats: 2 };
     const seen = [];
     for (let i = 0; i <= 8; i += 1) {
@@ -126,7 +133,7 @@ await withApp(async ({ browser, origin }) => {
         await window.drawn.setMove(m, null, t);
         const format = window.drawn.info().format;
         return { width: format.width, layout: format.layout };
-      }, [across, 17 + (i / 8) * 0.5]));
+      }, [across, 17 + roomFromBeats / 4 + (i / 8) * 0.5]));
     }
     const changes = seen.filter((one, i) => i > 0 && one.layout !== seen[i - 1].layout);
     const up = at === 1324;
