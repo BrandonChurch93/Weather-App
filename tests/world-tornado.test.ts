@@ -20,7 +20,8 @@ describe('Tornado\'s funnel and spiral', () => {
   });
 
   it('the spiral is the same after half a turn, so half a turn a loop closes; its masses carry no noise and its dark body keeps at most the light it gets', () => {
-    const milk = spiralDress(0.263).milk!;
+    // LAB (D1814): the spiral's own dress stands in threads now; the two arms of masses are the form with `threads: null` (main's), read here as before.
+    const milk = spiralDress(0.263, { spiral: { threads: null } }).milk!;
     const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
     const turned = milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort();
     expect(turned).toEqual(milk.lobes.map(key).sort());
@@ -42,6 +43,36 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(second[0]).toBeGreaterThan(0);
     expect(second[1]).toBeLessThan(0);
     expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)');
+  });
+
+  it('LAB (D1814): the spiral stands in fine threads in a dark smoke: no arms of masses, an even count of arms in every strand so half a turn closes, and the lines only in a dress that names threads', () => {
+    const milk = spiralDress(0.263).milk!, dark = TORNADO.spiral.body[0] + 1, t = TORNADO.spiral.threads;
+    // The dark body, the heart, and one wide soft mass for the violet smoke: 13 masses where the arms made 60.
+    expect(milk.lobes).toHaveLength(dark + TORNADO.spiral.heart[0] + 1);
+    expect(milk.lobes).toHaveLength(13);
+    expect(milk.unlit).toBe(dark);
+    expect(milk.lobes[milk.lobes.length - 1]).toEqual([0, 0, 0, TORNADO.spiral.radius * 0.263 * TORNADO.spiral.veil]);
+    for (const lobe of milk.lobes.slice(dark)) expect(lobe[3]).toBeLessThan(milk.lobes[0]![3]);
+    const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
+    expect(milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort()).toEqual(milk.lobes.map(key).sort());
+    expect(milk.threads).toBe(t);
+    // A strand of an even count of arms is the same after half a turn (the cosine of arms times the angle); it winds outward clockwise as the eye sees it (the angle falls as the way from the middle grows), as the arms did.
+    for (const [arms, wind, , share] of t.strands) { expect(arms % 2).toBe(0); expect(arms).toBeGreaterThan(0); expect(wind).toBeGreaterThan(0); expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    expect(t.floor).toBeGreaterThan(t.glowFloor); // a flash lights the threads, not the smoke between them
+    expect(t.core[0]).toBeLessThan(t.core[1]);
+    // The text: two uniforms and the strands lines only where threads are named; a glowing dress with none has the text it had.
+    const glowing = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true }), threaded = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, glow: true, threads: 2 });
+    expect(glowing).not.toContain('uMilkThread');
+    expect(glowing).not.toContain('uMilkStrand');
+    expect(threaded).toContain(' uniform vec4 uMilkThread; uniform vec2 uMilkGap; uniform vec4 uMilkStrand[2];');
+    expect(threaded).toContain('{ vec4 ts = uMilkStrand[0]; vec4 tn = uMilkStrand[1];');
+    expect(threaded).toContain('{ vec4 ts = uMilkStrand[1]; vec4 tn = uMilkStrand[0];');
+    expect(threaded).toContain('hs *= mix(uMilkThread.y, 1.0, tf); Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs;');
+    expect(threaded).toContain('/ (1.0 + dot(hp, hp) * uMilkGlow.y) * mix(uMilkGap.y, 1.0, tf)); }');
+    const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
+    expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.threads ? { threads: opts.milk.threads.strands.length } : {}),');
+    expect(dress).toContain('own.uMilkThread = { value: new THREE.Vector4(t.sharp, t.floor, t.core[0], t.core[1]) }; own.uMilkGap = { value: new THREE.Vector2(t.gap, t.glowFloor) };');
+    expect(pipeline).toContain('spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH, form));');
   });
 
   it('the funnel\'s masses stand inside its card, turn whole turns a loop, and narrow to the foot', () => {
@@ -148,7 +179,7 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(glowing).toContain('Lm *= uMilkTint.rgb + uMilkHeart.rgb * hs; if(uMilkGlow.x > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby) * (uMilkGlow.x * (1.0 - exp(-uMilkTint.w * uMilkGlow.z * lit)) / (1.0 + dot(hp, hp) * uMilkGlow.y)); }');
     expect(glowing.replace(' uniform vec3 uMilkGlow;', '').replace(/ if\(uMilkGlow\.x > 0\.0\) Lm \+= [^\n]*uMilkGlow\.y\)\);/, '')).toBe(tinted);
     const dress = read('src/world/glass/dress.ts'), pipeline = read('src/world/pipeline.ts');
-    expect(dress).toContain('if (opts.milk.glow) own.uMilkGlow = { value: new THREE.Vector3(0, 1, 1) }; }'); // nought as dressed: a body that is never told shows none
+    expect(dress).toContain('if (opts.milk.glow) own.uMilkGlow = { value: new THREE.Vector3(0, 1, 1) }; if (opts.milk.threads) {'); // nought as dressed: a body that is never told shows none
     expect(dress).toContain('if (own.uMilkGlow) (own.uMilkGlow.value as THREE.Vector3).set(glow[0], glow[1], glow[2]);');
     expect(dress).toContain('...(bodied && opts.milk?.tint && opts.milk.glow ? { glow: true } : {}),');
     expect(spiralDress(0.263).milk?.glow).toBe(true);
