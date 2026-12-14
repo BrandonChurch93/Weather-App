@@ -159,13 +159,16 @@ export const RAIN = {
   // `lit` (LAB, D1792): the sun's rim of a miniature's bead is a thin line at its outline, from this share of the
   // ball's radius to this one (the open rain's drop is lit from inside its middle, RAIN.drop.rim), and its one glint
   // keeps its cover in the clear middle.
+  // `side` (LAB, D1792): the sun's rim stands on the sun's side only (the cosine of the way round from it, from and
+  // to), so the dark rim runs round the rest. `linePlain` (LAB, D1792): this share of the way from a string of parts
+  // to one plain line: at 1 a miniature's line has no wider parts, no thin tips, no gaps and one light.
   // `steady` (LAB, D1795): a miniature's drop falls at one steady speed from the foot, this share of the speed a
   // fall from rest ends its box at (at 0.5 it takes the same time to the floor). The open rain's fall is not read.
   // `lineSun` (LAB, D1792): a miniature's lines take this much more of the one sun of light(), so they are the
   // sun's colour and a little heavier; no tint. The open rain takes none of it.
   // `seen` (LAB, D1792): a miniature's hanging mark is seen only over this last share of its hang (RAIN.hangSeen in
   // the open rain), so its dozen are spread down the fall and not held at the cloud's foot.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.625, to: 0.9375, dark: 1.0, clear: 0.0625, lit: [0.75, 1.0] }, seen: 0.9375, lineSun: 1.0, steady: 0.375, foot: 0.0, layoutBeads: { desktop: 0.25, ipad: 0.25, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.609375, 0.625], ipad: [0.609375, 0.625], iphone: [1.0, 1.25] },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.625, to: 0.9375, dark: 1.0, clear: 0.0625, lit: [0.75, 1.0], side: [0.0, 0.75] }, linePlain: 1.0, seen: 0.9375, lineSun: 1.0, steady: 0.375, foot: 0.0, layoutBeads: { desktop: 0.25, ipad: 0.25, iphone: -1 }, streak: 1.0, layoutGone: { desktop: [0.609375, 0.625], ipad: [0.609375, 0.625], iphone: [1.0, 1.25] },
     layoutMore: { desktop: 2.5, ipad: 2.5, iphone: 2.25 }, layoutSize: { desktop: 1.5, ipad: 1.5, iphone: 1.0 }, layoutLine: { desktop: 2.0, ipad: 3.0, iphone: 3.0 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 0.8, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
