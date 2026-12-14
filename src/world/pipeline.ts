@@ -1034,6 +1034,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
+  let keptGlass = false; // LAB (D1556, row 610; WORLD's three cures of its lab e9bb5bb0, its mail of 11:57 PM MT, Dec 13, 2026): this frame's sculpture is kept past the half and thins by its opacity
   let rainHere = true, feetHere = false;
   let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
   let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
@@ -1275,6 +1276,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
+    // LAB (D1556): the kept sculpture writes no depth under opacity 1 (SEEN Dec 14, 2026, iPad, rain, frames 148 to 166: a thin one hid the jar's drops and cut its icon), is drawn last in the pass glass and draws no back wall.
+    keptGlass = arrival?.kept === true;
+    for (const m of [glassMat, glassMirrorMat]) m.depthWrite = !keptGlass || arrival!.opacity >= 1;
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
     const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity }, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
     updateVapourUniforms(vapOwn, vapourFrame);
@@ -1431,11 +1435,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of list) {
+      for (const d of keptGlass && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {
         r.setRenderTarget(target);
         const held = heldNow();
         const triangles = r.info.render.triangles, calls = r.info.render.calls;
-        d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam });
+        d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: keptGlass && name === 'glass-back' && d.part === 'glass' && !d.standIn ? [] : d.objects, camera: mirrored ? camMirror : cam });
         drawnAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', r.info.render.triangles - triangles, r.info.render.calls - calls);
         madeAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', held);
       }

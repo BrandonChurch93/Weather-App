@@ -8,42 +8,49 @@ import { JARS } from './settings';
 
 const smooth = (from: number, to: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 
+const unit = (x: number): number => Math.min(1, Math.max(0, x));
+
 /**
  * The share of the jar's side of the way (0 at the half, 1 on the jar's seat) at which the carried thing's near edge
- * meets the wall of its own jar: the way left there is half the jar's width and half the thing's. `awayM`: how far the
- * thing's middle is from the jar's axis at the half. 0 or under: it is at the wall by the half already (the iPhone's
- * two by two: SEEN Dec 13, 2026).
+ * meets the wall of its own jar: the way left there is half the jar's width and half the thing's own there. `awayM`:
+ * how far the thing's middle is from the jar's axis at the half; `wideM` its width at the half, `seatWideM` on the
+ * seat (it is sized along its way). 0 or under: it is at the wall by the half already (the iPhone's two by two: SEEN
+ * Dec 13, 2026).
  */
-export function handMeets(awayM: number, jarWideM: number, wideM: number): number {
-  return awayM > 0 ? 1 - (jarWideM / 2 + wideM / 2) / awayM : 0;
+export function handMeets(awayM: number, jarWideM: number, wideM: number, seatWideM = wideM): number {
+  const by = awayM + (seatWideM - wideM) / 2;
+  return awayM > 0 && by > 0 ? (awayM - jarWideM / 2 - wideM / 2) / by : 0;
+}
+/** The share of that side at which its far edge is inside the wall too: the way left is half the jar's width less half its own. 1 where it is never narrower than its jar. */
+export function handInside(awayM: number, jarWideM: number, wideM: number, seatWideM = wideM): number {
+  const by = awayM - (seatWideM - wideM) / 2;
+  return awayM > 0 && by > 0 ? unit((awayM - jarWideM / 2 + wideM / 2) / by) : 0;
 }
 
 /** What the stage is told of the carried thing on the jar's side of the half. */
 export interface Handed {
   /** How far the sculpture is there, 1 whole to 0 gone. At 0 the thing is the jar's body alone. */
   cover: number;
-  /** Where it stands, as a share of the jar's side of the way: never past the wall. */
+  /** Where it stands, as a share of the jar's side of the way: 1 on the jar's seat. */
   stands: number;
 }
 /**
  * The sculpture on the jar's side of the half, by `glass`, the share of that side gone (0 at the half, 1 on the seat; the same both
- * ways). It slows from `JARS.hand.slowFrom` of the way to its stop and stands still `JARS.hand.before` of the way to the wall, so
- * no frame shows it crossing the jar's glass (D1525), and it thins to nothing there while the jar's own weather forms inside by the
- * stage's `form` (kit/spec/MOTION.md 9.3: the rest of the new "arrives by `form`"). It is gone by its stop where the jar's own
- * weather is seen from the first of its forming (an icon), and over `JARS.hand.cloudBy` where it is a body of vapour, seen late
- * (`cloud`: the storm's and the fog's. MEASURED Dec 13, 2026 on the iPad under thunderstorm: that body seen from 0.6 of its forming,
- * frame 156 of 240, and the jar stood empty from frame 140), so the arriving one starts before the leaving one is gone (D1550).
- * Where the stage has it at the wall by the half (the iPhone's two by two) it is brought inside the wall and thins there.
+ * ways). It ends in the jar's seat (the lead's D1590 and KEEPER's reading of D1421 (b): the form that stopped short of the wall and
+ * thinned there read as two things, one beside the jar and one in it): it leaves the half at the stage's own pace, with no step, and
+ * is on the seat by `JARS.hand.seatBy`, sized to the jar's own body as the stage sizes it. It is whole to `lead` before its near edge
+ * meets the wall, thins to `through` of itself while it lies across the wall, and inside thins to nothing as the jar's own weather
+ * forms about it by the stage's `form` (kit/spec/MOTION.md 9.3): over `iconBy` where that weather is seen from the first of its
+ * forming (an icon), over `cloudBy` where it is a body of vapour, seen late (`cloud`: the storm's and the fog's. MEASURED Dec 13, 2026
+ * on the iPad under thunderstorm: that body seen from 0.6 of its forming, frame 156 of 240), so the arriving one starts before the
+ * leaving one is gone (D1550). Where the stage has it at the wall by the half (the iPhone's two by two) it thins from the half.
+ * WRONG STILL: a thinned body does lie across the jar's glass for some frames (D1525 (a) asks for none).
  */
-export function handOver(glass: number, awayM: number, jarWideM: number, wideM: number, cloud = false): Handed {
-  const L = JARS.hand, stop = L.before * handMeets(awayM, jarWideM, wideM), g = Math.min(1, Math.max(0, glass));
-  // At the wall by the half already (the stage's carry: SEEN across the wall at frames 116 and 120 on the iPhone, on main too): it is brought inside the wall
-  // over the least share, where the jar is the wider of the two (the lead's D1550 (c): the body inside the jar's wall), stands there until the stage's carry
-  // passes that place, and thins inside the jar as the jar's own weather forms about it.
-  if (stop <= L.least) {
-    const inside = jarWideM > wideM && awayM > 0 ? Math.max(0, 1 - (jarWideM - wideM) / 2 / awayM) : 0;
-    return { cover: cloud ? 1 - smooth(L.cloudBy[0], L.cloudBy[1], g) : 1 - smooth(0, L.inside, g), stands: Math.max(g, inside * smooth(0, L.least, g)) };
-  }
-  const from = stop * L.slowFrom, stands = g <= from ? g : stop - (stop - from) * Math.exp(-(g - from) / (stop - from));
-  return { cover: cloud ? 1 - smooth(L.cloudBy[0], L.cloudBy[1], g) : 1 - smooth(0, stop, g), stands };
+export function handOver(glass: number, awayM: number, jarWideM: number, wideM: number, cloud = false, seatWideM = wideM): Handed {
+  const L = JARS.hand, g = unit(glass);
+  const stands = g + (1 - g) * smooth(0, L.seatBy, g);
+  const meets = handMeets(awayM, jarWideM, wideM, seatWideM), inside = handInside(awayM, jarWideM, wideM, seatWideM), from = Math.max(meets - L.lead, 0);
+  const across = inside <= from ? 0 : smooth(from, inside, stands);
+  const by = cloud ? L.cloudBy : L.iconBy;
+  return { cover: (1 - (1 - L.through) * across) * (1 - smooth(by[0], by[1], g)), stands };
 }

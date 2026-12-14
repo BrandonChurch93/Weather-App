@@ -93,7 +93,7 @@ export function shadeKeep(camera: WorldCamera, format: WorldFormat, objects: rea
 export function shadeKeepShare(objects: readonly WorldObject[], lone = false): number {
   const arrival = objects.find((object) => object.id === SCULPTURE_ID)?.arrival;
   if (!arrival) return 1;
-  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? loneShare(Math.abs(2 * arrival.share - 1)) : 1;
+  const here = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.way === 'fade' ? arrival.opacity : arrival.way === 'cloud' && lone ? (arrival.kept ? 0 /* LAB (D1556): a sculpture kept past the half; the field has crossed to no box there */ : loneShare(Math.abs(2 * arrival.share - 1))) : 1;
   return Math.min(Math.max(here, 0), 1);
 }
 /** A lone sculpture's share as the field reads it: 1 less SHADE_CROSS_FROM when it is SHADE_LONE_FROM gone, straight to both ends. */

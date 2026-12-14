@@ -3,56 +3,55 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { boltUnder } from '../src/world/land/dome-inside';
-import { handMeets, handOver } from '../src/world/land/hand';
+import { handInside, handMeets, handOver } from '../src/world/land/hand';
 import { JARS } from '../src/world/land/settings';
 
 const H = JARS.hand;
 describe('the sculpture on the jar\'s side of the half', () => {
-  it('meets the wall where the way left is half the jar\'s width and half its own', () => {
+  it('meets the wall where the way left is half the jar\'s width and half its own, and is inside where it is half the jar\'s less half its own', () => {
     expect(handMeets(1, 0.8, 0.6)).toBeCloseTo(0.3, 9);
     expect(handMeets(0.7, 0.8, 0.6)).toBeCloseTo(0, 9);
     expect(handMeets(0, 0.8, 0.6)).toBe(0);
+    expect(handInside(1, 0.8, 0.6)).toBeCloseTo(0.9, 9);
+    expect(handInside(1, 0.5, 0.6)).toBe(1);
+    expect(handInside(0, 0.8, 0.6)).toBe(0);
+    // Sized along its way, 0.6 m at the half to 0.4 m on the seat: it meets the wall later and is inside sooner.
+    expect(handMeets(1, 0.8, 0.6, 0.4)).toBeCloseTo(0.3 / 0.9, 9);
+    expect(handInside(1, 0.8, 0.6, 0.4)).toBeCloseTo(0.9 / 1.1, 9);
   });
-  it('is whole at the half, stops short of the wall and is gone by its stop where the jar holds an icon; never a step', () => {
-    const stop = H.before * 0.3;
+  it('is whole at the half, leaves it at the stage\'s pace, is on the seat by `seatBy` and gone by the end of its thinning; never a step, never back', () => {
     expect(handOver(0, 1, 0.8, 0.6)).toEqual({ cover: 1, stands: 0 });
-    expect(handOver(stop / 2, 1, 0.8, 0.6).cover).toBeCloseTo(0.5, 9);
-    expect(handOver(stop, 1, 0.8, 0.6).cover).toBe(0);
-    expect(handOver(1, 1, 0.8, 0.6).cover).toBe(0);
-    let before = handOver(0, 1, 0.8, 0.6);
-    for (let i = 1; i <= 120; i++) {
-      const now = handOver(i / 120, 1, 0.8, 0.6);
-      // It never goes back, never passes its stop, moves no faster than the stage carries it, and no frame takes over a tenth of it.
-      expect(now.stands, `${i}`).toBeGreaterThanOrEqual(before.stands); expect(now.stands, `${i}`).toBeLessThan(stop); expect(now.stands - before.stands, `${i}`).toBeLessThanOrEqual(1 / 120 + 1e-12);
-      expect(before.cover - now.cover, `${i}`).toBeGreaterThanOrEqual(0); expect(before.cover - now.cover, `${i}`).toBeLessThan(0.1);
-      before = now;
+    expect(handOver(1 / 1200, 1, 0.8, 0.6).stands).toBeCloseTo(1 / 1200, 4);
+    expect(handOver(H.seatBy, 1, 0.8, 0.6).stands).toBe(1);
+    expect(handOver(1, 1, 0.8, 0.6)).toEqual({ cover: 0, stands: 1 });
+    expect(handOver(H.iconBy[1], 1, 0.8, 0.6).cover).toBe(0);
+    for (const [away, cloud] of [[1, false], [1, true], [0.5, false], [0.5, true], [2, false]] as const) {
+      let before = handOver(0, away, 0.8, 0.6, cloud, 0.5);
+      for (let i = 1; i <= 120; i++) {
+        const now = handOver(i / 120, away, 0.8, 0.6, cloud, 0.5);
+        expect(now.stands, `${away} ${i}`).toBeGreaterThanOrEqual(before.stands); expect(now.stands, `${away} ${i}`).toBeLessThanOrEqual(1);
+        // No frame of 120 takes over a tenth of the way or of the thing.
+        expect(now.stands - before.stands, `${away} ${i}`).toBeLessThan(0.1);
+        expect(before.cover - now.cover, `${away} ${i}`).toBeGreaterThanOrEqual(0); expect(before.cover - now.cover, `${away} ${i}`).toBeLessThan(0.1);
+        before = now;
+      }
     }
-    // To `slowFrom` of the way to its stop it stands where the stage carries it.
-    expect(handOver(stop * H.slowFrom, 1, 0.8, 0.6).stands).toBeCloseTo(stop * H.slowFrom, 9);
-    expect(H.before).toBeLessThan(1); expect(H.slowFrom).toBeLessThan(1); expect(H.least).toBeGreaterThan(0);
   });
-  it('where the jar\'s own weather is a body of vapour it stays whole until that body begins to be seen, and is gone after it', () => {
-    expect(handOver(H.cloudBy[0], 1, 0.8, 0.6, true).cover).toBe(1);
-    expect(handOver((H.cloudBy[0] + H.cloudBy[1]) / 2, 1, 0.8, 0.6, true).cover).toBeCloseTo(0.5, 9);
+  it('is whole to `lead` before the wall, `through` of itself when all of it is inside, and thins to nothing inside', () => {
+    // 1 m away, a jar 0.8 m wide, itself 0.6 m: the wall at 0.3 of the way, inside at 0.9.
+    const at = (stands: number) => { let lo = 0, hi = 1; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (handOver(mid, 1, 0.8, 0.6).stands < stands) lo = mid; else hi = mid; } return hi; };
+    expect(handOver(at(0.3 - H.lead), 1, 0.8, 0.6).cover).toBeCloseTo(1, 6);
+    expect(handOver(at(0.3), 1, 0.8, 0.6).cover).toBeLessThan(1);
+    expect(handOver(at(0.9), 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 6);
+    expect(handOver(H.seatBy, 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 9);
+    expect(handOver((H.iconBy[0] + H.iconBy[1]) / 2, 1, 0.8, 0.6).cover).toBeCloseTo(H.through / 2, 9);
+    // Where the jar's own weather is a body of vapour it stays until that body begins to be seen, and is gone after it.
+    expect(handOver(H.cloudBy[0], 1, 0.8, 0.6, true).cover).toBeCloseTo(H.through, 9);
     expect(handOver(H.cloudBy[1], 1, 0.8, 0.6, true).cover).toBe(0);
-    // It stands short of the wall all that while.
-    expect(handOver(H.cloudBy[1], 1, 0.8, 0.6, true).stands).toBeLessThan(H.before * 0.3);
+    expect(H.seatBy).toBeLessThanOrEqual(H.iconBy[0]); expect(H.seatBy).toBeLessThanOrEqual(H.cloudBy[0]); expect(H.through).toBeGreaterThan(0); expect(H.through).toBeLessThan(1);
   });
-  it('at the wall by the half already (the iPhone\'s two by two) it is brought inside the wall over the least share and thins inside the jar', () => {
-    // 0.5 m from the axis at the half, a jar 0.8 m wide, itself 0.6 m: inside the wall 0.1 m from the axis, 0.8 of its way.
-    expect(handOver(0, 0.5, 0.8, 0.6)).toEqual({ cover: 1, stands: 0 });
-    expect(handOver(H.least, 0.5, 0.8, 0.6).stands).toBeCloseTo(0.8, 9);
-    expect(handOver(0.5, 0.5, 0.8, 0.6).stands).toBeCloseTo(0.8, 9);
-    expect(handOver(0.9, 0.5, 0.8, 0.6).stands).toBe(0.9);
-    let before = 0;
-    for (let i = 1; i <= 120; i++) { const now = handOver(i / 120, 0.5, 0.8, 0.6).stands; expect(now, `${i}`).toBeGreaterThanOrEqual(before); before = now; }
-    // It thins inside: gone by `inside` where the jar holds an icon, over `cloudBy` where it holds a body of vapour.
-    expect(handOver(H.inside / 2, 0.5, 0.8, 0.6).cover).toBeCloseTo(0.5, 9);
-    expect(handOver(H.inside, 0.5, 0.8, 0.6).cover).toBe(0);
-    expect(handOver(H.cloudBy[0], 0.5, 0.8, 0.6, true).cover).toBe(1);
-    expect(handOver(H.cloudBy[1], 0.5, 0.8, 0.6, true).cover).toBe(0);
-    // Wider than its jar: no place inside; it goes on as carried.
-    expect(handOver(H.least, 0.5, 0.5, 0.6).stands).toBe(H.least);
+  it('inside the wall by the half already, it does not thin for the wall', () => {
+    expect(handOver(0.2, 0.05, 0.8, 0.3).cover).toBe(1);
   });
 });
 

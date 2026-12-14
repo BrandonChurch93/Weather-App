@@ -260,10 +260,9 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   // says, short of the jar's wall. From there it is the jar's body as before. `jar.old`: the jar is the leaving screen's (Places to Now), its side the early one.
   if (jar && from.part !== to.part && jar.old !== late) {
     const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF);
-    const handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud);
-    // Its share is held at the half: the field's keep of the sculpture's box reads how far the move is from its half (src/scenes/shade.ts, `shadeKeepShare`) and has
-    // crossed to no box there. MEASURED Dec 14, 2026, iPad, rain, with the move's own share: the box came back as the sculpture thinned and went in one frame, 101,520 px over 8 levels.
-    if (handed.cover > 0) return withArrival(carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), { way: 'cloud', share: HALF, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old });
+    const seat = jar.old ? from : to, handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
+    // `kept` is its own word (KEEPER's term, D1590): the back reads the move's share as of any thing, and the field's keep of its box reads the word (src/scenes/shade.ts).
+    if (handed.cover > 0) return withArrival(carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
   }
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
@@ -334,8 +333,7 @@ function runsBack(from: Staged, to: Staged): boolean {
 
 /** An arrival of the forward move, said of the move going back: what unforms there forms here and what forms there unforms here, with the same glass, vapour and opacity. */
 function arrivalBack(arrival: ObjectArrival, share: Share): ObjectArrival {
-  // LAB (D1556): a thing kept past the half as part glass holds its share at the half this way too (`chosenBetween`).
-  if (arrival.way === 'cloud') return arrival.share === HALF && arrival.glass === 0 && arrival.opacity < 1 ? arrival : { ...arrival, share };
+  if (arrival.way === 'cloud') return { ...arrival, share };
   const done = 1 - arrival.share;
   // Glass that only lifts and clears (no vapour) holds no weather; else the weather starts as the glass clears (`form`).
   if (arrival.way === 'unform') return { ...arrival, way: 'form', share: done, weatherBorn: arrival.vapour > 0 && form(done * FORM_BEATS).weatherBorn };

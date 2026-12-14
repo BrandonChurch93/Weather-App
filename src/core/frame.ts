@@ -221,6 +221,8 @@ export interface WorldArrival {
   weatherBorn: boolean;
   /** LAB (the ring's entrance): the staging's own word for this move; the mover hands the object on as staged. */
   own?: boolean;
+  /** LAB (the lead's D1556 and D1590, row 610): Now's sculpture kept as part glass on the jar's side of the half between Now and Places, thinning by its opacity. */
+  kept?: boolean;
 }
 
 /** One thing the world draws. */
