@@ -897,13 +897,14 @@ describe('row 594, the plates under the rising crowns: Now to This week and back
   const run = (from: string, to: string, layout: Layout) => {
     const move = motion.screenMove(address(from).route, address(to).route), end = motion.moveEndBars(move, START);
     const frames: { seen: number; wide: number; support: number }[][] = [];
+    // A plate's thickness is its own on Now (it is not staged on This week, where the crown alone holds the icon).
+    const thick = DAYS.map((d) => { const plate = stagedAt('/', START, layout).objects.find((one) => one.id === `now.plate.${d}`)!; return plate.box[1] * plate.at.scale[1]; });
     for (let bars = START; bars < end + FRAME_BARS / 2; bars += FRAME_BARS) {
       const objects = motion.stageMove(stagedAt(from, bars, layout), stagedAt(to, bars, layout), motion.moveState(move, START, Math.min(bars, end))).objects;
       frames.push(DAYS.map((d) => {
         const plate = objects.find((one) => one.id === `now.plate.${d}`), crown = objects.find((one) => one.id === `week.pillar.${d}`);
         const seen = seenOf(plate), wide = plate && typeof plate.values[motion.DRAWN_WIDE] === 'number' ? (plate.values[motion.DRAWN_WIDE] as number) : 1;
-        const thick = plate ? plate.box[1] * plate.at.scale[1] : Infinity;
-        return { seen, wide, support: Math.max(seen, crown ? Math.min(1, Math.max(0, topOf(crown) / thick)) : 0) };
+        return { seen, wide, support: Math.max(seen, crown ? Math.min(1, Math.max(0, topOf(crown) / thick[d])) : 0) };
       }));
     }
     return frames;
