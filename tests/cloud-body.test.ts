@@ -1031,6 +1031,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     expect(jarredOn([bank, jar])).toBe(1);
     // No step: a glass that goes by a share a frame takes the bank by that share a frame.
     for (let glass = 1, last = 0; glass >= 0; glass -= 1 / 64) { const now = jarredOn([jar, seat(glass)]); expect(now - last).toBeLessThanOrEqual(1 / 64 + 1e-12); last = now; }
+    // The layers and the veil leave by the same share as the bank: neither stands alone where the bank is gone (the veil did, a pale level band in an iPhone's jar).
+    const sheet = readFileSync(new URL('../src/world/vapour/sheet.ts', import.meta.url), 'utf8');
+    expect(sheet.split('(1 - jarredOn(pass.frame.objects))').length - 1).toBe(2);
+    expect(sheet).toMatch(/const arrival = V\.cover [^\n]*\(1 - jarredOn\(pass\.frame\.objects\)\)/);
   });
   it("a body that rises lets the kept tone go along its rise, by the lesser of what is kept and what has yet to rise, and its light comes up by the rise", () => {
     const slate = [0.06, 0.062, 0.068] as const;
