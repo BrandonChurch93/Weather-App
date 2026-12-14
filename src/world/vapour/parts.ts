@@ -60,12 +60,15 @@ export function riseOf(object: Pick<WorldObject, 'values'>): number | null {
 }
 /** The tone a free body is drawn at by its object's kept share (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept, or the body's row has no kept tone. */
 export function bodyToneOf(object: Pick<WorldObject, 'values'>, keptTone: readonly [number, number, number] | undefined): BodyGiven['tone'] {
-  const kept = keptShareOf(object);
+  const kept = keptShareOf(object), rise = riseOf(object);
   if (kept === 0 || !keptTone) return null;
   // Held whole at the kept tone while the kept body is whole, and let go as it falls: slowly at first (`lift`, the power on what has
   // fallen), because the frame's own curve steepens the dark end and a straight line went most of the way to the eye in its first frames.
   const [r, g, b] = keptTone;
-  return [r, g, b, 1 - (1 - kept) ** VAPOUR.kept.lift];
+  // AND LET GO ALONG THE RISE (lab, the lead's D1757 item 2, Dec 14, 2026): a body that rises starts at the kept tone and pales as it
+  // rises, by `pale`, the power on the rise: the lesser of what is kept and what has yet to rise. Held whole at that tone till the kept body fell, it stood slate on the slate sea behind an
+  // iPhone's jar and drew nothing (MEASURED by knock-out, iPhone Fog 1 PM, frame 216: 0 px), so the jar read empty till frame 228.
+  return [r, g, b, Math.min(1 - (1 - kept) ** VAPOUR.kept.lift, rise === null ? 1 : 1 - rise ** VAPOUR.kept.pale)];
 }
 /** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour by the rise where one is handed, else less the kept share; none where there is none of the three. */
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
