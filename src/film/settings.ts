@@ -279,7 +279,36 @@ export const BARE_WORLD = { share: 0.001, leavesBeats: 2 } as const;
  * of the carry over which it swells and goes, `taken` how much of it stands on the frame the point is taken (the cut
  * of `hand:close`), so the taking is marked on its beat. Film only. Starting numbers.
  */
-export const BEAD_GLOW = { radius: [0.04, 0.07], strength: 0.9, edge: 0.12, taken: 0.55, colour: '255,244,214' } as const;
+export const BEAD_GLOW = { radius: [0.022, 0.032], strength: 0.45, edge: 0.12, taken: 0.55, colour: '255,244,214', hollow: 0.34 } as const;
+// D1851 (5), Dec 14, 2026: at 0.04 to 0.07 and 0.9 the glow was a blown white ball over the 10 PM seat that hid the
+// moon's icon (frames 1532 to 1576 of Preview 20's recording). It is now a thin soft ring round the app's own point:
+// `hollow` is the share of its radius that carries no light, so the film lays nothing on the point's own core nor on
+// an icon the point passes. The white core seen with no film light on it (frames 1578 to 1650) is the app's own point.
+
+/**
+ * LAB (D1851, 5): the tap on the word NOW, with no finger and no cursor. One soft ring of light opens round the word
+ * from the tap and is gone in `lasts` of the tap's run (the two beats from `hand:now` to `hand:bow`): `radius` in shares of the pane's width from the tap to its end, `strength` at
+ * the tap, `hollow` the share of its radius that carries no light, so the word stays whole. Film only. Starting numbers.
+ */
+export const NOW_TAP = { radius: [0.03, 0.085], strength: 0.6, lasts: 0.5, colour: '255,244,214', hollow: 0.62 } as const;
+
+/**
+ * LAB (D1851, 3): the opening, bars 1 to 8, one move with no hold. `from` is frame 0: the Desktop frame `scale` times
+ * the film frame, the share `centre` of it on the frame's middle (the cloud stands right of the middle, its right
+ * lobes at the frame's edge). Through bars 1 to 4 the frame travels to `whole` (the cloud in the middle), quickest at
+ * the cut and settling by `settles`; from 5.1 to the cut on 9.1 it goes to `to`. The scale falls evenly, by the same
+ * share every frame, over all 8 bars. `to` ends with the frame's foot at 0.669 of the app's height: the week's plates
+ * begin at 0.689 (measured Dec 14, 2026 on frames 824 to 1096 of Preview 20's recording), so no plate is ever in
+ * the frame. 2.08 is the most the Desktop frame is drawn at with no enlarging at 1920x1080 (APP_PIXELS_MOST).
+ */
+export const OPENING = {
+  from: { scale: 2.08, centre: { x: 0.335, y: 0.39 } },
+  whole: { centre: { x: 0.478, y: 0.37 } },
+  to: { scale: 1.5, centre: { x: 0.478, y: 0.336 } },
+  settles: 1.6,
+  /** The week's plates begin here, in shares of the Desktop frame's height; the frame's foot stays above it. */
+  platesFrom: 0.689,
+} as const;
 
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 

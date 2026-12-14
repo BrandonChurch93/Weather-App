@@ -38,7 +38,10 @@ export function shotState(frame: number): ShotState {
   const height = FILM_PAGE.height * scale;
   const pane = placed((height * size.width) / size.height, height, { x: 0.5, y: lerp(RING_CLOSE.centreY, 0.5, back) }, CENTRE);
   const layer = emptyLayer();
-  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height };
+  // D1851 (5): in the close the pane's top and foot are outside the frame, and the stage's line of light on the
+  // pane's edge stood as a thin upright line on its two sides, brighter as the line's run of light passed (frames
+  // 1516 to 1564 of Preview 20's recording). No line there; it comes back by degrees as the frame eases back.
+  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height, line: back };
   layer.touch = touchAt(frame);
   layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {

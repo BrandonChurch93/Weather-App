@@ -64,7 +64,8 @@ export interface FilmLayer {
   /** `scale`: the desk's size on the frame against the desk at rest. `feet`: the small feet under the iPad and the phone. */
   desk: { stand: Rect[]; feet: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number; scale: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
-  stage: { corner: number } | null;
+  /** `line`: the share of the pane's line of light that is shown, 1 when not given (0 where the pane's top and foot are outside the frame). */
+  stage: { corner: number; line?: number } | null;
   /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
   frost: number | null;
   /** Flat boxes for devices that carry no app yet. */

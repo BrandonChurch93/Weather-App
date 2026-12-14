@@ -11,15 +11,15 @@
 
   ]},
   {"id": "street", "name": "Part 1. The cloud, close (was the street)", "cues": [
-   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet", "expect": "quiet", "cut": true, "hold": ["bow.shoot"]},
+   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, at the right of the frame, in the evening rain of the moment. No interface, no device. From this frame to the cut on 9.1 the frame is one move with no hold: it travels to the whole cloud and pulls back. No bow yet", "expect": "quiet", "cut": true, "hold": ["bow.shoot"]},
    {"at": "2.1", "id": "street:drops", "do": "A drop swells under the cloud and lets go on the beat", "expect": "quiet", "fires": "drip", "on": "rainbow", "instant": "the let-go"},
    {"at": "3.1", "id": "street:rain", "do": "A gust leans the rain and a cat's paw crosses the water", "expect": "quiet", "fires": "gust", "on": "rainbow"},
-   {"at": "4.1", "id": "street:pocket", "do": "The frame goes on closing on the cloud, slowly", "expect": "quiet"}
+   {"at": "4.1", "id": "street:pocket", "do": "The whole cloud is in the frame, nearly in its middle. The frame goes on pulling back", "expect": "quiet"}
   ]},
   {"id": "home", "name": "Part 2. The sea and sky (was the home screen)", "cues": [
-   {"at": "5.1", "id": "home:phone", "do": "Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1", "expect": "quiet", "camera": "pull back"},
+   {"at": "5.1", "id": "home:phone", "do": "Not a cut: the same pull back goes on, evenly, through all four bars, the cloud in the middle of the frame", "expect": "quiet", "camera": "pull back"},
    {"at": "6.1", "id": "home:wake", "do": "The sun breaks under the cloud and its light crosses the water", "expect": "quiet", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
-   {"at": "7.1", "id": "home:glint", "do": "The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain", "expect": "quiet", "fires": "gust", "on": "rainbow"},
+   {"at": "7.1", "id": "home:glint", "do": "The cloud over the evening sky and the horizon, no interface. The frame's foot stays above the week's plates: none is ever in the frame. A gust leans the rain", "expect": "quiet", "fires": "gust", "on": "rainbow"},
    {"at": "8.3", "id": "home:tap", "do": "A drop lets go under the cloud, two beats before the beat enters", "expect": "quiet", "fixed": true, "fires": "drip", "on": "rainbow", "instant": "the let-go"}
   ]},
   {"id": "opens", "name": "Part 3. The app opens", "cues": [

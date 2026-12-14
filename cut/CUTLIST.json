@@ -2,7 +2,7 @@
  "schema": "weather-app/cutlist 1",
  "made_by": "npm run cut (tools/cut.mjs) from cut/cues.json and cut/MAP.json. Never edited by hand.",
  "sources": {
-  "cues_sha256": "46ac426440db1f2b031c45403686637cb90fe3c64406b95d0e383e4efec15fae",
+  "cues_sha256": "d8dd02adcaf440d0008ae9c69e3ca8b8a6081231194f208b31d81d5488c5e502",
   "map_sha256": "cf415c5d050e4f97d8f978fffba5c402297e2bd3f5f0b111f6f2c352185a301e",
   "track_sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
  },
@@ -654,7 +654,7 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet",
+   "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, at the right of the frame, in the evening rain of the moment. No interface, no device. From this frame to the cut on 9.1 the frame is one move with no hold: it travels to the whole cloud and pulls back. No bow yet",
    "hold": [
     "bow.shoot"
    ],
@@ -707,7 +707,7 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The frame goes on closing on the cloud, slowly",
+   "do": "The whole cloud is in the frame, nearly in its middle. The frame goes on pulling back",
    "shot": 1
   },
   {
@@ -722,7 +722,7 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1",
+   "do": "Not a cut: the same pull back goes on, evenly, through all four bars, the cloud in the middle of the frame",
    "camera": "pull back",
    "shot": 1
   },
@@ -756,7 +756,7 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain",
+   "do": "The cloud over the evening sky and the horizon, no interface. The frame's foot stays above the week's plates: none is ever in the frame. A gust leans the rain",
    "fires": "gust",
    "on": "rainbow",
    "shot": 1

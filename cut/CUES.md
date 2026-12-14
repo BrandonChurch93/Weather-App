@@ -14,10 +14,10 @@ Frames 0 to 548, 9.150 s, bars 1 to 4.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet. A hard cut: shot 1 starts. Held off from here until a cue fires them: bow.shoot. |
+| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished picture: the app's glass cloud, close, at the right of the frame, in the evening rain of the moment. No interface, no device. From this frame to the cut on 9.1 the frame is one move with no hold: it travels to the whole cloud and pulls back. No bow yet. A hard cut: shot 1 starts. Held off from here until a cue fires them: bow.shoot. |
 | `street:drops` | 2.1 | 2.295 | 137 | nothing new | A drop swells under the cloud and lets go on the beat. Fires drip on rainbow (on the beat: the let-go). |
 | `street:rain` | 3.1 | 4.581 | 274 | nothing new | A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |
-| `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The frame goes on closing on the cloud, slowly. |
+| `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The whole cloud is in the frame, nearly in its middle. The frame goes on pulling back. |
 
 ## Part 2. The sea and sky (was the home screen)
 
@@ -25,9 +25,9 @@ Frames 549 to 1096, 9.133 s, bars 5 to 8.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1. Film camera: pull back. |
+| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Not a cut: the same pull back goes on, evenly, through all four bars, the cloud in the middle of the frame. Film camera: pull back. |
 | `home:wake` | 6.1 | 11.438 | 686 | nothing new | The sun breaks under the cloud and its light crosses the water. Fires sunbreak on rainbow (on the beat: start of the rise). |
-| `home:glint` | 7.1 | 13.724 | 823 | nothing new | The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain. Fires gust on rainbow. |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | The cloud over the evening sky and the horizon, no interface. The frame's foot stays above the week's plates: none is ever in the frame. A gust leans the rain. Fires gust on rainbow. |
 | `home:tap` | 8.3 | 17.152 | 1029 | nothing new | A drop lets go under the cloud, two beats before the beat enters. Fixed: it may not be moved. Fires drip on rainbow (on the beat: the let-go). |
 
 ## Part 3. The app opens

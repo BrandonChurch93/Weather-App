@@ -42,11 +42,18 @@ export function driftCss(bars: number): string {
  * The line of light on the pane's edge: a ring as wide as `STAGE.line.width` round the pane, its corner the pane's,
  * and on it one run of light, `STAGE.line.share` of the way round, that goes round once in `STAGE.line.bars` bars.
  */
-export function lineCss(corner: number, bars: number): string {
-  const { colour, strength, share, width, bars: per } = STAGE.line;
+export function lineCss(corner: number, bars: number, shown = 1): string {
+  const { colour, share, width, bars: per } = STAGE.line;
+  const strength = Math.round(STAGE.line.strength * Math.max(0, Math.min(1, shown)) * 10000) / 10000;
   const from = 360 * turnOf(bars, per);
   const half = (360 * share) / 2;
   const run = `conic-gradient(from ${from.toFixed(3)}deg at 50% 50%,rgba(${colour},${strength}) 0deg,rgba(${colour},0) ${half}deg,rgba(${colour},0) ${360 - half}deg,rgba(${colour},${strength}) 360deg)`;
   const ring = 'linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0)';
   return `border-radius:${px(corner)};padding:${px(width)};background:${run};-webkit-mask:${ring};-webkit-mask-composite:xor;mask:${ring};mask-composite:exclude;`;
+}
+
+/** The still line on the pane's edge (`STAGE.edge`) at `shown` of its strength: the colour with its alpha times `shown`. */
+export function edgeCss(shown = 1): string {
+  if (shown >= 1) return STAGE.edge;
+  return STAGE.edge.replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `,${(Number(alpha) * Math.max(0, shown)).toFixed(4)})`);
 }

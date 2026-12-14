@@ -12,7 +12,8 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
+import { APP_FRAMES, APP_PIXELS_MOST, BEAD_GLOW, FILM_PAGE, NOW_TAP, OPENING, REAL_DATA_LINE, REAL_DATA_SCREEN, STAGE } from '../src/film/settings';
+import { edgeCss, lineCss } from '../src/film/stage';
 import { layerTexts } from '../src/film/texts';
 import { SHOT_STATES, shotState } from '../src/film/shots';
 import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
@@ -83,7 +84,7 @@ describe('film-shots', () => {
   });
 
   it('the film opens on the app\'s own cloud, close (D1815): the app is the picture, with no street, no phone, no interface and no word of the film', () => {
-    let last = 0;
+    let last = Infinity;
     for (let frame = 0; frame < cueFrame('home:phone'); frame += 1) {
       const state = shotState(frame);
       expect(state.address).toBe('/now?size=desktop');
@@ -93,11 +94,14 @@ describe('film-shots', () => {
       expect(state.layer.icon).toBeNull();
       expect(state.layer.stage).toBeNull();
       expect(layerTexts(state, { shortName: config.app.shortName })).toEqual([]);
-      // Close: the app's frame is twice the film frame or more, and it goes on closing, never back.
-      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(FILM_PAGE.width * 2);
-      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(last);
+      // Close: the app's frame is more than one and a half times the film frame, and it widens, never the other way.
+      expect(state.camera.pane!.width).toBeGreaterThan(FILM_PAGE.width * 1.7);
+      expect(state.camera.pane!.width).toBeLessThan(last);
       last = state.camera.pane!.width;
     }
+    // Frame 0 is as close as the Desktop frame is drawn with no enlarging at 1920x1080.
+    expect(shotState(0).camera.pane!.width).toBeLessThanOrEqual(APP_PIXELS_MOST);
+    expect(shotState(0).camera.pane!.width / FILM_PAGE.width).toBeCloseTo(OPENING.from.scale, 9);
   });
 
   it('the shot `tour:map` is the Map on the recorded day, and the real-data line stands in the band between the header and the country', () => {
@@ -112,26 +116,41 @@ describe('film-shots', () => {
     expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 
-  it('from 5.1 the frame pulls back to the whole Desktop frame by home:glint: a join, no step, and the app opens on a cut at iPhone size', () => {
-    const from = cueFrame('home:phone');
-    const wide = cueFrame('home:glint');
-    const before = shotState(from - 1).camera.pane!;
-    expect(Math.abs(shotState(from).camera.pane!.width - before.width) / before.width).toBeLessThan(0.005);
-    for (let frame = from + 1; frame <= wide; frame += 1) {
+  it('the opening is one move with no hold (D1851, 3): the scale falls by the same share every frame through bars 1 to 8, and the frame travels', () => {
+    const end = cueFrame('opens:arrive') - 1;
+    const step = shotState(1).camera.pane!.width / shotState(0).camera.pane!.width;
+    expect(step).toBeLessThan(1);
+    let travelled = 0;
+    for (let frame = 1; frame <= end; frame += 1) {
       const a = shotState(frame - 1).camera.pane!;
       const b = shotState(frame).camera.pane!;
-      expect(b.width).toBeLessThanOrEqual(a.width);
-      expect((a.width - b.width) / a.width).toBeLessThan(0.05);
+      // Even: the same share every frame, across the join of the two parts on 5.1 too.
+      expect(b.width / a.width).toBeCloseTo(step, 9);
+      // No step in the frame's place: under half a percent of the frame a frame.
+      const moved = Math.hypot(b.x + b.width / 2 - (a.x + a.width / 2), b.y + b.height / 2 - (a.y + a.height / 2));
+      expect(moved).toBeLessThan(FILM_PAGE.width * 0.005);
+      if (frame <= cueFrame('home:phone')) travelled += moved;
     }
-    expect(shotState(wide).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
-    for (let frame = from; frame < cueFrame('opens:arrive'); frame += 1) {
+    // Bars 1 to 4 are a real move: the cloud crosses more than a quarter of the frame's width.
+    expect(travelled).toBeGreaterThan(FILM_PAGE.width * 0.25);
+    // Nothing stands still: the frame is moving on its last frame before the cut on 9.1.
+    expect(shotState(end).camera.pane!.width).toBeLessThan(shotState(end - 1).camera.pane!.width);
+    expect(shotState(end).camera.pane!.width / FILM_PAGE.width).toBeCloseTo(OPENING.to.scale, 9);
+  });
+
+  it('no plate of the week is ever in the opening\'s frame: its foot stays above their row, and no edge of the app\'s picture comes in', () => {
+    for (let frame = 0; frame < cueFrame('opens:arrive'); frame += 1) {
       const state = shotState(frame);
+      const pane = state.camera.pane!;
       expect(state.address).toBe('/now?size=desktop');
       expect(state.interface).toBe(false);
-      // The frame is never smaller than the film frame: no edge of the app's picture comes into it.
-      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(FILM_PAGE.width);
-      expect(state.camera.pane!.x).toBeLessThanOrEqual(0);
-      expect(state.camera.pane!.y).toBeLessThanOrEqual(0);
+      expect(pane.x).toBeLessThanOrEqual(0);
+      expect(pane.y).toBeLessThanOrEqual(0);
+      expect(pane.x + pane.width).toBeGreaterThanOrEqual(FILM_PAGE.width);
+      expect(pane.y + pane.height).toBeGreaterThanOrEqual(FILM_PAGE.height);
+      // The frame's foot, in shares of the Desktop frame's height (the plates begin at OPENING.platesFrom, measured).
+      const foot = (FILM_PAGE.height - pane.y) / pane.height;
+      expect(foot).toBeLessThan(OPENING.platesFrom - 0.015);
     }
     // The app's opening is a cut in the cut list, so no move of size is made across it.
     expect(CUTLIST.cues.find((cue) => cue.id === 'opens:arrive')!.cut).toBe(true);
@@ -142,6 +161,33 @@ describe('film-shots', () => {
     expect(arrive.layer.stage).not.toBeNull();
     expect(arrive.layer.phone).toBeNull();
     expect(arrive.layer.icon).toBeNull();
+  });
+
+  it('in the ring\'s close the stage draws no line on the pane\'s edge, and it comes back by degrees as the frame eases back (D1851, 5)', () => {
+    for (let frame = cueFrame('hand:close'); frame <= cueFrame('hand:push'); frame += 1) expect(shotState(frame).layer.stage!.line).toBe(0);
+    let last = 0;
+    for (let frame = cueFrame('hand:push') + 1; frame < cueFrame('sizes:phone'); frame += 1) {
+      const line = shotState(frame).layer.stage!.line!;
+      expect(line).toBeGreaterThanOrEqual(last);
+      expect(line - last).toBeLessThan(0.03);
+      last = line;
+    }
+    expect(last).toBeGreaterThan(0.99);
+    // Everywhere else the stage's line is whole (not given).
+    expect(shotState(cueFrame('opens:arrive')).layer.stage!.line ?? 1).toBe(1);
+    expect(shotState(cueFrame('sizes:phone')).layer.stage!.line ?? 1).toBe(1);
+    expect(edgeCss(1)).toBe(STAGE.edge);
+    expect(edgeCss(0)).toBe('rgba(255,255,255,0.0000)');
+    expect(lineCss(10, 3, 0.5)).toContain(`,${STAGE.line.strength * 0.5})`);
+  });
+
+  it('the touch marks are small and hollow: the film lays no light on the point\'s core, and the tap\'s ring is gone in a beat (D1851, 5)', () => {
+    expect(BEAD_GLOW.radius[1]).toBeLessThan(0.035);
+    expect(BEAD_GLOW.strength).toBeLessThanOrEqual(0.5);
+    expect(BEAD_GLOW.hollow).toBeGreaterThan(0.3);
+    expect(NOW_TAP.hollow).toBeGreaterThan(0.5);
+    expect(NOW_TAP.strength).toBeLessThanOrEqual(0.6);
+    expect(NOW_TAP.lasts).toBe(0.5);
   });
 
   it('the ring of hours is seen close with no word cut: the frame\'s edges lie between the app\'s rows, through the drift', async () => {

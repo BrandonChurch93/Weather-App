@@ -1,14 +1,14 @@
 // Part 2, `home` (the name waits for the kit's correction; D1815: the street and the phone are cut): frames 549 to
-// 1096. LAB, street-free: from the close framing of the cloud the frame pulls back over bars 5 and 6 to the whole
-// Desktop frame, the app's evening sea and sky with no interface, and holds there to the app's opening on 9.1.
+// 1096. LAB, street-free: the frame pulls back evenly from the cloud through all four bars to the cloud over the
+// evening sky and the horizon, with no interface, and is cut on 9.1 to the app at iPhone size.
 // `homePane`, `cloudBreathAt` and `iconRect` stay for the files that read them; no shot draws a phone.
 
 import { cueFrame, shotAt } from '../timeline';
 import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION } from '../settings';
-import { APP_STAND_IN, BEAT_FRAMES, CENTRE, addressOf, drift, emptyLayer, lerp, paneHeightAt, phonePane, placed, share, sizeOf, state, swell, type Rect, type ShotState } from './common';
+import { APP_STAND_IN, BEAT_FRAMES, addressOf, drift, emptyLayer, lerp, paneHeightAt, phonePane, share, sizeOf, state, type Rect, type ShotState } from './common';
 import { walkAt } from '../street';
-import { CLOSEUP, FILM_PAGE } from '../settings';
-import { ENLARGED_STAND_IN, closePush } from './closeups';
+import { ENLARGED_STAND_IN } from './closeups';
+import { openingPane } from './street';
 import { partAt } from '../timeline';
 
 /** The pane of shot 2 on a frame: 0.55 m away, with the slow push from the press. */
@@ -38,19 +38,15 @@ export function iconRect(pane: Rect): Rect {
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
-  const wide = cueFrame('home:glint');
-  // The pull back: from the close framing as shot 1 leaves it (its push at 5.1) to the whole frame on 7.1, the way the last shot pulls back.
-  const t = swell(share(frame, part.from_frame, wide));
-  const from = CLOSEUP.scale * closePush(part.from_frame, 0);
-  const scale = Math.exp(lerp(Math.log(from), 0, t)) * (frame < wide ? 1 : drift(frame, wide));
-  const pane = placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, { x: 0.5, y: lerp(CLOSEUP.centre.y, 0.5, t) }, CENTRE);
+  // D1851 (3): one even pull back through all of bars 5 to 8, the second half of the opening's one move. It ends
+  // with the frame's foot above the week's plates, so no plate is ever in the frame, and is still moving at the cut on 9.1.
   const layer = emptyLayer();
-  layer.standIns = frame < wide ? [ENLARGED_STAND_IN, APP_STAND_IN] : [APP_STAND_IN];
+  layer.standIns = [ENLARGED_STAND_IN, APP_STAND_IN];
   return state(frame, 'home', shotAt(frame).shot, {
     address: addressOf('now', { size: 'desktop' }),
     appFrame: sizeOf('desktop'),
     interface: false,
-    camera: { move: frame < wide ? 'pull back' : 'drift', lensMm: frame < wide ? lerp(85, 50, t) : 50, distanceM: null, share: share(frame, part.from_frame, part.to_frame - 1), pane },
+    camera: { move: 'pull back', lensMm: lerp(85, 50, share(frame, part.from_frame, part.to_frame - 1)), distanceM: null, share: share(frame, part.from_frame, part.to_frame - 1), pane: openingPane(frame) },
     layer,
   });
 }

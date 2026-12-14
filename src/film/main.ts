@@ -6,7 +6,7 @@
 
 import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
-import { echoSize } from './stage';
+import { echoSize, edgeCss } from './stage';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
@@ -331,7 +331,7 @@ async function start(): Promise<void> {
       // On the stage the pane has a line of light round its edge, a shadow under it and its own light round it.
       const perK = 1 / (pane.height / size.height);
       appBox.style.boxShadow = frost
-        ? `0 0 0 ${perK}px ${STAGE.edge},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
+        ? `0 0 0 ${perK}px ${edgeCss(frost.line ?? 1)},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
         : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       // In the dive the interface leaves by degrees (INTERFACE_LEAVES) and on the way back it is let through by

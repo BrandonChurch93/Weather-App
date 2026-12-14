@@ -9,7 +9,7 @@ import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
-import { BEAD_GLOW } from './settings';
+import { BEAD_GLOW, NOW_TAP } from './settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
@@ -258,7 +258,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         );
       }
       // The line of light that runs round the pane's edge on the stage, over the pane.
-      if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');
+      if (layer.stage && stage && stage.pane && (layer.stage.line ?? 1) > 0) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars, layer.stage.line ?? 1), 'stage-line');
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
@@ -277,7 +277,25 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const strength = BEAD_GLOW.strength * ease;
         const at = touchPlace(pane, null, carried);
         const c = BEAD_GLOW.colour;
-        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,rgba(${c},${strength.toFixed(4)}) 0%,rgba(${c},${(strength * 0.42).toFixed(4)}) 22%,rgba(${c},${(strength * 0.12).toFixed(4)}) 50%,rgba(${c},0) 70%);`, 'touch');
+        // A soft ring, hollow at its heart: no light is laid on the point's own core nor on an icon it passes (D1851, 5).
+        const hollow = BEAD_GLOW.hollow * 100;
+        const peak = hollow + (100 - hollow) * 0.3;
+        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},${(strength * 0.3).toFixed(4)}) ${(peak + (100 - peak) * 0.5).toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
+      } else if (layer.touch && layer.touch.kind === 'tap' && stage && stage.pane) {
+        // LAB (D1851, 5): the tap on NOW with no finger and no cursor: one soft ring of light opens round the word
+        // from the tap and is gone in NOW_TAP.lasts of the tap's run (the film page moves it onto the app's own mark).
+        const pane = stage.pane;
+        const run = Math.min(1, layer.touch.share / NOW_TAP.lasts);
+        if (run < 1) {
+          const out = 1 - (1 - run) ** 2;
+          const size = 2 * pane.width * (NOW_TAP.radius[0] + (NOW_TAP.radius[1] - NOW_TAP.radius[0]) * out);
+          const strength = NOW_TAP.strength * (1 - run) ** 1.5;
+          const at = touchPlace(pane, null, 0);
+          const c = NOW_TAP.colour;
+          const hollow = NOW_TAP.hollow * 100;
+          const peak = hollow + (100 - hollow) * 0.45;
+          box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(${c},0) 0%,rgba(${c},0) ${hollow.toFixed(2)}%,rgba(${c},${strength.toFixed(4)}) ${peak.toFixed(2)}%,rgba(${c},0) 100%);`, 'touch');
+        }
       }
       if (layer.bodies && layer.bodies.thumb) {
         // The thumb, a point over the glass: at rest on the lower right, carried to each touch by the frame's state.
