@@ -13,6 +13,7 @@ import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
 import { cloudFootOver, createIconsDrawer, glassHere, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
+import { RAIN } from '../weather/settings';
 import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
@@ -49,9 +50,18 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
   // THE FALL STARTS AT THE CLOUD'S FOOT (LAB, the family's line, the lead's D1431 item 1, Dec 13, 2026; RAIN's measure on approved iPad 16: about 25 px of bare air between our cloud's foot and the
   // fall's first drops, where the picture's streaks start at the foot). The fall hung from the base of the body's box and the cloud's foot stands over that base: the fall's box now reaches up to the foot.
   const foot = wet && typeof shown === 'string' ? cloudFootOver(shown, body.box[0] * body.at.scale[0]) : null;
-  const lift = foot === null ? 0 : Math.max(0, foot + (body.box[1] * body.at.scale[1]) / 2) / fall.at.scale[1], tall = fall.box[1] + lift;
+  // THE BEADS HANG INSIDE THE CLOUD (LAB, the family's line, the lead's D1526 b, Dec 13, 2026). A drop swells as a bead at the top of its box before it lets go (the rain's hang), so the beads of
+  // every drop stood in one row under the foot with their bodies overlapping (MEASURED on iPad at rest: 6 to 10 of the 7 to 15 drops in the first 20 px; main's row alike, 55 px lower). The box's
+  // top stands HANG_IN_M over the foot, a bead's own length and the foot's wave: the cloud is drawn over the beads and a drop is first seen falling out of the foot, as the picture's streaks are.
+  const HANG_IN_M = 0.08;
+  const lift = foot === null ? 0 : Math.max(0, foot + HANG_IN_M + (body.box[1] * body.at.scale[1]) / 2) / fall.at.scale[1], tall = fall.box[1] + lift;
   const from = lift === 0 ? fall : { ...fall, at: { ...fall.at, position: [fall.at.position[0], fall.at.position[1] + (lift * fall.at.scale[1]) / 2, fall.at.position[2]] as [number, number, number] } };
-  if (wet && rateMmH) put('rain', 'rain', from, [body.box[0] * JARS.rain.wide, tall, body.box[0] * JARS.rain.deep], { gapM: tall, rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
+  // THE LIFTED FALL KEEPS ITS WIDTH (LAB, the family's line, the lead's D1526 b, Dec 13, 2026). The rain is born across RAIN.box.under of what it hangs from, and it finds that by two faces that
+  // meet (../weather/setup.ts, rainHeld). Lifted to the foot, the fall's top meets no face, the rule finds nothing and the drops were born across that share of the fall's OWN box: MEASURED on iPad,
+  // the fall 103 px wide for main's 136 and 6 to 9 drops overlapping in the first 20 px under the foot. So a lifted fall's box is as wide as the body's and its depth the old one over that share:
+  // the drops are born across what they were born across before the lift. Their count, size, hang and form are not touched here (the rain's and JARS.rain).
+  const wide = lift === 0 ? body.box[0] * JARS.rain.wide : body.box[0], deep = (body.box[0] * JARS.rain.deep) / (lift === 0 ? 1 : RAIN.box.under);
+  if (wet && rateMmH) put('rain', 'rain', from, [wide, tall, deep], { gapM: tall, rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
 }
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */
