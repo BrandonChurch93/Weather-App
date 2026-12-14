@@ -14,7 +14,7 @@ import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
-import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
+import { VAPOUR, glassVapourArrival, handedOf, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
 import { JARRED } from '../src/world/vapour/settings';
@@ -988,5 +988,24 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     expect(bodyArrivalOf({ values: { rise: 0.5, kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * 0.5 ** VAPOUR.kept.rise, opacity: 0.5 });
     expect(bodyArrivalOf({ values: { rise: 0 } })).toEqual({ glass: 1, vapour: 0, opacity: 1 });
     expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
+  });
+});
+
+describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3, Dec 14, 2026)", () => {
+  const arrival = { glass: 0.4, vapour: 0.8, opacity: 0.5 };
+  it('with no word, or 0, the glass\'s vapour is handed what it was handed before: none with no arrival, the arrival\'s own three with one', () => {
+    for (const values of [{}, { handed: 0 }, { handed: -1 }, { handed: 'yes' }, { handed: null }, { handed: Number.NaN }] as Record<string, unknown>[]) {
+      expect(handedOf({ values })).toBe(0);
+      expect(glassVapourArrival(null, { values })).toBeNull();
+      expect(glassVapourArrival(arrival, { values })).toEqual(arrival);
+    }
+    expect(handedOf(undefined)).toBe(0); expect(glassVapourArrival(arrival, undefined)).toEqual(arrival); expect(glassVapourArrival(undefined, null)).toBeNull();
+  });
+  it('handed on, the vapour is drawn at 1 less the share and is gone at the frame the name changes; the glass and the opacity are left as they came', () => {
+    expect(glassVapourArrival(null, { values: { handed: 0.25 } })).toEqual({ glass: 1, vapour: 0.75, opacity: 1 });
+    expect(glassVapourArrival(arrival, { values: { handed: 0.25 } })).toEqual({ glass: 0.4, vapour: 0.8 * 0.75, opacity: 0.5 });
+    expect(glassVapourArrival(arrival, { values: { handed: 1 } })!.vapour).toBe(0);
+    expect(handedOf({ values: { handed: 7 } })).toBe(1);
+    for (let handed = 0.125; handed <= 1; handed += 0.125) expect(glassVapourArrival(null, { values: { handed } })!.vapour).toBeCloseTo(1 - handed, 12);
   });
 });

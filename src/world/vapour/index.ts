@@ -100,6 +100,24 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   return u;
 }
 
+/**
+ * THE HANDED SHARE (lab, the lead's D1767 item 3 and D1662 d, Dec 14, 2026). In Now to the Map the sculpture changes hands at one frame
+ * (frame 180 of 240: the Map's own cloud takes its seat) and the vapour in its glass went in that one frame: a filled cloud cut to an empty
+ * outline. The stage hands, among the sculpture's values, `handed`: how far it is handed on, absent while it is whole, 1 at the frame its
+ * name changes. The vapour in the glass is drawn at 1 less it, on the road its arrival goes (../glass/vapour.ts, THE BODY LEAVES EVENLY),
+ * so it is gone by that frame and the glass alone changes hands. No word, not a number, or 0: none, and what is handed on is what came.
+ */
+export function handedOf(object: { values: Record<string, unknown> } | null | undefined): number {
+  const handed = object?.values.handed;
+  return typeof handed === 'number' && handed > 0 ? Math.min(handed, 1) : 0;
+}
+/** The arrival the glass's vapour is drawn at: the object's own three, its vapour less the handed share; the object's own where nothing is handed. */
+export function glassVapourArrival(arrival: VapourArrival | null | undefined, object: { values: Record<string, unknown> } | null | undefined): VapourArrival | null {
+  const handed = handedOf(object);
+  if (handed === 0) return arrival ? { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } : null;
+  return { glass: arrival ? arrival.glass : 1, vapour: (arrival ? arrival.vapour : 1) * (1 - handed), opacity: arrival ? arrival.opacity : 1 };
+}
+
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; between?: VapourBetween | null; loopSeconds?: number; arrival?: VapourArrival | null; tone?: readonly [number, number, number, number] | null }): void {
   const m = frame.between;
