@@ -120,8 +120,19 @@ describe('the boxed rain', () => {
     // a share past its ends is held to them
     expect(rainHeld([base, mk({ [RAIN.box.share]: -0.2 })])).toBeNull(); expect(rainHeld([base, mk({ [RAIN.box.share]: 1.4 })])?.share).toBe(1);
     // the shader: each value is its open one by what is left of the share and its boxed one by the share, written out, so 1 is the boxed value to the bit
-    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
+    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (uBoxOwn.y > 0.0 ? jarPlace(float(gl_InstanceID)) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
     expect(RAIN_VERT).not.toMatch(/mix\([^;]*boxedBy/); // no mix() by the share: a driver may write it as a + (b - a) * t, which is not b at 1
+    // LAB (row 625): a miniature's drops stand apart. The same arithmetic as the shader's jarPlace: of any five born in a row no two
+    // stand nearer than 0.14 of the oval's width, a drop and the next over a third of it, and every drop stands inside the oval.
+    const S = RAIN.box.spread, frac = (v: number) => v - Math.floor(v);
+    const across = (turn: number) => frac(turn * S.by[0] + S.from[0]) * 2 - 1, deep = (turn: number) => (frac(turn * S.by[1] + S.from[1]) * 2 - 1) * Math.sqrt(Math.max(1 - across(turn) ** 2, 0));
+    for (let turn = 0; turn < 400; turn++) {
+      expect(Math.abs(across(turn) - across(turn + 1)) / 2).toBeGreaterThan(0.33);
+      for (let next = 1; next <= 4; next++) expect(Math.abs(across(turn) - across(turn + next)) / 2, `${turn} and ${turn + next}`).toBeGreaterThan(0.14);
+      expect(across(turn) ** 2 + deep(turn) ** 2).toBeLessThanOrEqual(1 + 1e-9);
+    }
+    expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1);
+    expect(RAIN_VERT).toContain('vec2 jarPlace(float turn){'); expect(RAIN_VERT.match(/jarPlace\(/g)?.length).toBe(2); // made once, read once, by a miniature alone
   });
 
   // The depth of birth (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's measure of the Map).
