@@ -89,8 +89,8 @@ export const MOVES = Object.fromEntries([
  * icon never hangs over a plate that has gone), and are at rest half a beat before the end, so a pillar's foot is past the
  * week's day words as early as it was.
  */
-/** SCRATCH, measure only (D1791): the lift this much earlier, in beats (0.49 of a frame at 60 a beat), so the crown breaks the sea just after a whole frame. */
-export const WEEK_LIFT_ON_GRID_BEATS = 0.49 / 60;
+/** SCRATCH, measure only (D1791): the lift this much earlier, in beats (0.42 of a frame at 60 a beat), so the crown breaks the sea just after a whole frame. */
+export const WEEK_LIFT_ON_GRID_BEATS = 0.42 / 60;
 export const WEEK_LIFT_BEATS = [1 - WEEK_LIFT_ON_GRID_BEATS, 3.5 - WEEK_LIFT_ON_GRID_BEATS] as const;
 /**
  * Now to This Week, the camera's first beat (kit/FAULTS.md row 580, the lead's D1141 of Dec 13, 2026). The camera goes nearer
