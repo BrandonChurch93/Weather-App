@@ -1384,7 +1384,9 @@ export const CLOUD = {
 // a depth across; 0 px by trial), so the body was a thin haze the sky showed through. `deep`: the times a metre of the body takes of the light, over the icon's (12: the body fills its heads to the foot); with it the body is
 // dark, as the picture's dark blue grey (`bright` 5 to 1.2, `cover` 0.97), lit from overhead and hardly by the low sun (`sun` 0.1 to 0.05: at 0.15 its left stood brown), its heads by their own slope (`billow` 6). The clear
 // band between the body and the outline now reads as the wall. By eye, Desktop, F620.
-export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, deep: 12, milk: { cover: 0.97, bright: 1.2, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 6, sun: 0.05, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
+// Round 5 (the lead: "a hard cream line"): the warm bright line round the left and the top was not the outline but the icon's own broad glint of light()'s sun (`CLOUD.glint`) lying along it. `glint`: the jar's cloud
+// takes a small tight one (gain 300, tight 150): a spark where the sun mirrors and a fine pale outline all round. At 100 it was hardly seen, at 700 and tight 400 a pin point, at tight 60 a bloom on the left head.
+export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, glint: { gain: 300, tight: 150 }, deep: 12, milk: { cover: 0.97, bright: 1.2, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 6, sun: 0.05, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
 
 export const DROPS = {
   /**

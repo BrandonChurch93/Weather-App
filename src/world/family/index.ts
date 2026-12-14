@@ -704,7 +704,7 @@ const jarDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions
   const L = labJar(), J = { ...JAR_CLOUD, ...(L ?? {}), milk: { ...JAR_CLOUD.milk, ...(L?.milk ?? {}) } };
   const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, rimLit: J.rimLit, milk: { ...dress.milk, ...J.milk, sigmaPerM: dress.milk.sigmaPerM * J.deep }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}), ...(L?.tube ?? {}) } } : {}) };
   if (!J.cream) { delete out.rimTint; delete out.rimFar; }
-  return { ...out, rimFacing: J.rimFacing, ...(L?.dress ?? {}) };
+  return { ...out, rimFacing: J.rimFacing, glint: J.glint, ...(L?.dress ?? {}) };
 };
 
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */
