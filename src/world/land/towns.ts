@@ -129,8 +129,10 @@ export function fieldLight(halfPx: number, leastPx: number, pxPerM: number, full
  * drawn first where only a share of them is. Not the first laid (an even sprinkle in an oval) but those that lie where a
  * lumpy noise over the field stands highest, `across` lumps to the field's own half width and half depth: the share drawn
  * is then gathered in clumps with torn ends. The same specks, the same order: no clock, no chance.
+ * `heart` (LAB, row 569's heart): how much higher a grain at the field's middle stands than one at its rim (0: none), so
+ * the share drawn is thickest at the middle and the field has a bright heart made of its own grains, not of a wash.
  */
-export function tornOrder(specks: ArrayLike<number>, count: number, across: number): Uint32Array {
+export function tornOrder(specks: ArrayLike<number>, count: number, across: number, heart = 0): Uint32Array {
   let mx = 0, mz = 0, rx = 0, rz = 0;
   for (let i = 0; i < count; i++) { mx += specks[i * 5]!; mz += specks[i * 5 + 2]!; }
   if (count > 0) { mx /= count; mz /= count; }
@@ -143,7 +145,8 @@ export function tornOrder(specks: ArrayLike<number>, count: number, across: numb
   const rank = new Float32Array(count), order = new Uint32Array(count);
   for (let i = 0; i < count; i++) {
     const u = rx > 0 ? ((specks[i * 5]! - mx) / rx) * across : 0, v = rz > 0 ? ((specks[i * 5 + 2]! - mz) / rz) * across : 0;
-    rank[i] = 0.65 * lump(u + 40, v + 40, 0) + 0.35 * lump(2.3 * u + 57, 2.3 * v + 91, 1);
+    const out = across > 0 ? Math.min(1, Math.hypot(u, v) / across) : 1, fall = 1 - out * out * (3 - 2 * out);
+    rank[i] = 0.65 * lump(u + 40, v + 40, 0) + 0.35 * lump(2.3 * u + 57, 2.3 * v + 91, 1) + heart * fall;
     order[i] = i;
   }
   // The highest first; equal ranks by their laying, so the order is one order.
@@ -190,7 +193,7 @@ void main() {
 export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** Which of them where a share is drawn: over 0, a torn order of so many lumps across the field (`tornOrder`); none said or 0: the first laid. */ torn?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** The least half side a speck is drawn at, times this (none said: 1). */ leastTimes?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** Which of them where a share is drawn: over 0, a torn order of so many lumps across the field (`tornOrder`); none said or 0: the first laid. */ torn?: number; /** How much higher the torn order holds a grain at the field's middle (`tornOrder`; none said: 0). */ heart?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** The least half side a speck is drawn at, times this (none said: 1). */ leastTimes?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
@@ -236,8 +239,8 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   // The torn order's own body (LAB): the same corners, places and specks under another list of triangles, made when first asked for.
-  let tornBody: Mesh | null = null, tornOf: TownSpecks | null = null, tornAcross = 0;
-  const tornFor = (across: number, grains: number): Mesh => {
+  let tornBody: Mesh | null = null, tornOf: TownSpecks | null = null, tornAcross = 0, tornHeart = 0;
+  const tornFor = (across: number, grains: number, heart: number): Mesh => {
     if (!tornBody) {
       const other = new BufferGeometry();
       other.setAttribute('position', geometry.getAttribute('position')); other.setAttribute('corner', geometry.getAttribute('corner')); other.setAttribute('speck', geometry.getAttribute('speck'));
@@ -245,10 +248,10 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       tornBody = new Mesh(other, material); tornBody.frustumCulled = false; tornBody.matrixAutoUpdate = false; tornBody.visible = false;
       scene.add(tornBody);
     }
-    if (tornOf !== of || tornAcross !== across) {
-      const order = tornOrder(of.specks, grains, across), list = tornBody.geometry.getIndex()!, into = list.array as Uint32Array;
+    if (tornOf !== of || tornAcross !== across || tornHeart !== heart) {
+      const order = tornOrder(of.specks, grains, across, heart), list = tornBody.geometry.getIndex()!, into = list.array as Uint32Array;
       for (let j = 0; j < grains; j++) { const i = order[j]!; into.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], j * 6); }
-      list.needsUpdate = true; tornOf = of; tornAcross = across;
+      list.needsUpdate = true; tornOf = of; tornAcross = across; tornHeart = heart;
     }
     return tornBody;
   };
@@ -275,7 +278,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       // A field that goes with its cloud thins by its grains' number, so a few grains stand before none do (fault 376).
       // And its last `keep`, the wide soft ones at its middle, keep `cores` of their light (none said: all), drawn apart then.
       const keep = (set as { keep?: number }).keep ?? 0, thin = (at.number ?? 1) < 1, cores = at.cores ?? 1, apart = keep > 0 && (thin || cores < 1);
-      const torn = thin && (at.torn ?? 0) > 0 ? tornFor(at.torn!, count - keep) : null;
+      const torn = thin && (at.torn ?? 0) > 0 ? tornFor(at.torn!, count - keep, at.heart ?? 0) : null;
       if (torn) {
         // The share drawn in the torn order: the other body alone, then the first again for what follows.
         torn.matrix.copy(model); torn.matrixWorld.copy(model);

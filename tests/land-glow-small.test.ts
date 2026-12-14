@@ -12,15 +12,15 @@ describe('the glow on a small frame', () => {
   const SET = { fromPxPerM: 100, fullPxPerM: 200, share: 0.25, to: 0.5, field: 0.75, cores: 0 };
 
   it('is whole at the full scale and over, and with no scale known', () => {
-    expect(glowOnSmall(200, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, least: 1 });
-    expect(glowOnSmall(900, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, least: 1 });
-    expect(glowOnSmall(0, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, least: 1 });
-    expect(glowOnSmall(50, null)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, least: 1 });
+    expect(glowOnSmall(200, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, heart: 0, least: 1 });
+    expect(glowOnSmall(900, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, heart: 0, least: 1 });
+    expect(glowOnSmall(0, SET)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, heart: 0, least: 1 });
+    expect(glowOnSmall(50, null)).toEqual({ share: 1, to: 1, field: 1, cores: 1, number: 1, torn: 0, heart: 0, least: 1 });
   });
 
   it('keeps the shares told at the least scale and under, and lies evenly between', () => {
-    expect(glowOnSmall(100, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0, number: 1, torn: 0, least: 1 });
-    expect(glowOnSmall(40, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0, number: 1, torn: 0, least: 1 });
+    expect(glowOnSmall(100, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0, number: 1, torn: 0, heart: 0, least: 1 });
+    expect(glowOnSmall(40, SET)).toEqual({ share: 0.25, to: 0.5, field: 0.75, cores: 0, number: 1, torn: 0, heart: 0, least: 1 });
     const half = glowOnSmall(150, SET);
     expect(half.share).toBeCloseTo(0.625, 9);
     expect(half.to).toBeCloseTo(0.75, 9);

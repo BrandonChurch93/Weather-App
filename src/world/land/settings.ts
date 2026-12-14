@@ -549,7 +549,7 @@ export const STORM_GLASS = {
  * 5bde33d2: 667x375 98, 844x390 151, 1024x600 202, iPad 342, Desktop 342). So every phone on its side and 1024x600, where
  * the white middle stood on at part of the rule, are under `fromPxPerM` and the approved sizes are over `fullPxPerM`, whole.
  */
-export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number; /** LAB: the lumps across the field by which the share drawn is torn (./towns.ts, `tornOrder`); none: the first laid. */ torn?: number; /** LAB: a grain's least half side on the frame, times this (none: 1). */ least?: number };
+export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number; /** LAB: the lumps across the field by which the share drawn is torn (./towns.ts, `tornOrder`); none: the first laid. */ torn?: number; /** LAB (row 569's heart): how much higher the torn order holds a grain at the field's middle than at its rim; none: 0. */ heart?: number; /** LAB: a grain's least half side on the frame, times this (none: 1). */ least?: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
 type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
 export type CloudGlow = { to: readonly [number, number, number]; share: number; small?: GlowSmall; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
@@ -584,7 +584,7 @@ export const MAP_CLOUDS = {
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
-    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 215, fullPxPerM: 280, share: 0.6, to: 0.5, field: 1.4, cores: 0, number: 0.25, torn: 3, least: 1.6 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
+    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 215, fullPxPerM: 280, share: 0.6, to: 0.5, field: 1.4, cores: 0, number: 0.25, torn: 3, heart: 0.35, least: 1.6 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
