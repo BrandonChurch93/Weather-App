@@ -777,14 +777,17 @@ export function placeValues(input: ValueInputs): PlaceValues {
   if (visibility) put('air.visibility', u.writeDistance(visibility.value), visibility.value);
   const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
   let lowTonight: number | null = null;
-  if (humidity && nextSunrise !== null) {
+  if (humidity && sky) {
     // SEEN on a Live page, Dec 13, 2026, 4:58 AM in San Juan: "LOWEST TODAY 76%" over a chart that fell to 60% by noon.
     // The screen names the figure TODAY from 4 AM (R18); before that day's sunrise the hours to it are the night's
     // last, so the day to come is taken in: the hours run to the sunrise after the next (as far as the hours held reach).
     const h0Hour = hours.length > 0 ? u.zoneParts(hours[0]!.start + listOn, zone).hour : null;
-    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && sky !== null && !sky.isDay(instantMs, skyPlace);
+    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && !sky.isDay(instantMs, skyPlace);
     // The sky looks one day ahead: asked from 12 hours after the first sunrise, the next one found is the day after's.
-    const until = beforeTheDay ? (sky!.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
+    // NO SUNRISE IN THAT DAY: the hours held all stand in, since none of them is past a sunrise. MEASURED Dec 13, 2026:
+    // Utqiagvik in its polar night had no "LOWEST" fact at all, and Denver had none for 54 s after each sunrise (the
+    // next one comes a minute later than a day on, Dec 5), so the fact left the Humidity page and came back.
+    const until = nextSunrise === null ? Infinity : beforeTheDay ? (sky.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
     const through = hours.filter((h) => h.start <= until && h.humidity !== null).map((h) => h.humidity as number);
     if (through.length > 1) lowTonight = through.reduce((a, b) => ((u.roundPercent(b) ?? 101) < (u.roundPercent(a) ?? 101) ? b : a));
   }
