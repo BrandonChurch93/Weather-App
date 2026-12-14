@@ -313,27 +313,52 @@ export const NIGHT_HELD = {
  * of D1737 with room (ending at the exposure's first row, 18 under, it is 1.18). at, keep: the share by the sun's
  * height, straight between the named heights, 1 at the first of deg and 0 at the last. keepByLayout: a layout's
  * own row (its frame holds less sky). FITTED on the Snow unit (Jan 15, Denver; the heights are the sun's every
- * minute from 5:16 PM to 5:50 PM, while the night's ground comes in and the sea's share turns, and every 5 minutes
- * from 5:55 PM to 6:45 PM: with a height only every 5 minutes the frame stood up to 0.55 of a level off the even
- * course between them and took 0.76 of a level in the one minute to 5:45 PM, MEASURED on e28684f5; with these it
- * stands within 0.07 on the three sizes), two rounds a size more, to an even fall of the whole-frame mean from
+ * minute from 5:16 PM to 5:55 PM, while the night's ground comes in and the sea's share turns, and every 5 minutes
+ * from 6:00 PM to 6:45 PM: with a height only every 5 minutes the frame stood up to 0.55 of a level off the even
+ * course between them and took 0.76 of a level in the one minute to 5:45 PM, MEASURED on e28684f5, and with none
+ * from 5:51 PM to 5:54 PM it stood 0.13 off there, MEASURED on 14d7922a; with these, and with the rows low and lit
+ * below in, it stands within 0.05 on the three sizes), to an even fall of the whole-frame mean from
  * main's level at +15 to the settled night's at +110 (sheet "night meet lab (D1744) - the air held"). The night's ground comes
  * in straight for the kind and at its own level (NIGHT_HELD.byKind, the lead's D1790): the rows here are FITTED
  * again with it, on the three sizes. A kind with no row here keeps the twilight as it was, at every hour.
+ * low, greyUp (the lead's D1839, LAB): the share of the held air's light, and of its low veil's, that is shown as
+ * its own grey (the mean of its three, so the light's sum stands) on the horizon, by the sun's height: the row's
+ * numbers at even steps down the kind's night's fall (NIGHT_HELD.byKind.fallDeg), the last from there on; the
+ * share falls off with the sine of the height over the line, to 1/e at greyUp (about 1.7 degrees). With the air
+ * held the band over the horizon stayed the bluest part and lost its blue last (MEASURED on the Snow unit,
+ * Desktop, text off, saturation of the band at +30, +45, +65, +80 minutes after sunset: 0.69, 0.67, 0.61, 0.56
+ * against an even fall's 0.64, 0.58, 0.50, 0.44 from +15's 0.71 to the settled night's 0.32). FITTED on those
+ * frames with every share at 1 (0.30, 0.34, 0.33, 0.30) and at 0, by straight lines between; with the row the
+ * band shows 0.64, 0.58, 0.51, 0.45 on Desktop, 0.64, 0.59, 0.51, 0.44 on iPad and 0.60, 0.57, 0.49, 0.43 on
+ * iPhone (even 0.61, 0.56, 0.49, 0.43), and the sky's top, its middle and the sea's middle show what they did.
+ * greyUp DECIDED of 0.03, 0.05 and 0.10: at 0.05 the sea's middle lost 0.05 to 0.08 of its saturation at +30
+ * and at 0.10 the sky's middle lost 0.10; at 0.03 neither moved by more than 0.01.
+ * lit (the lead's D1839, LAB): what the held air's light on the things of the scene (the fills from overhead and
+ * from the horizon's ring; the sea's keeps its own) is shown by, at the same even steps down the fall and 1 at its
+ * end. The fills are the greater of the day's and the night's, so with the air held for the frame alone the hero
+ * cloud fell to the night's own lilac grey between +45 and +65 minutes after sunset (MEASURED, Desktop, text off,
+ * its body at +30, +45, +65, +80: 95 136 183, 81 114 161, 80 97 139, 80 93 125, hue 211, 214, 223, 221, against
+ * an even fall's 105 142 185, 100 132 173, 93 120 158, 88 110 146, hue 213, 215, 217, 219, from +15's 110 151 197
+ * to the settled night's 78 91 122). AUTHORED on those frames from one draw at 1.4 throughout; with the row the
+ * body shows 101 142 188, 85 127 175, 83 116 162, 81 105 150, hue 211, 211, 215, 218. Its red stays the night's:
+ * the air's light has next to none.
  * The exposure curve, the stars and the Moon are not touched.
  */
 export const AIR_HELD = {
   byKind: {
     snow: {
       deg: [-2.9, -20.28] as readonly [number, number],
-      at: [-2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
-      keep: [0.9884, 0.9604, 0.9311, 0.9049, 0.8761, 0.8488, 0.8215, 0.798, 0.7787, 0.7605, 0.747, 0.7382, 0.7355, 0.7322, 0.7291, 0.7268, 0.7264, 0.7243, 0.7224, 0.7206, 0.697, 0.6679, 0.6391, 0.6105, 0.5832, 0.5531, 0.5224, 0.4874, 0.457, 0.4464, 0.4376, 0.4265, 0.4155, 0.4038, 0.3929, 0.3488, 0.3134, 0.2818, 0.248, 0.2221, 0.1846, 0.1479, 0.1124, 0.0825, 0.0516, 0.0253] as readonly number[],
+      at: [-2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
+      keep: [0.9878, 0.9582, 0.9273, 0.8997, 0.8695, 0.8409, 0.8124, 0.7878, 0.7668, 0.7479, 0.7332, 0.7233, 0.7194, 0.7146, 0.7103, 0.7067, 0.7051, 0.7018, 0.6985, 0.6949, 0.6698, 0.6394, 0.6094, 0.5796, 0.552, 0.5224, 0.4917, 0.4598, 0.4293, 0.4182, 0.4091, 0.3978, 0.3866, 0.3748, 0.3638, 0.3529, 0.3446, 0.3334, 0.3262, 0.3189, 0.2825, 0.2505, 0.2185, 0.193, 0.1623, 0.1361, 0.1115, 0.0819, 0.0512, 0.0252] as readonly number[],
       keepByLayout: {
-        ipad: [0.9867, 0.9551, 0.9225, 0.8926, 0.8614, 0.831, 0.8006, 0.775, 0.7529, 0.7342, 0.7199, 0.7109, 0.7081, 0.7054, 0.7033, 0.7022, 0.702, 0.7017, 0.7011, 0.7005, 0.6746, 0.6431, 0.6119, 0.581, 0.5508, 0.5179, 0.4856, 0.449, 0.4167, 0.4064, 0.3976, 0.387, 0.3766, 0.3656, 0.3552, 0.3138, 0.2819, 0.2519, 0.2208, 0.1914, 0.1563, 0.1239, 0.0924, 0.0657, 0.0398, 0.0195],
-        iphone: [0.9873, 0.9557, 0.9239, 0.894, 0.8628, 0.8324, 0.8028, 0.7782, 0.7565, 0.7381, 0.724, 0.7159, 0.713, 0.711, 0.7088, 0.7081, 0.7079, 0.7078, 0.7075, 0.7073, 0.6832, 0.6532, 0.6235, 0.5941, 0.5647, 0.5333, 0.5018, 0.4651, 0.4337, 0.4233, 0.4142, 0.4039, 0.3935, 0.3826, 0.372, 0.3303, 0.2982, 0.2672, 0.2346, 0.2031, 0.1658, 0.1314, 0.0978, 0.0686, 0.041, 0.0203],
+        ipad: [0.9861, 0.9531, 0.9191, 0.8881, 0.8557, 0.8243, 0.7929, 0.7664, 0.7435, 0.7238, 0.7085, 0.6985, 0.6947, 0.6909, 0.6877, 0.6854, 0.6846, 0.6828, 0.681, 0.6789, 0.6518, 0.6195, 0.5874, 0.5559, 0.5262, 0.4944, 0.4616, 0.427, 0.3947, 0.3844, 0.3753, 0.3647, 0.3543, 0.3431, 0.3328, 0.3226, 0.3144, 0.3038, 0.2973, 0.291, 0.2586, 0.2292, 0.1992, 0.173, 0.1443, 0.119, 0.0919, 0.0652, 0.0395, 0.0194],
+        iphone: [0.9866, 0.9537, 0.9206, 0.8894, 0.8571, 0.8256, 0.7949, 0.7693, 0.7466, 0.7272, 0.7121, 0.703, 0.699, 0.6955, 0.6926, 0.6907, 0.69, 0.6889, 0.6876, 0.6862, 0.6594, 0.6281, 0.597, 0.5666, 0.5372, 0.5064, 0.4742, 0.4407, 0.4084, 0.3981, 0.3886, 0.3781, 0.3676, 0.3565, 0.3458, 0.3353, 0.3267, 0.3159, 0.3096, 0.3032, 0.27, 0.2392, 0.2078, 0.1786, 0.1493, 0.124, 0.0974, 0.0683, 0.0408, 0.0204],
       } as Readonly<Record<string, readonly number[]>>,
+      low: [0, 0.085, 0.17, 0.26, 0.31, 0.37, 0.41, 0.46, 0.5] as readonly number[],
+      lit: [1, 1.1, 1.2, 1.38, 1.5, 1.65, 1.8, 2, 2] as readonly number[],
     },
-  } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>> }>>,
+  } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>>; readonly low?: readonly number[]; readonly lit?: readonly number[] }>>,
+  greyUp: 0.03,
 } as const;
 
 /**

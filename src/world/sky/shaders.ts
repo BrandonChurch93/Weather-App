@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, SUN_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, AIR_HELD, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_SUN, SUN_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -128,6 +128,8 @@ uniform float uDusk;
 uniform float uNightHeld;
 // What the air's twilight is shown by through the fall after sunset (AIR_HELD, air.ts airHeld): 1.0 in a kind with no row and outside the row's heights.
 uniform float uAirHeld;
+// LAB (AIR_HELD.low, air.ts airLow): the share of the held air's light shown as its own grey on the horizon; 0.0 with no row.
+uniform float uAirLow;
 uniform vec3 uNightHue;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
@@ -825,6 +827,12 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // The northern lights stand behind the sky's cloud; the dark shore stands before everything (AURORA, SHORE).
   if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
+  // LAB (AIR_HELD.low): low over the line the held air and its veil go toward their own grey (the mean of the three, so the light's sum stands).
+  if(uAirLow > 0.0){
+    float grey = uAirLow * exp(-max(up.y, 0.0) / ${f(AIR_HELD.greyUp)});
+    sky = mix(sky, vec3((sky.r + sky.g + sky.b) / 3.0), grey);
+    low.rgb = mix(low.rgb, vec3((low.r + low.g + low.b) / 3.0), grey);
+  }
   // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
   if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSunColour(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0)) + (uSunGlow.x > 0.0 ? skySunGlow(up) * (1.0 - ${f(SUN_GLOW.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);

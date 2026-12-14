@@ -115,7 +115,7 @@ function twilightOwn(sunY: number): number {
   return Math.exp(Math.min(sunY, 0) * AIR.twilightFall) * twilightLinger(sunY);
 }
 
-/** The row of AIR_HELD in hand: the one of the kind and the layout the sky draws, named by the sky once a frame before it reads any light (holdAir). None until then and for a kind with no row: the twilight is as it was. */
+/** The row of AIR_HELD in hand: the one of the kind and the layout the sky draws, named by the sky once a frame before it reads any light (holdAir). None until then and for a kind with no row: the twilight is as it was. Only the sky's own frame reads it: fills(), which others read before the sky is told the frame's kind, takes the row its own arguments name. */
 let airRow: { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[] } | undefined;
 
 /** Names the kind and the layout whose row of AIR_HELD the twilight follows from here on. */
@@ -142,6 +142,20 @@ export function airHeld(sunAltitudeDeg: number): number {
   }
   const share = y0 + ((y1 - y0) * (sunAltitudeDeg - x0)) / (x1 - x0);
   return (share * exposureOf(from) * twilightOwn(Math.sin(from * RAD))) / (exposureOf(sunAltitudeDeg) * twilightOwn(Math.sin(sunAltitudeDeg * RAD)));
+}
+
+/** LAB (AIR_HELD.low): the share of the held air's light that is shown as its own grey on the horizon, for a kind at a sun height: the kind's row at even steps down its night's fall, 0 with no row and outside the air's two heights. */
+export function airLow(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const own = kind ? AIR_HELD.byKind[kind] : undefined;
+  if (!own?.low || !(sunAltitudeDeg < own.deg[0]) || !(sunAltitudeDeg > own.deg[1])) return 0;
+  return Math.min(1, Math.max(0, rowAt(own.low, nightFall(sunAltitudeDeg, kind), own.low[own.low.length - 1]!)));
+}
+
+/** LAB (AIR_HELD.lit): what the held air's light on the things of the scene (the fills from overhead and from the horizon's ring) is shown by, for a kind at a sun height: the kind's row at even steps down its night's fall, 1 at the fall's end, with no row and outside the air's two heights. */
+export function airLit(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const own = kind ? AIR_HELD.byKind[kind] : undefined;
+  if (!own?.lit || !(sunAltitudeDeg < own.deg[0]) || !(sunAltitudeDeg > own.deg[1])) return 1;
+  return rowAt(own.lit, nightFall(sunAltitudeDeg, kind), 1);
 }
 
 /** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
@@ -549,6 +563,23 @@ export function deckShare(kind: string | null | undefined): number {
  * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
  */
 export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0], nightKind: string | null = null, nightLayout: string | null = null): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+  // The row of AIR_HELD these fills follow is the one their own arguments name (none with no kind named, the kind's
+  // first row with no layout named), never one a frame before left in hand: the stage asks the water's deep colour,
+  // which reads these fills, before it names the frame's kind to the sky, so the first frame a page drew at an hour
+  // read no row and every later one the row of the frame before it (Snow 5:37 PM, Desktop: 26.59 % of the pixels
+  // apart, at most 2 levels, nearly all in the sea; MEASURED on 14d7922a with the water's lab patch, Dec 14, 2026).
+  // The row in hand is put back as it was.
+  const inHand = airRow;
+  holdAir(nightKind, nightLayout);
+  try {
+    return fillsByRow(sunAltitudeDeg, heightM, cover, visibilityKm, ownLight, through, dusk, nightKind, nightLayout);
+  } finally {
+    airRow = inHand;
+  }
+}
+
+/** fills() under the row of AIR_HELD in hand. */
+function fillsByRow(sunAltitudeDeg: number, heightM: number, cover: number, visibilityKm: number, ownLight: number | Rgb, through: number, dusk: Rgb, nightKind: string | null, nightLayout: string | null): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -576,8 +607,10 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const horizonDay = mean(0, 15);
   // LAB (NIGHT_HELD): with a kind named, its floor is shown at the settled night's level as that comes in; 1 else.
   const lift = nightFloorHeld(nightKind, sunAltitudeDeg, false, nightLayout), hue = nightHue(nightKind, sunAltitudeDeg);
-  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
-  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]! * lift * hue[i]!)) as Rgb;
+  // LAB (AIR_HELD.lit): the held air's light on the things of the scene, by the kind's row; 1 else. The sea's keeps its own.
+  const lit = airLit(nightKind, sunAltitudeDeg);
+  const zenith = zenithDay.map((v, i) => Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v * lit, nightRing[i]! * lift * hue[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
