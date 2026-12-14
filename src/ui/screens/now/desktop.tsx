@@ -1033,6 +1033,8 @@ export interface WeekRow {
   nudge?: readonly number[];
   /** Where the row is laid from: Desktop's from the frame's middle, with the hero the camera fits there (SCREENS 53). Left out, the corner. */
   from?: Place['from'];
+  /** The text size factor the row's type is held at where its days stand too near for the root's (phone.tsx, `weekGrow`). */
+  grow?: number;
 }
 
 /** How each layout arranges a day of Now's week row: the form and the rows `desktopParts`, `ipadParts` and `phoneParts` hand `weekRow`; a test holds them equal. */
@@ -1046,6 +1048,7 @@ export const DAY_ON_NOW: Record<TypeLayout, DayArrangement> = {
 export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
   const { frame, values, nav } = props;
   const out: ScreenPart[] = [];
+  const held = row.grow !== undefined && row.grow < textSizeNow() ? ({ display: 'contents', [TEXT_SIZE_VARIABLE]: row.grow } as CSSProperties) : null;
   for (let d = 0; d < (row.days ?? 7) && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
@@ -1053,6 +1056,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     const low = values.get(`day[${d}].low`);
     const icon = values.get(`day[${d}].icon`);
     const flow = flowOf(props, `day:${d}`);
+    const column = <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />;
     out.push({
       name: `day:${d}`,
       sized: sizedIn(flow),
@@ -1061,7 +1065,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
-      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />,
+      content: held ? <span data-held-f="" style={held}>{column}</span> : column,
     });
   }
   return out;
