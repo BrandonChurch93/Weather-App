@@ -874,7 +874,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
   u.uThin!.value = V.thin;
-  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - handedOn(pass.frame.objects)) /* less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3) */, k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
+  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - handedOn(pass.frame.objects)) /* less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3) */ * (1 - jarredOn(pass.frame.objects)) /* and less the jars' share, as the bank and the layers (./index.ts, jarredOn): with the bank gone the veil stood alone as a pale level band in an iPhone's jar, frames 200 to 220 of Now to Places (MEASURED by knock-out at frame 208: 3,419 px of the jar's crop) */, k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {
