@@ -646,7 +646,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           <ScreenHost key={underDefinition.route} definition={underDefinition} props={underPropsOf(screenProps, underAddress)} land={land} />
           {underPlaces.bottomRow ? (
             <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
-              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} short={frame.layout === 'short'} />
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} short={frame.layout === 'short'} {...(frame.layout === 'iphone' ? { room: frame.area.width - 2 * frame.margin } : null)} />
             </div>
           ) : null}
         </div>
@@ -745,7 +745,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
             <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
-              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} short={frame.layout === 'short'} />
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} short={frame.layout === 'short'} {...(frame.layout === 'iphone' ? { room: frame.area.width - 2 * frame.margin } : null)} />
             </div>
           ) : null}
         </div>
@@ -753,7 +753,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1) * cover} land={land} slide={slide} pose={route === 'warning' ? sheetPose : null} shownOf={ownShown} saidRow={searching ? litRowNow : undefined} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow * leaves.bottomRow)} data-part="bottom-row">
-          <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} short={frame.layout === 'short'} />
+          <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} short={frame.layout === 'short'} {...(frame.layout === 'iphone' ? { room: frame.area.width - 2 * frame.margin } : null)} />
         </div>
       ) : null}
       {/* The Warning sheet on its way while the frame stands on Storm's side (sheet.ts): over every part and control of Storm's, out of reach. */}

@@ -338,15 +338,22 @@ export interface BottomRowProps<T extends string> {
   spoken?: string;
   /** Short: at a raised text size the row stays as wide as it stands at the text size 1 (`CONTROL.rowGapLeast`, `rowIn`). */
   short?: boolean;
+  /**
+   * The phone: the px the window gives the row, its margins off. At a raised text size the row keeps inside them, or
+   * as wide as it stands at the text size 1 where that is wider. FOUND Dec 14, 2026: the row stands on the window's
+   * middle line, and at 1.3 on a window 320 wide it is 352 px of words and gaps, cut on both sides.
+   */
+  room?: number;
 }
 
-export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken, short }: BottomRowProps<T>) {
+export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spoken, short, room }: BottomRowProps<T>) {
   const size = (phone ? CONTROL.rowTypePhone : CONTROL.rowType) * s;
-  const f = short ? textSizeNow() : 1;
+  const f = short || room !== undefined ? textSizeNow() : 1;
   // At the factor 1 the row is the layout's own: nothing is worked and nothing is set. Over it the row keeps that width.
   const wide = f > 1 ? pages.reduce((sum, page) => sum + typeWidth(page.word, size, page.id === lit ? 600 : 500), 0) : 0;
   const gaps = pages.length - 1;
-  const held = f > 1 ? rowIn(wide, gaps, CONTROL.rowGapPhone * s, wide + gaps * CONTROL.rowGapPhone * s, f) : null;
+  const own = wide + gaps * CONTROL.rowGapPhone * s;
+  const held = f > 1 ? rowIn(wide, gaps, CONTROL.rowGapPhone * s, short ? own : Math.max(own, room ?? 0), f) : null;
   const gap = held ? held.gap : (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
   return (
     <nav
