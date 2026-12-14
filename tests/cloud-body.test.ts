@@ -90,7 +90,10 @@ describe("the vapour's body: its light is the frame's own", () => {
     for (const name of mine) expect(light, name).not.toContain(name);
     // And the body's own names are every uniform the vapour's text and the hull's main declare for themselves: none is left to chance.
     const text = [...declared(VAPOUR_TEXT), ...declared(VAPOUR_FRAG.slice(VAPOUR_FRAG.lastIndexOf('varying vec3 vWp')))];
-    for (const name of text) expect(mine, name).toContain(name);
+    // Restated Dec 14, 2026, 5:22 AM MT (lab, the 10 PM lump; old: every name of the text, none left out): uNight is the frame's night share, the glass's own, handed in the frame's set as the light's names are; it is no name of the body's and passes through as the frame's very object.
+    for (const name of text.filter((n) => n !== 'uNight')) expect(mine, name).toContain(name);
+    expect(text).toContain('uNight'); expect(mine).not.toContain('uNight');
+    const night = { value: 0.5 }; expect(bodyUniforms({ ...frame, uNight: night }, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: 48 }).uNight).toBe(night);
     // The frame's set is not written: the same keys, the same objects, the same values after.
     expect(Object.keys(frame).sort()).toEqual([...light, 'uBehind'].sort());
     for (const name of light) expect(frame[name].value).toBe(name);

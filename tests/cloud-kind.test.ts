@@ -42,13 +42,13 @@ describe('settings by kind: uniforms, one program', () => {
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
       const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value, low: u.uVLow.value, cool: u.uVCool.value };
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value, low: u.uVLow.value, cool: u.uVCool.value, airDark: u.uVAirDark.value };
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
-    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, low: 0.4, cool: 0.7 }, (name) => {
+    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, low: 0.4, cool: 0.7, airDark: 0.3 }, (name) => {
       updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name));
-      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, low: 0.4, cool: 0.7 });
+      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3, haze: 0.5, milk: 0.25, air: 0.3, grain: 0.2, clear: 0.6, low: 0.4, cool: 0.7, airDark: 0.3 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
     // BETWEEN TWO KINDS (Dec 11, 2026): the air's words of a move. Each number stands between the two rows by the share: the old kind's row to the
@@ -182,7 +182,8 @@ describe('settings by kind: uniforms, one program', () => {
     // Restated Dec 12, 2026, 1:26 PM MT (order 278, a full even body; old: toEqual({ dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 })): denser, the right lobes' haze, even, with the rays' grain; its light and its air as they were.
     // Restated Dec 12, 2026, 4:11 PM MT (the lead's order of 3:08 PM, Fog's cause before a form; old: bright: 0.05, air: 0.45): the body's own light stood 21 of 255 over the glass's own (MEASURED, settings.ts, THE BODY'S HEART DARKER); the body as it was.
     // Restated Dec 14, 2026, 4:38 AM MT (lab, D1554, the lead's aim by the picture: dense blue-grey vapour low in the body; old: toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 })): the body as dense, low and cool, with billows (less milk), a thin right lobe, a little more of its own light and of its air.
-    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 });
+    // Restated Dec 14, 2026, 5:14 AM MT (lab, the 10 PM lump; old: the same row with no airDark): the body's air rises as the night share falls.
+    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, airDark: 0.6, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 });
     expect(kindSet('fog').near).toBe(0);
     const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
     expect(fog).toBeGreaterThan(0);

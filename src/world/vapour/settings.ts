@@ -37,6 +37,8 @@ export type VapourKind = {
   cool?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
+  /** What is added to `air` as the frame's night share (uNight, the glass's) falls from 1 to none: by night the glass hands the body no light of its own, so the same air leaves a black lump in a lit sky (Fog at 10 PM). Left out: none. Only where the frame hands its night share (the glass's own materials); elsewhere none. */
+  airDark?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -752,7 +754,11 @@ export const VAPOUR = {
     // 0.35, so the heart holds 0.40 of its sky at 7:42 PM (0.26 before). MEASURED, heart over sky, the lab's veil on: 1 PM 0.64,
     // 7:42 PM 0.40, 10 PM 0.15. WRONG STILL: paler by day than the picture's 0.35 to 0.46 (a black body under that glass reads
     // 0.49: the glass's own light); a dark lump at 10 PM. Old row: bright 0.02, air 0.2, haze 3, milk 0.85, no skyGain, low or cool.
-    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 },
+    // THE 10 PM LUMP (lab, Dec 14, 2026, 5:00 AM MT; decided by the vapour's builder). RECKONED from the heart over the sky at air
+    // 0.35, 0.5 and 0.7 under WORLD's milder glass: the heart is the glass's own light over the body plus a slope times the air; the
+    // glass's light is 0.49 of the sky at 1 PM, 0.21 at 7:42 PM and 0.01 at 10 PM (slopes 0.34, 0.55, 0.40). By night the body's
+    // floor is all there is. airDark 0.6: the air rises toward 0.95 as the night share falls.
+    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, airDark: 0.6, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
@@ -1021,6 +1027,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0, low: k.low ?? 0, cool: k.cool ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0, low: k.low ?? 0, cool: k.cool ?? 0, airDark: k.airDark ?? 0,
   };
 }

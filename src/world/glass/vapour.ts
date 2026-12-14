@@ -40,6 +40,7 @@ uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVLow; // a kind's own drop of the body's level and of the veils over it, half heights (settings.ts, low): its mass rests low, clear air over it
 uniform float uVCool; // a kind's own share by which its light turns to coolTone (settings.ts, cool)
+uniform float uVAirDark, uNight; // a kind's own rise of its air by night (settings.ts, airDark), and the frame's night share (the glass's own uNight, the frame's as the light's names are: 1 by day, toward none by night; 0 only where a material is handed none, read as day)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
@@ -327,7 +328,7 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   // kind's share of it: a body in a lit air (Fog by night, when the fills are near nothing and the fog's sky is grey)
   // is not black against the air. The creases, the free body's dimming (formDim) and the strands' cover (coverShade)
   // fall on it as on the rest, so the body keeps its lines. No lamp: the sky's light.
-  vec3 behind = uVOwn > 0.5 && uVAir > 0.0 ? envSoft(safeNormalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * (uVAir / max(kind.w, 1e-4)) : vec3(0.0);
+  vec3 behind = uVOwn > 0.5 && uVAir > 0.0 ? envSoft(safeNormalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * ((uVAir + uVAirDark * (uNight > 0.0 ? 1.0 - min(uNight, 1.0) : 0.0)) / max(kind.w, 1e-4)) : vec3(0.0);
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
   vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
