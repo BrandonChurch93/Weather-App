@@ -46,7 +46,9 @@ describe('the unit of a reading inside the week row\'s near ground', () => {
     expect([...full].sort()).toEqual(['blizzard', 'hurricane', 'tornado', 'windy']);
     for (const kind of full) expect(nearClass('now', kind, 'reading:wind', 'short'), kind).toBe(row);
     for (const kind of NEAR_SHORT_LIGHT_KINDS) expect(nearClass('now', kind, 'reading:wind', 'short'), kind).not.toBe(row);
-    for (const layout of ['iphone', 'ipad', 'desktop']) expect(nearClass('now', 'hurricane', 'reading:wind', layout), layout).not.toBe(row);
+    // Restated Dec 14, 2026: 'desktop' stood in this list; there Hurricane's readings now wear the row's rim, units and all (settings.ts, NEAR_DESKTOP_KINDS; tests/type-desktop-hurricane-readings.test.ts).
+    for (const layout of ['iphone', 'ipad']) expect(nearClass('now', 'hurricane', 'reading:wind', layout), layout).not.toBe(row);
+    expect(nearClass('now', 'hurricane', 'reading:wind', 'desktop')).toBe(row);
     expect(unitClass().split(' ').length).toBeGreaterThanOrEqual(2);
     expect(unitClass()).not.toBe(unitClass({ reading: true }));
   });
