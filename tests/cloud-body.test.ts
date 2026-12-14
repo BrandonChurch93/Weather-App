@@ -16,7 +16,8 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
+import { JARRED } from '../src/world/vapour/settings';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -422,7 +423,10 @@ describe("the vapour's bodies: the rows", () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
     // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
+    // The jars' rows come after every other body's: a body is drawn with no test of depth, so the later of two is before the earlier, and a jar stands before the world's bodies (../src/world/vapour/parts.ts, bodyRowsInOrder).
+    expect(bodyRowsInOrder().slice().sort()).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses).sort());
+    for (const jar of JARRED) for (const other of bodyRowsInOrder().filter((name) => !JARRED.includes(name))) expect(names.indexOf(jar)).toBeGreaterThan(names.indexOf(other));
+    expect(names).toEqual([...bodyRowsInOrder(), 'pillar-wisp', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
     expect(names).toContain('clear-night-mist');
   });
 });
@@ -683,6 +687,49 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // Every read's tile divides the still read's: a whole length of it is a whole number of each.
     for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
   });
+  it("the bank leaves with the tilt (the lead's ruling D1515, Dec 13): whole on a level view, less in a line as the camera tilts down, not drawn at the Map's own tilt; no other row leaves", () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { camera: { map: { pitchDeg: number } } };
+    expect(FOG.gone).toBe(config.camera.map.pitchDeg);
+    expect(Object.entries(VAPOUR.bodies).filter(([, row]) => row.gone !== undefined).map(([name]) => name)).toEqual(['fog-bank']);
+    // The share: none on a level view (Now's camera stands at 0), all at the Map's tilt and over, a line between.
+    expect([0, 15, 30, 60, 75, -5].map((deg) => goneOf(FOG.gone, deg))).toEqual([0, 0.25, 0.5, 1, 1, 0]);
+    expect(goneOf(undefined, 60)).toBe(0); expect(goneOf(FOG.gone, undefined)).toBe(0);
+    // No step: a quarter of a degree of tilt never takes more than its own share of the bank.
+    for (let deg = 0; deg < 60; deg += 0.25) expect(goneOf(FOG.gone, deg + 0.25) - goneOf(FOG.gone, deg)).toBeCloseTo(0.25 / 60, 12);
+    // The body: what is left is its vapour's share; at none it draws nothing and counts nothing, and it comes back whole.
+    const frame = doorFrame(); frame.uVLoop = { value: 0 };
+    const drawn: THREE.ShaderMaterial[] = [];
+    const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
+    publishGlass(renderer, frame);
+    const left = (gone: number | undefined, arrival: { glass: number; vapour: number; opacity: number } | null = null) => {
+      const before = drawn.length, drew = body.draw(doorPass('behind', 'desktop', 'high', 0), new THREE.Matrix4(), { boxM: BOX, masses: bankShape.lobes, gone, arrival });
+      return { drew, draws: drawn.length - before, vapour: drew ? (drawn[drawn.length - 1].uniforms.uVArrival.value as THREE.Vector3).y : null };
+    };
+    expect(left(undefined)).toEqual({ drew: true, draws: 1, vapour: 1 }); expect(left(0)).toEqual({ drew: true, draws: 1, vapour: 1 });
+    expect(left(0.5).vapour).toBe(0.5); expect(left(0.25, { glass: 1, vapour: 0.8, opacity: 0.5 }).vapour).toBeCloseTo(0.3, 12);
+    expect(left(0.999).vapour).toBeCloseTo(0.001, 12); expect(body.info().draws).toBe(1);
+    expect(left(1)).toEqual({ drew: false, draws: 0, vapour: null }); expect(body.info().draws).toBe(0); expect(body.info().triangles).toBe(0);
+    expect(left(1.5)).toEqual({ drew: false, draws: 0, vapour: null });
+    expect(left(0)).toEqual({ drew: true, draws: 1, vapour: 1 });
+    publishGlass(renderer, null);
+    // The drawer hands the body the tilt of the pass's own camera: at the Map's tilt the bank's drawer draws nothing.
+    let make: ((context: never) => { draw(pass: PartPass): void; info(): { draws: number }; dispose(): void }) | null = null;
+    registerVapourParts((name, factory) => { if (name === 'fog-bank') make = factory as never; });
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const drawer = make!({ renderer: r.renderer, config: {}, seed: 7 } as never);
+    publishGlass(r.renderer, doorFrame());
+    const tilted = (pitchDeg: number | null) => {
+      const pass = doorPass('behind', 'desktop', 'high', 0, [object(BOX)]);
+      if (pitchDeg !== null) (pass.frame as unknown as { camera: { pitchDeg: number } }).camera = { pitchDeg };
+      r.see(...pipelinePx('behind', 'desktop', 1408, 792, 2)); r.log.length = 0; drawer.draw(pass);
+      return { draws: r.log.filter((line) => line.startsWith('draw')).length, counted: drawer.info().draws };
+    };
+    const level = tilted(0);
+    expect(level.draws).toBeGreaterThan(0); expect(level.counted).toBeGreaterThan(0); expect(tilted(null)).toEqual(level); expect(tilted(30)).toEqual(level);
+    expect(tilted(config.camera.map.pitchDeg)).toEqual({ draws: 0, counted: 0 }); expect(tilted(0)).toEqual(level);
+    publishGlass(r.renderer, null); drawer.dispose();
+  });
   it('the drawer: the frame moves against the body, right to left so the read travels left to right, and the masses step from place to place with it, so the outline travels and the loop closes', () => {
     const frame = doorFrame(); frame.uVLoop = { value: 0 }; frame.uLoop = { value: 0.77 }; // the vapour's own share of the loop is what the drawer reads; the world's own is not asked
     const drawn: THREE.ShaderMaterial[] = [];
@@ -916,16 +963,30 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     for (let kept = 0; kept <= 1; kept += 0.125) expect(bodyArrivalOf({ values: { kept } })?.vapour ?? 1).toBeCloseTo(1 - kept, 12);
   });
   it("a body that forms in a kept body's place starts at that body's tone and reaches its own as the kept share falls to none (the lead's D1697 item 2); with no share it has no tone, and the text's tone is 1", () => {
-    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values })).toBeNull();
-    expect(bodyToneOf({ values: { kept: 1 } })).toEqual(VAPOUR.kept.tone);
-    const at = bodyToneOf({ values: { kept: VAPOUR.kept.by } })!;
-    for (let c = 0; c < 3; c++) expect(at[c]).toBeCloseTo(VAPOUR.kept.tone[c]!, 12);
+    const slate = VAPOUR.bodies['jar-puff']!.keptTone!;
+    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values }, slate)).toBeNull();
+    // A row with no kept tone has none whatever is kept (the thunderstorm's jar; D1757: the tone is the Fog jar's own).
+    expect(VAPOUR.bodies['jar-thunder']!.keptTone).toBeUndefined();
+    expect(bodyToneOf({ values: { kept: 1 } }, undefined)).toBeNull();
+    // Held whole at the kept tone while the kept body is whole; let go slowly at first, wholly by the last kept frame, and never back.
+    expect(bodyToneOf({ values: { kept: 1 } }, slate)).toEqual([...slate, 1]);
     let before = 1;
-    for (let i = 1; i <= 30; i++) { const tone = bodyToneOf({ values: { kept: (i / 30) * VAPOUR.kept.by } })!; expect(tone[0]).toBeLessThan(before); expect(before - tone[0]).toBeLessThan(0.07); before = tone[0]; }
+    for (let i = 29; i >= 1; i--) { const tone = bodyToneOf({ values: { kept: i / 30 } }, slate)!; expect(tone.slice(0, 3)).toEqual([...slate]); expect(tone[3]).toBeLessThan(before); expect(before - tone[3]).toBeLessThan(VAPOUR.kept.lift / 30 + 1e-9); before = tone[3]; }
+    expect(1 - bodyToneOf({ values: { kept: 29 / 30 } }, slate)![3]).toBeLessThan(1 / 30);
     const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'jar-puff' }, { noise: { value: null }, blue: { value: null } });
-    expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
-    updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4] }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([0.2, 0.3, 0.4]);
-    updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
-    expect(VAPOUR_FRAG).toContain('col * uVTone');
+    expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([1, 1, 1, 0]);
+    updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4, 0.5] }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([0.2, 0.3, 0.4, 0.5]);
+    updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([1, 1, 1, 0]);
+    // Held at none the text's answer is its own: a straight mix by the held share, the answer held under 1 over that share of its cover.
+    expect(VAPOUR_FRAG).toContain('mix(min(col, vec3(cover / max(uVTone.a, 0.0001))), uVTone.rgb * cover, uVTone.a)');
+  });
+  it("where the stage hands a rise the body's share is the rise, whatever is kept, so the kept body's fall and the body's forming overlap (the lead's D1757, Dec 14, 2026)", () => {
+    for (const values of [{}, { rise: 'x' }, { rise: null }, { rise: Number.NaN }] as WorldObject['values'][]) expect(riseOf({ values })).toBeNull();
+    expect(riseOf({ values: { rise: 0 } })).toBe(0); expect(riseOf({ values: { rise: -2 } })).toBe(0); expect(riseOf({ values: { rise: 3 } })).toBe(1);
+    // With the kept body whole the body still forms, by the rise alone; with no rise it goes by the kept share as before.
+    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0, 0.5, 1]) expect(bodyArrivalOf({ values: { rise, kept } })!.vapour).toBeCloseTo(rise ** VAPOUR.kept.rise, 12);
+    expect(bodyArrivalOf({ values: { rise: 0.5, kept: 1 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * 0.5 ** VAPOUR.kept.rise, opacity: 0.5 });
+    expect(bodyArrivalOf({ values: { rise: 0 } })).toEqual({ glass: 1, vapour: 0, opacity: 1 });
+    expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
   });
 });

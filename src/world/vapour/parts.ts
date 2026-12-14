@@ -6,7 +6,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
-import { VAPOUR } from './settings';
+import { JARRED, VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
 import { BANDS, LAYERS, SPILL, SPRAY, VEIL, WISPS, createBandsSheetDrawer, createLayersSheetDrawer, createSpillSheetDrawer, createSpraySheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
@@ -45,19 +45,40 @@ export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
   const kept = object.values.kept;
   return typeof kept === 'number' && kept > 0 ? Math.min(kept, 1) : 0;
 }
-/** The tone a free body is drawn at by its object's kept share (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept. */
-export function bodyToneOf(object: Pick<WorldObject, 'values'>): BodyGiven['tone'] {
-  const kept = keptShareOf(object);
-  if (kept === 0) return null;
-  // By a power, so the steps are even to the eye from the kept tone up to the body's own (a straight mix went most of the way in its first frames).
-  const s = Math.min(1, kept / VAPOUR.kept.by), [r, g, b] = VAPOUR.kept.tone;
-  return [r ** s, g ** s, b ** s];
+/**
+ * THE RISE (lab, the lead's D1757, Dec 14, 2026: under Fog the jar read nearly empty from frame 214 to 229 of Now to Places and a pale puff
+ * then came in over 9 frames; the jar may not read empty at any frame; the kept body's fall and the puff's rise overlap as ONE vapour that
+ * starts at the kept body's slate and pales). The one who stages the puff hands `rise` among its object's values: 0 at the puff's first
+ * frame to 1 at the last before rest, even in time, 0.033 a frame at most (the land's: from frame 200, where it was 223). Where the word
+ * stands the puff's share is the rise, by `VAPOUR.kept.rise`, and no longer 1 less the kept share: the two overlap, the puff at the kept
+ * body's tone while that body is whole. No word, or not a number: none, and the share goes by the kept share as before.
+ */
+export function riseOf(object: Pick<WorldObject, 'values'>): number | null {
+  const rise = object.values.rise;
+  return typeof rise === 'number' && rise === rise ? Math.min(1, Math.max(0, rise)) : null;
 }
-/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour less the kept share; none where there is neither. */
+/** The tone a free body is drawn at by its object's kept share (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept, or the body's row has no kept tone. */
+export function bodyToneOf(object: Pick<WorldObject, 'values'>, keptTone: readonly [number, number, number] | undefined): BodyGiven['tone'] {
+  const kept = keptShareOf(object);
+  if (kept === 0 || !keptTone) return null;
+  // Held whole at the kept tone while the kept body is whole, and let go as it falls: slowly at first (`lift`, the power on what has
+  // fallen), because the frame's own curve steepens the dark end and a straight line went most of the way to the eye in its first frames.
+  const [r, g, b] = keptTone;
+  return [r, g, b, 1 - (1 - kept) ** VAPOUR.kept.lift];
+}
+/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour by the rise where one is handed, else less the kept share; none where there is none of the three. */
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
-  const a = object.arrival, kept = keptShareOf(object);
-  if (!a && kept === 0) return null;
-  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (1 - kept), opacity: a ? a.opacity : 1 };
+  const a = object.arrival, kept = keptShareOf(object), rise = riseOf(object);
+  if (!a && kept === 0 && rise === null) return null;
+  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (rise !== null ? rise ** VAPOUR.kept.rise : 1 - kept), opacity: a ? a.opacity : 1 };
+}
+
+/**
+ * How far a body has left with the view's tilt: none on a level view, all of it at the row's `gone` degrees (the
+ * Map's own tilt) and over, a line between, so no frame of the move steps. A row with none: it never leaves.
+ */
+export function goneOf(gone: number | undefined, pitchDeg: number | undefined): number {
+  return gone ? Math.min(Math.max((pitchDeg ?? 0) / gone, 0), 1) : 0;
 }
 
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
@@ -88,10 +109,12 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         one.given.arrival = bodyArrivalOf(object);
-        one.given.tone = bodyToneOf(object);
+        one.given.tone = bodyToneOf(object, row.keptTone);
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);
+        // THE TILT (D1515): a row with `gone` leaves as the camera tilts down to the Map. A pass with no camera of the frame's is level.
+        one.given.gone = goneOf(row.gone, (pass.frame.camera as { pitchDeg?: number } | undefined)?.pitchDeg);
         one.body.draw(pass, bodyModel(object, model), one.given);
         const info = one.body.info(); triangles += info.triangles; draws += info.draws;
       }
@@ -102,9 +125,21 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
   };
 }
 
+/**
+ * The rows with masses of their own, in the order their parts are registered, which is the order the pipeline draws them in.
+ * THE JARS' BODIES COME LAST (Dec 14, 2026, 7:05 AM MT, order 278; SEEN on main, Places under Fog at 1 PM on iPhone, at rest: the
+ * fog's bank goes across the jar's puff as a level grey band and cuts it in two; MEASURED by knock-out: the band goes with the
+ * bank's part off). A free body is drawn with no test of depth (./body.ts), so of two in one pass the later is before the
+ * earlier. A jar stands on the stage, before every body of the world behind it: its rows (`JARRED`) are registered after them.
+ */
+export function bodyRowsInOrder(): string[] {
+  const rows = Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses);
+  return [...rows.filter((name) => !JARRED.includes(name)), ...rows.filter((name) => JARRED.includes(name))];
+}
+
 /** Gives the vapour's built parts their drawers. */
 export function registerVapourParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
-  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses) register(name, (context) => createFreeBodyDrawer(context, name));
+  for (const name of bodyRowsInOrder()) register(name, (context) => createFreeBodyDrawer(context, name));
   // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged. Its word
   // is yes on every frame, so every page's warm list names it and its program is made at the page's door (the lead's order
   // of Dec 10, 2026, 2:36 AM MT): a move to This Week from a page with no pillar links nothing of it. Where no pillar

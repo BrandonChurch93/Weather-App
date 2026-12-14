@@ -59,12 +59,15 @@ const HEAPS_HOT = heaps([0.5, 0.5, 0.36, 0.5, 0.46, 0.34, 0.5, 0.5]);
 
 export const VAPOUR = {
   /**
-   * THE KEPT BODY'S TONE (lab, the lead's D1697 item 2, Dec 14, 2026). A free body that forms in a kept body's place (parts.ts, THE KEPT
-   * SHARE) is drawn at this tone while the kept share stands at `by` or over, and goes to its own, by even steps to the eye, as the share falls from `by` to none: SEEN on
-   * iPhone Fog, Now to Places, frames 161 to 167: a dark slate sculpture turned into a white puff in place. Start numbers, by eye against
-   * the kept Fog sculpture (MEASURED there, its darkest tenth 101,102,105 of 255; the puff's brightest tenth 246,246,247).
+   * THE KEPT BODY'S TONE (lab, the lead's D1697 item 2 and D1757, Dec 14, 2026). A free body that forms in a kept body's place (parts.ts,
+   * THE KEPT SHARE, THE RISE) is held flat at its row's `keptTone` while the kept body is whole and let go to its own answer as that body
+   * falls, so the two read as ONE vapour that starts slate and pales (SEEN on iPhone Fog, Now to Places: a dark slate sculpture, an empty
+   * jar for 15 frames, then a white puff). `lift`: the power on what the kept body has lost; 1, a straight line. FITTED on iPhone Fog 1 PM
+   * every second frame, the brightest tenth of the body's box, of 255, most between two frames two apart: 2.2 0.171 (slate to frame 232,
+   * pale in 4 frames), 1.5 0.144, 1 0.131; every frame at 1: 0.065 (the lead's term is 0.10). A tone by a power of the share over the
+   * text's light (the form before) brought the lit heads up white frames before the rest: streaks. `rise`: the power on the stage's rise.
    */
-  kept: { tone: [0.16, 0.165, 0.18], by: 0.75 },
+  kept: { lift: 1, rise: 1 },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the
@@ -817,7 +820,9 @@ export const VAPOUR = {
     'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
     // The clouds inside the jars of Places (the land's, ../land/dome-inside.ts; approved 16): the fog's pale puff and the
     // storm's dark one, lit from under by the jar's own light (`near`). Read on Desktop stills at frame 600, Dec 8, 2026.
-    'jar-puff': { dense: 3, darkBase: 0.25, fill: 1, bright: 1.6 },
+    // The puff (the lead's D1757 item 4, Dec 14, 2026: not a plain white body): bright 1.6 to 0.9, darkBase 0.25 to 0.7, milk 0.75, so its
+    // base is in shade and its heads are under the frame's white (SEEN beside the rows above it, Desktop Fog 1 PM, frame 240).
+    'jar-puff': { dense: 3, darkBase: 0.7, fill: 1, bright: 0.9, milk: 0.75 },
     'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
@@ -883,8 +888,13 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
-    // The jars' clouds of Places: inside glass, so the wall is their edge (free 0).
-    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    // The jars' clouds of Places. The thunderhead: inside glass, so the wall is its edge (free 0). THE PUFF (the lead's D1745 item 3 and
+    // D1757 item 4, Dec 14, 2026: it ended as a plain white marbled body with a round ball at its right end): free 1, so each mass falls
+    // to nothing inside its outline and the curl the wall's cut edge drew is gone (SEEN, Desktop Fog 1 PM, frame 240, six rows tried);
+    // the right mass came in from 0.55 to 0.3, where the free fall leaves it joined to the body and no ball of its own. `keptTone`: the
+    // tone the body is held at while a kept body stands in its seat (THE KEPT BODY'S TONE above), by eye against the kept Fog sculpture.
+    // NOT YET the approved Seattle jar's form (a grey-white heap with a shaded level base): paler and smaller than it.
+    'jar-puff': { free: 1, join: 0.1, steps: 0.5, keptTone: [0.06, 0.062, 0.068], masses: [[-0.4, -0.25, 0, 0.34], [0, -0.25, 0.1, 0.4], [0.3, -0.25, 0, 0.32], [-0.15, 0.15, 0, 0.36], [0.18, 0.12, 0, 0.32]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
@@ -927,7 +937,11 @@ export const VAPOUR = {
     // that form goes a third faster than MOTION's 2 % of the frame's width a beat; with five reads to a tile (flat
     // 0.5, or long 2.7) the band is level again. WRONG STILL: its foot a level edge (the picture's fades into mist
     // over the sea; here the air under it is clear), no ragged wisps off its top.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
+    // gone 60 (the lead's ruling D1515, Dec 13): the bank is a piece of the level view. It leaves in a line as the
+    // camera tilts down and is gone at the Map's own tilt (config/showcase.json, camera.map.pitchDeg; the two are
+    // held together in tests/cloud-body.test.ts). Left on the Map it stood behind the tab pill as a dark blotch at
+    // 9:30 PM and a grey slab at noon (Desktop 960x540, frame 240).
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, gone: 60, masses: BANK_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -987,12 +1001,15 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { keptTone?: readonly [number, number, number]; gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
 
 };
+
+/** The rows whose bodies stand in a jar on the stage, before every body of the world: their parts are registered, and so drawn, after the others (./parts.ts, bodyRowsInOrder). */
+export const JARRED: readonly string[] = ['jar-puff', 'jar-thunder'];
 
 /**
  * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half

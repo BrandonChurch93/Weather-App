@@ -72,7 +72,7 @@ describe("the pillars' wisp", () => {
     // Every other part of the vapour's is registered as before, with no such word.
     // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts), and Hot's shimmer, which stands round the orb (./cloud-shimmer.test.ts), and the fog's veil, which stands before the sculpture where a bank is (./cloud-veil.test.ts).
     expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands' && one.name !== 'fog-veil' && one.name !== 'hot-shimmer' && one.name !== 'tornado-wisps' && one.name !== 'drop-spill' && one.name !== 'fog-layers' && one.name !== 'hurricane-spray').every((one) => one.without === undefined)).toBe(true);
-    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
+    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'jar-puff', 'jar-thunder', 'blizzard-plume', 'windy-vapour', 'hurricane-bands', 'fog-veil', 'hot-shimmer', 'tornado-wisps', 'drop-spill', 'fog-layers', 'hurricane-spray']);
   });
 
   it('is drawn in the sea\'s mirror and after the glass, WITH the depth test and writing no depth, one ask a pillar', () => {
@@ -252,6 +252,20 @@ describe("the pillars' wisp", () => {
     const dark = stand(false);
     dark.draw(week);
     expect(dark.asks).toEqual([]);
+  });
+
+  it('lifts the shared guarded maths out of the colour pin once and no more: a vec3 of numbers set anywhere else still turns it red (the lead\'s ruling D1394, Dec 13)', () => {
+    // The pin above reads the text less the block every group shares. The block stands in the text exactly once,
+    // and the lift takes one copy only, so nothing else hides behind it.
+    expect(SHEET_FRAG.split(GUARD).length - 1).toBe(1);
+    const red = (text: string): boolean => /vec3\(\s*[0-9]/.test(text.replace(GUARD, ''));
+    expect(red(SHEET_FRAG)).toBe(false);
+    // The block's own way up is the one vec3 of numbers there is: with the block left in, the pin is red.
+    expect(/vec3\(\s*[0-9]/.test(SHEET_FRAG)).toBe(true);
+    // A colour written after the block, before it, or inside a second copy of it, is seen.
+    expect(red(SHEET_FRAG + '\nvec3 tint = vec3(0.4, 0.5, 0.6);')).toBe(true);
+    expect(red('vec3 tint = vec3( 1.0);\n' + SHEET_FRAG)).toBe(true);
+    expect(red(SHEET_FRAG + GUARD)).toBe(true);
   });
 
   it('closes the loop by construction: everything that travels is one function of the height less the loop\'s share, by whole tiles and whole turns a loop', () => {
