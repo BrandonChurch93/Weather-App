@@ -56,5 +56,7 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * half 0.93 of its upper in light; the approved picture's is 0.63, G5's was 0.65). On these layouts the band goes
  * with the day (../../world/haze/index.ts): nothing of it at full night, and none of the night's own light, so
  * nothing stands under the Moon.
+ * Cell L1 (9:00 AM MT, bytes given back): both layouts' rows had come to the open frame's `under` and `tall` and to
+ * one set of shares, so `ring` is ONE row for wherever the hour ring is seen: [reach, share, disc].
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.13, 0.42, 0.45, 0.65, 0.45], iphone: [0.13, 0.42, 0.45, 0.65, 0.45] } };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.45, 0.65, 0.45] };

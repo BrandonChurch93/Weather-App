@@ -22,8 +22,7 @@ import { VEIL, createVeil } from './veil';
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const clamp01 = (n: number): number => Math.min(Math.max(n, 0), 1);
-const smooth = (a: number, b: number, x: number): number => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
 /** One wave: its share, times the sine of its turns at a place across (widths of the frame). */
 const wave = (x: number, [share, waves, turn]: readonly [number, number, number]): number => share * Math.sin(TURN * (waves * x + turn));
@@ -47,12 +46,12 @@ export const creepOf = (layer: HazeLayer, loop: number, wind = 1): number => lay
 
 /** The wind's word on the creep: 1 at 3 mph and under, the wind over 3 above it, 2 at most. No wind told: 1. */
 export function windOf(windMph: unknown): number {
-  return typeof windMph === 'number' && Number.isFinite(windMph) ? Math.min(HAZE.windMost, Math.max(1, windMph / HAZE.windMph)) : 1;
+  return Number.isFinite(windMph) ? Math.min(HAZE.windMost, Math.max(1, (windMph as number) / HAZE.windMph)) : 1;
 }
 
 /** The visibility's word on the cover: whole at `thickM` and under, `clearShare` at `clearM` and over. None told: whole. */
 export function thickOf(visibilityM: unknown): number {
-  return typeof visibilityM === 'number' && Number.isFinite(visibilityM) ? 1 - (1 - HAZE.clearShare) * smooth(HAZE.thickM, HAZE.clearM, visibilityM) : 1;
+  return Number.isFinite(visibilityM) ? 1 - (1 - HAZE.clearShare) * smooth(HAZE.thickM, HAZE.clearM, visibilityM as number) : 1;
 }
 
 /**
@@ -107,7 +106,7 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
  * uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
  */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight; uniform vec4 uDisc; uniform float uDrop; uniform vec4 uGap;
+varying vec2 vUv; uniform vec4 uBand, uDisc, uGap; uniform float uThick, uNight, uDrop;
 ${HAZE.layers.map(layerText).join('\n')}
 void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
@@ -117,10 +116,10 @@ ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loop
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   if (uGap.z > 0.0) fade *= smoothstep(${f(HAZE.seat)}, 1.0, length((vec2(abs(vUv.x - 0.5), (vUv.y - 0.5) * uBand.y) - uGap.xy) * uGap.zw));
   float cover = (1.0 - through) * fade;
-  float inDisc = 1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z);
+  float r = length(gl_FragCoord.xy - uDisc.xy) / uDisc.z, inDisc = 1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, r);
   float body = 0.0;
   if (uDisc.w > 0.0) {
-    body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z);
+    body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, r);
     cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)}, ${f(HAZE.disc.body.most)}, body);
   } else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}) * (1.0 - body) + vec3(${HAZE.disc.body.left.map(f).join(', ')}) * body, cover), 1.0);
@@ -145,13 +144,16 @@ const sunOf = (pass: PartPass, of: (deg: unknown) => number): number => (pass.sh
 export function createHazeBandDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   // What is drawn is multiplied into the frame: the frame's colour times this text's.
-  const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+  const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
+    blending: CustomBlending, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] }, uDrop: { value: 0 }, uGap: { value: [0, 0, 0, 0] } } });
-  // The night's draw of the same card and text: what is drawn is added to the frame (settings: HAZE.night).
   const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc' | 'uDrop' | 'uGap', IUniform>;
-  const takes = () => { material.blendSrc = ZeroFactor; material.blendDst = SrcColorFactor; uniforms.uNight.value = 0; };
-  const adds = (night: number) => { material.blendSrc = OneFactor; material.blendDst = OneFactor; uniforms.uNight.value = night; };
+  // One draw of the card. With no night told: what is drawn is multiplied into the frame. With a night: the night's draw of the same card
+  // and text, added to the frame (settings: HAZE.night).
+  const drawOnce = (camera: Camera, night = 0) => {
+    material.blendSrc = night ? OneFactor : ZeroFactor; material.blendDst = night ? OneFactor : SrcColorFactor; uniforms.uNight.value = night;
+    renderer.render(scene, camera); made = true; last.draws += 1;
+  };
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera(), at = new Vector3(), size = new Vector2();
@@ -206,8 +208,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         uniforms.uBand.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         // With the sun low the band takes less (settings: HAZE.low).
         uniforms.uThick.value = share * thickOf(air?.visibilityM) * (1 - HAZE.low[2] * sunOf(pass, lowOf)) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
-        takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1;
-        if (night > 0 && !front && !gap) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
+        drawOnce(pass.camera);
+        if (night > 0 && !front && !gap) drawOnce(pass.camera, night);
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is

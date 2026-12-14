@@ -34,7 +34,7 @@ describe('haze-ring-band', () => {
     const ringPx = camera.ring[layout].seen!.radiusPx * (frame.camera.focalPx / camera.focalPx[layout]);
     expect(Math.abs(seenPx - ringPx)).toBeLessThan(1);
     // The clearing's reach across, px of the frame: the row's share of the ring's radius.
-    expect((frame.camera.focalPx * object.box[0]) / gap[2]! / depth).toBeCloseTo(BAND.ring[layout]![2] * ringPx, 0);
+    expect((frame.camera.focalPx * object.box[0]) / gap[2]! / depth).toBeCloseTo(BAND.ring[0] * ringPx, 0);
     // The band's share outside the ball and across the body, where the ring stands: each a share, and less than the open frame's whole.
     for (const name of ['share', 'disc'] as const) { expect(object.values[name]).toBeGreaterThan(0); expect(object.values[name]).toBeLessThan(1); }
     // It stands inside the card, and its reach up is the same length as its reach across.
@@ -43,7 +43,7 @@ describe('haze-ring-band', () => {
   });
 
   it('the part\'s text leaves the band out about that place, from the setting\'s share of the reach outward, and only where a reach is told', () => {
-    expect(HAZE_FRAG).toContain('uniform vec4 uGap;');
+    expect(HAZE_FRAG).toContain('uniform vec4 uBand, uDisc, uGap;');
     expect(HAZE_FRAG).toContain(`if (uGap.z > 0.0) fade *= smoothstep(${HAZE.seat}, 1.0, length((vec2(abs(vUv.x - 0.5), (vUv.y - 0.5) * uBand.y) - uGap.xy) * uGap.zw));`);
   });
 });

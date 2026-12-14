@@ -13,18 +13,22 @@ import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, ORB, BAND } from 
 const UNIT = 'haze';
 const RAD = Math.PI / 180;
 
-/** The band's box by the orb (./settings.ts, BAND): the degrees over the rest camera's level at which its foot and head are seen. */
-/** The band's row where the hour ring stands on the frame (not on a Glance or a Short frame, which hold no ring), and where the ring is seen. */
-function ringRow(ctx: NowContext) {
-  const { format } = ctx.input, seen = ctx.camera.ring[ctx.layout].seen;
-  return seen && format.glance !== true && format.short !== true ? { row: BAND.ring[ctx.layout], seen } : undefined;
+/** Where the hour ring is seen on the frame: not on a Glance or a Short frame, which hold no ring, nor on a layout that shows none. */
+function ringSeen(ctx: NowContext) {
+  const { format } = ctx.input;
+  return format.glance !== true && format.short !== true ? ctx.camera.ring[ctx.layout].seen : null;
 }
 
+/** The band by the orb (./settings.ts, BAND): its middle's height over the rest camera's level and half its height, metres, where the sculpture stands. */
+function bandSpan(ctx: NowContext): [number, number] {
+  const { lowM, heightM, widthM } = ctx.sculpture;
+  return [lowM + heightM * (0.5 - BAND.under) - ctx.rest.heightM, (BAND.tall * widthM) / 2];
+}
+
+/** The band's box: the degrees over the rest camera's level at which its foot and head are seen. */
 export function bandBox(ctx: NowContext): FarBox {
-  const { lowM, heightM, widthM } = ctx.sculpture, { heightM: eyeM, distanceM } = ctx.rest;
-  const [under, tall] = ringRow(ctx)?.row ?? [BAND.under, BAND.tall];
-  const at = lowM + heightM * (0.5 - under) - eyeM, half = (tall * widthM) / 2;
-  return { ...BAND, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
+  const [at, half] = bandSpan(ctx), far = ctx.rest.distanceM;
+  return { ...BAND, lowDeg: Math.atan2(at - half, far) / RAD, highDeg: Math.atan2(at + half, far) / RAD };
 }
 
 export default defineScene({
@@ -38,20 +42,21 @@ export default defineScene({
       own(ctx) {
         // D687: by night the Moon ball stands at the sun ball's seat while the place's moon is up (../kind-moon.ts).
         const moon = kindMoon(ctx.input);
-        const on = ringRow(ctx), ring = on?.row, box = bandBox(ctx);
+        const seen = ringSeen(ctx), [reach, share, disc] = BAND.ring;
         // The ring's two side seats on the band's card (../../world/haze/index.ts, `gap`): the ring is seen `radiusPx` wide about a middle
-        // `seen.y` on the rest picture, the card stands `distanceM` off; the clearing reaches `ring[2]` of the ring's radius about each seat.
-        let gap: number[] | undefined;
-        if (on && ring) {
-          const focal = ctx.camera.focalPx[ctx.layout], far = BAND.distanceM, wide = 2 * far * Math.tan((BAND.widthDeg / 2) * RAD);
-          const low = far * Math.tan(box.lowDeg * RAD), high = far * Math.tan(box.highDeg * RAD), reach = (ring[2] * on.seen.radiusPx * far) / focal;
-          gap = [(on.seen.radiusPx * far) / focal / wide, (((ctx.rest.horizonY - on.seen.y) * far) / focal - (low + high) / 2) / (high - low), wide / reach, (high - low) / reach];
+        // `seen.y` on the rest picture, a px of which is `m` metres where the sculpture stands; the card is `widthDeg` wide and the band's own
+        // height tall; the clearing reaches `reach` of the ring's radius about each seat.
+        let ring = {};
+        if (seen) {
+          const [at, half] = bandSpan(ctx), focal = ctx.camera.focalPx[ctx.layout], m = ctx.rest.distanceM / focal;
+          const side = seen.radiusPx / (2 * focal * Math.tan((BAND.widthDeg / 2) * RAD)), tall = (2 * half) / (reach * seen.radiusPx * m);
+          ring = { gap: [side, ((ctx.rest.horizonY - seen.y) * m - at) / (2 * half), 1 / (reach * side), tall], share, disc };
         }
         return [
           ...(moon ? [inSculpture(ctx, 'now.moon', 'moon-ball', { ...ORB, w: ORB.w * KIND_MOON.widthShare, h: ORB.h * KIND_MOON.widthShare, d: ORB.d * KIND_MOON.widthShare }, { phase: 0, show: moon.show, lit: moon.lit, waxing: moon.waxing })] : []),
           inSculpture(ctx, 'now.sculpture', 'haze-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'haze-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'world.band', 'haze-band', box, ring && gap ? { gap, share: ring[3], disc: ring[4] } : {}),
+          farAway(ctx, 'world.band', 'haze-band', bandBox(ctx), ring),
         ];
       },
     });
