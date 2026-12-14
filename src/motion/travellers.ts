@@ -40,10 +40,14 @@ export const CARRIED: readonly CarriedPair[] = [
  * value and not by their number: the ring's hour and Tonight's hour that read the same hour of the list (`key`) are one.
  * A ring hour Tonight does not show leaves with the old screen's rest; an hour of Tonight past the ring's last arrives by `form`.
  * MEASURED on main 4ea4271f6, a phone 320 wide, every frame drawn: with no pair the stage is empty at frame 120 of 240.
+ * On its way the thing wears the part and the values of `other` (so the ring's tube goes by the hours that stay the ring's), its
+ * name the old screen's until the words change hands. `spanOne`: the share of its own box `other`'s part draws it by where `one`'s
+ * part draws it by the whole (a copy of the small things' TONIGHT_HOURS_SHARE, held equal by tests/stage-tonight-edge.test.ts), so
+ * its drawn width eases from the one rest to the other.
  */
-export interface ValuePair extends CarriedPair { key: string }
+export interface ValuePair extends CarriedPair { key: string; spanOne: number }
 export const CARRIED_BY_VALUE: readonly ValuePair[] = [
-  { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k' },
+  { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k', spanOne: 0.65 },
 ];
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."
