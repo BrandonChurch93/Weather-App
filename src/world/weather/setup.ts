@@ -267,6 +267,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; u.uJarRim.value.w = drop > 0 ? RAIN.box.rim.clear : 1; // a miniature's bead is a clear body with a dark rim (RAIN.box.rim; LAB, row 625)
     u.uDropRim.value.x = drop > 0 ? RAIN.box.rim.lit[0] : RAIN.drop.rim.from; u.uDropRim.value.y = drop > 0 ? RAIN.box.rim.lit[1] : RAIN.drop.rim.to; // its sun's rim is a thin line at its outline (RAIN.box.rim.lit; LAB, D1792)
     u.uDropRim.value.z = drop > 0 ? RAIN.box.rim.side[0] : RAIN.drop.rim.side[0]; u.uDropRim.value.w = drop > 0 ? RAIN.box.rim.side[1] : RAIN.drop.rim.side[1]; // on the sun's side only (RAIN.box.rim.side; LAB, D1792)
+    u.uBeadGlint.value.x = drop > 0 ? RAIN.box.rim.glintAt[0] : RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = drop > 0 ? RAIN.box.rim.glintAt[1] : RAIN.bead.glint.at[1]; // its glint nearer its middle (RAIN.box.rim.glintAt; LAB, row 625)
     u.uBeadGlint.value.z = drop > 0 ? RAIN.box.rim.glint[0] : RAIN.bead.glint.size; u.uBeadGlint.value.w = drop > 0 ? RAIN.box.rim.glint[1] : RAIN.bead.glint.light; // with one larger glint (RAIN.box.rim.glint; LAB, D1792)
     u.uDrop.value.z = drop > 0 ? RAIN.box.rim.hide : RAIN.drop.hide; // and it hides less of the ground behind it (RAIN.box.rim.hide; LAB, row 625)
     jarLine(u, drop > 0 ? RAIN.box.linePlain : 0); // and its line is plain (RAIN.box.linePlain; LAB, D1792)
@@ -280,7 +281,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0); u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; u.uDrop.value.z = RAIN.drop.hide; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; jarLine(u, 0); u.uBeadGlint.value.x = RAIN.bead.glint.at[0]; u.uBeadGlint.value.y = RAIN.bead.glint.at[1]; u.uBeadGlint.value.z = RAIN.bead.glint.size; u.uBeadGlint.value.w = RAIN.bead.glint.light; u.uDropRim.value.set(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]); u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; u.uDrop.value.z = RAIN.drop.hide; }
 }
 
 /**
