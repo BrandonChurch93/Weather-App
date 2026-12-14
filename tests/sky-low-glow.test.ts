@@ -21,9 +21,12 @@ const three = (v: unknown): number[] => Array.from(v as number[]);
 describe('the low glow at the Places seat (LOW_GLOW.farByLayout; the lead\'s D1539)', () => {
   const cam = showcase.camera as unknown as { now: Record<string, { distanceM: number }>; screens: Record<string, Record<string, { distanceM?: number | null; heightM?: number | null }>> };
 
-  it('names main 35a6605b\'s iPad row for the Places seat, and no row for a layout with one glow at every seat', () => {
+  it('names the iPad row for the Places seat (it was main 35a6605b\'s; the lab\'s cells L1 and R1), and no row for a layout with one glow at every seat', () => {
     expect(Object.keys(LOW_GLOW.farByLayout)).toEqual(['ipad']);
-    expect(LOW_GLOW.farByLayout.ipad).toEqual({ reachDeg: 3.1, heightDeg: 1.5, tint: [1, 0.66, 2.8], levelDeg: 0 });
+    expect(LOW_GLOW.farByLayout.ipad).toEqual({ reachDeg: 5.27, heightDeg: 3, tint: [0.5, 0.066, 1.54], levelDeg: 0 }); // LAB cell L1 (D1560): it was main 35a6605b's row, 3.1, 1.5 and 1, 0.66, 2.8
+    expect(Object.keys(LOW_GLOW.farAirByLayout)).toEqual(['ipad']);
+    expect(LOW_GLOW.farAirByLayout.ipad).toEqual({ floor: [0.2, 0.3, 0.27], acrossDeg: [10, 40], upDeg: 3 }); // LAB cell R1 (D1560)
+    expect(LOW_GLOW.farAirNone.floor).toEqual([1, 1, 1]);
   });
 
   it('goes between the farthest other level seat of the layout and the Places seat, both read from the config', () => {
