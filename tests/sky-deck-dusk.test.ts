@@ -1,7 +1,7 @@
 // The sheet at twilight (src/world/sky/constants.ts DECK_SHEET.duskByKind): snow and ice at their own hour, the sun
 // 1.8 degrees under the horizon, where the sheet is lit by the sky over it. A stand-in, named as one in the setting.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, deckSeen, fills } from '../src/world/sky/air';
+import { deckDusk, deckSeen, fills, twilightLinger } from '../src/world/sky/air';
 import { DECK, DECK_SHEET } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
@@ -35,7 +35,14 @@ describe('the sheet at twilight', () => {
       expect(deckDusk(kind, DECK_SHEET.underDeg[0])).toEqual([...shares]);
       expect(deckDusk(kind, -1.8)).toEqual([...under]);
       expect(deckDusk(kind, 0)).toEqual([...shares]);
-      expect(deckDusk(kind, -12)).toEqual([...under]);
+      expect(deckDusk(kind, -14)).toEqual([...under]);
+      // Restated with the head of the dusk law (D1494 term 4): at 12 under the set was the kind's own, whole; where the
+      // twilight's slower law lifts the air's light the sheet now gives back a part of it (DECK_SHEET.underGive).
+      const lift = twilightLinger(Math.sin(-12 * (Math.PI / 180)));
+      expect(lift).toBeGreaterThan(1);
+      deckDusk(kind, -12).forEach((v, i) => expect(v).toBeCloseTo(under[i]! * Math.pow(lift, -DECK_SHEET.underGive), 12));
+      expect(DECK_SHEET.underGive).toBeGreaterThan(0);
+      expect(DECK_SHEET.underGive).toBeLessThan(1);
       const half = deckDusk(kind, (DECK_SHEET.underDeg[0] + DECK_SHEET.underDeg[1]) / 2);
       for (let i = 0; i < 3; i++) expect(half[i]).toBeCloseTo((shares[i]! + under[i]!) / 2, 9);
       const day = DECK_SHEET.dayByKind[kind]!;
