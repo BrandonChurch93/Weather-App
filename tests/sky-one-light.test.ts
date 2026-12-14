@@ -31,7 +31,8 @@ describe('one-light', () => {
       // (and the wall's own late light under dust and smoke, the air's many-times light by the row's shares: tests/sky-swallow.test.ts).
       // (and a heavy deck's under edge and the deck's own share by channel over it, authored by the kind: tests/sky-deck-relief.test.ts).
       // (and the warm light in the middle of a kind's sky and its place, a painted light of the approved picture in the seen sky alone: tests/sky-sun-glow.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckHeavy', 'uDeckLate', 'uDeckRelief', 'uDeckSeen', 'uDeckTint', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uLowSun', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunGlow', 'uSunGlowAt', 'uSunGlowNear', 'uSunSeen', 'uSunShare', 'uWallDark', 'uWallGrain', 'uWallLean', 'uWallLight', 'uWallMid', 'uWallOwn', 'uZenithLight']);
+      // (and the low glow's row at the Places seat, the same authored place and gain for the camera's far seat: tests/sky-low-glow.test.ts).
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckHeavy', 'uDeckLate', 'uDeckRelief', 'uDeckSeen', 'uDeckTint', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowFar', 'uLowGlowFarGain', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uLowSun', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunGlow', 'uSunGlowAt', 'uSunGlowNear', 'uSunSeen', 'uSunShare', 'uWallDark', 'uWallGrain', 'uWallLean', 'uWallLight', 'uWallMid', 'uWallOwn', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
       // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
       // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's
@@ -63,8 +64,9 @@ describe('one-light', () => {
     // How far the sheet is drawn to its own luminance at sunset is a share by the kind and the sun's height, no colour of the light (tests/sky-deck-grey.test.ts).
     // The warm light in the middle of a kind's sky is a painted light by the kind and its place a direction, no colour of the one light (tests/sky-sun-glow.test.ts).
     // How much of its high sun's sheet a kind has is a share by the kind and the sun's height, no colour of the light (tests/sky-deck-high.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && !name.startsWith('uSunGlow') && name !== 'uSkySlow' && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckLean' && name !== 'uDeckHeavy' && name !== 'uDeckTint' && name !== 'uDeckDusk' && name !== 'uDeckLate' && name !== 'uDeckGrey' && name !== 'uDeckSeen' && name !== 'uDeckWhole' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
-    expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+    // The low glow's share of its Places row is one number by the camera's seat, and the two distances it goes between are metres of the config, no colour of the light (tests/sky-low-glow.test.ts).
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && !name.startsWith('uLowGlowSeat') && !name.startsWith('uSunGlow') && name !== 'uSkySlow' && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckLean' && name !== 'uDeckHeavy' && name !== 'uDeckTint' && name !== 'uDeckDusk' && name !== 'uDeckLate' && name !== 'uDeckGrey' && name !== 'uDeckSeen' && name !== 'uDeckWhole' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
+    expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowFar', 'uLowGlowFarGain', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];
@@ -74,7 +76,7 @@ describe('one-light', () => {
       // low glow is a place and a gain, off where no layout is given.
       // The haze's own many-times light is entered only in the kinds whose weather is the air (Q38): 0 here.
       if (name === 'uHazeOwn') { expect(v.every((x) => x === 0)).toBe(true); continue; }
-      if (name !== 'uAurora' && name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uLowGlowOwn' && name !== 'uLowGlowWide' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
+      if (name !== 'uAurora' && name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowFar' && name !== 'uLowGlowFarGain' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uLowGlowOwn' && name !== 'uLowGlowWide' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
     }
   });
 

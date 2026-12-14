@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { LOW_GLOW } from '../src/world/sky/constants';
-import { setSky, skyUniforms } from '../src/world/sky';
+import { lowGlowSeat, lowGlowSeatM, setSky, setSkyShade, skyUniforms } from '../src/world/sky';
 import { exposureOf, glowHeld } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -17,6 +17,70 @@ const kind = showcase.kinds.rainbow as { testTime: string; headingDeg: number };
 const sun = sunInStage(Date.parse(kind.testTime), SHOWCASE_PLACE, kind.headingDeg);
 const stateOf = (layout?: string) => ({ sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: 0, kind: 'rainbow', layout });
 const three = (v: unknown): number[] => Array.from(v as number[]);
+
+describe('the low glow at the Places seat (LOW_GLOW.farByLayout; the lead\'s D1539)', () => {
+  const cam = showcase.camera as unknown as { now: Record<string, { distanceM: number }>; screens: Record<string, Record<string, { distanceM?: number | null; heightM?: number | null }>> };
+
+  it('names main 35a6605b\'s iPad row for the Places seat, and no row for a layout with one glow at every seat', () => {
+    expect(Object.keys(LOW_GLOW.farByLayout)).toEqual(['ipad']);
+    expect(LOW_GLOW.farByLayout.ipad).toEqual({ reachDeg: 3.1, heightDeg: 1.5, tint: [1, 0.66, 2.8], levelDeg: 0 });
+  });
+
+  it('goes between the farthest other level seat of the layout and the Places seat, both read from the config', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const [near, far] = lowGlowSeatM(layout);
+      expect(far).toBe(cam.screens.places[layout].distanceM);
+      expect(near).toBeLessThan(far);
+      expect(near).toBeGreaterThanOrEqual(cam.now[layout].distanceM);
+      for (const name of Object.keys(cam.screens)) if (name !== 'places' && typeof cam.screens[name][layout]?.distanceM === 'number') expect(near, name).toBeGreaterThanOrEqual(cam.screens[name][layout].distanceM!);
+    }
+    expect(lowGlowSeatM('ipad')).toEqual([cam.screens.sun.ipad.distanceM, 6.7]);
+    expect(lowGlowSeatM('watch')).toEqual([0, 0]);
+  });
+
+  it('is none at every seat but Places, whole at Places, and goes over evenly with the camera\'s distance', () => {
+    const seatM = lowGlowSeatM('ipad');
+    expect(lowGlowSeat([0, 0.136, cam.now.ipad.distanceM], seatM, 471)).toBe(0);
+    for (const name of Object.keys(cam.screens)) {
+      const row = cam.screens[name].ipad;
+      if (name === 'places' || typeof row?.distanceM !== 'number') continue;
+      expect(lowGlowSeat([0, row.heightM ?? 0, row.distanceM], seatM, 500), name).toBe(0);
+    }
+    expect(lowGlowSeat([0, 0.561, cam.screens.places.ipad.distanceM!], seatM, 557)).toBe(1);
+    expect(lowGlowSeat([0, 0.561, 9], seatM, 557)).toBe(1);
+    let last = 0;
+    for (let m = seatM[0] + 0.1; m < seatM[1]; m += 0.1) { const s = lowGlowSeat([0, 0.3, m], seatM, 500); expect(s).toBeGreaterThan(last); expect(s).toBeLessThan(1); last = s; }
+    // No camera place, a view with no horizon (the Map) and a layout with no pair: none.
+    expect(lowGlowSeat(null, seatM, 500)).toBe(0);
+    expect(lowGlowSeat([0, 0.561, 6.7], seatM, null)).toBe(0);
+    expect(lowGlowSeat([0, 0.561, 6.7], [0, 0], 500)).toBe(0);
+  });
+
+  it('setSky hands the Places row beside the layout\'s own, the same numbers where the layout has one row, and setSkyShade the camera\'s share', () => {
+    const u = skyUniforms();
+    const g = LOW_GLOW.byLayout.ipad!, far = LOW_GLOW.farByLayout.ipad!;
+    setSky(u, stateOf('ipad'));
+    expect(three(u.uLowGlowFar.value)).toEqual([g.atDeg, far.reachDeg, far.heightDeg]);
+    expect(three(u.uLowGlowFarGain.value)).toEqual(far.tint.map((t) => g.gain * t));
+    expect(three(u.uLowGlow.value)).toEqual([g.atDeg, g.reachDeg, g.heightDeg]);
+    expect(Array.from(u.uLowGlowSeatM.value as number[])).toEqual(lowGlowSeatM('ipad'));
+    setSkyShade(u, null, 834, 1, { yawDeg: 0, pitchDeg: 0, focalPx: 1433, axisX: 597, horizonY: 557, position: [0, 0.561, 6.7] });
+    expect(u.uLowGlowSeat.value).toBe(1);
+    setSkyShade(u, null, 834, 1, { yawDeg: 0, pitchDeg: 0, focalPx: 1433, axisX: 595.5, horizonY: 471, position: [0, 0.136, 3] });
+    expect(u.uLowGlowSeat.value).toBe(0);
+    for (const layout of ['desktop', 'iphone']) {
+      setSky(u, stateOf(layout));
+      expect(three(u.uLowGlowFar.value)).toEqual(three(u.uLowGlow.value));
+      expect(three(u.uLowGlowFarGain.value)).toEqual(three(u.uLowGlowGain.value));
+    }
+    setSky(u, stateOf());
+    expect(three(u.uLowGlowFarGain.value)).toEqual([0, 0, 0]);
+    // The share is the frame's and no end of a cross-over keeps it; the panorama's program reads the three holders.
+    const src = readFileSync('src/world/sky/panorama.ts', 'utf8');
+    expect(src).toContain("'uLowGlowFar', 'uLowGlowFarGain', 'uLowGlowSeat', ");
+    expect(readFileSync('src/world/sky/index.ts', 'utf8')).toContain("name !== 'uSunGlowNear' && name !== 'uLowGlowSeat'");
+  });
+});
 
 describe('the authored low glow', () => {
   it('is off where no layout is given, and off for a layout it does not know', () => {
@@ -81,9 +145,13 @@ describe('the authored low glow', () => {
   it('falls smoothly up and to both sides from one foot, with no flat top and no step (D158)', () => {
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     const shape = body.slice(0, body.indexOf('float bend ='));
-    expect(shape).toContain('float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));');
+    // Restated with the row at the Places seat (the lead's D1539): the place the fall reads was uLowGlow, and is now
+    // lowAt, the row's own or the Places seat's by the camera's share of that seat.
+    expect(shape).toContain('vec3 lowAt = uLowGlowSeat >= 1.0 ? uLowGlowFar : uLowGlow + (uLowGlowFar - uLowGlow) * uLowGlowSeat;');
+    expect(shape).toContain('vec3 lowGain = uLowGlowSeat >= 1.0 ? uLowGlowFarGain : uLowGlowGain + (uLowGlowFarGain - uLowGlowGain) * uLowGlowSeat;');
+    expect(shape).toContain('float reach = lowAt.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));');
     expect(shape).toContain('float ra = abs(az) / max(reach, 1e-2);');
-    expect(shape).toContain('float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));');
+    expect(shape).toContain('float r = length(vec2(ra, el / max(lowAt.z, 1e-2)));');
     // D190: the short right side has no end one can point at. Past endFrom of its reach the distance counts by its
     // root; the measure is unbroken, never falls, and is the plain one where the layout has no longer left side.
     // In a change of size the left reach is mixed between two layouts (REFLOW_TURN), so the root's share rises with it

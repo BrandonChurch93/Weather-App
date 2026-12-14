@@ -104,7 +104,7 @@ describe('a kind\'s glow with a light of its own', () => {
     expect(SKY.split('uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;').length - 1).toBe(1);
     expect(SKY.split('uLowGlowOwn').length - 1).toBe(2);
     expect(SKY.split('uLowGlowWide').length - 1).toBe(2);
-    expect(SKY).toContain(' * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;');
+    expect(SKY).toContain(' * lowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;');
     // Both are handed to the panorama, so the ring's light and the sea see the same glow.
     expect(readFileSync('src/world/sky/panorama.ts', 'utf8')).toContain("'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud'");
     // The wide part is 0, 0, 0 in every kind with no light of its own.
