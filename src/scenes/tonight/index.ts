@@ -7,10 +7,11 @@
 // on any other (./line.ts); each hour hovers over it under its label.
 
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
-import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
+import { cameraConfig, fitFraming, metresPerPx, restCamera, screenRest, shortFraming } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
 import { tubeLine, tubeTempNames } from './line';
+import { tonightHoursIn } from './window';
 
 const UNIT = 'tonight';
 
@@ -64,8 +65,17 @@ export default defineScene({
     const tubeY = (x: number) => hover + tube / 2 + (lowestRow - rowAt(columnOf(x))) * mPerPx;
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
     // its label and the line over the tube.
+    // WHOLE IN THE WINDOW (LAB, ./window.ts): on a window narrower than the pictures' the fitted picture is cut by both side edges, and
+    // an outer hour's sculpture with it. An outer hour's column moves in by the least that keeps its drawn body in the window; 0 on every frame as
+    // wide as the pictures, where the column is the label's own, to the bit. The framing is the one the camera is laid by (`restCamera`).
+    const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
+    // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths; LAB, the
+    // lead's D1830 (4)): the hours between close up with the outer two toward one even pitch (`tonightHoursIn`, ./window.ts), where the
+    // pictures' own rhythm carried into the narrower row left gaps of 66, 71, 63 and 61 px at 320 wide.
+    const movesIn = tonightHoursIn(config, format);
     const centres = Array.from({ length: count }, (_, index) => {
-      const [column, pictured] = points[index], labelTop = pictured - rows.lift[index];
+      const [pointColumn, pictured] = points[index], labelTop = pictured - rows.lift[index];
+      const column = pointColumn + movesIn[index]! / framing.scale;
       const x = xOf(column);
       return { x, y: (yOf(labelTop + TOP_UNDER_LABEL_PX[layout]) + tubeY(x) + tube / 2 + HOUR_OVER_TUBE_PX[layout] * mPerPx) / 2 };
     });
@@ -95,7 +105,7 @@ export default defineScene({
     });
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
-      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
+      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, k: HOURS_AHEAD[layout][index] + 1, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
     }
     // The warm glow at the time of sunrise: where the tube's gold begins (the stage's part `sunrise-glow`, src/world/stage/index.ts,
     // `ribbonGlow`: light inside the tube, no body). It was a named stand-in ball on the tube. The first hour shown is the whole hour nearest the instant
@@ -125,9 +135,10 @@ export default defineScene({
       let at = 0;
       while (at < count - 2 && hoursAhead > ahead[at + 1]) at += 1;
       const share = (hoursAhead - ahead[at]) / (ahead[at + 1] - ahead[at]);
-      return centres[at].x + (centres[at + 1].x - centres[at].x) * share;
+      // By the labels' own columns: the sunrise's place on the tube is its time's, whether or not an outer sculpture has moved in.
+      return xOf(points[at][0]) + (xOf(points[at + 1][0]) - xOf(points[at][0])) * share;
     };
-    const wanted = hours === null ? centres[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)].x : columnAt(hours);
+    const wanted = hours === null ? xOf(points[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)][0]) : columnAt(hours);
     const glowX = noSunrise ? runEnd : Math.min(end, Math.max(-end, wanted));
     objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: noSunrise || glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };

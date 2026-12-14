@@ -1,0 +1,148 @@
+// LAB: THE HOURS TRAVEL FROM THE RING TO THEIR PLACES OVER THE RIBBON (kit/spec/MOTION.md 9.4, Now to Tonight; the lead's
+// D1830 (4) and D1847 (6): on main the stage stood empty near frame 120 of the move and the hours came up late as flat shapes).
+// The ring's hour and Tonight's hour that read the same hour of the list are one thing all the way (src/motion/travellers.ts,
+// CARRIED_BY_VALUE; the keeper's files, a lab touch), and the showcase sculpture becomes the first hour (CARRIED).
+// The numbers are read from the settings and the staged frames, never typed.
+import { describe, expect, it } from 'vitest';
+import { parseAddress, type Address } from '../src/app/address';
+import { loadConfig, type Layout } from '../src/core/config';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import * as motion from '../src/motion';
+import { CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, numberIn } from '../src/motion/travellers';
+import { stageFrame } from '../src/scenes';
+import type { Staged } from '../src/scenes/contract';
+import { TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE } from '../src/world/small/settings';
+
+const config = loadConfig();
+const moment = Date.parse(config.showcase.moment);
+/** The layouts whose Now stages the ring. */
+const RINGED: Layout[] = ['ipad', 'iphone'];
+const START_BARS = 3.37;
+const FRAMES_PER_BAR = 60 * motion.liveSecondsOfBars(1);
+const FRAME_BARS = 1 / FRAMES_PER_BAR;
+const PAIR = CARRIED_BY_VALUE[0];
+
+const address = (path: string): Address => parseAddress(`${path}?mode=capture`, config);
+const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
+function frameOf(state: motion.Shown, motionBars: number): WorldFrame {
+  const size = config.sizes[state.layout];
+  return stageFrame({
+    address: state.address,
+    format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars,
+    worldMs: moment,
+    place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -420 },
+    values: null,
+    config,
+  });
+}
+const real = (state: motion.Shown, motionBars: number): Staged => {
+  const frame = frameOf(state, motionBars);
+  return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+};
+/** Every frame of the move between two screens: the frame's number and its objects. */
+function walk(from: motion.Shown, to: motion.Shown): { frames: WorldObject[][]; a: Staged; b: Staged } {
+  let mover = motion.moverFollow(motion.moverAt(from), to, START_BARS);
+  expect(mover.legs.length).toBe(1);
+  const count = Math.round((mover.legs[0].move.lengthBeats / 4) * FRAMES_PER_BAR) + Math.ceil(FRAMES_PER_BAR / 4);
+  const frames: WorldObject[][] = [];
+  for (let f = 0; f <= count; f += 1) {
+    const bars = START_BARS + f * FRAME_BARS;
+    mover = motion.moverSettle(mover, bars);
+    frames.push([...motion.moverStaged(mover, bars, (state) => real(state, bars)).objects]);
+  }
+  return { frames, a: real(from, START_BARS), b: real(to, START_BARS) };
+}
+const ringHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.one, object.id) !== null);
+const tonightHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.other, object.id) !== null);
+/** The ends of the pair on a layout: Tonight's hours the ring shows too, each with its ring hour; not the hour the showcase becomes (CARRIED). */
+const ends = (a: Staged, b: Staged): { ring: WorldObject; hour: WorldObject }[] => tonightHours(b).filter((hour) => !CARRIED.some((pair) => pair.other === hour.id)).flatMap((hour) => {
+  const ring = ringHours(a).find((one) => one.values[PAIR.key] === hour.values[PAIR.key]);
+  return ring ? [{ ring, hour }] : [];
+});
+
+describe('LAB: Now into Tonight, the hours travel from the ring', () => {
+  it('the pair draws by the small things own share of the box', () => {
+    expect(PAIR.spanOne).toBe(TONIGHT_HOURS_SHARE);
+    expect(CARRIED.some((pair) => pair.traveller === 'showcase-to-first-hour')).toBe(true);
+  });
+  for (const layout of RINGED) {
+    it(`${layout}: some of Tonight's hours are the ring's, and no frame of the move is without them`, () => {
+      const { frames, a, b } = walk(shown('/now', layout), shown('/tonight', layout));
+      const pairs = ends(a, b);
+      expect(pairs.length).toBeGreaterThan(0);
+      for (const [f, objects] of frames.entries()) {
+        for (const { ring, hour } of pairs) {
+          const one = objects.filter((object) => object.id === ring.id || object.id === hour.id);
+          expect(one.length, `frame ${f}, ${ring.id}`).toBe(1);
+          // On its way it is whole (no arrival) and it wears Tonight's part, so the ring's tube goes by the hours that stay.
+          if (f > 0 && f < frames.length - 1) {
+            expect(one[0].arrival, `frame ${f}, ${ring.id}`).toBeUndefined();
+            expect(one[0].part, `frame ${f}, ${ring.id}`).toBe(TONIGHT_HOURS_PART);
+          }
+        }
+      }
+    });
+    it(`${layout}: a travelling hour never holds or turns back, and its drawn width eases from the ring's to Tonight's`, () => {
+      const { frames, a, b } = walk(shown('/now', layout), shown('/tonight', layout));
+      for (const { ring, hour } of ends(a, b)) {
+        const way = frames.map((objects) => objects.find((object) => object.id === ring.id || object.id === hour.id)!);
+        const whole = Math.hypot(...hour.at.position.map((v, i) => v - ring.at.position[i]));
+        let gone = 0;
+        for (let f = 1; f < way.length; f += 1) {
+          const now = Math.hypot(...way[f].at.position.map((v, i) => v - ring.at.position[i]));
+          expect(now, `frame ${f}, ${ring.id}`).toBeGreaterThanOrEqual(gone - 1e-9);
+          gone = now;
+          const drawn = way[f].box[0] * (way[f].part === TONIGHT_HOURS_PART ? TONIGHT_HOURS_SHARE : 1);
+          const low = Math.min(ring.box[0], hour.box[0] * TONIGHT_HOURS_SHARE), high = Math.max(ring.box[0], hour.box[0] * TONIGHT_HOURS_SHARE);
+          expect(drawn, `frame ${f}, ${ring.id}`).toBeGreaterThanOrEqual(low - 1e-9);
+          expect(drawn, `frame ${f}, ${ring.id}`).toBeLessThanOrEqual(high + 1e-9);
+        }
+        expect(gone).toBeCloseTo(whole, 9);
+      }
+    });
+    it(`${layout}: the way back is the mirror, ending on the ring's own hours`, () => {
+      const { frames, a, b } = walk(shown('/tonight', layout), shown('/now', layout));
+      const last = frames[frames.length - 1];
+      for (const { ring } of ends(b, a)) expect(last.find((object) => object.id === ring.id)).toEqual(b.objects.find((object) => object.id === ring.id));
+      for (const objects of frames) expect(new Set(objects.map((object) => object.id)).size).toBe(objects.length);
+    });
+  }
+});
+
+describe('LAB: Now into Tonight, the showcase draws back and becomes the first hour', () => {
+  const pair = CARRIED.find((one) => one.traveller === 'showcase-to-first-hour')!;
+  const law = CARRIED_UNDER_VAPOUR.find((one) => one.traveller === pair.traveller)!;
+  it('its drawn width is read by the small things own share of the box', () => {
+    expect(law.spanOther).toBe(TONIGHT_HOURS_SHARE);
+    expect(law.at + law.over).toBeLessThanOrEqual(1);
+    expect(law.at - law.over).toBeGreaterThan(0.5);
+  });
+  for (const layout of ['desktop', 'ipad', 'iphone'] as Layout[]) {
+    it(`${layout}: no frame is without it, no frame swaps a whole body for another, and the two bodies are one size where both stand`, () => {
+      const { frames } = walk(shown('/now', layout), shown('/tonight', layout));
+      let together = 0, firstNew = -1, lastOld = -1;
+      for (const [f, objects] of frames.entries()) {
+        const was = objects.find((object) => object.id === pair.one), will = objects.find((object) => object.id === pair.other);
+        expect(Boolean(was) || Boolean(will), `frame ${f}`).toBe(true);
+        if (was) lastOld = f;
+        if (will && firstNew < 0) firstNew = f;
+        if (was && will) {
+          together += 1;
+          // Both stand as vapour alone, the one thinning as the other gathers, in one box as it is drawn.
+          expect(was.arrival?.glass, `frame ${f}`).toBe(0);
+          expect(will.arrival?.glass, `frame ${f}`).toBe(0);
+          expect((was.arrival?.vapour ?? 0) + (will.arrival?.vapour ?? 0), `frame ${f}`).toBeCloseTo(1, 9);
+          expect(was.box[0], `frame ${f}`).toBeCloseTo(will.box[0] * TONIGHT_HOURS_SHARE, 9);
+          expect(was.at.position, `frame ${f}`).toEqual(will.at.position);
+        }
+      }
+      expect(together).toBeGreaterThan(2);
+      expect(firstNew).toBeLessThan(lastOld);
+      // It draws back before it changes hands: where the new body is first seen the old one is nearer the hour's size than its own.
+      const start = frames[0].find((object) => object.id === pair.one)!, end = frames[frames.length - 1].find((object) => object.id === pair.other)!;
+      const atChange = frames[firstNew].find((object) => object.id === pair.one)!;
+      expect(Math.abs(atChange.box[0] - end.box[0] * TONIGHT_HOURS_SHARE)).toBeLessThan(Math.abs(atChange.box[0] - start.box[0]));
+    });
+  }
+});
