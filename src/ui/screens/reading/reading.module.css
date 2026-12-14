@@ -3,6 +3,8 @@
 .reading { display: flex; align-items: baseline; white-space: nowrap; }
 .row { display: block; white-space: nowrap; }
 .fact { display: flex; flex-direction: column; }
+/* A label stays on its line: one that broke in two set its value a line lower than its neighbours'. */
+.factLabel { white-space: nowrap; }
 .factValue { display: block; white-space: nowrap; }
 .chart { position: relative; margin: 0; padding: 0; list-style: none; }
 .column { position: absolute; top: 0; height: 100%; }
