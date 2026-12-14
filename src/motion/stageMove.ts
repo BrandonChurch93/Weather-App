@@ -56,12 +56,15 @@ const higherTurned = (a: number, b: number, turnM: number, open: Share): number 
  * at the sea, then the traveller's own word over the rest of its time. `leaving`: it goes from its held end (Now to This Week);
  * else toward it, the mirror.
  */
-function acrossOf(one: TravellerState, leaving: boolean, soft: number = HELD_LEAVES_SOFT): Share {
+function acrossOf(one: TravellerState, leaving: boolean, soft: number = HELD_LEAVES_SOFT, lengthM: number | null = null): Share {
   if (one.word === 'form' || one.word === 'unform') return one.place;
-  const held = timeOfWay(one.word, CROWN_AT_SEA_WAY);
+  const word: EaseWord = one.word, held = timeOfWay(word, CROWN_AT_SEA_WAY);
   // `soft` (settings.ts, `HELD_LEAVES_SOFT`): the power its share is taken to, counted from its held end; 1 is the traveller's word itself, which its size goes by.
-  // Its PLACE (any `soft` but 1) then catches the traveller's whole way up (settings.ts, `HELD_CATCHES_UP`), so the pillars part as they did unheld.
-  const gone = (share: number): number => { const own = ease(one.word as EaseWord, clamp01((share - held) / (1 - held))) ** soft; return soft === 1 ? own : mix(own, ease(one.word as EaseWord, share), ease('swell', clamp01((share - HELD_CATCHES_UP[0]) / (HELD_CATCHES_UP[1] - HELD_CATCHES_UP[0])))); };
+  const own = (share: number): number => ease(word, clamp01((share - held) / (1 - held))) ** soft;
+  if (lengthM === null) return leaving ? own(one.share) : 1 - own(1 - one.share);
+  // Its PLACE then catches the traveller's whole way up (settings.ts, `HELD_CATCHES_UP`), from the share of the time at which its own way has taken it `fromM` over the ground.
+  const from = held + (1 - held) * timeOfWay(word, clamp01(HELD_CATCHES_UP.fromM / lengthM) ** (1 / soft));
+  const gone = (share: number): number => mix(own(share), ease(word, share), ease('swell', clamp01((share - from) / HELD_CATCHES_UP.overShare)));
   return leaving ? gone(one.share) : 1 - gone(1 - one.share);
 }
 /** The share of a held thing's change of size, by its share across (settings.ts, `HELD_SIZE_LEADS`): counted from its held end, ahead of the way across. */
@@ -393,7 +396,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
-  const acrossBy = (name: string, leaving: boolean, soft?: number): Share | null => { const one = state.travels.find((each) => each.name === name); return one ? acrossOf(one, leaving, soft) : null; };
+  const acrossBy = (name: string, leaving: boolean, soft?: number, lengthM: number | null = null): Share | null => { const one = state.travels.find((each) => each.name === name); return one ? acrossOf(one, leaving, soft, lengthM) : null; };
+  // The length over the ground (x and z, no height) between two places: a held thing and what it stands on take one length, so they catch up as one.
+  const overGroundM = (a: Vec3, b: Vec3): number => Math.hypot(b[0] - a[0], b[2] - a[2]);
   // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
   const moves = firstNamed(state.travels, KIND_BODIES.beats);
   // The ground carried (9.4, Map to Storm; travellers.ts, `GROUND_CARRIED`): the two slabs, where the move names their traveller and
@@ -424,7 +429,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
           const held = HELD_ACROSS.find((one) => one.traveller === pair.traveller);
           const leaving = held ? numberIn(held.held, old.id) !== null : false;
-          const across = held ? acrossBy(pair.traveller, leaving) : null;
+          const across = held ? acrossBy(pair.traveller, leaving, undefined, overGroundM(old.at.position, next.at.position)) : null;
           pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1)!, line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving, row: held! } });
           carriedTo.add(next.id);
           break;
@@ -504,7 +509,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const over = object.values[OVER_BOX_KEY];
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
       const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? thing.underM ?? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
-      return { way, across: (beneath ? acrossBy(thing.traveller, rising) : null) ?? way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]], gone: thing.goneWays ?? null };
+      return { way, across: (beneath ? acrossBy(thing.traveller, rising, undefined, overGroundM(at, object.at.position)) : null) ?? way, under: [at[0], -tall / 2 - deep - (typeof over === 'number' ? over : 0), at[2]], gone: thing.goneWays ?? null };
     }
     return null;
   };

@@ -327,15 +327,17 @@ export const HELD_SIZE_LEADS = 1.1;
  */
 export const HELD_LEAVES_SOFT = 1.1;
 /**
- * A held thing's PLACE across the ground catches up with the traveller's whole way (stageMove.ts, `acrossOf`): between these two
- * shares of the traveller's time its share across goes from its own late start (from the crown at the sea) over to what the
- * traveller's word gives from the lift's first frame, on the word `swell`. Held under their plates the pillars came up a plate
- * apart, nearer than they are wide: MEASURED on iPad, Now to This Week, frame 119 of 240, days 0 and 1 stood 99.7 mm apart
- * and are 100 mm wide (rims touching, no sea between; the lead's D1401, Dec 13, 2026), where unheld they stood 122.2 mm apart.
- * The first share is after the row's icon is a plate's width off its plate on iPad and iPhone (frame 96 of 240), so the
- * carry between the two suns keeps its frames; its SIZE keeps its own way (`heldSize`).
+ * A held thing's PLACE over the ground catches up with the traveller's whole way (stageMove.ts, `acrossOf`). From the share of
+ * the traveller's time at which its own late way (from the crown at the sea) has taken it `fromM` metres over the ground, and
+ * over `overShare` of that time, its share across goes over to what the traveller's word gives from the lift's first frame,
+ * on the word `swell`. Held under their plates the pillars came up a plate apart, nearer than they are wide: MEASURED on
+ * iPad, Now to This Week, frame 119 of 240, days 0 and 1 stood 100.6 mm apart and are 100 mm wide (rims touching, no sea
+ * between; the lead's D1401, Dec 13, 2026), where unheld they stood 122.9 mm apart.
+ * `fromM` is past the ground on which the row's icon is still carried between its two suns on every size (iPad frame 97,
+ * iPhone 98, Desktop 111 of 240), so that carry keeps its frames; `overShare` ends the catch on iPad before frame 119. Its
+ * SIZE keeps its own way (`heldSize`).
  */
-export const HELD_CATCHES_UP: readonly [number, number] = [0.26, 0.39];
+export const HELD_CATCHES_UP = { fromM: 0.11, overShare: 0.126 } as const;
 /**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
