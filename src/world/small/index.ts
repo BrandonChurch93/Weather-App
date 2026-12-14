@@ -7,6 +7,7 @@
 import { Camera, Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
+import { pieceLookOwn } from '../glass/shaders'; // LAB ONLY (D1804 (2))
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import type { Layout } from '../../core/config';
 import type { NearLight, NearUniforms } from '../light/bodies';
@@ -493,7 +494,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     return joined((pieces) => { const worn = pieces[0].dress; return worn.milk ? { ...worn, milk: { ...worn.milk, lobes: [...worn.milk.lobes, ...frost] } } : worn; }, [
       ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
       { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
-    ], [J.whole, J.line], 0); // the crescent whole (its pale masses are its lit rim), the bars lines of pale glass
+    ], [J.whole, pieceLookOwn(J.line, N.barsOwn)], 0); // the crescent whole (its pale masses are its lit rim), the bars lines of pale glass that take none of the crescent's own lights (D1804 (2))
   }
   if (code === 'I29') {
     // Smoke (settings: SMOKE; MOTION 4.5, I29, small: light climbs the strands): the family's own sun, still, and before it three frosted strands as one mesh; a light climbs each. ONE draw.

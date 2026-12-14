@@ -5,6 +5,8 @@ import { isDay } from '../src/data/astro';
 import { piecesOf } from '../src/world/small';
 import { boxHourCode, clockPlaceOf, hourCode, hourLabelMs, hourOfId, hourSky, ringHourCode } from '../src/world/small/hournight';
 import { HAZE, HAZE_NIGHT, HOUR_NIGHT, RING } from '../src/world/small/settings';
+import { GLASS_VERT, glassFrag, PIECE_OWN, pieceLookOwn } from '../src/world/glass/shaders';
+import { GLASS } from '../src/world/glass/settings';
 
 const SPAN = 0.02, HOUR = 3600000;
 const NAMPA = { id: 'nampa-id', latDeg: 43.5788, lonDeg: -116.5598, heightM: 760, utcOffsetMinutes: -420 };
@@ -56,7 +58,7 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       // One draw: every piece wears the one dress; the crescent takes it whole, the bars as lines of pale glass.
       for (const piece of night) expect(piece.join!.dress).toBe(worn);
       expect(night[0].join!.look).toEqual([1, 1]);
-      expect(night[night.length - 1].join!.look).toEqual([1, 0]);
+      expect(night[night.length - 1].join!.look).toEqual(pieceLookOwn([1, 0], HAZE_NIGHT.barsOwn)); // a line of pale glass, and none of the crescent's own lights (D1804, 2)
       expect(worn.milk!.lobes.slice(0, count)).toEqual(own.milk!.lobes);
       expect({ ...worn.milk, lobes: 0 }).toEqual({ ...own.milk, lobes: 0 });
       expect(worn.inner).toEqual(own.inner);
@@ -105,5 +107,22 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       expect(ringHourCode(kinds(share), 'I28', 3, 'cloud', 0), `share ${share}`).toBe(HAZE_NIGHT.code);
       expect(ringHourCode(kinds(share), 'I28', 3, undefined, 8), `share ${share}`).toBe('I28');
     }
+  });
+  it('carries a piece\'s share of the body\'s own lights in its look, and leaves every look of today as it is (LAB ONLY, D1804, 2)', () => {
+    // What the shader reads back from a look's second number (src/world/glass/shaders.ts, GLASS_VERT: vPieceOwn, and vPieceLook handed on).
+    const read = (look: readonly [number, number]) => { const off = Math.floor(look[1] * (1 / PIECE_OWN.step) + 0.25); return { hue: look[1] - PIECE_OWN.step * off, share: 1 - PIECE_OWN.grain * off }; };
+    for (const look of [[1, 0], [0, 1], [1, 1], [0.4, 0], [0.25, 0.5]] as const) {
+      expect(pieceLookOwn(look, 1)).toEqual(look);
+      expect(read(look)).toEqual({ hue: look[1], share: 1 });
+      for (const share of [0, 0.3, 0.5, 1]) { const back = read(pieceLookOwn(look, share)); expect(back.hue).toBeCloseTo(look[1], 12); expect(back.share).toBeCloseTo(share, 12); expect(pieceLookOwn(look, share)[0]).toBe(look[0]); }
+    }
+    expect(HAZE_NIGHT.barsOwn).toBe(0);
+    // Only a dress of pieces that differ in look, with lights of its own, reads the share; every other text is as it was.
+    const lit = { small: true, body: 0, gleam: GLASS.innerMost } as const;
+    expect(glassFrag(1, false, 'solid', false, { ...lit, pieceLook: true })).toContain('(1.0 - min(F, 1.0)) * vPieceOwn;');
+    expect(glassFrag(1, false, 'solid', false, lit)).not.toContain('vPieceOwn');
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 0, pieceLook: true })).not.toContain('vPieceOwn');
+    // The vertex text reads the share off and hands the look on as it came: by the same numbers as `read` above.
+    expect(GLASS_VERT).toContain(`float off = floor(vPieceLook.y * ${(1 / PIECE_OWN.step).toFixed(4)} + 0.25); vPieceOwn = 1.0 - ${PIECE_OWN.grain.toFixed(4)} * off; vPieceLook.y -= ${PIECE_OWN.step.toFixed(1)} * off;`);
   });
 });

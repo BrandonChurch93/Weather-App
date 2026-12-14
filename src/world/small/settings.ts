@@ -901,7 +901,8 @@ export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16',
  */
 /** LAB ONLY (D1784, 2). An hour's own sky in a move whose sky crosses over (./hournight.ts): `half`, the leaving sky's part of the mix over which the interface still stands on the address left (the sky's traveller is `swell` over the whole move, 0.5 at the move's half: src/motion/stageMove.ts `skyFromShare`, src/app/settings.ts `MOVE_HALF`); `other`, what the other face's ids start with (src/ui/frame/cross.ts `OTHER_ID`). */
 export const HOUR_NIGHT = { half: 0.5, other: 'other:' } as const;
-export const HAZE_NIGHT = { of: 'I28', code: 'I28-night', frost: { mass: 1.1, step: 1 }, out: true } as const;
+/** LAB ONLY (D1804 (2), D1793 (1)). `barsOwn`: the bars' share of the crescent's own lights (the moon's glow within, I06's `inner.own`), carried by the glass's piece look (src/world/glass/shaders.ts `pieceLookOwn`): none, so light() alone lights the bars. */
+export const HAZE_NIGHT = { of: 'I28', code: 'I28-night', frost: { mass: 1.1, step: 1 }, out: true, barsOwn: 0 } as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT
