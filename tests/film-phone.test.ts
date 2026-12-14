@@ -70,18 +70,11 @@ describe('the phone as a solid', () => {
     expect(() => solid.phoneSolid(home, 0)).toThrow();
   });
 
-  it('is carried by every shot that shows the phone, with the body round its pane', () => {
-    let seen = 0;
-    for (let frame = 0; frame < timeline.FILM_FRAMES; frame += 37) {
-      const phone = shots.shotState(frame).layer.phone;
-      if (!phone) continue;
-      seen += 1;
-      const body = common.phoneBody(phone.pane);
-      expect(phone.body.x).toBeCloseTo(body.x, 6);
-      expect(phone.body.width).toBeCloseTo(body.width, 6);
-      expect(() => solid.phoneSolid(phone.pane, shots.shotState(frame).camera.lensMm ?? settings.HOME_LENS_MM)).not.toThrow();
-    }
-    expect(seen).toBeGreaterThan(20);
+  it('is carried by no shot (D1815: the phone in the air is cut from the film)', () => {
+    for (let frame = 0; frame < timeline.FILM_FRAMES; frame += 37) expect(shots.shotState(frame).layer.phone).toBeNull();
+    // The solid's own numbers still stand for the code that reads them.
+    expect(() => solid.phoneSolid(home, settings.HOME_LENS_MM)).not.toThrow();
+    expect(common.phoneBody(home).width).toBeGreaterThan(home.width);
   });
 
   it('is lit by the plate\'s own pixels: the means left and right of the phone and of the sky, by the frame\'s push', () => {

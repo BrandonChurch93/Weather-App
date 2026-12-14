@@ -47,17 +47,13 @@ describe('film-objects', () => {
     expect(shots.shotState(timeline.cueFrame('closeups:sunny') + 5).camera.lensMm).toBe(85);
   });
 
-  it('the home screen: the glint is half a beat, the press is on the tap, the sheen ends with the tap', async () => {
-    const { BEAT_FRAMES } = await import('../src/film/shots/common');
-    const glint = timeline.cueFrame('home:glint');
-    const tap = timeline.cueFrame('home:tap');
-    expect(shots.shotState(glint + Math.floor(BEAT_FRAMES * 0.25)).layer.icon!.glint).toBeGreaterThan(0);
-    expect(shots.shotState(glint + Math.ceil(BEAT_FRAMES * 0.5) + 1).layer.icon!.glint).toBe(0);
-    expect(shots.shotState(tap).layer.icon!.press).toBe(1);
-    expect(shots.shotState(tap + Math.round(BEAT_FRAMES * 0.125)).layer.icon!.press).toBeLessThan(0.95);
-    expect(shots.shotState(tap + Math.ceil(BEAT_FRAMES * 0.25)).layer.icon!.press).toBe(1);
-    expect(shots.shotState(tap - 1).layer.sheen).not.toBeNull();
-    expect(shots.shotState(tap).layer.sheen).toBeNull();
+  it('no home screen is drawn (D1815): no icon, no sheen and no phone in bars 5 to 8', () => {
+    for (let frame = timeline.cueFrame('home:phone'); frame < timeline.cueFrame('opens:arrive'); frame += 9) {
+      const layer = shots.shotState(frame).layer;
+      expect(layer.icon).toBeNull();
+      expect(layer.sheen).toBeNull();
+      expect(layer.phone).toBeNull();
+    }
   });
 
   it('the frosted stage shows only while the pane is narrower than the frame', () => {
@@ -65,11 +61,15 @@ describe('film-objects', () => {
     expect(shots.shotState(timeline.cueFrame('sizes:desktop')).layer.stage).toBeNull();
     expect(shots.shotState(timeline.cueFrame('closeups:desktop')).layer.stage).toBeNull();
     expect(shots.shotState(timeline.cueFrame('closeups:ipad')).layer.stage).not.toBeNull();
-    // The frost comes over the street through the push, so the stage does not jump in on `sizes:phone`, and leaves through the pull out.
-    expect(shots.shotState(timeline.cueFrame('hand:push') - 1).layer.frost).toBeNull();
-    expect(shots.shotState(timeline.cueFrame('sizes:phone') - 1).layer.frost).toBeGreaterThan(0.99);
-    expect(shots.shotState(timeline.cueFrame('closeups:iphone')).layer.frost).toBe(1);
-    expect(shots.shotState(timeline.cueFrame('return:hand') - 1).layer.frost).toBeLessThan(0.01);
+    // With no street (D1815) the stage stands wherever the pane is at iPhone size: from the app's opening to the
+    // widening, and from the narrowing until the pane is the whole frame again on `return:bow`. No frost over a street.
+    for (const frame of [timeline.cueFrame('opens:arrive'), timeline.cueFrame('hand:close'), timeline.cueFrame('hand:push') - 1, timeline.cueFrame('sizes:phone') - 1, timeline.cueFrame('closeups:iphone'), timeline.cueFrame('return:hand')]) {
+      expect(shots.shotState(frame).layer.stage).not.toBeNull();
+      expect(shots.shotState(frame).layer.frost).toBeNull();
+    }
+    expect(shots.shotState(timeline.cueFrame('return:bow')).layer.stage).toBeNull();
+    expect(shots.shotState(0).layer.stage).toBeNull();
+    expect(shots.shotState(timeline.cueFrame('opens:arrive') - 1).layer.stage).toBeNull();
   });
 
   it('lightning lights the room on the frame of desk:strike and less on each glow, gone in half a beat', async () => {

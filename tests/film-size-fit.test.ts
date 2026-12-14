@@ -34,7 +34,8 @@ beforeAll(async () => {
 describe('the size steps of the film, handed as fitted moves', () => {
   it('every size step says fit and no other move does', () => {
     const steps = seen.filter((one) => one.what === 'size');
-    expect(steps.map((one) => one.cue)).toEqual(['sizes:phone', 'sizes:ipad', 'closeups:desktop', 'closeups:ipad']);
+    // The fifth is the film's last move (D1815): on the last kick the pane widens from iPhone size to the whole frame.
+    expect(steps.map((one) => one.cue)).toEqual(['sizes:phone', 'sizes:ipad', 'closeups:desktop', 'closeups:ipad', 'return:hand']);
     for (const one of seen) expect(one.fit, one.cue).toBe(one.what === 'size');
   });
 
@@ -47,8 +48,8 @@ describe('the size steps of the film, handed as fitted moves', () => {
     }
   });
 
-  it('not fitted, the two steps with the ring would run 6 beats in the cue\'s 2 (what the first form paced)', () => {
+  it('not fitted, the three steps with the ring would run 6 beats in the cue\'s 2 (what the first form paced)', () => {
     const long = seen.filter((move) => move.fit).filter((one) => motion.moveBetween(shown(one.from), shown(one.to), one.lengthBeats!)!.lengthBeats > one.lengthBeats!);
-    expect(long.map((one) => one.cue)).toEqual(['sizes:ipad', 'closeups:desktop']);
+    expect(long.map((one) => one.cue)).toEqual(['sizes:ipad', 'closeups:desktop', 'return:hand']);
   });
 });

@@ -12,9 +12,9 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, FILM_PAGE, HOME_MOTION, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
+import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
 import { layerTexts } from '../src/film/texts';
-import { SHOT_STATES, shotState, streetFrame } from '../src/film/shots';
+import { SHOT_STATES, shotState } from '../src/film/shots';
 import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -82,15 +82,21 @@ describe('film-shots', () => {
     }
   });
 
-  it('the street is the fallback, its stand-ins named in the state with no word of them on the frame, and the app is not in the picture there', () => {
+  it('the film opens on the app\'s own cloud, close (D1815): the app is the picture, with no street, no phone, no interface and no word of the film', () => {
+    let last = 0;
     for (let frame = 0; frame < cueFrame('home:phone'); frame += 1) {
       const state = shotState(frame);
-      expect(state.address).toBeNull();
-      expect(state.layer.street).toEqual(streetFrame(frame));
-      expect(state.layer.street!.fallback).toBe(true);
-      expect(state.layer.street!.label).toContain('Stand-ins: phone solid');
+      expect(state.address).toBe('/now?size=desktop');
+      expect(state.interface).toBe(false);
+      expect(state.layer.street).toBeNull();
+      expect(state.layer.phone).toBeNull();
+      expect(state.layer.icon).toBeNull();
+      expect(state.layer.stage).toBeNull();
       expect(layerTexts(state, { shortName: config.app.shortName })).toEqual([]);
-      expect(state.layer.phone!.screen).toBe('asleep');
+      // Close: the app's frame is twice the film frame or more, and it goes on closing, never back.
+      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(FILM_PAGE.width * 2);
+      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(last);
+      last = state.camera.pane!.width;
     }
   });
 
@@ -106,61 +112,91 @@ describe('film-shots', () => {
     expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 
-  it('the icon on the home screen carries the app\'s short name and swells until it fills the pane', () => {
-    const tap = shotState(cueFrame('home:tap'));
-    expect(tap.layer.icon!.labelKey).toBe('app.shortName');
-    expect(tap.layer.icon!.swell).toBe(0);
-    const last = shotState(cueFrame('opens:arrive') - 1);
-    expect(last.layer.icon!.swell).toBeGreaterThan(0.99);
-    // On the app's first frames the swollen icon still lies over the pane and clears: the app comes up under it.
-    const arrive = shotState(cueFrame('opens:arrive'));
-    expect(arrive.layer.icon!.swell).toBe(1);
-    expect(arrive.layer.icon!.cover).toBe(1);
-    expect(arrive.layer.icon!.rect).toEqual(arrive.layer.phone!.pane);
-    let cover = 1.0001;
-    const clear = Math.ceil((137 / 4) * HOME_MOTION.clearBeats);
-    for (let frame = cueFrame('opens:arrive'); frame < cueFrame('opens:arrive') + clear; frame += 1) {
-      const now = shotState(frame).layer.icon!.cover!;
-      expect(now).toBeLessThan(cover);
-      cover = now;
+  it('from 5.1 the frame pulls back to the whole Desktop frame by home:glint: a join, no step, and the app opens on a cut at iPhone size', () => {
+    const from = cueFrame('home:phone');
+    const wide = cueFrame('home:glint');
+    const before = shotState(from - 1).camera.pane!;
+    expect(Math.abs(shotState(from).camera.pane!.width - before.width) / before.width).toBeLessThan(0.005);
+    for (let frame = from + 1; frame <= wide; frame += 1) {
+      const a = shotState(frame - 1).camera.pane!;
+      const b = shotState(frame).camera.pane!;
+      expect(b.width).toBeLessThanOrEqual(a.width);
+      expect((a.width - b.width) / a.width).toBeLessThan(0.05);
     }
-    expect(cover).toBeLessThan(0.05);
-    expect(shotState(cueFrame('opens:arrive') + clear).layer.icon).toBeNull();
-    expect(shotState(cueFrame('opens:rain')).layer.icon).toBeNull();
-    expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
+    expect(shotState(wide).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
+    for (let frame = from; frame < cueFrame('opens:arrive'); frame += 1) {
+      const state = shotState(frame);
+      expect(state.address).toBe('/now?size=desktop');
+      expect(state.interface).toBe(false);
+      // The frame is never smaller than the film frame: no edge of the app's picture comes into it.
+      expect(state.camera.pane!.width).toBeGreaterThanOrEqual(FILM_PAGE.width);
+      expect(state.camera.pane!.x).toBeLessThanOrEqual(0);
+      expect(state.camera.pane!.y).toBeLessThanOrEqual(0);
+    }
+    // The app's opening is a cut in the cut list, so no move of size is made across it.
+    expect(CUTLIST.cues.find((cue) => cue.id === 'opens:arrive')!.cut).toBe(true);
+    const arrive = shotState(cueFrame('opens:arrive'));
+    expect(arrive.address).toContain('size=iphone');
+    expect(arrive.interface).toBe(true);
+    expect(arrive.camera.pane!.height).toBe(FILM_PAGE.height);
+    expect(arrive.layer.stage).not.toBeNull();
+    expect(arrive.layer.phone).toBeNull();
+    expect(arrive.layer.icon).toBeNull();
   });
 
-  it("the cloud breathes across the join: no step at either end, largest before the app's first frame, falling at its fastest on it", () => {
-    const arrive = cueFrame('opens:arrive');
-    const beat = 137 / 4;
-    const half = (beat * HOME_MOTION.breathBeats) / 2;
-    const largest = arrive - beat * HOME_MOTION.breathLead;
-    const at = (frame: number) => shotState(frame).layer.icon?.cloudBreath ?? 0;
-    expect(at(cueFrame('home:tap'))).toBe(0);
-    expect(at(Math.floor(largest - half))).toBeLessThan(0.001);
-    expect(at(Math.round(largest))).toBeGreaterThan(HOME_MOTION.breathSize * 0.99);
-    expect(at(Math.ceil(largest + half))).toBeLessThan(0.001);
-    for (let frame = Math.ceil(largest - half) + 1; frame <= Math.floor(largest); frame += 1) expect(at(frame)).toBeGreaterThan(at(frame - 1));
-    for (let frame = Math.ceil(largest) + 1; frame < largest + half; frame += 1) expect(at(frame)).toBeLessThan(at(frame - 1));
-    // On the cue the breath is half gone and moving: a frame of it is not under a 30th of the whole.
-    expect(at(arrive)).toBeGreaterThan(HOME_MOTION.breathSize * 0.3);
-    expect(at(arrive)).toBeLessThan(HOME_MOTION.breathSize * 0.7);
-    expect(at(arrive - 1) - at(arrive + 1)).toBeGreaterThan(HOME_MOTION.breathSize / 15);
-    // It is over while the icon still lies on the app, and the clearing starts at speed.
-    expect(largest + half).toBeLessThan(arrive + beat * HOME_MOTION.clearBeats);
-    expect(shotState(arrive + 3).layer.icon!.cover!).toBeLessThan(0.9);
-    expect(HOME_MOTION.breathSize).toBeGreaterThan(0.03);
-    expect(HOME_MOTION.breathSize).toBeLessThanOrEqual(0.12);
+  it('the ring of hours is seen close with no word cut: the frame\'s edges lie between the app\'s rows, through the drift', async () => {
+    const { RING_CLOSE } = await import('../src/film/shots/hand');
+    // Measured Dec 14, 2026 on the still of frame 2057, in shares of the iPhone frame's height: the line "Feels like"
+    // ends at 0.31, the hours' labels stand from 0.332 to 0.745, the week's row begins at 0.773.
+    for (let frame = cueFrame('hand:close'); frame <= cueFrame('hand:push'); frame += 1) {
+      const pane = shotState(frame).camera.pane!;
+      const top = (0 - pane.y) / pane.height;
+      const bottom = (FILM_PAGE.height - pane.y) / pane.height;
+      expect(top).toBeGreaterThan(0.31);
+      expect(top).toBeLessThan(0.332);
+      expect(bottom).toBeGreaterThan(0.745);
+      expect(bottom).toBeLessThan(0.773);
+    }
+    expect(RING_CLOSE.scale).toBeGreaterThan(2);
+    // It eases back with no step, and the whole iPhone frame stands in the film frame on `sizes:phone`.
+    for (let frame = cueFrame('hand:push') + 1; frame <= cueFrame('sizes:phone'); frame += 1) {
+      const a = shotState(frame - 1).camera.pane!;
+      const b = shotState(frame).camera.pane!;
+      expect(b.height).toBeLessThanOrEqual(a.height + 1e-9);
+      expect((a.height - b.height) / a.height).toBeLessThan(0.05);
+    }
+    expect(shotState(cueFrame('sizes:phone')).camera.pane!.height).toBeCloseTo(FILM_PAGE.height, 6);
   });
 
-  it('the ripple of the press runs for one beat from the tap and is gone before the swell ends', () => {
-    const tap = cueFrame('home:tap');
-    const beat = (cueFrame('opens:arrive') - tap) / 2;
-    expect(shotState(tap).layer.touch).toEqual({ kind: 'tap', share: 0 });
-    expect(shotState(tap + Math.floor(beat / 2)).layer.touch!.share).toBeGreaterThan(0.4);
-    // A beat is a quarter of a bar (34.25 frames); the two beats of the swell are 68 whole frames.
-    expect(shotState(tap + Math.ceil(beat) + 1).layer.touch).toBeNull();
-    expect(shotState(cueFrame('opens:arrive') - 1).layer.touch).toBeNull();
+  it('nothing is touched before the ring: the first touch is the taking of the point on hand:close, then the tap on NOW', () => {
+    for (let frame = 0; frame < cueFrame('hand:close'); frame += 5) expect(shotState(frame).layer.touch).toBeNull();
+    expect(shotState(cueFrame('hand:close')).layer.touch).toEqual({ kind: 'drag', share: 0 });
+    expect(shotState(cueFrame('hand:turn') - 1).layer.touch!.kind).toBe('drag');
+    expect(shotState(cueFrame('hand:turn')).layer.touch).toBeNull();
+    expect(shotState(cueFrame('hand:now')).layer.touch).toEqual({ kind: 'tap', share: 0 });
+    expect(shotState(cueFrame('hand:bow')).layer.touch).toBeNull();
+    // No finger and no cursor in any frame's state (D1816, 4).
+    for (let frame = 0; frame < FILM_FRAMES; frame += 11) expect(shotState(frame).layer.bodies ?? null).toBeNull();
+  });
+
+  it('at the end the pane widens from iPhone size to the whole frame over two beats with no step, and the last shot holds the whole frame', () => {
+    const hand = cueFrame('return:hand');
+    const bow = cueFrame('return:bow');
+    expect(shotState(hand).camera.pane!.height).toBe(FILM_PAGE.height);
+    for (let frame = hand + 1; frame <= bow; frame += 1) {
+      const a = shotState(frame - 1).camera.pane!;
+      const b = shotState(frame).camera.pane!;
+      expect(b.width).toBeGreaterThanOrEqual(a.width);
+      expect((b.width - a.width) / a.width).toBeLessThan(0.05);
+    }
+    for (const frame of [bow, bow + 1, FILM_FRAMES - 1]) {
+      const state = shotState(frame);
+      expect(state.camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
+      expect(state.address).toContain('kind=rainbow');
+      expect(state.address).toContain('size=desktop');
+      expect(state.layer.street).toBeNull();
+      expect(state.layer.phone).toBeNull();
+    }
   });
 
   it('the desk room: the glow\'s heart stands on the desk\'s far edge and is stronger than the round glow about it', async () => {

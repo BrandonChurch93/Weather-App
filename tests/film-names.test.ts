@@ -71,11 +71,32 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('hand:push')).ahead).toBeNull();
   });
 
-  it('no interface is asked through the close-ups and nowhere before them', () => {
+  it('no interface is asked through the close-ups, nor before the app opens on 9.1 (D1815: the film opens on the app\'s own cloud)', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:first')).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('desk:dive')).noInterface).toBe(false);
-    expect(names.captureNames(0).noInterface).toBe(false);
+    expect(names.captureNames(0).noInterface).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive') - 1).noInterface).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('opens:arrive')).noInterface).toBe(false);
+  });
+
+  it('from the last kick the interface leaves by degrees over two beats and is never asked off at once', async () => {
+    const { BARE_WORLD } = await import('../src/film/settings');
+    const hand = timeline.cueFrame('return:hand');
+    const bow = timeline.cueFrame('return:bow');
+    expect(names.interfaceShown(hand - 1)).toBe(1);
+    expect(names.interfaceShown(hand)).toBe(1);
+    let last = 1;
+    for (let frame = hand + 1; frame <= bow; frame += 1) {
+      const now = names.interfaceShown(frame);
+      expect(now).toBeLessThanOrEqual(last);
+      expect(last - now).toBeLessThan(0.06);
+      last = now;
+    }
+    expect(names.interfaceShown(bow)).toBe(BARE_WORLD.share);
+    expect(names.interfaceShown(timeline.FILM_FRAMES - 1)).toBe(BARE_WORLD.share);
+    // `ui=0` is never asked there: a change of `ui` itself costs the app a frame of about a minute (settings: INTERFACE_RETURNS).
+    for (let frame = hand; frame < timeline.FILM_FRAMES; frame += 7) expect(names.captureNames(frame).noInterface).toBe(false);
   });
 
   it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', async () => {
