@@ -35,7 +35,7 @@ export const JAR_PARTS = [JARS.icons, JARS.iconsSmall, ...Object.values(JARS.clo
  * for the kind's rain: a kind that rains and holds no cloud of vapour has the fall. A kind of JARS.inside holds that
  * code's body in place of its place's own (the rainbow's jar: the rain's cloud, and no bow).
  */
-export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM: number, kinds: AppConfig['kinds']): void {
+export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM: number, kinds: AppConfig['kinds'], eye?: readonly [number, number, number]): void {
   const body = objects[objects.length - 2], fall = objects[objects.length - 1], kind = body.values.kind;
   if (typeof kind !== 'string') return;
   const put = (name: string, part: string, from: WorldObject, box: WorldObject['box'], values: WorldObject['values']) => objects.push({ ...from, id: body.id.replace(/weather$/, name), part, box, values });
@@ -55,12 +55,16 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
   // top stands HANG_IN_M over the foot, a bead's own length and the foot's wave: the cloud is drawn over the beads and a drop is first seen falling out of the foot, as the picture's streaks are.
   const HANG_IN_M = 0.08;
   const lift = foot === null ? 0 : Math.max(0, foot + HANG_IN_M + (body.box[1] * body.at.scale[1]) / 2) / fall.at.scale[1], tall = fall.box[1] + lift;
-  const from = lift === 0 ? fall : { ...fall, at: { ...fall.at, position: [fall.at.position[0], fall.at.position[1] + (lift * fall.at.scale[1]) / 2, fall.at.position[2]] as [number, number, number] } };
   // THE LIFTED FALL KEEPS ITS WIDTH (LAB, the family's line, the lead's D1526 b, Dec 13, 2026). The rain is born across RAIN.box.under of what it hangs from, and it finds that by two faces that
   // meet (../weather/setup.ts, rainHeld). Lifted to the foot, the fall's top meets no face, the rule finds nothing and the drops were born across that share of the fall's OWN box: MEASURED on iPad,
   // the fall 103 px wide for main's 136 and 6 to 9 drops overlapping in the first 20 px under the foot. So a lifted fall's box is as wide as the body's and its depth the old one over that share:
   // the drops are born across what they were born across before the lift. Their count, size, hang and form are not touched here (the rain's and JARS.rain).
   const wide = lift === 0 ? body.box[0] * JARS.rain.wide : body.box[0], deep = (body.box[0] * JARS.rain.deep) / (lift === 0 ? 1 : RAIN.box.under);
+  // THE LIFTED FALL STANDS BEHIND THE CLOUD'S FACE, ALONG THE EYE'S LINE (LAB CELL 2, the family's line, the lead's D1647 item 4 and D1654 item 3, Dec 14, 2026; lab only). The cloud is a flat face in the
+  // middle of the body's depth and the fall's box stood about that middle: a bead born in the box's near half hung in front of the face (MEASURED on Desktop: white bits on the foot's line). Cell 1 set the
+  // box back along world z and the fall stood off the cloud's middle by sight (28, 17 and 8 px). Here it goes back half its depth along the line from the eye (`eye`, the scene's; none: world z) through the body's middle.
+  const behindM = lift === 0 ? 0 : (deep * fall.at.scale[2]) / 2, away = eye ? body.at.position.map((one, axis) => one - eye[axis]) : [0, 0, -1], far = Math.hypot(...away) || 1;
+  const from = lift === 0 ? fall : { ...fall, at: { ...fall.at, position: [fall.at.position[0] + (behindM * away[0]) / far, fall.at.position[1] + (lift * fall.at.scale[1]) / 2 + (behindM * away[1]) / far, fall.at.position[2] + (behindM * away[2]) / far] as [number, number, number] } };
   if (wet && rateMmH) put('rain', 'rain', from, [wide, tall, deep], { gapM: tall, rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
 }
 
