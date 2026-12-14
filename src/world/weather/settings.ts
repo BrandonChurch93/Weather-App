@@ -134,11 +134,11 @@ export const RAIN = {
   // two less one: no two turns near each other stand near each other), from `from`, over `wide` of the oval.
   // `layoutBeads` (LAB, row 625): the share of a miniature's drops drawn as beads, by layout; the rest are streaks.
   // The approved jars differ: iPhone 16 Places holds thin pale streaks and no bead, iPad 16 and Desktop 16 hold
-  // teardrop beads. Under 0, as under a funnel: none at all. `shutter`: the share of the open shutter a miniature's
-  // streak is drawn by (the picture's streaks are short dashes; the whole shutter drew hairlines the jar's height).
+  // teardrop beads. Under 0, as under a funnel: none at all. `streak`: the share of a streak's length a miniature's
+  // streak is drawn at (the picture's streaks are short dashes; the whole length drew lines a quarter of the jar long).
   // `loose`: how far a drop strays from that place, as a share of the oval's width, by a scatter of its turn (`stray`,
   // the scatter's two numbers), so the fall does not stand in even rows.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, shutter: 0.3, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the

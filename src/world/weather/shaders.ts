@@ -198,7 +198,6 @@ void main(){
   // A speck is a small drop: it shows this share of the way the open shutter draws a heavy one (small drops fall
   // slower; the picture's small marks are round dots, the lead's order, piece 8).
   float shut = uG * tr * uS * uShutter * mix(uSpeckShut, 1.0, max(lead, bead));
-  if (boxed && uBoxOwn.y > 0.0) shut *= 1.0 - (1.0 - uBoxForm.y) * (1.0 - bead) * boxedBy; // a boxed miniature's streak is a short dash, its bead as it was (LAB, row 625)
   // A drop draws a streak of water behind it, as long at the rim as at the sea, and a heavier drop a longer one:
   // the picture's long bright streaks end in its beads. It is never shorter than the open shutter draws it.
   // The streaks are of many lengths (the first look, fault 70): each drop's streak is this share of its size's
@@ -212,6 +211,7 @@ void main(){
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
+  if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy; // a boxed miniature's streak is a short dash (RAIN.box.streak; LAB, row 625)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
