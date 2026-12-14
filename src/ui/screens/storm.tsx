@@ -8,13 +8,14 @@ import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
-import { FactBlock, factsAt, factWide, Heading, headingAt, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
+import { FactBlock, factLine, factsAt, factWide, Heading, headingAt, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
 import { factPieces } from './reading/parts';
 import { announceParts } from './shared/announce';
 import { moved } from './shared/move';
 import { pictureParts } from './shared/picture';
 import { stormName } from './shared/pictureNames';
 import { textSizeNow } from './shared/textSize';
+import { STORM_PHONE_ROOM } from '../../scenes/storm/settings';
 import { TEXT_SIZE_VARIABLE } from '../type/settings';
 import type { CSSProperties } from 'react';
 
@@ -90,10 +91,11 @@ const storm: ScreenDefinition = {
     const fit = phone ? Math.min(1, (frame.area.width / frame.s - 2 * places.left) / (frame.reference.width - 2 * places.left)) : 1;
     // The text size (R44): the heading's lines and each fact's stand apart as the type grows, and the facts keep
     // their row where it holds them at f, else stand two by two (`factsAt`). At 1 every place is the layout's own.
+    // A row closes up before it breaks; on the phone two rows would stand on the picture, so the one row is kept there.
     const xs = facts.map((_, i) => (reference ? places.left + (places.facts[i]![0] - places.left) * fit : frame.margin + (i % 2) * SHORT_FACT_STEP));
     const ys = facts.map((_, i) => (reference ? places.facts[i]![1] : SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW));
     const room = !reference ? frame.margin + SHORT_COLUMN : phone ? frame.area.width / frame.s - places.left : frame.reference.width * FACTS_SHARE;
-    const laid = factsAt({ layout, f, xs, ys, wide: facts.map((fact) => factWide(fact, layout)), room, tops: !phone, drop: heading.height - HEADING[layout].height, ...(reference ? {} : { floor: frame.H - frame.margin }) });
+    const laid = factsAt({ layout, f, xs, ys, wide: facts.map((fact) => factLine(fact, layout)), room, tops: !phone, drop: heading.height - HEADING[layout].height, ...(reference ? {} : { floor: frame.H - frame.margin }), ...(phone ? { ceiling: STORM_PHONE_ROOM.footPx } : {}) });
     facts.forEach((fact, i) => {
       const [x, y] = laid.places[i]!;
       const block = <FactBlock fact={fact} value={px(laid.value)} third={px(laid.third)} lit={!reference} />;

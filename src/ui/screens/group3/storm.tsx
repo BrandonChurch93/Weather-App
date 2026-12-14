@@ -10,7 +10,8 @@ import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
 import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { limitUnder } from '../../frame/ink';
-import { labelWide, roleHigh, roleWide } from '../../frame/typeBox';
+import { labelWide, roleHigh, roleSize, roleWide } from '../../frame/typeBox';
+import { typeWidth } from '../../type/width';
 import { controlPlaces } from '../../controls/places';
 import type { FrameLayout, ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
@@ -143,6 +144,16 @@ export function factWide(fact: StormFact, layout: Group3Layout): number {
   return Math.max(labelWide(fact.label, layout), roleWide(fact.texts.join(' '), 'value', layout), roleWide(fact.third, 'secondLine', layout));
 }
 
+/**
+ * A fact's widest line at the text size 1 as it is set, reference px: the value's number at the value's size and
+ * weight and each unit at the unit's, 3 px after it; the third line at its own weight. `factWide` is the safe box of
+ * the same lines (every line at the heavier weight, the unit as large as its number); a row is closed up by this one.
+ */
+export function factLine(fact: StormFact, layout: Group3Layout): number {
+  const value = factPieces(fact.texts.join(' ')).reduce((sum, piece) => sum + (piece.unit ? 3 + typeWidth(piece.text, roleSize('unit', layout), 500) : typeWidth(piece.text, roleSize('value', layout), 600)), 0);
+  return Math.max(labelWide(fact.label, layout), value, typeWidth(fact.third ?? '', roleSize('secondLine', layout), 500));
+}
+
 /** The least room after a fact before the next one in its row, and the room after the left column where the facts stand two by two. */
 export const FACT_CLEAR = 8;
 export const FACT_COLUMN_GAP = 16;
@@ -173,9 +184,15 @@ export interface FactsAt {
  * `xs`: each written place's left, `ys` its top; `wide`: each fact's width at 1; `room`: the right edge the facts keep inside.
  * `floor`: where facts hang from the heading, the lowest their foot may stand (Short: the frame's foot less its margin);
  * facts that would pass it are drawn at the largest size under f that keeps them over it, never under 1.
+ * A row closes up before it breaks: each fact stands as near its written place as the next one, or the room's edge,
+ * lets it at f. FOUND Dec 14, 2026, on iPhone 393 wide at 1.15: one row held the four, 8 px apart, and they stood two
+ * by two.
+ * `ceiling`: where facts stand on the frame's foot, the highest their top may stand (the phone: the foot of the
+ * picture's room). Two rows that would pass it are not drawn: the one row is, at the largest size under f that holds
+ * it, never under 1. FOUND Dec 14, 2026, on 320 x 640 at 1.3: the upper row of two lay across the hail.
  */
-export function factsAt(given: { layout: Group3Layout; f: number; xs: readonly number[]; ys: readonly number[]; wide: readonly number[]; room: number; tops: boolean; drop: number; floor?: number }): FactsAt {
-  const { layout, f, xs, ys, wide, room, tops, drop, floor } = given;
+export function factsAt(given: { layout: Group3Layout; f: number; xs: readonly number[]; ys: readonly number[]; wide: readonly number[]; room: number; tops: boolean; drop: number; floor?: number; ceiling?: number }): FactsAt {
+  const { layout, f, xs, ys, wide, room, tops, drop, floor, ceiling } = given;
   const at = STORM_PLACES[layout];
   const n = wide.length;
   const written = wide.map((_, i): readonly [number, number] => [xs[i]!, ys[i]!]);
@@ -190,16 +207,23 @@ export function factsAt(given: { layout: Group3Layout; f: number; xs: readonly n
     if (!tops || floor === undefined || laid.grow <= 1 || first + drop + tall * laid.grow <= floor) return laid;
     return factsAt({ layout, f: Math.max(1, Math.min(laid.grow, (floor - first - drop) / tall)), xs, ys, wide, room, tops, drop });
   };
-  const fits = written.every(([x, y], i) => {
-    const next = written.filter(([nx, ny]) => ny === y && nx > x).sort((a, b) => a[0] - b[0])[0];
-    return next !== undefined ? x + wide[i]! * f + FACT_CLEAR <= next[0] : x + wide[i]! * f <= room;
-  });
-  if (fits) {
-    // The written arrangement: its rows stand apart as the type grows.
-    const places = written.map(([x, y]): readonly [number, number] => (tops ? [x, first + drop + (y - first) * f] : [x, last + high - high * f - (last - y) * f]));
-    const laid = { places, value: at.value * f, third: at.third * f, grow: f, rows: rowsWritten };
-    return held(laid, (last - first) + high);
-  }
+  /** The written rows closed up at the size g: each fact's left, or null where a row's first fact would leave its place. */
+  const closed = (g: number): number[] | null => {
+    const out = xs.slice(0, n);
+    for (const y of new Set(ys.slice(0, n))) {
+      let limit = room;
+      for (const i of out.map((_, k) => k).filter((k) => ys[k] === y).sort((p, q) => xs[q]! - xs[p]!)) {
+        out[i] = Math.min(xs[i]!, limit - wide[i]! * g);
+        if (out[i]! < Math.min(...xs.slice(0, n)) - 1e-6) return null;
+        limit = out[i]! - FACT_CLEAR;
+      }
+    }
+    return out;
+  };
+  /** The written rows at the size g, closed up to `lefts`: they stand apart as the type grows. */
+  const rowsAt = (lefts: readonly number[], g: number): FactsAt => ({ places: lefts.map((x, i): readonly [number, number] => (tops ? [x, first + drop + (ys[i]! - first) * g] : [x, last + high - high * g - (last - ys[i]!) * g])), value: at.value * g, third: at.third * g, grow: g, rows: rowsWritten });
+  const row = closed(f);
+  if (row !== null) return held(rowsAt(row, f), (last - first) + high);
   const left = Math.max(...wide.filter((_, i) => i % 2 === 0));
   const right = Math.max(0, ...wide.filter((_, i) => i % 2 === 1));
   const x0 = xs[0]!;
@@ -209,6 +233,11 @@ export function factsAt(given: { layout: Group3Layout; f: number; xs: readonly n
   const rows = Math.ceil(n / 2);
   const top = tops ? first + drop : last + high - high * grow - (rows - 1) * step;
   const places = wide.map((_, i): readonly [number, number] => [i % 2 === 0 ? x0 : x1, top + Math.floor(i / 2) * step]);
+  if (!tops && ceiling !== undefined && rows > rowsWritten && top < ceiling) {
+    const g = Math.max(1, Math.min(f, (room - x0 - (n - 1) * FACT_CLEAR) / wide.reduce((sum, one) => sum + one, 0)));
+    const one = g > 1 ? closed(g - 1e-9) : null;
+    return one !== null ? rowsAt(one, g) : { places: written, value: at.value, third: at.third, grow: 1, rows: rowsWritten };
+  }
   return held({ places, value: at.value * grow, third: at.third * grow, grow, rows }, (rows - 1) * (high + FACT_ROW_GAP) + high);
 }
 

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { roleHigh } from '../src/ui/frame/typeBox';
 import { STORM_PLACES, type Group3Layout } from '../src/ui/screens/group3/places';
-import { FACT_CLEAR, FACT_COLUMN_GAP, FACT_ROW_GAP, factsAt, factWide, type StormFact } from '../src/ui/screens/group3/storm';
+import { FACT_CLEAR, FACT_COLUMN_GAP, FACT_ROW_GAP, factLine, factsAt, factWide, type StormFact } from '../src/ui/screens/group3/storm';
 
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 const FACTORS = [1.05, 1.1, 1.15, 1.2, 1.25, 1.3];
@@ -67,10 +67,10 @@ describe('the Storm page: the facts keep their room at every text size', () => {
     }
   });
 
-  it('the case as found: iPhone 393 wide at 1.15 and 1.3 has no room for four in a row, so they stand two by two and the lower row keeps its foot', () => {
+  it('by the safe widths and with no ceiling over them, iPhone 393 wide at 1.3 has no room for four in a row even closed up, so they stand two by two and the lower row keeps its foot', () => {
     const at = STORM_PLACES.iphone;
     const high = at.third + roleHigh('secondLine', 'iphone');
-    for (const f of [1.15, 1.3]) {
+    for (const f of [1.3]) {
       const g = given('iphone', f);
       const laid = factsAt(g);
       expect(laid.rows).toBe(2);
@@ -81,6 +81,56 @@ describe('the Storm page: the facts keep their room at every text size', () => {
       expect(laid.places[3]![0]).toBe(laid.places[1]![0]);
       expect(laid.places[2]![1] + high * f, 'the foot of the lower row').toBeCloseTo(at.facts[0]![1] + high, 9);
       expect(laid.places[2]![1] - laid.places[0]![1]).toBeCloseTo((high + FACT_ROW_GAP) * f, 9);
+    }
+  });
+
+  /** What the page hands on a phone `W` wide: the row closed up to its width, the lines' own widths, the picture's room over the facts. */
+  const phone = (W: number, f: number) => {
+    const at = STORM_PLACES.iphone;
+    const fit = Math.min(1, (W - 2 * at.left) / (393 - 2 * at.left));
+    return { layout: 'iphone' as const, f, xs: at.facts.map(([x]) => at.left + (x - at.left) * fit), ys: at.facts.map(([, y]) => y), wide: facts(true).map((fact) => factLine(fact, 'iphone')), room: W - at.left, tops: false, drop: 0, ceiling: 701 };
+  };
+
+  it('a line as it is set is no wider than its safe box', () => {
+    for (const layout of LAYOUTS) for (const fact of facts(layout === 'iphone')) expect(factLine(fact, layout)).toBeLessThanOrEqual(factWide(fact, layout));
+  });
+
+  it('iPhone 393 wide at 1.15, as the page hands it: one row holds the four, closed up, 8 px apart or more, the last ending inside the room', () => {
+    const g = phone(393, 1.15);
+    const laid = factsAt(g);
+    expect(laid.rows).toBe(1);
+    expect(laid.grow).toBe(1.15);
+    expect(laid.places[0]![0]).toBe(20);
+    expect(new Set(laid.places.map(([, y]) => y)).size).toBe(1);
+    laid.places.forEach(([x], i) => {
+      expect(x).toBeLessThanOrEqual(g.xs[i]!);
+      if (i < 3) expect(laid.places[i + 1]![0] - x - g.wide[i]! * 1.15).toBeGreaterThanOrEqual(FACT_CLEAR - 1e-6);
+    });
+    expect(laid.places[3]![0] + g.wide[3]! * 1.15).toBeLessThanOrEqual(g.room + 1e-6);
+  });
+
+  it('iPhone 393 wide at 1.3: one row has no room at 1.3 and two rows would stand on the picture, so the one row is drawn at the largest size that holds it, its top under the picture\'s room', () => {
+    const at = STORM_PLACES.iphone;
+    const high = at.third + roleHigh('secondLine', 'iphone');
+    const g = phone(393, 1.3);
+    const laid = factsAt(g);
+    expect(laid.rows).toBe(1);
+    expect(laid.grow).toBeGreaterThan(1.15);
+    expect(laid.grow).toBeLessThan(1.3);
+    expect(laid.places[0]![0]).toBeCloseTo(20, 5);
+    expect(laid.places[3]![0] + g.wide[3]! * laid.grow).toBeLessThanOrEqual(g.room + 1e-6);
+    for (let i = 0; i < 3; i += 1) expect(laid.places[i + 1]![0] - laid.places[i]![0] - g.wide[i]! * laid.grow).toBeGreaterThanOrEqual(FACT_CLEAR - 1e-6);
+    expect(laid.places[0]![1]).toBeGreaterThanOrEqual(701);
+    expect(laid.places[0]![1] + high * laid.grow, 'the row keeps its foot').toBeCloseTo(at.facts[0]![1] + high, 9);
+  });
+
+  it('a phone 320 wide over 1: neither one row at a larger size nor two rows under the picture have room, so the facts stand as at 1', () => {
+    for (const f of [1.15, 1.3]) {
+      const g = phone(320, f);
+      const laid = factsAt(g);
+      expect(laid.grow).toBe(1);
+      expect(laid.rows).toBe(1);
+      expect(laid.places).toEqual(g.xs.map((x, i) => [x, g.ys[i]]));
     }
   });
 
@@ -132,6 +182,8 @@ describe('the Storm page: the facts keep their room at every text size', () => {
     const page = readFileSync(new URL('../src/ui/screens/storm.tsx', import.meta.url), 'utf8');
     expect(page).toMatch(/<Heading words=\{words\} layout=\{layout\} px=\{px\} grow=\{f\} \/>/);
     expect(page).toMatch(/const laid = factsAt\(/);
+    expect(page).toMatch(/wide: facts\.map\(\(fact\) => factLine\(fact, layout\)\)/);
+    expect(page).toMatch(/\.\.\.\(phone \? \{ ceiling: STORM_PHONE_ROOM\.footPx \} : \{\}\)/);
     expect(page).toMatch(/value=\{px\(laid\.value\)\} third=\{px\(laid\.third\)\}/);
   });
 });
