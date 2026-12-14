@@ -187,12 +187,12 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('the crossing off the f
   });
   // LAB ONLY (the water seat's ask of Dec 14, 2026, 10:43 AM MT; src/motion/settings.ts, `CROSSING_KEY`): the share the water's ring from the plate's rim is keyed to.
   it('the crossing\'s share on a crown: 0 with the plate\'s top over the sea, more on every frame from the one the plate\'s top is under, 1 where the sea cuts the crown 0.45 of its plate, the mirror back, at every start', () => {
-    const wrong: string[] = [];
+    const wrong: string[] = [], quick: string[] = [];
     for (const start of STARTS) for (const way of ['there', 'back'] as const) {
       const staged = way === 'there' ? frames('/?kind=rain', '/week?kind=rain', layout, start.late, start.aBar, CROSSING_SHARES) : frames('/week?kind=rain', '/?kind=rain', layout, start.late, start.aBar, [1 - CROSSING_SHARES[1], 1 - CROSSING_SHARES[0]]);
       const run = way === 'there' ? staged : [...staged].reverse();
       for (let day = 0; day < DAYS; day += 1) {
-        let before = 0;
+        let before = 0, oneFrame = false;
         run.forEach((frame, f) => {
           const plate = find(frame, `now.plate.${day}`), crown = find(frame, `week.pillar.${day}`);
           const share = crown?.values[CROSSING_KEY];
@@ -205,11 +205,18 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('the crossing off the f
           if (share < before) wrong.push(`${at}: ${share} after ${before}, it turns back`);
           const cut = motion.cutWideOf(crown as never), wide = plate ? plate.box[0] * plate.at.scale[0] : Number.NaN;
           if (plate && (share >= 1) !== (cut >= CROSSING_WHOLE_OF_PLATE * wide - 1e-9)) wrong.push(`${at}: share ${share} with the sea's cut ${cut / wide} of the plate`);
+          // Never 0 to 1 by the form (the keeper's word of 10:57 AM MT): a crown whose flat middle is already as wide as that share of its plate would step in one frame at any speed.
+          const half = (crown.box[0] * crown.at.scale[0]) / 2, round = crown.values[CROWN_ROUND_KEY];
+          if (plate && half * (1 - (typeof round === 'number' ? round : 0)) >= (CROSSING_WHOLE_OF_PLATE * wide) / 2) wrong.push(`${at}: the crown's flat middle is as wide as ${CROSSING_WHOLE_OF_PLATE} of its plate`);
+          if (before === 0 && share >= 1 && f > 0) oneFrame = true;
           before = share;
         });
         if (before < 1) wrong.push(`${start.name} ${way} day ${day}: the share ends at ${before}`);
+        if (oneFrame) quick.push(`${start.name} ${way} day ${day}`);
       }
     }
+    // By its speed a tall crown is 0.45 of its plate wide within one frame of the break: named, not a fault of the value (it is the crossing's own length).
+    console.info(`${layout} crossings whose share goes 0 to 1 between two frames (${quick.length} of ${STARTS.length * 2 * DAYS}): ${quick.join('; ')}`);
     expect(wrong).toEqual([]);
   });
 });
