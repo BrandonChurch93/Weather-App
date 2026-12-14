@@ -264,6 +264,10 @@ export function towerBody(objects: readonly WorldObject[]): FlashBody | null {
   return anvil && column && at ? { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM } : null;
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+// The tiling noise is its seed's alone (shared/noise.ts) and took 206 to 236 ms a pipeline to make (MEASURED Dec 14,
+// 2026). The first pipeline of a seed makes it; a later one takes a twin that reads the same numbers and is its own to
+// dispose.
+const noiseFirst = new Map<number, THREE.Data3DTexture>();
 
 /** The least side of a pass's picture, in pixels: a target is never made with nothing in it. */
 export const PASS_LEAST_PX = 2;
@@ -424,7 +428,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
   const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, mirror: cloudBy.get(rungsAt(at)[1])!, others: cloudBy.get(rungsAt(at)[2])! });
   let meshNow = meshAt(level);
-  const noise = buildNoise(seed);
+  const noiseMade = noiseFirst.get(seed);
+  const noise = noiseMade ? noiseMade.clone() : buildNoise(seed);
+  if (!noiseMade) noiseFirst.set(seed, noise);
 
   // Slots.
   // The count at a level: how many slots the list holds for it, and how many of them are in use. A drop's birth and
