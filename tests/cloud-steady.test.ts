@@ -3,13 +3,30 @@ import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { VAPOUR, vapourFace } from '../src/world/vapour/settings';
 import { setVapourProgram, vapourSteps, vapourUniforms } from '../src/world/vapour/index';
-import { buildVapourNoiseData } from '../src/world/vapour/noise';
+import { buildBlueTile, buildVapourNoiseData } from '../src/world/vapour/noise';
 import { MOTION } from '../src/world/shared/motion';
 import { box, lightOfTheMoment, model, SEED, SOURCES } from './cloud-shared';
 
 describe('cloud-steady', () => {
   it('no source of the vapour reads a clock or the browser\'s own random numbers', () => {
     for (const { file, text } of SOURCES) expect(text, file).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(/);
+  });
+  it('two pipelines of one seed are handed one table of each kind, the bytes a fresh making gives; another seed is handed its own (lab, Dec 14, 2026: the two tables are held)', () => {
+    const ctx = { seed: SEED, widthM: box.x1 - box.x0, lowM: box.y0, heightM: box.y1 - box.y0, kind: 'rainbow' };
+    const dataOf = (u: ReturnType<typeof vapourUniforms>, name: 'uVapourNoise' | 'uVBlue'): Uint8Array => (u[name]!.value as { image: { data: Uint8Array } }).image.data;
+    const same = (x: Uint8Array, y: Uint8Array): boolean => { if (x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; };
+    const a = vapourUniforms(ctx), b = vapourUniforms(ctx);
+    expect(a.uVapourNoise!.value).not.toBe(b.uVapourNoise!.value); // a texture each: a pipeline disposes of its own
+    for (const name of ['uVapourNoise', 'uVBlue'] as const) expect(dataOf(a, name), name).toBe(dataOf(b, name));
+    expect(same(dataOf(a, 'uVapourNoise'), buildVapourNoiseData(SEED))).toBe(true);
+    expect(same(dataOf(a, 'uVBlue'), buildBlueTile(SEED))).toBe(true);
+    const c = vapourUniforms({ ...ctx, seed: SEED + 1 });
+    expect(same(dataOf(c, 'uVapourNoise'), buildVapourNoiseData(SEED + 1))).toBe(true);
+    expect(same(dataOf(c, 'uVBlue'), buildBlueTile(SEED + 1))).toBe(true);
+    expect(same(dataOf(vapourUniforms(ctx), 'uVapourNoise'), dataOf(a, 'uVapourNoise'))).toBe(true); // back at the first seed: its own bytes again
+    // The settings' noise rows are part of what a table is held by: another row, another table.
+    const N = VAPOUR.noise as { bodyPeriods: number[] }, kept = N.bodyPeriods;
+    try { N.bodyPeriods = [4, 8, 32]; expect(same(dataOf(vapourUniforms(ctx), 'uVapourNoise'), buildVapourNoiseData(SEED))).toBe(true); expect(same(dataOf(vapourUniforms(ctx), 'uVapourNoise'), dataOf(a, 'uVapourNoise'))).toBe(false); } finally { N.bodyPeriods = kept; }
   });
   it('the noise is 64x64x64 of four channels, the same bytes for the same seed, other bytes for another, every channel in use', () => {
     const a = buildVapourNoiseData(SEED), b = buildVapourNoiseData(SEED), c = buildVapourNoiseData(SEED + 1);

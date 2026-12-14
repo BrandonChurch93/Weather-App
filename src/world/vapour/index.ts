@@ -25,9 +25,23 @@ export interface VapourArrival { glass: number; vapour: number; opacity: number 
 export interface VapourBetween { from?: string | null; to?: string | null; share?: number }
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1);
 
+/**
+ * THE TWO TABLES ARE HELD (lab, Dec 14, 2026; WORLD's measure of that day on main 304ddf4d: of a pipeline's 1,906 to 2,010 ms of making,
+ * 689 to 787 ms was these two tables made again for every pipeline). Each is a function of its seed, its size and the settings' noise
+ * rows alone and is only read once made, so the last one made is kept by those and handed to the next texture that asks for the same.
+ * One of each is held, never a growing store: another seed takes the place of the one before.
+ */
+const held: { noise?: { by: string; data: Uint8Array }; blue?: { by: string; data: Uint8Array } } = {};
+function heldTable(which: 'noise' | 'blue', by: string, make: () => Uint8Array): Uint8Array {
+  const have = held[which];
+  if (have && have.by === by) return have.data;
+  const data = make(); held[which] = { by, data };
+  return data;
+}
+
 export function buildVapourNoise(seed: number): THREE.Data3DTexture {
   const size = VAPOUR.noise.size;
-  const tex = new THREE.Data3DTexture(buildVapourNoiseData(seed, size), size, size, size);
+  const tex = new THREE.Data3DTexture(heldTable('noise', seed + ' ' + JSON.stringify(VAPOUR.noise), () => buildVapourNoiseData(seed, size)), size, size, size);
   tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
   tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
@@ -37,7 +51,7 @@ export function buildVapourNoise(seed: number): THREE.Data3DTexture {
 /** The blue-noise tile as a texture: one channel, read pixel for pixel, repeating. */
 export function buildBlueTexture(seed: number): THREE.DataTexture {
   const size = VAPOUR.blueTile;
-  const tex = new THREE.DataTexture(buildBlueTile(seed, size), size, size, THREE.RedFormat, THREE.UnsignedByteType);
+  const tex = new THREE.DataTexture(heldTable('blue', seed + ' ' + size, () => buildBlueTile(seed, size)), size, size, THREE.RedFormat, THREE.UnsignedByteType);
   tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
   return tex;
