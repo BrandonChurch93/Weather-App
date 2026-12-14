@@ -1326,6 +1326,11 @@ export const CLOUD = {
   // 0.62 to 0.5; at 0.4 and 0.32 the core was a small knot), denser (`smokeCover` 0.9 to 0.97) and darker with less pale on its thin edge (`smokeBright` 0.118 to 0.03, `smokeThinBright` 9 to 3:
   // with the old two the core was a grey fog on the whole glass). `smokeBillow` 0.5 was tried and showed nothing. What it is not yet: the picture's black twisting wisps; ours is one soft dark knot.
   milk: { rimShare: 0.0, softShare: 0.62, leastShare: 0.12, drawIn: 0.78, smokeSoftShare: 0.5, smokeDrawIn: 0.6, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.97, tileShare: 0.35, noise: 0.8, bright: 11.0, smokeBright: 0.03, sun: 0.35, fill: [0.3, 1.6, 0.1], near: 0.06, thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 3, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  /** LAB (the lead's order of Dec 14, 2026, 9:24 AM MT; lands nowhere): the cloud of a jar's icon (the drawer of the part `part`, the land's `JARS.icons`) on its hand-over: while the jar's glass is not here
+   * the vapour's light stands at these shares of its own (`bright`, `sun`, and `fill` by the sky overhead, the horizon and the sea: a slate, the blue kept more than the rose), and comes to its own, eased at
+   * both ends, by how far the glass is here over `whole` (under 1: its own a little before the glass is whole). By eye against the body that stands in the seat before the glass (iPhone, frame 180: 81, 73, 96
+   * for the rest's 119, 110, 122 in the cloud's box). */
+  jarSlate: { part: 'jar-icons', whole: 0.9, bright: 0.42, sun: 0.42, fill: [0.9, 0.4, 0.4] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
