@@ -44,8 +44,8 @@ const staged = (state: motion.Shown, motionBars: number): Staged => {
 const tall = (one: WorldObject): number => one.box[1] * one.at.scale[1];
 const top = (one: WorldObject): number => one.at.position[1] + tall(one) / 2;
 const foot = (one: WorldObject): number => one.at.position[1] - tall(one) / 2;
-const pillarsAt = (from: string, to: string, layout: Layout, frame: number): WorldObject[] => {
-  const bars = START_BARS + motion.barsOfBeats(frame / FRAMES_A_BEAT);
+const pillarsAt = (from: string, to: string, layout: Layout, frame: number, framesABeat = FRAMES_A_BEAT): WorldObject[] => {
+  const bars = START_BARS + motion.barsOfBeats(frame / framesABeat);
   const mover = motion.moverOfMove(shown(from, layout), shown(to, layout), START_BARS);
   return motion.moverStaged(mover, bars, (state) => staged(state, bars)).objects.filter((one) => PILLAR.test(one.id));
 };
@@ -79,6 +79,9 @@ describe('the pillars: the lit rim comes with the crown out of the sea (row 565)
 describe('the pillars: the crown\'s line comes in with its rise, 1 at the water and the rim\'s own at rest (LAB CELL, the lead\'s D1624)', () => {
   /** The greatest change of the rim in one frame, as a share of its value at rest (the lead's D1624, D1620's form). */
   const RIM_STEP_MOST = 0.1;
+  /** The frames of this count: the film's own, 60 to a beat, so a frame here is a frame of the capture (240 to the move). */
+  const FILM_FRAMES_A_BEAT = 60;
+  const FILM_FRAMES = motion.MOVES['screen-to-screen'].lengthBeats * FILM_FRAMES_A_BEAT;
   const rimAt = (one: WorldObject): number => ROD.domed.rim * ROD.seaRim.low * seaRimTimes((top(one) - LEVEL) / tall(one));
   it('at the water the rim is 1, at rest the rim\'s own number', () => {
     expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(0)).toBeCloseTo(1, 12);
@@ -89,8 +92,8 @@ describe('the pillars: the crown\'s line comes in with its rise, 1 at the water 
     for (const layout of LAYOUTS) for (const [from, to] of [['/now', '/week'], ['/week', '/now']] as const) {
       let most = 0, mostAt = -1, first = -1, whole = -1;
       const before: (number | undefined)[] = [];
-      for (let frame = 0; frame <= FRAMES; frame += 1) {
-        const pillars = pillarsAt(from, to, layout, frame);
+      for (let frame = 0; frame <= FILM_FRAMES; frame += 1) {
+        const pillars = pillarsAt(from, to, layout, frame, FILM_FRAMES_A_BEAT);
         pillars.forEach((one, i) => {
           const now = rimAt(one), was = before[i];
           if (was !== undefined) {
