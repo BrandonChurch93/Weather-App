@@ -192,7 +192,7 @@ export const RAIN = {
   // The first look, fault 71 (the hour ring's lit rain under the picture's on iPad and iPhone, 4.59 and 9.86 % to
   // 5.75 and 11.87 %, MEASURED on the ring's box at frame 240): the picture's marks there are more and dimmer than
   // ours were (mean lift 33 to our 48 on iPad), so the counts rise to 1.6 and 1.25.
-  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.1 },
+  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.0 }, // LAB (row 503): iphone 1.1 stands on main
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -316,7 +316,7 @@ export const RAIN = {
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 },
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.5 }, // LAB (row 503): iphone 0.95 stands on main
     // A speck's dash on each layout (row 503, step two; the lead's D901 and D931, Dec 13, 2026): the share of the open
     // shutter's way a speck shows (`speckShutter` on Desktop) and the most widths it keeps above its ball (`speckRound`
     // on Desktop). On the two smaller worlds the shutter's way of a speck is well under a pixel, so it stood as a round
@@ -326,7 +326,7 @@ export const RAIN = {
     // 7.7 / 7.5 / 6.8 px with 20 of 92 / 19 of 90 / 22 of 79. The iPhone's: 5.9 / 5.2 / 5.7 px, then 8.2 / 7.5 / 7.9,
     // to the picture's 7.8 / 8.3 / 7.3. (At 4 and 5: 10.4 / 10.2 / 9.1 and 9.3 / 9.6 / 9.6 px, over the pictures'.)
     // Desktop's are `speckShutter` and `speckRound` themselves and its frames are the same bytes.
-    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 3 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 4 } },
+    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 1.5 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 2 } }, // LAB (row 503): iphone 3 and 4 stand on main
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -467,7 +467,7 @@ export const RAIN = {
     // multiple of `cover`. As they stand the iPad draws 0.45 / 0.38 / 0.38 px of white and the iPhone 0.41 / 0.44 /
     // 0.45 to its picture's 0.48 / 0.52 / 0.45. The lines still measure 2.2 to 2.6 px wide to the pictures' 3.2 and
     // over: the card's pin (tests/rain-short.test.ts) holds the width under 0.68.
-    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.6 }, layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.36 }, /* LAB (row 503): iphone 0.6 stands on main */ layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
     // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
     // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
     // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
@@ -652,7 +652,34 @@ export const RAIN = {
     // that stands out over the open sky is a haze with no edge and not a band (the lead's order of Dec 11, 2026, 6:41 PM MT).
     soft: { side: 2.0, sideOut: 4.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
-{ const L = (globalThis as { LAB?: { set?: Record<string, number> } }).LAB; for (const [path, v] of Object.entries(L?.set ?? {})) { const keys = path.split('.'); let o = RAIN as unknown as Record<string, unknown>; for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>; o[keys[keys.length - 1]!] = v; } } // LAB ONLY, never committed
+const labPut = (into: typeof RAIN, paths: Record<string, number>): void => { for (const [path, v] of Object.entries(paths)) { const keys = path.split('.'); let o = into as unknown as Record<string, unknown>; for (const k of keys.slice(0, -1)) o = o[k] as Record<string, unknown>; o[keys[keys.length - 1]!] = v; } };
+const labSet = (): Record<string, number> => (globalThis as { LAB?: { set?: Record<string, number> } }).LAB?.set ?? {};
+labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
+/**
+ * LAB ONLY (row 503, lab/row-503-sky; never a head as it stands). The iPhone cell P57a with gapLight 0.3: the numbers
+ * that are not kept by a layout's name in RAIN, by their paths in it, laid over RAIN for that one layout by
+ * rainFor. iPad and Desktop read RAIN as it stands. parts.most 8 breaks the pin of tests/rain-look.test.ts and
+ * ringedMostMph is the lead's ruling for every ringed layout: both are why this is no head.
+ */
+export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
+  iphone: {
+    'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 26,
+    'lead.core.floorPx': 0.9, 'lead.core.soft': 0.2,
+    'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.3, 'lead.parts.wide.0': 0.6, 'lead.parts.wide.1': 2.6,
+    'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.4, 'lead.parts.most': 8,
+    'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.3,
+    'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
+  },
+};
+const labFor = new Map<string, typeof RAIN>();
+/** LAB ONLY: RAIN as one layout reads it: RAIN itself, or a copy with the layout's lab numbers laid over it (a lab knob still wins). */
+export function rainFor(layout?: string): typeof RAIN {
+  const paths = layout ? RAIN_LAB503[layout as 'iphone'] : undefined;
+  if (!layout || !paths) return RAIN;
+  let made = labFor.get(layout);
+  if (!made) { made = structuredClone(RAIN) as typeof RAIN; labPut(made, paths); labPut(made, labSet()); labFor.set(layout, made); }
+  return made;
+}
 
 /**
  * The falling snow (kit/spec/MOTION.md 3.9, and 3.10 for the driving snow): the part `snow`, one thing under one id for
