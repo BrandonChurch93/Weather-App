@@ -322,7 +322,8 @@ export interface Runtime {
   timeBar: TimeBar;
   /** The Map's hand: the same object as on `drawn`. */
   map: MapHand;
-  resize(width: number, height: number, devicePixelRatio: number): void;
+  /** `jump` (row 568; src/ui/frame/slide.ts, `sizeJumps`): this step of layout is a jump, so nothing of the world travels in its size move. Left out: none. */
+  resize(width: number, height: number, devicePixelRatio: number, jump?: boolean): void;
   /**
    * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): where the frame drawn last lies in a frame of
    * `width` by `height` as the first frame of the step of layout to that size will have the world: the camera of the
@@ -768,13 +769,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * left drawn alone took 178 ms. That the pipeline is the cost is read from the text, not measured. Null at every other frame.
    */
   let standLeft: Layout | null = null;
+  /**
+   * Row 568 (MEASURED Dec 13, 2026 on a visitor's own window, Now, 1194 by 834 set to 393 by 852 in one step, the page's clock held and
+   * stepped: the world folded from the layout left staged on the narrower window, a third of its size in the window's top, and its ring
+   * lay on the hero and its day row on the hero's line for the first 2,125 ms of the move, while the interface stood at rest by its own
+   * cut, src/ui/frame/slide.ts). The layout a jump arrived at (`resize`, `jump`), or null: in the size move to it the camera and the
+   * bodies are the state arrived at, staged alone, from the first frame. The move itself runs on (the interface's clocks read it), and
+   * every number kept by a layout's name still mixes by its share (`reflowNow`). A step of layout that is no jump sets it back to null.
+   */
+  let sizeCut: Layout | null = null;
+  /** Row 568: the size move in hand is a jump's (`sizeCut`), so nothing of the world travels in it. False under reduced motion and in every other move. */
+  const cutNow = (): boolean => sizeCut !== null && !mover.reducedMotion && moverTarget(mover).layout === sizeCut && moveNow(mover, motionBars)?.move.name === 'size-to-size';
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
     // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
     // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
-    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 ? { beat: ring.beat, beats: ring.beats } : {};
+    // Row 568 (MEASURED Dec 13, 2026, a visitor's window, 1408 by 792 set to 393 by 852 in one step): a jump's first frame is the layout
+    // arrived at, so with no clock at share 0 its ring stood whole on that frame, through the walk after it, and was gone on the next.
+    // In a jump the clock is handed from share 0.
+    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 || cutNow() ? { beat: ring.beat, beats: ring.beats } : {};
     return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
@@ -885,11 +900,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const frameNow = (): WorldFrame => {
     // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
     if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
-    const staged = moverStaged(mover, motionBars, (shown, falls) => {
+    const arrived = stageShown(moverTarget(mover));
+    // Row 568: in the size move a jump began nothing of the world travels (`sizeCut`).
+    const cut = cutNow();
+    const staged = cut ? { camera: arrived.camera, air: arrived.air, objects: [...arrived.objects] } : moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
     });
-    const arrived = stageShown(moverTarget(mover));
     // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
     // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
     const alone = new Map<Shown, WorldFrame>();
@@ -1698,7 +1715,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // after the walk, at that tick's motion time, as it does without this frame.
       const kept = mover;
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
-      standLeft = kept.shown.layout;
+      // Row 568 (MEASURED Dec 13, 2026, 1:07 PM MT, a visitor's own window, 1194 by 834 set to 393 by 852 in one step, the page's clock held,
+      // three reads of the frame-checks' held size stop 0: 848, 847 and 846 of 852 rows where main read 852; the day row's plates and their
+      // small icons, drawn at the layout left's size on this frame and at the arrived one's on the next, reach the window's edges on rows 678
+      // to 688). A jump's first frame is the layout arrived at (`sizeCut`), so its work is sized by that layout on this frame too, and the
+      // pipeline made for it is made in this turn and not at the first tick after the walk.
+      standLeft = cutNow() ? null : kept.shown.layout;
       try {
         draw();
       } finally {
@@ -1707,11 +1729,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       return true;
     },
-    resize(width, height, ratio) {
+    resize(width, height, ratio, jump = false) {
+      const left = layout();
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
       css = { width, height };
       devicePixelRatio = ratio;
+      // Row 568: a step of layout says whether the size move it begins is a jump's (`sizeCut`); a size inside one layout leaves it.
+      if (layout() !== left) sizeCut = jump && address.mode !== 'capture' ? layout() : null;
       fit();
     },
     setLevel(next) {

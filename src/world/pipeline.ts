@@ -52,7 +52,7 @@ import { seaNightTimes, seaOwnAtNight, warmDuskShare, warmNightShare } from './w
 import { seaStormLook, seaStormMud, stormBodyShare, stormCloseSwell } from './water/storm';
 import { pawNow, pawShare } from './water/paw';
 import { seaCalm } from './water/reduced';
-import { TUBE, tubeLine, tubeShare } from './water/tube';
+import { TUBE, tubeLine } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
 import { glitterRead, glitterSpots, roadShare, sunRoad, seaCloseTimes, seaDeepAfterDark, seaDeepFarTimes, seaDeepTimes, seaOwnAtDusk, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
@@ -901,12 +901,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
     const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
     const bowRn = BOW.noRing.radiusShare * W * (1 - ringWay) + BOW.ring.radiusM * ringWay, bowLiftN = BOW.noRing.liftM * (1 - ringWay) + BOW.ring.liftM * ringWay;
-    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
+    // The bow's circle stands in the sculpture's own place (`offset`, as the cloud's model above takes it; the lead's D1185 of Dec 13, 2026, kit/spec/MOTION.md line 79): through a change of place the leaving
+    // cloud slides off and its bow goes with it. At a rest the offset is nothing and the circle is where it was, to the bit.
+    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
     // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
-    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);
-    bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);
+    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];
+    bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
@@ -914,7 +916,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
-        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
       }, aEnd);
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
@@ -922,7 +924,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
     const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.z = bowZ; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
@@ -1285,7 +1287,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
     // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
     state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0));
-    { const tube = bgMat.uniforms.uTube.value as THREE.Vector4; tube.w = tubeShare(tube.w, postMat.uniforms.uExposure.value as number); } // the water's: the tube's image by the frame's exposure, read after `state` has set it (./water/tube.ts)
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -1336,7 +1337,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         bgMat.uniforms.uLostA.value = lo.lostA.map((v, i) => v + (hi.lostA[i] - v) * place); bgMat.uniforms.uLostB.value = lo.lostB.map((v, i) => v + (hi.lostB[i] - v) * place); } }
     const byLayout = (of: (l: Layout) => readonly number[]): number[] => { if (!resized) return [...of(layout)]; const to = of(reflow!.to), w = reflowWeight(reflow!.from, reflow!.to, reflow!.share); return of(reflow!.from).map((from, i) => from + (to[i] - from) * w); }; // a layout's own number through the move: the smaller layout's held longer, as the relay's place is
     (bgMat.uniforms.uClose.value as THREE.Vector3).x = standM; (crownMat.uniforms.uClose.value as THREE.Vector3).x = standM;
-    if (reflow) {
+    { // The water's (fault row 595, ruling D1184): written every frame, not only in a move. They were written only while the frame carried a reflow, and the frame after the move's end carries none: the last frame of the move left its mix of the two layouts in these numbers, so a page that came through a size move drew another sea than a fresh page, for good. At rest `byLayout` gives the layout's own numbers, the same the pipeline is made with.
       const u = bgMat.uniforms, one = (of: (l: Layout) => number) => byLayout((l) => [of(l)])[0];
       u.uCrest.value = one((l) => WATER.crestAcross[l]) * crestSide; (u.uChop.value as THREE.Vector2).fromArray(byLayout((l) => WATER.chop[l]));
       (u.uSteepCam.value as THREE.Vector4).fromArray(byLayout((l) => [...WATER.steepCam.relief[l], WATER.steepCam.crossBy[l]]));

@@ -19,7 +19,7 @@ import { BACK_TREE } from '../../app/store';
 import { CONTROL, controlPlaces, FIELD_PLACES } from '../controls/places';
 import { PLATE_SPREAD } from '../../scenes/now/settings';
 import { swell } from '../../motion';
-import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout';
+import { frameLayout, scaleOf, type FrameLayout, type LayoutName } from '../layout/layout';
 import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
@@ -195,6 +195,18 @@ export function crossers(was: ReadonlyMap<string, readonly [number, number]>, he
   }
   return cross;
 }
+/**
+ * A STEP OF THE WINDOW THAT IS A JUMP. Row 568 (MEASURED Dec 13, 2026 on a visitor's own window, Now, 1194 by 834 set to 393 by 852 in one
+ * step, the page's clock held and stepped: the world folded from the layout left staged on the narrower window, a third of its size in the
+ * window's top, while the place and the hero stood at rest, and its ring lay on the hero and its day row on the hero's line for the first
+ * 2,125 ms of the move). One step that takes the layout left under the one floor of its own size before the step (`JUMP_FLOOR`), or over
+ * its inverse: the layout left cannot be shown in the window at any size (the cut below), so nothing of the world travels either
+ * (src/capture/drawn.ts, `resize`). A window dragged across a boundary steps by a few px and is no jump.
+ */
+export function sizeJumps(left: LayoutName, was: { width: number; height: number }, to: { width: number; height: number }): boolean {
+  const before = scaleOf(left, was.width, was.height), after = scaleOf(left, to.width, to.height);
+  return after < before * JUMP_FLOOR || after * JUMP_FLOOR > before;
+}
 /** Half the tab pill's width at rest, px of the layout's reference frame (MEASURED Dec 12, 2026: 244 px across on Desktop and on iPad; its box wears no width of its own, controls/places.ts). */
 const PILL_HALF = 122;
 /**
@@ -309,9 +321,17 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     // The live road's first form (MOTION 12.12): with the two rests handed, the tab pill of a cut is two parts as on the film's road, never one that jumps.
     // Only where one layout has the pill at the foot and the other at the top: two pills at the same edge stand as before.
     const foot = (at: readonly [number, number] | undefined): boolean => at !== undefined && at[1] > frame.H / 2;
-    const pills = (now.from === 'iphone' || frame.layout === 'iphone') && was.has('tab-pill') && here.has('tab-pill') && foot(was.get('tab-pill')) !== foot(here.get('tab-pill')) && now.restLeft && now.restTo
+    const both = (now.from === 'iphone' || frame.layout === 'iphone') && was.has('tab-pill') && here.has('tab-pill') && foot(was.get('tab-pill')) !== foot(here.get('tab-pill')) && now.restLeft && now.restTo
       ? pillsAt(props, now.restLeft, now.restTo, now.restTo.W > now.restLeft.W, now.share, now.restTo.W > now.restLeft.W ? PILL.begins : PILL.narrows)
       : null;
+    // Row 568 (MEASURED Dec 13, 2026 on a visitor's own window, Now, 1194 by 834 set to 393 by 852, the page's clock held and stepped: the
+    // pill of the layout left lay at 75,44 on the place's date line and the hero for the first 1,000 ms of the move). The names of `STAND` stand
+    // at their rest from the first frame, so a leaving part whose rest in this window lies on one of them would be drawn on words that
+    // stand: it goes with its layout at the step, and the pill is not two parts there but one of the names that stand, whole at its rest
+    // from the first frame as the cut has them (1). Asked once, at the leaving part's rest, so the answer is one for the whole move.
+    const leaves = both && now.restLeft ? pillAt(props, now.restLeft, 0) : null;
+    const lies = leaves !== null && underPill(here, (name) => wideHere.get(name), frame.W, STAND.filter((name) => name !== 'tab-pill'), { x: leaves.x - PILL_HALF * leaves.s, y: leaves.y, width: 2 * PILL_HALF * leaves.s, height: CONTROL.pillHeight * leaves.s }).size > 0;
+    const pills = lies ? null : both;
     const pose = (name: string): Slid | null => {
       const at = here.get(name), before = was.get(name);
       if (!at) return null;

@@ -614,7 +614,7 @@ ${GUARD}${SLOT}
 uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // the core's radius r0, r1; the high beads' rise h0, h1
 uniform vec2 uPlace; // where the rain stands, metres from the sculpture's axis (the rain's own holder): a crown rises where its drop lands
 uniform vec3 uClose; // the sea's own: the camera's stand on this layout's screen, and the nearness where the close read begins and is whole
-varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread;
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec3 vFall; varying vec3 vSpread;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
   float k = clamp(ac / uCrownLife, 0.0, 1.0);
@@ -635,14 +635,17 @@ void main(){
   vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);
   vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
   vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
-  vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
+  // LAB, row 503: how much of the world the frame's height takes in at this landing, in metres; the spray's beads are
+  // whole under the first of CROWN.burst.sprayFrameM and gone from the second (see settings).
+  float frameM = 2.0 * max(-(viewMatrix * vec4(c.x + uPlace.x, 0.0, c.y + uPlace.y, 1.0)).z, 0.0) / projectionMatrix[1][1];
+  vFall = vec3(uG, 1.0 - smoothstep(0.75, 1.0, k), 1.0 - smoothstep(${f(CROWN.burst.sprayFrameM[0], 3)}, ${f(CROWN.burst.sprayFrameM[1], 3)}, frameM));
   float live = slotLive() * step(${f(CROWN.fromMm, 3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife) * (close > 0.0 ? step(abs(c.y) * close, ${f(CROWN.close.lineM)}) : 1.0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
-varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec3 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
 uniform float uCrownStill; // 1 where the device asks for reduced motion (see settings, CROWN.reduced): low mounds, no thrown bead, no spray
 uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
@@ -684,7 +687,7 @@ void main(){
       float y = up * t - 0.5 * g * t * t;
       vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${f(CROWN.burst.tilt, 3)});
       float rad = max(vSpread.z * mix(${f(CROWN.burst.sizeM[0], 5)}, ${f(CROWN.burst.sizeM[1], 5)}, h5 * h5), leastM);
-      on = smoothstep(rad, rad * ${f(CROWN.burst.hard, 3)}, length(q - at * vSpread.xy)) * step(0.0, y) * mix(${f(CROWN.burst.dim, 3)}, ${f(CROWN.burst.most, 3)}, h5) * (1.0 - uCrownStill);
+      on = smoothstep(rad, rad * ${f(CROWN.burst.hard, 3)}, length(q - at * vSpread.xy)) * step(0.0, y) * mix(${f(CROWN.burst.dim, 3)}, ${f(CROWN.burst.most, 3)}, h5) * (1.0 - uCrownStill) * vFall.z;
       shine = h5 * smoothstep(${f(CROWN.glint.wide, 3)}, 0.3 * ${f(CROWN.glint.wide, 3)}, length((q - at * vSpread.xy) / rad - glintAt));
     }
     glint = mix(glint, shine, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
@@ -701,7 +704,7 @@ void main(){
   float plume = smoothstep(${f(CROWN.burst.fine.outMS, 3)}, 0.3 * ${f(CROWN.burst.fine.outMS, 3)}, abs(vc.x)) * smoothstep(vSeed.w, 0.8 * vSeed.w, vc.y) * mix(1.0, ${f(CROWN.burst.fine.high, 3)}, smoothstep(${f(CROWN.burst.fine.low[0], 3)} * vSeed.w, ${f(CROWN.burst.fine.low[1], 3)} * vSeed.w, vc.y));
   float fineRad = max(vSpread.z * mix(${f(CROWN.burst.fine.sizeM[0], 5)}, ${f(CROWN.burst.fine.sizeM[1], 5)}, s4 * s4), leastM);
   float fine = smoothstep(fineRad, ${f(CROWN.burst.hard, 3)} * fineRad, length((v - vc) * vSpread.xy) * tt) * step(s1, ${f(CROWN.burst.fine.share, 3)} * plume) * mix(${f(CROWN.burst.fine.cover[0], 3)}, ${f(CROWN.burst.fine.cover[1], 3)}, s4 * s4);
-  fine *= 1.0 - uCrownStill; // no spray under reduced motion (see settings, CROWN.reduced)
+  fine *= (1.0 - uCrownStill) * vFall.z; // no spray under reduced motion (see settings, CROWN.reduced), none where the frame takes in too much (sprayFrameM)
   glint = mix(glint, s4 * s4 * ${f(CROWN.burst.fine.warm, 3)}, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.

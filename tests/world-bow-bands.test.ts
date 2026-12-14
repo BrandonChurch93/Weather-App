@@ -23,8 +23,12 @@ describe('the bow: its bands', () => {
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     expect(BOW.noRing.asideShare).toBeGreaterThan(0);
     expect(BOW.noRing.asideShare).toBeLessThan(0.2);
-    expect(pipeline).toContain('const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);');
-    expect(pipeline).toContain('bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);');
+    // Restated Dec 13, 2026 (the lead's D1185 item 5): the centre, the launch and the foot take the sculpture's offset, so the bow leaves with its cloud in a change of place.
+    expect(pipeline).toContain('const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay) + offset[0];');
+    expect(pipeline).toContain('+ hv + offset[1], bowZ = -BOW.planeBehindM + offset[2];');
+    expect(pipeline).toContain('bowU.uBow.value.set(bowAside, cy, bowRn, bowZ);');
+    expect(pipeline).toContain('cy + middleR * Math.cos(angle), bowZ).applyMatrix4(invModel);');
+    expect(pipeline).toContain('bowFoot.z = bowZ;');
     expect(pipeline).toContain('bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy');
     expect(pipeline).toContain('bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0;');
   });
