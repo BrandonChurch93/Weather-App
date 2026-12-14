@@ -89,7 +89,9 @@ describe('what travels from Now to the Map', () => {
       let left = far(from.at.position, to.at.position) + NEAR, handed = 0, wasCloud = false, rose = 0;
       for (const frame of frames) {
         const pair = clouds(frame.objects) as MovedObject[], at = `${layout} at ${frame.share}`;
-        // PROPOSED (the lead's order of Dec 14, 2026, 10:46 AM MT; D1794, 2): never none, never more than two, never two of one name, and the body the frame is named for is there.
+        // The lead's ruling D1813 (Dec 14, 2026, 11:14 AM MT; D1794, 2), in place of 'exactly one in the list': (1) every frame holds the body it is named for,
+        // (2) never more than two and never two of one name, (3) when two, one place and shares that sum to 1 with one glass number, (4) two only from `HANDED.beats`
+        // before the change to `HANDED.cross` after it, (5) one change of name, (6) each body only nearer its place on the Map.
         expect(pair.length, at).toBeGreaterThanOrEqual(1);
         expect(pair.length, at).toBeLessThanOrEqual(2);
         expect(new Set(pair.map((one) => one.id)).size, at).toBe(pair.length);
@@ -121,10 +123,9 @@ describe('what travels from Now to the Map', () => {
           if (!frame.late) expect(cloud.arrival, at).toBeUndefined();
           else expect(cloud.arrival, at).toEqual({ way: 'form', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: true });
         } else {
-          // Inside it the glass is the pair's one number, 0 to 1, and the frame's own body is at least half there.
+          // Inside it the glass is the pair's one number, 0 to 1 (D1813).
           expect(cloud.arrival!.glass, at).toBeGreaterThanOrEqual(0);
           expect(cloud.arrival!.glass, at).toBeLessThanOrEqual(1);
-          expect(cloud.id === SCULPTURE ? cloud.arrival!.opacity : cloud.arrival!.vapour, at).toBeGreaterThanOrEqual(0.5 - NEAR);
         }
         if (frame.late) {
           expect(cloud.arrival!.way, at).toBe('form');
@@ -207,11 +208,10 @@ describe('what travels from Now to the Map', () => {
             // The Map's cloud leaves as it came: `unform`, its share 0 at the way back's start, rising to 1 up to the frame
             // the part changes back, as far as the way there's `form` stood from its end; whole in glass, vapour and opacity.
             if (a[i].id === CLOUD) {
-              // PROPOSED (the same order; D1794, 2): whole outside the crossing; inside it its vapour, glass and opacity are the mirror frame's of the way there.
+              // The lead's ruling D1813: `unform` and weatherBorn false stay; its vapour, glass and opacity are the mirror frame's of the way there to 1e-6 (whole outside the crossing).
               const whole = crossing(mirror.fromHands) ? { vapour: expect.any(Number), glass: expect.any(Number), opacity: expect.any(Number) } : { vapour: 1, glass: 1, opacity: 1 };
               expect(a[i].arrival, `${layout} frame ${n}`).toEqual({ way: 'unform', share: expect.any(Number), ...whole, weatherBorn: false });
-              expect(a[i].arrival!.vapour, `${layout} frame ${n}`).toBeCloseTo(b[i].arrival!.vapour, 6);
-              expect(a[i].arrival!.opacity, `${layout} frame ${n}`).toBeCloseTo(b[i].arrival!.opacity, 6);
+              for (const key of ['vapour', 'glass', 'opacity'] as const) expect(Math.abs(a[i].arrival![key] - b[i].arrival![key]), `${layout} frame ${n} ${key}`).toBeLessThanOrEqual(1e-6);
               expect(a[i].arrival!.share + b[i].arrival!.share, `${layout} frame ${n}`).toBeCloseTo(1, 6);
             }
           }
@@ -220,7 +220,7 @@ describe('what travels from Now to the Map', () => {
       // The way back begins with the Map's cloud and ends with the sculpture, and no frame is without one.
       expect(clouds(back[1].objects)[0].id).toBe(CLOUD);
       expect(clouds(back.at(-1)!.objects)[0].id).toBe(SCULPTURE);
-      // PROPOSED (D1794, 2): never none; two only as the way there holds them (the mirror above asks the same count of each frame).
+      // D1813, mirrored on the way back: never none; two only as the way there holds them (the mirror above asks the same count of each frame).
       for (const frame of back) { expect(clouds(frame.objects).length, `${layout} at ${frame.share}`).toBeGreaterThanOrEqual(1); expect(clouds(frame.objects).length, `${layout} at ${frame.share}`).toBeLessThanOrEqual(2); }
     }
   });
