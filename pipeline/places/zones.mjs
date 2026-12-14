@@ -21,6 +21,8 @@ export const ZONE_SOURCES = [
   { key: 'counties', file: 'county.zip', inside: 'cb_2023_us_county_500k.kml', address: 'https://www2.census.gov/geo/tiger/GENZ2023/kml/cb_2023_us_county_500k.zip' },
   { key: 'point', address: 'https://api.weather.gov/points/{latitude},{longitude}' },
   { key: 'nations', file: 'aiannh.zip', inside: 'cb_2023_us_aiannh_500k.kml', address: 'https://www2.census.gov/geo/tiger/GENZ2023/kml/cb_2023_us_aiannh_500k.zip' },
+  // The zones of 49 CFR 71 as the Department of Transportation draws them (Bureau of Transportation Statistics, National Transportation Atlas Database).
+  { key: 'law', file: 'dot-time-zones.geojson', address: 'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_Time_Zones/FeatureServer/0/query?where=1%3D1&outFields=zone&returnGeometry=true&geometryPrecision=5&maxAllowableOffset=0.0005&outSR=4326&f=geojson' },
 ];
 // The table's letters. A capital keeps daylight time, a small letter does not.
 export const LETTERS = { E: 'America/New_York', C: 'America/Chicago', M: 'America/Denver', P: 'America/Los_Angeles', A: 'America/Anchorage', H: 'Pacific/Honolulu', m: 'America/Phoenix', V: 'America/Puerto_Rico' };
@@ -30,11 +32,23 @@ export const LETTERS = { E: 'America/New_York', C: 'America/Chicago', M: 'Americ
 //    point lies inside the Navajo Nation as the Census Bureau draws it (the Hopi land is a hole in that shape), which
 //    keeps daylight time and is America/Denver.
 // 2. The Aleutian Islands west of 169 degrees 30 minutes west (Atka, Adak) is on Hawaii-Aleutian time with daylight time: America/Adak.
+//    The chain runs on past 180 degrees: Attu Station and Eareckson Station lie at 173 and 174 degrees EAST, which is
+//    west of the line too (found Dec 13, 2026: both read Alaska time, an hour ahead of their own clock).
 //    POINT answers America/Anchorage there. STATED: the line is the one of 49 CFR 71.
 // 3. West Wendover, Nevada is on Mountain time. STATED: moved by the Department of Transportation in 1999.
+// 4. Fort Pierre, South Dakota keeps Central time with Pierre across the river, though the law's line puts it on the
+//    mountain side. The table and POINT both say Central there; the law's shapes (below) are not let to move it.
+// And one rule over all the rest, found Dec 13, 2026 by laying every place of the list on the law's own shapes (LAW):
+// the table is behind in three Indiana counties (Dubois, Pike, Pulaski: Eastern since 2007, the table says C, POINT
+// says Eastern), and the table and POINT both miss the part of Idaho County north of the Salmon River (Pacific) and
+// the mountain side of Dunn and McKenzie Counties, North Dakota. Where the shapes name another zone than the one
+// found by the steps above, the shapes win. A rule by hand is never moved by them.
 const ARIZONA = { state: 'AZ', zone: 'America/Phoenix', nation: 'Navajo Nation', nationZone: 'America/Denver' };
 const ALEUTIAN = { state: 'AK', westOf: -169.5, southOf: 55, zone: 'America/Adak' }; // south of 55 north: the Pribilof Islands and St. Lawrence Island keep Alaska time
-const BY_HAND = { 'NV|West Wendover': 'America/Denver' };
+const BY_HAND = { 'NV|West Wendover': 'America/Denver', 'SD|Fort Pierre': 'America/Chicago' };
+// The law's word for each zone name of the list, and the name a word gives a place that the steps above put elsewhere.
+const LAW_WORD = { 'America/New_York': 'Eastern', 'America/Chicago': 'Central', 'America/Denver': 'Mountain', 'America/Boise': 'Mountain', 'America/Phoenix': 'Mountain', 'America/Los_Angeles': 'Pacific', 'America/Anchorage': 'Alaska', 'Pacific/Honolulu': 'Hawaii-Aleutian', 'America/Adak': 'Hawaii-Aleutian', 'America/Puerto_Rico': 'Atlantic' };
+const LAW_NAME = { Eastern: () => 'America/New_York', Central: () => 'America/Chicago', Mountain: () => 'America/Denver', Pacific: () => 'America/Los_Angeles', Alaska: () => 'America/Anchorage', 'Hawaii-Aleutian': (p) => (p.state === 'AK' ? 'America/Adak' : 'Pacific/Honolulu'), Atlantic: () => 'America/Puerto_Rico' };
 const ASK = new Set();
 
 async function source(s) {
@@ -91,11 +105,12 @@ async function main() {
   count.byHand = 0; count.navajo = 0; count.nationShapes = nation.length;
   const byHand = (p) => {
     if (BY_HAND[`${p.state}|${p.name}`]) return BY_HAND[`${p.state}|${p.name}`];
-    if (p.state === ALEUTIAN.state && p.longitude < ALEUTIAN.westOf && p.longitude > -180 && p.latitude < ALEUTIAN.southOf) return ALEUTIAN.zone;
+    if (p.state === ALEUTIAN.state && (p.longitude < ALEUTIAN.westOf || p.longitude > 0) && p.latitude < ALEUTIAN.southOf) return ALEUTIAN.zone;
     if (p.state === ARIZONA.state) { if (inNation(p)) { count.navajo += 1; return ARIZONA.nationZone; } return ARIZONA.zone; }
     return null;
   };
-  const hard = places.filter((p) => { const h = byHand(p); if (h) { byGeoid[p.geoid] = index(h); count.byHand += 1; return false; } const z = one(byState.get(p.state)); if (z) { states[p.state] = index(z); count.byState += 1; return false; } return true; });
+  const handed = new Set();
+  const hard = places.filter((p) => { const h = byHand(p); if (h) { byGeoid[p.geoid] = index(h); handed.add(p.geoid); count.byHand += 1; return false; } const z = one(byState.get(p.state)); if (z) { states[p.state] = index(z); count.byState += 1; return false; } return true; });
   const wanted = new Set(hard.map((p) => p.state));
   // The county lines of the states that need them.
   const kml = (await source(ZONE_SOURCES[1])).toString('utf8');
@@ -120,8 +135,31 @@ async function main() {
   // Two at a time, as the other checks of POINT do.
   const queue = [...toAsk];
   await Promise.all(Array.from({ length: 2 }, async () => { while (queue.length > 0) { const { p, fips } = queue.shift(); const z = await ask(p); if (!z) throw new Error(`POINT gave no zone for ${p.geoid} ${p.name}, ${p.state}`); byGeoid[p.geoid] = index(z); asked[p.geoid] = { name: p.name, state: p.state, county: fips, table: [...(byCounty.get(fips) ?? [])].join(','), zone: z }; count.byPoint += 1; } }));
-  const out = { made: 'node pipeline/places/zones.mjs', sources: ZONE_SOURCES.map((s) => s.address), letters: LETTERS, count, zones, states, places: byGeoid, asked };
+  // The law's shapes over every place no rule by hand named.
+  const law = [];
+  for (const f of JSON.parse((await source(ZONE_SOURCES[4])).toString('utf8')).features) {
+    for (const poly of f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]) {
+      const rings = poly.map((ring) => ring.flat());
+      let w = 999; let e = -999; let s = 999; let n = -999;
+      for (let i = 0; i < rings[0].length; i += 2) { w = Math.min(w, rings[0][i]); e = Math.max(e, rings[0][i]); s = Math.min(s, rings[0][i + 1]); n = Math.max(n, rings[0][i + 1]); }
+      law.push({ word: f.properties.zone, rings, w, e, s, n });
+    }
+  }
+  if (law.length === 0) throw new Error('the law\'s shapes are empty');
+  const moved = {}; count.byLaw = 0; count.lawOutside = 0;
+  for (const p of places) {
+    if (handed.has(p.geoid)) continue;
+    const words = law.filter((k) => p.longitude >= k.w && p.longitude <= k.e && p.latitude >= k.s && p.latitude <= k.n && inside(k.rings[0], p.longitude, p.latitude) && !k.rings.slice(1).some((hole) => inside(hole, p.longitude, p.latitude))).map((k) => k.word);
+    if (words.length === 0) { count.lawOutside += 1; continue; }
+    const found = zones[p.geoid in byGeoid ? byGeoid[p.geoid] : states[p.state]];
+    if (words.includes(LAW_WORD[found])) continue;
+    const name = LAW_NAME[words[0]]?.(p);
+    if (!name) throw new Error(`the law's shapes name a zone the list has no clock for: ${words[0]} at ${p.geoid} ${p.name}, ${p.state}`);
+    byGeoid[p.geoid] = index(name); delete asked[p.geoid];
+    moved[p.geoid] = { name: p.name, state: p.state, found, law: words[0], zone: name }; count.byLaw += 1;
+  }
+  const out = { made: 'node pipeline/places/zones.mjs', sources: ZONE_SOURCES.map((s) => s.address), letters: LETTERS, count, zones, states, places: byGeoid, asked, moved };
   writeFileSync(OUT, `${JSON.stringify(out)}\n`);
-  console.log(JSON.stringify({ ...count, zones, askedCounties: [...new Set(toAsk.map((a) => a.fips))].sort() }));
+  console.log(JSON.stringify({ ...count, moved: Object.values(moved).map((m) => `${m.name}, ${m.state}: ${m.found} to ${m.zone}`), zones, askedCounties: [...new Set(toAsk.map((a) => a.fips))].sort() }));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
