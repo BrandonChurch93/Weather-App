@@ -68,13 +68,14 @@ export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
 /**
  * The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep
  * their places. `grow`: the text size its lines stand apart by (`headingAt`). `eventGrow`: the text size the
- * warning's name is held at where the page's would carry it too far (the Warning sheet's close button).
+ * warning's name is held at where the page's would carry it too far (the Warning sheet's close button). `cut`: the
+ * room a name too long for one line at that size is cut to, with an ellipsis, reference px.
  */
-export function Heading({ words: given, layout, px, grow = 1, eventGrow, show = 'all' }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number; show?: 'all' | 'name' }): ReactNode {
+export function Heading({ words: given, layout, px, grow = 1, eventGrow, cut, show = 'all' }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number; cut?: number; show?: 'all' | 'name' }): ReactNode {
   const at = headingAt(layout, grow);
   // `show`: 'name' draws the warning's line alone (the Warning sheet holds it at its top once its words scroll).
   const words: HeadingWords = show === 'name' ? { event: given.event, place: undefined, end: undefined, ended: given.ended, note: null } : given;
-  const event = <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>;
+  const event = <span className={typeClass('label', { lit: true })} style={cut === undefined ? ONE : { ...ONE, display: 'block', maxWidth: px(cut), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-heading-cut={cut === undefined ? undefined : ''}>{words.event}</span>;
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (

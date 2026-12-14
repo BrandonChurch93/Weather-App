@@ -130,14 +130,29 @@ export function eventGrow(layout: Group3Layout, event: string | undefined, width
 }
 
 /**
- * The room between the close button's foot and the bar's foot, reference px. MEASURED Dec 14, 2026, on Short at the
- * text sizes 1.15 and 1.3: at 4 the nearest word at a tenth of its strength stood 5 px under the button, on 11 to 15
- * of each 100 steps scrolled. The words are at a tenth 1 px under the bar's foot, so 7 keeps them 8 px clear.
+ * The room the warning's name is cut to with an ellipsis, reference px, where one line at the size it is held at
+ * (`eventGrow`, never under 1) still runs past the room before the close button; else undefined, and the name is
+ * drawn as it was. The name stays on one line, so the held bar is no taller than the button and its two gaps.
  */
-export const BAR_CLEAR = 7;
+export function eventCut(layout: Group3Layout, event: string | undefined, width: number, f: number, type: LayoutName = layout): number | undefined {
+  if (event === undefined) return undefined;
+  const at = SHEET[layout];
+  const room = width - at.pad - HEADING[layout].dot - HEADING[layout].dotGap - at.closeIn - at.close - EVENT_CLOSE_CLEAR;
+  return labelWide(event, type) * eventGrow(layout, event, width, f, type) > room + 1e-6 ? room : undefined;
+}
 
-/** How far under the place where the scrolling words are gone they stand whole again, reference px. */
-export const BAR_FADE = 10;
+/**
+ * The room between the close button's foot and the bar's foot, reference px: the room a control keeps clear. The
+ * bar is the button and its two gaps, no taller. MEASURED Dec 14, 2026, on Short at the text sizes 1.15 and 1.3:
+ * at 4 the nearest scrolled word stood 5 px under the button.
+ */
+export const BAR_CLEAR = 8;
+
+/**
+ * How far under the bar's foot the scrolling words stand whole again, reference px: a soft edge, not a fade. At 10
+ * half-faded words stood under the bar and read as a fault (the lead's eye, Dec 14, 2026).
+ */
+export const BAR_FADE = 2;
 
 /**
  * The held bar of the sheet: the close button stays at the sheet's top right while its words scroll, so the words
@@ -221,6 +236,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const lift = (2 - rows) * pitch;
   const close = (): void => nav.go('storm');
   const words = headingWords(props);
+  const cut = eventCut(layout, words.event, wide, f, frame.layout);
 
   // R30, iPhone: how far the sheet stands from its rest, px of the frame; under 0 it is raised.
   // A sheet drawn anew as it leaves begins where the finger left the one before it (the frame's `sheetHeld`, 0 at every other time).
@@ -347,7 +363,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       {/* The held bar (`sheetBar`): once the words scroll, the warning's name stands here beside the close button and the words are gone at the bar's foot. At rest it is not drawn (`display: none`), so the sheet at rest is the one it was, px for px. */}
       {words.event !== undefined ? (
         <span ref={holding} className={styles.at} style={{ display: 'none', left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
-          <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} show="name" />
+          <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} cut={cut} show="name" />
         </span>
       ) : null}
       <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning} onScroll={(event) => onScroll(event.currentTarget.scrollTop)}>
@@ -357,7 +373,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} />
+                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} cut={cut} />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
