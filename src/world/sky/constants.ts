@@ -1420,6 +1420,26 @@ export const LOW_GLOW = {
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number; levelDeg: number; turn: readonly [number, number, number]; turnDeg: readonly [number, number] }>,
 };
 
+/**
+ * LAB (the lead's D1375 cell 2, Dec 13, 2026). How far in from the field's rim the open horizon's light reaches the
+ * sheet's under side, by layout, in the kind with the break: km takes the place of DECK.underEdgeKm (none of the
+ * light nearer than km[0] from the eye, the whole share from km[1] out), gain times the share. No row:
+ * DECK.underEdgeKm and 1, the sky as it was, to the bit.
+ * iphone: FITTED to the approved picture iPhone 01 Now (1179 x 2556), the medians of four columns (x 4 to 26, 300 to
+ * 360, 820 to 880, 1153 to 1175) at rows 150 to 1050, type off, frame 600. The phone's tall frame sees the under side
+ * to 29 degrees up, where the sheet stands 3 km from the eye and DECK.underEdgeKm gives it none of the light: the
+ * picture has a blue that falls slowly to the top (row 600: 12, 38, 75), the program had near black (1, 15, 46).
+ * Probes of Dec 13 (km, gain; mean green and blue of the four columns at rows 150, 600, 900; the picture 18 and 42,
+ * 30 and 62, 48 and 87): 1.8, 7.5, 1.8: 17 and 47, 33 and 69, 50 and 90; 2.4, 8, 2.2: 13 and 42, 30 and 65, 52 and 92.
+ * Not in it: the picture's fall from left to right (its right margin is darker than its left by 25 in green at row
+ * 900), and the soft forms the picture has in the blue.
+ */
+export const UNDER_EDGE = {
+  byLayout: {
+    iphone: { km: [2.4, 8], gain: 2 },
+  } as Record<string, { km: readonly [number, number]; gain: number }>,
+};
+
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
 /**
  * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of

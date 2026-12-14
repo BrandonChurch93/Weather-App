@@ -89,7 +89,7 @@ uniform vec3 uSunBand, uHaze;
 uniform vec3 uHazeOwn;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
-uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide, uLowGlowTurn, uLowGlowTurnAt;
+uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide, uLowGlowTurn, uLowGlowTurnAt, uUnderEdge;
 uniform vec3 uNightCloud;
 // The northern lights' strength and the sine of the dark shore's highest top (index.ts setSky); 0, 0 in other kinds.
 uniform vec3 uAurora;
@@ -433,7 +433,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // sky past it (D205): none of it overhead, the whole share from underEdgeKm[1] out. The bands past the rim have the
   // open sky's light already; the rain's own light below keeps the plain underside. The field is open on the sun's
   // side (the west at the hour), so the share falls away round the compass from the sun's bearing (underEdgeSunCos).
-  vec3 underEdge = (ringDay * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
+  vec3 underEdge = (ringDay * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * uUnderEdge.z * smoothstep(uUnderEdge.x, uUnderEdge.y, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
   // The low sun skims in under the layer from the open side and lights the under sides the eye looks up at (D220):
   // the sun at the layer's base, by the sine of its height (the under side lies level), on the sun's side of the
   // compass and not under the shower's own sheet.
