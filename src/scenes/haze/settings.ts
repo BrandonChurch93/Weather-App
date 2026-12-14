@@ -19,4 +19,13 @@ export const SCULPTURE_WIDTH_M = 0.373;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.08 };
 export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
-export const BAND: FarBox = { bearingDeg: 0, lowDeg: 6, highDeg: 10, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+/**
+ * The band, far off. Its height in the sky is not a number of its own any more but the orb's (LAB, D1675, Dec 14, 2026,
+ * 4:54 AM MT). MEASURED on the approved picture: the band's middle lies 0.63 of the glass's radius under the orb's
+ * middle and it is 210 to 300 px deep at half its dark, a quarter to a third of the sculpture's width (the box is a little taller than what reads dark). At 6 to 10 degrees
+ * for every layout it lay 1.1 radii under the orb on Desktop and over the orb's head on iPad and iPhone, whose
+ * cameras stand farther off and see the orb lower. `under`: how far under the sculpture's middle the band's middle
+ * is seen from the rest camera, a share of the sculpture's height. `tall`: the box's height as it is seen at the
+ * sculpture, a share of the sculpture's width.
+ */
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number } = { bearingDeg: 0, under: 0.16, tall: 0.42, widthDeg: 100, distanceM: 60, depthShare: 0.02 };

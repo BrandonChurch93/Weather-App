@@ -6,11 +6,19 @@
 
 import { defineScene } from '../contract';
 import { KIND_MOON, kindMoon } from '../kind-moon';
-import { farAway, inSculpture } from '../now/boxes';
-import { SHARED_PARTS, stageNow } from '../now/stage';
+import { farAway, inSculpture, type FarBox } from '../now/boxes';
+import { SHARED_PARTS, stageNow, type NowContext } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, ORB, BAND } from './settings';
 
 const UNIT = 'haze';
+const RAD = Math.PI / 180;
+
+/** The band's box by the orb (./settings.ts, BAND): the degrees over the rest camera's level at which its foot and head are seen. */
+export function bandBox(ctx: NowContext): FarBox {
+  const { lowM, heightM, widthM } = ctx.sculpture, { heightM: eyeM, distanceM } = ctx.rest;
+  const at = lowM + heightM * (0.5 - BAND.under) - eyeM, half = (BAND.tall * widthM) / 2;
+  return { ...BAND, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
+}
 
 export default defineScene({
   unit: UNIT,
@@ -27,7 +35,7 @@ export default defineScene({
           ...(moon ? [inSculpture(ctx, 'now.moon', 'moon-ball', { ...ORB, w: ORB.w * KIND_MOON.widthShare, h: ORB.h * KIND_MOON.widthShare, d: ORB.d * KIND_MOON.widthShare }, { phase: 0, show: moon.show, lit: moon.lit, waxing: moon.waxing })] : []),
           inSculpture(ctx, 'now.sculpture', 'haze-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'haze-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'world.band', 'haze-band', BAND, {}),
+          farAway(ctx, 'world.band', 'haze-band', bandBox(ctx), {}),
         ];
       },
     });

@@ -15,6 +15,7 @@ import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, Pl
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
+import { kindSunBody } from '../family/settings';
 import { HAZE, type HazeLayer } from './settings';
 import { VEIL, createVeil } from './veil';
 
@@ -92,7 +93,7 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
 }`;
 /** uBand: the card's width in widths of the frame, its height in heights of the stage's box, the loop's share, the wind's word. uThick: the visibility's word. */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight;
+varying vec2 vUv; uniform vec4 uBand; uniform float uThick; uniform float uNight; uniform vec4 uDisc;
 ${HAZE.layers.map(layerText).join('\n')}
 void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
@@ -101,6 +102,8 @@ void main(){
 ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin), layer${i}(x - creep * (loop - 1.0), y, thin), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
+  // uDisc: the body's disc in the picture (its middle and radius, px) and the share taken there; none: the whole card.
+  if (uDisc.w > 0.0) cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * (1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z));
   // uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
 }`;
@@ -123,14 +126,25 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   // What is drawn is multiplied into the frame: the frame's colour times this text's.
   const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
-    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 } } });
+    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] } } });
   // The night's draw of the same card and text: what is drawn is added to the frame (settings: HAZE.night).
-  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight', IUniform>;
+  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc', IUniform>;
   const takes = () => { material.blendSrc = ZeroFactor; material.blendDst = SrcColorFactor; uniforms.uNight.value = 0; };
   const adds = (night: number) => { material.blendSrc = OneFactor; material.blendDst = OneFactor; uniforms.uNight.value = night; };
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera(), at = new Vector3();
+  // The body's disc in the picture (settings: HAZE.disc): its middle and radius in px and the share taken, or null with no body in the frame.
+  const discOf = (pass: PartPass): [number, number, number, number] | null => {
+    const body = pass.frame.objects.find((o) => o.part === HAZE.disc.row), image = pass.shared.behind?.image as { width: number; height: number } | undefined;
+    const here = pass.shared.bySun ? pass.shared.bySun((deg) => kindSunBody('haze', deg)) : kindSunBody('haze', pass.shared.light?.sunAltitudeDeg);
+    if (!body || !image || !(here > 0)) return null;
+    const far = -at.set(...body.at.position).applyMatrix4(pass.camera.matrixWorldInverse).z;
+    if (!(far > 0)) return null;
+    const radius = (HAZE.disc.share * body.box[0] * body.at.scale[0] * pass.camera.projectionMatrix.elements[5]! * image.height) / (2 * far);
+    at.applyMatrix4(pass.camera.projectionMatrix);
+    return [(at.x + 1) * image.width / 2, (at.y + 1) * image.height / 2, radius, HAZE.disc.most * here * (body.arrival ? body.arrival.opacity : 1)];
+  };
   let made = false, last = { bands: 0, draws: 0 };
   const veil = createVeil(renderer);
   return {
@@ -140,7 +154,12 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // D687 (lab): after the glass, the veil before the Moon alone (./veil.ts); the band itself is not drawn again.
       // Only in a frame with a band of Haze's own: every drawer is called in its passes whatever the frame holds, and
       // without this Haze's pale veil lay over Smoke's Moon as well (SEEN Dec 12, 2026, 8:36 PM MT).
-      if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze); return; }
+      const front = pass.name === VEIL.pass;
+      if (front && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze);
+      // After the glass, by day: the band once more, across the body's disc alone (settings: HAZE.disc).
+      const disc = front ? discOf(pass) : null;
+      if (front && !disc) return;
+      uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
       const air = pass.frame.air, night = pass.shared.bySun ? pass.shared.bySun(nightOf) : nightOf(pass.shared.light?.sunAltitudeDeg);
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
@@ -152,7 +171,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         material.uniforms.uBand!.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         material.uniforms.uThick!.value = thickOf(air?.visibilityM) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
         takes(); renderer.render(scene, pass.camera); made = true; last.draws += 1;
-        if (night > 0) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
+        if (night > 0 && !front) { adds(night); renderer.render(scene, pass.camera); last.draws += 1; takes(); }
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is

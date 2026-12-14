@@ -1187,7 +1187,7 @@ export const KIND_SUNS = {
   // knot (the knot and the spiral's form are GLASS's FIRE_SWIRL, shared with Sunny and Hot); the dark over the top is brown, not near black; a pale line stands on the body's lower edge.
   smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.01, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { low: 0.22, reach: 0.42, coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 12, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
-  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
+  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.4, 0.07], glow: 0.16, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 2.5, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
   partly_cloudy: SHOULDER_SUN,
   showers: { ...SHOULDER_SUN, rows: ['showers-sun'] },
