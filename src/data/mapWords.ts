@@ -81,6 +81,13 @@ export function boxOf(view: MapSeen | null | undefined): MapBox | null {
   return west! < east! && south! < north! ? { west: west!, south: south!, east: east!, north: north! } : null;
 }
 export const inBox = (box: MapBox | null, latitude: number, longitude: number): boolean => box === null || (latitude >= box.south && latitude <= box.north && longitude >= box.west && longitude <= box.east);
+/**
+ * The country the Map draws: the lower 48 alone in version 1 (kit/spec/SCREENS.md, R23). A place outside it (Alaska, Hawaii,
+ * Puerto Rico, the islands) has no chip on the Map. The bounds stand a little outside the lower 48's own edges (Key West
+ * 24.55 north, the Northwest Angle 49.38 north, Cape Alava 124.73 west, West Quoddy Head 66.95 west) and short of every far
+ * place (Hawaii to 22.2 north, Puerto Rico to 18.5 north, Alaska from 51.2 north and from 130 west).
+ */
+export const MAP_COUNTRY: MapBox = { south: 24, north: 50, west: -125, east: -66.5 };
 /** A view as a short text, for a key: equal views give equal texts. */
 export const viewKey = (view: MapSeen | null | undefined): string => {
   if (!view) return '';
@@ -124,6 +131,14 @@ export interface MapRead {
 }
 
 /** 7.6, the headline cities: the set's saved places (the place in view among them), the anchors, and every place of 250,000 people or more. */
+/**
+ * The places a set holds that are not saved (held for the view, or for Search alone) and are no city of the list
+ * given: read under the fields for their own chip (R24, the place in view), named by no sentence.
+ */
+export function viewCities(places: readonly { id: string; name: string | null; state: string | null; latitude: number; longitude: number; saved?: boolean }[], among: readonly { id: string }[]): HeadlineCity[] {
+  return places.filter((place) => place.saved === false && place.name !== null && !among.some((city) => city.id === place.id)).map((place) => ({ id: place.id, name: place.name!, state: place.state, latitude: place.latitude, longitude: place.longitude, population: 0 }));
+}
+
 export function headlineCities(saved: readonly { id: string; name: string | null; state: string | null; latitude: number; longitude: number }[], places: Places | null): HeadlineCity[] {
   const byId = new Map<string, HeadlineCity>();
   const anchors: readonly string[] = ANCHOR_CITIES;
@@ -159,7 +174,7 @@ const clearCell = (cell: (part: number) => number | null): boolean => {
 
 
 /** The three layers at step 0, read at each headline city, and the regions judged on their cells. Null with no layer to read. */
-export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLines | null, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<MapRead | null> {
+export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLines | null, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, apart: ReadonlySet<string> | null = null): Promise<MapRead | null> {
   const [temp, wind, cloud] = await Promise.all((['temp', 'wind', 'cloud'] as const).map((layer) => readLayerNow(layer, instantMs, readJson, readBytes)));
   if (temp === null && wind === null && cloud === null) return null;
   const whole = (read: LayerRead | null | undefined, layer: string, city: HeadlineCity): number | null => {
@@ -167,7 +182,8 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
     return value === null ? null : Math.round(value);
   };
   const read: CityRead[] = cities.map((city) => ({ ...city, tempF: whole(temp, 'temp', city), wind: wind ? windOfLayer(wind, city.latitude, city.longitude) : null, cloud: whole(cloud, 'cloud', city) }));
-  const reaches = read.some((city) => (city.wind?.mph ?? 0) >= WINDY_FROM_MPH);
+  // A city read for its chip alone (`apart`: a place held for the view, not saved) does not decide whether the wind reaches a city.
+  const reaches = read.some((city) => apart?.has(city.id) !== true && (city.wind?.mph ?? 0) >= WINDY_FROM_MPH);
   const cells = { windy: wind ? cellsMeeting(lines, wind.meta, 'wind', wind.picture, windy) : null, overcast: cloud ? cellsMeeting(lines, cloud.meta, 'cloud', cloud.picture, overcastCell) : null, clear: cloud ? cellsMeeting(null, cloud.meta, 'cloud', cloud.picture, clearCell) : null };
   const all = (): boolean => true;
   const windRegion = lines !== null && cells.windy && !reaches ? regionOfCells(cells.windy, all) : null;
