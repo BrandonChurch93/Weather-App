@@ -46,12 +46,12 @@ describe('the large cloud\'s clear body holds the blue of the sky above', () => 
     expect(pipeline).toContain('cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;');
     expect(pipeline).toContain('const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));');
     expect(dropShare(farVisibilityKm('fog', null))).toBe(1);
-    // D1434: the kind's own word is taken beside the reading and the larger stands, at rest as in a move (a move's one eased reading crosses fog's ends only near its end).
-    expect(pipeline).toContain('const fogOwn = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, null));');
-    expect(pipeline).toContain('const fogBy = (of: (kind: string | null | undefined) => number) => between === null ? of(frame.air.kind) : of(airBetween.kindFrom) * (1 - between) + of(airBetween.kindTo) * between;');
-    expect(pipeline).toContain('const fogHere = Math.max(fogBy(fogOf), fogBy(fogOwn));');
+    // D1434: where the sky crosses over, the cloud (drawn once) takes the leaving end's own share (its kind, its reading) until the hands change and the arriving end's after it, as the one sun does.
+    expect(pipeline).toContain('const fogEnd = (end: WorldSkyEnd) => dropShare(farVisibilityKm(end.air.kind ?? null, end.air.visibilityM == null ? null : mToMiles(end.air.visibilityM)));');
+    expect(pipeline).toContain('const leaving = frame.skyEnds ? THREE.MathUtils.smoothstep(frame.skyEnds.share, SUN_HANDS.at - SUN_HANDS.wide, SUN_HANDS.at + SUN_HANDS.wide) : 0;');
+    expect(pipeline).toContain('const fogHere = frame.skyEnds ? fogEnd(frame.skyEnds.from) * leaving + fogEnd(frame.skyEnds.to) * (1 - leaving) : fogBetween;');
     for (const kind of ['sunny', 'cloudy', 'rain', 'haze', 'smoke', 'dust', 'snow', 'clear_night']) expect(1 - (1 - blue.fog) * dropShare(farVisibilityKm(kind, null))).toBe(1);
-    // Every other kind's own word is exactly 0, so the larger of the two is its reading's share alone: no other kind moves.
+    // Every other kind with no reading is exactly 0: a cross between two of them is times exactly 1.
     for (const kind of OTHER_KINDS) expect(dropShare(farVisibilityKm(kind, null))).toBe(0);
   });
 
