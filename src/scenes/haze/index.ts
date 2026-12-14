@@ -16,9 +16,9 @@ const RAD = Math.PI / 180;
 /** The band's box by the orb (./settings.ts, BAND): the degrees over the rest camera's level at which its foot and head are seen. */
 export function bandBox(ctx: NowContext): FarBox {
   const { lowM, heightM, widthM } = ctx.sculpture, { heightM: eyeM, distanceM } = ctx.rest;
-  const at = lowM + heightM * (0.5 - BAND.under) - eyeM, half = (BAND.tall * widthM) / 2;
-  const seen = ctx.camera.ring[ctx.layout].seen;
-  return { ...BAND, widthDeg: seen ? (2 * Math.atan2(BAND.inRing * seen.radiusPx, ctx.camera.focalPx[ctx.layout])) / RAD : BAND.widthDeg, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
+  const [under, tall] = ctx.camera.ring[ctx.layout].seen ? BAND.ring : [BAND.under, BAND.tall];
+  const at = lowM + heightM * (0.5 - under) - eyeM, half = (tall * widthM) / 2;
+  return { ...BAND, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
 }
 
 export default defineScene({

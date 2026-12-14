@@ -32,8 +32,16 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * middle, the picture's 0.11; at 0.1 it stands at 0.06 to 0.13.
  * Cell H2 (6:16 AM MT): with the head softened (cell H1) the line rose to the ball's middle; `under` 0.1 to 0.13
  * brings it back to 0.10 of the radius under (MEASURED, Desktop, 1 PM).
- * `inRing` (the lead's D1736, 2: on iPad and iPhone the band ran across the hour ring's icons): where the ring is
- * seen the band reaches to this share of the ring's seen radius either side of the axis and no farther, by its own
- * width; the card's own fade (../../world/haze/settings.ts, `endFade`) ends it softly inside the ring.
+ * `ring` (the lead's D1736, 2: on iPad and iPhone the band ran across the hour ring's icons): `under` and `tall`
+ * where the hour ring is seen. Cell K3 kept the band inside the ring by its reach; SEEN at 8:50 PM on iPad it read
+ * as a dark stain behind the Moon. Cells R1 to R5 (7:08 to 7:24 AM MT): by its own height instead, the whole
+ * width, lower and thinner, so it runs between the ring's three o'clock seats and its four o'clock seats and
+ * crosses none. The seats' icons reach 0.12 of the ring's radius either side of their rows, which stand at the
+ * ring's middle and half a radius under it; the ball's middle stands 0.17 of a radius over the ring's (iPad; iPhone
+ * 0.15). MEASURED at 1 PM on a sky column 0.72 of a radius either side, as a share of the sky above: at the three
+ * o'clock seats' lower edge 0.99 to 1.00 on both, at the four o'clock seats' upper edge 1.00 to 1.01 on iPad and
+ * 0.84 to 0.85 on iPhone (main there 0.90, the ground's own ripple); the band's darkest 0.48 (left) and 0.62
+ * (right) at 0.23 of a radius under the ring's middle on iPad, 0.42 and 0.64 at 0.27 on iPhone. The cut across the
+ * disc is given up on these layouts: the band passes under the ball's foot.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; inRing: number } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, inRing: 0.85 };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.43, 0.11] };
