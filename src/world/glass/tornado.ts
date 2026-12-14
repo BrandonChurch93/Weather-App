@@ -60,7 +60,9 @@ export const TORNADO = {
   // (the flash is fit at deep night and given at most 4 times by day), and never more than `share`, the day's. By two sun heights instead (dusk between 6 and 1 degrees under
   // the horizon) the close view at 9 PM stood over the limit: MEASURED +16.50 in 100. The dark body takes none.
   // The limit is law M10's: no stroke raises the frame's mean brightness by more than 10 in 100, read on the strike's frames over the frame before.
-  glow: { share: 12, night: 1, reach: 4, take: 8 },
+  // `fall`: the power of that shown part. MEASURED on the close view at frame 1020, Desktop: one share raised the frame 7.18 in 100 at 9 PM and 1.00 at 5 PM, and the
+  // share 12 raised 5 PM 7.41; at the power 1 the day stood at about a third of that (2.96).
+  glow: { share: 12, night: 1, fall: 2, reach: 4, take: 8 },
   // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).

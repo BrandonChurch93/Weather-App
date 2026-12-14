@@ -154,7 +154,7 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(spiralDress(0.263).milk?.glow).toBe(true);
     expect(funnelDress(0.1, 0.3).milk?.glow).toBeUndefined();
     // The share is the pipeline's, a frame at a time: 0 unless a flash's light is entered, so a frame with no flash is drawn as it was; the night's share over what the hour shows of the flash, the day's share at the most.
-    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? lab?.glow ?? Math.min(g.share, g.night / Math.max(shown, 1e-9)) : 0, 1 / (reach * reach), lab?.take ?? g.take]); }');
+    expect(pipeline).toContain('fit = exposureOf(LIGHTNING.fitSunDeg), now = postMat.uniforms.uExposure.value as number, shown = lightningShare(fit, now) * now / fit; spiral.milkNear?.(0, [boltsLit > 0 ? lab?.glow ?? Math.min(g.share, g.night / Math.max(shown, 1e-9) ** g.fall) : 0, 1 / (reach * reach), lab?.take ?? g.take]); }');
     expect(TORNADO.glow.reach).toBeGreaterThan(1);
     expect(TORNADO.glow.take).toBeGreaterThanOrEqual(1);
     expect(TORNADO.glow.night).toBeGreaterThan(0);
