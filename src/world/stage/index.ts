@@ -52,13 +52,27 @@ export function seaRimTimes(topOverShare: number): number {
 }
 
 /**
- * How wide a pillar is drawn among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 where its
+ * How wide a pillar stands among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 where its
  * nearest neighbour stands far enough, less where the row is still close, so that it takes no more than `ofPitch` of the way to it.
  */
 export function apartTimes(rod: Pick<WorldObject, 'box' | 'at'>, all: readonly Pick<WorldObject, 'at'>[]): number {
   let nearest = Infinity;
   for (const other of all) if (other !== rod) nearest = Math.min(nearest, Math.hypot(other.at.position[0] - rod.at.position[0], other.at.position[2] - rod.at.position[2]));
-  return Math.min(1, (ROD.apart.ofPitch * nearest) / rod.box[0]);
+  return Math.min(1, (ROD.apart.ofPitch * nearest) / (rod.box[0] * rod.at.scale[0]));
+}
+
+/**
+ * The frame with each pillar of `ROD.apart.part` as wide as its neighbours leave it (`apartTimes`): the frame itself where
+ * none is narrowed (at rest on every size). The width is said by the pillar's own scale across and through, so every reader
+ * of the pillar reads one width: its glass (the rod drawer below), its bubbles, its wisp and its foot's rings in the sea
+ * (each reads the box times the scale, READ Dec 13, 2026: src/world/weather/parts.ts snowBox, src/world/vapour/sheet.ts,
+ * src/world/water/feet.ts). Its height and its place are as staged.
+ */
+export function apartFrame<F extends { objects: readonly WorldObject[] }>(frame: F): F {
+  const pillars = frame.objects.filter((object) => object.part === ROD.apart.part && typeof object.values[ROD.roundValue] === 'number');
+  const times = new Map(pillars.map((rod) => [rod, apartTimes(rod, pillars)] as const));
+  if (pillars.length < 2 || !pillars.some((rod) => times.get(rod)! < 1)) return frame;
+  return { ...frame, objects: frame.objects.map((object) => { const t = times.get(object) ?? 1; return t < 1 ? { ...object, at: { ...object.at, scale: [object.at.scale[0] * t, object.at.scale[1], object.at.scale[2] * t] as WorldObject['at']['scale'] } } : object; }) };
 }
 
 /**
@@ -173,8 +187,6 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       const shape = rodShape(pass.frame.format);
       // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
       const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
-      // The frame's pillars, each drawn no wider than its neighbours leave it (`apartTimes`).
-      const pillars = star ? [] : pass.objects.filter((object) => typeof object.values[ROD.roundValue] === 'number');
       for (const rod of pass.objects) {
         // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
@@ -190,9 +202,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // AND SHIFT AGAINST EACH OTHER AS THE BALL TURNS (the same builder, the same day; settings MOON_SHIFT): each slides across by its own depth in the ball.
         const slide = ball ? starShift(Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], pass.frame.reducedMotion) : 0;
         model.makeTranslation(x + slide, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
-        // A pillar in a close row is narrower across and through, as tall as staged (the whole pillar where the row is open).
-        const wide = pillars.length > 1 && pillars.includes(rod) ? apartTimes(rod, pillars) : 1;
-        if (wide < 1) model.multiply(turn.makeScale(wide, 1, wide));
+        // A pillar in a close row is narrower across and through, as tall as staged (`apartFrame`: its scale says it; 1 and nothing done where the row is open).
+        if (!star && typeof rod.values[ROD.roundValue] === 'number' && (rod.at.scale[0] !== 1 || rod.at.scale[2] !== 1)) model.multiply(turn.makeScale(rod.at.scale[0], 1, rod.at.scale[2]));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;

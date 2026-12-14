@@ -106,12 +106,12 @@ export const ROD = {
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
    * least pitch 62 mm at frame 80 and 81 mm at frame 119 under a 100 mm pillar; iPad's 94 mm at frame 96), so they stood rim in
-   * rim. `ofPitch`: a pillar is drawn no wider than this share of the distance to its nearest neighbour of the frame, so two
+   * rim. `part`: the part whose pillars it holds. `ofPitch`: a pillar is drawn no wider than this share of the distance to its nearest neighbour of the frame, so two
    * crowns keep the rest of it between them; it grows to its staged width as the row opens with the lift, and is whole
    * wherever the staged width is under the share (at rest on the three sizes: iPhone's 100 mm of 123 mm is 0.813).
    * A starting number, ruled by nobody.
    */
-  apart: { ofPitch: 0.85 },
+  apart: { part: 'pillars', ofPitch: 0.85 },
 } as const;
 
 /**

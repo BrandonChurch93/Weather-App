@@ -32,7 +32,7 @@ import { registerVapourParts } from './vapour/parts';
 import { registerSmokeParts } from './smoke';
 import { registerHazeParts } from './haze';
 import { registerBankParts } from './cloud-banks';
-import { registerStageParts } from './stage';
+import { apartFrame, registerStageParts } from './stage';
 import { createOpeningBlueDrawer } from './stage/opening';
 import { OPENING_LAID } from './stage/settings';
 import { groundRiders, seaRidden, type GroundOf } from './stage/ride';
@@ -359,7 +359,9 @@ export function createWorld(options: WorldOptions): World {
   };
 
   return {
-    draw(frame) {
+    draw(staged) {
+      // The frame as it is drawn: its pillars no wider than their neighbours leave them (./stage, `apartFrame`; the staged frame itself wherever none is narrowed).
+      const frame = apartFrame(staged);
       drawnLayout = frame.format.layout;
       const camera = cameraOf(frame);
       const byPart = new Map<string, WorldObject[]>();
