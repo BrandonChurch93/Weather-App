@@ -15,7 +15,7 @@
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
@@ -71,59 +71,86 @@ const warningsAt = (now) => {
  * is set to the recording's instant and runs on from there, so the forecast's hours and the fields are read as on that
  * hour whenever the check runs; the warnings' times are moved to that clock.
  * A new recording is made by this file itself: FRAME_CHECKS_WIRE=record node tests/frame-checks.mjs, on a build, at 32
- * to 50 minutes past an hour (the field read is the nearest whole hour's, and it must not turn inside a run). While
- * recording, an address not yet held is asked of the live service once and kept; each page then rests 20 s before it is
- * closed, so the asks that follow its last step are held too. Nothing else differs between the two ways.
+ * to 50 minutes past an hour (the field read is the nearest whole hour's, and it must not turn inside a run);
+ * FRAME_CHECKS_WIRE=record:<folder> makes one folder's alone. While recording, a folder is emptied when first used, an
+ * address not yet held is asked of the live service once and kept, and each page rests 20 s before it is closed, so the
+ * asks that follow its last step are held too. Nothing else differs between the two ways.
+ * The four other cases that open a visitor's page (the lead's D1349: the pointer on the stage, calls, under and the
+ * drawer's visitor's page) read tests/fixtures/wire-live-desktop/ the same way, the warnings' ask too as the service
+ * sent it (no warned chip is asked of them). That folder was recorded on Dec 13, 2026, from 4:39 to 4:45 PM Mountain
+ * Time (its index.json: 2026-12-13T23:39:11.000Z); the page's clock in those four cases is that instant (D1454).
  */
-const WIRE = join(ROOT, 'tests', 'fixtures', 'wire-map-rain');
-const WIRE_RECORDING = process.env.FRAME_CHECKS_WIRE === 'record';
+const WIRE_ASKED = process.env.FRAME_CHECKS_WIRE ?? '';
+const wireRecorded = (name) => WIRE_ASKED === 'record' || WIRE_ASKED === `record:${name}`;
+const WIRE_RECORDING = WIRE_ASKED === 'record' || WIRE_ASKED.startsWith('record:');
+const WIRE_STAMP = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
 if (WIRE_RECORDING) {
   const minute = new Date().getUTCMinutes();
   if (minute < 32 || minute > 50) {
     console.error(`frame-checks: a recording is made at 32 to 50 minutes past an hour, not at ${minute}`);
     process.exit(1);
   }
-  mkdirSync(WIRE, { recursive: true });
 }
-const wire = WIRE_RECORDING ? { recorded: new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), asks: [] } : readJson('tests/fixtures/wire-map-rain/index.json');
-const WIRE_AT = Date.parse(wire.recorded);
-const wireHeld = new Map(wire.asks.map((ask) => [ask.url, ask]));
-/** Sets the page's clock to the recording's instant and answers its asks off its own host from the recording; counts them. */
-const feedWire = async (page, own) => {
-  const fed = { asks: 0, warnings: 0, notHeld: [] };
+const wires = new Map();
+/** One recording by its folder's name: where it lies, its index, its instant and the addresses it holds. */
+const wireOf = (name) => {
+  if (!wires.has(name)) {
+    const folder = join(ROOT, 'tests', 'fixtures', name);
+    const recording = wireRecorded(name);
+    if (recording) {
+      rmSync(folder, { recursive: true, force: true });
+      mkdirSync(folder, { recursive: true });
+    }
+    const index = recording ? { recorded: WIRE_STAMP, asks: [] } : readJson(`tests/fixtures/${name}/index.json`);
+    wires.set(name, { folder, recording, index, at: Date.parse(index.recorded), held: new Map(index.asks.map((ask) => [ask.url, ask])) });
+  }
+  return wires.get(name);
+};
+/**
+ * Sets the page's clock to the recording's instant and answers its asks off its own host from the recording; counts them.
+ * `warned`: the warnings' ask is answered from the fixture of the warned chip (the finger cases); else from the recording.
+ */
+const feedWire = async (page, own, name = 'wire-map-rain', warned = true) => {
+  const wire = wireOf(name);
+  const fed = { asks: 0, warnings: 0, notHeld: [], recorded: wire.index.recorded };
   const began = Date.now();
   const cors = { 'access-control-allow-origin': '*' };
-  await page.clock.install({ time: new Date(WIRE_AT) });
+  await page.clock.install({ time: new Date(wire.at) });
   await page.route((url) => url.origin !== own, async (route) => {
     const url = route.request().url();
     fed.asks += 1;
-    if (ALERTS_ASK.test(url)) {
+    if (warned && ALERTS_ASK.test(url)) {
       fed.warnings += 1;
-      await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: cors, body: JSON.stringify(warningsAt(WIRE_AT + Date.now() - began)) });
+      await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: cors, body: JSON.stringify(warningsAt(wire.at + Date.now() - began)) });
       return;
     }
-    if (WIRE_RECORDING && !wireHeld.has(url)) {
+    if (wire.recording && !wire.held.has(url)) {
       const answer = await route.fetch().catch(() => null);
-      if (answer !== null && !wireHeld.has(url)) {
+      if (answer !== null && !wire.held.has(url)) {
         const body = await answer.body();
         const type = answer.headers()['content-type'] ?? 'application/octet-stream';
         const file = `${createHash('sha1').update(url).digest('hex').slice(0, 16)}.${/json/.test(type) ? 'json' : /png/.test(type) ? 'png' : 'bin'}`;
-        writeFileSync(join(WIRE, file), body);
+        writeFileSync(join(wire.folder, file), body);
         const held = { url, status: answer.status(), type, file, bytes: body.length };
-        wireHeld.set(url, held);
-        wire.asks.push(held);
-        writeFileSync(join(WIRE, 'index.json'), `${JSON.stringify(wire, null, 2)}\n`);
+        wire.held.set(url, held);
+        wire.index.asks.push(held);
+        writeFileSync(join(wire.folder, 'index.json'), `${JSON.stringify(wire.index, null, 2)}\n`);
       }
     }
-    const held = wireHeld.get(url);
+    const held = wire.held.get(url);
     if (!held) {
       fed.notHeld.push(url);
       await route.abort();
       return;
     }
-    await route.fulfill({ status: held.status, contentType: held.type, headers: cors, body: readFileSync(join(WIRE, held.file)) });
+    await route.fulfill({ status: held.status, contentType: held.type, headers: cors, body: readFileSync(join(wire.folder, held.file)) });
   });
   return fed;
+};
+/** Says what a case's page asked of its recording; the line of a case whose page asked for what the recording does not hold. */
+const wireFails = (what, fed) => {
+  console.log(`${what}: ${fed.asks} asks off the page's own host ${WIRE_RECORDING ? 'sent on to the services and recorded at' : 'answered from the recording of'} ${fed.recorded}, ${fed.notHeld.length} not held`);
+  return fed.notHeld.length > 0 ? [`${what}: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`] : [];
 };
 /** While a recording is made a page rests before it is closed, so the asks after its last step are held too. */
 const wireRest = async (page) => {
@@ -244,7 +271,7 @@ const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
   : url.includes('?') && (url.indexOf('#') < 0 || url.indexOf('?') < url.indexOf('#')) ? url.replace('?', '?level=high&') : url.replace(/(#|$)/, '?level=high$1'));
 
 await withApp(async ({ browser, origin }) => {
-  const open = async (size, url, viewport) => {
+  const open = async (size, url, viewport, wired = null) => {
     const preset = config.sizes[size];
     const context = await browser.newContext({ viewport: viewport ?? { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -253,13 +280,15 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    // A visitor's page of a case that names a recording reads it and no live service (D1349).
+    const fed = wired ? await feedWire(page, origin, wired, false) : null;
     await page.goto(`${origin}${leveled(url)}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     // And the cover gone (index.html, `#pre`): a visitor's page keeps `ready` with type and data in hand, while its
     // cover still stands, and a tap made then lands on the cover. Capture has no cover: this holds at once.
     await page.waitForFunction(() => document.getElementById('pre') === null, null, { timeout: 120000 });
-    return { page, context, problems };
+    return { page, context, problems, fed };
   };
   // THE WAITS OF A REAL-TIME PAGE (fault 139). Live, motion goes on by no more than the cap a frame, so on a card
   // whose frame takes seconds a move of 4 beats is twenty frames and more, a minute of the wall, and the opening's
@@ -1375,7 +1404,7 @@ await withApp(async ({ browser, origin }) => {
   // moved turns the view through `drawn.view.drag`, and the lift releases it; a press that begins on a control
   // does not turn it. The instant of the visit is kept for the opening (9.3); a capture page keeps nothing.
   {
-    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    const { page, context, problems, fed } = await open('desktop', '/index.html#/wind', undefined, 'wire-live-desktop');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 2);
     // These lines judge the pointer and the view, not the opening: it is ended by a key.
     await pastOpening(page, 'pointer');
@@ -1427,6 +1456,8 @@ await withApp(async ({ browser, origin }) => {
     record.pointer.visited = visited;
     if (visited === null || !(Number(visited) > 0)) failures.push(`pointer: the visit's instant is not kept (${visited})`);
     for (const problem of problems) failures.push(`pointer: ${problem}`);
+    failures.push(...wireFails('pointer', fed));
+    await wireRest(page);
     await context.close();
     const capture = await open('desktop', '/index.html?mode=capture&size=desktop#/wind');
     const keptInCapture = await capture.page.evaluate(() => Object.keys(window.localStorage));
@@ -1763,7 +1794,7 @@ await withApp(async ({ browser, origin }) => {
       console.log(`map fingers: with a hand on the page a drag tells ${JSON.stringify(drag.filter((one) => one[0] === 'drag').pop())} and lets go, the view not turned; a wheel notch, a double tap, + and - nudge; the arrows only with the focus on the map (${focus.own ? 'the screen\'s own data-map-focus' : 'marked by the check: the screen marks none yet'}); a pinch scales by ${JSON.stringify(pinched.filter((one) => one[0] === 'drag').pop()?.[3])} with no finger cancelled; the rested view is written by replace at half a beat; Back after the Places tab finds ${record.mapFingers.back ?? 'nothing'}; touch-action ${record.mapFingers.touchAction} on the Map, ${record.mapFingers.touchActionOff ?? 'unread'} off it`);
     }
     if (fed.notHeld.length > 0) failures.push(`map fingers: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`);
-    console.log(`map fingers: ${fed.asks} asks off the page's own host answered from the recording of ${wire.recorded}, ${fed.warnings} of them the warnings', ${fed.notHeld.length} not held`);
+    console.log(`map fingers: ${fed.asks} asks off the page's own host answered from the recording of ${fed.recorded}, ${fed.warnings} of them the warnings', ${fed.notHeld.length} not held`);
     for (const problem of problems) failures.push(`map fingers: ${problem}`);
     await wireRest(page);
     await context.close();
@@ -2263,9 +2294,11 @@ await withApp(async ({ browser, origin }) => {
     const live = async (before) => {
       const preset = config.sizes.desktop;
       const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: CALLS_SCALE });
+      const page = await context.newPage();
+      // The recording and its clock first (D1349), so `before` reads the page's own clock as the app does.
+      const fed = await feedWire(page, origin, 'wire-live-desktop', false);
       if (before) await context.addInitScript(before);
       await context.addInitScript(WATCH);
-      const page = await context.newPage();
       const problems = [];
       page.on('pageerror', (error) => problems.push(`page: ${error}`));
       const load = async () => {
@@ -2273,7 +2306,7 @@ await withApp(async ({ browser, origin }) => {
         await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
       };
       await load();
-      return { page, context, problems, load };
+      return { page, context, problems, load, fed };
     };
     const forms = (page) => page.evaluate(() => window.__forms.map((one) => one[1]));
     record.calls = {};
@@ -2302,6 +2335,8 @@ await withApp(async ({ browser, origin }) => {
       // order, not chance), or the last page: no other page is taken.
       if (key.before === 'first' || (key.first === 'first' && key.overUnderCover) || attempt === CALLS_TRIES) break;
       for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+      failures.push(...wireFails('calls', fresh.fed));
+      await wireRest(fresh.page);
       await fresh.context.close();
     }
     key.tries = tries;
@@ -2340,6 +2375,8 @@ await withApp(async ({ browser, origin }) => {
     record.calls.soon = [...new Set(await forms(fresh.page))];
     if (record.calls.soon.some((one) => one !== null)) failures.push(`calls: come back to at once, the app opens as ${record.calls.soon.join(', ')}, wanted no opening`);
     for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+    failures.push(...wireFails('calls', fresh.fed));
+    await wireRest(fresh.page);
     await fresh.context.close();
     // Away 31 minutes: a later launch.
     const later = await live(() => window.localStorage.setItem('visited', String(Date.now() - 31 * 60 * 1000)));
@@ -2349,6 +2386,8 @@ await withApp(async ({ browser, origin }) => {
     record.calls.later = laterForms;
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
     for (const problem of later.problems) failures.push(`calls: ${problem}`);
+    failures.push(...wireFails('calls', later.fed));
+    await wireRest(later.page);
     await later.context.close();
     console.log(`calls: a first visit opens as ${key.first}; ${key.before === 'first' ? 'a key in the task that read it with the cover gone ends it' : 'the opening was over under the cover, its end by a key not measured'} (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
@@ -2356,7 +2395,7 @@ await withApp(async ({ browser, origin }) => {
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
   // staging Wind, as it stood, and the interface tells the same screen underneath.
   {
-    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    const { page, context, problems, fed } = await open('desktop', '/index.html#/wind', undefined, 'wire-live-desktop');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 1, null, { timeout: 120000 });
     // These lines judge what the world stages under Search, not the opening: it is ended by a key.
     await pastOpening(page, 'under');
@@ -2374,6 +2413,8 @@ await withApp(async ({ browser, origin }) => {
     if (before === null || after !== before) failures.push(`under: Search over Wind is staged by ${after}, Wind was staged by ${before}`);
     if (told !== 'wind') failures.push(`under: the interface tells ${told} under Search, wanted wind`);
     for (const problem of problems) failures.push(`under: ${problem}`);
+    failures.push(...wireFails('under', fed));
+    await wireRest(page);
     await context.close();
     console.log(`under: Search opened over Wind on a live page: the world is staged by ${after} (before: ${before}), the interface tells ${told} underneath`);
   }
@@ -2381,8 +2422,12 @@ await withApp(async ({ browser, origin }) => {
   // `drawer=standins`: only a capture address may ask for the stand-in drawer (the film tool's fast pass).
   {
     const drawerAt = async (url) => {
-      const { page, context } = await open('desktop', url);
+      const { page, context, fed } = await open('desktop', url, undefined, url.includes('mode=capture') ? null : 'wire-live-desktop');
       const drawer = await page.evaluate(() => window.drawn.info().world.drawer ?? null);
+      if (fed) {
+        failures.push(...wireFails('drawer', fed));
+        await wireRest(page);
+      }
       await context.close();
       return drawer;
     };
