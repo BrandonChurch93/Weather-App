@@ -33,6 +33,25 @@ export function travelOf(travel: number | undefined, windMph: unknown): number {
   return (travel ?? 0) * Math.min(3, Math.round((windMph as number) / 3) || 1);
 }
 
+/**
+ * THE KEPT SHARE (lab, the lead's D1664 item 1, Dec 14, 2026; D1525: never two bodies whole at once). In a move between Now and Places the
+ * chosen place's jar holds Now's kept sculpture while that body thins, and the jar's own puff stood whole beside it (SEEN by the land on
+ * iPhone Fog, the joint cell b77d447a, frames 128 and 136: two bodies in one jar). The one who stages the puff hands, among its object's
+ * values, `kept`: the share of the kept body still standing in the puff's seat, 0 to 1. The puff is drawn at 1 less it, on the road its own
+ * arrival goes (the march thins and its answer falls with the share squared, ../glass/vapour.ts, THE BODY LEAVES EVENLY), so it forms as the
+ * kept body thins and the seat never holds two whole. No word, not a number, or 0: none, and the body is drawn as it was, to the bit.
+ */
+export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
+  const kept = object.values.kept;
+  return typeof kept === 'number' && kept > 0 ? Math.min(kept, 1) : 0;
+}
+/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour less the kept share; none where there is neither. */
+export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
+  const a = object.arrival, kept = keptShareOf(object);
+  if (!a && kept === 0) return null;
+  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (1 - kept), opacity: a ? a.opacity : 1 };
+}
+
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
 export function createFreeBodyDrawer(context: PartContext, name: string): PartDrawer {
   const row = VAPOUR.bodies[name];
@@ -60,8 +79,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         if (!one) { one = { body: spare ?? createVapourBody(context, name), given: givenOf(object), key }; spare = null; bodies.set(object.id, one); }
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
-        const a = object.arrival;
-        one.given.arrival = a ? { glass: a.glass, vapour: a.vapour, opacity: a.opacity } : null;
+        one.given.arrival = bodyArrivalOf(object);
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);
