@@ -60,6 +60,14 @@ export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?:
   return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (1 - kept), opacity: a ? a.opacity : 1 };
 }
 
+/**
+ * How far a body has left with the view's tilt: none on a level view, all of it at the row's `gone` degrees (the
+ * Map's own tilt) and over, a line between, so no frame of the move steps. A row with none: it never leaves.
+ */
+export function goneOf(gone: number | undefined, pitchDeg: number | undefined): number {
+  return gone ? Math.min(Math.max((pitchDeg ?? 0) / gone, 0), 1) : 0;
+}
+
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
 export function createFreeBodyDrawer(context: PartContext, name: string): PartDrawer {
   const row = VAPOUR.bodies[name];
@@ -92,6 +100,8 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);
+        // THE TILT (D1515): a row with `gone` leaves as the camera tilts down to the Map. A pass with no camera of the frame's is level.
+        one.given.gone = goneOf(row.gone, (pass.frame.camera as { pitchDeg?: number } | undefined)?.pitchDeg);
         one.body.draw(pass, bodyModel(object, model), one.given);
         const info = one.body.info(); triangles += info.triangles; draws += info.draws;
       }

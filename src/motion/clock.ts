@@ -7,7 +7,7 @@ import { hashSeed, hashToUnit } from '../core/random';
 import { BEATS_PER_BAR } from '../core/settings';
 import { liveBarSeconds, motionAtFilmSeconds, motionAtSeconds, type FilmBar, type MotionBars } from '../core/time';
 import {
-  AWAY_LATER_LAUNCH_MINUTES, AWAY_TRAVEL_FROM_MINUTES, CYCLE_MARGIN, HALF_SPEED, HALF_SPEED_KINDS, LIGHTNING_GAP_BEATS,
+  APART_REDRAWS, AWAY_LATER_LAUNCH_MINUTES, AWAY_TRAVEL_FROM_MINUTES, CYCLE_MARGIN, HALF_SPEED, HALF_SPEED_KINDS, LIGHTNING_GAP_BEATS,
   LIGHTNING_GAP_SECONDS, LIVE_FRAME_CAP_SECONDS, LOOP_BARS, MAP_HOLD_BEATS, MAP_PLAY_BARS, MAP_PLAY_FALLBACK_BARS, MAP_STEPS,
   OTHER_BAR_STEP, PHASE_STEPS, REAL_SPEED, SCHEDULE_BARS, SKY_HOURS_PER_BEAT,
 } from './settings';
@@ -190,6 +190,11 @@ export interface EventLine {
   neverInside?: { name: EventName; clearBeats: Beats };
   /** "Never two in one beat" (3.21): two starts of the line stand at least this many beats apart, round the schedule. */
   apartBeats?: Beats;
+  /**
+   * One timetable for a screen's flashes (2.1, line 126; row 119 of kit/FAULTS.md): the starts of every line of the object whose name begins so
+   * count as the line's own for `apartBeats`, so a glow and a strike stand as far apart as two glows. Left out: the line's own starts alone.
+   */
+  apartWith?: string;
 }
 /** One start on the schedule: a whole beat from 0 up to the schedule's beats. */
 export interface ScheduledEvent { name: EventName; startBeat: Beats; lengthBeats: Beats }
@@ -226,16 +231,24 @@ export function eventSchedule(seed: number, objectName: string, lines: readonly 
   for (const { line, lineIndex } of order) {
     const slots = startSlots(line.starts ?? 'beat', objectSeed, lineIndex);
     const own: Beats[] = [];
+    // Whether `beat` stands at least `least` beats from every start the line counts as its own (`apartWith`), round the schedule.
+    const kin = line.apartWith;
+    const far = (beat: Beats, least: Beats): boolean => (kin === undefined ? own : events.filter((one) => one.name.startsWith(kin)).map((one) => one.startBeat)).every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= least);
     const free = (beat: Beats): boolean => {
       if (taken.has(beat)) return false;
       const out = line.neverInside;
       if (out && events.some((one) => one.name === out.name && (beatsOn(one.startBeat, beat, beats) < one.lengthBeats || beatsOn(beat, one.startBeat, beats) < out.clearBeats))) return false;
-      const apart = line.apartBeats;
-      return apart === undefined || own.every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= apart);
+      return line.apartBeats === undefined || far(beat, line.apartBeats);
     };
     for (let n = 0; n < line.timesPerSchedule; n += 1) {
       let slot = Math.floor(hashToUnit(objectSeed, lineIndex, n) * slots.length);
       let tried = 0;
+      // A flash is drawn again, not walked on: walked on, it stands on the first beat the gap lets, and the flashes tick. Of its draws the
+      // first that stands a beat clear of the gap is taken; with none, the first that keeps the gap; with none, it walks on, so none is lost.
+      if (kin !== undefined) {
+        const draws = Array.from({ length: APART_REDRAWS + 1 }, (_, again) => Math.floor(hashToUnit(objectSeed, lineIndex, n + again * line.timesPerSchedule) * slots.length));
+        slot = draws.find((one) => free(slots[one]!) && far(slots[one]!, line.apartBeats! + 1)) ?? draws.find((one) => free(slots[one]!)) ?? slot;
+      }
       while (!free(slots[slot]!)) {
         tried += 1;
         if (tried >= slots.length) throw new Error(`${objectName}: no place on the schedule is left for ${line.name} ${n + 1} of ${line.timesPerSchedule} that keeps its rule.`);

@@ -126,6 +126,8 @@ export interface BodyGiven {
   tone?: readonly [number, number, number] | null;
   /** How many whole lengths of its pattern the body's read travels a loop, toward +x of its own frame (MOTION 2: a Stream). None or 0: it stands. */
   travel?: number;
+  /** How far the body has left with the view's tilt, 0 to 1 (./parts.ts, goneOf): its vapour's share is taken down by that much. None or 0: all of it stands. At 1 nothing is drawn. */
+  gone?: number;
 }
 
 export interface VapourBody {
@@ -316,9 +318,14 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // at every step of level (the pipeline of a level is a new one, and its frame with it) and at every new shape.
       if (!made || made.frame !== frame || !same(made.of, given)) { if (made) { spent?.dispose(); spent = made.march; } made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
       const a = given.arrival ?? null;
+      // THE BODY LEAVES WITH THE TILT (the lead's ruling D1515, Dec 13): what is left of it is its vapour's share,
+      // in a line down to none, so no frame steps; at none nothing is drawn and nothing is counted. The body made
+      // above is kept, so coming back to a level view links no program anew.
+      const stays = 1 - Math.min(Math.max(given.gone ?? 0, 0), 1);
+      if (!(stays > 0)) { if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; } return false; }
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 }, tone: given.tone ?? null });
+      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 }, tone: given.tone ?? null });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

@@ -16,7 +16,7 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -682,6 +682,49 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(bodyTravel(0, 0.7, tileM)).toBe(0);
     // Every read's tile divides the still read's: a whole length of it is a whole number of each.
     for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
+  });
+  it("the bank leaves with the tilt (the lead's ruling D1515, Dec 13): whole on a level view, less in a line as the camera tilts down, not drawn at the Map's own tilt; no other row leaves", () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { camera: { map: { pitchDeg: number } } };
+    expect(FOG.gone).toBe(config.camera.map.pitchDeg);
+    expect(Object.entries(VAPOUR.bodies).filter(([, row]) => row.gone !== undefined).map(([name]) => name)).toEqual(['fog-bank']);
+    // The share: none on a level view (Now's camera stands at 0), all at the Map's tilt and over, a line between.
+    expect([0, 15, 30, 60, 75, -5].map((deg) => goneOf(FOG.gone, deg))).toEqual([0, 0.25, 0.5, 1, 1, 0]);
+    expect(goneOf(undefined, 60)).toBe(0); expect(goneOf(FOG.gone, undefined)).toBe(0);
+    // No step: a quarter of a degree of tilt never takes more than its own share of the bank.
+    for (let deg = 0; deg < 60; deg += 0.25) expect(goneOf(FOG.gone, deg + 0.25) - goneOf(FOG.gone, deg)).toBeCloseTo(0.25 / 60, 12);
+    // The body: what is left is its vapour's share; at none it draws nothing and counts nothing, and it comes back whole.
+    const frame = doorFrame(); frame.uVLoop = { value: 0 };
+    const drawn: THREE.ShaderMaterial[] = [];
+    const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
+    publishGlass(renderer, frame);
+    const left = (gone: number | undefined, arrival: { glass: number; vapour: number; opacity: number } | null = null) => {
+      const before = drawn.length, drew = body.draw(doorPass('behind', 'desktop', 'high', 0), new THREE.Matrix4(), { boxM: BOX, masses: bankShape.lobes, gone, arrival });
+      return { drew, draws: drawn.length - before, vapour: drew ? (drawn[drawn.length - 1].uniforms.uVArrival.value as THREE.Vector3).y : null };
+    };
+    expect(left(undefined)).toEqual({ drew: true, draws: 1, vapour: 1 }); expect(left(0)).toEqual({ drew: true, draws: 1, vapour: 1 });
+    expect(left(0.5).vapour).toBe(0.5); expect(left(0.25, { glass: 1, vapour: 0.8, opacity: 0.5 }).vapour).toBeCloseTo(0.3, 12);
+    expect(left(0.999).vapour).toBeCloseTo(0.001, 12); expect(body.info().draws).toBe(1);
+    expect(left(1)).toEqual({ drew: false, draws: 0, vapour: null }); expect(body.info().draws).toBe(0); expect(body.info().triangles).toBe(0);
+    expect(left(1.5)).toEqual({ drew: false, draws: 0, vapour: null });
+    expect(left(0)).toEqual({ drew: true, draws: 1, vapour: 1 });
+    publishGlass(renderer, null);
+    // The drawer hands the body the tilt of the pass's own camera: at the Map's tilt the bank's drawer draws nothing.
+    let make: ((context: never) => { draw(pass: PartPass): void; info(): { draws: number }; dispose(): void }) | null = null;
+    registerVapourParts((name, factory) => { if (name === 'fog-bank') make = factory as never; });
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const drawer = make!({ renderer: r.renderer, config: {}, seed: 7 } as never);
+    publishGlass(r.renderer, doorFrame());
+    const tilted = (pitchDeg: number | null) => {
+      const pass = doorPass('behind', 'desktop', 'high', 0, [object(BOX)]);
+      if (pitchDeg !== null) (pass.frame as unknown as { camera: { pitchDeg: number } }).camera = { pitchDeg };
+      r.see(...pipelinePx('behind', 'desktop', 1408, 792, 2)); r.log.length = 0; drawer.draw(pass);
+      return { draws: r.log.filter((line) => line.startsWith('draw')).length, counted: drawer.info().draws };
+    };
+    const level = tilted(0);
+    expect(level.draws).toBeGreaterThan(0); expect(level.counted).toBeGreaterThan(0); expect(tilted(null)).toEqual(level); expect(tilted(30)).toEqual(level);
+    expect(tilted(config.camera.map.pitchDeg)).toEqual({ draws: 0, counted: 0 }); expect(tilted(0)).toEqual(level);
+    publishGlass(r.renderer, null); drawer.dispose();
   });
   it('the drawer: the frame moves against the body, right to left so the read travels left to right, and the masses step from place to place with it, so the outline travels and the loop closes', () => {
     const frame = doorFrame(); frame.uVLoop = { value: 0 }; frame.uLoop = { value: 0.77 }; // the vapour's own share of the loop is what the drawer reads; the world's own is not asked
