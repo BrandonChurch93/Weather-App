@@ -102,6 +102,11 @@ export const VAPOUR = {
    * eye; MEASURED on iPad Fog 1 PM, its px as a share of the sky patch beside the jar: mean 0.56, 0.52, 0.56 at frames 204, 208, 212,
    * the darkest tenth 0.33, 0.28, 0.29). Now `keptTone` 0.25 and `pale` 1: a lit grey vapour with its own shade from the first frame,
    * paling straight with the rise (SEEN at frame 206 on both sizes, six rows in one sitting: 0.4 and 0.6 stood near white at once).
+   * THE STORM'S BODY OUT OF ITS GLASS (lab, the lead's order of 12:36 PM, item 3, Dec 14, 2026, 4:35 PM MT). `goes`: the row a kind's
+   * body goes to as its glass goes, by `looseBy` (./index.ts). The Thunderstorm's own row is fitted to be seen through its dark glass
+   * (bright 1.5): carried to its jar with no glass it stood a WHITE flat ragged card from frame 150 to 204 and then a slate storm
+   * cloud (SEEN, iPad and iPhone Thunderstorm 1 PM, Now to Places, the joint head b830b3b5). With the jar's row it is one slate body
+   * all the way (SEEN, iPad, 14 frames 150 to 212).
    * THE KEPT BODY IS LIT AS ITS GLASS GOES (lab, D1854: "look at its light at glass share 0 as well as its density", 3:45 PM MT). `lit`:
    * the kept kind's `bright` grows by this share of itself as its glass goes, with the loosening and by the same power (./index.ts): at
    * frame 200 the loosened Fog body stood as dark unlit lumps over the lit heap. SEEN on iPad Fog 1 PM at frames 200 and 202, seven rows
@@ -122,7 +127,7 @@ export const VAPOUR = {
    * small shaded cloud over the kept smoke at frame 202 that swells to its whole size at frame 206, on iPad and iPhone.
    * WRONG STILL: on an iPhone the kept smoke is slate on the slate sea and reads faintly at frames 200 and 201.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 3, small: 0.4, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, goes: { thunderstorm: 'jar-thunder' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 3, small: 0.4, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall

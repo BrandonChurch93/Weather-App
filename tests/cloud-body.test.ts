@@ -1087,6 +1087,26 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // The puff's own light stands under 1 on its top, so the top has form and is no plain white at rest.
     expect(VAPOUR.kinds['jar-puff']!.bright).toBeLessThan(0.6);
   });
+  it("the storm's body goes to its jar's row as its glass goes: in its glass its own row to the bit, with no glass the jar's row, between them by the glass's share with no step (lab, the lead's order of 12:36 PM item 3, Dec 14, 2026)", () => {
+    const ctx = { seed: 7, widthM: 1.2, lowM: 0.2, heightM: 0.9, kind: 'thunderstorm' };
+    const made = { noise: { value: null }, blue: { value: null } };
+    const own = vapourUniforms(ctx, made), storm = vapourUniforms(ctx, made), jar = vapourUniforms({ ...ctx, kind: 'jar-thunder' }, made);
+    const rowOf = (u: typeof own): number[] => [...(u.uVKind!.value as THREE.Vector4).toArray(), ...(u.uVGain!.value as THREE.Vector3).toArray(), u.uVShade!.value as number, ...(u.uVFill!.value as THREE.Vector4).toArray(), ...(u.uVLit!.value as THREE.Vector3).toArray(), u.uVHaze!.value as number, u.uVMilk!.value as number, u.uVAir!.value as number, u.uVGrain!.value as number];
+    expect(VAPOUR.kept.goes).toEqual({ thunderstorm: 'jar-thunder' });
+    updateVapourUniforms(storm, { kind: 'thunderstorm' }); updateVapourUniforms(jar, { kind: 'jar-thunder' });
+    expect(rowOf(storm)).not.toEqual(rowOf(jar));
+    updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: 1, vapour: 1, opacity: 1 } }); expect(rowOf(own)).toEqual(rowOf(storm));
+    updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: 0, vapour: 1, opacity: 1, kept: true } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(rowOf(jar)[k]!, 6));
+    updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: 0, vapour: 1, opacity: 0.3 } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(rowOf(jar)[k]!, 6));
+    for (let i = 40; i >= 0; i--) {
+      updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: i / 40, vapour: 1, opacity: 1 } });
+      const share = (1 - i / 40) ** VAPOUR.kept.looseBy, a = rowOf(storm), b = rowOf(jar);
+      rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(a[k]! + (b[k]! - a[k]!) * share, 6));
+    }
+    // A kind with no word keeps its own row with no glass; a move between two kinds is the move's alone.
+    const rain = vapourUniforms({ ...ctx, kind: 'rain' }, made), still = vapourUniforms({ ...ctx, kind: 'rain' }, made);
+    updateVapourUniforms(still, { kind: 'rain' }); updateVapourUniforms(rain, { kind: 'rain', arrival: { glass: 0, vapour: 1, opacity: 1 } }); expect(rowOf(rain)).toEqual(rowOf(still));
+  });
   it("a body kept in a jar goes to the row of the body that forms in its place as it falls: whole, its own row to the bit; gone, that row; a kind with no word keeps its own", () => {
     const ctx = { seed: 7, widthM: 1.2, lowM: 0.2, heightM: 0.9, kind: 'fog' };
     const made = { noise: { value: null }, blue: { value: null } };
@@ -1126,7 +1146,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 0, kept: true } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(loosened(rowOf(puff))[k]!, 6));
     // A kind with no word: its own row, kept or not. A move between two kinds goes by the move's own share.
     const storm = vapourUniforms({ ...ctx, kind: 'thunderstorm' }, made);
-    updateVapourUniforms(own, { kind: 'thunderstorm', arrival: { glass: 0, vapour: 1, opacity: 0.3, kept: true } }); expect(rowOf(own)).toEqual(rowOf(storm));
+    // Restated Dec 14, 2026, 4:38 PM MT (lab, the lead's order of 12:36 PM item 3; settings.ts, THE STORM'S BODY OUT OF ITS GLASS): the Thunderstorm now has a
+    // word of its own (`goes`), held in the test above this one, so the kind with no word here is Rain. The storm's row is still the end of the move below.
+    const rain = vapourUniforms({ ...ctx, kind: 'rain' }, made); updateVapourUniforms(rain, { kind: 'rain' });
+    updateVapourUniforms(own, { kind: 'rain', arrival: { glass: 0, vapour: 1, opacity: 0.3, kept: true } }); expect(rowOf(own)).toEqual(rowOf(rain));
     updateVapourUniforms(own, { kind: 'fog', between: { from: 'fog', to: 'thunderstorm', share: 1 }, arrival: { glass: 0, vapour: 1, opacity: 0.3, kept: true } }); rowOf(own).forEach((x, k) => expect(x).toBeCloseTo(rowOf(storm)[k]!, 6));
   });
   it("the jar's puff is a heap of its own masses: a row along the floor, heads over the gaps between them, its base in shade and its heads under the frame's white", () => {
