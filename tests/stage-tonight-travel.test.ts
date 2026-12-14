@@ -107,6 +107,28 @@ describe('LAB: Now into Tonight, the hours travel from the ring', () => {
       for (const { ring } of ends(b, a)) expect(last.find((object) => object.id === ring.id)).toEqual(b.objects.find((object) => object.id === ring.id));
       for (const objects of frames) expect(new Set(objects.map((object) => object.id)).size).toBe(objects.length);
     });
+    it(`${layout}: the ring keeps the place of every hour that travels, there and back, and nothing of the place-giver stands`, () => {
+      expect(PAIR.placeGiver).toBeDefined();
+      for (const [from, to] of [['/now', '/tonight'], ['/tonight', '/now']] as const) {
+        const { frames, a, b } = walk(shown(from, layout), shown(to, layout));
+        const now = from === '/now' ? a : b, rings = ringHours(now), ringPart = rings[0].part;
+        const pairs = from === '/now' ? ends(a, b) : ends(b, a);
+        // While the ring's end is staged at all (the move's own frames), its part holds as many hours as the ring has, each at its rest place.
+        for (const [f, objects] of frames.entries()) {
+          const inPart = objects.filter((object) => object.part === ringPart && typeof object.values.hour === 'number');
+          if (inPart.length === 0) continue;
+          expect(inPart.length, `${from}, frame ${f}`).toBe(rings.length);
+          for (const { ring } of pairs) {
+            const giver = objects.find((object) => object.id === PAIR.placeGiver + ring.id);
+            if (objects.some((object) => object.id === ring.id && object.part === ringPart)) { expect(giver, `${from}, frame ${f}`).toBeUndefined(); continue; }
+            expect(giver, `${from}, frame ${f}, ${ring.id}`).toBeDefined();
+            expect(giver!.at.position).toEqual(ring.at.position);
+            expect(giver!.box).toEqual(ring.box);
+            expect([giver!.arrival?.glass, giver!.arrival?.vapour, giver!.arrival?.opacity]).toEqual([0, 0, 0]);
+          }
+        }
+      }
+    });
   }
 });
 
