@@ -267,7 +267,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform float uOpenAll; uniform vec4 uThread; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec2 uPartTie; uniform vec4 uKnot; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 // A thread's own light: the least share of it, the skew of its seed toward that least, and the whole's gain.
 float ownLight(vec3 by, float seed){ return by.z * mix(by.x, 1.0, safePow(seed, by.y)); }
@@ -347,6 +347,12 @@ void main(){
   float partUp = clamp(fr / max(share, 1e-3), 0.0, 1.0);
   partWide *= mix(1.0, mix(uPartShape.y, 1.0, smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp))), vLead.x * (1.0 - night));
   float partLight = mix(uPartShape.z, 1.0, mix(fract(n0 * 29.3 + 0.13), wideBy, uPartTie.x));
+  // LAB (row 503): a fleck that rides on the thread (uKnot: the share of the parts that carry one, its half length in
+  // floors, its width and its light in the thread's own). A short round mark at a seeded place in its part: the thread
+  // runs on under it. With a share of 0 no part carries one and nothing here is read.
+  float knot = 0.0;
+  if (uKnot.x > 0.0) { float knotAt = mix(0.2, 0.8, fract(n0 * 71.9 + 0.11)); float knotD = (fr - knotAt) * lenFloors / nParts / max(uKnot.y, 1e-3); knot = step(fract(n0 * 197.1 + 0.53), uKnot.x) * exp(-knotD * knotD) * vLead.x * (1.0 - night); }
+  partWide *= mix(1.0, uKnot.z, knot);
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
   // The foot (D217): where a streak ends in a drop, the thread widens into it over its last share, so the drop is
   // the thread's own swelling and not a dot set on a line's end.
@@ -379,6 +385,7 @@ void main(){
   // not a lamp (the lead's order of Dec 6, 3:37 AM MT): seen through, it keeps this share of its light inside and
   // its light whole only along its edge on the sun's side, one bright rim and no glow.
   hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell) * (1.0 - night)); // by night one unbroken stroke
+  hair *= mix(1.0, uKnot.w, knot * (1.0 - swell));
   float swellIn = 0.0;
   if (seen || fat) {
     swellIn = smoothstep(1.15, 0.95, abs(across)); // the swelling has a drop's clean outline, not a line's soft fall

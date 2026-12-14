@@ -506,6 +506,9 @@ export const RAIN = {
       // LAB (row 503): `tie`: `light` is the share by which a part's light goes by its width's seed (the wide parts the
       // bright ones), `few` the share by which the wide parts are the few. Both 0: the standing thread.
       tie: { light: 0.0, few: 0.0 },
+      // LAB (row 503): `knot`: a fleck that rides on the thread: `share` of the parts carry one (0: none, the standing
+      // thread), `longFloors` its half length, `wide` and `light` its width and light in the thread's own.
+      knot: { share: 0.0, longFloors: 0.3, wide: 4.0, light: 1.5 },
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).
       bend: [0.55, 1.8] } },
