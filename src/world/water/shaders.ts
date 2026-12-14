@@ -79,7 +79,7 @@ uniform vec4 uStormLook;   // the storm kind's own look: its body's light times 
 ${TUBE_UNIFORMS_GLSL}#define TILE_GAIN_T ${f(WATER.tileGain, 2)}
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
 uniform float uPlateSoft;  // the share of the long waves alone in the push of a plate's tight image (see settings, plateImageSoft)
-uniform vec2 uPlateTop;    // the shares of a plate's top between which its tight image's mark fades out, this layout's (see settings, plateTopBy)
+uniform vec3 uPlateTop;    // the shares of a plate's top between which its tight image's mark fades out, this layout's (see settings, plateTopBy)
 uniform vec3 uPlateDim;    // the share of its light a plate's tight image keeps, and the brightest channel from which and by which a glint keeps the whole (see settings, plateImageDim, plateImageGlint)
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
@@ -353,10 +353,19 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       // The depth is read at its nearest texel and the colour smooth, so a thing's colour reaches half a texel past
       // its depth on each side (the pale row left on iPhone under the first plate in rainbow). The depth is read
       // twice, half above and below, and the thing is taken where either sees it: hit is its distance, 0 with none.
-      float hit = 0.0;
+      float hit = 0.0; float hitR = 0.0; float hitMix = 0.0; float hitX = (muv + mo).x;
+      // LAB (D1473 cell 2, iPhone): the depth is still read at its nearest texel, but at the two texels the place lies
+      // between across the row, and the cut is blended between them, so its stairs get ramps for risers. With
+      // uPlateTop.z 0 the read is the old one.
+      if(uPlateTop.z > 0.0){ float mw = float(textureSize(uMirror, 0).x); hitMix = fract(hitX * mw - 0.5); hitX = (floor(hitX * mw - 0.5) + 0.5) / mw; }
       for(int k = -1; k < 2; k += 2){
-        float hk = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, muv + mo + vec2(0.0, float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y))).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
+        vec2 dk = vec2(hitX, (muv + mo).y + float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y));
+        float hk = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, dk).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
         hit = max(hit, hk * step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hk - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)));
+        if(uPlateTop.z > 0.0){ // LAB (D1473 cell 2): the same read one texel to the right, for the blend across
+          float hr = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, dk + vec2(1.0 / float(textureSize(uMirror, 0).x), 0.0)).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
+          hitR = max(hitR, hr * step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hr - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)));
+        }
       }
       for(int i = 0; i < ${WATER.platesMost}; i++){
         vec2 to = uPlates[i].xy - uCamPos.xz; float rad = uPlates[i].z; float top = max(uPlates[i].w, 1e-6);
@@ -366,7 +375,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         float high = (first - toWater) * down / lev; // how high over the water the mirrored ray enters the disc
         plate = max(plate, step(1e-5, rad) * step(1e-5, uPlates[i].w) * (1.0 - smoothstep(rad, rad * ${f(1 + WATER.plateEdge)}, miss)) * step(first, mid + halfChord + 1e-6)
           * (1.0 - smoothstep(uPlateTop.x * top, uPlateTop.y * top, high))
-          * (1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));
+          * mix(1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord), 1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hitR - mid - halfChord), hitMix));
       }
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and

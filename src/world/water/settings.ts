@@ -639,6 +639,8 @@ export const WATER = {
   // MON's plate in Dust at the flash's peak). On iPhone the mark ends inside the outline, so the image fades out
   // before the mirror's own edge is reached. Desktop and iPad keep plateTopShare's pair to the digit.
   plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.6 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.92 } },
+  // LAB (D1473 cell 2): 1 blends the depth cut of a plate's tight image across the mirror's texels (shaders, uPlateTop.z); 0 is the old read.
+  plateCutSoft: { desktop: 0, ipad: 0, iphone: 1 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   plateEdge: 0.05,
   // THE TICK BY A PLATE (iPad at night, by the plate of SAT; the lead's order of Dec 7, 2026: "one read of the
   // mirror's depth inside a plate's width"). The plate's mark is worked from its disc and height and reaches a
