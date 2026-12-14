@@ -83,7 +83,8 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
         if (!icon) { wrong.push(`day ${day}, frame ${f}: no icon`); return; }
         const under = !pillar || topOf(pillar) < 0;
         if (!under && crowned < 0) crowned = f;
-        const off = across(icon.at.position, plateAt);
+        // The plate goes across with the crown that rises beneath it (the lead's D1424), so the icon is measured against its plate where the plate stands at this frame; before, against the plate's place at frame 0.
+        const off = across(icon.at.position, plate ? plate.at.position : plateAt);
         if (off > NEAR && left < 0) left = f;
         if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
         if (under && !plate) wrong.push(`day ${day}, frame ${f}: no plate and the crown under the sea`);
