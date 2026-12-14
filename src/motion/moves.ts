@@ -89,7 +89,18 @@ export const MOVES = Object.fromEntries([
  * icon never hangs over a plate that has gone), and are at rest half a beat before the end, so a pillar's foot is past the
  * week's day words as early as it was.
  */
-/** SCRATCH, measure only (D1791): the lift this much earlier, in beats (0.42 of a frame at 60 a beat), so the crown breaks the sea just after a whole frame. */
+/**
+ * LAB ONLY (the lead's D1791, Dec 14, 2026; kit/FAULTS.md row 594; KEEPER's yes of 9:46 AM MT). The lift this much earlier, in beats:
+ * 0.42 of a frame of the 60 a second grid at the film's beat. It sets where the crossing stands ON a frame and nothing else: on a
+ * live page, whose frames fall anywhere, it changes nothing a viewer can tell. WHY: from beat 1 the crown broke the sea at frame
+ * 79.54, so frame 80 drew it 0.46 of a frame grown, a dash about 10 px wide under a hanging icon (Desktop, MEASURED 0.30 to 0.79 mm
+ * over the sea). With this it breaks at frame 79.12 and frame 80 draws it 0.88 of a frame grown (0.59 to 1.53 mm; about 35 px),
+ * and the plate's top is still over the sea at frame 79 (under at 79.02), so no frame is bare. The row's icons, their pillars and
+ * the plates all read `WEEK_LIFT_BEATS`, so the three start together still, and `WEEK_PLATES_UNDER_BEAT` moves with it by its own
+ * sum. HELD by tests/stage-rise.test.ts ('the crossing stands on the frame grid': the crown's first frame over the sea finds it
+ * 0.8 of a frame grown or more, with the plate over the sea on the frame before) and by its count of bare frames: do not round it
+ * back to 1 and 3.5.
+ */
 export const WEEK_LIFT_ON_GRID_BEATS = 0.42 / 60;
 export const WEEK_LIFT_BEATS = [1 - WEEK_LIFT_ON_GRID_BEATS, 3.5 - WEEK_LIFT_ON_GRID_BEATS] as const;
 /**

@@ -14,7 +14,8 @@ import type { Staged } from '../src/scenes/contract';
 import { PLATE_DRAUGHT_SHARE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { ROD } from '../src/world/stage/settings';
-import { CROWN_ROUND_KEY } from '../src/motion/settings';
+import { CROWN_AT_SEA_WAY, CROWN_ROUND_KEY } from '../src/motion/settings';
+import { timeOfWay } from '../src/motion/ease';
 
 const config = loadConfig();
 const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
@@ -149,6 +150,18 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
 });
 
 // LAB ONLY (D1618, row 594): the plate's disc draws in to its crown by the crown's rounding, which the stage writes on the rod.
+/** The least the crown has grown, in frames, on the first frame it is over the sea (src/motion/moves.ts, `WEEK_LIFT_ON_GRID_BEATS`; the lead's D1791: at 0.46 it was a dash). */
+const CROWN_FIRST_FRAME_GROWN_LEAST = 0.8;
+describe('the crossing stands on the frame grid', () => {
+  it('the crown breaks the sea just after a whole frame, and the plate\'s top goes under between that frame and the break', () => {
+    const framesABeat = FRAMES / 4;
+    const breaks = (motion.WEEK_LIFT_BEATS[0] + timeOfWay('swell', CROWN_AT_SEA_WAY) * (motion.WEEK_LIFT_BEATS[1] - motion.WEEK_LIFT_BEATS[0])) * framesABeat;
+    const under = breaks - motion.WEEK_PLATE_LEADS_CROWN_BEATS * framesABeat;
+    expect(Math.ceil(breaks) - breaks).toBeGreaterThanOrEqual(CROWN_FIRST_FRAME_GROWN_LEAST);
+    expect(under).toBeGreaterThan(Math.floor(breaks));
+    expect(under).toBeLessThan(breaks);
+  });
+});
 describe('the word the plates read of a crown is the word the rods are drawn by', () => {
   it('the plate\'s drawn top is under its box by the draught the family draws it at', () => {
     expect(PLATE_TOP_UNDER_BOX).toBe(PLATE_DRAUGHT_SHARE);
