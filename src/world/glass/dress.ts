@@ -100,6 +100,11 @@ export interface GlassDressOptions {
    */
   pieceLook?: boolean;
   /**
+   * LAB (the lead's D1804 (2); the world's builder's form of the small icons' builder's draft, Dec 14, 2026; LAB ONLY). With `pieceLook` and `inner`: a piece's look may name a THIRD share, of the
+   * body's own lights (the gleam of `inner`): 0: that piece shows none of them, 1 or not given: all, as before. A dress that does not name this carries no line and no uniform of it.
+   */
+  pieceOwn?: boolean;
+  /**
    * A mesh of pieces only: the most pieces THIS dress's one mesh may name, the length of its own lists of places and
    * looks (the vertex text's GLASS_PIECES). A whole number from 1 to GLASS.piecesCap. Left out: GLASS.piecesMost, as
    * every pieced dress had. Asked by the rain's builder for the snow's flecks (Dec 12, 2026): more flecks to a draw
@@ -279,7 +284,7 @@ export interface GlassDress {
    * each piece in the model's space, by its number; a piece with no place given stands unmoved. Given to a mesh that
    * names none, it throws.
    */
-  draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean;
+  draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | readonly [number, number, number] | undefined)[]): boolean;
   /**
    * The body's own lights for the draws that follow (until it is called again): at most GLASS.innerMost of them, in the
    * model's space. An empty list: none. Throws where the dress named no `inner`, or where the list is too long.
@@ -410,6 +415,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const lookU = { value: Array.from({ length: most }, () => new THREE.Vector2(1, 1)) };
   const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: most } } : {};
   if (opts.pieceLook && pieced.defines) pieced.defines.GLASS_PIECE_LOOK = 1;
+  if (opts.pieceOwn && !(opts.pieceLook && opts.inner)) throw new Error('dressGlass: `pieceOwn` is for a dress that names `pieceLook` and `inner`');
+  const ownU = { value: Array.from({ length: most }, () => 1) }; // LAB (D1804 (2)): each piece's share of the body's own lights
+  if (opts.pieceOwn && pieced.defines) pieced.defines.GLASS_PIECE_OWN = 1;
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },
     uFloorM: { value: opts.floorM ?? GLASS.floorM },
@@ -423,6 +431,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (opts.rimFar !== undefined) own.uRimFar = { value: new THREE.Vector4(opts.rimFar.rgb[0], opts.rimFar.rgb[1], opts.rimFar.rgb[2], opts.rimFar.share) };
   if (pieces > 0) own.uPiece = pieceU;
   if (opts.pieceLook) own.uPieceLook = lookU;
+  if (opts.pieceOwn) own.uPieceOwn = ownU;
   // The body's own lights: the lists' whole length, none of them lit until `inner` is called.
   if (opts.inner && opts.body !== 'solid') throw new Error('dressGlass: `inner` is for a solid body');
   const gleamAt = Array.from({ length: GLASS.innerMost }, () => new THREE.Vector4());
@@ -444,7 +453,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(opts.pieceOwn ? { pieceOwn: true } : {}), ...(small && opts.seenWide !== undefined && opts.seenWide > 0 ? { wide: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}), ...(bodied && opts.milk?.grey ? { grey: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -595,7 +604,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       // A cut body's mirror hands out its waterline as alpha (shaders.ts, WATER_CUT_MIRROR): it is drawn with the blend and holds the cut's uniform beside its own.
       const cutMirror = (material: THREE.ShaderMaterial): THREE.ShaderMaterial => { if (cut) { material.transparent = true; material.uniforms = { ...material.uniforms, ...cut }; } return material; };
       m = {
-        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU, ...(opts.pieceLook ? { uPieceLook: lookU } : {}) } } : {}) }),
+        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU, ...(opts.pieceLook ? { uPieceLook: lookU } : {}), ...(opts.pieceOwn ? { uPieceOwn: ownU } : {}) } } : {}) }),
         glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, eyeOwn), uniforms: cut ? { ...eyeUniforms, ...cut } : eyeUniforms, ...pieced, ...(arrives || shellArrives ? FORMING_BLEND : {}) }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
@@ -628,7 +637,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   object.frustumCulled = false; object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(object);
 
-  function draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean {
+  function draw(pass: { name: string; camera: THREE.Camera; frame?: { motionBars: number; reducedMotion?: boolean } }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | readonly [number, number, number] | undefined)[]): boolean {
     if (looks && !opts.pieceLook) throw new Error('GlassDress.draw: looks given for pieces, but the dress named no `pieceLook`');
     if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');
     const u = live.get(renderer);
@@ -639,6 +648,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       if (!place) pieceU.value[i].identity(); else if (place instanceof THREE.Matrix4) pieceU.value[i].copy(place); else pieceU.value[i].fromArray(place);
       const look = looks?.[i];
       lookU.value[i].set(look?.[0] ?? 1, look?.[1] ?? 1);
+      if (opts.pieceOwn) ownU.value[i] = (look as readonly number[] | undefined)?.[2] ?? 1;
     }
     // The swirl's own flow (shaders.ts, uFireSwirlFlow): the loop's share by the frame's bars; reduced motion runs it over two loops (kit/spec/MOTION.md 2.4: swirls at half speed; as the vapour's loop, pipeline.ts).
     // A pass that carries no frame draws the loop's start.

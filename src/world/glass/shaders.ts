@@ -23,6 +23,9 @@ attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
 #ifdef GLASS_PIECE_LOOK
 uniform vec2 uPieceLook[GLASS_PIECES]; varying vec2 vPieceLook;
 #endif
+#ifdef GLASS_PIECE_OWN
+uniform float uPieceOwn[GLASS_PIECES]; varying float vPieceOwn;
+#endif
 varying vec3 vWp, vN; varying float vR;
 #ifdef GLASS_RING
 uniform vec2 uRingShift;
@@ -30,6 +33,9 @@ uniform vec2 uRingShift;
 void main(){
 #ifdef GLASS_PIECE_LOOK
   vPieceLook = uPieceLook[int(aPiece + 0.5)];
+#endif
+#ifdef GLASS_PIECE_OWN
+  vPieceOwn = uPieceOwn[int(aPiece + 0.5)];
 #endif
 #ifdef GLASS_PIECES
   mat4 own = modelMatrix * uPiece[int(aPiece + 0.5)];
@@ -817,6 +823,8 @@ export interface GlassOwn {
    * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
    */
   pieceLook?: boolean;
+  /** LAB (the lead's D1804 (2); the world's builder's form of the small icons' builder's draft, Dec 14, 2026): with `pieceLook` and `gleam`, each piece takes its own share of the body's own lights (./dress.ts, `pieceOwn`). Left out: the text is as before. */
+  pieceOwn?: boolean;
   /**
    * The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the vapour's seam, D109). Left out:
    * the glass marches its own vapour where it stands. 'march': this text draws the march alone, premultiplied colour
@@ -965,7 +973,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.pieceOwn && own.gleam ? 'varying float vPieceOwn;\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 #ifdef GLASS_RING
 uniform vec2 uRing;
 #endif
@@ -1741,7 +1749,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 ${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR + (own.slabWallDay ? SLAB_WALL_DAY_IS : '') : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
-${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
+${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0))' + (own.pieceOwn ? ' * vPieceOwn' : '') + '; // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
