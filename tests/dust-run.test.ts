@@ -450,7 +450,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('* feather;');
     // Since Dec 13, 2026 its dark is strands about that line, not the band itself (was: '(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))'): the first bent by the widest billow and the next, a lesser second beside it.
     expect(RUN_FRAG).toContain('float bent = sy + uRunSmokeOff + uRunStrand.x * (f1 - 0.5) + uRunTear.w * uRunStrand.x * (f2 - 0.5);');
-    expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(second))));');
+    expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));');
     const T = S.strand;
     expect(T.bend).toBeGreaterThan(0);
     expect(T.lesser).toBeGreaterThan(0);
@@ -523,7 +523,26 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.thin).toBeLessThan(RUN.plume.thin);
     expect(RUN.dark.smoke.thrownUnder[0]).toBeLessThan(RUN.dark.smoke.thrownUnder[1]);
     expect(RUN_FRAG).toContain('* (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)) * smoothstep(uRunThrown.y, uRunThrown.z, powder)');
-    expect(RUN_FRAG).toContain('* (1.0 - uRunHaze.y * stands), haze), 1.0, core)');
+    expect(RUN_FRAG).toContain('* (1.0 - uRunHaze.y * stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands)))');
+    // A spray of coarser grit under the root: fewer grains outward (a grain's cut rises), each as dark as the next, within the root's length.
+    const S = RUN.dark.smoke;
+    expect(S.spray.to).toBeGreaterThan(0);
+    expect(S.spray.to).toBeLessThanOrEqual(S.rootTo);
+    expect(S.spray.cells[0]).toBeLessThan(S.strand.powder[0]);
+    expect(S.spray.cells[1]).toBeLessThan(S.strand.powder[1]);
+    expect(S.spray.cut[0]).toBeGreaterThan(0);
+    expect(S.spray.cut[0] + S.spray.cut[1]).toBeLessThanOrEqual(1);
+    expect(RUN_FRAG).toContain('float cut = mix(1.0, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));');
+    // No dark stain behind the words: near type the dark gives up a share of what it hides, and none of it away from type.
+    expect(S.stain[0]).toBeGreaterThan(0);
+    expect(S.stain[0]).toBeLessThan(1);
+    expect(S.stain[1]).toBeGreaterThan(0);
+    expect(S.stain[1]).toBeLessThan(1);
+    expect(S.word).toBe(0.5);
+    // The root keeps all its dark to a share of the way and is gone at its end; the strands' band is wider at the far end.
+    expect(S.rootFrom).toBeGreaterThan(0);
+    expect(S.rootFrom).toBeLessThan(S.rootTo);
+    expect(S.strand.wider).toBeGreaterThanOrEqual(1);
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
