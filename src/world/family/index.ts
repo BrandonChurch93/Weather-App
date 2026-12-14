@@ -280,12 +280,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
 }
 
 /** LAB: a lab page's numbers for the week's lone sun (`window.__LAB.sun`: `shape`, `fire`, `glow`, `amber`, `blur`, `rim`, `rimThin`, `rimTint`, `bubbles`); none on any other page. */
-type LabSun = { shape?: SunShape; fire?: Partial<NonNullable<GlassDressOptions['fire']>>; glow?: number; amber?: readonly [number, number, number]; blur?: number; rim?: number; rimThin?: number; rimTint?: readonly [number, number, number]; bubbles?: boolean; reachM?: number };
+type LabSun = { shape?: SunShape; fire?: Partial<NonNullable<GlassDressOptions['fire']>>; glow?: number; amber?: readonly [number, number, number]; blur?: number; rim?: number; rimThin?: number; rimTint?: readonly [number, number, number]; bubbles?: boolean; reachM?: number; sheen?: number };
 const labSun = (): LabSun => (globalThis as { __LAB?: { sun?: LabSun } }).__LAB?.sun ?? {};
 /** LAB (D1777 B): the week's lone sun in its own dress (`SUN.week.dress`), the icon's dress with the week's numbers laid over it, then a lab page's. */
 const weekSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const W = { ...SUN.week.dress, ...labSun() }, fire = dress.fire!, takes = dress.absorbPerM!, glow = W.glow ?? 1, amber = W.amber ?? [1, 1, 1];
-  return { ...dress, ...(W.blur !== undefined ? { blur: W.blur } : {}), ...(W.rim !== undefined ? { rim: W.rim } : {}), ...(W.rimThin !== undefined ? { rimThin: W.rimThin } : {}), ...(W.rimTint ? { rimTint: W.rimTint } : {}), ...(W.reachM !== undefined ? { reachM: W.reachM } : {}), ...(W.bubbles === false ? { bubbles: undefined } : {}),
+  return { ...dress, ...(W.blur !== undefined ? { blur: W.blur } : {}), ...(W.rim !== undefined ? { rim: W.rim } : {}), ...(W.rimThin !== undefined ? { rimThin: W.rimThin } : {}), ...(W.rimTint ? { rimTint: W.rimTint } : {}), ...(W.reachM !== undefined ? { reachM: W.reachM } : {}), ...(W.sheen !== undefined ? { sheen: W.sheen } : {}), ...(W.bubbles === false ? { bubbles: undefined } : {}),
     absorbPerM: [takes[0] * amber[0], takes[1] * amber[1], takes[2] * amber[2]], fire: { ...fire, ...SUN.week.dress.fire, ...(labSun().fire ?? {}), rgb: [fire.rgb[0] * glow, fire.rgb[1] * glow, fire.rgb[2] * glow] } };
 };
 
