@@ -891,6 +891,8 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * Since Dec 8, 2026, 3:30 AM MT the two storms with a body behind the cloud as well (I18, I19): the same making.
  */
 export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'] as const;
+/** LAB ONLY (the lead's ruling D1765, Dec 14, 2026, 7:54 AM MT): Haze by the hour's own night flag is drawn with the Moon in place of the sun: the clear night's own crescent (I06) as it stands, and HAZE's two bars as by day. `of`: the code the data gives, by day and by night (DATA.md line 375 stays as written); `code`: this drawer's own name for the night's recipe, never a code of the data. */
+export const HAZE_NIGHT = { of: 'I28', code: 'I28-night' } as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT

@@ -27,7 +27,8 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
 import { tonightGlint, tonightCuedGlint, tonightHover, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { hourCode, hourOfId } from './hournight';
+import { HAZE_NIGHT, WIND_BUBBLES, TUBE_BUBBLES, TONIGHT_CUE, TONIGHT_NOW, BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RING_NIGHT, LIST_NIGHT, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -485,6 +486,14 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
     ], [J.amber, J.line], 0);
   }
+  if (code === HAZE_NIGHT.code) {
+    // LAB ONLY (D1765): Haze by night (settings: HAZE_NIGHT): the clear night's own crescent as it stands (I06: its body, its place, its lights), and before it Haze's two frosted bars, sliding as by day. TWO draws (by day Haze is one: the sun's dress wears the bars; the crescent's dress holds its own lights).
+    const H = HAZE;
+    return [
+      ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
+      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: where === 'box' ? fogBarsList(scale, spanM) : frostWide(scale, spanM, spanM * H.bars[0].tube * 2, FROST), pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
+    ];
+  }
   if (code === 'I29') {
     // Smoke (settings: SMOKE; MOTION 4.5, I29, small: light climbs the strands): the family's own sun, still, and before it three frosted strands as one mesh; a light climbs each. ONE draw.
     const S = SMOKE, paths = S.strands.map(([x, foot, top, , from]): Point[] => Array.from({ length: S.steps + 1 }, (_, k): Point => { const y = foot + ((top - foot) * k) / S.steps; return [x + S.wave * Math.sin((TURN * (y - from)) / S.long), y]; }));
@@ -652,7 +661,7 @@ export function boxInView(frame: WorldFrame, rect: { x: number; y: number; width
  */
 export function sightLean(code: string, base: ArrayLike<number>, eye: ArrayLike<number>, spanM: number): [number, number] {
   const toEye = (k: number): number => (eye[12] - base[12]) * base[k] + (eye[13] - base[13]) * base[k + 1] + (eye[14] - base[14]) * base[k + 2];
-  const lean = (ON_SIGHT as readonly string[]).includes(code) ? spanM / toEye(8) : 0;
+  const lean = (ON_SIGHT as readonly string[]).includes(code) || code === HAZE_NIGHT.code ? spanM / toEye(8) : 0;
   return [lean * toEye(0), lean * toEye(4)];
 }
 
@@ -963,7 +972,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
         // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
         // THE BOX IN A MOVE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how far it has clouded over and thinned (boxForm); under `least` of its opacity nothing of it is drawn.
         const forms = boxForm(box.phase);
-        if (forms[2] >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, forms));
+        if (forms[2] >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, hourCode(box.code, pass.frame.worldMs, pass.frame.place, hourOfId(box.id)), seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, forms));
       }
       if (over || !passes.includes(GLASS_OVER_PASS)) lens = focal; // the frame's last pass of the boxes: the lens the next frame is held against
       last = readout;
@@ -975,7 +984,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
-      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, STANDS); } }), all, GLASS_ALONE);
+      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, hourCode(box.code, pass.frame.worldMs, pass.frame.place, hourOfId(box.id)), seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, STANDS); } }), all, GLASS_ALONE);
     },
     dispose: () => shop.dispose(),
   };
@@ -1216,7 +1225,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
         const dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, far = Math.hypot(dx, dz), all = Math.hypot(dx, dy, dz) || 1, front = (tubeM * RING.frontTubes) / all;
         // A clear night's body (the moon alone, the stars) stands outside the tube's line, as both pictures have it (settings: RING.nightOut, a table fitted to the pictures).
-        const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
+        const code = typeof hour.values.code === 'string' ? hourCode(hour.values.code, frame.worldMs, frame.place, typeof hour.values.k === 'number' ? hour.values.k : null) : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = hold(`hour|${hour.id}|${code}`, (spanM * frame.camera.focalPx) / far);
         readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, LAB_ROAD() !== 'none' && !STEPPED_HOUR(code) ? (smooth && arrives && partly(arrives) ? [arrives.glass, arrives.vapour, arrives.opacity] : STANDS /* ONE DRESS AT REST AND IN A MOVE: the hour wears its forming dress always, whole at rest, so the door makes it and the ring's first frame in the opening or in a move makes no dress */) : undefined));
