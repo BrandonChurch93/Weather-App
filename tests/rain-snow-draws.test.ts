@@ -132,7 +132,7 @@ describe('the snow\'s draws a frame', () => {
       const open = { ...map, objects: map.objects.map((object) => (object === fall ? { ...object, values: { ...object.values, [RAIN.box.states]: 0, [RAIN.box.share]: 0 } } : object)) } as WorldFrame;
       const under = shownOf(map), whole = shownOf(open);
       console.log(`the Map's snow on ${layout} at frame 300: ${whole.shown} flakes in the air, ${whole.shown - under.shown} large left out, ${under.shown} small drawn`);
-      expect(under.makes, layout).toEqual(['small']);
+      expect(under.makes, layout).toEqual(['far']); // the soft fleck of its box (SNOW.gap.fleck), one make as before
       expect(whole.makes, layout).toEqual(['large', 'small']);
       expect(under.shown, layout).toBeGreaterThan(0);
       // Two small flakes to a large one (SNOW.smallPer), give or take the flakes not yet born or landed in this frame.

@@ -84,7 +84,7 @@ describe('the snow before type', () => {
     // drew as a bright point beside the type); a flake of the falling snow is scaled down to nothing as before.
     expect(code).toContain('if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;');
     expect(SNOW.type.fleck).toBe(0.5);
-    expect(code).toContain('* now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;');
+    expect(code).toContain('* now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size * SNOW.gap.layoutSize[frame.format.layout] * mix(SNOW.gap.fleck.sizes, Math.min(Math.max(((now.z - gapBox.z) / gapBox.d - SNOW.gap.depth[0]) / (SNOW.gap.depth[1] - SNOW.gap.depth[0]), 0), 1))) * boxed : 1 - boxed) * keeps;');
     expect(code.split('shadeStandsAt(').length - 1).toBe(1); // one call, no copy of the reader's lines
     expect(code).not.toMatch(/softShade|fallPx: (?!reachPx)/);
   });

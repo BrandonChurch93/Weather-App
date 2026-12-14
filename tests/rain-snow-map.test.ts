@@ -50,12 +50,12 @@ describe('the plain snow under the Map\'s cloud', () => {
   });
 
   it('is drawn by the carry\'s share, the open fall by what is left, a small flake SNOW.gap.size times its size, the large left out', () => {
-    expect(SNOW.gap.size).toBe(2);
+    expect(SNOW.gap.size).toBe(0.8); expect(SNOW.gap.layoutSize).toEqual({ desktop: 2, ipad: 1.75, iphone: 1 }); // by layout, so the fleck is seen on Desktop and iPad (row 599)
     const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
     expect(drawer).toContain('const boxed = boxShare(object), tier');
     expect(drawer).toContain('for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false])');
     expect(drawer).toContain('if (flake.large && !air.driving && inBox) continue;');
     expect(drawer).toContain('inBox && !air.driving ? gapBox : box');
-    expect(drawer).toContain('(inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed)');
+    expect(drawer).toContain('(inBox ? (air.driving ? set.size : SNOW.gap.size * SNOW.gap.layoutSize[frame.format.layout] * mix(SNOW.gap.fleck.sizes, Math.min(Math.max(((now.z - gapBox.z) / gapBox.d - SNOW.gap.depth[0]) / (SNOW.gap.depth[1] - SNOW.gap.depth[0]), 0), 1))) * boxed : 1 - boxed)');
   });
 });

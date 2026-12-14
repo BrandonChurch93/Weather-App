@@ -199,9 +199,9 @@ describe('the snow', () => {
       }
       expect(near).toBeGreaterThan(0); expect(far).toBeGreaterThan(0); // both lots hold snow: the far lot is still seen through the glass
     }
-    // A falling flake (no wind's drive) is never of the near lot: the falling snow is drawn as it was.
+    // A falling flake (no wind's drive) in the open air is never of the near lot: the open fall is drawn as it was.
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
-    expect(code).toContain('const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups'); // and every fleck of a driven snow in a box (the Map): it stands under the cloud's glass and before it
+    expect(code).toContain('const of = inBox || (air.driving && fleckNear(now.z, box)) ? nearGroups : groups'); // and every fleck in a box (the Map), driven or falling: it stands under the cloud's glass and before it
     expect(code).toContain('passes: [...GLASS_PASSES, SNOW.driving.nearPass],');
     expect(code).toContain("(typeof a === 'number' && typeof b === 'number' ? b - a : 0)"); // the layers far to near: the nearest is laid last
   });
@@ -323,7 +323,7 @@ describe('the snow', () => {
     const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
     expect(drawer).toContain('const boxed = boxShare(object), tier');
     expect(drawer).toContain('for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false])');
-    expect(drawer).toContain('(inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed)');
+    expect(drawer).toContain('(inBox ? (air.driving ? set.size : SNOW.gap.size * SNOW.gap.layoutSize[frame.format.layout] * mix(SNOW.gap.fleck.sizes, Math.min(Math.max(((now.z - gapBox.z) / gapBox.d - SNOW.gap.depth[0]) / (SNOW.gap.depth[1] - SNOW.gap.depth[0]), 0), 1))) * boxed : 1 - boxed)');
   });
 
   it('comes down faster as the wind rises past the calm, to the driving snow\'s own way down at 35 mph', () => {

@@ -48,7 +48,7 @@ describe('the flake by night', () => {
 
   it('is handed to the falling flake and the grain alone, through the glass\'s own word: the driven fleck is as it stood', () => {
     const drawer = readFileSync('src/world/weather/parts.ts', 'utf8'), dress = readFileSync('src/world/glass/dress.ts', 'utf8');
-    expect(drawer).toContain("if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg); dress.milkLight(night.bright, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, SNOW.glass.frost.fill, night.tint); }");
+    expect(drawer).toContain("if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg, make === 'far' ? SNOW.gap.fleck.fall : undefined), k = make === 'far' ? SNOW.gap.fleck.light : 1, fill = SNOW.glass.frost.fill; dress.milkLight(night.bright * k, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, k === 1 ? fill : [fill[0] * k, fill[1] * k, fill[2] * k], night.tint); }");
     expect(dress).toContain('if (tint && own.uMilkTint) {');
     // No lamp and no clock: the sun's height of the frame's own light.
     expect(drawer.match(/flakeNight\(/g)!.length).toBe(2);
