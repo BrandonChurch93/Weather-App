@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { DUSK, EXPOSURE_CURVE, FILL, NIGHT, NIGHT_HELD } from '../src/world/sky/constants';
-import { duskShare, exposureOf, fills, nightAround, nightCourse, nightFloorHeld, nightHold, nightHue, nightMeet, nightOverhead, nightRing, nightSea, nightShare, nightShareOf } from '../src/world/sky/air';
+import { airLit, duskShare, exposureOf, fills, nightAround, nightCourse, nightFloorHeld, nightHold, nightHue, nightMeet, nightOverhead, nightRing, nightSea, nightShare, nightShareOf } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -183,8 +183,11 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
 
   it('leaves the day\'s fills as they were, to the bit, while the day\'s light is over the night\'s', () => {
     const src = readFileSync(new URL('../src/world/sky/air.ts', import.meta.url), 'utf8');
-    expect(src).toContain('Math.max(v, nightOverhead[i]! * lift * hue[i]!)');
-    expect(src).toContain('Math.max(v, nightRing[i]! * lift * hue[i]!)');
+    // Restated with the lab's lit row (AIR_HELD.lit): the day's part is times lit, and lit is exactly 1 with no kind
+    // named, at every height of the sun, so the fills this test reads are the day's own, to the bit.
+    expect(src).toContain('Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)');
+    expect(src).toContain('Math.max(v * lit, nightRing[i]! * lift * hue[i]!)');
+    for (const deg of [60, 20, 4, 0, -4, -8.16, -12, -20, -40]) for (const kind of [null, undefined]) expect(airLit(kind, deg)).toBe(1);
     expect(src).toContain('Math.max(v, nightSea[i]! * seaLift * hue[i]!)');
     for (const alt of [60, 20, 4, 0]) {
       const f = fills(alt, H);
