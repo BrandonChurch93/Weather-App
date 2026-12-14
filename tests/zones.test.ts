@@ -37,6 +37,36 @@ describe('the zone index beside the place list', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('keeps the Aleutian places past 180 degrees on the clock of the chain, an hour behind Alaska', () => {
+    // SEEN on a Live page, Dec 13, 2026: Eareckson Station read 2:28 PM at 1:28 PM its own time. The chain west of
+    // 169 degrees 30 minutes west is on Hawaii-Aleutian time (49 CFR 71.12), and it runs on to 173 and 174 degrees east.
+    for (const id of ['adak-ak', 'atka-ak', 'attu-station-ak', 'eareckson-station-ak']) {
+      expect(zoneOfPlace(id), id).toBe('America/Adak');
+      expect(utcOffsetMinutes(id, at('2026-12-13T23:28:00Z')), id).toBe(-600);
+    }
+    for (const id of ['nikolski-ak', 'unalaska-ak', 'st-paul-ak', 'gambell-ak']) expect(zoneOfPlace(id), id).toBe('America/Anchorage');
+  });
+
+  it('stands on the law\'s own lines where the county table is behind or the forecast office is wrong', () => {
+    // MEASURED Dec 13, 2026: every place of the list laid on the Department of Transportation's shapes of 49 CFR 71.
+    // Dubois, Pike and Pulaski Counties, Indiana went to Eastern time in 2007; the table still said Central.
+    for (const id of ['jasper-in', 'huntingburg-in', 'petersburg-in', 'winamac-in']) expect(zoneOfPlace(id), id).toBe('America/New_York');
+    // LaPorte County keeps Central time, with Chicago.
+    for (const id of ['michigan-city-in', 'la-porte-in', 'westville-in']) expect(zoneOfPlace(id), id).toBe('America/Chicago');
+    // Idaho County north of the Salmon River is on Pacific time; Riggins, on the river's other side, is not.
+    for (const id of ['elk-city-id', 'white-bird-id', 'grangeville-id']) expect(zoneOfPlace(id), id).toBe('America/Los_Angeles');
+    expect(utcOffsetMinutes('riggins-id', at('2026-12-13T23:28:00Z'))).toBe(-420);
+    // The mountain side of Dunn and McKenzie Counties, North Dakota; Watford City stays Central.
+    for (const id of ['killdeer-nd', 'manning-nd', 'halliday-nd', 'east-fairview-nd']) expect(zoneOfPlace(id), id).toBe('America/Denver');
+    expect(zoneOfPlace('watford-city-nd')).toBe('America/Chicago');
+    // By hand: West Wendover is on Mountain time, Fort Pierre keeps Central time with Pierre, Pine Ridge is Mountain.
+    expect(zoneOfPlace('west-wendover-nv')).toBe('America/Denver');
+    expect(zoneOfPlace('fort-pierre-sd')).toBe('America/Chicago');
+    expect(zoneOfPlace('pine-ridge-sd')).toBe('America/Denver');
+    expect(zoneOfPlace('window-rock-az')).toBe('America/Denver');
+    expect(zoneOfPlace('phoenix-az')).toBe('America/Phoenix');
+  });
+
   it('has a clock for every zone the list names, and no answer for a zone it does not know', () => {
     for (const zone of places.zones) expect(ZONE_CLOCKS[zone], zone).toBeDefined();
     expect(zoneClockMinutes('Europe/Paris', at('2026-06-19T01:42:00Z'))).toBeNull();

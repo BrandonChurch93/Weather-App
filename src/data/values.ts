@@ -291,10 +291,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   /** The ladder for the pressure alone: the four and, behind them, the pressure station (`pressureStation`), always last. */
   const pressureMore = pressureStation(replies.stations);
   const pressureLadder = [...stations, ...(pressureMore ? [pressureMore] : [])];
-  // The place's clock: its forecast office's word, the set's, a station's; with none of them (the forecast source late or
-  // down on a Live page) the place list's own zone of the place (./zones.ts), so a listed place's clock and sunrise are
-  // never written in UTC; the device's zone and UTC last (the device's own position, which the list cannot place).
-  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? zoneOfPlace(place.id) ?? input.deviceZone ?? 'UTC';
+  // The place's clock. A place of the place list keeps the list's own zone (./zones.ts), whatever its forecast office
+  // says. SEEN on Live pages, Dec 13, 2026: West Wendover, Nevada read 3:33 PM at 4:33 PM its own time (the office's
+  // word is Pacific), Adak 2:33 PM at 1:33 PM (the office's word is Alaska); the office's word was an hour off at 45
+  // places of 1,612 asked that day and at 34 more in daylight time, and the list is made on the law's own lines
+  // (pipeline/places/README.md). A place the list cannot place (the device's own position): the forecast office's
+  // word, the set's, a station's; the device's zone and UTC last.
+  const zone = zoneOfPlace(place.id) ?? replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
   const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
   const stateCode = place.state ?? replies.point?.state ?? null;
   put('place.name', name ?? 'Current location', name);
@@ -777,14 +780,17 @@ export function placeValues(input: ValueInputs): PlaceValues {
   if (visibility) put('air.visibility', u.writeDistance(visibility.value), visibility.value);
   const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
   let lowTonight: number | null = null;
-  if (humidity && nextSunrise !== null) {
+  if (humidity && sky) {
     // SEEN on a Live page, Dec 13, 2026, 4:58 AM in San Juan: "LOWEST TODAY 76%" over a chart that fell to 60% by noon.
     // The screen names the figure TODAY from 4 AM (R18); before that day's sunrise the hours to it are the night's
     // last, so the day to come is taken in: the hours run to the sunrise after the next (as far as the hours held reach).
     const h0Hour = hours.length > 0 ? u.zoneParts(hours[0]!.start + listOn, zone).hour : null;
-    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && sky !== null && !sky.isDay(instantMs, skyPlace);
+    const beforeTheDay = h0Hour !== null && h0Hour >= LOWEST_TODAY_FROM_HOUR && h0Hour < 12 && !sky.isDay(instantMs, skyPlace);
     // The sky looks one day ahead: asked from 12 hours after the first sunrise, the next one found is the day after's.
-    const until = beforeTheDay ? (sky!.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
+    // NO SUNRISE IN THAT DAY: the hours held all stand in, since none of them is past a sunrise. MEASURED Dec 13, 2026:
+    // Utqiagvik in its polar night had no "LOWEST" fact at all, and Denver had none for 54 s after each sunrise (the
+    // next one comes a minute later than a day on, Dec 5), so the fact left the Humidity page and came back.
+    const until = nextSunrise === null ? Infinity : beforeTheDay ? (sky.nextSunrise(nextSunrise + 12 * HOUR_MS, skyPlace) ?? nextSunrise) : nextSunrise;
     const through = hours.filter((h) => h.start <= until && h.humidity !== null).map((h) => h.humidity as number);
     if (through.length > 1) lowTonight = through.reduce((a, b) => ((u.roundPercent(b) ?? 101) < (u.roundPercent(a) ?? 101) ? b : a));
   }

@@ -51,10 +51,12 @@ float slotMore(float age){
   float beats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   return swing + max(uBurst.z - swing, 0.0) * max(burstOn(uBurst.x - beats), burstOn(uBurst.y - beats));
 }
-float slotLive(){
-  float age = slotAge(); float tier = slotTier();
+// A drop drawn at another age than its slot's own (a boxed miniature's one run takes the birth many times over) is kept by the age it is drawn at.
+float slotLiveAt(float age){
+  float tier = slotTier();
   return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z - slotMore(age) + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
+float slotLive(){ return slotLiveAt(slotAge()); }
 `;
 
 // The rain's vertex reads light() (the card of a thread with no body, below), so it holds the light's own lines
@@ -232,7 +234,7 @@ void main(){
   vDir = safeNormalize(c - eye);
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
-  float live = slotLive() * step(drop, y0);
+  float live = slotLiveAt(age) * step(drop, y0);
   if (boxed) live *= step(abs(c.x) * boxedBy, uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn (the side stands further out the less the rain is boxed)
   // Where the light shows no body the water falls in fewer, wider threads (the lead's order of Dec 6, 10:35 AM MT:
   // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own

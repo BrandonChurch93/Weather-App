@@ -104,7 +104,10 @@ describe('film tool: no turn begins inside a move of size nor in the 60 frames a
     expect([...begins(frames, held(frames, sizes))]).toEqual([2058]);
     expect([...begins(frames, held(frames, sizes, Infinity))]).toEqual([2058]);
     expect(begins(frames, held(frames, frames.map(() => '1920x1080'))).size).toBe(0);
-    const at = tool.indexOf('if (inTurns && moveBegins.has(f) && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {');
+    // Only a turn that has recorded a frame ends there: a turn that begins on the move's first frame goes on.
+    const at = tool.indexOf('if (inTurns && moveBegins.has(f) && recordedThisTurn > 0 && (Date.now() - started) / 1000 > A_MOVE_BEGINS_A_TURN_AFTER) {');
+    expect(tool.split('recordedThisTurn += 1;').length).toBe(2);
+    expect(tool.indexOf('recordedThisTurn += 1;')).toBeGreaterThan(tool.indexOf('recordedNow += 1;'));
     expect(at).toBeGreaterThan(0);
     // It stands before the frame is drawn, and its line keeps the words the lane scripts read.
     expect(at).toBeLessThan(tool.indexOf('if (turnOver() && held.has(f) && !heldOpen) {'));
