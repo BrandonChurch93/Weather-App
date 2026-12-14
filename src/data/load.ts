@@ -550,13 +550,15 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     if (shown === undefined) return false;
     return shown.station !== undefined ? shown.stale !== true : fieldFresh;
   };
-  // ONE PLACE, ONE TEMPERATURE FOR AN HOUR (a lab form; the lead's D1634 of Dec 14, 2026). SEEN that night on Live, at
+  // ONE PLACE, ONE TEMPERATURE FOR AN HOUR (the lead's D1634 and D1728 of Dec 14, 2026). SEEN that night on Live, at
   // MON 5 AM: Denver's chip read 29° from the field while Denver's own Hourly row read 25° for the same hour. On a Live
   // page a place whose own hours are held (the place in view, the saved places) reads at a step the temperature its
   // Hourly row shows for the step's hour (`hour[step + 1]`, ./values.ts: `hour[1]` is the bar's first hour), as written
   // there, with no easing: the row has none. Past the row's last hour, and for every city with no row, the field
   // stands as before. The colour of the layer is the field's at every step. The made day and a recorded day are not
-  // touched: their chips stay the fields'.
+  // touched: their chips stay the fields'. NO EASING names the number alone (`easedTemp` closes a field on the station's
+  // reading over the first hours); the chip's cross at a step is the screen's own (src/ui/screens/map.tsx) and reads the
+  // two steps' written values, whoever wrote them.
   const ownHourF = (id: string, step: number): number | null => {
     if (way !== 'live') return null;
     const raw = places.find((p) => p.id === id)?.values[`hour[${step + 1}].temp`]?.raw;

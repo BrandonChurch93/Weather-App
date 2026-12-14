@@ -1,6 +1,7 @@
-# One place, one temperature for an hour (LAB)
+# One place, one temperature for an hour
 
-LAB ONLY, by the lead's D1634 of Dec 14, 2026. Not for main until the lead says so.
+Begun as a lab cell by the lead's D1634 of Dec 14, 2026; taken toward a head on terms by D1728 the same morning.
+Not for main until the lead says so.
 
 ## The fault
 
@@ -9,7 +10,7 @@ Hourly row read 25° for the same hour. The chip read the HRRR field under the c
 Service point forecast. Five places that night, chip against row: Boise 31 and 32, Denver 29 and 25, Seattle 50 and
 51, Atlanta 58 and 59, New York 50 and 53.
 
-## The lab form
+## The form
 
 `src/data/load.ts`, `ownHourF` in `setValues`: on a Live page, a place whose own hours are held (the place on screen
 and the saved places) reads at a step the temperature of `hour[step + 1]` of its own row, as the Hourly row writes
@@ -20,7 +21,9 @@ Decided in this head, for the lead to overrule:
 
 - Live alone. The made day and the recorded days keep the field on every chip, so the film is not touched.
 - Temperature alone. Wind and cloud chips stay the fields'.
-- No easing on an own hour: the Hourly row has none, and the two must read the same.
+- No easing on an own hour: the Hourly row has none, and the two must read the same. This names the number alone.
+  At a step of the time bar the chip crosses as every chip does (the first part of the step's beat): the cross is the screen's own
+  (`src/ui/screens/map.tsx`, lines 234 to 249) and reads the two steps' written values, whoever wrote them.
 
 Held by `tests/chip-own-hour.test.ts` (7 cases; 2 of them red on the code before this change).
 
