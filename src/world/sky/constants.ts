@@ -312,9 +312,12 @@ export const NIGHT_HELD = {
  * unit) and ends 20.28 under (+110 minutes), DECIDED so that the Desktop step is 1.06, inside the band 0.5 to 1.2
  * of D1737 with room (ending at the exposure's first row, 18 under, it is 1.18). at, keep: the share by the sun's
  * height, straight between the named heights, 1 at the first of deg and 0 at the last. keepByLayout: a layout's
- * own row (its frame holds less sky). FITTED on the Snow unit (Jan 15, Denver; the heights are the sun's every 5
- * minutes from 5:20 PM to 6:45 PM), four rounds a size, to an even fall of the whole-frame mean from main's level
- * at +15 to the settled night's at +110 (sheet "night meet lab (D1744) - the air held"). The night's ground comes
+ * own row (its frame holds less sky). FITTED on the Snow unit (Jan 15, Denver; the heights are the sun's every
+ * minute from 5:16 PM to 5:50 PM, while the night's ground comes in and the sea's share turns, and every 5 minutes
+ * from 5:55 PM to 6:45 PM: with a height only every 5 minutes the frame stood up to 0.55 of a level off the even
+ * course between them and took 0.76 of a level in the one minute to 5:45 PM, MEASURED on e28684f5; with these it
+ * stands within 0.07 on the three sizes), two rounds a size more, to an even fall of the whole-frame mean from
+ * main's level at +15 to the settled night's at +110 (sheet "night meet lab (D1744) - the air held"). The night's ground comes
  * in straight for the kind and at its own level (NIGHT_HELD.byKind, the lead's D1790): the rows here are FITTED
  * again with it, on the three sizes. A kind with no row here keeps the twilight as it was, at every hour.
  * The exposure curve, the stars and the Moon are not touched.
@@ -323,11 +326,11 @@ export const AIR_HELD = {
   byKind: {
     snow: {
       deg: [-2.9, -20.28] as readonly [number, number],
-      at: [-3.67, -4.56, -5.45, -6.35, -7.25, -8.16, -9.07, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
-      keep: [0.8761, 0.7604, 0.729, 0.7207, 0.5833, 0.4462, 0.3929, 0.3488, 0.3134, 0.2818, 0.248, 0.2221, 0.1846, 0.1479, 0.1124, 0.0825, 0.0516, 0.0253] as readonly number[],
+      at: [-2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
+      keep: [0.9884, 0.9604, 0.9311, 0.9049, 0.8761, 0.8488, 0.8215, 0.798, 0.7787, 0.7605, 0.747, 0.7382, 0.7355, 0.7322, 0.7291, 0.7268, 0.7264, 0.7243, 0.7224, 0.7206, 0.697, 0.6679, 0.6391, 0.6105, 0.5832, 0.5531, 0.5224, 0.4874, 0.457, 0.4464, 0.4376, 0.4265, 0.4155, 0.4038, 0.3929, 0.3488, 0.3134, 0.2818, 0.248, 0.2221, 0.1846, 0.1479, 0.1124, 0.0825, 0.0516, 0.0253] as readonly number[],
       keepByLayout: {
-        ipad: [0.8613, 0.7341, 0.7033, 0.7004, 0.5508, 0.4061, 0.3552, 0.3138, 0.2819, 0.2519, 0.2208, 0.1914, 0.1563, 0.1239, 0.0924, 0.0657, 0.0398, 0.0195],
-        iphone: [0.8626, 0.738, 0.7087, 0.7085, 0.5647, 0.4231, 0.372, 0.3303, 0.2982, 0.2672, 0.2346, 0.2031, 0.1658, 0.1314, 0.0978, 0.0686, 0.041, 0.0203],
+        ipad: [0.9867, 0.9551, 0.9225, 0.8926, 0.8614, 0.831, 0.8006, 0.775, 0.7529, 0.7342, 0.7199, 0.7109, 0.7081, 0.7054, 0.7033, 0.7022, 0.702, 0.7017, 0.7011, 0.7005, 0.6746, 0.6431, 0.6119, 0.581, 0.5508, 0.5179, 0.4856, 0.449, 0.4167, 0.4064, 0.3976, 0.387, 0.3766, 0.3656, 0.3552, 0.3138, 0.2819, 0.2519, 0.2208, 0.1914, 0.1563, 0.1239, 0.0924, 0.0657, 0.0398, 0.0195],
+        iphone: [0.9873, 0.9557, 0.9239, 0.894, 0.8628, 0.8324, 0.8028, 0.7782, 0.7565, 0.7381, 0.724, 0.7159, 0.713, 0.711, 0.7088, 0.7081, 0.7079, 0.7078, 0.7075, 0.7073, 0.6832, 0.6532, 0.6235, 0.5941, 0.5647, 0.5333, 0.5018, 0.4651, 0.4337, 0.4233, 0.4142, 0.4039, 0.3935, 0.3826, 0.372, 0.3303, 0.2982, 0.2672, 0.2346, 0.2031, 0.1658, 0.1314, 0.0978, 0.0686, 0.041, 0.0203],
       } as Readonly<Record<string, readonly number[]>>,
     },
   } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>> }>>,
