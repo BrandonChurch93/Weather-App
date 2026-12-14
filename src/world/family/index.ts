@@ -532,7 +532,9 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
   // THE CARRY (faults 360 and 362; a first form, Dec 11, 2026): an icon the stage carries off its plate (Now to This Week and back: one object all the way, `CARRIED`) goes from the plate's size and height
   // to the stage's box and height by how far it stands from its plate, in plate widths (`carry`, 0 over the plate, 1 from one width away). Before, it rode its sinking plate under the sea and stood whole in
   // one frame where the move's words change hands. Over its plate every number is as it was, to the bit.
-  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, carry = floats ? Math.min(1, Math.hypot(x - floats.x, z - floats.z) / floats.widthM) : 0, drawn = own + (box - own) * carry;
+  // LAB STAND-IN for FAMILY's own line (its mail of 6:42 PM MT, Dec 13, 2026; lands nowhere): the way off the plate is counted from the plate's REST place where the stage tells one.
+  const told = plate?.values.restAt, restAt = Array.isArray(told) ? (told as readonly number[]) : null;
+  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, carry = floats ? Math.min(1, Math.hypot(x - (restAt ? restAt[0] : floats.x), z - (restAt ? restAt[1] : floats.z)) / floats.widthM) : 0, drawn = own + (box - own) * carry;
   // On its way (off its plate, or over a pillar still rising from the sea) its meshes are made at the nearest step of a ladder of sizes (`CARRY.ladder`) and drawn `grow` times as large about its middle, so a
   // move makes a mesh a step and not seven a frame. At a rest `grow` is 1 and the mesh is the size's own.
   const pillar = floats ? undefined : frame.objects.find((object) => object.part !== icon.part && object.id === icon.id.replace(/\.icon$/, ''));
