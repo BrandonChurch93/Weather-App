@@ -129,8 +129,12 @@ export function eventGrow(layout: Group3Layout, event: string | undefined, width
   return textSizeIn(labelWide(event, type), room, f);
 }
 
-/** The room between the close button's foot and the bar's foot, reference px. */
-export const BAR_CLEAR = 4;
+/**
+ * The room between the close button's foot and the bar's foot, reference px. MEASURED Dec 14, 2026, on Short at the
+ * text sizes 1.15 and 1.3: at 4 the nearest word at a tenth of its strength stood 5 px under the button, on 11 to 15
+ * of each 100 steps scrolled. The words are at a tenth 1 px under the bar's foot, so 7 keeps them 8 px clear.
+ */
+export const BAR_CLEAR = 7;
 
 /** How far under the place where the scrolling words are gone they stand whole again, reference px. */
 export const BAR_FADE = 10;

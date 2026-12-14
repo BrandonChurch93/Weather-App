@@ -14,9 +14,11 @@ const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 const FACTORS = [1, 1.15, 1.3];
 
 describe('the Warning sheet: scrolled words are gone under the held bar', () => {
-  it.each(LAYOUTS)('%s: the bar\'s foot stands 4 px under the close button\'s, and the first scrolling line starts at or under the button\'s foot', (layout) => {
+  it.each(LAYOUTS)('%s: the bar\'s foot stands 7 px under the close button\'s, so a word at a tenth of its strength is 8 px clear, and the first scrolling line starts at or under the button\'s foot', (layout) => {
     const at = SHEET[layout];
-    expect(BAR_CLEAR).toBe(4);
+    expect(BAR_CLEAR).toBe(7);
+    // The fade reaches a tenth of the words' strength 1 px under the bar's foot.
+    expect(BAR_CLEAR + BAR_FADE / 10).toBe(8);
     for (const f of FACTORS) {
       const { bar, first } = sheetBar(layout, f);
       expect(bar).toBe(at.closeIn + at.close + BAR_CLEAR);
@@ -25,19 +27,19 @@ describe('the Warning sheet: scrolled words are gone under the held bar', () => 
   });
 
   it('at rest nothing is masked: the sheet is the picture\'s', () => {
-    expect(barFade(0, 53.7, 56, 10)).toBe('');
-    expect(barFade(-3, 53.7, 56, 10)).toBe('');
-    expect(barFade(Number.NaN, 53.7, 56, 10)).toBe('');
+    expect(barFade(0, 53.7, 59, 10)).toBe('');
+    expect(barFade(-3, 53.7, 59, 10)).toBe('');
+    expect(barFade(Number.NaN, 53.7, 59, 10)).toBe('');
   });
 
   it('scrolled, the line the words are gone above goes down from 10 px over the first line\'s top to the bar\'s foot and stays, in the px of the words that have moved up', () => {
     expect(BAR_FADE).toBe(10);
-    expect(barFade(1, 53.7, 56, 10)).toBe('linear-gradient(to bottom, transparent 45.7px, #000 55.7px)');
-    expect(barFade(6, 53.7, 56, 10)).toBe('linear-gradient(to bottom, transparent 55.7px, #000 65.7px)');
-    expect(barFade(150, 53.7, 56, 10)).toBe('linear-gradient(to bottom, transparent 206px, #000 216px)');
-    expect(barFade(1095, 53.7, 56, 10)).toBe('linear-gradient(to bottom, transparent 1151px, #000 1161px)');
+    expect(barFade(1, 53.7, 59, 10)).toBe('linear-gradient(to bottom, transparent 45.7px, #000 55.7px)');
+    expect(barFade(6, 53.7, 59, 10)).toBe('linear-gradient(to bottom, transparent 55.7px, #000 65.7px)');
+    expect(barFade(150, 53.7, 59, 10)).toBe('linear-gradient(to bottom, transparent 209px, #000 219px)');
+    expect(barFade(1095, 53.7, 59, 10)).toBe('linear-gradient(to bottom, transparent 1154px, #000 1164px)');
     // A first line that starts well under the bar's foot (large text): the line is the bar's foot from the first px.
-    expect(barFade(1, 70, 56, 10)).toBe('linear-gradient(to bottom, transparent 57px, #000 67px)');
+    expect(barFade(1, 70, 59, 10)).toBe('linear-gradient(to bottom, transparent 60px, #000 70px)');
   });
 
   it.each(LAYOUTS)('%s: the first px scrolled takes nothing from the first scrolling line, and the name in the words is gone, so it is never seen twice', (layout) => {
