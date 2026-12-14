@@ -550,13 +550,17 @@ export const STORM_GLASS = {
  * the white middle stood on at part of the rule, are under `fromPxPerM` and the approved sizes are over `fullPxPerM`, whole.
  */
 /**
- * THE DRIFT OF A CLOUD'S FIELD OF GRAINS (LAB; kit/spec/MOTION.md 8.2, line 1060: "fine rain falls to the slab and makes a
- * moving patch of blue-white light on the glass"). MEASURED Dec 13, 2026 on main 14579702 and on head b1a22f5a: the grains
- * moved 0 px a second. `roundM`: the radius of the small round each grain goes once a loop about its laid place; `loopBars`:
- * the loop, the towns' own; `light`: how far a grain's light rises and falls; `lightTurns`: its whole turns a loop. Under
- * reduced motion: none. Working numbers of a first form, no picture's (a still cannot tell a drift).
+ * THE RIDE OF A CLOUD'S FIELD OF GRAINS (LAB; kit/spec/MOTION.md 8.2, line 1060: "fine rain falls to the slab and makes a
+ * moving patch of blue-white light on the glass"; the lead's D1416: the grains ride through the patch along the wind's way,
+ * each up from nothing windward and out to nothing at the lee). MEASURED Dec 13, 2026 on main 14579702 and on head b1a22f5a:
+ * the grains moved 0 px a second. `toward`: the way of the ride, east and south (one set way: the wind's picture is handed to
+ * the land on the Wind layer alone); `lengthM`: the stretch a grain rides through its laid place; `lives`: its rides a loop,
+ * whole, so the loop closes (0.1 m four times in 8 s is 0.05 m a second); `reducedLives`: the same under reduced motion,
+ * half the speed; `fade`: the share of a life over which it comes up, and goes out; `loopBars`: the loop, the towns' own;
+ * `heart`: the share of a field's reach from its middle at which a grain rides its whole stretch (nearer, as much less).
+ * Working numbers of a first form, no picture's (a still cannot tell a ride).
  */
-export const GRAIN_DRIFT = { roundM: 0.015, loopBars: 2, light: 0.45, lightTurns: 2 };
+export const GRAIN_RIDE = { toward: [1, 0.3] as readonly [number, number], lengthM: 0.1, lives: 4, reducedLives: 2, fade: 0.25, loopBars: 2, heart: 0.3 };
 
 export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
