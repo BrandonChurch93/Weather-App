@@ -5,6 +5,7 @@ import type { WorldObject } from '../src/core/frame';
 import { boltUnder, formedOutOfKept, keptIn, keptShare } from '../src/world/land/dome-inside';
 import { handInside, handMeets, handOver, keptInsideBy, KEPT_SHARE } from '../src/motion/kept';
 import { KEPT } from '../src/motion/settings';
+import { swell } from '../src/motion/ease';
 import { JARS } from '../src/world/land/settings';
 
 const H = KEPT;
@@ -37,7 +38,8 @@ describe('the sculpture on the jar\'s side of the half', () => {
     for (const [away, cloud] of [[1, false], [1, true], [0.5, false], [0.5, true], [2, false]] as const) {
       let before = handOver(0, away, 0.8, 0.6, cloud, 0.5);
       for (let i = 1; i <= 120; i++) {
-        const now = handOver(i / 120, away, 0.8, 0.6, cloud, 0.5);
+        // The 120 frames of the jar's side: even in the move's time, and the way is the stage's `swell` of it.
+        const now = handOver(2 * swell(0.5 + i / 240) - 1, away, 0.8, 0.6, cloud, 0.5);
         expect(now.stands, `${away} ${i}`).toBeGreaterThanOrEqual(before.stands); expect(now.stands, `${away} ${i}`).toBeLessThanOrEqual(1);
         // No frame of 120 takes over a tenth of the way or of the thing.
         expect(now.stands - before.stands, `${away} ${i}`).toBeLessThan(0.1);
