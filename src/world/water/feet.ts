@@ -99,6 +99,8 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
   const geo = new InstancedBufferGeometry().setIndex(ringGeo.index).setAttribute('position', ringGeo.attributes.position).setAttribute('aRing', attr);
   geo.instanceCount = 0;
   const square = new Vector3(0, 0, RINGS.squareM);
+  // The feet's own field (the lead's ruling D1798 (4), Dec 14, 2026): its middle's x and z and its side, m; a side of 0 while they have none.
+  const own = new Vector3(0, 0, 0);
   const material = ringMat.clone(), D = FEET.dark, P = FEET.point, tall = FEET.heightM[layout], reach = FEET.reachM[layout];
   // The hollow's stamp is a ring of the last class at the end of its life: wide enough for the hollow, its train as
   // long as its front is far, so the stamp is a whole disc.
@@ -124,6 +126,8 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     mesh: new Mesh(geo, material),
     /** The square of the sea the feet's stamps are drawn in: its middle's x and z and its side, m (the sea reads the rings there while no rain stands). */
     square,
+    /** The square of the feet's own field, read by the sea beside the rain's (./shaders.ts, uFeetRect); its side is 0 while the feet are stamped with the rain's rings or with no rain. */
+    own,
     /** The ring of the bead that last met the sea (./bead.ts): x, z, age in real seconds, strength; the sea reads it (uBeadRing). */
     bead,
     stand(objects: readonly Stood[], reducedMotion = false): boolean {
@@ -133,9 +137,14 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       // A far packet's rings travel far and so fade slowly (FEET.point.fadeS); the fade is one number for the whole copy, so it is the far packet's while a far foot stands.
       material.uniforms.uRingFade.value = feet.some((f) => f.far === true) ? P.fadeS : FEET.fadeS;
       // With a rain in the frame the square is the rain's (about the axis, RINGS.squareM); with none it stands about the feet.
-      const [x, z, side] = objects.some((o) => o.part === 'rain') ? [0, 0, RINGS.squareM] : footSquare(feet, reach);
-      square.set(x, z, side); material.uniforms.uRingPad.value = (ringMat.uniforms.uRingPad.value * side) / RINGS.squareM;
-      return feet.length > 0;
+      // A foot that stands outside the rain's square was not drawn at all (MEASURED Dec 14, 2026: This Week's pillars stand 2.08 m off the axis on
+      // the iPad and 1.67 m on the iPhone while Now's rain is still in the frame, 0 px of their rings and dark in the move). Then the feet are
+      // stamped in a square about themselves, into a field of their own (`own`), and are not here for the rain's field.
+      const rain = objects.some((o) => o.part === 'rain');
+      const apart = rain && feet.some((f) => Math.max(Math.abs(f.x), Math.abs(f.z)) + f.r > RINGS.squareM / 2);
+      const [x, z, side] = rain && !apart ? [0, 0, RINGS.squareM] : footSquare(feet, reach);
+      square.set(x, z, side); own.set(x, z, apart ? side : 0); material.uniforms.uRingPad.value = (ringMat.uniforms.uRingPad.value * side) / RINGS.squareM;
+      return feet.length > 0 && !apart;
     },
     at(loop: number): void {
       bead.fromArray(beadRing(stood, loop, loopS, still));

@@ -45,6 +45,7 @@ ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform sampler2D uFeetRings; uniform vec3 uFeetRect; // the feet's own field and its square, side 0 with none (./feet.ts)
 uniform vec4 uBeadRing; // the ring where Humidity's bead lands (./bead.ts): x, z, age in real seconds, strength
 uniform vec4 uRainField; // the rings that leave the rain's field (./field.ts): the half width and half depth of the place they leave, m, their strength, their turn
 ${STRAY_RINGS_UNIFORMS_GLSL}
@@ -198,6 +199,13 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
       vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
       sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
+    }
+    // The feet's own field (./feet.ts): feet that stand outside the rain's square, read as the rain's field is; nothing read with none.
+    vec2 fuv = (p.xz - uFeetRect.xy) / max(uFeetRect.z, 1e-4) + 0.5;
+    if(uFeetRect.z > 0.0 && fuv.x > 0.0 && fuv.x < 1.0 && fuv.y > 0.0 && fuv.y < 1.0){
+      vec2 fe = smoothstep(vec2(0.0), vec2(0.06), fuv) * smoothstep(vec2(1.0), vec2(0.94), fuv);
+      vec3 foot = texture2D(uFeetRings, fuv).xyz * fe.x * fe.y;
+      sl += foot.xy; slow += foot.xy; hollowAt = max(hollowAt, foot.z);
     }
     // The ring where Humidity's bead lands (./bead.ts): nothing read where none falls.${BEAD_RING_GLSL}    // The rings that leave the rain's field (./field.ts): nothing read with no rain.${RAIN_FIELD_GLSL}    // The single fine rings far out round the rain (./strays.ts): nothing read with no rain.${STRAY_RINGS_GLSL}    // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);

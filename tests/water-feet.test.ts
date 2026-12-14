@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { MOTION } from '../src/world/shared/motion';
-import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
+import { BufferAttribute, InstancedBufferGeometry, ShaderMaterial } from 'three';
+import { feetOf, footRings, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, HOLLOW, RINGS } from '../src/world/water/settings';
 import { RING_VERT } from '../src/world/water/shaders';
@@ -153,6 +154,23 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(RING_VERT).toContain('* max(hBy, 1e-3) *'); expect(RING_VERT).toContain('? hBy * uHollowDepth *');
     const text = readFileSync('src/world/water/feet.ts', 'utf8');
     expect(text).toContain('ringMat.uniforms.uHollowBy ??= { value: new Vector2(0, 0) };'); expect(text).toContain('uHollowBy: { value: new Vector2(HOLLOW, 1) }');
+  });
+
+  it('gives feet that stand outside the rain square a field of their own and leaves the others in the rain field (D1798)', () => {
+    // MEASURED Dec 14, 2026: with Now's rain still in the frame This Week's pillars stand 2.08 m off the axis on the iPad and 1.67 m on the
+    // iPhone, outside the rain's square, and were not drawn at all; on Desktop they stand 0.72 m off it, inside.
+    const quad = new InstancedBufferGeometry().setIndex([0, 1, 2]).setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+    const rings = footRings(new ShaderMaterial({ uniforms: { uRingPad: { value: 0.01 } } }), quad as never, loopS, MOTION.S, 'ipad');
+    const pillar = (z: number) => ({ part: 'pillars', at: { position: [0, 0.15, z] as const, scale: [1, 1, 1] as const }, box: [0.1, 0.3, 0.1] as const });
+    const rain = { part: 'rain', at: { position: [0, 0, 0] as const, scale: [1, 1, 1] as const }, box: [1, 1, 1] as const };
+    expect(rings.stand([pillar(2.08)] as never)).toBe(true); expect(rings.own.z).toBe(0); // no rain: the square about the feet, as before
+    expect(rings.stand([rain, pillar(0.72)] as never)).toBe(true); expect(rings.own.z).toBe(0); // inside the rain's square: with the rain's rings, as before
+    expect(rings.square.toArray()).toEqual([0, 0, RINGS.squareM]);
+    expect(rings.stand([rain, pillar(2.08)] as never)).toBe(false); // outside it: not in the rain's field,
+    expect(rings.own.z).toBeGreaterThan(0); expect(rings.own.y).toBeCloseTo(2.08, 6); expect(rings.own.toArray()).toEqual(rings.square.toArray()); // but in a square about itself
+    expect(Math.abs(2.08 - rings.own.y) + FEET.reachM.ipad).toBeLessThan((rings.own.z / 2) * FEET.squareEdge + 1e-9); // that holds its reach
+    expect(rings.stand([rain, pillar(0.72)] as never)).toBe(true); expect(rings.own.z).toBe(0); // and back
+    rings.dispose();
   });
 
   it('lets a sinking pillar ring by its share over the water: no packet wholly under the sea, a packet as tall as the share, whole at rest (D1789)', () => {

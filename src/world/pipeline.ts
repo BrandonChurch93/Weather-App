@@ -387,6 +387,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
   let ringPx = ringSizePx(layout, level, rtW); // follows the drawn width (D183), kept in step by resize
   const rtRings = mkRT(ringPx, ringPx, false);
+  const rtFeet = mkRT(ringPx, ringPx, false); // the water's: the feet's own field, where they stand outside the rain's square (./water/feet.ts, D1798)
 
   // The cloud.
   const seen = camCfg.box;
@@ -640,6 +641,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
+  bgMat.uniforms.uFeetRings = { value: rtFeet.texture }; bgMat.uniforms.uFeetRect = { value: feetRings.own }; // the water's: the feet's own field and its square (side 0: none)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
   const rainFieldOwn = rainField(); bgMat.uniforms.uRainField = { value: rainFieldOwn.u }; bgMat.uniforms.uStrayRings = { value: rainFieldOwn.far }; // the water's line (Dec 12, 2026): the rings that leave the rain's field (./water/field.ts)
   bgMat.uniforms.uMud = { value: 0 }; bgMat.uniforms.uSwellClose = { value: new THREE.Vector2(...stormCloseSwell(null)) }; const shoreOwn = seaShore(); bgMat.uniforms.uShore = { value: shoreOwn.parts }; bgMat.uniforms.uShoreEnds = { value: shoreOwn.ends }; bgMat.uniforms.uShoreAt = { value: shoreOwn.at }; bgMat.uniforms.uShoreBy = { value: shoreOwn.by }; // the water's line (Dec 12, 2026): the surf at the coast the storm's slab ends at (./water/shore.ts)
@@ -1058,7 +1060,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uRes.value.set(width, height);
     // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
     const ringTo = ringSizePx(layout, level, rtW);
-    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; targetsResized += 1; }
+    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); rtFeet.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; targetsResized += 1; }
     targetsResized += 4 + (rtVapourHalf && rtVapourKey ? 2 : 0) + glowRT.length * 2;
   }
 
@@ -1450,6 +1452,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
     setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
     ringsNow(); call('stamp', rtRings, true);
+    if (feetRings.own.z > 0) { r.setRenderTarget(rtFeet); r.clear(true, true, false); r.render(sFeet, cam); } // the water's: feet that stand outside the rain's square, into their own field
     bowMirrored = false; crownsMirrored = false;
     call('mirror', rtMirror, true);
     if (bowMirrored) { r.setRenderTarget(rtMirror); r.render(sBowMark, camMirror); } // the bow's mark for the sea: depth only, after the mirror's last draw
@@ -1559,7 +1562,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // standing and links none of them again. With no word: both at once.
   function dispose(last?: boolean) {
     if (last !== true) {
-      [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
+      [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtFeet, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
       [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase, softGeo, warmGeo, ...(left?.geos ?? [])].forEach((g) => g?.dispose()); // the rain's list left through a turn of layout goes too where the pipeline goes mid move (D1632); its two materials are in ownMats
       noise.dispose();
       dimTex.dispose(); // the dim's one 512 by 1 picture: a picture, so in the first step (D1088; tests/world-height.test.ts)
