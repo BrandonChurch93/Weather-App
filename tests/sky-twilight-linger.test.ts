@@ -12,12 +12,16 @@
 // Restated again with the head of the dusk law (D1494), which begins the law 2.1 under: 1.92 at 1.78 under is 1 again;
 // 12.93 at 7 under is now 11.35; the slower fall alone holds from 8 under and no longer from sunset; the shader's
 // two lines are three (lawAt, the depth the law is read at).
+// Restated a third time with (A) of the lead's D1530 (the head is never under main from sunset on): the law is the
+// greater of the slower law and the first form's (AIR.twilightWas, main 037f69a6's row), so "exactly 1 at inDeg[0]"
+// (2.1 under) is now 1.039, the first form's there, and exactly 1 is pinned at the first form's own first height
+// (1.8 under); the shader's last line "exp(-d * fall) * linger" is now "* max(linger, lawWas)" with the line of lawWas.
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { AIR, DUSK } from '../src/world/sky/constants';
-import { exposureOf, twilight, twilightLinger } from '../src/world/sky/air';
+import { exposureOf, twilight, twilightLinger, twilightWas } from '../src/world/sky/air';
 
-const RAD = Math.PI / 180, ROW = AIR.twilightSlow;
+const RAD = Math.PI / 180, ROW = AIR.twilightSlow, WAS = AIR.twilightWas;
 // The sun's height at the showcase's own hours (degrees) by day and by night: the 1 PM kinds, Blizzard and Cold, Hot,
 // Rainbow, Thunderstorm and the two night kinds, Full moon, Stars, Northern lights. Snow's and Ice's hour is DAWN.
 const OWN_HOURS = [73.68, 46.21, 37.62, 28.15, 11.91, 7.54, -13.46, -20.3, -26.38, -55.78];
@@ -38,7 +42,7 @@ describe('the twilight falls by one slower law', () => {
   });
 
   it('is exactly 1 by day, at every picture\'s hour of the day and the night, so the fall there is the one it was', () => {
-    for (const deg of [...OWN_HOURS, DAWN, ROW.inDeg[0], 90, 20, 0, ROW.outDeg[1], -18, -40]) {
+    for (const deg of [...OWN_HOURS, DAWN, WAS.inDeg[0], 90, 20, 0, ROW.outDeg[1], -18, -40]) {
       const y = Math.sin(deg * RAD);
       expect(twilightLinger(y), `${deg}`).toBe(1);
       expect(twilight(y), `${deg}`).toBe(Math.exp(Math.min(y, 0) * AIR.twilightFall));
@@ -61,6 +65,25 @@ describe('the twilight falls by one slower law', () => {
       expect(twilight(y)).toBeLessThan(Math.exp(y * ROW.fall));
       last = g;
     }
+  });
+
+  it('is never under the first form\'s, and is the first form\'s where the slower law has not yet come in', () => {
+    expect(WAS.inDeg[0]).toBeGreaterThan(ROW.inDeg[0]);
+    expect(WAS.inDeg[0]).toBeLessThan(DAWN);
+    expect(WAS.outDeg[1]).toBeGreaterThan(ROW.outDeg[1]);
+    expect(twilightWas(Math.sin(WAS.inDeg[0] * RAD))).toBe(1);
+    expect(twilightWas(Math.sin(WAS.inDeg[1] * RAD))).toBeCloseTo(WAS.gain, 12);
+    expect(twilightWas(Math.sin(WAS.outDeg[1] * RAD))).toBe(1);
+    for (let deg = 0; deg >= -18; deg -= 0.05) {
+      const y = Math.sin(deg * RAD);
+      expect(twilightLinger(y), `${deg}`).toBeGreaterThanOrEqual(twilightWas(y));
+    }
+    for (const deg of [-1.9, -2, ROW.inDeg[0]]) {
+      const y = Math.sin(deg * RAD);
+      expect(twilightWas(y), `${deg}`).toBeGreaterThan(1);
+      expect(twilightLinger(y), `${deg}`).toBe(twilightWas(y));
+    }
+    expect(twilightLinger(Math.sin(ROW.inDeg[0] * RAD))).toBeCloseTo(1.039, 3);
   });
 
   it('stands at its most where the slower fall ends and the going out begins, and between 1 and the most everywhere', () => {
@@ -91,7 +114,7 @@ describe('the twilight falls by one slower law', () => {
     }
   });
 
-  it('the shader reads the same law: the same falls and five sines', () => {
+  it('the shader reads the same law: the same falls and nine sines', () => {
     const body = SKY.slice(SKY.indexOf('float skyTwilight(){'), SKY.indexOf('\n}', SKY.indexOf('float skyTwilight(){')) + 2);
     const num = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
     const sine = (deg: number) => num(Math.sin(-deg * RAD));
@@ -99,6 +122,7 @@ describe('the twilight falls by one slower law', () => {
     expect(body).toContain(`float gone = 1.0 - smoothstep(${sine(ROW.outDeg[0])}, ${sine(ROW.outDeg[1])}, d);`);
     expect(body).toContain(`float lawAt = d < ${sine(ROW.inDeg[1])} ? ${sine(ROW.inDeg[1])} * clamp((d - ${sine(ROW.inDeg[0])}) / ${num(Math.sin(-ROW.inDeg[1] * RAD) - Math.sin(-ROW.inDeg[0] * RAD))}, 0.0, 1.0) : min(d, ${sine(ROW.toDeg)});`);
     expect(body).toContain(`float linger = 1.0 + (exp(${num(AIR.twilightFall - ROW.fall)} * lawAt) - 1.0) * gone;`);
-    expect(body).toContain(`return exp(-d * ${num(AIR.twilightFall)}) * linger;`);
+    expect(body).toContain(`float lawWas = 1.0 + ${num(WAS.gain - 1)} * smoothstep(${sine(WAS.inDeg[0])}, ${sine(WAS.inDeg[1])}, d) * (1.0 - smoothstep(${sine(WAS.outDeg[0])}, ${sine(WAS.outDeg[1])}, d));`);
+    expect(body).toContain(`return exp(-d * ${num(AIR.twilightFall)}) * max(linger, lawWas);`);
   });
 });

@@ -117,7 +117,15 @@ export function twilightLinger(sunY: number): number {
   // The law comes in evenly, by the sine of the sun's depth, from inDeg[0] and meets its own line at inDeg[1].
   const s0 = Math.sin(-slow.inDeg[0] * RAD), s1 = Math.sin(-slow.inDeg[1] * RAD);
   const reach = d < s1 ? s1 * Math.min(1, Math.max(0, (d - s0) / (s1 - s0))) : Math.min(d, Math.sin(-slow.toDeg * RAD));
-  return 1 + (Math.exp((AIR.twilightFall - slow.fall) * reach) - 1) * (1 - step(Math.sin(-slow.outDeg[0] * RAD), Math.sin(-slow.outDeg[1] * RAD)));
+  // Never under the first form's (AIR.twilightWas): the greater of the two.
+  return Math.max(twilightWas(sunY), 1 + (Math.exp((AIR.twilightFall - slow.fall) * reach) - 1) * (1 - step(Math.sin(-slow.outDeg[0] * RAD), Math.sin(-slow.outDeg[1] * RAD))));
+}
+
+/** The first form of the law as main had it (AIR.twilightWas): the slower law's floor, and what the sheet's give is counted over (DECK_SHEET.underGive). */
+export function twilightWas(sunY: number): number {
+  const row = AIR.twilightWas, d = -Math.min(sunY, 0);
+  const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (d - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  return 1 + (row.gain - 1) * step(Math.sin(-row.inDeg[0] * RAD), Math.sin(-row.inDeg[1] * RAD)) * (1 - step(Math.sin(-row.outDeg[0] * RAD), Math.sin(-row.outDeg[1] * RAD)));
 }
 
 /** The direct light of the sun after the air: its colour is what the air leaves of it. */
@@ -402,7 +410,7 @@ export function dayTurn(sunAltitudeDeg: number): number {
  * sends more from its under side with the sun `sunAltitudeDeg` up. The kind's dawn shares with the sun on or under
  * the horizon, its set for the sun under the horizon (DECK_SHEET.underByKind) from DECK_SHEET.underDeg[1] down where
  * it has one, its day set (DECK_SHEET.dayByKind) from DECK_SHEET.dayByDeg up, and 0, 0, 0 in a kind not named. Where
- * the twilight's slower law lifts the air's light (twilightLinger over 1) the shares are the less by DECK_SHEET.underGive.
+ * the twilight's slower law lifts the air's light over the first form's (twilightLinger over twilightWas) the shares are the less by DECK_SHEET.underGive.
  */
 export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
   const shares = kind ? DECK_SHEET.duskByKind[kind] : undefined;
@@ -412,13 +420,8 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
   const day = DECK_SHEET.dayByKind[kind!] ?? shares, turn = dayTurn(sunAltitudeDeg);
   // With the sun under the horizon the shares turn to the kind's set for that (underByKind) by underDeg; none of it from underDeg[0] up.
   const under = DECK_SHEET.underByKind[kind!] ?? shares, d = Math.min(1, Math.max(0, (sunAltitudeDeg - DECK_SHEET.underDeg[0]) / (DECK_SHEET.underDeg[1] - DECK_SHEET.underDeg[0]))), low = d * d * (3 - 2 * d);
-  // Under the twilight's slower law the sheet gives back a part of the law's lift, as a power of it (DECK_SHEET.underGive): 1 where the law is 1.
-  const lawNow = twilightLinger(Math.sin(sunAltitudeDeg * RAD));
-  // LAB only (D1527 2c): the law main had, and the give on the lift over it alone.
-  const was = DECK_SHEET.underWas, dWas = -Math.min(Math.sin(sunAltitudeDeg * RAD), 0);
-  const stepWas = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (dWas - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
-  const lawWas = 1 + (was.gain - 1) * stepWas(Math.sin(-was.inDeg[0] * RAD), Math.sin(-was.inDeg[1] * RAD)) * (1 - stepWas(Math.sin(-was.outDeg[0] * RAD), Math.sin(-was.outDeg[1] * RAD)));
-  const give = DECK_SHEET.underGiveLab[0] > 0 ? Math.pow(Math.max(1, lawNow / lawWas), -DECK_SHEET.underGiveLab[1]) : Math.pow(lawNow, -DECK_SHEET.underGive);
+  // Under the twilight's slower law the sheet gives back a part of what the law lifts over the first form's, as a power of it (DECK_SHEET.underGive): 1 where the law is the first form's or 1.
+  const sunY = Math.sin(sunAltitudeDeg * RAD), give = Math.pow(twilightLinger(sunY) / twilightWas(sunY), -DECK_SHEET.underGive);
   return [0, 1, 2].map((i) => ((1 - low) * shares[i]! + low * under[i]! + (day[i]! - shares[i]!) * turn) * give) as Rgb;
 }
 
