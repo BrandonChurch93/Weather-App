@@ -1725,7 +1725,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
   lines *= 1.0 + uRimLitGain * litSide;
-#if OWN_SHAPE == 1
+${own.pieceLook && own.gleam ? '  lines *= vPieceOwn; // LAB cell (D1846 (4)), not passed: the piece\'s share also scales the lit lines on it (share 1: times 1, the picture as before)\n' : ''}#if OWN_SHAPE == 1
   // Lightning (METHOD, One sky, one light): the wall's lines show light()'s nearby lights where the wall's inner face is turned to them, by the sky's
   // line's own shape; the rims seen through the body show them too (nearRim). After the sun's facing: this light is not the sun's.
   if(uNearLine.x > 0.0) lines += light(Wp, -N).nearby * (uNearLine.x * skyShare);

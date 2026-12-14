@@ -58,7 +58,7 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
       // One draw: every piece wears the one dress; the crescent takes it whole, the bars as lines of pale glass.
       for (const piece of night) expect(piece.join!.dress).toBe(worn);
       expect(night[0].join!.look).toEqual([1, 1]);
-      expect(night[night.length - 1].join!.look).toEqual(pieceLookOwn([1, 0], HAZE_NIGHT.barsOwn)); // a line of pale glass, and none of the crescent's own lights (D1804, 2)
+      expect(night[night.length - 1].join!.look).toEqual(pieceLookOwn([HAZE_NIGHT.barsMilk, 0], HAZE_NIGHT.barsOwn)); // a line of pale glass (the cell's share of the pale mass, D1846 (4)), and none of the crescent's own lights (D1804, 2)
       expect(worn.milk!.lobes.slice(0, count)).toEqual(own.milk!.lobes);
       expect({ ...worn.milk, lobes: 0 }).toEqual({ ...own.milk, lobes: 0 });
       expect(worn.inner).toEqual(own.inner);

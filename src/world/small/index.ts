@@ -491,10 +491,10 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     // LAB ONLY (D1765, D1784): Haze by night (settings: HAZE_NIGHT): the clear night's own crescent as it stands (I06: its body, its place, its masses, its lights), and before it Haze's two frosted bars, sliding as by day.
     // ONE draw, as Haze by day is, in the crescent's own dress: the bars' frost is a row of masses added to the crescent's (its lit rim is its own masses, so none is taken away), and the bars hold no light of their own (D1793, 1): light() alone lights them.
     const H = HAZE, N = HAZE_NIGHT, frost = H.bars.flatMap((bar) => { const count = Math.max(2, Math.round((2 * bar.half) / (bar.tube * N.frost.step)) + 1); return Array.from({ length: count }, (_, k) => [(bar.x - bar.half + (2 * bar.half * k) / (count - 1)) * spanM, bar.y * spanM, H.before * spanM, bar.tube * N.frost.mass * spanM] as const); });
-    return joined((pieces) => { const worn = pieces[0].dress; return worn.milk ? { ...worn, milk: { ...worn.milk, lobes: [...worn.milk.lobes, ...frost] } } : worn; }, [
+    return joined((pieces) => { const worn = pieces[0].dress, made = worn.milk ? { ...worn, milk: { ...worn.milk, lobes: [...worn.milk.lobes, ...frost] } } : worn; return made; }, [
       ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
       { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
-    ], [J.whole, pieceLookOwn(J.line, N.barsOwn)], 0); // the crescent whole (its pale masses are its lit rim), the bars lines of pale glass that take none of the crescent's own lights (D1804 (2))
+    ], [J.whole, pieceLookOwn([N.barsMilk, J.line[1]], N.barsOwn)], 0); // the crescent whole (its pale masses are its lit rim), the bars lines of pale glass that take none of the crescent's own lights (D1804 (2))
   }
   if (code === 'I29') {
     // Smoke (settings: SMOKE; MOTION 4.5, I29, small: light climbs the strands): the family's own sun, still, and before it three frosted strands as one mesh; a light climbs each. ONE draw.
