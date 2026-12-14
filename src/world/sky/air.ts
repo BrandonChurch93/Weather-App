@@ -542,6 +542,18 @@ export function nightFloorLift(sunAltitudeDeg: number): number {
   return 1 + share * (exposureOf(level) / Math.max(exposureOf(sunAltitudeDeg), 1e-9) - 1);
 }
 
+/**
+ * The low glow held (LOW_GLOW.byLayout, levelDeg): by channel, the share of the glow's gain that is left while the sun
+ * stands over `levelDeg`, so that the band's light as shown (the light times the exposure) is no more than it is at
+ * `levelDeg`. 1, 1, 1 at or under that height and where a layout names none (0), so the glow there is as it was, to the bit.
+ */
+export function glowHeld(levelDeg: number, sunAltitudeDeg: number, heightM: number, visibilityKm: number): Rgb {
+  if (!(levelDeg > 0) || !(sunAltitudeDeg > levelDeg)) return [1, 1, 1];
+  const at = sunDirect(levelDeg, heightM, visibilityKm, DECK.baseKm), now = sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm);
+  const eAt = exposureOf(levelDeg), eNow = exposureOf(sunAltitudeDeg);
+  return [0, 1, 2].map((i) => (now[i]! * eNow > 0 ? Math.min(1, (at[i]! * eAt) / (now[i]! * eNow)) : 1)) as Rgb;
+}
+
 /** Exposure: a fixed curve of the sun's height, never read back from the frame (LOOK 5). */
 export function exposureOf(sunAltitudeDeg: number): number {
   const c = EXPOSURE_CURVE;
