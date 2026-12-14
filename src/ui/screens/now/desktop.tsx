@@ -591,6 +591,11 @@ export interface HeroRows {
    * room it had (12 px at 375 x 667, 21.5 px at 393 x 852, MEASURED between the inks on main e078f60d, Dec 13, 2026).
    */
   numeralDown?: number;
+  /**
+   * Short at a raised text size, inside a warning whose event names the condition (small.tsx, `shortWarningAt`): the
+   * warning's label line stands in the condition word's place, so the word is not painted. It stays in the page's text.
+   */
+  conditionUnpainted?: boolean;
 }
 
 /** The numeral's way down at the largest text size for a numeral fitted away to nothing, reference px: a numeral fitted to 0.78 of its size goes down 0.22 of this (3.5 px). */
@@ -730,7 +735,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           ) : null}
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
-            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition">{condition.text}</T></Seated> : null}
+            {condition ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.condition } : null} here={{ x: 0, y: rows.condition }}><T role="condition" style={rows.conditionUnpainted ? { opacity: 0 } : undefined}>{condition.text}</T></Seated> : null}
             {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Seated frame={frame} flow={flow} was={old ? { x: 0, y: old.feels ?? rows.feels } : null} here={{ x: 0, y: rows.feels }}>{rows.feelsFollows ? <span style={{ position: 'relative', display: 'block', top: `calc(${frame.px(rows.feels - rows.condition)}px * (${F} - 1))` }}><T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></span> : <T role="line" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T>}</Seated> : null}
             {linesDrawn.length > 0 && (rows.note !== undefined || (old !== null && old.note !== undefined)) ? (
               <>
@@ -780,7 +785,7 @@ export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height:
  * on it. No picture shows it (section 12), so the bar and the two lines stand as the note's own do. Left out with
  * no warning, in a bare state, and while the hours are turned (R50), as the note is. `held`: the text size the words
  * are held at where the place has no room for the device's (phone.tsx, `warningLabelSeat`); never under 1. `beside`:
- * Short's seat beside the condition word (small.tsx, `shortWarningAt`): the part's own width and the room over the
+ * Short's seat on the condition's line (small.tsx, `shortWarningAt`): the part's own width and the room over the
  * line inside its target, px of the reference; there the part wears no near ground (`bare`).
  */
 export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label', held?: number, beside?: { wide: number; lead: number }): ScreenPart[] {

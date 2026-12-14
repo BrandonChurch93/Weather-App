@@ -4,7 +4,7 @@
 // in the room right of the text column). A word that names a thing of the world is laid by that same framing, so
 // it stands with the thing. One place: a change of the stage's rule changes this file and no screen.
 import { loadConfig } from '../../../core/config';
-import { cameraConfig, fitFraming, screenRest, shortFraming, type Framing } from '../../../scenes/camera';
+import { fitFraming, screenRest, shortFraming, type Framing } from '../../../scenes/camera';
 import { stormFraming } from '../../../scenes/storm/framing';
 import { REFERENCES, type FrameLayout } from '../../layout/layout';
 
@@ -60,19 +60,4 @@ export function stagedOn(frame: FrameLayout, screen: string): Staged {
   }
   const { scale, shiftX, shiftY } = own ?? fitFraming(config, format);
   return { as, scale, x: (n) => n * scale + shiftX, y: (n) => n * scale + shiftY };
-}
-
-/**
- * The box of Now's showcase (the kind's sculpture) on a Short frame, px of the frame: the stage's own framing of it
- * (src/scenes/camera.ts, `shortFraming` with `now`; src/scenes/now/stage.ts lays the picture by the same call). Null on
- * every other frame and where the stage keeps the fitted framing. A word of Now that must stand clear of the sculpture
- * reads it here (now/small.tsx, the warning's label line).
- */
-export function nowShowcaseOn(frame: FrameLayout): { x0: number; x1: number; y0: number; y1: number } | null {
-  if (frame.layout !== 'short') return null;
-  const config = loadConfig();
-  const as = stagingNear(frame.W, frame.H);
-  const box = cameraConfig(config).now[as].box;
-  const own = shortFraming(config, { layout: as, width: frame.W, height: frame.H, short: true }, box, true);
-  return own ? { x0: box.x0 * own.scale + own.shiftX, x1: box.x1 * own.scale + own.shiftX, y0: box.y0 * own.scale + own.shiftY, y1: box.y1 * own.scale + own.shiftY } : null;
 }

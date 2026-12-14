@@ -395,7 +395,7 @@ export interface ScreenPart {
   wears?: PartName;
   /**
    * True on a part whose words wear no near ground (src/ui/type/settings.ts, the rims by need): it stands in a seat
-   * clear of the lit masses, beside words that wear none (Short's warning line beside the condition word). Absent:
+   * clear of the lit masses, among words that wear none (Short's warning line on the condition's line). Absent:
    * the part wears what its name and the kind give it (`nearOf`).
    */
   bare?: boolean;
