@@ -256,9 +256,9 @@ describe('the boxed rain', () => {
       expect(u.uBeadOwn.value).toBe(RAIN.bead.apart); expect(u.uLeanK.value.x).not.toBe(0);
     }
     expect(none.uBoxFoot.value.toArray()).toEqual(plain.uBoxFoot.value.toArray());
-    // The size said: no longer run and no finer marks of a far box, born across the whole share under what it hangs from, every drop a bead, plumb.
+    // The size said: no longer run and no finer marks of a far box, born across the whole share under what it hangs from, the miniature's own share of beads (LAB, row 625: none, every drop a streak), plumb.
     expect(row.uBoxOwn.value.toArray()).toEqual([0, 10, RAIN.flight.parts]);
-    expect(row.uBeadOwn.value).toBe(1); expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
+    expect(row.uBeadOwn.value).toBe(RAIN.box.beads); expect(RAIN.box.beads).toBeLessThan(0); expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
     expect(row.uBoxFoot.value.x).toBeCloseTo(plain.uBoxFoot.value.x / RAIN.box.far.wide, 12);
     // Through a move (the share between) the list's runs stand as they were and the wind's lean with them: only the box whole is the one run.
     expect(moving.uBoxOwn.value.toArray()).toEqual([0, 10, 1]); expect(moving.uLeanK.value.x).toBe(plain.uLeanK.value.x);

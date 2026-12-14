@@ -132,9 +132,12 @@ export const RAIN = {
   // slots' own places are a seeded scatter, and of the few drops a jar holds two or three hung in one place under the
   // foot. A drop takes its turn in the order of birth times `by` (across, then deep; the golden share and the root of
   // two less one: no two turns near each other stand near each other), from `from`, over `wide` of the oval.
+  // `beads` (LAB, row 625): the share of a miniature's drops drawn as beads; the rest are streaks, as the picture's
+  // jar holds (approved iPhone 16 Places: thin pale streaks under the cloud, no bead). Under 0, as under a funnel:
+  // none at all. 1 was every drop a bead.
   // `loose`: how far a drop strays from that place, as a share of the oval's width, by a scatter of its turn (`stray`,
   // the scatter's two numbers), so the fall does not stand in even rows.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', beads: -1, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
