@@ -64,7 +64,7 @@ export const VAPOUR = {
    * iPhone Fog, Now to Places, frames 161 to 167: a dark slate sculpture turned into a white puff in place. Start numbers, by eye against
    * the kept Fog sculpture (MEASURED there, its darkest tenth 101,102,105 of 255; the puff's brightest tenth 246,246,247).
    */
-  kept: { tone: [0.16, 0.165, 0.18], by: 0.3 },
+  kept: { tone: [0.16, 0.165, 0.18], by: 0.75 },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the
