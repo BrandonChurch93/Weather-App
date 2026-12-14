@@ -13,6 +13,7 @@ import { moved } from './shared/move';
 import { pictureParts } from './shared/picture';
 import { ribbonName } from './shared/pictureNames';
 import { stagedOn } from './shared/staged';
+import { textSizeNow } from './shared/textSize';
 import { tubeLine, tubeTempNames } from '../../scenes/tonight/line';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
@@ -25,7 +26,7 @@ const HOURS: Record<Size, readonly number[]> = {
 };
 
 /** Where each point's type stands, reference px: centre x and the label's top, as the approved pictures set them above the ribbon. */
-const POINTS: Record<Size, readonly (readonly [number, number])[]> = {
+export const POINTS: Record<Size, readonly (readonly [number, number])[]> = {
   desktop: [[116, 312], [287, 336], [457, 375.5], [608, 375.5], [747, 375.5], [890, 375.5], [1036, 359.5], [1173, 304], [1313, 251]],
   ipad: [[99.5, 317.5], [245.5, 338.5], [388, 374.5], [504.5, 362.5], [629.5, 362.5], [756.5, 362.5], [875.5, 357.5], [993, 310], [1112, 264.5]],
   iphone: [[55, 412.5], [128, 444.5], [206, 452.5], [276, 433.5], [343, 372.5]],
@@ -46,6 +47,20 @@ export const POINT_GAP: Record<Size, number> = { desktop: 5.5, ipad: 5.5, iphone
 const sizeOf = (frame: ScreenProps['frame']): Size => (frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone');
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 const WIDTH: Record<Size, number> = { desktop: 72, ipad: 72, iphone: 56 };
+/** The least room a point's type keeps from the window's edge on a phone, px. START: no picture is narrower than its points. */
+export const POINT_EDGE = 4;
+/**
+ * How far a point's type moves in from over its point so its lines stay whole in the window, frame px; 0 where it has
+ * its room. FOUND Dec 14, 2026 by the frame seat on a phone 320 wide: the last hour's type was cut by the window's
+ * right edge and the first stood on its left edge. `x`: the point's centre; `wide`: the widest line of its type.
+ */
+export function pointIn(x: number, wide: number, W: number): number {
+  const half = wide / 2 + POINT_EDGE;
+  return 2 * half > W ? W / 2 - x : Math.max(half - x, 0) + Math.min(W - half - x, 0);
+}
+/** `pointIn` for a point's lines at the text size now, on a phone; the type's widths are the most they take. */
+const movedIn = (frame: ScreenProps['frame'], x: number, label: string, value: string, third?: string): number =>
+  frame.layout === 'iphone' ? pointIn(x, Math.max(labelWide(label, 'iphone'), roleWide(value, 'value', 'iphone'), roleWide(third, 'chanceOfRain', 'iphone')) * textSizeNow() * frame.s, frame.W) : 0;
 
 /**
  * R16, the travelling label: the band round the ribbon in which a pointer shows it (from `above` px over a
@@ -187,7 +202,7 @@ function Travel({ props, points, width, labelled }: { props: ScreenProps; points
   return (
     <span ref={origin} data-travel={shown ? shown.k : undefined} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none' }}>
       {shown && label && temp && !(fixed && !pop) ? (
-        <span style={{ position: 'absolute', left: shown.x - width / 2, top: shown.y, width, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
+        <span style={{ position: 'absolute', left: shown.x + movedIn(frame, shown.x, label.text, temp.text, pop?.text) - width / 2, top: shown.y, width, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
           <Point frame={frame} label={label.text} value={temp.text} third={pop?.text} lit hide={fixed} gap={POINT_GAP[sizeOf(frame)]} />
         </span>
       ) : null}
@@ -286,7 +301,7 @@ function laid(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: { x: at[0], y: at[1], width: WIDTH[layout], from: ['centre', 'middle'], hang: ['centre', 'top'] },
+      at: { x: at[0] + movedIn(frame, point.x, label.text, temp.text) / frame.s, y: at[1], width: WIDTH[layout], from: ['centre', 'middle'], hang: ['centre', 'top'] },
       // The box of its type, for the scene's shade (`block`, contract.ts): a label's line over a value's, from 2 px over the point.
       block: { y: -2, height: 2 + roleHigh('label', layout) + roleHigh('value', layout), limit: limitUnder(k === 0 ? 'label.lit' : 'label', 'value') },
       content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,
