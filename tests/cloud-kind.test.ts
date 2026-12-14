@@ -81,7 +81,8 @@ describe('settings by kind: uniforms, one program', () => {
     // Restated Dec 12, 2026, 1:02 PM MT (order 278, full soft bodies; old: only rainbow, thunderstorm, rain and heavy rain named a haze, and snow, ice and blizzard were rainbow's row but for slope and haze): cloudy, snow, ice and blizzard take three, and each of the four is a dense even body with the rays' grain.
     const full = ['cloudy', 'snow', 'ice', 'blizzard'];
     // Restated Dec 12, 2026, 1:24 PM MT (order 278: Fog's body full and even, Partly Cloudy and Showers with rows of their own; old: fog named no haze, the two had no row).
-    expect(kindSet('fog').haze).toBe(3); expect(kindSet('partly_cloudy').haze).toBe(0.6); expect(kindSet('showers').haze).toBe(0.6); expect(kindSet('partly_cloudy_night').haze).toBe(2); // restated 1:38 PM MT, Dec 12, 2026 (old: 2 and 2, the night's kind none)
+    // Restated Dec 14, 2026, 4:38 AM MT (lab, D1554, Fog's body a low mound; old: fog's haze 3): the right lobe thin, 1.
+    expect(kindSet('fog').haze).toBe(1); expect(kindSet('partly_cloudy').haze).toBe(0.6); expect(kindSet('showers').haze).toBe(0.6); expect(kindSet('partly_cloudy_night').haze).toBe(2); // restated 1:38 PM MT, Dec 12, 2026 (old: 2 and 2, the night's kind none)
     for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain', 'fog', 'partly_cloudy', 'showers', 'partly_cloudy_night', ...full].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
     for (const name of full) { const k = kindSet(name); expect(k.haze).toBe(3); expect(k.dense).toBeGreaterThanOrEqual(2.5); expect(k.milk).toBe(0.8); expect(k.grain).toBe(0.4); }
     // THE SUN READS THROUGH (1:50 PM MT, Dec 12, 2026; the lead's order of 1:40 PM): the two kinds whose cloud stands before the sun thin their bodies away toward its lobe; no other kind does, so every other body is as it was.
@@ -180,7 +181,8 @@ describe('settings by kind: uniforms, one program', () => {
     // Restated Dec 12, 2026 (old: toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05, air: 0.45 }), and fog under a fifth of heavy rain's march): fog keeps heavy rain's body AS IT WAS on Dec 9; heavy rain's own row is denser and as dark since.
     // Restated Dec 12, 2026, 1:26 PM MT (order 278, a full even body; old: toEqual({ dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 })): denser, the right lobes' haze, even, with the rays' grain; its light and its air as they were.
     // Restated Dec 12, 2026, 4:11 PM MT (the lead's order of 3:08 PM, Fog's cause before a form; old: bright: 0.05, air: 0.45): the body's own light stood 21 of 255 over the glass's own (MEASURED, settings.ts, THE BODY'S HEART DARKER); the body as it was.
-    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 });
+    // Restated Dec 14, 2026, 4:38 AM MT (lab, D1554, the lead's aim by the picture: dense blue-grey vapour low in the body; old: toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 })): the body as dense, low and cool, with billows (less milk), a thin right lobe, a little more of its own light and of its air.
+    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 });
     expect(kindSet('fog').near).toBe(0);
     const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
     expect(fog).toBeGreaterThan(0);
