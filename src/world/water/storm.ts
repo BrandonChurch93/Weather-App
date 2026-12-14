@@ -141,6 +141,12 @@ export const STORM = {
   // page's own pixel (the screen's pixel times the screen's pixels to one of the page's), so the sea carries the
   // same foam on every screen; at 1 time nothing moves.
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
+  // LAB (the lead's order of Dec 14, 2026, 9:27 AM MT; the type seat's find): the week row on a phone on its side. Its
+  // words stand over the lowest fifth of the picture (MEASURED by the type seat: 0.784 to 0.947 of the height at
+  // 560 x 320, 0.845 to 0.944 at 667 x 375), and a breaking crest's white crossed them. There alone the foam keeps
+  // foamRow.keep of its share: so below foamRow.full of the picture's height from its foot, none of it above
+  // foamRow.none. The pipeline says the frame is Short (uFoamRow 1); on every other frame it is 0 and nothing moves.
+  foamRow: { keep: 0.2, full: 0.24, none: 0.36 },
 } as const;
 
 /** The storm's share of a kind's sea: 0 for every kind but a storm's. */
@@ -267,6 +273,7 @@ export const STORM_COLOUR_GLSL = /* glsl */ `
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})
         * (skySoft(safeNormalize(vec3(d.x, ${f(STORM.foam.lowSky, 3)}, d.z))) * ${f(STORM.foam.lift, 3)} + Lf.sun * (${f(STORM.foam.sun, 3)} * max(dot(n, Lf.sunDir), 0.0)));
-      col = mix(col, foamLit, stormFoam * (1.0 - under));
+      // LAB: the week row on a phone on its side (settings above, foamRow): the foam thins where the row's words stand.
+      col = mix(col, foamLit, stormFoam * (1.0 - under) * (1.0 - uFoamRow * ${f(1 - STORM.foamRow.keep, 3)} * (1.0 - smoothstep(${f(STORM.foamRow.full, 3)}, ${f(STORM.foamRow.none, 3)}, vUv.y))));
     }
 `;
