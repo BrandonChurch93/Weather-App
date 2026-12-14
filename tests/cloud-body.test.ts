@@ -13,7 +13,7 @@ import { ENV_PANO } from '../src/world/light/env';
 import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
-import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
+import { BODY_LOBES, BODY_PASSES, bodyToneLit, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, glassVapourArrival, handedOf, handedOn, jarredOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
@@ -1051,6 +1051,20 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // The march's answer carries the vapour's share squared (../glass/vapour.ts): by the root of the rise the light comes up by the rise itself.
     expect(VAPOUR.kept.rise).toBe(0.5);
     for (let rise = 0; rise <= 1; rise += 0.125) expect(bodyArrivalOf({ values: { rise, kept: 1 } })!.vapour ** 2).toBeCloseTo(rise, 12);
+  });
+  it("the kept tone is a share of the frame's light at the horizon: the 1 PM figure under 1 PM's light, as dark as the night under the night's; none where no tone is given", () => {
+    const row = VAPOUR.bodies['jar-puff']!.keptTone!, noon = [1.1101, 1.128, 1.1865], night = [0.0047, 0.0047, 0.0065];
+    expect(bodyToneLit(null, noon)).toBeNull(); expect(bodyToneLit(undefined, noon)).toBeNull();
+    const held = bodyToneOf({ values: { kept: 1, rise: 0.25 } }, row)!;
+    expect(bodyToneLit(held, undefined)).toBe(held);
+    const day = bodyToneLit(held, noon)!, dark = bodyToneLit(held, night)!;
+    // Under Fog's 1 PM light: the tone fitted there by eye against the kept sculpture, to under a hundredth of itself.
+    [0.06, 0.062, 0.068].forEach((v, i) => expect(Math.abs(day[i]! - v) / v).toBeLessThan(0.01));
+    // Under the night's: the same share of a light two hundred times less; never over a tenth of that light. The held share is untouched.
+    dark.slice(0, 3).forEach((v, i) => { expect(v).toBeCloseTo(row[i]! * night[i]!, 12); expect(v).toBeLessThan(0.1 * night[i]!); });
+    expect(day[3]).toBe(held[3]); expect(dark[3]).toBe(held[3]);
+    // The drawer hands it lit, by the frame's own uniform.
+    expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('tone: bodyToneLit(given.tone, frame.uHorizonLight?.value as ArrayLike<number> | undefined)');
   });
   it("a body kept in a jar goes to the row of the body that forms in its place as it falls: whole, its own row to the bit; gone, that row; a kind with no word keeps its own", () => {
     const ctx = { seed: 7, widthM: 1.2, lowM: 0.2, heightM: 0.9, kind: 'fog' };

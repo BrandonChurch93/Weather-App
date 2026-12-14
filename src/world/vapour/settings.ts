@@ -912,6 +912,8 @@ export const VAPOUR = {
     // to nothing inside its outline and the curl the wall's cut edge drew is gone (SEEN, Desktop Fog 1 PM, frame 240, six rows tried);
     // the right mass came in from 0.55 to 0.3, where the free fall leaves it joined to the body and no ball of its own. `keptTone`: the
     // tone the body is held at while a kept body stands in its seat (THE KEPT BODY'S TONE above), by eye against the kept Fog sculpture.
+    // A SHARE OF THE FRAME'S LIGHT AT THE HORIZON (./body.ts, bodyToneLit; lab, 12:32 PM MT): at Fog 1 PM that light is [1.110, 1.128,
+    // 1.187] (MEASURED) and these give the [0.06, 0.062, 0.068] fitted there; at 10 PM they give a body as dark as the kept one.
     // THE PUFF AS A HEAP (lab, Dec 14, 2026, 9:21 AM MT): the five masses drew a ragged white tuft a quarter of the jar wide (the free fall
     // took most of each). `even` 0.4: the body takes its outline from its masses, so the heap is theirs: five along a level floor, three
     // heads over the gaps between them (a head straight over a floor mass drew a teat under the base, SEEN). tile 1.5 and join 0.04:
@@ -923,7 +925,7 @@ export const VAPOUR = {
     // (0.2 and under: the body thins to a wisp). The row leans as the picture's: low and long to the left, the top right of the
     // middle; the right end's mass is small and low (0.62, radius 0.22) under its head, so no ball stands at that end.
     // WRONG STILL: no heads as small as the picture's, its base rounder than the picture's flat one; the jar's floor has no fog of its own.
-    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.06, 0.062, 0.068], masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
+    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.054, 0.055, 0.0573], masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the

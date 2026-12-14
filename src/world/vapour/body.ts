@@ -155,6 +155,17 @@ const same = (of: readonly number[], given: BodyGiven): boolean => {
 };
 
 export const BODY_PASSES = ['mirror', 'behind'] as const;
+/**
+ * THE KEPT TONE UNDER THE FRAME'S LIGHT (lab, the lead's D1757 item 2, Dec 14, 2026, 12:32 PM MT). A row's `keptTone` is a share of the
+ * frame's light at the horizon, not a light of its own: flat at its 1 PM figure the body stood pale grey at 10 PM, thirteen times the
+ * night's light, round a kept body that is black there, and then DARKENED to its own answer (SEEN, iPhone and iPad Fog 10 PM, frames
+ * 206 to 232). MEASURED at Fog, the frame's uHorizonLight: 1 PM [1.110, 1.128, 1.187], 10 PM [0.0047, 0.0047, 0.0065]. No light
+ * handed: the tone as it is given.
+ */
+export function bodyToneLit(tone: readonly [number, number, number, number] | null | undefined, light: ArrayLike<number> | null | undefined): readonly [number, number, number, number] | null {
+  if (!tone) return null;
+  return light && light.length >= 3 ? [tone[0] * light[0]!, tone[1] * light[1]!, tone[2] * light[2]!, tone[3]] : tone;
+}
 
 /**
  * The share of its pass a body is marched at: the cloud's own (VAPOUR.halfSize by layout, a capture's own), so a live
@@ -325,7 +336,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!(stays > 0)) { if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; } return false; }
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 }, tone: given.tone ?? null });
+      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 }, tone: bodyToneLit(given.tone, frame.uHorizonLight?.value as ArrayLike<number> | undefined) });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;
