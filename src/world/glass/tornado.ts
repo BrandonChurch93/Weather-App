@@ -35,11 +35,13 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.015, 0.07], lit: [112, 51, 68, 0.06],
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.0075, 0.035], lit: [60, 18, 50, 0.045],
     // LAB (Dec 14, 2026, the lead's ruling D1814: "finer arms as threads, in a dark violet smoke body"; the two arms of masses stood as two thick pale arms). With `threads` named the two arms' masses are not made: the lit masses are the heart's and one
     // wide soft mass at the middle (`veil`, its soft radius a share of the radius: the violet smoke), and the heart's share and the glow stand in fine threads over it (the dress's `threads`: the power that thins a thread, what is left between threads, from where
     // to where they come in, in the heart's lengths, and the strands: arms, winding, start, share; `gap`: how much of a thread the next strand's wave takes along its way, so no thread is one even line; `glowFloor`: what is left of the flash's glow between threads, MEASURED need: at the heart's own floor the whole smoke stood pale lilac in a flash). A strand's arms are an even count, so half a turn a loop still closes. Starting numbers.
-    veil: 0.45, threads: { sharp: 45, floor: 0.2, gap: 0.8, glowFloor: 0.03, core: [0.6, 1.6], strands: [[2, 3.8, 0, 1], [4, 3.1, 1.7, 0.75], [2, 4.7, 2.6, 0.6], [6, 2.6, 0.9, 0.5], [4, 5.4, 4.1, 0.6]] } },
+    // LAB (Dec 14, 2026, the lead's ruling D1823: the threads stood fine and even as a record's grooves, the heart large and pale, no dark smoke between the arms). `torn`: the noise that bends a thread from its even line (radians of its wave, the noise's circle in its tile, the winding it follows, its scale along the way out);
+    // `breaks`: the noise that breaks a thread (its circle, its scale along the way out, the level under which a thread is taken, the level's soft half width); `smoke`: the dark smoke between the arms (what it leaves of the masses' light, from where to where of the noise). The numbers are the lab form picked by eye from the drawn forms (Desktop, the close view, frames 1019 and 1020), not fit to a measure; with them the heart's two lengths are half what they were (`heart`) and its light less and bluer (`lit`).
+    veil: 0.45, threads: { sharp: 1.5, floor: 0.2, gap: 1, glowFloor: 0.03, core: [0.2, 0.9], torn: [5, 0.24, 3.5, 0.6], breaks: [0.5, 1.2, 0.5, 0.22], smoke: [0.12, 0.3, 0.7], strands: [[2, 3.8, 0, 1], [4, 3.1, 1.7, 0.75], [2, 4.7, 2.6, 0.6], [6, 2.6, 0.9, 0.5], [4, 5.4, 4.1, 0.6]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -66,7 +68,8 @@ export const TORNADO = {
   // The limit is law M10's: no stroke raises the frame's mean brightness by more than 10 in 100, read on the strike's frames over the frame before.
   // `fall`: the power of that shown part. MEASURED on the close view at frame 1020, Desktop: one share raised the frame 7.18 in 100 at 9 PM and 1.00 at 5 PM, and the
   // share 12 raised 5 PM 7.41; at the power 1 the day stood at about a third of that (2.96).
-  glow: { share: 12, night: 1, fall: 2, reach: 4, take: 8 },
+  // `most` (LAB, D1823 item 2, the violet's hold): the most the lit masses show, as a level of the page after the hour's exposure (the draw gives it over the exposure); by colour, so the heart stays violet and does not go pale. Picked by eye with the form above.
+  glow: { share: 12, night: 1, fall: 2, reach: 4, take: 8, most: 0.8 },
   // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
@@ -104,7 +107,7 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
 
 /** LAB (D1814): other numbers for the spiral and for its masses' air, for a measure (the draw's `__labGlow.form`). `threads: null`: the two arms of masses, as on main. */
 export interface SpiralLab { spiral?: Partial<SpiralForm>; arms?: Partial<Record<keyof typeof TORNADO.arms, unknown>> }
-interface SpiralForm { radius: number; masses: number; turn: number; from: number; out: number; soft: number; softer: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; gap: number; glowFloor: number; core: readonly [number, number]; strands: readonly (readonly [number, number, number, number])[] } | null }
+interface SpiralForm { radius: number; masses: number; turn: number; from: number; out: number; soft: number; softer: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; gap: number; glowFloor: number; core: readonly [number, number]; torn: readonly [number, number, number, number]; breaks: readonly [number, number, number, number]; smoke: readonly [number, number, number]; strands: readonly (readonly [number, number, number, number])[] } | null }
 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number, lab?: SpiralLab): GlassDressOptions {
