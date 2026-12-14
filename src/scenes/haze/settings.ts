@@ -48,5 +48,8 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * o'clock seats' lower edge 0.97 and 1.00, the darkest 0.78 and 0.86 at 0.25 of a radius under; iPhone 0.92 and
  * 0.98, the darkest 0.82 and 0.64 at 0.30 under, the four o'clock seats' upper edge 0.83 and 0.71 (the ground's
  * line stands there). At 10 PM on iPad the sky under the Moon reads level with main, 10 to 11 of 255.
+ * Cells B6 and B7 (8:08 AM MT, iPad only): 2.5 times finer drew one firmer streak (dropped); 6 times finer with
+ * 0.75 of the thickness and `tall` 0.17 parts the bank into separate patches with clear sky between (MEASURED at
+ * 1 PM: the three o'clock seats' lower edge 0.93 and 0.98, the darkest 0.87 and 0.79).
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.44, 0.16, 4, 0.7], iphone: [0.41, 0.14, 4, 0.7] } };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.44, 0.17, 6, 0.75], iphone: [0.41, 0.14, 4, 0.7] } };
