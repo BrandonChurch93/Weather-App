@@ -633,6 +633,12 @@ export const WATER = {
   // into the image; with 0.85 to 1.05 of the plate's own top none on the three sizes, the stairs gone on iPhone
   // and iPad, and the image as tall as the plate's wall, as the picture's is. Four reads of the depth fewer.
   plateTopShare: [0.85, 1.05] as [number, number],
+  // LAB (D1473, Dec 13, 2026; lab only, no head): the same pair by layout. iPhone's mirror is a third of the frame
+  // (see mirrorScale), so one of its texels is 3 px there: the mark ended past the plate's outline in the mirror,
+  // and the band under a plate ended in that outline's own texels (soft lumps 9 to 12 px wide; FAMILY's find under
+  // MON's plate in Dust at the flash's peak). On iPhone the mark ends inside the outline, so the image fades out
+  // before the mirror's own edge is reached. Desktop and iPad keep plateTopShare's pair to the digit.
+  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.6 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.92 } },
   plateEdge: 0.05,
   // THE TICK BY A PLATE (iPad at night, by the plate of SAT; the lead's order of Dec 7, 2026: "one read of the
   // mirror's depth inside a plate's width"). The plate's mark is worked from its disc and height and reaches a

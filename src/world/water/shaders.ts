@@ -79,6 +79,7 @@ uniform vec4 uStormLook;   // the storm kind's own look: its body's light times 
 ${TUBE_UNIFORMS_GLSL}#define TILE_GAIN_T ${f(WATER.tileGain, 2)}
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
 uniform float uPlateSoft;  // the share of the long waves alone in the push of a plate's tight image (see settings, plateImageSoft)
+uniform vec2 uPlateTop;    // the shares of a plate's top between which its tight image's mark fades out, this layout's (see settings, plateTopBy)
 uniform vec3 uPlateDim;    // the share of its light a plate's tight image keeps, and the brightest channel from which and by which a glint keeps the whole (see settings, plateImageDim, plateImageGlint)
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
@@ -364,7 +365,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         float first = max(mid - halfChord, toWater);
         float high = (first - toWater) * down / lev; // how high over the water the mirrored ray enters the disc
         plate = max(plate, step(1e-5, rad) * step(1e-5, uPlates[i].w) * (1.0 - smoothstep(rad, rad * ${f(1 + WATER.plateEdge)}, miss)) * step(first, mid + halfChord + 1e-6)
-          * (1.0 - smoothstep(${f(WATER.plateTopShare[0])} * top, ${f(WATER.plateTopShare[1])} * top, high))
+          * (1.0 - smoothstep(uPlateTop.x * top, uPlateTop.y * top, high))
           * (1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));
       }
     }
