@@ -560,8 +560,13 @@ describe("the dust's run along the glass", () => {
     expect(S.spray.chip[0]).toBeGreaterThan(0);
     expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
     expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
+    expect(S.spray.soft).toBeGreaterThan(0);
+    expect(S.spray.soft).toBeLessThan(1);
+    expect(S.lull).toBeGreaterThan(0);
+    expect(S.lull).toBeLessThanOrEqual(1);
+    expect(RUN_FRAG).toContain('uRunDark.y * (1.0 - uRunTravel.w)');
     expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunTravel.y, fract(chip * 57.0) * fract(chip * 57.0));');
-    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.3, chipSize, length(inChip + (fract(chip * vec2(91.0, 37.0)) - 0.5) * (1.0 - chipSize - chipSize)))) * feather * (1.0 - lesser));');
+    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * uRunTravel.z, chipSize, length(inChip + (fract(chip * vec2(91.0, 37.0)) - 0.5) * (1.0 - chipSize - chipSize)))) * feather * (1.0 - lesser));');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
