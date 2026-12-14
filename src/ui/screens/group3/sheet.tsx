@@ -11,7 +11,7 @@ import { typeClass, whiteAt } from '../../type';
 import type { LayoutName, ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
-import { labelWide } from '../../frame/typeBox';
+import { labelWide, roleWide } from '../../frame/typeBox';
 import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop, shortPanel } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
@@ -19,7 +19,7 @@ import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { HEADING, SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
-import { FactBlock, Heading, headingAt, headingWords, stormFacts } from './storm';
+import { FactBlock, Heading, headingAt, headingWords, stormFacts, type StormFact } from './storm';
 
 export interface WarningPart {
   id: 'text' | 'hazard' | 'source' | 'impact' | 'action' | 'path' | 'office';
@@ -149,10 +149,38 @@ export function eventCut(layout: Group3Layout, event: string | undefined, width:
 export const BAR_CLEAR = 8;
 
 /**
- * How far under the bar's foot the scrolling words stand whole again, reference px: a soft edge, not a fade. At 10
- * half-faded words stood under the bar and read as a fault (the lead's eye, Dec 14, 2026).
+ * How far under the bar's foot the scrolling words stand whole again, reference px. At 2 a line cut by the bar's
+ * foot showed the lower half of its letters, hard (the lead's eye, Dec 14, 2026): over 12 no half letter stands.
  */
-export const BAR_FADE = 2;
+export const BAR_FADE = 12;
+
+/** The fade's height at the first px scrolled, reference px; it grows by each px scrolled to `BAR_FADE`. */
+export const BAR_EDGE = 2;
+
+/**
+ * Short has no held bar: 60 px of bar took 2 to 3 of its 4 to 8 lines (MEASURED Dec 14, 2026, 667 x 375 and
+ * 568 x 320 at the text size 1.3). It gives up width, not height: every line of the sheet ends short of the close
+ * button's column, so the words pass beside the button, never under it, and leave by the sheet's own top edge.
+ * The right inset of the words there, reference px: the button's width and its two gaps.
+ */
+export function wordsIn(layout: Group3Layout): number {
+  const at = SHEET[layout];
+  return at.closeIn + at.close + BAR_CLEAR;
+}
+
+/** The least room between the two columns of facts, reference px. */
+export const FACT_GAP = 12;
+
+/**
+ * Where the second column of facts starts on Short, on a sheet `width` wide, reference px: the layout's place, or
+ * as far left of it as its widest line (by the type's safe width at the text size f) needs to end short of the
+ * button's column; never nearer than `FACT_GAP` to the first column's widest line.
+ */
+export function secondColumn(layout: Group3Layout, facts: readonly StormFact[], width: number, f: number, type: LayoutName = layout): number {
+  const at = SHEET[layout];
+  const most = (odd: number): number => Math.max(0, ...facts.filter((_, i) => i % 2 === odd).map((fact) => Math.max(labelWide(fact.label, type), roleWide(fact.texts.join(' '), 'value', type), roleWide(fact.third, 'secondLine', type)))) * f;
+  return Math.max(Math.min(at.second, width - wordsIn(layout) - most(1)), Math.min(at.second, at.pad + most(0) + FACT_GAP));
+}
 
 /**
  * The held bar of the sheet: the close button stays at the sheet's top right while its words scroll, so the words
@@ -170,15 +198,16 @@ export function sheetBar(layout: Group3Layout, f: number): { bar: number; first:
 /**
  * The mask of the scrolling words, px of the frame, `scrolled` px down: none at rest (the sheet as the pictures
  * have it). Scrolled, the words are gone above a line and whole `fade` under it, with no hard edge between. The
- * line starts `fade` above the first scrolling line's top, so the first px scrolled takes nothing from it, and goes
- * down by each px scrolled to the bar's foot. It is set on the words, which have moved up by `scrolled`, so it
+ * line starts `BAR_EDGE` above the first scrolling line's top, so the first px scrolled takes nothing from it and
+ * the name in the words is gone at once; the fade grows to `fade` and the line goes down to the bar's foot. It is set on the words, which have moved up by `scrolled`, so it
  * stands that much further down their own box.
  */
 export function barFade(scrolled: number, first: number, bar: number, fade: number): string {
   if (!(scrolled > 0)) return '';
   const px2 = (n: number): number => Math.round(n * 100) / 100;
-  const gone = scrolled + Math.min(bar, first - fade + scrolled);
-  return `linear-gradient(to bottom, transparent ${px2(gone)}px, #000 ${px2(gone + fade)}px)`;
+  const soft = Math.min(fade, BAR_EDGE + scrolled);
+  const gone = scrolled + Math.min(bar, first - soft + scrolled);
+  return `linear-gradient(to bottom, transparent ${px2(gone)}px, #000 ${px2(gone + soft)}px)`;
 }
 
 /** The word before the time in the office line (section 4, part 7). */
@@ -237,6 +266,10 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const close = (): void => nav.go('storm');
   const words = headingWords(props);
   const cut = eventCut(layout, words.event, wide, f, frame.layout);
+  // Short: the words keep to the left of the close button's column (`wordsIn`) and there is no held bar.
+  const beside = frame.layout === 'short';
+  const textIn = beside ? wordsIn(layout) : at.textIn;
+  const second = beside ? secondColumn(layout, facts, wide, f, frame.layout) : at.second;
 
   // R30, iPhone: how far the sheet stands from its rest, px of the frame; under 0 it is raised.
   // A sheet drawn anew as it leaves begins where the finger left the one before it (the frame's `sheetHeld`, 0 at every other time).
@@ -248,6 +281,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const scrolling = useRef<HTMLDivElement>(null);
   const holding = useRef<HTMLSpanElement>(null);
   const onScroll = (top: number): void => {
+    if (beside) return;
     const mask = barFade(top, px(bar.first), px(bar.bar), px(BAR_FADE));
     if (scrolling.current !== null) {
       scrolling.current.style.maskImage = mask;
@@ -361,7 +395,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
       {/* The held bar (`sheetBar`): once the words scroll, the warning's name stands here beside the close button and the words are gone at the bar's foot. At rest it is not drawn (`display: none`), so the sheet at rest is the one it was, px for px. */}
-      {words.event !== undefined ? (
+      {words.event !== undefined && !beside ? (
         <span ref={holding} className={styles.at} style={{ display: 'none', left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
           <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} cut={cut} show="name" />
         </span>
@@ -380,13 +414,13 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             )}
           </span>
           {facts.map((fact, i) => (
-            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(head.rows[Math.floor(i / 2)]!) }}>
+            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : second), top: px(head.rows[Math.floor(i / 2)]!) }}>
               <FactBlock fact={fact} value={px(head.value)} third={px(head.third)} />
             </span>
           ))}
         </div>
-        <div style={{ margin: `0 ${px(at.pad)}px`, height: 1, background: SHEET_RULE }} data-sheet-rule="" />
-        <div style={{ padding: `${px(at.text - at.rule) - 1}px ${px(at.textIn)}px ${px(at.pad)}px ${px(at.pad)}px` }} data-sheet-text="">
+        <div style={{ margin: `0 ${px(beside ? textIn : at.pad)}px 0 ${px(at.pad)}px`, height: 1, background: SHEET_RULE }} data-sheet-rule="" />
+        <div style={{ padding: `${px(at.text - at.rule) - 1}px ${px(textIn)}px ${px(at.pad)}px ${px(at.pad)}px` }} data-sheet-text="">
           {parts.map((part, i) => {
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
