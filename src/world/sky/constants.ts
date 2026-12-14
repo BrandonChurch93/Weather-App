@@ -115,13 +115,21 @@ export const AIR = {
   // sunset to toDeg (shown then at 0.68, 0.44 and 0.16 at the same heights); from there it goes out to the light's
   // own law over outDeg. toDeg and outDeg are the dusk ground's own fall (DUSK.fallDeg), so the air's last light and
   // the dusk go out together, just over the night kinds' hours (the sun 13.46 under and lower, which stand to the
-  // bit); the sun is 10.5 under an hour after sunset at Denver in December. Snow and Ice, whose own pictures stand
-  // inside the first degrees (the sun 1.776 under, where the law shows the air's light at 1.92 times the light's own),
-  // have their sheets' rows for the sun under the horizon fitted again to it (DECK_SHEET.underByKind). fall is FITTED
+  // bit); the sun is 10.5 under an hour after sunset at Denver in December. inDeg (the lead's D1474
+  // item 6 and D1494, Dec 13, 2026: "the lift should not turn the dusk blue louder than main's"): begun on the horizon
+  // the law stood at 1.92 times the light's own with the sun 1.78 under and turned the first twenty minutes a louder
+  // blue (MEASURED on Places under Sunny at 8:50 PM, the sky's blue of 255: 65.5 before, 102.5 with it). The law now
+  // begins with the sun inDeg[0] under, below Snow's and Ice's own hour (1.776 under), which therefore stand to the
+  // bit, and comes in evenly by the sine of the sun's depth until it meets its own line at inDeg[1]; the lift an hour
+  // after sunset is the law's own. inDeg[0] is FITTED on the type's judge (kit judge, tests/type-ground.mjs), iPhone Now
+  // under Rain at 8:50 PM, the ground under the hour strip's "80%" against its limit 0.099: 0.102 before any of this,
+  // 0.134 with the law begun on the horizon, 0.107 with it begun 1.8 under, 0.102 at 2.1 under and 0.094 at 2.5 under;
+  // 2.1 leaves the first twenty minutes as they were. inDeg[1] is AUTHORED; a smooth step to 7 under dimmed the
+  // phone's page first and then brightened it. fall is FITTED
   // on the page under Dust on Desktop (the whole frame's mean 32.4 at 8:30 PM, then 25.4, 20.1, 18.1, 17.2 by ten
   // minutes; at 20 it was 27.5, 22.5, 19.8); no measurement of a real sky is behind it. The light never rises as the
   // sun goes down (tests/sky-twilight-linger.test.ts). A named setting of this folder, not a kit key (D1423).
-  twilightSlow: { fall: 25, toDeg: -10, outDeg: [-10, -13.4] },
+  twilightSlow: { fall: 25, toDeg: -10, outDeg: [-10, -13.4], inDeg: [-2.1, -8] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
   // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
@@ -483,19 +491,15 @@ export const SUN_GLOW = {
  * picture's rows: at 16.8, 18.8, 3.35 they read 36, 70, 102 and 30, 63, 94. No higher: the type's judge has its
  * lowest words at 3.22 (Desktop "mph") and 3.20 (iPad "8 AM") to 1 there, none under 3 on the three sizes
  * (MEASURED). LACKS: the picture is palest at its top, ours darkest there. A STAND-IN as the row is.
- * Dec 13, 2026, the one law of the twilight's fall (AIR.twilightSlow; the lead's D1444, "one law of fall for every
- * kind, with Snow's and Ice's own rows refitted at their approved hour"): the air's light at the pictures' hour stands
- * 1.92 times the old law's, so both kinds' sets here are FITTED again until the fill overhead is the old one at that
- * hour (the model's numbers, the sun 1.776 under: Snow 0.00689, 0.0170, 0.0464 for 0.00690, 0.0170, 0.0463; Ice
- * 0.0187, 0.0367, 0.0749 for the same three). Snow, which had no set of its own here and kept the dawn's, has one
- * from now; Ice's goes from 16.8, 18.8, 3.35 to the row's. MEASURED on Desktop Now, the whole frame's mean of 255:
- * Snow 82.5 (the picture 82.0, before 82.2), Ice 88.7 (the picture 91.5, before 87.9); the type's judge (kit judge,
- * tests/type-ground.mjs) names the same words over their limit as before on the three sizes (Desktop 9, iPad 4,
- * iPhone 1), none under 3 to 1 (lowest: iPad "8 AM" 3.08 to 1, before 3.06). The ring's fill is the air's own and
- * no row of a kind: it stands higher than before at that hour (Snow 0.0414, 0.0386, 0.191 for 0.0298, 0.0265,
- * 0.106), which the frame's lowest sixth shows (27, 43, 68 for 19, 36, 60; the picture 35, 61, 91). On a live Snow
- * dusk these sets take back nearly all of the slower fall from the sheet (Denver, Dec 13, sunset +20, +35, +60
- * minutes: 59.8, 46.4, 32.7 for 62.0, 45.2, 28.8).
+ * underGive (Dec 13, 2026; the lead's D1494 term 4): these shares are so many times the clear zenith's light, and the
+ * twilight's slower law (AIR.twilightSlow) shows that light at more than its own once it has begun, so the two
+ * kinds' sheets, fitted on the light's own fall, stood a quarter brighter than before 35 minutes after sunset
+ * (MEASURED on a trial with the law begun 1.8 under, Desktop Now, the whole frame's mean of 255, sunset +20, +35,
+ * +60 minutes: Snow 65.4, 54.0, 32.9 for 61.8, 42.4, 27.4 before the law; Ice 79.2, 65.5, 36.9 for 75.3, 51.1, 28.8).
+ * The sheet gives back a part of the lift: its shares are multiplied by the law's lift to the power of minus
+ * underGive, which is 1 where the law is 1 (by day, at both pictures' hour and by night). FITTED on the same reads
+ * with the law as it stands: at 0.3 Snow 57.8, 45.5, 30.6 and Ice 69.4, 52.4, 32.7; at 0.4 Snow 56.4, 43.6, 30.2 and
+ * Ice 67.4, 49.2, 31.9, dimmer than before the law at +20 by 9 and 10 in a hundred. A STAND-IN as the rows are.
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -573,8 +577,9 @@ export const DECK_SHEET = {
   highByKind: { rainbow: { as: 'rain', sunDeg: [9, 18], seen: [0.185, 0.28, 0.493], band: [1.3, 1.55, 1.9], bandUp: 0.04, lean: 0.12 } } as Readonly<Record<string, { as: string; sunDeg: readonly [number, number]; seen?: readonly [number, number, number]; band?: readonly [number, number, number]; bandUp?: number; lean?: number }>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
-  underByKind: { snow: [2.45, 3.79, 0.42], ice: [8.31, 9.34, 1.28] } as Readonly<Record<string, readonly [number, number, number]>>,
+  underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
   underDeg: [-0.9, -1.75] as readonly [number, number],
+  underGive: 0.3,
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
