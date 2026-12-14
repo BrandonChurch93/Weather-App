@@ -164,7 +164,8 @@ export const NEAR_SHORT_KINDS: readonly string[] = ['tornado', 'snow', 'ice', 'h
  * Of those kinds, the ones whose days row and small line beside the readings are bare (not in `NEAR_ROW_KINDS`): there
  * the full rim read heavier than the type above and below it (the lead's word, D684, Dec 12, 2026), so the four
  * readings wear a lighter rim, half the week row's (`NEAR_SHORT_LIGHT_SHADOW`), all four alike. Tornado and Hurricane,
- * whose days row wears the full rim, keep it (Windy and Blizzard, of the same days row, joined them later). MEASURED by the judge in a trial on the readings' head, frame 600, the
+ * whose days row wears the full rim, keep it (Windy and Blizzard, of the same days row, joined them later).
+ * MEASURED by the judge in a trial on the readings' head, frame 600, the
  * lowest reading word: at 667 x 375 Snow 3.62, Ice 3.78, Rainbow 5.34, Heavy rain 5.64; under Tornado the same half
  * rim read 3.02 there and 2.93 at 560 x 320, which is why Tornado keeps the full one. A rim by need (each reading by
  * its own ground) was tried and left: two rimmed and two bare readings read as two weights of type in one block.
