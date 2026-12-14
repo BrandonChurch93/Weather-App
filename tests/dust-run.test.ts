@@ -471,7 +471,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('cx * uRunFibre.x);');
     expect(RUN_FRAG).toContain('cx * uRunPowder.x);');
     // Its root is the strands' own dark drawn wide, not a filled slab: short (gone before the pale plumes' clump is), in over a share of the clump's rise, whole at a share of its dust.
-    expect(RUN_FRAG).toContain('near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy + uRunSmokeOff) / uRunRootWide));');
+    expect(RUN_FRAG).toContain('near = max(near, clumped * uRunRoot.x * (1.0 - abs(sy + uRunSmokeOff) / uRunRoot.y));');
     expect(RUN.dark.smoke.rootWide).toBeGreaterThan(0);
     expect(RUN.dark.smoke.rootWide).toBeLessThanOrEqual(1);
     expect(S.rootTo).toBeGreaterThan(RUN.clump.at);
@@ -519,12 +519,17 @@ describe("the dust's run along the glass", () => {
     // The front wears the dust down (the smoke's own measure); what the plume hides is not thinned by the lull.
     expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, carried * (body + ');
     expect(RUN_FRAG).toContain(' * uRunPlumeHere, 0.0, 1.0);');
-    expect(RUN_FRAG).toContain('* mix(1.0, uRunLesser, lesser) * carried;');
+    expect(RUN_FRAG).toContain('* mix(1.0, uRunLesser, lesser) * carried * mix(uRunPowder.w, 1.0, powder);');
     // Its far end keeps its dust longer than a pale plume's; its grit is thrown under the root; behind type its pale body hides nothing.
     expect(RUN.dark.thin).toBeGreaterThan(0);
     expect(RUN.dark.thin).toBeLessThan(RUN.plume.thin);
     expect(RUN.dark.smoke.thrownUnder[0]).toBeLessThan(RUN.dark.smoke.thrownUnder[1]);
-    expect(RUN_FRAG).toContain('* (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)) * smoothstep(uRunThrown.y, uRunThrown.z, powder)');
+    // The thrown grit is the spray's chips alone: no stipple is thrown under the root.
+    expect(RUN_FRAG).not.toContain('uRunThrown.');
+    // The mass is grainy inside: the powder thins the dark, never below the share it keeps.
+    expect(RUN.dark.smoke.strand.powder[3]).toBeGreaterThan(0.5);
+    expect(RUN.dark.smoke.strand.powder[3]).toBeLessThanOrEqual(1);
+    expect(RUN.dark.smoke.thrownUnder[1]).toBeLessThan(0);
     expect(RUN_FRAG).toContain('* (1.0 - uRunHaze.y * stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands)))');
     // A spray of coarser grit under the root: fewer grains outward (a grain's cut rises), each as dark as the next, within the root's length.
     const S = RUN.dark.smoke;
