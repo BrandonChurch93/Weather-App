@@ -592,7 +592,9 @@ export const WATER = {
   // plate replaced the sky's light there by the plate's dimmed light: where the two were level the image was gone (F840 on main,
   // F885 with the share at 0.4), and its edge wore the mirror's texels. share: how much of the sea's colour the mark takes away
   // at its middle; mirror: the share of the mirror's own tight image still mixed in (0: none).
-  plateShade: { share: 0.45, mirror: 0 },
+  // D1724, trial 6 (lab only): share 0.7, was 0.45. At 0.45 the plates' images on the rings in the lower sea on Rainbow stood as
+  // pale smudges where main holds dark lenses (the lead's eye); at 0.7 they stay dark.
+  plateShade: { share: 0.7, mirror: 0 },
   plateImageDimBy: { desktop: 0.15, ipad: 0.15, iphone: 0.4 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
@@ -653,13 +655,17 @@ export const WATER = {
   // the mark above them; the image is thinner by it. D1588 (the lead, Dec 14): too little is left at the flash's trough
   // (the plate read as floating): that was the image's want of light, not the pair (see plateImageDimBy). With the
   // image at 0.4 of its light the pair 0.4 and 0.7 leaves a soft grey band at every frame and no teeth.
-  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.4 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.7 } },
+  // D1724, trial 6 (lab only): with the image a shade (plateShade) the pair is ONE on all three sizes, 0.5 and 1.05. Desktop's and
+  // iPad's 0.85 and 1.05 gave a dark slab as tall as the plate's wall with a stepped lower edge; iPhone's 0.4 and 0.7 on them left
+  // the shade too thin (the plate near floating).
+  plateTopBy: { whole: { desktop: 0.5, ipad: 0.5, iphone: 0.5 }, none: { desktop: 1.05, ipad: 1.05, iphone: 1.05 } },
   // LAB (D1473 cell 3): the share of a plate's radius from which the side edge of its tight image's mark fades out, to the radius
   // and plateEdge past it (shaders, uPlateTop.z). 1 is the old edge, begun at the radius: there the image's two ends were
   // cut hard and stood as steps on the water (D1512). Cell 2's blend of the depth cut is dropped: it gave nothing to the eye.
   // D1588 item 4: from 0.7 a short dark dash stood at the plate's end at the flash's peak (the wall's shaded end in the image);
   // from 0.5 it is all but gone.
-  plateEdgeFrom: { desktop: 1, ipad: 1, iphone: 0.5 } as Record<'desktop' | 'ipad' | 'iphone', number>,
+  // D1724, trial 6 (lab only): from 0.5 on all three sizes (Desktop and iPad were 1: the slab's ends stood cut).
+  plateEdgeFrom: { desktop: 0.5, ipad: 0.5, iphone: 0.5 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   plateEdge: 0.05,
   // THE TICK BY A PLATE (iPad at night, by the plate of SAT; the lead's order of Dec 7, 2026: "one read of the
   // mirror's depth inside a plate's width"). The plate's mark is worked from its disc and height and reaches a
