@@ -111,6 +111,16 @@ export function handedOf(object: { values: Record<string, unknown> } | null | un
   const handed = object?.values.handed;
   return typeof handed === 'number' && handed > 0 ? Math.min(handed, 1) : 0;
 }
+/**
+ * The most any object of a frame is handed on by: none where none carries the word. What stands round the sculpture and is no object of
+ * the Map's (Fog's bank, its layers and its veil) leaves by it, so nothing of them goes in the one frame the Map takes the seat (SEEN,
+ * iPhone Fog 9:30 PM, Now to the Map, frames 179 and 180: a dark smear across the sculpture went in that frame).
+ */
+export function handedOn(objects: readonly { values: Record<string, unknown> }[] | null | undefined): number {
+  let most = 0;
+  for (const object of objects ?? []) most = Math.max(most, handedOf(object));
+  return most;
+}
 /** The arrival the glass's vapour is drawn at: the object's own three, its vapour less the handed share; the object's own where nothing is handed. */
 export function glassVapourArrival(arrival: VapourArrival | null | undefined, object: { values: Record<string, unknown> } | null | undefined): VapourArrival | null {
   const handed = handedOf(object);
