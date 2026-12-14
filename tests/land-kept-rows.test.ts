@@ -74,8 +74,9 @@ describe('the kept thing and its jar, on every frame of the move between Now and
         }
         // The jar's own body is never ahead of its glass (D1605 a).
         if (glass && body) expect(opacity(glass) - (body.arrival ? body.arrival.glass : 1), f).toBeGreaterThanOrEqual(-1e-9);
-        // What the jar's own things are staged by is one number, the kept share, and the jar's own body is there at 1 less it.
-        if (kept && body) for (const own of all.filter((each) => each.id.startsWith(JAR + '.') && each !== body)) expect(own.values.kept as number, `${f} ${own.id}`).toBeCloseTo(1 - opacity(body), 9);
+        // What the jar's own things are staged by is one number, the kept share, and the jar's own body is there at 1 less it. LAB (the vapour seat's ask of Dec 14, 2026, 10:33 AM MT):
+        // the jar's body of vapour alone bears the kept thing's own number, how much of that thing is there, which falls with that body's rise from before the glass is down.
+        if (kept && body) for (const own of all.filter((each) => each.id.startsWith(JAR + '.') && each !== body)) expect(own.values.kept as number, `${f} ${own.id}`).toBeCloseTo(own.id === JAR + '.cloud' ? opacity(kept) : 1 - opacity(body), 9);
         const here = { sculpture: opacity(sculpture), body: opacity(body), glass: body ? (body.arrival ? body.arrival.glass : 1) : 0, at: thing!.at.position, jar: glass ? glass.at.position[1] : null };
         if (before) {
           // Neither name steps: not its opacity, not the body's glass share (D1693 a).
