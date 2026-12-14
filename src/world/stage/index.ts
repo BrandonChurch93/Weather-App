@@ -47,7 +47,7 @@ export function domedDress(): Partial<GlassDressOptions> {
 
 /** The times a pillar's rim is given back by how far its crown's top stands over the water, metres (`ROD.seaRim`): 1 up to `fromM`, the whole from `fullM` up. */
 export function seaRimTimes(topOverM: number): number {
-  const t = Math.min(1, Math.max(0, (topOverM - ROD.seaRim.fromM) / (ROD.seaRim.fullM - ROD.seaRim.fromM))), share = t * t * (3 - 2 * t);
+  const t = Math.min(1, Math.max(0, (topOverM - ROD.seaRim.fromM) / (ROD.seaRim.fullM - ROD.seaRim.fromM))), share = Math.pow(t, ROD.seaRim.power);
   return 1 + (1 / ROD.seaRim.low - 1) * share;
 }
 

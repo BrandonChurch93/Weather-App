@@ -90,8 +90,12 @@ export const ROD = {
    * wore a white rim. The first cell (`fullM` 0.13, no `fromM`) read 0.18 and 0.33 there: thinner, white again at the flanks
    * by frame 97. With `fromM` 0.04 the rim is `low` to frame 99 and whole from frame 131. The least pillar a week can stand
    * is 0.139 m at rest (0.34 of the tallest, src/data/weekHeights.ts), so every rest frame still has the whole rim.
+   * CELL C: `power`, the ramp's shape between `fromM` and `fullM` (the share of the way to the power). MEASURED on cell B
+   * (a smooth step, iPad, white pixels under the lone sun): the rim reads as white as main's from about 0.35 of its whole, so
+   * B's rim came on over frames 100 to 112 (124 white px, then 324, 457, 584 at frames 104, 108, 112; main about 590). With
+   * the power 3 the rim reaches 0.35 of its whole at about two thirds of the rise, so the white comes on over about twice the frames.
    */
-  seaRim: { low: 0.125, fromM: 0.04, fullM: 0.13 },
+  seaRim: { low: 0.125, fromM: 0.04, fullM: 0.13, power: 3 },
 } as const;
 
 /**
