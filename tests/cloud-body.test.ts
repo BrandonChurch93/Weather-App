@@ -16,7 +16,7 @@ import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyModel, bodyShapeOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -896,5 +896,23 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
       }
       expect(stood, name).toBeGreaterThanOrEqual(6); expect(thinner, name).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; D1525: never two bodies whole at once)", () => {
+  const arrival = { glass: 0.4, vapour: 0.8, opacity: 0.5 };
+  it('with no word, or 0, the body is handed what it was handed before: none with no arrival, the arrival\'s own three with one', () => {
+    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'yes' }, { kept: null }, { kept: Number.NaN }] as WorldObject['values'][]) {
+      expect(keptShareOf({ values })).toBe(0);
+      expect(bodyArrivalOf({ values })).toBeNull();
+      expect(bodyArrivalOf({ values, arrival })).toEqual(arrival);
+    }
+  });
+  it('the body is drawn at 1 less the kept share, on its vapour alone: whole kept, none of it; the two shares never sum past 1', () => {
+    expect(bodyArrivalOf({ values: { kept: 0.25 } })).toEqual({ glass: 1, vapour: 0.75, opacity: 1 });
+    expect(bodyArrivalOf({ values: { kept: 0.25 }, arrival })).toEqual({ glass: 0.4, vapour: 0.8 * 0.75, opacity: 0.5 });
+    expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
+    expect(keptShareOf({ values: { kept: 7 } })).toBe(1);
+    for (let kept = 0; kept <= 1; kept += 0.125) expect(bodyArrivalOf({ values: { kept } })?.vapour ?? 1).toBeCloseTo(1 - kept, 12);
   });
 });
