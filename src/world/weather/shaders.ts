@@ -99,6 +99,15 @@ float sweepDraw(float x, float born){
   float wide = ${f(RAIN.areaM[0])};
   return uSweep.x * gathered(x - uAreaMid.x - (fract(born * uSweep.z) - 0.5) * wide, uSweep.y);
 }
+// A miniature's drops stand apart (LAB, row 625; RAIN.box.spread): the list stands in the order of birth, so a drop's
+// number in its run is its turn. Across the oval's width a drop takes its turn times the golden share, so two born
+// one after the other hang far apart and no few in a row hang together; its depth, by a second share, stays inside
+// the oval. The open rain and a boxed rain that is no miniature never read this.
+vec2 jarPlace(float turn){
+  float across = fract(turn * ${f(RAIN.box.spread.by[0])} + ${f(RAIN.box.spread.from[0])}) * 2.0 - 1.0;
+  float deep = (fract(turn * ${f(RAIN.box.spread.by[1])} + ${f(RAIN.box.spread.from[1])}) * 2.0 - 1.0) * sqrt(max(1.0 - across * across, 0.0));
+  return vec2(across * ${f(RAIN.areaM[0] / 2)}, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
+}
 void main(){
   float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken uBoxOwn.z times (1 but in a boxed miniature's one run)
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
@@ -111,7 +120,7 @@ void main(){
   // rain's and the boxed rain's, so each value below is its open one times what is left of the share and its boxed
   // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
   bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
-  if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
+  if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (uBoxOwn.y > 0.0 ? jarPlace(float(gl_InstanceID)) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
   // The frame's sheets (above): none in a box.
   float sheetBeats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   born.y -= openBy * (sheetIn(uSheet, sheetBeats) > 0.5 ? sheetDraw(uSheet, born.y, sheetBeats) : sheetDraw(uSheetB, born.y, sheetBeats));

@@ -128,7 +128,12 @@ export const RAIN = {
   // the eased share (the lead's D1142, Dec 13, 2026). The open rain's 1.95 on iPad was MEASURED on Now alone; on the
   // Map it warmed the fall under the cloud (7,271 px, most 13 levels, red over blue 0.95 to 0.96), and the picture's
   // fall there is cool. A boxed rain keeps the share it had.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 } },
+  // `spread` (LAB, row 625): where a miniature's drops are born across the oval under what they hang from. The
+  // slots' own places are a seeded scatter, and of the few drops a jar holds two or three hung in one place under the
+  // foot. A drop takes its turn in the order of birth times `by` (across, then deep; the golden share and the root of
+  // two less one: no two turns near each other stand near each other), from `from`, over `wide` of the oval.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+    spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0 } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
   // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
