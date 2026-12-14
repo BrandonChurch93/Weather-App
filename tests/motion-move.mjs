@@ -297,11 +297,17 @@ await withApp(async ({ browser, origin }) => {
     check(refusedPlain.includes(line) && refusedPlain.includes('the day shown is not the recorded one'), 'a recorded day this build does not serve is refused in capture: the address says the day did not play (row 579)');
     check(refusedKind.includes(line) && Number.isFinite(Date.parse(after)), 'and with `kind` and `time` it is refused the same way; the same address with no recorded day then plays');
   }
-  const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
+  // The events of a beat are a function of the time alone, never of the picture's size, so the 34 reads below are drawn
+  // small: a desktop draw of the rainbow is 2816x1584 px and this step took 684 s of part 2 on the gate's card (TOOLS,
+  // Dec 13, 2026). MEASURED in a lab run the same day, same page: a draw at 352x198 took 5.4 to 5.8 s where the desktop
+  // draw took 42 to 61 s, the beat's events were the same at both sizes, and the desktop picture came back with the
+  // same pixel hash after the small draws. The last read stands at desktop size again, as the steps after expect.
+  const rainbowSmall = '/now?kind=rainbow&size=352x198';
+  const eventsAt = async (bars, cues, address = rainbowSmall) => app.page.evaluate(async ([a, t, c]) => {
     window.drawn.setCues(c);
     await window.drawn.setAddress(a, null, t);
     return window.drawn.info().events;
-  }, [rainbow, bars, cues]);
+  }, [address, bars, cues]);
   const natural = [];
   for (let beat = 0; beat < 32; beat += 1) for (const one of await eventsAt(beat / 4, null)) if (one.share === 0) natural.push(one.name);
   const count = (name) => natural.filter((one) => one === name).length;
@@ -309,7 +315,7 @@ await withApp(async ({ browser, origin }) => {
   check(count('gust') === 2 && count('drip') === 6 && count('sunbreak') === 1, 'on the page the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each on a beat');
   const cued = await eventsAt(3.5, [{ name: 'gust', atBars: 3.25, lengthBeats: 6 }]);
   check(cued.length === 1 && cued[0].name === 'gust' && cued[0].by === 'cue' && Math.abs(cued[0].share - 1 / 6) < 1e-9, "the film's cue fires on its bar and the schedule is held off");
-  await eventsAt(0, null);
+  await eventsAt(0, null, rainbow);
   const bowAt = async (bars) => app.page.evaluate(async ([m, t]) => {
     await window.drawn.setMove(m, null, t);
     return window.drawn.info().events;
