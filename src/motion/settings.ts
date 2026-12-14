@@ -293,6 +293,20 @@ export const OVER_BOX_KEY = 'landHighM';
 export const LIFT_HEIGHT_SHARE = 1;
 
 /**
+ * LAB ONLY (D1598 and D1605, the carry fault): the lifted glass over the thing that travels into it (9.4, Places and Now: the
+ * chosen dome's glass and the kind's sculpture). Where the thing's two seats stand so close that its box meets the glass's in the plan
+ * (across and in depth) without being inside it, the thing starts with the glass's wall over its own box (MEASURED Dec 14, 2026 on main 304ddf4d4,
+ * iPhone: seats 563 mm apart, half widths 420 and 300 mm, the wall drawn down through the sculpture from about F96 of 240).
+ * There the glass stays lifted whole, and so cleared whole, until the thing changes hands at the half of its way, and comes
+ * down in the half after it: its lift from the half is what is left of that half to the power `power`, so it falls fastest
+ * while it is faintest and settles as it firms, and it is never fainter than the thing forming inside it (the thing forms
+ * evenly over that half; any power of 1 or more keeps the glass ahead). Back is the mirror: the glass is up and clear by
+ * the half. The glass clears by as much as it has risen, as before. Seats whose boxes do not meet: the lift is as it was,
+ * number for number.
+ */
+export const LIFT_OVER_CHOSEN = { power: 3 };
+
+/**
  * A number of an object that is nothing where the object does not have it, so that between a thing that has it and its
  * other name that does not it eases to nothing and never steps. `shear` is the lean the stage gives Now's plates and
  * their icons (src/scenes/now/settings.ts, `PLATE_SHEAR_SHARE`); "no `shear` on an object is no lean"
