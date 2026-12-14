@@ -31,6 +31,10 @@ export type VapourKind = {
   grain?: number;
   /** The share by which this kind's body thins away toward the lobe the sun stands behind (VAPOUR.clearWay), so the sun's disc and glow read through clear glass there. Left out: none. */
   clear?: number;
+  /** The drop of this kind's level and of the thin veils over it, in the body's half heights (VAPOUR.levelMid and veilTop less this): its mass rests low in the glass with clear air over it (Fog). Left out: none. */
+  low?: number;
+  /** The share by which this kind's own light is turned to VAPOUR.coolTone, the blue-grey of a vapour under a pale even sky that hands it no blue of its own (Fog). Left out: none. */
+  cool?: number;
   /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
   air?: number;
 };
@@ -129,6 +133,9 @@ export const VAPOUR = {
   // unit of x), with a billowed top (levelBump, from one still low read) fading over levelBand either side; it is
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
+  // coolTone: the tone a kind's own light turns to by its `cool` share. READ off approved Fog's heart (the picture's
+  // box x 1304 to 1596, y 660 to 890, mean 82, 96, 107), over its blue.
+  coolTone: [0.77, 0.9, 1.0],
   levelMid: 0.75, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
   rightShare: 0.5, rightFrom: 0.0, rightTo: 0.4,
   // THE RIGHT'S FALL IS THE GLASS'S CLOUD'S OWN (the lead's ruling of 5:49 PM MT, Dec 10): the three numbers above are read by
@@ -736,7 +743,16 @@ export const VAPOUR = {
     // light over it: not the vapour's), with the near wisps before it 122, with the body's own light as it stood 143; the picture's
     // heart 83 to 97 under a sky of 215. What is the vapour's: its own light (bright 0.05 to 0.02, air 0.45 to 0.2: 131) and the
     // near wisps before the glass (sheet.ts, VEIL.wisps: they, not the veil's two cards, were the 25).
-    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 },
+    // A LOW BLUE-GREY MOUND (lab, D1554, Dec 14, 2026, 4:20 AM MT; the lead's aim by the picture: "dense blue-grey vapour low in
+    // the body, in thin clear glass, on a pale sky"). SEEN at 1 PM on Desktop Now under WORLD's milder glass with the veil off: the
+    // old row filled the whole front lobe evenly with a neutral dark grey (heart 76, 77, 80; the picture's 82, 96, 107 under a sky
+    // of 229). low 1: the level and its veils one half height lower, so the lobe's top third is clear. cool 1: the body's own light
+    // turned to the picture's tone (the fog's sky hands it no blue). bright 0.02 to 0.03 with skyGain 0.6 (the row's light was too
+    // little to carry a tone); milk 0.85 to 0.5 and haze 3 to 1, so the mound keeps billows and the right lobe is thin; air 0.2 to
+    // 0.35, so the heart holds 0.40 of its sky at 7:42 PM (0.26 before). MEASURED, heart over sky, the lab's veil on: 1 PM 0.64,
+    // 7:42 PM 0.40, 10 PM 0.15. WRONG STILL: paler by day than the picture's 0.35 to 0.46 (a black body under that glass reads
+    // 0.49: the glass's own light); a dark lump at 10 PM. Old row: bright 0.02, air 0.2, haze 3, milk 0.85, no skyGain, low or cool.
+    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.03, skyGain: 0.6, air: 0.35, haze: 1, milk: 0.5, grain: 0.4, low: 1, cool: 1 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
@@ -1005,6 +1021,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0, grain: k.grain ?? 0, clear: k.clear ?? 0, low: k.low ?? 0, cool: k.cool ?? 0,
   };
 }

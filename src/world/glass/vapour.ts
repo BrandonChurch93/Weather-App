@@ -38,6 +38,8 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
+uniform float uVLow; // a kind's own drop of the body's level and of the veils over it, half heights (settings.ts, low): its mass rests low, clear air over it
+uniform float uVCool; // a kind's own share by which its light turns to coolTone (settings.ts, cool)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
@@ -182,10 +184,10 @@ float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * 
 #define V_RIGHT ${RIGHT(V.rightShare, V.rightFrom, V.rightTo)}
 #endif
 float vBody(vec3 u, float n0, float fill, float pf){
-  float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
+  float yl = u.y + (uVOwn > 0.5 ? uVLow : 0.0); float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
   float rs = mix(1.0, V_RIGHT);
-  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
+  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, yl)) * rs;
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, yl)) * mix(1.0, rs, ${f(V.veilRight)});
   // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
   // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
   // runs behind the lobes' walls as one. THE FACE AND THE STEP (uVFace): the heads push that face along the eye's way, so a march of
@@ -512,6 +514,7 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
   // body too (the rain's threads and the bow seen inside the hollow, order of 5:14 AM, Dec 6). The cover is counted
   // from the stop: nothing passes a body the march stopped in, all passes clear glass, graded between with no step.
   float Tc = max(T - ${f(V.stopLight)}, 0.0) / ${f(1 - V.stopLight)};
+  col *= mix(vec3(1.0), vec3(${f(V.coolTone[0])}, ${f(V.coolTone[1])}, ${f(V.coolTone[2])}), uVOwn > 0.5 ? uVCool : 0.0);
   return vec4(col, 1.0 - Tc);
 }
 `;

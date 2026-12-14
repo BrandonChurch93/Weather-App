@@ -147,9 +147,10 @@ export function makeVapourModel(scene: ModelScene) {
   let face = 0; // the face's widening for the march's own step count (vapourFace): set by the march, 0 at capture's count
   const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
+    const yl = u[1] + kind.low; // a kind's own drop of the level and of the veils over it (settings.ts, low)
     const right = 1 + (rightOf[0] - 1) * smoothstep(rightOf[1], rightOf[2], u[0]);
-    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
-    const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
+    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, yl)) * right;
+    const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, yl)) * (1 + (right - 1) * VAPOUR.veilRight);
     const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn - face, VAPOUR.depthOut + face, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0, pf);
   };
@@ -321,6 +322,7 @@ export function makeVapourModel(scene: ModelScene) {
       }
     }
     const Tc = Math.max(T - VAPOUR.stopLight, 0) / (1 - VAPOUR.stopLight); // the cover counted from the stop: nothing passes a body the march stopped in
+    for (let c = 0; c < 3; c++) col[c] *= 1 + (VAPOUR.coolTone[c]! - 1) * kind.cool; // a kind's own share by which its light turns to coolTone
     return [col[0], col[1], col[2], 1 - Tc];
   }
   return { density, coarse, march, noise, vel, unit, middle: C, half: R };
