@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_SIZE_LEADS, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_CATCHES_UP, HELD_LEAVES_SOFT, HELD_SIZE_LEADS, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -60,7 +60,8 @@ function acrossOf(one: TravellerState, leaving: boolean, soft: number = HELD_LEA
   if (one.word === 'form' || one.word === 'unform') return one.place;
   const held = timeOfWay(one.word, CROWN_AT_SEA_WAY);
   // `soft` (settings.ts, `HELD_LEAVES_SOFT`): the power its share is taken to, counted from its held end; 1 is the traveller's word itself, which its size goes by.
-  const gone = (share: number): number => ease(one.word as EaseWord, clamp01((share - held) / (1 - held))) ** soft;
+  // Its PLACE (any `soft` but 1) then catches the traveller's whole way up (settings.ts, `HELD_CATCHES_UP`), so the pillars part as they did unheld.
+  const gone = (share: number): number => { const own = ease(one.word as EaseWord, clamp01((share - held) / (1 - held))) ** soft; return soft === 1 ? own : mix(own, ease(one.word as EaseWord, share), ease('swell', clamp01((share - HELD_CATCHES_UP[0]) / (HELD_CATCHES_UP[1] - HELD_CATCHES_UP[0])))); };
   return leaving ? gone(one.share) : 1 - gone(1 - one.share);
 }
 /** The share of a held thing's change of size, by its share across (settings.ts, `HELD_SIZE_LEADS`): counted from its held end, ahead of the way across. */

@@ -327,6 +327,16 @@ export const HELD_SIZE_LEADS = 1.1;
  */
 export const HELD_LEAVES_SOFT = 1.1;
 /**
+ * A held thing's PLACE across the ground catches up with the traveller's whole way (stageMove.ts, `acrossOf`): between these two
+ * shares of the traveller's time its share across goes from its own late start (from the crown at the sea) over to what the
+ * traveller's word gives from the lift's first frame, on the word `swell`. Held under their plates the pillars came up a plate
+ * apart, nearer than they are wide: MEASURED on iPad, Now to This Week, frame 119 of 240, days 0 and 1 stood 99.7 mm apart
+ * and are 100 mm wide (rims touching, no sea between; the lead's D1401, Dec 13, 2026), where unheld they stood 122.2 mm apart.
+ * The first share is after the row's icon is a plate's width off its plate on iPad and iPhone (frame 96 of 240), so the
+ * carry between the two suns keeps its frames; its SIZE keeps its own way (`heldSize`).
+ */
+export const HELD_CATCHES_UP: readonly [number, number] = [0.26, 0.39];
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.
