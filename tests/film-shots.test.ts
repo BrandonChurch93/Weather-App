@@ -116,23 +116,38 @@ describe('film-shots', () => {
     expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 
-  it('the opening is one move with no hold (D1851, 3): the scale falls by the same share every frame through bars 1 to 8, and the frame travels', () => {
+  it('the opening is one move with no hold (D1851, 3): bars 1 to 4 travel, bars 5 to 8 pull back by the same share every frame, and the two meet with no step', () => {
+    const turn = cueFrame('home:phone');
     const end = cueFrame('opens:arrive') - 1;
-    const step = shotState(1).camera.pane!.width / shotState(0).camera.pane!.width;
-    expect(step).toBeLessThan(1);
+    const even = shotState(turn + 1).camera.pane!.width / shotState(turn).camera.pane!.width;
+    expect(even).toBeLessThan(1);
     let travelled = 0;
+    let before = 1;
     for (let frame = 1; frame <= end; frame += 1) {
       const a = shotState(frame - 1).camera.pane!;
       const b = shotState(frame).camera.pane!;
-      // Even: the same share every frame, across the join of the two parts on 5.1 too.
-      expect(b.width / a.width).toBeCloseTo(step, 9);
+      const step = b.width / a.width;
+      // It widens on every frame, never the other way, and never faster than the even pull back.
+      expect(step).toBeLessThan(1);
+      expect(step).toBeGreaterThan(even - 1e-9);
+      // Bars 5 to 8: even, the same share every frame. Bars 1 to 4: the fall only gathers.
+      if (frame > turn) expect(step).toBeCloseTo(even, 9);
+      else expect(step).toBeLessThanOrEqual(before + 1e-12);
+      before = step;
       // No step in the frame's place: under half a percent of the frame a frame.
       const moved = Math.hypot(b.x + b.width / 2 - (a.x + a.width / 2), b.y + b.height / 2 - (a.y + a.height / 2));
       expect(moved).toBeLessThan(FILM_PAGE.width * 0.005);
-      if (frame <= cueFrame('home:phone')) travelled += moved;
+      // No hold: on every frame the picture travels or widens by a share that is seen over a bar.
+      expect(moved / FILM_PAGE.width > 0.0002 || step < 1 - 0.0001).toBe(true);
+      if (frame <= turn) travelled += moved;
     }
+    // The fall of bars 1 to 4 meets the even pace on 5.1: no step in the pace across the join.
+    expect(shotState(turn).camera.pane!.width / shotState(turn - 1).camera.pane!.width).toBeCloseTo(even, 5);
+    expect(shotState(turn).camera.pane!.width / FILM_PAGE.width).toBeCloseTo(OPENING.whole.scale, 9);
     // Bars 1 to 4 are a real move: the cloud crosses more than a quarter of the frame's width.
     expect(travelled).toBeGreaterThan(FILM_PAGE.width * 0.25);
+    // Bars 5 to 8 are a pull back that reads: the cloud loses more than a fifth of its size.
+    expect(OPENING.to.scale / OPENING.whole.scale).toBeLessThan(0.8);
     // Nothing stands still: the frame is moving on its last frame before the cut on 9.1.
     expect(shotState(end).camera.pane!.width).toBeLessThan(shotState(end - 1).camera.pane!.width);
     expect(shotState(end).camera.pane!.width / FILM_PAGE.width).toBeCloseTo(OPENING.to.scale, 9);

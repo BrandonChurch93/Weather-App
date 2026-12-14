@@ -295,17 +295,21 @@ export const NOW_TAP = { radius: [0.03, 0.085], strength: 0.6, lasts: 0.5, colou
 /**
  * LAB (D1851, 3): the opening, bars 1 to 8, one move with no hold. `from` is frame 0: the Desktop frame `scale` times
  * the film frame, the share `centre` of it on the frame's middle (the cloud stands right of the middle, its right
- * lobes at the frame's edge). Through bars 1 to 4 the frame travels to `whole` (the cloud in the middle), quickest at
- * the cut and settling by `settles`; from 5.1 to the cut on 9.1 it goes to `to`. The scale falls evenly, by the same
- * share every frame, over all 8 bars. `to` ends with the frame's foot at 0.669 of the app's height: the week's plates
- * begin at 0.689 (measured Dec 14, 2026 on frames 824 to 1096 of Preview 20's recording), so no plate is ever in
- * the frame. 2.08 is the most the Desktop frame is drawn at with no enlarging at 1920x1080 (APP_PIXELS_MOST).
+ * lobes at the frame's edge). Bars 1 to 4 are the travel: the frame goes to `whole` (the cloud in the middle),
+ * quickest at the cut and still moving into 5.1 (`settles`), while the scale only begins to fall. Bars 5 to 8 are
+ * the pull back, from `whole.scale` to `to`, even: the same share every frame. The fall of bars 1 to 4 gathers so
+ * that it meets that even pace on 5.1 with no step (the power is worked out from the three scales). `to` ends with
+ * the frame's foot at 0.669 of the app's height: the week's plates begin at 0.689 (measured Dec 14, 2026 on frames
+ * 824 to 1096 of Preview 20's recording), so no plate is ever in the frame; its top is then at 0.003, so 1.5 is as
+ * wide as this frame goes. 2.08 is the most the Desktop frame is drawn at with no enlarging at 1920x1080
+ * (APP_PIXELS_MOST). First drawn with one even fall over all 8 bars (stills of 50995166, Dec 14, 2026): bars 5 to
+ * 8 then took the cloud from 0.56 to 0.47 of the frame's width only, too little to read as a pull back.
  */
 export const OPENING = {
   from: { scale: 2.08, centre: { x: 0.335, y: 0.39 } },
-  whole: { centre: { x: 0.478, y: 0.37 } },
+  whole: { scale: 1.94, centre: { x: 0.478, y: 0.37 } },
   to: { scale: 1.5, centre: { x: 0.478, y: 0.336 } },
-  settles: 1.6,
+  settles: 1.25,
   /** The week's plates begin here, in shares of the Desktop frame's height; the frame's foot stays above it. */
   platesFrom: 0.689,
 } as const;

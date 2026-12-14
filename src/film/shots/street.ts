@@ -1,7 +1,7 @@
 // Part 1, `street` (the name waits for the kit's correction; D1815, Dec 14, 2026: the street is cut from the film):
 // frames 0 to 548. LAB, street-free: the app's own glass cloud, close, in the evening rain of the moment, with no
 // interface, no device and no street. D1851 (3): no hold. The frame travels from the cloud's left lobes to the whole
-// cloud while it pulls back, the first half of the opening's one move (`openingPane`).
+// cloud while the pull back gathers, the first half of the opening's one move (`openingPane`).
 // `streetFrame` is still handed on for the files that read it; no shot draws it.
 
 import { cueFrame, partAt, shotAt } from '../timeline';
@@ -12,10 +12,19 @@ import { ENLARGED_STAND_IN } from './closeups';
 
 export { streetFrame };
 
-/** How many times the film frame the Desktop frame stands on a frame of the opening: an even fall, the same share every frame. */
+/**
+ * How many times the film frame the Desktop frame stands on a frame of the opening. Bars 5 to 8: an even fall, the
+ * same share every frame. Bars 1 to 4: the fall gathers from nothing to that same pace, so the two meet with no step.
+ */
 export function openingScale(frame: number): number {
-  const t = share(frame, 0, cueFrame('opens:arrive') - 1);
-  return Math.exp(lerp(Math.log(OPENING.from.scale), Math.log(OPENING.to.scale), t));
+  const turn = cueFrame('home:phone');
+  const end = cueFrame('opens:arrive') - 1;
+  const first = Math.log(OPENING.from.scale / OPENING.whole.scale);
+  const second = Math.log(OPENING.whole.scale / OPENING.to.scale);
+  if (frame >= turn) return Math.exp(Math.log(OPENING.whole.scale) - second * share(frame, turn, end));
+  // The power that gives the first part, on its last frame, the pace of the second.
+  const power = (second / (end - turn)) / (first / turn);
+  return Math.exp(Math.log(OPENING.from.scale) - first * share(frame, 0, turn) ** power);
 }
 
 /** The share of the Desktop frame that stands on the film frame's middle on a frame of the opening. */
