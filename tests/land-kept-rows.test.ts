@@ -8,6 +8,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues, Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { boltUnder } from '../src/world/land/dome-inside';
 
 const config = loadConfig();
 const FRAMES_PER_BAR = 60 * config.motion.liveBeatSeconds * 4, START_BARS = 3.37;
@@ -55,11 +56,16 @@ describe('the kept thing and its jar, on every frame of the move between Now and
         // The jar comes empty: nothing of its own under a lifted glass, or with no glass (D1713 item 2). The fall's box may stay in the list at the number 1, where it draws nothing.
         const lifted = !glass || glass.at.position[1] - rest.at.position[1] > 1e-9;
         if (lifted) expect(all.filter((each) => each.id.startsWith(JAR + '.') && !(each.id === JAR + '.fall' && each.values.kept === 1)).map((each) => each.id), f).toEqual([]);
+        // While the thing is whole the storm's bolt is none (the fall's box is in the list at the number 1 then, and no cloud of the jar's is).
+        const fall = all.find((each) => each.id === JAR + '.fall');
+        if (kept && fall && fall.values.kept === 1) expect(boltUnder(fall, all), f).toBe(0);
         if (kept && glass && opacity(glass) > 0) {
           // No seen wall and no foot rim across the kept thing (D1662 b, term 1).
           const d = Math.hypot(kept.at.position[0] - glass.at.position[0], kept.at.position[2] - glass.at.position[2]);
           expect(d + wide(kept) / 2, f).toBeLessThanOrEqual(wide(glass) / 2 + 1e-9);
         }
+        // The jar's own body is never ahead of its glass (D1605 a).
+        if (glass && body) expect(opacity(glass) - (body.arrival ? body.arrival.glass : 1), f).toBeGreaterThanOrEqual(-1e-9);
         // What the jar's own things are staged by is one number, the kept share, and the jar's own body is there at 1 less it.
         if (kept && body) for (const own of all.filter((each) => each.id.startsWith(JAR + '.') && each !== body)) expect(own.values.kept as number, `${f} ${own.id}`).toBeCloseTo(1 - opacity(body), 9);
         const here = { sculpture: opacity(sculpture), body: opacity(body), glass: body ? (body.arrival ? body.arrival.glass : 1) : 0, at: thing!.at.position, jar: glass ? glass.at.position[1] : null };

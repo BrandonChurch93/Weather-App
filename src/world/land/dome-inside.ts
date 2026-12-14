@@ -84,10 +84,12 @@ const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter
 /** How far a jar's bolt is let in by the jar's own cloud of vapour (the same name as its fall's box, ending `cloud`), 0 to 1: by that cloud's vapour there, from `JARS.bolt.under[0]` of it to `under[1]`; whole where the frame holds no such cloud or it has no arrival (a rest). */
 export function boltUnder(fall: WorldObject, objects: readonly WorldObject[]): number {
   const cloud = objects.find((each) => each.id === fall.id.replace(/fall$/, 'cloud'))?.arrival;
-  if (!cloud) return 1;
+  // And by the kept share (the lead's D1662 a and e): the bolt comes in with the jar's own cloud, at 1 less what is kept of the sculpture there. With the whole thing
+  // kept the jar is empty (D1713 item 2): the stage hands no cloud then, and the bolt is none (MEASURED Dec 14, 2026: it stood whole under the lifted glass from F152).
+  const own = 1 - keptShare(fall);
+  if (!cloud) return own;
   const t = Math.min(1, Math.max(0, (cloud.vapour * cloud.opacity - JARS.bolt.under[0]) / (JARS.bolt.under[1] - JARS.bolt.under[0])));
-  // And by the kept share (the lead's D1662 a and e): the bolt comes in with the jar's own cloud, at 1 less what is kept of the sculpture there.
-  return t * t * (3 - 2 * t) * (1 - keptShare(fall));
+  return t * t * (3 - 2 * t) * own;
 }
 
 /** The jars' lights of a frame: one for each jar whose kind has one, `at` of the fall's box up from the plate. */
