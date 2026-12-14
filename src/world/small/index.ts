@@ -487,12 +487,12 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ], [J.amber, J.line], 0);
   }
   if (code === HAZE_NIGHT.code) {
-    // LAB ONLY (D1765): Haze by night (settings: HAZE_NIGHT): the clear night's own crescent as it stands (I06: its body, its place, its lights), and before it Haze's two frosted bars, sliding as by day. TWO draws (by day Haze is one: the sun's dress wears the bars; the crescent's dress holds its own lights).
+    // LAB ONLY (D1765): Haze by night (settings: HAZE_NIGHT): the clear night's own crescent as it stands (I06: its body, its place, its lights), and before it Haze's two frosted bars, sliding as by day. ONE draw, as Haze by day is: the crescent's own dress wears the bars' pale mass, and its lights are the body's (./join.ts).
     const H = HAZE;
-    return [
+    return joined((pieces) => ({ ...pieces[0].dress, milk: frostWide(scale, spanM, spanM * H.bars[0].tube * 2).milk }), [
       ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
-      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: frostWide(scale, spanM, spanM * H.bars[0].tube * 2, FROST) /* on the list too: Fog's list bars (fogBarsList) stood here as a dark hollow outline by night, the night seen through the upper bar, where Haze's list bars by day are pale and filled */, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
-    ];
+      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
+    ], [J.amber, J.line], 0);
   }
   if (code === 'I29') {
     // Smoke (settings: SMOKE; MOTION 4.5, I29, small: light climbs the strands): the family's own sun, still, and before it three frosted strands as one mesh; a light climbs each. ONE draw.

@@ -14,9 +14,9 @@ export function hourLabelMs(worldMs: number, k: number): number {
   return k <= 0 ? worldMs : Math.floor((worldMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS + (k - 1) * HOUR_MS;
 }
 
-/** The k of an hour icon's id on the list (`hour:<k>:icon`); null for any other id. */
+/** The k of an hour icon's id on the list (`hour:<k>:icon`, also where a face names it with its own word before it: src/ui/frame/face.ts); null for any other id. */
 export function hourOfId(id: string): number | null {
-  const found = /^hour:(\d+):icon$/.exec(id);
+  const found = /(?:^|[^a-z])hour:(\d+):icon$/.exec(id);
   return found ? Number(found[1]) : null;
 }
 

@@ -21,6 +21,9 @@ describe('the small things: Haze by the hour\'s own night (LAB ONLY, D1765)', ()
   it('reads the hour of a list icon\'s id, and of no other id', () => {
     expect(hourOfId('hour:7:icon')).toBe(7);
     expect(hourOfId('reading:sun:glyph')).toBeNull();
+    // A face names an icon with its own word before the id (src/ui/frame/face.ts): the hour is the same.
+    expect(hourOfId('under:hour:7:icon')).toBe(7);
+    expect(hourOfId('own:row:3:icon')).toBeNull();
   });
   it('draws Haze by its night code only where the hour\'s own label instant is night, and leaves every other code as given', () => {
     expect(hourCode('I28', NIGHT, NAMPA, 0)).toBe(HAZE_NIGHT.code);
