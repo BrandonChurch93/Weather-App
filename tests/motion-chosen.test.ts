@@ -33,6 +33,18 @@ const SAVED = ['boise-id', 'denver-co', 'seattle-wa', 'miami-fl', 'chicago-il'];
 const CHOSEN_PLACE = 'seattle-wa';
 const CHOSEN_DOME = SAVED.indexOf(CHOSEN_PLACE);
 const WEATHER = `places.dome.${CHOSEN_DOME}.weather`;
+/**
+ * LAB (the lead's D1687 items 3 and 5 on KEEPER's reading for D1663; not for main until the lead rules). The most the handed
+ * thing's opacity changes in one frame while it is kept (Now's sculpture, its own draw, on the jar's side of the half: the
+ * lead's D1556 and D1590), and the most its opacity or its glass changes in the one frame its name changes. The lead's figure
+ * of D1620 for a thing that thins.
+ */
+const KEPT_STEP = 0.1;
+/**
+ * LAB (D1687): the place read on each layout. The test's own (Seattle, the third jar) where the layout's first page stands its
+ * jar; on iPhone the first saved place, jar 0 (MEASURED Dec 14, 2026: Seattle's jar is not staged on iPhone here).
+ */
+const CHOSEN_ON: Record<Layout, string> = { desktop: CHOSEN_PLACE, ipad: CHOSEN_PLACE, iphone: SAVED[0] };
 const DOME = `places.dome.${CHOSEN_DOME}`;
 const SCULPTURE = 'now.sculpture';
 
@@ -128,36 +140,48 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
   it('two different parts change hands at the half under their own vapour: glass whole at both ends, none at the half, no step', () => {
     expect(byId(real(places), WEATHER)!.part).not.toBe(byId(real(now), SCULPTURE)!.part);
     let glassBefore = 1;
+    let nameBefore = WEATHER;
     for (const { share, staged } of walk.slice(1, -1)) {
       const one = (byId(staged, WEATHER) ?? byId(staged, SCULPTURE))!;
       const arrival = arrivalOf(one)!;
       expect(arrival, `share ${share}`).toBeDefined();
       expect(arrival.way).toBe('cloud');
       expect(arrival.vapour).toBe(1);
-      expect(arrival.opacity).toBe(1);
-      // The name and the part are one screen's: the dome's until the half of its way, Now's from there.
-      expect(one.id).toBe(share < 0.5 ? WEATHER : SCULPTURE);
-      expect(one.part).toBe(share < 0.5 ? 'dome-weather' : byId(real(now), SCULPTURE)!.part);
-      expect(Math.abs(arrival.glass - glassBefore), `share ${share}`).toBeLessThanOrEqual((2 / (walk.length - 1)) * FASTEST);
+      // LAB (D1687 item 3): the opacity, the name and the part are read by the kept law below, on the three layouts and both
+      // ways. From the half on they are Now's and whole, as they were.
+      if (share >= 0.5) {
+        expect(arrival.opacity).toBe(1);
+        expect(one.id).toBe(SCULPTURE);
+        expect(one.part).toBe(byId(real(now), SCULPTURE)!.part);
+      }
+      // The glass is counted within one name: across the frame the name changes it is the kept law's hold.
+      if (one.id === nameBefore) expect(Math.abs(arrival.glass - glassBefore), `share ${share}`).toBeLessThanOrEqual((2 / (walk.length - 1)) * FASTEST);
       glassBefore = arrival.glass;
+      nameBefore = one.id;
     }
     expect(arrivalOf(byId(walk[(walk.length - 1) / 2].staged, SCULPTURE))!.glass).toBe(0);
     expect(glassBefore).toBeGreaterThan(1 - (2 / (walk.length - 1)) * FASTEST);
   });
 
-  it("the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over", () => {
-    const dome = byId(real(places), DOME)!;
+  // LAB (D1687 item 5): on iPhone as well as Desktop. The lift's one-frame step was read on Desktop alone (MEASURED Dec 14, 2026 on
+  // the land's cell b77d447a2, iPhone: the jar's lift falls 0.0307 m into F121 against 0.0145 m here; main 0.0052 m).
+  for (const [layout, name] of [['desktop', "the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over"], ['iphone', "iPhone: the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over"]] as const) it(name, () => {
+    const place = CHOSEN_ON[layout], jar = `places.dome.${SAVED.indexOf(place)}`;
+    const from = shown(`/places?place=${place}`, layout);
+    const lifted = frames(from, shown(`/now?place=${place}`, layout));
+    const dome = byId(real(from), jar)!;
+    expect(dome, 'the jar is staged').toBeDefined();
     const tall = dome.box[1] * dome.at.scale[1];
     let upBefore = 0;
     let opacityBefore = 1;
-    for (const { share, staged } of walk.slice(1, -1)) {
-      const one = byId(staged, DOME)!;
+    for (const { share, staged } of lifted.slice(1, -1)) {
+      const one = byId(staged, jar)!;
       expect(one, `share ${share}`).toBeDefined();
       const arrival = arrivalOf(one)!;
       const up = one.at.position[1] - dome.at.position[1];
       expect(arrival).toMatchObject({ way: 'unform', vapour: 0, glass: 1, weatherBorn: false });
       expect(up).toBeGreaterThanOrEqual(upBefore);
-      expect(up - upBefore).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (walk.length - 1)) * FASTEST);
+      expect(up - upBefore).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (lifted.length - 1)) * FASTEST);
       expect(arrival.opacity).toBeLessThanOrEqual(opacityBefore);
       expect(arrival.opacity).toBeCloseTo(1 - up / (tall * motion.motionSettings.LIFT_HEIGHT_SHARE), 9);
       // Sideways and in depth it does not move: it lifts.
@@ -166,7 +190,7 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
       opacityBefore = arrival.opacity;
     }
     expect(upBefore).toBeGreaterThan(tall * motion.motionSettings.LIFT_HEIGHT_SHARE * 0.9);
-    expect(byId(walk[walk.length - 1].staged, DOME)).toBeUndefined();
+    expect(byId(lifted[lifted.length - 1].staged, jar)).toBeUndefined();
   });
 
   it('the other domes, their weather and every plate leave by unform in the first half, as before', () => {
@@ -195,7 +219,8 @@ describe('Now to Places (9.4, going back): the same move run the other way', () 
       expect(held.length, `share ${share}`).toBe(1);
       expect(seen(held[0])).toBe(true);
       // At the half itself it bears the name the way there bears at its half: the sculpture's.
-      if (share > 0 && share < 1) expect(held[0].id).toBe(share <= 0.5 ? SCULPTURE : WEATHER);
+      // LAB (D1687 item 3): to the half it is Now's; past the half the name changes once, by the kept law below.
+      if (share > 0 && share <= 0.5) expect(held[0].id).toBe(SCULPTURE);
     }
     expect(back[back.length - 1].staged).toEqual(real(places));
   });
@@ -216,6 +241,56 @@ describe('Now to Places (9.4, going back): the same move run the other way', () 
       expect(arrivalOf(domeHere)!.way).toBe('form');
     }
   });
+});
+
+// LAB (the lead's D1687 item 3 on KEEPER's reading for D1663; not for main until the lead rules). Lines 137 to 142 and 198 as the
+// kept law restates them (the lead's D1556 and D1590: Now's sculpture, its own draw, kept on the jar's side of the half and thinning
+// there). Read from Now's seat toward the jar's, so one law holds both ways. Every fault is collected, so one run says all of them.
+describe('LAB (D1687 item 3): the hand-over by the kept law, on the three layouts and both ways', () => {
+  for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const there of [false, true]) {
+    it(`${layout}, ${there ? 'Now to Places' : 'Places to Now'}: one thing handed, Now's to the half, kept and thinning past it, the name changed once with no step`, () => {
+      const place = CHOSEN_ON[layout], weather = `places.dome.${SAVED.indexOf(place)}.weather`;
+      const places = shown(`/places?place=${place}`, layout);
+      const now = shown(`/now?place=${place}`, layout);
+      expect(byId(real(places), weather), 'the jar and its weather are staged').toBeDefined();
+      const walk = there ? frames(now, places) : frames(places, now);
+      const last = walk.length - 1, nowPart = byId(real(now), SCULPTURE)!.part;
+      const faults: string[] = [];
+      const hold = (ok: boolean, frame: number, said: string): void => { if (!ok) faults.push(`F${frame} ${said}`); };
+      let before: { id: string; opacity: number; glass: number } | null = null;
+      let changes = 0;
+      for (let k = 0; k <= last; k += 1) {
+        const i = there ? k : last - k;
+        const held = walk[i].staged.objects.filter((one) => one.id === weather || one.id === SCULPTURE);
+        hold(held.length === 1, i, `${held.length} things handed`);
+        if (held.length !== 1) continue;
+        const one = held[0], arrival = arrivalOf(one) as { way: string; vapour: number; glass: number; opacity: number; kept?: boolean } | undefined;
+        const opacity = arrival?.opacity ?? 1, glass = arrival?.glass ?? 1, kept = arrival?.kept === true;
+        if (k > 0 && k < last) {
+          hold(arrival?.way === 'cloud' && arrival.vapour === 1, i, `way ${arrival?.way}, vapour ${arrival?.vapour}`);
+          // Now's side of the half, the half with it: Now's name and part, whole.
+          if (k / last <= HALF) hold(one.id === SCULPTURE && one.part === nowPart && opacity === 1 && !kept, i, `on Now's side ${one.id}, opacity ${opacity}, kept ${kept}`);
+          // The jar's side under Now's name: the kept thing, all vapour, never firmer toward the seat, and thinning by at most KEPT_STEP a frame.
+          else if (one.id === SCULPTURE) {
+            hold(kept && glass === 0 && opacity > 0, i, `under Now's name on the jar's side: kept ${kept}, glass ${glass}, opacity ${opacity}`);
+            if (before) hold(opacity <= before.opacity + 1e-9 && before.opacity - opacity <= KEPT_STEP, i, `the kept thing's opacity ${before.opacity.toFixed(4)} to ${opacity.toFixed(4)}`);
+          }
+          // The jar's side under the jar's name: the jar's own part, whole.
+          else hold(one.part === 'dome-weather' && opacity === 1 && !kept, i, `under the jar's name: part ${one.part}, opacity ${opacity}, kept ${kept}`);
+        }
+        if (before && one.id !== before.id) {
+          changes += 1;
+          hold(before.id === SCULPTURE, i, "Now's name after the jar's");
+          // The lead's hold (D1687 item 3): in the one frame the name changes neither the opacity nor the glass steps by more than KEPT_STEP.
+          hold(Math.abs(opacity - before.opacity) <= KEPT_STEP, i, `the name changes with the opacity ${before.opacity.toFixed(4)} to ${opacity.toFixed(4)}`);
+          hold(Math.abs(glass - before.glass) <= KEPT_STEP, i, `the name changes with the glass ${before.glass.toFixed(4)} to ${glass.toFixed(4)}`);
+        }
+        before = { id: one.id, opacity, glass };
+      }
+      hold(changes === 1, last, `the name changes ${changes} times`);
+      expect(faults, faults.slice(0, 8).join('; ')).toEqual([]);
+    });
+  }
 });
 
 describe('where nothing is chosen, nothing is carried', () => {
