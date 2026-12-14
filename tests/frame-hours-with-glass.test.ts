@@ -50,8 +50,11 @@ describe('the hours come with the glass (lab)', () => {
   });
 
   it('a seat\'s words never stand before its body has begun, and are whole with it, both ways and with the hour part gone', () => {
+    console.log(`the entrance runs ${RING_WITH_GLASS.forwardBeats} beats sooner: the first bead from beat ${(RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats).toFixed(3)} of the move (${((RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats) / SIZE_RING.beats).toFixed(3)}), the glass from ${(RING_ENTRANCE.tubeFrom - RING_WITH_GLASS.forwardBeats).toFixed(3)} (${((RING_ENTRANCE.tubeFrom - RING_WITH_GLASS.forwardBeats) / SIZE_RING.beats).toFixed(3)}), the first seat from ${(begins(0) - RING_WITH_GLASS.forwardBeats).toFixed(3)}, the last seat whole on ${(begins(SEATS - 1) + RING_ENTRANCE.seatBeats - RING_WITH_GLASS.forwardBeats).toFixed(3)} of ${SIZE_RING.beats}`);
+    expect(RING_ENTRANCE.ringFrom - RING_WITH_GLASS.forwardBeats).toBeGreaterThanOrEqual(0);
     for (const gone of [0, 0.3, 0.7]) for (let seat = 0; seat < SEATS; seat += 1) {
-      const from = begins(seat, gone), to = from + RING_ENTRANCE.seatBeats;
+      // The move's own beat: the entrance's clock runs `forwardBeats` sooner (D1589 item 4).
+      const from = begins(seat, gone) - RING_WITH_GLASS.forwardBeats, to = from + RING_ENTRANCE.seatBeats;
       for (let beat = 0; beat <= SIZE_RING.beats; beat += 1 / 120) {
         const share = beat / SIZE_RING.beats, seen = seatSeen(false, seat, share, gone);
         if (beat <= from) expect(seen).toBe(0);

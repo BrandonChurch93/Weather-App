@@ -16,7 +16,7 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN, seatBeginsBeats } from './settings';
+import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN, ringClockBeats, seatBeginsBeats } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -161,7 +161,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     // nothing stands until their own seat begins.
     const reflow = format.reflow ?? null;
     const other = reflow === null ? null : layout === reflow.from ? reflow.to : reflow.from;
-    const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat;
+    const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : ringClockBeats(layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat);
     const way = reflow !== null && layout === reflow.from ? 'unform' : 'form';
     const cameOf = (from: number, beats: number): WorldObject['arrival'] => {
       const glass = form(clock! - from, beats);
