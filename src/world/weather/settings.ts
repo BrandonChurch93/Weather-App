@@ -684,9 +684,9 @@ export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<s
     'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.3, 'lead.parts.most': 4, // L48a: the pin's own number (tests/rain-look.test.ts line 30); every part carries one short fleck
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.5,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
-    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.85, // L7b: two threads in three dim, one in ten bright, as the picture's
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.9, // L7b: two threads in three dim, one in ten bright, as the picture's
     // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
-    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 5, 'lead.parts.knot.light': 0.75, /* L63b: a narrower, brighter fleck on a core of one px: the width's split 33/57/10 for the picture's 34/54/11 */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 5, 'lead.parts.knot.light': 0.9, /* L63b, L67: a narrower, brighter fleck on a core of one px, at main's count of marks */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
   ipad: {
     'lead.sky': 17, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.0, 'lead.core.soft': 0.25, // L54P: colour and softness, main's own string plan
