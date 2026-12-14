@@ -631,7 +631,10 @@ export const CLOUD_LOBES = [
  * Now's size the floored dots were fat white grains). The threads' own floor in pixels is their twist alone
  * (a term `pixel` beside it went out: by the family's measure of the same hour frames 600 and 601 differ no more with
  * 0 than with 0.16, and the lead's word of 4:29 AM MT took the term out with it).
+ * `flow` (kit/spec/MOTION.md 3.1, a starting number; the lead's order D1165 of Dec 13, 2026): how many spacings of the first layer's `arms` the threads' strengths and the sparks run out along
+ * their threads in a loop (./shaders.ts, uFireSwirlFlow). One spacing along the layer's own turn is 1 / (arms * twist) e-folds of the radius: 1.333, which is 4 of the strengths' steps (`along`), a
+ * whole count, so the run closes. 0: no flow, and the swirl turns with its body as it did.
  */
-export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;
+export const FIRE_SWIRL = { flow: 1, bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;
 /** The ball's wall by dress (./shaders.ts, uFireWall; the family's measures of the approved Sunny, Dec 7, 2026, 5:42 AM MT: the band is whole below 105 degrees from the top and the outer line alone within 75). `top`: the height round the outline, as a share of the radius, the band thins over. */
 export const FIRE_WALL = { top: [-0.3, 0.6] } as const;
