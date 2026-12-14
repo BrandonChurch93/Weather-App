@@ -293,42 +293,78 @@ export function placeFades(move: MoveNow | null | undefined): boolean {
 /** The share of the numbers' beat at which the words that are the same at both places pass from the side left to the side arrived at: the dip's own nothing. */
 export const PLACE_HALF = 0.5;
 
-/** The names a reading's part draws beside its label, and what its label is told by (the sun's: sunrise or sunset, whichever is next). */
-const READING_VALUES: Readonly<Record<string, { label: readonly ValueName[]; values: readonly ValueName[] }>> = {
-  wind: { label: [], values: ['wind.speed', 'wind.dir', 'wind.gust'] },
-  humidity: { label: [], values: ['hum.value', 'hum.dew'] },
-  pressure: { label: [], values: ['pres.value', 'pres.trend'] },
-  sun: { label: ['sun.next'], values: ['sun.next_time', 'sun.until'] },
-};
 /**
- * Which words of a part are the same at both places of a move, told from the two places' own values (`Values.of`): `all`, every word of
- * it, and the part stands; `label`, its label alone (an hour's name, a day's name, a reading's label); `date`, on the place's part the
- * line under the name; null, none, and the whole part dips. Where the other place's values cannot be read nothing is known to be the
- * same but what the copy alone says (a reading's label that no value tells).
+ * PLACE TO PLACE, WORD BY WORD (the lead's ruling D1849, Dec 14, 2026, 2:40 PM MT: "a unit is part of its reading. A unit (mph, the percent sign,
+ * in, PM) may dip with its figure only where the figure's text differs between the two places. Where the figure's text is the same at both
+ * places, figure and unit both stand lit and still. A label that is the same at both places always stands."). A part's words are told one by
+ * one: each is a group of the names its text is written from, and it is the same where every one of them reads the same at both places. The
+ * screens draw each word of these parts with its mark (`placeMarks`): `same`, it stands; `value`, it dips. A unit is drawn inside its figure
+ * and goes with it.
  */
-export function placeEqual(move: MoveNow, drawn: Ends, part: string, values: Values | undefined): 'all' | 'label' | 'date' | null {
+export type WordGroups = Readonly<Record<string, readonly ValueName[]>>;
+export type DipMark = 'same' | 'value' | undefined;
+/** A reading's words: its label (the sun's is told by which comes next; the others are the copy's own), its figure with its unit, and the line under it. */
+const READING_WORDS: Readonly<Record<string, WordGroups>> = {
+  wind: { label: [], value: ['wind.speed', 'wind.dir'], third: ['wind.gust'] },
+  humidity: { label: [], value: ['hum.value'], third: ['hum.dew'] },
+  pressure: { label: [], value: ['pres.value'], third: ['pres.trend'] },
+  sun: { label: ['sun.next'], value: ['sun.next_time'], third: ['sun.until'] },
+};
+/** The hero's words with no hour chosen: the temperature, the condition, the feels line and the note (a warning takes the note's room). */
+const HERO_WORDS: WordGroups = { numeral: ['now.temp'], condition: ['now.condition'], line: ['now.feels', 'day[0].high', 'day[0].low'], note: ['now.note', 'place.warning'] };
+/** The words of a part of a place's own, by the part's name; null for a part that is told whole (`placeEqual`). */
+export function placeWords(part: string): WordGroups | null {
+  const hour = /^hour:(\d+)$/.exec(part);
+  if (hour) return { label: [`hour[${Number(hour[1])}].label`], value: [`hour[${Number(hour[1])}].temp`], chance: [`hour[${Number(hour[1])}].pop`] };
+  const day = /^day:(\d+)$/.exec(part);
+  if (day) return { label: [`day[${Number(day[1])}].name`], value: [`day[${Number(day[1])}].high`], second: [`day[${Number(day[1])}].low`], chance: [`day[${Number(day[1])}].pop`] };
+  const reading = /^reading:(.+)$/.exec(part);
+  if (reading) return READING_WORDS[reading[1]!] ?? null;
+  if (part === 'hero') return HERO_WORDS;
+  return null;
+}
+/** True where every one of the names reads the same at the other place of the move. A word no name tells (a reading's label) is the copy's own and the same wherever the two places are. */
+function sameThere(move: MoveNow, drawn: Ends, values: Values | undefined, names: readonly ValueName[]): boolean {
+  if (names.length === 0) return true;
   const there = drawn.place === move.from.place ? move.to.place : move.from.place;
   const other = there ? values?.of?.(there) : undefined;
-  const text = (of: Values, name: ValueName): string | undefined => of.get(name)?.text;
-  const same = (names: readonly ValueName[]): boolean => values !== undefined && other !== undefined && names.every((name) => text(values, name) === text(other, name));
-  const told = (label: readonly ValueName[], rest: readonly ValueName[]): 'all' | 'label' | null => (!same(label) ? null : same(rest) ? 'all' : 'label');
-  const hour = /^hour:(\d+)$/.exec(part);
-  if (hour) return told([`hour[${Number(hour[1])}].label`], [`hour[${Number(hour[1])}].temp`, `hour[${Number(hour[1])}].pop`]);
-  const day = /^day:(\d+)$/.exec(part);
-  if (day) return told([`day[${Number(day[1])}].name`], [`day[${Number(day[1])}].high`, `day[${Number(day[1])}].low`, `day[${Number(day[1])}].pop`]);
-  const reading = /^reading:(.+)$/.exec(part);
-  if (reading) {
-    const names = READING_VALUES[reading[1]!];
-    if (!names) return 'label';
-    // A label that no value tells is the copy's own and the same wherever the two places are.
-    return names.label.length === 0 && other === undefined ? 'label' : told(names.label, names.values);
+  return values !== undefined && other !== undefined && names.every((name) => values.get(name)?.text === other.get(name)?.text);
+}
+/**
+ * The marks of a part's words in a move between two places, for the screen that draws them (`data-dip` on each word; src/ui/type/css.ts,
+ * `.dipLabel`): `same` on a word whose text is the same at both places, `value` on one whose text differs. Every mark undefined outside such
+ * a move, on a screen whose numbers are not the place's, and with an hour chosen on the hero (the words are then the hour's).
+ */
+export function placeMarks(props: Pick<ScreenProps, 'move' | 'address' | 'values'>, part: string): Record<string, DipMark> {
+  const move = props.move ?? null;
+  const words = placeWords(part);
+  if (!move || !words || placeStands(move, props.address) === null || (part === 'hero' && (move.from.time != null || move.to.time != null))) return {};
+  return Object.fromEntries(Object.entries(words).map(([word, names]) => [word, sameThere(move, props.address, props.values, names) ? 'same' : 'value']));
+}
+/**
+ * Which words of a part are the same at both places of a move, told from the two places' own values (`Values.of`): `all`, every word of
+ * it, and the part stands; `label`, some of them (each word then says which it is by its mark, `placeMarks`; a reading's or a fact's label that
+ * no value tells stands with no mark); `date`, on the place's part the line under the name; null, none, and the whole part dips. Where the other
+ * place's values cannot be read nothing is known to be the same but what the copy alone says (a reading's label that no value tells).
+ */
+export function placeEqual(move: MoveNow, drawn: Ends, part: string, values: Values | undefined): 'all' | 'label' | 'date' | null {
+  const same = (names: readonly ValueName[]): boolean => names.length > 0 && sameThere(move, drawn, values, names);
+  const words = placeWords(part);
+  if (words) {
+    // The hero with an hour chosen: the words are the hour's, and nothing is told.
+    if (part === 'hero' && (move.from.time != null || move.to.time != null)) return null;
+    const groups = Object.values(words);
+    const equal = (names: readonly ValueName[]): boolean => sameThere(move, drawn, values, names);
+    // A word that is there: one the copy alone writes, or one a value of this place writes. A word neither place has is no word that stands.
+    const there = (names: readonly ValueName[]): boolean => names.length === 0 || names.some((name) => values?.get(name) !== undefined);
+    if (groups.every(equal) && groups.some(same)) return 'all';
+    return groups.some((names) => there(names) && equal(names)) ? 'label' : null;
   }
-  if (/^fact:/.test(part)) return 'label';
+  // A reading that is not one of Now's four, and a fact: the label is the copy's own.
+  if (/^(reading|fact):/.test(part)) return 'label';
   if (part === 'place') return !same(['place.date', 'place.time']) ? null : same(['place.name', 'place.state']) ? 'all' : 'date';
   // The word NOW stands where the place's hour puts it on the ring's face.
   if (part === 'own:now-mark') return same(['place.time']) ? 'all' : null;
-  // The hero with no hour chosen: the place's own words alone.
-  if (part === 'hero') return move.from.time == null && move.to.time == null && same(['now.temp', 'now.condition', 'now.feels', 'now.note', 'day[0].high', 'day[0].low', 'place.warning']) ? 'all' : null;
   return null;
 }
 
@@ -378,6 +414,9 @@ export function nearOf(props: Pick<ScreenProps, 'address' | 'values'> & { frame?
   return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part, props.frame?.layout) : undefined;
 }
 
+/** The screens that draw each word of an hour, a day, a reading and the hero with its mark (`placeMarks`): Now on every layout, and This Week's days. */
+const MARKED: readonly Route[] = ['now', 'week'];
+
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
@@ -386,7 +425,12 @@ export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const side = placeStands(move, props.address);
   const stands = side !== null && props.frame?.layout === 'glance' ? 1 : side;
   return parts.map((part) => {
-    const equal = stands !== null && move ? placeEqual(move, props.address, part.name, props.values) : null;
+    const told = stands !== null && move ? placeEqual(move, props.address, part.name, props.values) : null;
+    // A part some of whose words stand asks each word for its mark (`placeMarks`). Where the words are drawn with none (a move between two
+    // layouts, whose pieces are the flow's own; a screen that is not Now or This Week) a label that differs would stand with no mark, so there
+    // such a part dips whole, as before D1849.
+    const unmarked = told === 'label' && placeWords(part.name) !== null && (props.reflow !== undefined || !MARKED.includes(props.address.route));
+    const equal = unmarked && placeMarks(props, part.name).label === 'value' ? null : told;
     const dips = partShown(move, props.address, part.name);
     const shown = equal === 'all' && stands !== null ? stands : dips;
     const same = stands === null ? partSame(move, props.address, part.name) : equal === 'label' || equal === 'date' ? (stands === dips ? null : { words: equal, shown: stands, turned: equal === 'date' }) : null;

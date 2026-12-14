@@ -5,13 +5,18 @@
 // - A word whose text is the same at both places (an hour's name, a day's name, a reading's label, the date line when equal) stands lit and
 //   still: it is drawn whole by one side alone on every frame and never changes its own strength.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
 import { legState, moveNow, moverAt, moverFollow, moverOfMove, moverSettle, type MoveNow } from '../src/motion';
 import type { ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { inMove, partShown, placeEqual, placeFades, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
+import { inMove, partShown, placeEqual, placeFades, placeMarks, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
+import { screenValues, setValues } from '../src/data/load';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { FrameLayout } from '../src/ui/screens/contract';
+import now from '../src/ui/screens/now';
+import { diskSet, SHOWCASE } from './dataSet';
 
 const BEAT = 0.25; // of a bar
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -313,5 +318,122 @@ describe('place to place turned back mid-dip: the words go back the way they cam
     // Home no later than the way out took.
     expect(bars - turned).toBeLessThanOrEqual(share * (ran.endBars - 8) + 2 * FRAME);
     expect(moveNow(moverSettle(two, bars + FRAME), bars + FRAME)).toBeNull();
+  });
+});
+
+describe('place to place, word by word: a unit is part of its reading (D1849)', () => {
+  // The lead's ruling D1849 (Dec 14, 2026, 2:40 PM MT): "A unit (mph, the percent sign, in, PM) may dip with its figure only where the figure's
+  // text differs between the two places. Where the figure's text is the same at both places, figure and unit both stand lit and still. A label
+  // that is the same at both places always stands."
+  /** The showcase's Denver, and beside it a place that reads as Nampa does but for the names in `SAME_THERE`, which read as Denver's. */
+  const SAME_THERE = ['hum.value', 'wind.speed', 'wind.dir', 'hour[3].temp', 'day[2].high', 'now.temp'];
+  let denver: Values;
+  let twin: Values;
+  beforeAll(async () => {
+    const set = setValues(await diskSet(SHOWCASE), 'showcase');
+    const [here, there] = [screenValues(set, 'denver-co'), screenValues(set, 'nampa-id')] as unknown as [Values, Values];
+    const wrap = (own: Values, other: () => Values, read: (name: string) => unknown): Values =>
+      ({ get: read, count: (of: never) => own.count(of), ids: (of: never) => own.ids(of), of: () => other() }) as unknown as Values;
+    denver = wrap(here, () => twin, (name) => here.get(name as never));
+    twin = wrap(there, () => denver, (name) => (SAME_THERE.includes(name) ? here.get(name as never) : there.get(name as never)));
+  });
+  const FRAMES_OF: Record<string, FrameLayout> = { desktop: frameLayout(1408, 792), ipad: frameLayout(1194, 834), iphone: frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 }), short: frameLayout(704, 396) };
+  const propsOf = (layout: string, hash: string, values: Values, move: MoveNow | null): ScreenProps =>
+    ({
+      frame: FRAMES_OF[layout]!, address: on(hash), values, move,
+      nav: { go: () => {}, set: () => {}, back: () => {}, openSearch: () => {}, closeSearch: () => {} },
+      state: { name: null, words: [], slot: null, note: null, bare: false }, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false,
+    }) as unknown as ScreenProps;
+  /** A part's markup as Now hands it to the frame in the move. */
+  const markupOf = (layout: string, hash: string, values: Values, move: MoveNow | null, name: string): string => {
+    const part = now.parts(propsOf(layout, hash, values, move)).find((one) => one.name === name);
+    return part ? renderToStaticMarkup(createElement(Fragment, null, part.content)) : '';
+  };
+  /** The strength of the words of a part that carry a mark, and of those that carry the other: the box's times the share the type's sheet gives the mark (src/ui/type/css.ts, `.dipLabel`). */
+  const strengths = (markup: string): { same: number; value: number; label: boolean } => {
+    const read = (what: RegExp) => Number(what.exec(markup)?.[1] ?? 1);
+    const box = read(/opacity:([\d.]+)/);
+    const label = /class="[^"]*dipLabel/.test(markup);
+    return { same: box * (label ? read(/--dip-same:([\d.]+)/) : 1), value: box * (label ? read(/--dip-value:([\d.]+)/) : 1), label };
+  };
+  const mid = () => moveAt(A, B, 1.25)!;
+
+  it.each(['desktop', 'ipad', 'iphone', 'short'])('%s: a figure that reads the same at both places carries the mark that stands, with its unit inside it; a figure that differs carries the mark that dips, with its unit inside it', (layout) => {
+    const humidity = markupOf(layout, A, denver, mid(), 'reading:humidity');
+    // 71 percent at both places: the figure and the percent sign inside it stand.
+    expect(humidity).toMatch(/data-dip="same"[^>]*>71<span[^>]*>%<\/span>/);
+    // The label is the same and stands; the line under it, which Desktop alone draws, differs and dips.
+    expect(humidity).toMatch(/data-dip="same"[^>]*>HUMIDITY</i);
+    if (layout === 'desktop') expect(humidity).toMatch(/data-dip="value"[^>]*>Dew point/);
+    // The wind reads W 9 mph at both: figure and unit stand. The pressure differs: figure and unit dip, the label stands.
+    expect(markupOf(layout, A, denver, mid(), 'reading:wind')).toMatch(/data-dip="same"[^>]*>W 9<span[^>]*>mph<\/span>/);
+    const pressure = markupOf(layout, A, denver, mid(), 'reading:pressure');
+    expect(pressure).toMatch(/data-dip="value"[^>]*>29\.92<span[^>]*>in<\/span>/);
+    expect(pressure).toMatch(/data-dip="same"[^>]*>PRESSURE</i);
+    // The sun's time differs: the figure and PM dip together.
+    expect(markupOf(layout, A, denver, mid(), 'reading:sun')).toMatch(/data-dip="value"[^>]*>8:30<span[^>]*>PM<\/span>/);
+    for (const name of ['humidity', 'wind', 'pressure', 'sun']) expect(strengths(markupOf(layout, A, denver, mid(), `reading:${name}`)).label, name).toBe(true);
+  });
+
+  it.each(['desktop', 'ipad', 'iphone'])('%s: the hero\'s temperature, an hour\'s degrees and a day\'s high that read the same stand while the words beside them dip', (layout) => {
+    const hero = markupOf(layout, A, denver, mid(), 'hero');
+    expect(hero).toMatch(/data-dip="same"[^>]*>64°</);
+    expect(hero).toMatch(/data-dip="value"[^>]*>Light rain</);
+    expect(hero).toMatch(/data-dip="value"[^>]*>Feels like/);
+    const day = markupOf(layout, A, denver, mid(), 'day:2');
+    expect(day).toMatch(/data-dip="same"[^>]*>SAT</);
+    expect(day).toMatch(/data-dip="same"[^>]*>88°</);
+    expect(day).toMatch(/data-dip="value"[^>]*>60°</);
+    const hour = markupOf(layout, A, denver, mid(), 'hour:3');
+    if (hour !== '') {
+      expect(hour).toMatch(/data-dip="same"[^>]*>10 PM</);
+      expect(hour).toMatch(/data-dip="same"[^>]*>60°</);
+    }
+  });
+
+  it('no mark is drawn outside a move between two places: at rest, in a move between two screens and in a change of kind the markup is the layout\'s own', () => {
+    for (const move of [null, moveAt('#/', '#/tonight', 0.5), moveAt('#/?kind=rain', '#/?kind=snow', 1.25)]) {
+      for (const name of ['reading:humidity', 'hero', 'day:2']) expect(markupOf('ipad', '#/', denver, move, name), name).not.toMatch(/data-dip="(same|value)"[^>]*>[^<]/);
+    }
+  });
+
+  it.each(['reading:humidity', 'reading:wind', 'hero', 'day:2'])('%s: on every frame of the bar, on both ways, the words that stand are whole on one side and not there on the other; the words that dip are on one side at a time and step by no more than a thirtieth a frame', (name) => {
+    for (const [from, to] of [[A, B], [B, A]] as const) {
+      let before: number[] | null = null;
+      for (const beats of FRAMES) {
+        const move = moveAt(from, to, beats);
+        if (!move) { before = null; continue; }
+        const sides = [strengths(markupOf('iphone', A, denver, move, name)), strengths(markupOf('iphone', B, twin, move, name))];
+        expect(sides[0]!.same + sides[1]!.same, `stands, beat ${beats}`).toBe(1);
+        expect(Math.min(sides[0]!.value, sides[1]!.value), `dips, beat ${beats}`).toBe(0);
+        const dips = [sides[0]!.value, sides[1]!.value];
+        if (before) for (const side of [0, 1]) expect(Math.abs(dips[side]! - before[side]!), `beat ${beats}`).toBeLessThanOrEqual(1 / 30 + 2e-3);
+        before = dips;
+      }
+    }
+  });
+
+  it('under reduced motion the same holds on the fade\'s own share: a figure that is the same stands with its unit, one that differs goes out and comes in with its unit', () => {
+    for (const k of Array.from({ length: 59 }, (_, i) => (i + 1) / 60)) {
+      const move = moveNow(moverOfMove(at(A), at(B), 8, { reducedMotion: true }), 8 + k * BEAT);
+      if (!move) continue;
+      const sides = [strengths(markupOf('iphone', A, denver, move, 'reading:humidity')), strengths(markupOf('iphone', B, twin, move, 'reading:humidity'))];
+      expect(sides[0]!.same + sides[1]!.same, `share ${k}`).toBe(1);
+      expect(Math.min(sides[0]!.value, sides[1]!.value), `share ${k}`).toBe(0);
+    }
+  });
+
+  it('where the words are drawn with no marks (a move between two layouts; a screen that is not Now or This Week) a part whose label differs dips whole, as before', () => {
+    const far = moveAt(B, '#/?place=atlanta-ga', 1.25)!;
+    const values = valuesOf('nampa-id');
+    // Nampa to Atlanta by hand: hour 3 reads 75 degrees at both and is 10 PM at one, 12 AM at the other.
+    expect(placeEqual(far, on(B), 'hour:3', values)).toBe('label');
+    expect(placeMarks({ move: far, address: on(B), values }, 'hour:3')).toEqual({ label: 'value', value: 'same', chance: 'same' });
+    const part = { name: 'hour:3', at: { x: 0, y: 0 }, content: createElement('b', null, 'hour:3') } as unknown as ScreenPart;
+    const classOf = (props: Partial<ScreenProps>) => /dipLabel/.test(renderToStaticMarkup(createElement(Fragment, null, inMove({ move: far, values, ...props } as unknown as ScreenProps, [part])[0]!.content)));
+    expect(classOf({ address: on(B) })).toBe(true);
+    expect(classOf({ address: on(B), reflow: { from: 'desktop' } as unknown as ScreenProps['reflow'] })).toBe(false);
+    const tonightFar = moveAt('#/tonight?place=nampa-id', '#/tonight?place=atlanta-ga', 1.25)!;
+    expect(/dipLabel/.test(renderToStaticMarkup(createElement(Fragment, null, inMove({ move: tonightFar, values, address: on('#/tonight?place=nampa-id') } as unknown as ScreenProps, [part])[0]!.content)))).toBe(false);
   });
 });

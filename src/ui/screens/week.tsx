@@ -7,7 +7,7 @@ import { limitUnder } from '../frame/ink';
 import { DayColumn, dayColumnInks } from './shared/DayColumn';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { dayItem, listParts, shownOf } from './shared/list';
-import { moved } from './shared/move';
+import { moved, placeMarks } from './shared/move';
 import { stagedOn } from './shared/staged';
 import { loadConfig } from '../../core/config';
 import { narrowShare, screenRest } from '../../scenes/camera';
@@ -57,7 +57,7 @@ function laid(props: ScreenProps): ScreenPart[] {
         group: 'days',
         at: { x: left + d * step, y, width, height: col.height * frame.s, space: 'frame' },
         block: { limit: limitUnder(...dayColumnInks(day)) },
-        content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
+        content: <DayColumn frame={frame} name={name} {...day} marks={placeMarks(props, `day:${d}`)} width={col.width} form="stack" rows={col.rows} />,
       });
     }
     return out;
@@ -83,7 +83,7 @@ function laid(props: ScreenProps): ScreenPart[] {
       group: 'days',
       at: { x: middle + (col.first + d * col.step - middle) * narrow - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', down] },
       block: { limit: limitUnder(...dayColumnInks(day)) },
-      content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
+      content: <DayColumn frame={frame} name={name} {...day} marks={placeMarks(props, `day:${d}`)} width={col.width} form="stack" rows={col.rows} />,
     });
   }
   return out;

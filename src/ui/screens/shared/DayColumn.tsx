@@ -14,6 +14,8 @@ export interface DayColumnProps {
   low?: Value;
   /** TODAY is full white. */
   lit: boolean;
+  /** In a move between two places: which of the day's name, its high, its low and its chance of rain stand and which dip (shared/move.tsx, `placeMarks`). */
+  marks?: Record<string, 'same' | 'value' | undefined>;
   /** Width of the column, reference px. */
   width: number;
   /** The chance of rain, on a fourth row; a day without one leaves the row empty so the rows line up. */
@@ -102,26 +104,26 @@ function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }
 }
 
 export function DayColumn(props: DayColumnProps) {
-  const { frame, name, high, low, pop, lit, width, form, rows, flow, was } = props;
+  const { frame, name, high, low, pop, lit, width, form, rows, flow, was, marks } = props;
   if (flow && was) return <DayInMove {...props} flow={flow} was={was} />;
   const mid = width / 2;
   return (
     <Box fill>
-      <Put frame={frame} x={mid} y={rows[0]} align="centre"><T role="label" lit={lit}>{name.text}</T></Put>
+      <Put frame={frame} x={mid} y={rows[0]} align="centre"><T role="label" lit={lit} dip={marks?.label}>{name.text}</T></Put>
       {form === 'line' ? (
         <Put frame={frame} x={mid} y={rows[1]} align="centre">
           <span style={{ display: 'flex', alignItems: 'baseline', gap: frame.px(PAIR_GAP) }}>
-            {high ? <T role="value">{high.text}</T> : null}
-            {low ? <T role="secondLine">{low.text}</T> : null}
+            {high ? <T role="value" dip={marks?.value}>{high.text}</T> : null}
+            {low ? <T role="secondLine" dip={marks?.second}>{low.text}</T> : null}
           </span>
         </Put>
       ) : (
         <>
-          {high ? <Put frame={frame} x={mid} y={rows[1]} align="centre"><T role="value">{high.text}</T></Put> : null}
-          {low ? <Put frame={frame} x={mid} y={rows[2]} align="centre"><T role="secondLine">{low.text}</T></Put> : null}
+          {high ? <Put frame={frame} x={mid} y={rows[1]} align="centre"><T role="value" dip={marks?.value}>{high.text}</T></Put> : null}
+          {low ? <Put frame={frame} x={mid} y={rows[2]} align="centre"><T role="secondLine" dip={marks?.second}>{low.text}</T></Put> : null}
         </>
       )}
-      {pop && rows[3] !== undefined ? <Put frame={frame} x={mid} y={rows[3]} align="centre"><T role="chanceOfRain">{pop.text}</T></Put> : null}
+      {pop && rows[3] !== undefined ? <Put frame={frame} x={mid} y={rows[3]} align="centre"><T role="chanceOfRain" dip={marks?.chance}>{pop.text}</T></Put> : null}
     </Box>
   );
 }
