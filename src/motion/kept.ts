@@ -28,6 +28,9 @@ export function handInside(awayM: number, jarWideM: number, wideM: number, seatW
   return awayM > 0 && by > 0 ? unit((awayM - jarWideM / 2 + wideM / 2) / by) : 0;
 }
 
+/** LAB (the lead's D1662 a): the word under which every object of a jar carries the kept share of the frame (`values`): how much of the thing kept in the jar is there, 0 to 1. Absent: nothing is kept. */
+export const KEPT_SHARE = 'kept';
+
 /** What the stage is told of the carried thing on the jar's side of the half. */
 export interface Handed {
   /** How far the sculpture is there, 1 whole to 0 gone. At 0 the thing is the jar's body alone. */
@@ -35,6 +38,22 @@ export interface Handed {
   /** Where it stands, as a share of the jar's side of the way: 1 on the jar's seat. */
   stands: number;
 }
+/** Where the kept thing stands at `glass` of the jar's side gone (0 at the half, 1 on the seat): it leaves the half at the stage's pace and is on the seat by `KEPT.seatBy`. */
+const standsAt = (glass: number): number => { const g = unit(glass); return g + (1 - g) * smooth(0, KEPT.seatBy, g); };
+/**
+ * LAB (the lead's D1636; offered to the stage, which alone says how its glass lifts): the share of the jar's side of the way (0 at the half, 1 on
+ * the seat) by which the kept thing's far edge is inside its jar's wall, so its whole width is within the glass. A thing that comes into a bell from
+ * outside passes its glass somewhere (SEEN Dec 14, 2026, Now to Places under rain: frames 125 to 131 of 240 on the iPhone, 131 to 139 on the iPad);
+ * glass held clear until this share shows none of it. Found by halving, 60 times: `standsAt` only rises.
+ */
+export function keptInsideBy(awayM: number, jarWideM: number, wideM: number, seatWideM = wideM): number {
+  const inside = handInside(awayM, jarWideM, wideM, seatWideM);
+  if (inside <= 0) return 0;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (standsAt(mid) < inside) lo = mid; else hi = mid; }
+  return hi;
+}
+
 /**
  * The sculpture on the jar's side of the half, by `glass`, the share of that side gone (0 at the half, 1 on the seat; the same both
  * ways). It ends in the jar's seat (the lead's D1590 and KEEPER's reading of D1421 (b): the form that stopped short of the wall and
@@ -49,7 +68,7 @@ export interface Handed {
  */
 export function handOver(glass: number, awayM: number, jarWideM: number, wideM: number, cloud = false, seatWideM = wideM): Handed {
   const L = KEPT, g = unit(glass);
-  const stands = g + (1 - g) * smooth(0, L.seatBy, g);
+  const stands = standsAt(g);
   const meets = handMeets(awayM, jarWideM, wideM, seatWideM), inside = handInside(awayM, jarWideM, wideM, seatWideM), from = Math.max(meets - L.lead, 0);
   const across = inside <= from ? 0 : smooth(from, inside, stands);
   const by = cloud ? L.cloudBy : L.iconBy;

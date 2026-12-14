@@ -27,8 +27,8 @@
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
-import { form, unform } from './ease';
-import { handOver } from './kept';
+import { form, swell, unform } from './ease';
+import { handOver, keptInsideBy, KEPT_SHARE } from './kept';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -381,6 +381,16 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     for (const [glass, up] of jarUps) if (up > 0 && one.id.startsWith(`${glass}.`)) return { ...one, at: { ...one.at, position: [one.at.position[0], one.at.position[1] + up, one.at.position[2]] } };
     return one;
   }) : all);
+  // LAB (the lead's D1662 a; LAND's line): ONE number a jar, the kept share, handed to every object of the jar under the word `KEPT_SHARE` (./kept.ts): how much of the thing kept in
+  // that jar is there this frame, 1 whole, falling to 0 as it thins; not written where nothing is kept. The jar's drawers draw their own at 1 less it.
+  const withKept = (all: MovedObject[]): MovedObject[] => {
+    let out = all;
+    for (const [name, one] of chosen) {
+      const thing = one.jar ? all.find((each) => each.id === name || each.id === one.next.id) : undefined, share = thing?.arrival?.kept ? clamp01(thing.arrival.opacity) : 0;
+      if (share > 0) out = out.map((each) => (each.id.startsWith(`${one.jar!.one.id}.`) && each !== thing ? { ...each, values: { ...each.values, [KEPT_SHARE]: share } } : each));
+    }
+    return out;
+  };
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
@@ -438,6 +448,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   }
   // A pair carried of the place chosen (9.4, Places to Now): the one dome of the place the other screen is of, its weather Now's sculpture.
   const chosen = new Map<string, { next: MovedObject; way: Share; jar?: { one: MovedObject; old: boolean; cloud: boolean } }>();
+  // LAB (the lead's D1662 b; LAND's line in the joint cell): by a jar's name, the share of the jar's side of the way (0 at the half, 1 on the seat) by which the thing kept in
+  // it is inside its width (./kept.ts, `keptInsideBy`, by the same numbers `chosenBetween` hands `handOver`). The jar stays up and clear to there (`heldOver`).
+  const held = new Map<string, Share>();
   // The number of the object of that name, on that side, whose value is the place the other side is of.
   const numberChosen = (side: readonly MovedObject[], name: string, key: string, place: string): string | null => {
     for (const object of side) {
@@ -460,6 +473,20 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // LAB (D1556): the jar the thing is of, on which side it stands, and whether its own weather is a body of vapour (the id ending `cloud`).
       const side = leaves !== null ? fromById : toById, holder = side.get(idOf(pair.holder, number));
       chosen.set(old.id, { next, way, jar: holder ? { one: holder, old: leaves !== null, cloud: side.has(idOf(pair.holder, number) + '.cloud') } : undefined });
+      if (holder && old.part !== next.part) {
+        const half = poseBetween(old.at, next.at, HALF), seat = leaves !== null ? old : next, inJar = leaves !== null;
+        const away = Math.hypot(half.position[0] - holder.at.position[0], half.position[2] - holder.at.position[2]), wide = mix(old.box[0] * old.at.scale[0], next.box[0] * next.at.scale[0], HALF), seatWide = seat.box[0] * seat.at.scale[0];
+        // Inside its width (./kept.ts), and over its foot: the first share of the jar's side at which the kept thing, raised as `chosenBetween` raises it under a jar still whole
+        // up, has its foot at or over the jar's. Found by halving, 30 times (the thing only rises to its seat); a thing whose seat is under the jar's foot holds by its width alone.
+        const high = holder.box[1] * holder.at.scale[1], up = high * LIFT_HEIGHT_SHARE, foot = holder.at.position[1] - high / 2 + up;
+        const over = (glass: Share): boolean => {
+          const stands = handOver(glass, away, holder.box[0], wide, false, seatWide).stands, at = carriedBetween(old, next, inJar ? HALF - stands * HALF : HALF + stands * HALF, inJar);
+          return at.at.position[1] + up * stands - (at.box[1] * at.at.scale[1]) / 2 >= foot;
+        };
+        let lo = 0, hi = 1;
+        if (over(1) && !over(0)) for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (over(mid)) hi = mid; else lo = mid; }
+        held.set(holder.id, Math.max(keptInsideBy(away, holder.box[0], wide, seatWide), over(1) && !over(0) ? hi : 0));
+      }
       carriedTo.add(next.id);
     }
   }
@@ -495,6 +522,17 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   };
   /** LAB ONLY (D1605): the lift of such glass at that share of the thing's way to it: whole to the half, then what is left of the half after it, to the power named. */
   const goneOver = (toIt: Share): Share => (toIt <= HALF ? 1 : (1 - (toIt - HALF) / (1 - HALF)) ** LIFT_OVER_CHOSEN.power);
+  /**
+   * LAB (the lead's D1662 b; LAND's line, the stage's law above untouched): the lift of a jar that a kept thing travels into, at that share of the thing's way to it. Whole (up and
+   * clear) until the kept thing is inside the jar's width (`held`), then down over what is left of the way by the stage's own `swell` (./ease.ts: slow to start and slow to stop, so the glass does not leave the hold at a run): no wall and no foot rim is seen while the
+   * thing is across it. `law`: the stage's lift there, which stands for every jar that keeps nothing.
+   */
+  const heldOver = (glass: MovedObject, toIt: Share, law: Share): Share => {
+    const by = held.get(glass.id);
+    if (by === undefined) return law;
+    const from = HALF + by * (1 - HALF);
+    return toIt <= from ? 1 : 1 - swell((toIt - from) / (1 - from));
+  };
   /** The glass at that share of its lift: risen by that share of its own height (`LIFT_HEIGHT_SHARE`) and cleared by as much. Clear glass, no vapour: it does not cloud over. */
   const liftedBy = (object: MovedObject, gone: Share, way: 'form' | 'unform'): MovedObject => {
     const up = object.box[1] * object.at.scale[1] * LIFT_HEIGHT_SHARE * gone;
@@ -552,7 +590,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // One thing with two names, of the place chosen: handed on every frame of the move.
       // LAB (the lead's D1611; LAND's line): the lift of the thing's jar this frame, read off the stage's lift law as it stands (`liftWay`, `liftsOver`, `goneOver`, `liftedBy`: none changed).
       const glass = one.jar?.one, lifts = glass ? liftWay(glass, one.jar!.old ? places?.to : places?.from) : null;
-      const gone = !glass || lifts === null ? 0 : one.jar!.old ? (liftsOver(glass, fromById, toById) ? goneOver(1 - lifts) : lifts) : liftsOver(glass, toById, fromById) ? goneOver(lifts) : 1 - lifts;
+      const gone = !glass || lifts === null ? 0 : one.jar!.old ? heldOver(glass, 1 - lifts, liftsOver(glass, fromById, toById) ? goneOver(1 - lifts) : lifts) : heldOver(glass, lifts, liftsOver(glass, toById, fromById) ? goneOver(lifts) : 1 - lifts);
       objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar, glass ? glass.box[1] * glass.at.scale[1] * LIFT_HEIGHT_SHARE * gone : 0));
       handedNames.add(old.id).add(one.next.id);
       continue;
@@ -560,7 +598,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const lifts = next ? null : liftWay(old, places?.to);
     if (lifts !== null) {
       // LAB ONLY (D1605): over the thing that leaves it the glass is up and clear by the half (`liftsOver`); else the lift as it was.
-      const gone = upOf(old, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts);
+      const gone = upOf(old, heldOver(old, 1 - lifts, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts));
       if (lifts < 1) objects.push(liftedBy(old, gone, 'unform'));
       continue;
     }
@@ -650,7 +688,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       // LAB ONLY (D1605): over the thing that travels into it the glass comes down in the half after the thing changes hands (`liftsOver`); else the lift as it was.
-      const gone = upOf(next, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands);
+      const gone = upOf(next, heldOver(next, lands, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands));
       if (lands > 0) objects.push(liftedBy(next, gone, 'form'));
       continue;
     }
@@ -674,5 +712,5 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
-  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: withJars(objects) };
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: withKept(withJars(objects)) };
 }
