@@ -920,7 +920,11 @@ export const VAPOUR = {
     // that form goes a third faster than MOTION's 2 % of the frame's width a beat; with five reads to a tile (flat
     // 0.5, or long 2.7) the band is level again. WRONG STILL: its foot a level edge (the picture's fades into mist
     // over the sea; here the air under it is clear), no ragged wisps off its top.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
+    // gone 60 (the lead's ruling D1515, Dec 13): the bank is a piece of the level view. It leaves in a line as the
+    // camera tilts down and is gone at the Map's own tilt (config/showcase.json, camera.map.pitchDeg; the two are
+    // held together in tests/cloud-body.test.ts). Left on the Map it stood behind the tab pill as a dark blotch at
+    // 9:30 PM and a grey slab at noon (Desktop 960x540, frame 240).
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, gone: 60, masses: BANK_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
@@ -980,7 +984,7 @@ export const VAPOUR = {
     // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { gone?: number; free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

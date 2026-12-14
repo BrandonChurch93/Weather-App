@@ -1560,7 +1560,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function dispose(last?: boolean) {
     if (last !== true) {
       [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
-      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
+      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase, softGeo, warmGeo, ...(left?.geos ?? [])].forEach((g) => g?.dispose()); // the rain's list left through a turn of layout goes too where the pipeline goes mid move (D1632); its two materials are in ownMats
       noise.dispose();
       dimTex.dispose(); // the dim's one 512 by 1 picture: a picture, so in the first step (D1088; tests/world-height.test.ts)
       bolt.dispose();
