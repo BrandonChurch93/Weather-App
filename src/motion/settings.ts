@@ -280,6 +280,17 @@ export const UNDER_SEA_M = 0.02;
  */
 export const PLATE_GONE_WAYS = [0.47, 0.57] as const;
 /**
+ * LAB ONLY (the lead's D1572 a, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon): a plate that a crown rises beneath
+ * is gone by the frame ITS OWN crown's top reaches its face, not on one frame for the seven. By `PLATE_GONE_WAYS` alone the seven
+ * went out of sight together over frames 84 to 86 of Now to This Week, and the tall days' crowns had passed the plate's top at
+ * frames 82 and 83: for two to four frames a part seen plate stood as a ring round its crown. Both are shares of the plate's own
+ * thickness (its box): the plate is whole while the crown's top is `clearThick` and `softThick` or more under the top of the
+ * plate's box, and gone at `clearThick`. The face lies 0.42 of the thickness under the top of the box on Desktop and 0.41 on iPad
+ * and iPhone (the draught and the rim's lip; the note over `PLATE_GONE_WAYS`), so 0.5 has the plate gone before the crown is at
+ * the face. `PLATE_GONE_WAYS` still stands: a plate is seen by the lesser of the two.
+ */
+export const PLATE_GONE_BY_CROWN = { clearThick: 0.5, softThick: 0.75 } as const;
+/**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
  * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the
  * tallest of the showcase day 0.41 m tall"; config `pillars.tallestM`). The tallest starts where it did and a shorter one less

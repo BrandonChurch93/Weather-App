@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, PLATE_GONE_BY_CROWN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -497,7 +497,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     });
   };
   // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
-  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; gone: readonly [number, number] | null; rest: readonly [number, number] | null } | null => {
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; gone: readonly [number, number] | null; seen: Share; rest: readonly [number, number] | null } | null => {
     if (taken) return null;
     for (const thing of OF_THE_SEA) {
       const number = numberIn(thing.id, object.id);
@@ -515,7 +515,14 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const topWay = top ? wayOf(above!.traveller) : null, lag = topWay === null ? null : acrossBy(above!.traveller, !rising)!;
       const goes = (k: 0 | 2): number => (lag === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay! + (1 - lag)) : mix(at[k], top!.at.position[k], topWay! - lag));
       const x = goes(0), z = goes(2);
-      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, -tall / 2 - deep - (typeof over === 'number' ? over : 0), z], gone: thing.goneWays ?? null, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
+      // LAB ONLY (D1572 a, row 594): what a crown rises beneath is seen by how far that crown's top still is under its own top
+      // (settings.ts, `PLATE_GONE_BY_CROWN`): each plate by its own crown, there and back.
+      const topTall = top ? top.box[1] * top.at.scale[1] : 0, topOver = top ? top.values[OVER_BOX_KEY] : undefined;
+      const topUnder = -topTall / 2 - topTall * UNDER_SEA_SHARE - (typeof topOver === 'number' ? topOver : 0);
+      const crown = top && topWay !== null ? (rising ? mix(top.at.position[1], topUnder, topWay) : mix(topUnder, top.at.position[1], topWay)) + topTall / 2 : null;
+      const under = -tall / 2 - deep - (typeof over === 'number' ? over : 0), own = (rising ? mix(under, object.at.position[1], way) : mix(object.at.position[1], under, way)) + tall / 2;
+      const seen = crown === null ? 1 : clamp01((own - crown - PLATE_GONE_BY_CROWN.clearThick * tall) / (PLATE_GONE_BY_CROWN.softThick * tall));
+      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, seen, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };
@@ -589,7 +596,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // A thing that goes out of sight (travellers.ts, `goneWays`) is still staged, unseen (opacity 0), to the move's end: what
       // stands over it is sized and placed from it for as long as it is near (the family's `standOf`), and a plate that left the
       // frame's list at its way's end stepped its icon's width in one frame.
-      const seen = seenAt(sinks.gone, sinks.way);
+      const seen = Math.min(seenAt(sinks.gone, sinks.way), sinks.seen);
       if (sinks.way < 1 || sinks.gone) objects.push(withArrival(rested(posed(old, mixHeld(sinks.here, sinks.under, sinks.way, sinks.across)), sinks.rest), faded(carriedOn(old.arrival, sinks.way), seen)));
       continue;
     }
@@ -678,7 +685,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const rises = ofTheSea(next, fromById, false, true);
     if (rises) {
-      const seen = seenAt(rises.gone, 1 - rises.way);
+      const seen = Math.min(seenAt(rises.gone, 1 - rises.way), rises.seen);
       if (rises.way > 0 || rises.gone) objects.push(withArrival(rested(posed(next, mixHeld(rises.under, rises.here, rises.way, rises.across)), rises.rest), faded(undefined, seen)));
       continue;
     }
