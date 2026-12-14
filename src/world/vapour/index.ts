@@ -20,7 +20,7 @@ export interface VapourContext {
 }
 export type VapourUniforms = Record<string, THREE.IUniform>;
 /** The sculpture's arrival, the three numbers of `WorldArrival` (src/core/frame.ts): how far the glass is clear, how far the vapour stands, the object's opacity. Each 0 to 1; all 1 at rest. */
-export interface VapourArrival { glass: number; vapour: number; opacity: number }
+export interface VapourArrival { glass: number; vapour: number; opacity: number; /** A body kept in a jar while the jar's own forms (WorldArrival's word): it goes to that body's row as it falls (settings.ts, THE KEPT BODY PALES). */ kept?: boolean }
 /** The two kinds a move's air stands between and its share of the way (WorldAir kindFrom, kindTo, kindShare; the mover's). */
 export interface VapourBetween { from?: string | null; to?: string | null; share?: number }
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1);
@@ -140,17 +140,20 @@ export function jarredOn(objects: readonly { id: string; part: string; arrival?:
 /** The arrival the glass's vapour is drawn at: the object's own three, its vapour less the handed share; the object's own where nothing is handed. */
 export function glassVapourArrival(arrival: VapourArrival | null | undefined, object: { values: Record<string, unknown> } | null | undefined): VapourArrival | null {
   const handed = handedOf(object);
-  if (handed === 0) return arrival ? { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } : null;
-  return { glass: arrival ? arrival.glass : 1, vapour: (arrival ? arrival.vapour : 1) * (1 - handed), opacity: arrival ? arrival.opacity : 1 };
+  const kept = arrival && arrival.kept === true ? { kept: true } : {};
+  if (handed === 0) return arrival ? { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity, ...kept } : null;
+  return { glass: arrival ? arrival.glass : 1, vapour: (arrival ? arrival.vapour : 1) * (1 - handed), opacity: arrival ? arrival.opacity : 1, ...kept };
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; between?: VapourBetween | null; loopSeconds?: number; arrival?: VapourArrival | null; tone?: readonly [number, number, number, number] | null }): void {
-  const m = frame.between;
-  if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
-  else setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
-  const a = frame.arrival;
+  const m = frame.between, a = frame.arrival;
+  // A body kept in a jar goes to the row of the body that forms in its place as it falls (settings.ts, THE KEPT BODY PALES); whole, its own row to the bit.
+  const as = a && a.kept === true && frame.kind !== undefined ? (VAPOUR.kept.as as Record<string, string | undefined>)[frame.kind] : undefined;
+  if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
+  else if (a && as !== undefined) setKind(frame.kind, u, as, (1 - clamp01(a.opacity)) ** VAPOUR.kept.asBy);
+  else setKind(frame.kind, u);
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The body's tone (uVTone): none (held 0) unless the drawer hands one (a free body forming in a kept body's place).
   const tone = frame.tone; (u.uVTone.value as THREE.Vector4).set(tone ? tone[0] : 1, tone ? tone[1] : 1, tone ? tone[2] : 1, tone ? tone[3] : 0);
