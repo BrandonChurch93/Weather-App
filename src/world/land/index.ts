@@ -22,20 +22,20 @@ import { fieldLight, rainLight, rainNear, rainRates } from './field';
 import { FIELD } from './settings';
 import { drawFlow, flowPaths, type FlowDrawn } from './flow';
 import { heldLight, nightPicture, type NightPicture } from './night';
-import { framePxPerM, glowOnSmall, linesKeptInFrame, WHOLE_GLOW } from './reach';
+import { framePxPerM, glowOnSmall, linesKeptInFrame, smallBy, WHOLE_GLOW } from './reach';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
 import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, fallThere, hourSpan, slowThroughLowM, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WALL_DAY, WALL_ROLL, WARM, WATER_CUT } from './settings';
-import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
+import { drawTowns, grainBand, grainRide, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { heldLight, nightLight, nightPicture, type NightPicture } from './night';
 export { landTopM } from './top';
-export { drawTowns, fieldLight, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
+export { drawTowns, fieldLight, grainBand, grainRide, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /**
@@ -639,12 +639,13 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
               const { x, z, widthM } = burstPlace(body), half = widthM / 2;
               // A cell whose width about its burst's place lies wholly off the frame: its burst and the band through it are not drawn, as the cell is not (./clouds.ts).
               if (offFrame(pass.camera, [x - half, 0, z - half, x + half, 0, z - half, x - half, 0, z + half, x + half, 0, z + half])) continue;
-              one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
+              // The cell's burst takes the field's ride (LAB; the lead's D1416, term 3).
+              one.burst(rider.id, x, z, widthM).draw(pass.camera, model, { ...lit, drift: grainRide(pass.frame.motionBars, pass.frame.reducedMotion) });
             }
             // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
             // On a small frame (kit/FAULTS.md row 569; ./reach.ts, `glowOnSmall`) a cloud's field keeps the share of its light told, its wide soft ones theirs.
-            const small = cell ? WHOLE_GLOW : glowOnSmall(framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height));
-            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number, torn: small.torn, heart: small.heart, leastTimes: small.least });
+            const pxPerM = cell ? 0 : framePxPerM(pass.camera, body.at.position[0], 0, body.at.position[2], pass.frame.format.width, pass.frame.format.height), small = cell ? WHOLE_GLOW : glowOnSmall(pxPerM);
+            field.draw(pass.camera, model, { ...lit, share: light * small.field, cores: small.cores, number: come.glow * small.number, torn: small.torn, heart: small.heart, leastTimes: small.least, drift: grainRide(pass.frame.motionBars, pass.frame.reducedMotion), band: grainBand(smallBy(pxPerM)) });
           }
         });
       },

@@ -41,7 +41,7 @@ export function burstSpecks(widthM: number, set: BurstSet = MAP_CLOUDS.cell.burs
     lay(Math.cos(turn) * far * reachM, Math.sin(turn) * far * reachM * set.deepShare, half, (set.least + (1 - set.least) * shareOf(i, 41)) * (1 - set.fall * far));
   }
   for (const core of set.cores) lay(0, 0, core[0] * widthM, core[1]);
-  return { towns: [0], specks: new Float32Array(specks), townOf: new Uint16Array(specks.length / 5) };
+  return { towns: [0], specks: new Float32Array(specks), townOf: new Uint16Array(specks.length / 5), heart: [ground?.x ?? 0, ground?.z ?? 0, reachM] };
 }
 
 /**
