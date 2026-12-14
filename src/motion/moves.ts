@@ -95,11 +95,14 @@ export const MOVES = Object.fromEntries([
  * live page, whose frames fall anywhere, it changes nothing a viewer can tell. WHY: from beat 1 the crown broke the sea at frame
  * 79.54, so frame 80 drew it 0.46 of a frame grown, a dash about 10 px wide under a hanging icon (Desktop, MEASURED 0.30 to 0.79 mm
  * over the sea). With this it breaks at frame 79.12 and frame 80 draws it 0.88 of a frame grown (0.59 to 1.53 mm; about 35 px),
- * and the plate's top is still over the sea at frame 79 (under at 79.02), so no frame is bare. The row's icons, their pillars and
- * the plates all read `WEEK_LIFT_BEATS`, so the three start together still, and `WEEK_PLATES_UNDER_BEAT` moves with it by its own
- * sum. HELD by tests/stage-rise.test.ts ('the crossing stands on the frame grid': the crown's first frame over the sea finds it
- * 0.8 of a frame grown or more, with the plate over the sea on the frame before) and by its count of bare frames: do not round it
- * back to 1 and 3.5.
+ * and the plate's top is still over the sea at frame 79 (under at 79.02). The row's icons, their pillars and the plates all read
+ * `WEEK_LIFT_BEATS`, so the three start together still, and `WEEK_PLATES_UNDER_BEAT` moves with it by its own sum.
+ * NOT HELD BY THE GRID ALONE (the keeper's word, 10:03 AM MT): since a crown is not drawn as a speck (settings.ts,
+ * `CROWN_SEEN_OF_PLATE`) there are frames with neither plate nor crown on the grid too (Desktop 1 to 2), and off it, with the move
+ * started a part of a frame late or at the film's beat, the count is 0 to 3 (MEASURED, tests/stage-rise.test.ts, 'the crossing off
+ * the frame grid'). What this number still gives on the grid is the crown a frame sooner. HELD by tests/stage-rise.test.ts ('the
+ * crossing stands on the frame grid': the first frame after the break finds the crown 0.8 of a frame grown or more, with the
+ * plate's top over the sea on the frame before): do not round it back to 1 and 3.5.
  */
 export const WEEK_LIFT_ON_GRID_BEATS = 0.42 / 60;
 export const WEEK_LIFT_BEATS = [1 - WEEK_LIFT_ON_GRID_BEATS, 3.5 - WEEK_LIFT_ON_GRID_BEATS] as const;
