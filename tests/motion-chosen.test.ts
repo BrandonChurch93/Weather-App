@@ -34,6 +34,12 @@ const CHOSEN_PLACE = 'seattle-wa';
 const CHOSEN_DOME = SAVED.indexOf(CHOSEN_PLACE);
 const WEATHER = `places.dome.${CHOSEN_DOME}.weather`;
 const DOME = `places.dome.${CHOSEN_DOME}`;
+/**
+ * Row 642 (D1692): the place whose jar is read on each layout when the lift is read on all three. The test's own (Seattle, the
+ * third jar) on Desktop and iPad; on iPhone the first saved place, jar 0 (MEASURED Dec 14, 2026: Seattle's jar is not staged
+ * on iPhone's first page of Places).
+ */
+const CHOSEN_ON: Record<Layout, string> = { desktop: CHOSEN_PLACE, ipad: CHOSEN_PLACE, iphone: SAVED[0] };
 const SCULPTURE = 'now.sculpture';
 
 const values: SceneValues = { get: () => undefined, count: (of) => (of === 'place' ? SAVED.length : 0), ids: (of) => (of === 'place' ? SAVED : []) };
@@ -145,19 +151,26 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
     expect(glassBefore).toBeGreaterThan(1 - (2 / (walk.length - 1)) * FASTEST);
   });
 
-  it("the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over", () => {
-    const dome = byId(real(places), DOME)!;
+  // Row 642 (D1692): on every layout, each with its own jar and its own bound. The lift's one-frame step was read on Desktop alone
+  // (MEASURED Dec 14, 2026, iPhone, start bar 3.37: main 0.0052 m against 0.0145 m; a lab cell 0.0307 m into F120, unseen here).
+  for (const [layout, lead] of [['desktop', ''], ['ipad', 'iPad: '], ['iphone', 'iPhone: ']] as const) it(`${lead}the chosen dome's glass lifts off its plate and clears away over the whole bar, and never clouds over`, () => {
+    const place = CHOSEN_ON[layout], jar = `places.dome.${SAVED.indexOf(place)}`;
+    const from = shown(`/places?place=${place}`, layout);
+    const lifted = layout === 'desktop' && place === CHOSEN_PLACE ? walk : frames(from, shown(`/now?place=${place}`, layout));
+    const dome = byId(real(from), jar)!;
+    expect(dome, 'the jar is staged').toBeDefined();
+    expect(dome.values.place).toBe(place);
     const tall = dome.box[1] * dome.at.scale[1];
     let upBefore = 0;
     let opacityBefore = 1;
-    for (const { share, staged } of walk.slice(1, -1)) {
-      const one = byId(staged, DOME)!;
+    for (const { share, staged } of lifted.slice(1, -1)) {
+      const one = byId(staged, jar)!;
       expect(one, `share ${share}`).toBeDefined();
       const arrival = arrivalOf(one)!;
       const up = one.at.position[1] - dome.at.position[1];
       expect(arrival).toMatchObject({ way: 'unform', vapour: 0, glass: 1, weatherBorn: false });
       expect(up).toBeGreaterThanOrEqual(upBefore);
-      expect(up - upBefore).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (walk.length - 1)) * FASTEST);
+      expect(up - upBefore, `share ${share}`).toBeLessThanOrEqual((tall * motion.motionSettings.LIFT_HEIGHT_SHARE / (lifted.length - 1)) * FASTEST);
       expect(arrival.opacity).toBeLessThanOrEqual(opacityBefore);
       expect(arrival.opacity).toBeCloseTo(1 - up / (tall * motion.motionSettings.LIFT_HEIGHT_SHARE), 9);
       // Sideways and in depth it does not move: it lifts.
@@ -166,7 +179,7 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
       opacityBefore = arrival.opacity;
     }
     expect(upBefore).toBeGreaterThan(tall * motion.motionSettings.LIFT_HEIGHT_SHARE * 0.9);
-    expect(byId(walk[walk.length - 1].staged, DOME)).toBeUndefined();
+    expect(byId(lifted[lifted.length - 1].staged, jar)).toBeUndefined();
   });
 
   it('the other domes, their weather and every plate leave by unform in the first half, as before', () => {
