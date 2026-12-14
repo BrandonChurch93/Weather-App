@@ -417,7 +417,8 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.leave).toBeGreaterThanOrEqual(HEAP.load.from[1]);
     expect(RUN.dark.leave).toBeLessThanOrEqual(HEAP.load.gone[0]);
     expect(RUN.dark.long).toBeGreaterThan(1);
-    expect(RUN.dark.lesser.long).toBeLessThan(1);
+    // A lesser plume is longer than the pale plumes' own now (it is a torn plume off its stream, D1258), and still shorter than the dark one.
+    expect(RUN.dark.lesser.long).toBeLessThan(RUN.dark.long);
     expect(RUN.dark.lesser.dust).toBeLessThan(RUN.dark.dust);
     expect(RUN.dark.brown).toBeGreaterThan(RUN.plumeBrown);
     // It is smoke: it shows softly over a span of its dust and the billows' lift, its dark core begins inside that span and returns less light than the thick brown, its thin edge hides less than all.
