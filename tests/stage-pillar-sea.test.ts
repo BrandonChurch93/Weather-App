@@ -12,7 +12,8 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { domedDress, rodDress, seaRimTimes, starDress } from '../src/world/stage';
+import { domedDress, rodDress, seaRimTimes, seaSheenTimes, starDress } from '../src/world/stage';
+import { GLASS } from '../src/world/glass/settings';
 import { ARCH, ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -59,6 +60,17 @@ describe('the pillars: the lit rim comes with the crown out of the sea (row 565)
     for (const over of [ROD.seaRim.fullShare, (ROD.seaRim.fullShare + 1) / 2, 1]) expect(ROD.domed.rim * ROD.seaRim.low * seaRimTimes(over)).toBe(ROD.domed.rim);
     let last = 0;
     for (let k = 0; k <= 20; k += 1) { const now = seaRimTimes((ROD.seaRim.fullShare * k) / 20); expect(now).toBeGreaterThanOrEqual(last); last = now; }
+  });
+  // LAB (row 594, Dec 14, 2026): the sky's mirror on the face is strong while the crown is low and the plain figure by full rise.
+  it('up to `fromShare` the sheen is `low` times its own, from `fullShare` up it is its own to the bit, and it never rises on the way', () => {
+    expect(seaSheenTimes(0)).toBe(ROD.seaSheen.low);
+    expect(seaSheenTimes(-0.05)).toBe(ROD.seaSheen.low);
+    expect(seaSheenTimes(ROD.seaSheen.fromShare)).toBe(ROD.seaSheen.low);
+    for (const over of [ROD.seaSheen.fullShare, (ROD.seaSheen.fullShare + 1) / 2, 1]) expect(seaSheenTimes(over)).toBe(1);
+    let last = Infinity;
+    for (let k = 0; k <= 20; k += 1) { const now = seaSheenTimes((ROD.seaSheen.fullShare * k) / 20); expect(now).toBeLessThanOrEqual(last); expect(now).toBeGreaterThanOrEqual(1); last = now; }
+    expect(ROD.seaSheen.fullShare).toBe(ROD.seaRim.fullShare);
+    expect(domedDress().sheen).toBe(GLASS.sheen);
   });
   it('at rest every pillar stands its whole height over the water, so the rest frame is as it was', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
