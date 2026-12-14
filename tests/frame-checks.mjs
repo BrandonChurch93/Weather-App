@@ -1016,6 +1016,96 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`size stop 0: ${problem}`);
     await context.close();
   }
+
+  // THE JUMP FROM DESKTOP, WORDS AND GLASS (the lead's D1439 of Dec 13, 2026, 6:37 PM MT, term 2). On the LIVE WINDOW road (a visitor's
+  // page, `level=high`, sunny at noon), a Desktop's window of 1408 by 792 at rest is made an iPhone's, 393 by 852, in one step. The
+  // page's clock (`performance.now`, the one the live clock reads) is held before the size changes and stepped by this test, JUMP_STEP_MS
+  // at a time, two frames drawn at each, so each read is one instant of the move whatever the machine's speed. The step is the most motion
+  // time one drawn frame may take (src/motion/settings.ts, `LIVE_FRAME_CAP_SECONDS`, 0.1 s): MEASURED Dec 13, 2026, with steps of 250 ms
+  // the move went on 0.1 s a step all the same and had not ended after 40 of them. The ring's size move is 6 beats, about 67 such steps;
+  // JUMP_STEPS leaves a third more. TWO LINES. (1) On the first frame after the walk
+  // the seven days' words stand, whole. (2) At every step no hour's word is drawn before its seat's glass: an hour's part of the page
+  // (`data-part="hour:<k>"`) is seen, by its own and its parents' opacity, only when the world's own body of that hour (the part
+  // 'hour-ring' whose values name the same k, in the frame drawn last) has begun. The hours and the days must be met: a walk in which
+  // no hour's word ever came, or the move never ended, is a failure of its own.
+  {
+    const JUMP_STEP_MS = 100, JUMP_STEPS = 90, JUMP_WAIT_MS = 300000, JUMP_WORD_SEEN = 0.004;
+    const FROM = { width: 1408, height: 792 }, TO = { width: 393, height: 852 };
+    const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.addInitScript(() => {
+      const real = window.performance.now.bind(window.performance);
+      let held = null, add = 0;
+      window.performance.now = () => (held === null ? real() : held + add);
+      window.__hold = () => { held = real(); return held; };
+      window.__step = (ms) => { add += ms; return add; };
+    });
+    await page.goto(`${origin}/index.html?level=high#/now?kind=sunny&time=12:00`, { waitUntil: 'load', timeout: LOAD_MS });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: 120000 });
+    const now = () => page.evaluate(() => {
+      const info = window.drawn.info(), canvas = document.querySelector('canvas');
+      return { frames: info.framesDrawn, move: info.move ?? null, opening: (info.opening ?? null) !== null, ended: window.drawn.warm().ended, gone: document.getElementById('pre') === null, canvas: canvas ? `${canvas.width}x${canvas.height}` : null };
+    });
+    const until = async (done, what, wait = JUMP_WAIT_MS) => {
+      for (const from = Date.now(); ;) {
+        const one = await now();
+        if (await done(one)) return one;
+        if (Date.now() - from > wait) throw new Error(`the jump from Desktop: waited ${wait / 1000} s for ${what}; frames ${one.frames}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    };
+    let rested = null;
+    await until((one) => {
+      if (!(one.gone && one.ended && !one.opening && one.move === null)) return false;
+      if (rested === null) rested = one.frames;
+      return one.frames >= rested + 2;
+    }, 'two frames at rest');
+    const sizeWas = (await now()).canvas;
+    await page.evaluate(() => window.__hold());
+    await page.setViewportSize(TO);
+    await until((one) => one.ended && one.canvas !== null && one.canvas !== sizeWas, 'the walk\'s end');
+    const read = () => page.evaluate(() => {
+      const seenOf = (el) => {
+        let seen = getComputedStyle(el).visibility === 'hidden' ? 0 : 1;
+        for (let up = el; up && up !== document.body; up = up.parentElement) { const style = getComputedStyle(up); seen *= style.display === 'none' ? 0 : Number(style.opacity); }
+        return seen;
+      };
+      const words = (prefix) => [...document.querySelectorAll(`[data-part^="${prefix}"]`)].map((el) => ({ name: el.getAttribute('data-part'), seen: seenOf(el), letters: el.textContent.trim().length }));
+      const begun = (arrival) => (!arrival || arrival.way === 'cloud' ? 1 : arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.opacity);
+      const bodies = {};
+      for (const one of window.drawn.readout('objects', 0)) if (one.part === 'hour-ring' && one.values && Number.isFinite(one.values.k)) bodies[one.values.k] = begun(one.arrival);
+      const info = window.drawn.info();
+      return { share: info.move ? info.move.share : null, hours: words('hour:'), days: words('day:'), bodies };
+    });
+    const early = [];
+    let first = null, wordsCame = -1, ended = -1, hoursMet = 0;
+    for (let step = 0; step <= JUMP_STEPS && ended < 0; step += 1) {
+      if (step > 0) {
+        const before = await page.evaluate((ms) => { window.__step(ms); return window.drawn.info().framesDrawn; }, JUMP_STEP_MS);
+        await until((one) => one.frames >= before + 2, `two frames at step ${step}`, 60000);
+      }
+      const one = await read();
+      if (step === 0) first = one;
+      hoursMet = Math.max(hoursMet, one.hours.length);
+      for (const word of one.hours) {
+        const k = Number(word.name.slice('hour:'.length)), body = one.bodies[k];
+        if (word.seen > JUMP_WORD_SEEN && word.letters > 0 && !(body > 0)) early.push(`step ${step}${one.share === null ? '' : ` (${one.share.toFixed(2)} of the move)`}: ${word.name} is seen ${word.seen.toFixed(2)} and its seat's glass ${body === undefined ? 'is not in the world' : `stands at ${body.toFixed(2)}`}`);
+      }
+      if (wordsCame < 0 && one.hours.some((word) => word.seen > JUMP_WORD_SEEN)) wordsCame = step;
+      if (step > 0 && one.share === null) ended = step;
+    }
+    const days = first.days.filter((day) => day.seen >= 1 && day.letters > 0).length;
+    record.sizeMove.jumpFromDesktop = { days, daysMet: first.days.length, hoursMet, wordsCame, ended, early: early.length };
+    console.log(`the jump from Desktop (live window, Desktop 1408 x 792 to iPhone 393 x 852, ${JUMP_STEP_MS} ms a step): ${days} of ${first.days.length} days' words whole on the first frame; ${hoursMet} hours of the page, the first word at step ${wordsCame}, the move over at step ${ended}; ${early.length} words drawn before their seat's glass${early.length ? ` (${early[0]})` : ''}`);
+    if (first.days.length !== 7 || days !== 7) failures.push(`the jump from Desktop: on the first frame after a Desktop's window is made an iPhone's, ${days} of ${first.days.length} days' words stand whole, wanted 7 of 7 (${first.days.filter((day) => !(day.seen >= 1 && day.letters > 0)).slice(0, 4).map((day) => `${day.name} ${day.seen.toFixed(2)}`).join(', ')})`);
+    if (hoursMet < 1 || wordsCame < 0) failures.push(`the jump from Desktop: ${hoursMet} hours of the page were met and no hour's word came in ${JUMP_STEPS} steps`);
+    if (ended < 0) failures.push(`the jump from Desktop: the move had not ended after ${JUMP_STEPS} steps of ${JUMP_STEP_MS} ms`);
+    for (const one of early.slice(0, 4)) failures.push(`the jump from Desktop: an hour's word before its seat's glass, ${one}`);
+    for (const problem of problems) failures.push(`the jump from Desktop: ${problem}`);
+    await context.close();
+  }
   // M11 (the lead's word, Dec 6, 2026, 1:16 AM MT): inside a move to or from iPhone the insets are the pane's own way
   // between the two ends' insets (src/app/insetsInMove.ts), so nothing steps at the move's half; and the ONE call
   // `setMove` draws what the film's three calls draw (setMove, setAddress at the size of the instant, setMove:
