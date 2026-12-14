@@ -32,10 +32,13 @@ const wind: ScreenDefinition = {
     const { values } = props;
     const speed = values.get('wind.speed');
     const dir = values.get('wind.dir');
-    // The line is the direction in words; in calm air it reads "Calm".
+    // The line is the direction in words; in calm air it reads "Calm" and the reading is "0 mph" (SCREENS, section 4).
+    // SEEN on a Live page, Boise, Dec 13, 2026, 11:47 PM: "Calm" as the reading over "Calm" as the line. And a speed
+    // under half a mph that was not 0 had the reading "Calm" and no line. Calm is the value's own word (row 41).
+    const calm = speed !== undefined && (speed.text === copy.calm || speed.raw === 0);
     const point = dir !== undefined ? (copy.compass.short as readonly string[]).indexOf(dir.text) : -1;
-    const line = speed !== undefined && speed.raw === 0 ? copy.calm : point >= 0 ? copy.windFrom.canonical(copy.compass.word[point]!) : undefined;
-    const lit = speed !== undefined && speed.raw === 0 ? [] : litSides(dir?.text);
+    const line = calm ? copy.calm : point >= 0 ? copy.windFrom.canonical(copy.compass.word[point]!) : undefined;
+    const lit = calm ? [] : litSides(dir?.text);
     const layout = markLayoutOf(props.frame);
     const places = layout === undefined ? undefined : WIND_MARKS[layout];
     // The four letters stand round a ring: with no speed and no bearing the stage draws none, and the letters go with it.
@@ -43,7 +46,7 @@ const wind: ScreenDefinition = {
     const parts = readingParts(props, {
       page: 'wind',
       label: copy.readingLabel.wind,
-      reading: speed,
+      reading: calm && speed !== undefined ? { ...speed, text: `0 ${copy.unit.speed}` } : speed,
       line,
       sentence: values.get('wind.outlook'),
       facts: [
