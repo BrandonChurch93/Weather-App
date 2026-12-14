@@ -150,7 +150,7 @@ Test: with an OBS fixture whose temperature is null and a second station that ha
 |---|---|---|---|---|---|
 | place name | Current place: POINT `properties.relativeLocation.properties.city`. Searched or saved place: PLACES display name | text | as given | all | PLACES name of the nearest place within 30 miles; then "Current location" |
 | state | POINT `properties.relativeLocation.properties.state`, or PLACES state | two letters; full name from a baked table of 50 states, DC, Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands (12.6) | "Colorado" in headings, "WA" in Search | Now, Tonight, This week, Storm, Warning, Search | hide |
-| local date, local time | World time (device clock in Live mode) shown in the place's zone: POINT `properties.timeZone` | IANA zone name such as America/Denver | "Thursday, June 18", "7:42 PM" (section 11) | Now, Map, Places | PLACES carries a zone for every place; if both are missing, the device's own zone |
+| local date, local time | World time (device clock in Live mode) shown in the place's zone. A place on the PLACES list takes the zone the list carries for it; the list's zones are mended at build time against the DOT zone shapes, so there is no runtime dependency. A place not on the list takes POINT `properties.timeZone` | IANA zone name such as America/Denver | "Thursday, June 18", "7:42 PM" (section 11) | Now, Map, Places | If neither gives a zone, the device's own zone (D1397) |
 | current-location flag | True for the place that came from the device's location | yes or no | an arrow, as SCREENS.md has it | Places | absent: no arrow |
 | map area name | Ruling R22 of SCREENS.md, from the map view (7.5) | text | "United States", "Mountain West" | Map | hide |
 
