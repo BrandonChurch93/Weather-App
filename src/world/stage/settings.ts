@@ -102,6 +102,15 @@ export const ROD = {
    * 0.73 of the tallest (0.299 m); on the lowest a week can stand (0.139 m) they are 18 mm and 60 mm. At rest the share is 1.
    */
   seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3 },
+  /**
+   * CELL G (row 565's hard white rim at rest, decided by the stage's seat at 9:45 PM MT, Dec 13, 2026, LAB ONLY): the pillar's
+   * lit line's FORM. SEEN at approved's own px beside approved iPad 03 and Desktop 03: the picture's pillars carry a broad
+   * warm white band inside the flank turned to the sun and a softer line on the other, where ours is one thin even line all
+   * round; lowering the rim (cells E and F) only thinned it further. Words the glass's dress already has, no shader text:
+   * `rimLit`, the lit rim swollen on the side turned to light()'s sun (the whole of GLASS.rimLit at 1). Worn by the pillars
+   * alone (./index.ts domedDress); the other wearers of `domed` keep their line. A starting number, ruled by nobody.
+   */
+  lit: { rimLit: 1 },
 } as const;
 
 /**

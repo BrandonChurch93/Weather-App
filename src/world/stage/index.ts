@@ -40,9 +40,9 @@ export function rodDress(radiusM: number): GlassDressOptions {
   return { body: 'solid', grade: 'full', floorM: radiusM, arrival: { radiusM } };
 }
 
-/** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
+/** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress, its lit line's form and its cut at the water (`ROD.domed`, `ROD.lit`, `ROD.inSea`). */
 export function domedDress(): Partial<GlassDressOptions> {
-  return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
+  return { ...ROD.domed, ...ROD.lit, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
 }
 
 /** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, the whole from `fullShare` up. */
