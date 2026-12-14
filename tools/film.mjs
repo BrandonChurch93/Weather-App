@@ -50,14 +50,26 @@
 //                      inside a move of size nor in the 60 film frames after it (faults row 595: there a fresh
 //                      page and a page that came through the move draw the rain differently): it goes on to
 //                      the first frame clear of it, however long that takes; give the browser that time
-//                      (a turn that has run over 60 s ends where a move begins, so a move has a turn of its own)
+//                      (a turn that has run over 60 s ends where a move begins, so a move has a turn of its own).
+//                      The 60 frames were not enough before the rain's mend (shot 20, below): a recording in
+//                      turns that must be the recording in one go byte for byte carries --exact-joins (D1652)
 //   --exact-joins      with --turn: a turn never ends after a move of size has begun in a shot until the shot is
 //                      over, and a turn that finds its first missing frame there draws the road again from the
 //                      frame before the move. MEASURED on main 1076d4dd, shot 3 at every 8th frame: a page begun
 //                      at 2256, 62 frames after the move, draws every frame to the shot's end with other bytes
 //                      than the page that came through the move (27 of 27), faintly, in the lower half; the road
-//                      drawn again gives the same bytes (17 of 17). So only this makes a recording in turns byte
-//                      for byte the recording in one go, until row 595 is cured in the app
+//                      drawn again gives the same bytes (17 of 17). MEASURED again on 562ed2cb, which does not
+//                      hold the rain's mend 84e68b71 (Dec 13 and 14, 2026), shot 20 at every 8th frame, turns of
+//                      100 s: without this flag a turn began at 6104, the first frame the 60-frame rule frees,
+//                      and drew 13 of the shot's 105 frames (6104 to 6200) with other bytes than the recording
+//                      in one go (29 to 456 px a frame, by 1 to 6 of 255); with it 0 of 105. MEASURED on main
+//                      304ddf4d, which holds the mend, the same shot and the same join at 6104 without the flag:
+//                      0 of 105, and the shot's order pin the same. One shot's measure, so the rule stands (the
+//                      lead's D1652): any recording in turns that must equal the recording in one go carries
+//                      this flag. What it costs is the length of one turn, not the run's time: the turn that
+//                      comes to the move runs on to the shot's end (shot 20 on 562ed2cb: 221 s in a turn of
+//                      100 s, against 170 s without it; the whole run 862 s against 879 s). Without it a shot
+//                      that holds a move of size prints a warning, and nothing else changes
 //   --prompt-from N    with --prompt: Part 0 is not drawn again; the Part 0 file of Preview N on this machine is
 //                      taken as it is, if N's record names the same skill and steps and N's commit holds the same
 //                      prompt text. For a run in turns: the skill's own recording is one browser for minutes
@@ -604,6 +616,10 @@ function dayOfFrame(address, move) {
 // shot's frames in order and `sizes` the app's frame on each ('' where the app is not shown): held is every frame
 // that comes after a frame whose size differs from the one before it, up to and with the 60th film frame after it.
 // The first frame of a move is not held: a fresh page comes to it from the frame at rest before, as the film does.
+// The lead's D1652 (Dec 14, 2026), MEASURED on shot 20: before the rain's mend (84e68b71) the 60 frames were not
+// enough (a turn begun on the 61st drew 13 of 105 frames with other bytes); on main 304ddf4d, with the mend, the
+// same join gave 0 of 105. One shot's measure: the rule's wording says so and a shot that holds a move of size,
+// recorded in turns without --exact-joins, prints TURNS_WARNING. The default stays 60: nothing else changes.
 // held:start
 const CLEAR_OF_A_SIZE_MOVE = 60;
 function heldByASizeMove(frames, sizes, clear = CLEAR_OF_A_SIZE_MOVE) {
@@ -626,7 +642,9 @@ function beginsAMove(frames, held) {
 }
 // held:end
 const AFTER_A_MOVE = flag('exact-joins') ? 'the rest of its shot after it (--exact-joins)' : `the ${CLEAR_OF_A_SIZE_MOVE} frames after it`;
-const SIZE_MOVE_RULE = `no turn begins inside a move of size nor in ${AFTER_A_MOVE} (faults row 595): a turn that is over there goes on to the first frame clear of it, and a run that finds its first missing frame there draws the road again from the frame before the move, without recording it`;
+const NOT_ONE_GO = flag('exact-joins') ? '' : `; the ${CLEAR_OF_A_SIZE_MOVE} frames are not always enough (shot 20: 13 of 105 frames before the rain's mend, 0 of 105 on main 304ddf4d), so without --exact-joins a recording in turns is not held to be the recording in one go byte for byte (D1652)`;
+const SIZE_MOVE_RULE = `no turn begins inside a move of size nor in ${AFTER_A_MOVE} (faults row 595): a turn that is over there goes on to the first frame clear of it, and a run that finds its first missing frame there draws the road again from the frame before the move, without recording it${NOT_ONE_GO}`;
+const TURNS_WARNING = (shot, from, to) => `WARNING: shot ${shot} holds a move of size (frames ${from} to ${to} are held) and is recorded in turns without --exact-joins: a turn that begins after frame ${to} may draw the frames after it with other bytes than a recording in one go (MEASURED on shot 20: 13 of 105 frames before the rain's mend, 0 of 105 on main 304ddf4d; D1652). Where these frames must be the recording in one go, record with --exact-joins`;
 const ORDER_PIN_RULE = 'after each shot one of its frames is drawn on a fresh page, the way the recording takes it, and must be the recorded frame byte for byte (sha256 of the two files); the first that differs stops the run';
 /**
  * The frame of a shot the order pin is taken on: the middle one of the frames recorded for it where that shows the
@@ -1414,6 +1432,7 @@ async function record() {
       // The frames no turn may begin on (faults row 595), read from the film's own state of each frame.
       const held = heldByASizeMove(frames, await page.evaluate((list) => list.map((n) => { const size = window.drawn.filmState(n).appFrame; return size ? `${size.width}x${size.height}` : ''; }), frames), flag('exact-joins') ? Infinity : CLEAR_OF_A_SIZE_MOVE);
       if (held.size > 0) sizeMoves.push({ shot: shot.shot, starts_on: shot.starts_on, heldFrom: Math.min(...held), heldTo: Math.max(...held), framesHeld: held.size });
+      if (inTurns && held.size > 0 && !flag('exact-joins')) say(TURNS_WARNING(shot.shot, Math.min(...held), Math.max(...held)));
       if (missing.length === 0) {
         say(`shot ${shot.shot} ${shot.starts_on}: ${frames.length} frames already recorded`);
         progress.shots[shot.shot] = { frames: frames.length, done: true };

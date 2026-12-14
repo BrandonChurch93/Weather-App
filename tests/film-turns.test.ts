@@ -163,6 +163,21 @@ describe('film tool: no turn begins inside a move of size nor in the 60 frames a
     expect(part).not.toContain('screenshot');
   });
 
+  it('D1652: a shot with a move of size, recorded in turns without --exact-joins, prints a warning; the default stays 60', () => {
+    expect(tool).toContain('const CLEAR_OF_A_SIZE_MOVE = 60;');
+    expect(tool).toContain("if (inTurns && held.size > 0 && !flag('exact-joins')) say(TURNS_WARNING(shot.shot, Math.min(...held), Math.max(...held)));");
+    const at = tool.indexOf('const TURNS_WARNING = ');
+    expect(at).toBeGreaterThan(0);
+    const warning = new Function(`${tool.slice(at, tool.indexOf('\n', at))}; return TURNS_WARNING;`)() as (shot: number, from: number, to: number) => string;
+    const line = warning(20, 5912, 6096);
+    expect(line.startsWith('WARNING: shot 20 holds a move of size (frames 5912 to 6096 are held)')).toBe(true);
+    expect(line).toContain('record with --exact-joins');
+    expect(line).not.toMatch(/[\u2014!]/);
+    // The rule in the record says the same where the flag is not given, and nothing of it where it is.
+    expect(tool).toContain("const NOT_ONE_GO = flag('exact-joins') ? '' : `; the ${CLEAR_OF_A_SIZE_MOVE} frames are not always enough");
+    expect(tool).toContain('without recording it${NOT_ONE_GO}`;');
+  });
+
   it('the sizes are the film\'s own state of each frame, and the record lists the held stretches and the rule', () => {
     expect(tool).toContain("const size = window.drawn.filmState(n).appFrame; return size ? `${size.width}x${size.height}` : '';");
     expect(tool).toContain("sizeMoves: { rule: SIZE_MOVE_RULE, exactJoins: flag('exact-joins'), held: sizeMoves, turnsHeldOpenInThisTurn: turnsHeldOpen, roadsDrawnAgainInThisTurn: roadsDrawnAgain },");
