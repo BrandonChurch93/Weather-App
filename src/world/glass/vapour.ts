@@ -42,6 +42,7 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
+uniform vec3 uVTone; // a body's own tone over its whole answer, 1 at rest: a free body that forms in a kept body's place starts at that body's tone (../vapour/parts.ts, THE KEPT SHARE)
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
 float vGone(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.x, 0.0, 1.0) : 0.0; }
 float vThin(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.y, 0.0, 1.0) : 0.0; }
@@ -512,7 +513,7 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
   // body too (the rain's threads and the bow seen inside the hollow, order of 5:14 AM, Dec 6). The cover is counted
   // from the stop: nothing passes a body the march stopped in, all passes clear glass, graded between with no step.
   float Tc = max(T - ${f(V.stopLight)}, 0.0) / ${f(1 - V.stopLight)};
-  return vec4(col, 1.0 - Tc);
+  return vec4(col * uVTone, 1.0 - Tc);
 }
 `;
 

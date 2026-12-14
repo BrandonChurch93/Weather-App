@@ -122,6 +122,8 @@ export interface BodyGiven {
   masses: readonly BodyLobe[];
   /** The object's arrival, or none: the body stands whole. */
   arrival?: VapourArrival | null;
+  /** The body's tone over its whole answer (red, green, blue), or none: its own. */
+  tone?: readonly [number, number, number] | null;
   /** How many whole lengths of its pattern the body's read travels a loop, toward +x of its own frame (MOTION 2: a Stream). None or 0: it stands. */
   travel?: number;
 }
@@ -316,7 +318,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const a = given.arrival ?? null;
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 } });
+      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 }, tone: given.tone ?? null });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;
