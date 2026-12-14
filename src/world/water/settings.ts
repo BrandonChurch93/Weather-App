@@ -88,12 +88,12 @@ export const FEET = {
   // The share of the rings' square inside its soft edge (the sea's read fades the square's last 6 % on each side,
   // ./shaders.ts): the feet's square is so wide that every foot's reach ends inside it (./feet.ts, footSquare).
   squareEdge: 0.88,
-  // LAB (D1411): the pillars rise out of the sea in a move. up is the share of a pillar that stands over the water.
+  // D1411 (a head by D1449): the pillars rise out of the sea in a move. up is the share of a pillar that stands over the water.
   // While a rain is still in the frame the rings' square glides from the rain's to the feet's as the pillars rise,
   // whole at squareUp, so nothing moves in the frame the rain leaves; the feet's rings and dark grow with the pillar,
   // whole at fullUp.
   rise: { squareUp: 0.25, fullUp: 0.9 },
-  // LAB (D1411): the rain's marks on the sea (rings, crowns, the field, the far rings) fade with the leaving fall: by the
+  // D1411 (a head by D1449): the rain's marks on the sea (rings, crowns, the field, the far rings) fade with the leaving fall: by the
   // share of the fall that still stands (its arrival's vapour or glass, by its opacity), whole at fallSeen[1], none at fallSeen[0].
   fallSeen: [0.1, 0.7] as const,
   most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,

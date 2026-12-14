@@ -636,7 +636,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const seaCards = seaLight(layout, capture); // the water's: a live iPad or iPhone draws the stamps and the crowns as cards, the crowns in one run (./water/cost.ts)
   const ringShape = ringStampShape(seaCards); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
-  ringMat.uniforms.uRingOut = { value: ringShape.out }; ringMat.uniforms.uRingSeen = { value: 1 }; // LAB (D1411): the rain's rings fade with the leaving fall
+  ringMat.uniforms.uRingOut = { value: ringShape.out }; ringMat.uniforms.uRingSeen = { value: 1 }; // D1411 (a head by D1449): the rain's rings fade with the leaving fall
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   bgMat.uniforms.uBeadRing = { value: feetRings.bead }; // the water's line (Dec 12, 2026): the ring where Humidity's bead lands (./water/feet.ts, ./water/bead.ts)
@@ -1391,7 +1391,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
-    ringMat.uniforms.uRingSeen.value = fallSeen(rain); // LAB (D1411): the rain's rings and crowns fade with the leaving fall
+    ringMat.uniforms.uRingSeen.value = fallSeen(rain); // D1411 (a head by D1449): the rain's rings and crowns fade with the leaving fall
     ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;

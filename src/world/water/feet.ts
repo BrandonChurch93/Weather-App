@@ -33,7 +33,7 @@ export const feetOf = (objects: readonly Stood[]): Foot[] =>
     r: FEET.rimM[o.part] ?? (FEET.ends.includes(o.part) ? o.box[2] * o.at.scale[2] : o.box[0] * o.at.scale[0]) / 2, far: FEET.far.includes(o.part), hangs: o.part in FEET.rimM,
   }));
 
-/** LAB (D1411): the share of the frame's pillars that stands over the water, 0 to 1 (the tallest one's); null with no pillar in the frame. */
+/** D1411 (a head by D1449): the share of the frame's pillars that stands over the water, 0 to 1 (the tallest one's); null with no pillar in the frame. */
 export const pillarsUp = (objects: readonly Stood[]): number | null => {
   const ups = objects.filter((o) => o.part === 'pillars').map((o) => { const h = o.box[1] * o.at.scale[1]; return h > 0 ? Math.min(Math.max((o.at.position[1] + h / 2) / h, 0), 1) : 1; });
   return ups.length === 0 ? null : Math.max(...ups);
@@ -101,7 +101,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
   const far = D.reachM * (1 + D.toward), train = (RINGS.frontStartM + RINGS.speedMS * FEET.lifeS) / FEET.crestGapM;
   // Every other holder is the ring's own (the rectangle, the pixel, the eye, the pad follow it).
   Object.assign(material.uniforms, ringMat.uniforms, {
-    uRingSeen: { value: 1 }, // LAB (D1411): the feet's own; the rain's fades with its fall
+    uRingSeen: { value: 1 }, // D1411 (a head by D1449): the feet's own; the rain's fades with its fall
     uReach: { value: new Vector3(reach, reach * P.reachTimes, far) }, uLife: { value: new Vector3(FEET.lifeS, P.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(FEET.crests, P.crests, train) },
     uHeight: { value: new Vector4(tall, NEAR, Math.log(P.tallTimes[layout]) / Math.log(FAR / NEAR), tall * P.tallTimes[layout]) }, uClassMm: { value: new Vector2((NEAR + FAR) / 2, (FAR + HOLLOW) / 2) }, uRingFade: { value: FEET.fadeS }, uCrestGap: { value: FEET.crestGapM },
     uHollow: { value: new Vector4((FAR + HOLLOW) / 2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) },
@@ -113,7 +113,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     uBold: { value: 0 },
   });
   let feet: Foot[] = [], drawnAt = -1;
-  // LAB (D1411): how far the square has glided from the rain's to the feet's while a rain stands (0: the rain's own, as before).
+  // D1411 (a head by D1449): how far the square has glided from the rain's to the feet's while a rain stands (0: the rain's own, as before).
   const glide = { share: 0 };
   // The ring where Humidity's bead lands (./bead.ts): the sea's holder uBeadRing is this vector, written with the feet's stamps.
   const bead = new Vector4(); let stood: readonly Stood[] = [], still = false;
@@ -121,7 +121,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     mesh: new Mesh(geo, material),
     /** The square of the sea the feet's stamps are drawn in: its middle's x and z and its side, m (the sea reads the rings there while no rain stands). */
     square,
-    /** LAB (D1411): with a rain in the frame, the share the square has glided toward the feet's; above 0 the sea reads this square. */
+    /** D1411 (a head by D1449): with a rain in the frame, the share the square has glided toward the feet's; above 0 the sea reads this square. */
     glide,
     /** The ring of the bead that last met the sea (./bead.ts): x, z, age in real seconds, strength; the sea reads it (uBeadRing). */
     bead,
@@ -133,7 +133,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
       material.uniforms.uRingFade.value = feet.some((f) => f.far === true) ? P.fadeS : FEET.fadeS;
       // With a rain in the frame the square is the rain's (about the axis, RINGS.squareM); with none it stands about the feet.
       const rain = objects.find((o) => o.part === 'rain'), up = pillarsUp(objects), own = footSquare(feet, reach);
-      // LAB (D1411): the feet's rings and dark grow with the pillar; whole with no pillar in the frame.
+      // D1411 (a head by D1449): the feet's rings and dark grow with the pillar; whole with no pillar in the frame.
       const grow = up === null ? 1 : smooth(0, FEET.rise.fullUp, up);
       material.uniforms.uHeight.value.x = tall * grow; material.uniforms.uHeight.value.w = tall * P.tallTimes[layout] * grow; material.uniforms.uHollowDepth.value = D.depth * grow;
       glide.share = rain === undefined || up === null || feet.length === 0 ? 0 : smooth(0, FEET.rise.squareUp, up);
