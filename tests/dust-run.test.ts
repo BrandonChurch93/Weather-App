@@ -471,7 +471,9 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('cx * uRunFibre.x);');
     expect(RUN_FRAG).toContain('cx * uRunPowder.x);');
     // Its root is the strands' own dark drawn wide, not a filled slab: short (gone before the pale plumes' clump is), in over a share of the clump's rise, whole at a share of its dust.
-    expect(RUN_FRAG).toContain('near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy)));');
+    expect(RUN_FRAG).toContain('near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy + uRunSmokeOff) / uRunRootWide));');
+    expect(RUN.dark.smoke.rootWide).toBeGreaterThan(0);
+    expect(RUN.dark.smoke.rootWide).toBeLessThanOrEqual(1);
     expect(S.rootTo).toBeGreaterThan(RUN.clump.at);
     expect(S.rootTo).toBeLessThanOrEqual(RUN.clump.to);
     expect(S.rootIn).toBeGreaterThan(0);
@@ -530,9 +532,9 @@ describe("the dust's run along the glass", () => {
     expect(S.spray.to).toBeLessThanOrEqual(S.rootTo);
     expect(S.spray.cells[0]).toBeLessThan(S.strand.powder[0]);
     expect(S.spray.cells[1]).toBeLessThan(S.strand.powder[1]);
-    expect(S.spray.cut[0]).toBeGreaterThan(0);
-    expect(S.spray.cut[0] + S.spray.cut[1]).toBeLessThanOrEqual(1);
-    expect(RUN_FRAG).toContain('float cut = mix(1.0 + uRunQuick.z, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));');
+    expect(S.spray.cut).toBeGreaterThan(0);
+    expect(S.spray.cut).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('float cut = mix(1.0, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));');
     // No dark stain behind the words: near type the dark gives up a share of what it hides, and none of it away from type.
     expect(S.stain[0]).toBeGreaterThan(0);
     expect(S.stain[0]).toBeLessThan(1);
@@ -552,10 +554,12 @@ describe("the dust's run along the glass", () => {
     expect(C.quick[0]).toBeGreaterThan(0);
     expect(C.quick[1]).toBeGreaterThan(0);
     expect(RUN_FRAG).toContain('quick = 1.0 + lesser * (uRunQuick.x + uRunQuick.y * step(0.0, each))');
-    // A spray grain is a chip: the powder moves its showing; past the spray's reach the cut lies as far over 1, so none shows there.
-    expect(S.spray.chip).toBeGreaterThan(0);
-    expect(S.spray.chip).toBeLessThan(1);
-    expect(RUN_FRAG).toContain('+ uRunQuick.z * (powder - 0.5)) * feather * dark * (1.0 - lesser) * carried);');
+    // A spray grain is a chip in its own cell: a slant four sided flake between the least and the largest size (few are large), whole inside its cell; a cell whose own number is under the cut holds none, and past the spray's reach the cut is 1.
+    expect(S.spray.chip[0]).toBeGreaterThan(0);
+    expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
+    expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
+    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunQuick.z, fract(chip * 57.0) * fract(chip * 57.0));');
+    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * dark * (1.0 - lesser) * carried);');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
