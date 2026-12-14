@@ -353,7 +353,7 @@ describe('every kind and every route through stageFrame: every move without a st
     expect(wrong).toEqual([]);
   });
   it('a move turned back inside itself, where the way back is its mirror, goes on from the frame it stood on (row 570)', () => {
-    const PAIRS = [['now', 'tonight'], ['tonight', 'now'], ['now', 'week'], ['now', 'wind'], ['now', 'map'], ['map', 'now'], ['map', 'storm'], ['places', 'now']] as const;
+    const PAIRS = [['now', 'tonight'], ['tonight', 'now'], ['now', 'week'], ['now', 'wind'], ['now', 'map'], ['map', 'now'], ['map', 'storm'], ['places', 'now'], ['now', 'search'], ['search', 'now'], ['storm', 'warning']] as const;
     /** How far the move has run when it turns back, as a share of its way. */
     const TURNED_AT = [0.2, 0.5, 0.8] as const;
     /** Two numbers of a staging are the same body in the same place: the mirror's arithmetic is not exact to the last bit. */
