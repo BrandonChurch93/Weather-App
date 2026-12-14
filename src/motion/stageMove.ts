@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -383,6 +383,25 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const number = numberIn(here, old.id);
         const next = number === null ? undefined : toById.get(idOf(there, number));
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
+          pairs.set(old.id, { next, way });
+          carriedTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
+  // LAB: a pair carried told by a value (travellers.ts, `CARRIED_BY_VALUE`): the two ends that bear the same number under the pair's key.
+  for (const pair of CARRIED_BY_VALUE) {
+    const way = wayOf(pair.traveller);
+    if (way === null) continue;
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id) || pairs.has(old.id)) continue;
+      const value = old.values[pair.key];
+      if (typeof value !== 'number') continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        if (numberIn(here, old.id) === null) continue;
+        const next = (to.objects as MovedObject[]).find((one) => numberIn(there, one.id) !== null && one.values[pair.key] === value && !fromIds.has(one.id) && !carriedTo.has(one.id));
+        if (next) {
           pairs.set(old.id, { next, way });
           carriedTo.add(next.id);
           break;

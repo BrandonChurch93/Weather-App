@@ -30,6 +30,20 @@ export interface MakePair { one: string; other: string }
 export const CARRIED: readonly CarriedPair[] = [
   { traveller: 'platform-icons-rise', one: 'now.plate.#.icon', other: 'week.pillar.#.icon' },
   { traveller: 'showcase-to-map-cloud', one: 'now.sculpture', other: 'map.cloud.denver' },
+  // LAB (the stage seat's cell, Dec 14, 2026; lands nowhere without the keeper's yes). 9.4, Now to Tonight: "The showcase sculpture
+  // draws back and becomes the first hour sculpture."
+  { traveller: 'showcase-to-first-hour', one: 'now.sculpture', other: 'tonight.hour.0' },
+];
+/**
+ * LAB (the stage seat's cell, Dec 14, 2026; lands nowhere without the keeper's yes). 9.4, Now to Tonight: "The hour sculptures
+ * (from the ring on iPad and iPhone ...) travel to their places above the ribbon". A pair carried whose two ends are told by a
+ * value and not by their number: the ring's hour and Tonight's hour that read the same hour of the list (`key`) are one.
+ * A ring hour Tonight does not show leaves with the old screen's rest; an hour of Tonight past the ring's last arrives by `form`.
+ * MEASURED on main 4ea4271f6, a phone 320 wide, every frame drawn: with no pair the stage is empty at frame 120 of 240.
+ */
+export interface ValuePair extends CarriedPair { key: string }
+export const CARRIED_BY_VALUE: readonly ValuePair[] = [
+  { traveller: 'hour-sculptures', one: 'now.ring.hour.#', other: 'tonight.hour.#', key: 'k' },
 ];
 /**
  * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."

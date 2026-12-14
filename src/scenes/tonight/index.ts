@@ -105,7 +105,7 @@ export default defineScene({
     });
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
-      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
+      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, k: HOURS_AHEAD[layout][index] + 1, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
     }
     // The warm glow at the time of sunrise: where the tube's gold begins (the stage's part `sunrise-glow`, src/world/stage/index.ts,
     // `ribbonGlow`: light inside the tube, no body). It was a named stand-in ball on the tube. The first hour shown is the whole hour nearest the instant
