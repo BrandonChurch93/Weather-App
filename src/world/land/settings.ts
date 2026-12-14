@@ -726,7 +726,8 @@ export const JARS = {
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
-  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2 },
+  // The bolt's `under`: the shares of its jar's own cloud's vapour there from which the bolt comes in and by which it is whole (./dome-inside.ts, `boltUnder`; working).
+  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.6, 1] },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
     mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
@@ -748,18 +749,15 @@ export const JARS = {
     litMost: 6,
     // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
     nearer: 0.8,
-    // `pace`: the lump's pace off the carried box, in ways (from the box's place at the half to the seat) a half of the move: the stage's
-    // own pace at the half (src/motion/ease.ts, `swell`, 3x^2 - 2x^3, whose slope at the half is 1.5; pinned in tests/land-jars.test.ts).
-    pace: 1.5,
-    // `evenTo`: the share of that half of the move's clock to which the lump keeps that pace; from there it slows evenly to rest (0.6: it
-    // rests at 0.733 of the half, frame 208 of 240, where the body's glass has cleared to 0.9; working).
-    evenTo: 0.6,
-    // `seatBy`: the share of the body's glass cleared by which the lump has left the carried box for the seat of the jar's own cloud (working).
-    seatBy: 0.9,
-    // `outBy`: the share of the body's glass cleared by which the lump has thinned away on that seat and the jar's own cloud has come up whole under it (working).
-    outBy: 1,
-    // `lap`: the share of the stretch from `seatBy` to `outBy`, about its middle, over which the jar's own cloud is still coming up while the lump already thins (working).
-    lap: 0.2,
+    // `before`: how far before its box's edge meets the jar's wall the lump has thinned to nothing, a share of the body's glass cleared
+    // by that meeting (./dome-inside.ts, `lumpGoneBy`; the lead's D1525: no body crosses the jar's glass. MEASURED Dec 13, 2026 on
+    // the iPad: the meeting at 0.35 of the glass, frame 148 of 240, the lump gone by 0.3, frame 144; working).
+    before: 0.85,
+    // `least`: the least share of the glass over which it thins, where the stage has the box at the wall by the half (the iPhone; 0.1 is 8 frames; working).
+    least: 0.1,
+    // `kinds`: the kinds whose weather is handed on under the lump: those whose Now sculpture is a cloud the picture stands for, each SEEN beside it
+    // (Dec 13, 2026; the snow's is paler than the picture). Any other kind: no lump, the two parts change hands at the half as before.
+    kinds: ['rain', 'thunderstorm', 'snow'],
     // `inBy`: the share of the sculpture's glass still clear at which the lump begins to come in over it (0.15 is 12 frames before the half; working).
     inBy: 0.15,
   },

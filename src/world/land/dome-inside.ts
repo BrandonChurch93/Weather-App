@@ -49,25 +49,7 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
 }
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */
-export const jarIconsPart: PartFactory = (context) => {
-  // The family's drawer, handed the jars' icons as far as their lump lets them in (`lumpLets`): none while it travels, and as it
-  // thins on the seat the icon's own vapour by that share, so it comes up from nothing there. LAB: a copy of the handed object, its
-  // arrival's vapour alone made less; the stage's own word is not changed.
-  const drawer = createIconsDrawer(context, JARS.icons);
-  return {
-    ...drawer,
-    draw(pass) {
-      let same = true;
-      const kept = pass.objects.flatMap((one) => {
-        const share = lumpLets(one, pass.frame.objects);
-        if (share >= 1 || !one.arrival) return [one];
-        same = false;
-        return share <= 0 ? [] : [{ ...one, arrival: { ...one.arrival, vapour: one.arrival.vapour * share } }];
-      });
-      drawer.draw(same ? pass : { ...pass, objects: kept });
-    },
-  };
-};
+export const jarIconsPart: PartFactory = (context) => createIconsDrawer(context, JARS.icons);
 export const jarIconsSmallPart: PartFactory = (context) => createDomeWeatherDrawer(context, JARS.iconsSmall);
 
 /** The jars' fall boxes among a frame's objects: the lights and the bolt are placed by them. */
@@ -130,72 +112,57 @@ const eased = (from: number, to: number, x: number): number => { const t = Math.
  * How far the lump of vapour stands in a jar's body box (kit/FAULTS.md row 610; the lead's D1381): the stage hands the chosen
  * place's weather on under its own vapour (src/motion/stageMove.ts, `chosenBetween`: way `cloud`, the old part clouding over to
  * the half of the way and the new one clearing from there), and of the two parts the dome's drew no vapour, so the thing was
- * gone in one frame at the half. By the arrival alone: whole where no glass is clear, nothing where all of it is, and nothing
- * for any object that is not the body's box under a cloud.
+ * gone in one frame at the half. By the arrival alone: whole where no glass is clear, nothing from `goneBy` of it clear
+ * on, and nothing for any object that is not the body's box under a cloud.
  */
-export function lumpCover(one: WorldObject, hand = false): number {
+export function lumpCover(one: WorldObject, hand: string | null = null, goneBy: number = JARS.lump.least): number {
   const arrival = one.arrival;
   // Both ends of the hand: the jar's body box, and the sculpture the stage hands it to or takes it from (the part `glass`,
-  // and only with `hand`: the frame holds jars, so it is that hand and no change of kind on Now, which clouds the same way),
-  // so the one lump stands over the half of the way and no frame changes hands bare.
-  const sculpture = hand && one.part === 'glass', ours = (one.part === DOME_WEATHER && one.values.piece === 'body') || sculpture;
-  if (!ours || arrival?.way !== 'cloud') return 0;
+  // and only with `hand`, the frame's kind: the frame holds jars, so it is that hand and no change of kind on Now, which clouds the same way),
+  // so the one lump stands over the half of the way and no frame changes hands bare. And only for a kind of `JARS.lump.kinds`, the body's
+  // own or the frame's: the lump is a picture of the rain's cloud (SEEN Dec 13, 2026: under `sunny` it stood as a grey cloud where the sun had been).
+  const kinds: readonly string[] = JARS.lump.kinds, sculpture = hand !== null && one.part === 'glass', ours = (one.part === DOME_WEATHER && one.values.piece === 'body') || sculpture;
+  if (!ours || arrival?.way !== 'cloud' || !kinds.includes(sculpture ? hand! : String(one.values.kind))) return 0;
   // Over the sculpture it comes in only as the last `JARS.lump.inBy` of its glass clouds (the lead's D1421: a short window before
   // the half; before it the frame is the sculpture as the stage clouds it, and no grey stands over it).
-  const there = sculpture ? 1 - eased(0, JARS.lump.inBy, arrival.glass) : 1 - arrival.glass;
+  // In the jar's body box it thins to nothing by `goneBy` of its glass cleared, which is that share of its way from the half to its
+  // seat (the lead's D1525, Dec 13, 2026: no frame shows a body crossing the jar's glass): gone before it meets the wall (`lumpGoneBy`).
+  const there = sculpture ? 1 - eased(0, JARS.lump.inBy, arrival.glass) : 1 - eased(0, goneBy, arrival.glass);
   return Math.min(1, Math.max(0, arrival.vapour * there * arrival.opacity));
 }
 
-/** The jar's own cloud of a body's box among a frame's objects (`stageJarInside`: the same name, ending `icon` or `cloud`). */
-const seatOf = (one: WorldObject, objects: readonly WorldObject[]): WorldObject | undefined => { const base = one.id.replace(/weather$/, ''); return objects.find((each) => each !== one && (each.id === base + 'icon' || each.id === base + 'cloud')); };
-/** A place in the hand-over on the seat, from `seatBy` (0) to `outBy` (1), as a share of the body's glass cleared. */
-const lumpLap = (share: number): number => JARS.lump.seatBy + (JARS.lump.outBy - JARS.lump.seatBy) * share;
 /**
- * How far a jar's own cloud is let into a frame, 0 to 1 (D1421: while the lump travels the jar's own cloud is not drawn, so no
- * frame holds two clouds; the lump ends in its seat and becomes it over several frames). Its jar's body is under a cloud: nothing
- * until that body's glass has cleared to `JARS.lump.seatBy`, where the lump sits on this cloud's seat; from there to
- * `JARS.lump.outBy` the two change places: this cloud comes up from nothing over the first part of that stretch, under the lump,
- * and the lump thins away over the last part, the two parts lapping by `JARS.lump.lap` of the stretch about its middle, so the
- * seat is never thin (SEEN Dec 13, 2026 with no lap: both faint at the middle). Any other cloud: whole.
+ * The share of a jar's body's glass cleared by which its lump is gone (D1525): the stage carries the body's box straight from its
+ * place at the half to its seat on the jar's axis, `glass` of that way gone, so the box's near edge meets the jar's wall where
+ * the way left is half the jar's width and half the box's: `JARS.lump.before` of that share. Where the stage has the box at
+ * the wall by the half already (the iPhone's two by two: SEEN Dec 13, 2026, the Now sculpture across the wall at frames 116
+ * and 120, on main as well), or with no jar of its own in the frame: `JARS.lump.least`, a few frames in place, so the thing is
+ * not gone in one.
  */
-export function lumpLets(cloud: WorldObject, objects: readonly WorldObject[]): number {
-  const body = objects.find((one) => one.part === DOME_WEATHER && one.values.piece === 'body' && one.arrival?.way === 'cloud' && seatOf(one, objects) === cloud);
-  return body?.arrival ? eased(JARS.lump.seatBy, lumpLap(0.5 + JARS.lump.lap / 2), body.arrival.glass) : 1;
+export function lumpGoneBy(one: WorldObject, objects: readonly WorldObject[]): number {
+  const L = JARS.lump, jar = one.part === DOME_WEATHER ? objects.find((each) => each.part === 'domes' && each.values.index === one.values.index) : undefined, glass = one.arrival?.glass ?? 1;
+  if (!jar || glass >= 0.999) return L.least;
+  const whole = Math.hypot(one.at.position[0] - jar.at.position[0], one.at.position[2] - jar.at.position[2]) / (1 - glass);
+  const meets = whole > 0 ? 1 - (jar.box[0] / 2 + (one.box[0] * (one.at.scale?.[0] ?? 1)) / 2) / whole : 0;
+  return Math.max(L.least, L.before * meets);
 }
-/**
- * The lump's own way from the carried box's place at the half to the seat of the jar's own cloud, 0 to 1, by the clock's share
- * `u` of the half of the move it is in (0 at the half, 1 at the move's far end). STAGE's note of Dec 13, 2026: eased from the
- * half by the glass alone the lump ran off the carried box (MEASURED: up to 3.24 times the body's pace at the half, 13 frames
- * after it). So it keeps ONE pace: `JARS.lump.pace` ways a half, the stage's own pace at the half, held to `JARS.lump.evenTo`,
- * and from there it slows evenly to rest on the seat. Never faster than the body was at the half.
- */
-export const lumpWay = (u: number): number => {
-  const pace = JARS.lump.pace, even = JARS.lump.evenTo, rest = even + (2 * (1 - pace * even)) / pace;
-  return u <= even ? pace * u : u >= rest ? 1 : 1 - (pace * (rest - u) ** 2) / (2 * (rest - even));
-};
+/** How far a jar's bolt is let in by the jar's own cloud of vapour (the same name as its fall's box, ending `cloud`), 0 to 1: by that cloud's vapour there, from `JARS.bolt.under[0]` of it to `under[1]`; whole at a rest and with no such cloud. */
+export function boltUnder(fall: WorldObject, objects: readonly WorldObject[]): number {
+  const cloud = objects.find((each) => each.id === fall.id.replace(/fall$/, 'cloud'))?.arrival;
+  return cloud ? eased(JARS.bolt.under[0], JARS.bolt.under[1], cloud.vapour * cloud.opacity) : 1;
+}
 /** Where the lump stands in a frame, how wide and high, and how far it is there. */
 export interface LumpStand { cover: number; at: readonly [number, number, number]; wide: number; high: number }
 /**
- * The lump of one object in a frame, or null where it has none (the lead's D1420, Dec 13, 2026: one body, whole from the half
- * on, never beside the jar's own cloud). The sculpture's end: over the sculpture, by `lumpCover`. The jar's end: the stage
- * carries the body's box from the sculpture's seat to the jar's own cloud's over the whole second half, while that cloud
- * forms at its seat from the half on, so a lump on the carried box stood beside it. So the lump leaves the carried box for
- * the seat of the jar's own cloud (the object of this jar among `JAR_PARTS` that is no fall of rain) at its own even pace
- * (`lumpWay`), there by the time the body's glass clears to `JARS.lump.seatBy`, whole all that way, takes that cloud's box there, and thins in place from there until the
- * glass has cleared to `JARS.lump.outBy`: it hands over to the jar's cloud where that stands (`lumpLets`). With no such cloud in the frame: on the carried box.
+ * The lump of one object in a frame, or null where it has none. The sculpture's end: over the sculpture. The jar's end: on the
+ * box the stage carries from the sculpture's seat toward the jar's own cloud's, at the stage's own pace, and gone (`lumpCover`)
+ * before that box meets the jar's wall, while the jar's own weather forms at its seat by the stage's `form` (the lead's D1525:
+ * no body crosses the glass, the two hand over in a short cross and no frame holds both whole; kit/spec/MOTION.md 9.4, Places
+ * to Now: "The weather that was inside it is the showcase", and 9.3: the rest of the new screen "arrives by `form`").
  */
-export function lumpStand(one: WorldObject, objects: readonly WorldObject[]): LumpStand | null {
-  const cover = lumpCover(one, objects.some((each) => each.part === 'domes'));
-  if (cover <= 0) return null;
-  const sized = (of: WorldObject): LumpStand => ({ cover, at: of.at.position, wide: of.box[0] * (of.at.scale?.[0] ?? 1), high: of.box[1] * (of.at.scale?.[1] ?? 1) });
-  const own = sized(one), seat = one.part === DOME_WEATHER ? seatOf(one, objects) : undefined;
-  if (!seat || !one.arrival) return own;
-  // The carried box has gone `glass` of the way from its place at the half to the seat (src/motion/stageMove.ts, `chosenBetween`: its
-  // glass is the share of that half of the way it has gone), the lump `way` of it: `q` is the lump's share of what the box has left.
-  const there = sized(seat), glass = one.arrival.glass, way = lumpWay(Math.abs(one.arrival.share - 0.5) * 2);
-  const q = glass >= JARS.lump.seatBy ? 1 : Math.min(1, Math.max(0, (way - glass) / (1 - glass))), mix = (a: number, b: number) => a + (b - a) * q;
-  const left = Math.min(1, Math.max(0, one.arrival.vapour * one.arrival.opacity * (1 - eased(lumpLap(0.5 - JARS.lump.lap / 2), JARS.lump.outBy, glass))));
-  return left <= 0 ? null : { cover: left, at: [mix(own.at[0], there.at[0]), mix(own.at[1], there.at[1]), mix(own.at[2], there.at[2])], wide: mix(own.wide, there.wide), high: mix(own.high, there.high) };
+export function lumpStand(one: WorldObject, objects: readonly WorldObject[], kind = ''): LumpStand | null {
+  const cover = lumpCover(one, objects.some((each) => each.part === 'domes') ? kind : null, lumpGoneBy(one, objects));
+  return cover <= 0 ? null : { cover, at: one.at.position, wide: one.box[0] * (one.at.scale?.[0] ?? 1), high: one.box[1] * (one.at.scale?.[1] ?? 1) };
 }
 
 /**
@@ -307,7 +274,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       }
       // The chosen place's weather under its cloud (row 610): the lump in the body's box as the stage hands it on, turned to the eye.
       if (light) for (const one of pass.frame.objects) {
-        const stand = lumpStand(one, pass.frame.objects);
+        const stand = lumpStand(one, pass.frame.objects, pass.frame.air.kind);
         if (!stand) continue;
         const [x, y, z] = stand.at, { cover, wide, high } = stand;
         // Nearer the eye than the thing it covers by a share of its width, so the sculpture's own depth does not cut it.
@@ -318,7 +285,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) {
-        const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), here = jar ? glassHere(jar) ** JARS.bolt.ease : 0;
+        // And by its own cloud (the lead's D1525: nothing falls under no cloud. SEEN Dec 13, 2026, Now to Places under thunderstorm: the bolt whole at
+        // frame 144 in a jar whose cloud was 0.4 formed and not yet seen): none until that cloud's vapour is `JARS.bolt.under[0]` there, whole from `under[1]`.
+        const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), here = jar ? glassHere(jar) ** JARS.bolt.ease * boltUnder(one, pass.frame.objects) : 0;
         // No light, no draw: told a share of 0 the bolt writes nothing, and drawn all the same it showed what it was told last,
         // so a frame's bolt hung on the frame before it (SEEN Dec 12, 2026: the rest's whole bolt at instant 116 of Places to Now).
         if (here <= 0) continue;

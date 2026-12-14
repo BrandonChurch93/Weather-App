@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpLets, lumpStand, lumpWay, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, boltUnder, lumpCover, lumpGoneBy, lumpStand, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { LUMP_PICTURE } from '../src/world/land/lump-picture';
 import { NEAR_ORDER } from '../src/world/light/near';
@@ -316,56 +316,56 @@ describe('what stands inside the jars of Places', () => {
     // Under the cloud: whole at the half of the way (no glass clear), less as the glass clears, nothing at the end; never a step.
     expect(lumpCover(body(cloud(0)))).toBe(1);
     expect(lumpCover(body(cloud(1)))).toBe(0);
+    // Gone by the share of the glass clear it is told (D1525: before the body's box meets the jar's wall), half there at the half of that, and never
+    // a step: through the 120 frames of the half of a move, as the stage clears the glass (2 swell - 1), no frame takes more than a tenth of it.
+    const G = 0.3;
+    expect(lumpCover(body(cloud(G)), null, G)).toBe(0);
+    expect(lumpCover(body(cloud(G / 2)), null, G)).toBeCloseTo(0.5, 9);
+    expect(lumpCover(body(cloud(JARS.lump.least)))).toBe(0);
+    // That share: `before` of the way to where the box's edge meets the wall of its own jar, the same from any frame of the way; no less than `least`.
+    const awayJar = { ...body(undefined, 'body', 'domes'), at: { position: [-1, 5, 0] }, box: [0.4, 1, 0.4] } as unknown as WorldObject;
+    const carriedTo = (glass: number) => ({ ...body(cloud(glass)), at: { position: [-glass, 0, 0] } }) as unknown as WorldObject;
+    expect(lumpGoneBy(carriedTo(0), [awayJar])).toBeCloseTo(JARS.lump.before * 0.7, 9);
+    expect(lumpGoneBy(carriedTo(0.4), [awayJar])).toBeCloseTo(JARS.lump.before * 0.7, 9);
+    expect(lumpGoneBy(carriedTo(0), [{ ...awayJar, at: { position: [-0.3, 5, 0] } } as unknown as WorldObject])).toBe(JARS.lump.least);
+    expect(lumpGoneBy(carriedTo(0), [{ ...awayJar, values: { index: 1 } } as unknown as WorldObject])).toBe(JARS.lump.least);
+    expect(lumpGoneBy(carriedTo(0), [])).toBe(JARS.lump.least);
+    expect(JARS.lump.before).toBeLessThan(1); expect(JARS.lump.least).toBeGreaterThan(0);
     let before = 1;
-    for (let i = 1; i <= 120; i++) { const now = lumpCover(body(cloud(i / 120))); expect(before - now, `${i}`).toBeGreaterThan(0); expect(before - now, `${i}`).toBeLessThan(0.01); before = now; }
+    for (let i = 1; i <= 120; i++) { const now = lumpCover(body(cloud(2 * swell(0.5 + i / 240) - 1)), null, G); expect(before - now, `${i}`).toBeGreaterThanOrEqual(0); expect(before - now, `${i}`).toBeLessThan(0.1); before = now; }
+    expect(before).toBe(0);
     expect(lumpCover(body(cloud(0, 0.25)))).toBe(0.25);
     // The fall's box and any other part: nothing.
     expect(lumpCover(body(cloud(0), 'fall'))).toBe(0);
     expect(lumpCover(body(cloud(0), 'body', 'domes'))).toBe(0);
     // The sculpture's end of the hand: only where the frame holds jars, so no change of kind on Now draws it.
     expect(lumpCover(body(cloud(0), 'body', 'glass'))).toBe(0);
-    expect(lumpCover(body(cloud(0), 'body', 'glass'), true)).toBe(1);
-    expect(lumpCover(body(cloud(0), 'body', 'domes'), true)).toBe(0);
-    // In a frame: on the carried box at the half, on the seat of the jar's own cloud and whole by `seatBy`, thinning there after, nothing at the end.
+    expect(lumpCover(body(cloud(0), 'body', 'glass'), 'rain')).toBe(1);
+    expect(lumpCover(body(cloud(0), 'body', 'domes'), 'rain')).toBe(0);
+    // Only for a kind the picture stands for (`JARS.lump.kinds`), the frame's over the sculpture and the body's own in its box: no grey cloud where a sun was.
+    expect(lumpCover(body(cloud(0), 'body', 'glass'), 'sunny')).toBe(0);
+    expect(lumpCover({ ...body(cloud(0)), values: { piece: 'body', kind: 'sunny', index: 0 } } as unknown as WorldObject)).toBe(0);
+    for (const kind of JARS.lump.kinds) expect(lumpCover({ ...body(cloud(0)), values: { piece: 'body', kind, index: 0 } } as unknown as WorldObject), kind).toBe(1);
+    // In a frame: on the box the stage carries, with or without a cloud of the jar's own in the frame, by its cover; a body that is no lump has none.
     const jar = body(undefined, 'body', 'domes'), icon = { ...body(undefined, 'icon', JARS.icons), id: 'places.dome.0.icon', at: { position: [1, 2, 3] }, box: [0.4, 0.2, 0.1] } as unknown as WorldObject;
     const stood = (glass: number) => lumpStand(body(cloud(glass)), [jar, icon]);
     expect(stood(0)).toEqual({ cover: 1, at: [0, 0, 0], wide: 0.2, high: 0.1 });
-    expect(stood(JARS.lump.seatBy)).toEqual({ cover: 1, at: [1, 2, 3], wide: 0.4, high: 0.2 });
-    // The two lap about the middle of the hand-over: there each is far more than half there, and equally.
-    const mid = (JARS.lump.seatBy + JARS.lump.outBy) / 2;
-    expect(stood(mid)!.cover).toBeGreaterThan(0.8);
-    expect(stood(mid)!.cover).toBeCloseTo(lumpLets(icon, [jar, icon, body(cloud(mid))]), 9);
-    expect(stood(JARS.lump.seatBy + (JARS.lump.outBy - JARS.lump.seatBy) * (0.5 - JARS.lump.lap / 2))!.cover).toBe(1);
-    expect(stood((JARS.lump.seatBy + JARS.lump.outBy) / 2)!.at).toEqual([1, 2, 3]);
-    expect(stood(JARS.lump.outBy)).toBeNull();
+    expect(stood(JARS.lump.least / 2)!.cover).toBeCloseTo(0.5, 9);
+    expect(stood(JARS.lump.least)).toBeNull();
     expect(stood(1)).toBeNull();
-    // With no cloud of the jar's in the frame it keeps the carried box; a body that is no lump has none.
-    expect(lumpStand(body(cloud(0.2)), [jar])).toEqual({ cover: 0.8, at: [0, 0, 0], wide: 0.2, high: 0.1 });
+    expect(lumpStand(carriedTo(0.2), [awayJar])).toEqual({ cover: lumpCover(carriedTo(0.2), null, JARS.lump.before * 0.7), at: [-0.2, 0, 0], wide: 0.2, high: 0.1 });
     expect(lumpStand(body(), [jar, icon])).toBeNull();
-    // The jar's own cloud is held out while its lump travels, comes up from nothing where the lump sits on it as the lump thins, and is whole by `outBy`; always whole at a rest.
-    expect(lumpLets(icon, [jar, icon, body(cloud(0))])).toBe(0);
-    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.seatBy))])).toBe(0);
-    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.seatBy + (JARS.lump.outBy - JARS.lump.seatBy) * (0.5 + JARS.lump.lap / 2)))])).toBe(1);
-    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.outBy))])).toBe(1);
-    expect(lumpLets(icon, [jar, icon, body()])).toBe(1);
-    expect(JARS.lump.outBy).toBeGreaterThan(JARS.lump.seatBy);
-    // THE LUMP'S PACE (STAGE's note of Dec 13, 2026): through a move of 240 frames, as the stage carries the body (its place the `swell` of the
-    // clock, its glass the share of the second half of the way gone), the lump goes from the carried box's place at the half to the seat
-    // (one unit away here) at the body's own pace at the half, never faster, never back, and rests on the seat by `seatBy`.
-    const carried = (frame: number) => { const share = frame / 240, glass = Math.min(1, Math.max(0, 2 * swell(share) - 1)); return { share, glass, x: glass }; };
-    const far = { ...icon, at: { position: [1, 0, 0] } } as unknown as WorldObject;
-    const lumpAt = (frame: number) => { const { share, glass, x } = carried(frame); return lumpStand({ ...body({ way: 'cloud', share, vapour: 1, glass, opacity: 1, weatherBorn: true }), at: { position: [x, 0, 0] } } as unknown as WorldObject, [jar, far])?.at[0] ?? 1; };
-    const atHalf = carried(121).x - carried(120).x;
-    expect(JARS.lump.pace / 120, 'the stage\'s pace at the half').toBeCloseTo(atHalf, 4);
-    let most = 0, rested = 240;
-    for (let frame = 120; frame < 240; frame++) { const step = lumpAt(frame + 1) - lumpAt(frame); expect(step, `frame ${frame}`).toBeGreaterThanOrEqual(-1e-9); most = Math.max(most, step); if (rested === 240 && lumpAt(frame + 1) >= 1 - 1e-9) rested = frame + 1; }
-    expect(most / atHalf).toBeLessThan(1.001);
-    for (let frame = 121; frame < 120 + 120 * JARS.lump.evenTo - 1; frame++) expect((lumpAt(frame + 1) - lumpAt(frame)) / atHalf, `frame ${frame}`).toBeGreaterThan(0.999);
-    expect(carried(rested).glass).toBeLessThanOrEqual(JARS.lump.seatBy + 0.01);
-    expect(lumpWay(0)).toBe(0); expect(lumpWay(1)).toBe(1);
+    // THE BOLT UNDER ITS CLOUD (D1525: nothing falls under no cloud): none until the jar's own cloud of vapour is `under[0]` there, whole from `under[1]`, whole at a rest.
+    const boltFall = { ...body(undefined, 'fall'), id: 'places.dome.0.fall' } as unknown as WorldObject;
+    const stormCloud = (vapour?: number) => ({ ...body(vapour === undefined ? undefined : { way: 'form', share: vapour / 2, vapour, glass: 0, opacity: 1, weatherBorn: false }, 'cloud', JARS.clouds.thunderstorm.part), id: 'places.dome.0.cloud' }) as unknown as WorldObject;
+    expect(boltUnder(boltFall, [stormCloud(JARS.bolt.under[0])])).toBe(0);
+    expect(boltUnder(boltFall, [stormCloud((JARS.bolt.under[0] + JARS.bolt.under[1]) / 2)])).toBeCloseTo(0.5, 9);
+    expect(boltUnder(boltFall, [stormCloud(JARS.bolt.under[1])])).toBe(1);
+    expect(boltUnder(boltFall, [stormCloud()])).toBe(1);
+    expect(boltUnder(boltFall, [])).toBe(1);
     // Over the sculpture: nothing until the last `inBy` of its glass clouds.
-    expect(lumpCover(body(cloud(JARS.lump.inBy), 'body', 'glass'), true)).toBe(0);
-    expect(lumpCover(body(cloud(JARS.lump.inBy / 2), 'body', 'glass'), true)).toBeCloseTo(0.5, 9);
+    expect(lumpCover(body(cloud(JARS.lump.inBy), 'body', 'glass'), 'rain')).toBe(0);
+    expect(lumpCover(body(cloud(JARS.lump.inBy / 2), 'body', 'glass'), 'rain')).toBeCloseTo(0.5, 9);
     // The body: the lump's own picture (./lump-picture.ts, baked), a grid of corners in a box one wide and one high about its
     // middle; where the lump covers the sky wholly the dark tone and the pale tone over it cover it wholly together, and
     // where it is not, neither is there.
