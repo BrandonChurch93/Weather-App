@@ -35,4 +35,10 @@ describe('the Warning sheet: its lines of text grow with the text size', () => {
     expect(source).toMatch(/fontSize: px\(lines\.size\)/);
     expect(source).toMatch(/px\(lines\.pitch\)/);
   });
+
+  it('the opening text\'s width grows with its type, so its lines break where the picture has them while the sheet holds it', () => {
+    const source = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(/maxWidth: px\(at\.opening \* f\)/);
+    expect(SHEET.iphone.opening! * 1.15).toBeLessThanOrEqual(SHEET.iphone.box.width - SHEET.iphone.pad - SHEET.iphone.textIn);
+  });
 });

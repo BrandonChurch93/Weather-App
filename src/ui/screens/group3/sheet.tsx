@@ -285,7 +285,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
             if (part.label === undefined) {
-              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
+              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening * f) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
             }
             if (part.stacked) {
               return (
