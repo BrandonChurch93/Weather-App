@@ -2,7 +2,9 @@
 // SEEN on a Live page of Anchorage, Dec 12, 2026, 10:44 PM MT: MOONRISE alone, no MOONSET. The moon had set at 7:18 PM
 // there and sets next at 8:50 PM the day after, more than 24 hours on, so the fact was hidden for about an hour and a
 // half; each day's event comes about 50 minutes later than the last, so this follows every moonset and every moonrise.
-// Held here: the two are looked for 36 hours on, and one a day or more ahead says its day before the time.
+// Held here: the two are looked for 36 hours on, and one that does not fall on the day of the page's own clock says its
+// day before the time (the lead's D1294, item 9, Dec 13, 2026: live Denver at 12:59 PM read "MOONSET 8:54 PM, MOONRISE
+// 10:59 AM", and the rise was the next morning's with nothing to say so). Before that the day was worn only 24 hours on.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,17 +31,19 @@ async function moonAt(time: string | null): Promise<(string | undefined)[][]> {
 }
 
 describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/manifest.json')))('the moon\'s times stay through the gap after each', () => {
-  it('the made moment: both in the next 24 hours, written as before', async () => {
-    expect(await moonAt(null)).toEqual([['11:46 PM', '11:46 PM'], ['10:45 AM', '10:45 AM']]);
+  it('the made moment, Thursday 7:42 PM: the set is tonight\'s and bare, the rise is Friday morning\'s and says so', async () => {
+    expect(await moonAt(null)).toEqual([['11:46 PM', '11:46 PM'], ['Fri 10:45 AM', 'Friday 10:45 AM']]);
   });
-  it('after the moonset of 11:46 PM the next one, 24 hours 22 minutes on, is shown with its day', async () => {
+  it('after the moonset of 11:46 PM the next one, on Saturday, is shown with its day', async () => {
     expect((await moonAt('23:40'))[0]).toEqual(['11:46 PM', '11:46 PM']);
     expect((await moonAt('23:50'))[0]).toEqual(['Sat 12:12 AM', 'Saturday 12:12 AM']);
   });
-  it('after the moonrise of 9:32 AM the next one says its day until it is less than a day off', async () => {
+  it('after the moonrise of 9:32 AM the next one says its day for as long as it is the next day\'s', async () => {
     expect((await moonAt('09:30'))[1]).toEqual(['9:32 AM', '9:32 AM']);
     expect((await moonAt('09:35'))[1]).toEqual(['Fri 10:45 AM', 'Friday 10:45 AM']);
-    expect((await moonAt('10:50'))[1]).toEqual(['10:45 AM', '10:45 AM']);
+    expect((await moonAt('10:50'))[1]).toEqual(['Fri 10:45 AM', 'Friday 10:45 AM']);
+    // Past midnight the same rise is the day's own, and bare.
+    expect((await moonAt('00:30'))[1]).toEqual(['9:32 AM', '9:32 AM']);
   });
   it('the moon is looked for 36 hours on and no further; the sun still 24', () => {
     const justSet = Date.parse('2026-06-19T06:00:00Z');
