@@ -457,6 +457,18 @@ describe.each(['desktop', 'iphone'] as Layout[])('place to place between two kin
   it('its opacity never steps', () => {
     for (let i = 1; i < all.length; i += 1) expect(Math.abs(all[i].bodies[0].opacity - all[i - 1].bodies[0].opacity), `beat ${all[i].beat}`).toBeLessThanOrEqual(MOST_A_FRAME);
   });
+  // LAB (Dec 14, 2026; the lead's line of 11:32 AM MT, the ring's middle stood empty): the comer gathers to `oneThin` of itself by `oneGathered` of the vapour's beat.
+  it('the comer has gathered to its vapour share by the named share of beat 2, holds it to the beat\'s end, and is whole when its glass has cleared', () => {
+    const count = all.length - 1, at = (beat: number) => all[Math.round((beat / 4) * count)].bodies[0].opacity;
+    expect(at(1 + PLACE_SLIDE.oneGathered)).toBeCloseTo(PLACE_SLIDE.oneThin, 2);
+    expect(at(2)).toBeCloseTo(PLACE_SLIDE.oneThin, 6);
+    expect(at(3)).toBe(1);
+    // Half of the way there by the middle of its gathering: it does not wait at nothing.
+    expect(at(1 + (PLACE_SLIDE.oneTurn + PLACE_SLIDE.oneGathered) / 2)).toBeGreaterThan(PLACE_SLIDE.oneThin / 2 - MOST_A_FRAME);
+    // The fewest frames with less than 0.4 of any body, the goer's and the comer's together.
+    const thinFrames = all.filter((frame) => frame.bodies[0].opacity < 0.4).length * (240 / count);
+    expect(thinFrames).toBeLessThanOrEqual(30);
+  });
   it('a swipe to the right is its mirror', () => {
     const back = frames(`/now?place=${SAME.place}`, -1);
     for (let i = 0; i < all.length; i += 1) {

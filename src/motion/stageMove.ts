@@ -394,7 +394,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const turn = alone ? PLACE_SLIDE.oneTurn : KIND_BODIES.turn, thin = KIND_BODIES.thin, low = (alone ? 0 : far !== 0 ? PLACE_SLIDE.least : KIND_BODIES.least) / thin, leaves = !moves || moves.share < turn;
   const beside = (far: number): number => (both > 0 ? low * Math.max(0, 1 - far / both) : 0);
   const was = !moves ? 1 : (1 - (1 - thin) * leaving) * (leaves ? 1 - (1 - low) * (moves.share / turn) : beside(moves.share - turn));
-  const will = !moves ? 0 : (thin + (1 - thin) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * ((moves.share - turn) / (1 - turn)));
+  // THE ONE BODY'S COMER (LAB, Dec 14, 2026, the lead's line of 11:32 AM MT: the ring's middle stood empty from about frame 105 to 140 of Denver to Nampa). MEASURED on
+  // a0b36ea15, iPhone, a still every frame: the goer is gone at frame 103 and the comer, half-seen vapour at the most (`KIND_BODIES.thin`) and that only at the beat's
+  // end, is not seen against the sky before about frame 140. So the comer alone gathers to `PLACE_SLIDE.oneThin` of itself and is there by `oneGathered` of the beat.
+  const gathers = alone ? PLACE_SLIDE.oneThin : thin, gathered = alone ? PLACE_SLIDE.oneGathered : 1;
+  const will = !moves ? 0 : (gathers + (1 - gathers) * arriving) * (leaves ? beside(turn - moves.share) : low + (1 - low) * Math.min(1, (moves.share - turn) / (gathered - turn)));
   const gone = moves ? (leaving + moves.share) / 2 : 0, toCome = moves ? 1 - moves.share : 0;
   // How far the old place's sculpture has slid off across the frame, in the world's metres: 0 where nothing slides. Where a finger had carried it the slide's
   // way before it let go (`places.held`, row 586), the slide goes on from there by its own law and no frame puts it back.
