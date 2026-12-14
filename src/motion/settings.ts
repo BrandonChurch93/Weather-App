@@ -330,8 +330,10 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * (the stage's tests/stage-jar-over.test.ts asks 0.03 m on every frame the thing is off its seat under the glass).
  * `downLeast`: the least share of the jar's side of the time that the glass's way down is given when it is held for `clearM`: its fastest frame is then 2 / ((1 - soft) * downLeast)
  * of its even pace over the whole move, 0.94 of the 4.2 that the stage's bound allows (a way down of 0.5013 of the time is at the bound).
+ * LAB (the lead's D1739, way B: the opacities in the seat sum to 1 on every frame): `through` is 1 (it was 0.85: on the iPhone the thing stood alone in the jar at 0.85 on 118 frames each way,
+ * KEEPER's count on dfe15acc). With the glass held up until the thing is inside its width no wall is crossed, so there is nothing to thin it for.
  * `thinSoft`: the share of the thinning's TIME over which its pace rises, and over which it falls at the end; between them it is even (./kept.ts, `keptInJar`). The thinning was a
  * smooth step over the WAY, which slows to its end: 0.0917 of the thing in one frame and 0.18 in two, the most of it in about 8 frames (SEEN by the lead Dec 14, 2026, a brightening
  * that reads as a pop). Even in time over frames 223 to 240 its most is 1 / ((1 - thinSoft) * 17.6) in one frame.
  */
-export const KEPT = { seatBy: 0.58, lead: 0.08, through: 0.85, iconBy: [0.9692, 1], cloudBy: [0.9692, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15 } as const;
+export const KEPT = { seatBy: 0.58, lead: 0.08, through: 1, iconBy: [0.9692, 1], cloudBy: [0.9692, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15 } as const;

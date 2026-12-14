@@ -52,7 +52,7 @@ describe('the sculpture on the jar\'s side of the half', () => {
     // 1 m away, a jar 0.8 m wide, itself 0.6 m: the wall at 0.3 of the way, inside at 0.9.
     const at = (stands: number) => { let lo = 0, hi = 1; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (handOver(mid, 1, 0.8, 0.6).stands < stands) lo = mid; else hi = mid; } return hi; };
     expect(handOver(at(0.3 - H.lead), 1, 0.8, 0.6).cover).toBeCloseTo(1, 6);
-    expect(handOver(at(0.3), 1, 0.8, 0.6).cover).toBeLessThan(1);
+    expect(handOver(at(0.3), 1, 0.8, 0.6).cover).toBeLessThanOrEqual(1);
     expect(handOver(at(0.9), 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 6);
     expect(handOver(H.seatBy, 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 9);
     // The thinning is even in the move's TIME (the lead's jar-swap ask of Dec 14, 2026): half gone at the middle of its time.
@@ -60,7 +60,7 @@ describe('the sculpture on the jar\'s side of the half', () => {
     // Where the jar's own weather is a body of vapour it stays until that body begins to be seen, and is gone after it.
     expect(handOver(H.cloudBy[0], 1, 0.8, 0.6, true).cover).toBeCloseTo(H.through, 9);
     expect(handOver(H.cloudBy[1], 1, 0.8, 0.6, true).cover).toBe(0);
-    expect(H.seatBy).toBeLessThanOrEqual(H.iconBy[0]); expect(H.seatBy).toBeLessThanOrEqual(H.cloudBy[0]); expect(H.through).toBeGreaterThan(0); expect(H.through).toBeLessThan(1);
+    expect(H.seatBy).toBeLessThanOrEqual(H.iconBy[0]); expect(H.seatBy).toBeLessThanOrEqual(H.cloudBy[0]); expect(H.through).toBeGreaterThan(0); expect(H.through).toBeLessThanOrEqual(1);
   });
   it('inside the wall by the half already, it does not thin for the wall', () => {
     expect(handOver(0.2, 0.05, 0.8, 0.3).cover).toBe(1);
