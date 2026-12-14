@@ -521,7 +521,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const topUnder = -topTall / 2 - topTall * UNDER_SEA_SHARE - (typeof topOver === 'number' ? topOver : 0);
       const crown = top && topWay !== null ? (rising ? mix(top.at.position[1], topUnder, topWay) : mix(topUnder, top.at.position[1], topWay)) + topTall / 2 : null;
       const under = -tall / 2 - deep - (typeof over === 'number' ? over : 0), own = (rising ? mix(under, object.at.position[1], way) : mix(object.at.position[1], under, way)) + tall / 2;
-      const seen = crown === null ? 1 : clamp01((own - crown + PLATE_GONE_BY_CROWN.overM) / PLATE_GONE_BY_CROWN.softM);
+      const seen = crown === null ? 1 : clamp01((own - crown + PLATE_GONE_BY_CROWN.overM) / PLATE_GONE_BY_CROWN.softM) ** PLATE_GONE_BY_CROWN.power;
       return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, seen, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;

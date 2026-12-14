@@ -286,20 +286,24 @@ export const PLATE_GONE_WAYS = [0.47, 0.57] as const;
  * the tall days' plates at 83 and 84: for three to six frames a plate stood as a ring round its crown. The plate is seen by how
  * far its crown's top still is under the top of its own box, in metres: whole at `softM` less `overM` under, gone when the
  * crown's top stands `overM` OVER the plate's top.
- * Three forms were measured (tests/stage-rise.test.ts, line 91: glass that is seen under the icon on every frame; KEEPER's
+ * Four forms were measured (tests/stage-rise.test.ts, line 91: glass that is seen under the icon on every frame; KEEPER's
  * tests/motion-stage.test.ts, lines 825 and 841: a plate comes or goes by a quarter of its opacity a frame at most):
  * 1. D1572 a's own words, gone by the frame the crown's top is at the plate's FACE (0.5 and 0.75 of the thickness; the lab's
  *    f80bf7a79): the plate is gone at frame 81 and the crown is not yet glass that is seen, one to four frames with nothing seen
  *    under the icon (line 91 red on the three sizes).
  * 2. Gone as the crown's top comes level with the plate's rim, over 0.4 of the thickness (the lab's 66e7751c3): the fade is two
  *    frames for the tall days and its last step is 0.35 to 0.58 of the plate (lines 825 and 841 red).
- * 3. This one. The crowns close on their plates by up to 2.6 mm a frame, so 10.4 mm is four frames at the fastest and no step
- *    is over a quarter; the plate is a quarter of itself as the crown's top comes level with its top and is gone a frame later.
- *    The cost, said: the plate is still seen, at a quarter of itself or less, for one frame with the crown's top over its top
- *    (two frames for the two short days). DECIDED BY STAGE, to be ruled by the lead, KEEPER and FAMILY.
+ * 3. A straight line of 10.4 mm, gone with the crown's top 2.6 mm over the plate's top (the lab's 16a1bbdc2): green by the
+ *    stage's own frames, where the crowns close on their plates by up to 2.6 mm a frame; on KEEPER's frames three plates close
+ *    by 2.9 to 4.3 mm a frame and their last step was 0.28 to 0.41 (lines 825 and 841 red).
+ * 4. This one: the same line to the power `power`, so the plate's last and first steps are small whatever the crown's speed
+ *    (0.25 or less while the crown closes by `softM` over two a frame, 5.5 mm), and the plate is still a quarter of itself
+ *    or more while its crown's top is 1.9 mm or more under its top (so the crown is 2.8 mm up or more by then on the three
+ *    sizes). The cost, said: the plate is still seen, at 0.11 of itself or less, for one or two frames with the crown's top
+ *    over its top. DECIDED BY STAGE, to be ruled by the lead, KEEPER and FAMILY.
  * `PLATE_GONE_WAYS` still stands: a plate is seen by the lesser of the two.
  */
-export const PLATE_GONE_BY_CROWN = { overM: 0.0026, softM: 0.0104 } as const;
+export const PLATE_GONE_BY_CROWN = { overM: 0.0036, softM: 0.011, power: 2 } as const;
 /**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
  * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the
