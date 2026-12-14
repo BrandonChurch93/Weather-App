@@ -91,6 +91,9 @@ uniform vec3 uHazeOwn;
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide, uLowGlowFar, uLowGlowFarGain;
 uniform float uLowGlowSeat;
+// The air away from the sun at the Places seat (LOW_GLOW.farAirByLayout): what it keeps by channel; the degrees right
+// of the glow's foot the fall runs between and the height over the line it dies away in.
+uniform vec3 uFarAir, uFarAirAt;
 uniform vec3 uNightCloud;
 // The northern lights' strength and the sine of the dark shore's highest top (index.ts setSky); 0, 0 in other kinds.
 uniform vec3 uAurora;
@@ -733,6 +736,17 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 direct = skyUnderLit(up, even);
   vec3 loss;
   vec3 whole = skyAirLit(up, direct, even, loss);
+  // At the Places seat the air low over the line falls away from the sun's side, red first (LOW_GLOW.farAirByLayout),
+  // by the glow's share of that seat; with nothing to take (a floor of 1) the air is as it was, to the bit.
+  if(uLowGlowSeat > 0.0 && min(uFarAir.x, min(uFarAir.y, uFarAir.z)) < 1.0){
+    float farAz = safeAtan(up.x, -up.z) * ${f(180 / Math.PI)} - uLowGlowFar.x;
+    farAz -= 360.0 * floor((farAz + 180.0) / 360.0);
+    float farEl = safeAtan(max(up.y, 0.0), length(up.xz)) * ${f(180 / Math.PI)};
+    float farS = smoothstep(uFarAirAt.x, uFarAirAt.y, farAz) * clamp(uLowGlowSeat, 0.0, 1.0);
+    vec3 farKeep = mix(vec3(1.0), mix(vec3(1.0), uFarAir, vec3(safePow(farS, ${f(LOW_GLOW.farAirPower[0])}), safePow(farS, ${f(LOW_GLOW.farAirPower[1])}), safePow(farS, ${f(LOW_GLOW.farAirPower[2])}))), exp(-farEl / max(uFarAirAt.z, 0.01)));
+    whole *= farKeep;
+    loss *= farKeep;
+  }
   vec3 under, shade;
   // The air in front of the cloud lies under the cloud's base: of it, the part under AIR.lowSunTopKm takes the loss.
   vec4 cloud = skyCloud(up, whole - loss * ${f(Math.min(1, AIR.lowSunTopKm / DECK.baseKm))}, soft, under, shade);

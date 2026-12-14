@@ -1413,7 +1413,26 @@ export const LOW_GLOW = {
   // with the camera's distance from the stage's upright (index.ts lowGlowSeat): whole at the Places seat's distance
   // (camera.screens.places of config/showcase.json) and none at or nearer than the farthest other level seat of the
   // layout, so every other seat keeps the row above, to the bit. A layout not named has one row at every seat.
-  farByLayout: { ipad: { reachDeg: 3.1, heightDeg: 1.5, tint: [1, 0.66, 2.8], levelDeg: 0 } } as Record<string, { reachDeg: number; heightDeg: number; tint: readonly [number, number, number]; levelDeg: number }>,
+  // LAB (the lead's D1560 and D1582, Dec 14, 2026; cell L1): beside approved iPad 16 the row above stood orange where the
+  // picture is rose and ended short of the box. FITTED to the picture's clean sky between the jars, 20 rows 14 px
+  // over the far line of 1194 by 834, at x 2, 228 and 462: 197, 141, 127; 207, 152, 141; 108, 80, 95 became 193, 117,
+  // 120; 191, 113, 123; 131, 81, 103 against the picture's 183, 110, 117; 187, 116, 126; 130, 88, 115 (MEASURED in the
+  // lab of the look). It is that row with half the gain, a fifth of its green, 1.1 of its blue, 1.7 times the reach
+  // and twice the height. NOT MENDED: the rose is one level bar where the picture has lit streaks.
+  farByLayout: { ipad: { reachDeg: 5.27, heightDeg: 3, tint: [0.5, 0.066, 1.54], levelDeg: 0 } } as Record<string, { reachDeg: number; heightDeg: number; tint: readonly [number, number, number]; levelDeg: number }>,
+  // farAirByLayout (LAB, D1560 and D1582, cell R1): the air's own light low over the line, away from the sun's side,
+  // with the camera at the Places seat. The air was the whole of a lilac band on the right (MEASURED by switching the
+  // sky's terms off one at a time: the air off, the right edge by the line fell from 69, 63, 94 to 1, 6, 32; the
+  // cloud, the low veil, the glow, the night's ground, the low sun's colour and the sun's glow each off moved nothing
+  // there). floor: what the air keeps by channel at the far end; acrossDeg: the degrees right of the glow's foot the
+  // fall runs between; upDeg: the height over the line the fall dies away in (by e); farAirPower: the fall's own
+  // power by channel, red first and blue last, as dusk air away from the sun goes blue. FITTED to approved iPad 16 at
+  // x 700, 936 and 1168 of the same measure: 103, 83, 103; 96, 78, 100; 69, 63, 94 became 95, 80, 104; 74, 66, 96;
+  // 35, 39, 70 against the picture's 93, 74, 102; 67, 62, 93; 33, 42, 70. It goes in with the glow's share of the
+  // Places seat (index.ts lowGlowSeat), so every other seat is as it was, to the bit; a layout not named has none.
+  farAirByLayout: { ipad: { floor: [0.2, 0.3, 0.27], acrossDeg: [10, 40], upDeg: 3 } } as Record<string, { floor: readonly [number, number, number]; acrossDeg: readonly [number, number]; upDeg: number }>,
+  farAirNone: { floor: [1, 1, 1], acrossDeg: [10, 40], upDeg: 3 } as { floor: readonly [number, number, number]; acrossDeg: readonly [number, number]; upDeg: number },
+  farAirPower: [0.5, 1.3, 4.5] as readonly [number, number, number],
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0, levelDeg: 0 },
     ipad: { atDeg: -15, reachDeg: 7.75, heightDeg: 1.725, gain: 0.74, tint: [0.68, 0.792, 6.16], behindCloud: 0.4, leftReach: 2.5, underDown: 1, levelDeg: 7.6 },
