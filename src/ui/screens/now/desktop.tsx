@@ -16,7 +16,7 @@ import { lineWide, roleSize, roleWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { easedSize, typeScale } from '../../type/ease';
-import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
+import { HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { titleWidth } from '../../type/width';
 import { SHORT_PILL_HALF } from '../reading/marks';
 import { textSizeNow } from '../shared/textSize';
@@ -668,6 +668,10 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const squeeze = rows.most !== undefined && numeralWide > rows.most ? rows.most / numeralWide : 1;
   const fitHere = (rows.fit ?? 1) * squeeze;
   const numeralTop = rows.numeral + (1 - squeeze) * roleNumeral * NUMERAL_BASELINE;
+  // A room that asks the figure under the phone's floor (css.ts) is a window narrower than the reference. There the
+  // size is written out: held at the floor the figure stood in the readings' column, and lower than its own row,
+  // since the top above is set for the smaller size. FOUND Dec 14, 2026 at 320 x 640 on hot.
+  const numeralPx = frame.layout === 'iphone' && squeeze < 1 && !flow && roleNumeral * squeeze * typeScale('iphone', frame.s) < HERO_FLOOR_IPHONE_PX ? roleNumeral * squeeze * typeScale('iphone', frame.s) : null;
   const fitDrawn = old && flow ? (old.fit ?? 1) + (fitHere - (old.fit ?? 1)) * flow.size : squeeze === 1 ? rows.fit : fitHere;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
@@ -729,7 +733,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
         <Sized flow={flow}>
         <Box>
           {temp ? (
-            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
+            <Seated frame={frame} flow={flow} was={old ? { x: -(old.inset ?? 0), y: old.numeral } : null} here={{ x: -(rows.inset ?? 0), y: numeralTop }}><T role="heroNumeral" heading={title} style={numeralPx !== null ? { ...numeralStyle(fitDrawn, rows.numeralDown ? frame.px(rows.numeralDown) : 0), fontSize: numeralPx } : numeralStyle(fitDrawn, rows.numeralDown && !flow ? frame.px(rows.numeralDown) : 0)}>{temp.text}</T></Seated>
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
