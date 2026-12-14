@@ -1,6 +1,7 @@
 // The Haze band where the hour ring stands (iPad and iPhone; the lead's D1736, 2, D1756, D1760, D1788 and D1806, 4).
 // Held here: on Desktop the band's object says nothing of the ring; on iPad and iPhone it says the ring stands, and
 // there the part draws the band across the ball alone; the line through the disc is level on every layout.
+// Added Dec 14, 2026, 10:48 AM MT (D1806, 4, the creep): the wisps in the cut.
 // Restated Dec 14, 2026, 10:20 AM MT (the lead's D1806, 4: the level veil beside the ball read as a shadow across the
 // ring; keep it inside the disc's width or drop it). Before: the band named the ring's two side seats on its card
 // (`gap`, four numbers, the ring's side to within a px), a `share` outside the ball and a `disc` share, and the text
@@ -13,6 +14,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { HAZE_FRAG } from '../src/world/haze';
 import { HAZE } from '../src/world/haze/settings';
+import { MOTION } from '../src/world/shared/motion';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -36,6 +38,17 @@ describe('haze-ring-band', () => {
     expect(HAZE_FRAG).toContain('if (uDisc.w > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);');
     expect(HAZE_FRAG).toContain(`mix(${HAZE.disc.most} * uGlass, ${HAZE.disc.body.most}, body)`);
     expect(HAZE.ringGlass).toBeGreaterThan(0); expect(HAZE.ringGlass).toBeLessThan(1);
+  });
+
+  it('a wisp slides across the cut under the line at the near layer\'s own speed, one a loop at every wind', () => {
+    // The lead's D1806, 4: the creep "must read at real speed in a clip". The cut reads the band at the disc's middle, so
+    // nothing of the band slid across the disc. The wisp's phase stands still where the place across the disc is the
+    // near layer's creep times the wind times the loop's share (the kit's 1% of the width a beat), and its wave is as
+    // long as that creep in a loop, so the last frame of a loop is its first. It deepens and eases the cut by a share
+    // of the cut itself and of what the cut leaves: none over the line, so the line stays level, and less where the cut is deep.
+    const creep = HAZE.layers[0]!.creep * MOTION.loopBars * MOTION.beatsPerBar;
+    expect(HAZE_FRAG).toContain(`cover *= (1.0 + ${HAZE.disc.wisp.share} * (1.0 - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${creep} * uBand.w) - loop) + `);
+    expect(HAZE.disc.wisp.share).toBeGreaterThan(0); expect(HAZE.disc.wisp.share).toBeLessThanOrEqual(0.2);
   });
 
   it('the part\'s text holds no clearing of the ring\'s: the band is not drawn outside the ball there', () => {

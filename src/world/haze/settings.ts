@@ -159,8 +159,20 @@ export const HAZE = {
    * lower half's blue down; `left` to 0.06, 0.1, 0.55. MEASURED on iPad at 1 PM: the upper half 224 180 128 (the
    * picture's 224 180 129), the lower half 132 97 76 (144 100 75), the fall 0.99, 0.96, 0.83, 0.65, 0.56 down the
    * body for the picture's 1.00, 0.98, 0.82, 0.67, 0.59.
+   * THE WISP (LAB, the lead's D1806, 4, 10:48 AM MT the same day: the creep "must read at real speed in a clip").
+   * The cut reads the band at the disc's own middle, so nothing slid sideways across the disc: MEASURED over one loop
+   * on iPad, the line rode 0.09 of the body's radius and the sky beside the ring changed 1.1 levels. `wisp`: a
+   * leaning stretch of thicker and thinner haze slides across the cut at the near layer's own creep times the wind
+   * (MOTION 3.13's 1% of the width a beat; 3.13: "the peach disc dims and clears ... as thicker haze passes it"),
+   * one a loop. It changes the cut by `share` of the cut times what the cut leaves, so nothing over the line (the
+   * line stays level) and less at the deep foot; `lean` is its lean down the disc, in turns of the sine a radius of
+   * the ball. Tries, each SEEN on one loop's frames on iPad or on stills of three sizes: waves to the frame's width
+   * under the cut's firming (15, 26, 24 to a width): the line tilted, and on iPhone upright dark bars stood in the
+   * lower half; a share of the cut alone (0.07): a dark blue smudge at the foot. Then this.
+   * THE LIMB (the same cell). SEEN at 4 to 1: a blue line on the body's lower limb, the cut's blue on the pale limb.
+   * `body.share` 0.384 to 0.378: the limb's last px takes the glass's cut, a pale line as round the upper half.
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.06, 0.1, 0.55] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], wisp: { share: 0.12, lean: 2 }, body: { share: 0.378, edge: 0.012, most: 0.95, left: [0.06, 0.1, 0.55] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;

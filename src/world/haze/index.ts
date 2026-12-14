@@ -106,8 +106,11 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
  * The draw across the disc reads the band at the disc's own middle all the way across it, so its line through the disc is level, as the
  * picture's is (the lead's D1788: a level haze band seen through the disc; first where the hour ring stands, then on every layout: SEEN on
  * Desktop at 1 PM, the line followed the band's lumps and sloped down to the right across the ball).
+ * The wisp: under the line the cut deepens and eases as one leaning wave slides across the disc at the near layer's creep (settings: HAZE.disc.wisp).
  * uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
  */
+/** The wisps' creep a loop at the least wind, in widths of the frame: the near layer's own. One wisp passes the disc's middle a loop: its wave is as long as the layer creeps in a loop, so the loop closes at every wind and the speed is the layer's. */
+const WISP_CREEP = HAZE.layers[0]!.creep * MOTION.loopBars * MOTION.beatsPerBar;
 export const HAZE_FRAG = /* glsl */ `precision highp float;
 varying vec2 vUv; uniform vec4 uBand, uDisc; uniform float uThick, uNight, uDrop, uGlass;
 ${HAZE.layers.map(layerText).join('\n')}
@@ -123,7 +126,8 @@ ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loop
   float body = 0.0;
   if (uDisc.w > 0.0) {
     body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, r);
-    cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * uGlass, ${f(HAZE.disc.body.most)}, body);
+    cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover);
+    cover *= (1.0 + ${f(HAZE.disc.wisp.share)} * (1.0 - cover) * sin(6.2831853 * (((vUv.x - 0.5) * uBand.x - x) / (${f(WISP_CREEP)} * uBand.w) - loop) + ${f(HAZE.disc.wisp.lean)} * (gl_FragCoord.y - uDisc.y) / uDisc.z)) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * uGlass, ${f(HAZE.disc.body.most)}, body);
   } else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}) * (1.0 - body) + vec3(${HAZE.disc.body.left.map(f).join(', ')}) * body, cover), 1.0);
 }`;
