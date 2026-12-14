@@ -149,11 +149,16 @@ describe('the warning label line on a phone on its side at a raised text size: u
     }
   });
 
-  it('no condition word and no room: the seat under the hours row, as it was', () => {
+  it('a place with no condition word and no room under the feels line: the line on the condition\'s line from the margin; no word given: under the hours row, as it was', () => {
     for (const [w, h] of SIZES) for (const f of [1.15, 1.3]) {
       const frame = frameLayout(w, h);
-      expect(shortWarningAt(frame, 'Tornado Warning', f, ''), `${w}x${h} f ${f}`).toEqual(shortWarningAt(frame, 'Tornado Warning', f));
-      expect(shortWarningAt(frame, 'Tornado Warning', f).beside, `${w}x${h} f ${f}`).toBeUndefined();
+      const say = `${w}x${h} f ${f}`;
+      const at = shortWarningAt(frame, 'Tornado Warning', f, '');
+      expect(at.x, say).toBe(frame.margin);
+      expect(at.alone, say).toBeUndefined();
+      expect(at.beside!.wide, say).toBeCloseTo(wideOf('Tornado Warning', f), 6);
+      expect(shortWarningAt(frame, 'Tornado Warning', f).beside, say).toBeUndefined();
+      expect(shortWarningAt(frame, 'Tornado Warning', f).under, say).toBeUndefined();
     }
   });
 });

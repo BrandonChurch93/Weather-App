@@ -79,6 +79,7 @@ export const SHORT_WARNING_UNDER_HOURS = 8;
  *    word is not painted there; it stays in the page's text for a reader (desktop.tsx, `conditionUnpainted`).
  * 3. The event does not name the condition: AFTER THE WORD on the word's own line, its dot `gap` px after the word
  *    (`shortConditionWide`), only where it ends inside the column.
+ *    A place with no condition word: on that line from the margin, the same way.
  * 4. Else UNDER THE HOURS ROW, the seat it had (`SHORT_WARNING_UNDER_HOURS`).
  * On the condition's line (2 and 3) its 44 px target begins `lead` px over the line, so it stands 8 px under the hours'
  * boxes and 8 px over the readings' (two controls keep 8 px between their boxes, SCREENS 9), and it wears no near
@@ -132,8 +133,9 @@ export interface ShortWarningSeat {
 /**
  * Where Short's warning label line begins (`SHORT_WARNING_BESIDE`): at text size 1 under the feels line; at a raised
  * text size under the feels line where the frame has the room (`room`: the px free under the readings at text size 1,
- * as `shortColumnDown` takes it), else on the condition's line (`condition` given: alone in the word's place where the
- * event names it, else after the word where that ends inside the column), else under the hours row. `heroDown`: how
+ * as `shortColumnDown` takes it), else on the condition's line (`condition` given, '' where the place has no word:
+ * alone in the word's place where the event names it, else after the word where that ends inside the column), else
+ * under the hours row. `heroDown`: how
  * far the hero stands down at this text size (`shortColumnDown`), px of the frame at s 1.
  */
 export function shortWarningAt(frame: ScreenProps['frame'], event: string | undefined, f: number, condition?: string, heroDown = 0, room = 0): ShortWarningSeat {
@@ -152,9 +154,11 @@ export function shortWarningAt(frame: ScreenProps['frame'], event: string | unde
     if (room >= grows.date + grows.feels && room >= column + under) {
       return { x: frame.margin, y: frame.top + (SHORT_ROWS.hero + Math.floor(grows.date + 1e-6) + SHORT_ROWS.feels + grows.feels + SHORT_WARNING_UNDER_FEELS) * s, under };
     }
-    if (condition !== undefined && condition !== '') {
-      const alone = eventNamesCondition(event, condition);
-      const before = alone ? 0 : shortConditionWide(condition, f) + SHORT_WARNING_BESIDE.gap;
+    if (condition !== undefined) {
+      // A place with no condition word (given as ''): nothing stands on that line, so the line begins at the margin.
+      const word = condition.trim();
+      const alone = eventNamesCondition(event, word);
+      const before = alone || word === '' ? 0 : shortConditionWide(word, f) + SHORT_WARNING_BESIDE.gap;
       if (before + wide <= COLUMN) {
         const baseline = frame.top + (SHORT_ROWS.hero + heroDown + SHORT_ROWS.condition + SHORT_WARNING_BESIDE.inkUnderRow + capitalsHigh(roleSize('condition', 'short') * f)) * s;
         return { x: frame.margin + before * s, y: baseline - (SHORT_WARNING_BESIDE.inkUnderTop + capitalsHigh(roleSize('label', 'short') * f)) * s, beside: { wide, lead: SHORT_WARNING_BESIDE.lead }, ...(alone ? { alone } : {}) };
@@ -214,7 +218,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   // readings (`shortColumnDown`); the week row stays where it stands at text size 1.
   const under = shortRoomUnder(frame);
   const down = shortColumnDown(textSizeNow(), under);
-  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text, down.hero, under);
+  const seat = shortWarningAt(frame, values.get('place.warning')?.text, textSizeNow(), values.get('now.condition')?.text ?? '', down.hero, under);
   // Is the line drawn (desktop.tsx, `warningPart`)? Only then do the readings go down for it.
   const warned = warningPart(props, { x: seat.x, y: seat.y, space: 'frame' }, 'label', undefined, seat.beside);
   const readingsDown = down.readings + (warned.length > 0 ? seat.under ?? 0 : 0);
