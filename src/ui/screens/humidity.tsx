@@ -18,8 +18,13 @@ const GLYPH_TRIM = 0.233;
  * R18: the third fact reads LOWEST TONIGHT when the nearest whole hour is
  * from 4 PM to 3 AM and LOWEST TODAY otherwise. The hour is read from its
  * written label (`hour[1]` is that hour), so no clock is asked.
+ *
+ * Where the place has neither a sunrise nor a sunset in the day ahead (a polar night, a polar day) there is no
+ * tonight and no today, and the figure is the lowest of the hours held: LOWEST AHEAD (the lead's D1358). The sign is
+ * the one the Sun page reads for "No sunrise today.": the event waited for is named and has no time.
  */
 function lowestLabel(values: Values): string {
+  if (values.get('sun.next') !== undefined && values.get('sun.next_time') === undefined) return copy.factLabel.lowestAhead;
   const written = new RegExp(`^(\\d{1,2}) (${copy.unit.am}|${copy.unit.pm})$`).exec(values.get('hour[1].label')?.text ?? '');
   if (written === null) return copy.factLabel.lowestTonight;
   const hour = (Number(written[1]) % 12) + (written[2] === copy.unit.pm ? 12 : 0);
