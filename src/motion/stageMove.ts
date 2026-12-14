@@ -273,7 +273,9 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
     const seat = jar.old ? from : to, handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
     // `kept` is its own word (KEEPER's term, D1590): the back reads the move's share as of any thing, and the field's keep of its box reads the word (src/scenes/shade.ts).
     const stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
-    if (handed.cover > 0) {
+    // LAB (the lead's D1834, the kept body of vapour gone by frame 214): in a jar with a body of vapour the kept thing's cover ends before the jar's other names begin (`KEPT.iconBy`).
+    // It stays in the list at no cover until they do, so the jar's other names keep their own number to the end and none of them steps in on the frame the cover ends.
+    if (handed.cover > 0 || (jar.cloud && keptInJar(1 - clouded, false) > 0)) {
       // LAB (the lead's D1686): the seat it goes to is the jar's seat at rest, on the straight way, and it is never raised to a lifted glass (MEASURED on b77d447a: raised with
       // the jar it climbed 0.46 m past its seat). The glass alone lifts and comes down over it, and what the jar holds forms on the slab in its place (`withJars` passes such a jar over).
       return withArrival(carriedBetween(from, to, stood, jar.old), { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
@@ -298,7 +300,7 @@ function ownBetween(from: MovedObject, to: MovedObject, way: Share, share: Share
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
   const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF), seat = jar.old ? from : to;
   const handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
-  if (handed.cover <= 0) return null;
+  if (handed.cover <= 0 && !(jar.cloud && keptInJar(1 - clouded, false) > 0)) return null; // LAB (D1834): see `chosenBetween`, the same frames.
   const kept = keptInJar(1 - clouded, jar.cloud), stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
   // LAB (the lead's D1758): the jar's body of vapour rises from before the thing thins (./kept.ts, `riseInJar`).
   const rise = jar.cloud ? riseInJar(1 - clouded) : 0;
