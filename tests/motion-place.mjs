@@ -16,6 +16,35 @@ const PLACE_MIDDLE_BARS = PLACE_LENGTH_BARS / 2;
 /** The bar the move starts on, off zero and on a bar line. */
 const PLACE_STARTED_AT_BARS = 33;
 const MOVE = { from: '/now?place=denver-co&size=desktop', to: '/now?place=nampa-id&size=desktop', startedAtBars: PLACE_STARTED_AT_BARS, lengthBeats: null, beatsToNextCue: 4, what: 'address' };
+/**
+ * The start of the watch case: off the bar line, a quarter of a bar and a little before bar 33, so the start the schedule gives the sunny sculpture's flare on bar 33 falls inside the
+ * move and the move holds it off (MEASURED on main 304ddf4d, Desktop: the arrived address alone at bar 33.74 carries `flare` from bar 33 at share 0.74, the move's frame none).
+ */
+const PLACE_WATCH_STARTED_AT_BARS = 32.74;
+const WATCH_MOVE = { ...MOVE, startedAtBars: PLACE_WATCH_STARTED_AT_BARS };
+
+/**
+ * A FAIR COMPARE of a move's end with the arrived address drawn alone (the lead's D1592 and D1596 item 5, Dec 14, 2026). kit/spec/MOTION.md, 9.2: "Events are held off during a move
+ * and start again on the first beat after it." The arrived address drawn alone is a history with no move, so it may carry an event of the schedule whose start fell inside the move
+ * and which the move held off. As tests/motion-start.mjs proves a start and tests/motion-move.mjs the film's two ends: where the schedule's events of the two draws are the same the
+ * two pictures are compared as they stand; where they are not, with the schedule held off on both (`setCues([])`, as the film holds it). The page is left with no cues.
+ * Returns `{ same, how, heldOff, last, arrived }`: `how` is the words the check's line opens its claim with, `heldOff` the events the arrived address alone carries and the move does not.
+ */
+export async function endOfMove(page, move, lengthBars, label) {
+  const bars = move.startedAtBars + lengthBars;
+  const seen = (what, cues) => page.evaluate(async ([w, t, c]) => {
+    window.drawn.setCues(c);
+    if (typeof w === 'string') await window.drawn.setAddress(w, null, t); else await window.drawn.setMove(w, null, t);
+    const drawn = { hash: await window.drawn.pixelHash(), frame: window.drawn.readout('frame', 0), scheduled: window.drawn.info().events.filter((event) => event.by === 'schedule').map((event) => `${event.name} from bar ${event.startBars}`).sort() };
+    window.drawn.setCues(null);
+    return drawn;
+  }, [what, bars, cues]);
+  const last = await seen(move, null), arrived = await seen(move.to, null);
+  const heldOff = arrived.scheduled.filter((event) => !last.scheduled.includes(event));
+  if (arrived.scheduled.join('; ') === last.scheduled.join('; ')) return { same: last.hash === arrived.hash, how: '', heldOff, last, arrived };
+  console.log(`     ${label}, bar ${bars}: the schedule's events of the arrived address alone: ${arrived.scheduled.join('; ') || 'none'}; of the move's frame: ${last.scheduled.join('; ') || 'none'}; drawn as they stand the two pictures are ${arrived.hash === last.hash ? 'the same' : 'not the same'}`);
+  return { same: (await seen(move.to, [])).hash === (await seen(move, [])).hash, how: 'with the schedule held off on both, ', heldOff, last, arrived };
+}
 
 /** The checks, on a capture page already open at Desktop. */
 export async function placeToPlace(page, check) {
@@ -27,8 +56,8 @@ export async function placeToPlace(page, check) {
   const left = await at(MOVE.from, MOVE.startedAtBars);
   const first = await at(null, MOVE.startedAtBars);
   const middle = await at(null, MOVE.startedAtBars + PLACE_MIDDLE_BARS);
-  const last = await at(null, MOVE.startedAtBars + PLACE_LENGTH_BARS);
-  const arrived = await at(MOVE.to, MOVE.startedAtBars + PLACE_LENGTH_BARS);
+  const end = await endOfMove(page, MOVE, PLACE_LENGTH_BARS, 'place to place');
+  const { last, arrived } = end;
   const told = (one) => `${one.frame.place.id} ${one.frame.place.latDeg.toFixed(4)}, ${one.frame.place.lonDeg.toFixed(4)}`;
   console.log(`     place to place: the place handed to the world: alone ${told(left)}; the move's first frame ${told(first)}; its middle ${told(middle)}; its end ${told(last)}; arrived alone ${told(arrived)}`);
   check(left.frame.place.latDeg !== arrived.frame.place.latDeg && left.frame.place.lonDeg !== arrived.frame.place.lonDeg, 'place to place: the two places stand at two places on the earth');
@@ -36,7 +65,13 @@ export async function placeToPlace(page, check) {
   check(JSON.stringify(last.frame.place) === JSON.stringify(arrived.frame.place), "place to place: at its end the place handed is the arrived place's own");
   const between = (a, b, x) => (x - a) * (x - b) < 0;
   check(between(left.frame.place.latDeg, arrived.frame.place.latDeg, middle.frame.place.latDeg) && between(left.frame.place.lonDeg, arrived.frame.place.lonDeg, middle.frame.place.lonDeg), 'place to place: in its middle the place stands between the two (it glides with the sky and does not step)');
-  check(last.hash === arrived.hash, 'place to place: its end is the arrived address drawn alone');
+  check(end.same, `place to place: ${end.how}its end is the arrived address drawn alone`);
+  // The watch on the event itself (D1592: "Keep ONE case that proves an event is held off by a move"): from a start off the bar line the move holds off the start the schedule gives
+  // on bar 33; the page opened at the arrived address alone still fires it; and with the schedule held off on both the two ends are one picture.
+  const watch = await endOfMove(page, WATCH_MOVE, PLACE_LENGTH_BARS, `place to place from bar ${PLACE_WATCH_STARTED_AT_BARS}`);
+  const inside = (event) => { const bar = Number(event.slice(event.lastIndexOf(' ') + 1)); return bar >= WATCH_MOVE.startedAtBars && bar < WATCH_MOVE.startedAtBars + PLACE_LENGTH_BARS; };
+  check(watch.heldOff.length > 0 && watch.heldOff.every(inside), `place to place from bar ${PLACE_WATCH_STARTED_AT_BARS}: the event the move holds off still fires on the arrived address opened alone (${watch.heldOff.join('; ') || 'none'}), from a bar inside the move`);
+  check(watch.same && watch.how !== '', `place to place from bar ${PLACE_WATCH_STARTED_AT_BARS}: ${watch.how}its end is the arrived address drawn alone`);
   await startOfMove(page, check, MOVE, 'place to place');
 }
 
