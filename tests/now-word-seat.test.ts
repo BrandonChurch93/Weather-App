@@ -27,6 +27,9 @@ const FRAMES: [string, FrameLayout, number][] = [
   ['iPad 1194 x 834', frameLayout(1194, 834), 12],
   // The least iPad the lead asked for (Dec 13, 2026, 4:52 PM MT): the word's box against the sculptures' boxes at 1024 x 768 too.
   ['iPad 1024 x 768', frameLayout(1024, 768), 12],
+  // The least iPad the layout rules name (LAYOUT_RULES: ipad from 931 x 651), asked for by SCREENS (D1412): the word's box against the
+  // sculpture boxes at the layout's own edge.
+  ['iPad 931 x 651', frameLayout(931, 651), 12],
 ];
 const TURN = Math.PI / 6;
 
