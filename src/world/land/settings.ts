@@ -726,14 +726,24 @@ export const JARS = {
   // vapour in the body's box while the stage hands the thing on under its cloud. `masses`: each round's middle (x in the box's
   // half widths, y in its half heights), its reach in half widths and its cover at its middle; `tall`: a round's height by its
   // width, in the box's own measures; `core`: the share of a round's reach that is as whole as its middle; `steps`: the corners of a round; `colour` and `most`: as the fog's body (JARS.air).
-  // Working numbers of a first form, no picture's.
+  // FITTED (the lead's D1421 c): `masses`, `light.masses`, `core` and the two colours, to the sculpture's lump as main draws it at
+  // the half of Now to Places under rain (iPad 1194x834, frame 120, the box x 160 to 400, y 340 to 500): the rounds by a search
+  // against that picture, the tones by measure of it (dark 87, 90, 95; pale 141, 144, 148 of 255). `tall`, `steps`, `most`: working.
   // `light`: the rounds of its lit top and their colour, laid over the others (the sculpture's lump stands pale above and dark below).
   lump: {
-    masses: [[-0.7, -0.3, 0.28, 0.95], [-0.32, -0.38, 0.36, 0.95], [0.12, -0.38, 0.38, 0.95], [0.52, -0.34, 0.32, 0.95], [0.78, -0.26, 0.2, 0.9], [-0.15, 0.02, 0.36, 0.95], [0.3, -0.06, 0.3, 0.9]],
-    light: { masses: [[-0.2, 0.28, 0.3, 0.9], [-0.05, 0.5, 0.2, 0.9], [0.1, 0.16, 0.22, 0.6]], colour: [4.2, 4.2, 4.3] },
-    tall: 1.4, core: 0.7, steps: 24, colour: [1.5, 1.5, 1.6], most: 1.7,
+    masses: [[-0.58, -0.35, 0.21, 0.95], [-0.46, -0.36, 0.28, 0.95], [0.13, -0.31, 0.33, 0.95], [0.4, -0.41, 0.3, 0.95], [0.64, -0.39, 0.22, 0.95], [-0.04, 0.31, 0.44, 0.95], [0.01, -0.01, 0.44, 0.95], [-0.37, -0.58, 0.16, 0.95], [0.69, -0.45, 0.15, 0.95]],
+    light: { masses: [[-0.19, 0.61, 0.27, 0.9], [0.05, 0.12, 0.27, 0.9], [0.12, 0.53, 0.29, 0.9], [0.39, 0.07, 0.29, 0.9], [-0.39, 0.12, 0.29, 0.9]], colour: [2.03, 2.08, 2.17] },
+    tall: 1.4, core: 0.5, steps: 24, colour: [0.7, 0.73, 0.8], most: 1.7,
     // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
-    nearer: 0.6,
+    nearer: 0.8,
+    // `seatBy`: the share of the body's glass cleared by which the lump has left the carried box for the seat of the jar's own cloud (working).
+    seatBy: 0.45,
+    // `outBy`: the share of the body's glass cleared by which the lump has thinned away on that seat and the jar's own cloud has come up whole under it (working).
+    outBy: 0.7,
+    // `lap`: the share of the stretch from `seatBy` to `outBy`, about its middle, over which the jar's own cloud is still coming up while the lump already thins (working).
+    lap: 0.2,
+    // `inBy`: the share of the sculpture's glass still clear at which the lump begins to come in over it (0.15 is 12 frames before the half; working).
+    inBy: 0.15,
   },
   drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;

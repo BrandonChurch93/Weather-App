@@ -12,7 +12,7 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpLets, lumpStand, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -324,6 +324,32 @@ describe('what stands inside the jars of Places', () => {
     expect(lumpCover(body(cloud(0), 'body', 'glass'))).toBe(0);
     expect(lumpCover(body(cloud(0), 'body', 'glass'), true)).toBe(1);
     expect(lumpCover(body(cloud(0), 'body', 'domes'), true)).toBe(0);
+    // In a frame: on the carried box at the half, on the seat of the jar's own cloud and whole by `seatBy`, thinning there after, nothing at the end.
+    const jar = body(undefined, 'body', 'domes'), icon = { ...body(undefined, 'icon', JARS.icons), id: 'places.dome.0.icon', at: { position: [1, 2, 3] }, box: [0.4, 0.2, 0.1] } as unknown as WorldObject;
+    const stood = (glass: number) => lumpStand(body(cloud(glass)), [jar, icon]);
+    expect(stood(0)).toEqual({ cover: 1, at: [0, 0, 0], wide: 0.2, high: 0.1 });
+    expect(stood(JARS.lump.seatBy)).toEqual({ cover: 1, at: [1, 2, 3], wide: 0.4, high: 0.2 });
+    // The two lap about the middle of the hand-over: there each is far more than half there, and equally.
+    const mid = (JARS.lump.seatBy + JARS.lump.outBy) / 2;
+    expect(stood(mid)!.cover).toBeGreaterThan(0.8);
+    expect(stood(mid)!.cover).toBeCloseTo(lumpLets(icon, [jar, icon, body(cloud(mid))]), 9);
+    expect(stood(JARS.lump.seatBy + (JARS.lump.outBy - JARS.lump.seatBy) * (0.5 - JARS.lump.lap / 2))!.cover).toBe(1);
+    expect(stood((JARS.lump.seatBy + JARS.lump.outBy) / 2)!.at).toEqual([1, 2, 3]);
+    expect(stood(JARS.lump.outBy)).toBeNull();
+    expect(stood(1)).toBeNull();
+    // With no cloud of the jar's in the frame it keeps the carried box; a body that is no lump has none.
+    expect(lumpStand(body(cloud(0.2)), [jar])).toEqual({ cover: 0.8, at: [0, 0, 0], wide: 0.2, high: 0.1 });
+    expect(lumpStand(body(), [jar, icon])).toBeNull();
+    // The jar's own cloud is held out while its lump travels, comes up from nothing where the lump sits on it as the lump thins, and is whole by `outBy`; always whole at a rest.
+    expect(lumpLets(icon, [jar, icon, body(cloud(0))])).toBe(0);
+    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.seatBy))])).toBe(0);
+    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.seatBy + (JARS.lump.outBy - JARS.lump.seatBy) * (0.5 + JARS.lump.lap / 2)))])).toBe(1);
+    expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.outBy))])).toBe(1);
+    expect(lumpLets(icon, [jar, icon, body()])).toBe(1);
+    expect(JARS.lump.outBy).toBeGreaterThan(JARS.lump.seatBy);
+    // Over the sculpture: nothing until the last `inBy` of its glass clouds.
+    expect(lumpCover(body(cloud(JARS.lump.inBy), 'body', 'glass'), true)).toBe(0);
+    expect(lumpCover(body(cloud(JARS.lump.inBy / 2), 'body', 'glass'), true)).toBeCloseTo(0.5, 9);
     // The body: one round a mass, in a box one wide and one high about its middle, whole by its cover over each core and nothing at every rim.
     const L = JARS.lump, each = 2 * L.steps + 1;
     expect(lumpMesh().pieces).toBe(L.masses.length);
