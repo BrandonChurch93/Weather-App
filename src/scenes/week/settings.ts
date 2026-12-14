@@ -21,6 +21,14 @@ export const HEIGHT_SHARES = [0.73, 0.82, 0.88, 1, 0.78, 0.34, 0.54] as const;
 export const PILLAR_TOP_ROUND_SHARE = 1;
 
 /**
+ * LAB CELL (the lead's D1453 item e, Dec 13, 2026; lands nowhere): the pillar's across as a share of the iPhone pitch. READ on approved
+ * iPhone 03 (kit/spec/MOTION.md, the iPhone table): each pillar 34.5 px wide at a pitch of 51.3 px, 0.67; the kit's 0.10 m over the
+ * 0.123 m pitch is 0.81. On iPad and Desktop the kit's 0.10 m over 0.218 m is 0.46 where their pictures read 0.47, so there this cell
+ * leaves the picture: 0.38.
+ */
+export const PILLAR_ACROSS_OF_PHONE_PITCH = 0.67;
+
+/**
  * The icon over a pillar: its side and the gap under it, as shares of the pillar's width. MEASURED with a grid, about 5 px either way
  * (fault 16): on Desktop 03 icons 95 to 120 px wide over pillars 70 px wide, 25 px over the pillar's top; on iPhone 03 icons 40 to 45 px
  * wide over a pitch of 51 px (this stand-in's pillar is 42 px wide there). One share on every layout: the glass is one real size (SP35,
