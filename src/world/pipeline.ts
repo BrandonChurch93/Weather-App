@@ -1034,6 +1034,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
+  let crossingGlass = false; // LAB (D1794, 2): this frame's sculpture crosses with the Map's own body as vapour
   let keptGlass = false; // LAB (D1556, row 610; WORLD's three cures of its lab e9bb5bb0, its mail of 11:57 PM MT, Dec 13, 2026): this frame's sculpture is kept past the half and thins by its opacity
   let rainHere = true, feetHere = false;
   let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
@@ -1278,7 +1279,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
     // LAB (D1556): the kept sculpture writes no depth under opacity 1 (SEEN Dec 14, 2026, iPad, rain, frames 148 to 166: a thin one hid the jar's drops and cut its icon), is drawn last in the pass glass and draws no back wall.
     keptGlass = arrival?.kept === true;
-    for (const m of [glassMat, glassMirrorMat]) m.depthWrite = !keptGlass || arrival!.opacity >= 1;
+    // LAB (the lead's D1794, 2; LAND's line): a sculpture that bears the stage's word `crossing` (src/motion/kept.ts, CROSSING_SHARE) stands over the Map's land while its glass is clouded: it writes no depth and is drawn last in the pass glass, so the land shows behind what is thin of it (SEEN Dec 14, 2026, iPhone, Now to the Map, frames 174 to 185: its depth cut a hole to the sky in the land).
+    crossingGlass = typeof glass?.values.crossing === 'number';
+    for (const m of [glassMat, glassMirrorMat]) m.depthWrite = !crossingGlass && (!keptGlass || arrival!.opacity >= 1);
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
     const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: glassVapourArrival(arrival, glass) /* LAB (D1767 item 3; the vapour's builder's call): less the share the sculpture is handed on by (./vapour/index.ts, THE HANDED SHARE) */, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
     updateVapourUniforms(vapOwn, vapourFrame);
@@ -1435,7 +1438,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of keptGlass && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {
+      for (const d of (keptGlass || crossingGlass) && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {
         r.setRenderTarget(target);
         const held = heldNow();
         const triangles = r.info.render.triangles, calls = r.info.render.calls;

@@ -671,6 +671,22 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
   };
 }
 
+/**
+ * A JAR'S CLOUD FOOT (LAB, the lead's D1431 item 1, Dec 13, 2026): how far over its own middle an icon's cloud foot stands, metres, for an icon `spanM` wide; null for a code with no cloud. The jar's
+ * staging (src/world/land/dome-inside.ts) hangs the rain's fall from there, so the fall starts at the cloud and not at the base of the body's box under it.
+ */
+const feet = new Map<string, number | null>();
+export function cloudFootOver(code: string, spanM: number): number | null {
+  const key = `${code}|${Math.round(spanM * 1e5)}`, kept = feet.get(key);
+  if (kept !== undefined) return kept;
+  const at = (PLACES as Readonly<Record<string, Readonly<Record<string, readonly [number, number, number]>>>>)[code]?.cloud;
+  const cloud = at && makeOf(code) === 'built' ? (iconPieces(code as PlateCode, spanM, 'medium', 'one').find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM?: number }) | undefined) : undefined;
+  const foot = at && cloud?.heightM ? at[1] * spanM - cloud.heightM / 2 : null;
+  if (feet.size > 64) feet.clear();
+  feet.set(key, foot);
+  return foot;
+}
+
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */
 const unseen = (piece: IconPiece, pass: PartPass): boolean => piece.imaged === false && pass.name === 'mirror';
 /** The share of a bolt's pulse a pass draws (settings: BOLT.pulse.image): whole on the icon, held in its image in the sea, so the pulse does not lift the ground under the row's day word. */
@@ -869,6 +885,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         for (const [piece, row, share, nearerM] of worn) {
           // A piece that has no image in the sea (`imaged`: a plate's ball moon's clear ball) is not drawn, dressed or met in the mirror's pass.
           if (unseen(piece, pass)) continue;
+          // ONE RAIN IN A JAR (the lead's D1350, Dec 13, 2026): an icon staged with `drops: 0` (a jar of Places that holds the rain's own fall, src/world/land/dome-inside.ts) has no drops of its
+          // own: they are not drawn and no dress is made for them. MEASURED before it (iPhone, Places to Now): the icon's three drops stood over the fall and hung under the cloud after the fall had left.
+          if (piece.place === 'drop' && icon.values.drops === 0) continue;
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).

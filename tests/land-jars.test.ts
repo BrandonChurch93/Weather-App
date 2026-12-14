@@ -65,7 +65,8 @@ describe('what stands inside the jars of Places', () => {
       expect(body.box).toEqual([0.84 * cloud.wide, 0.84 * cloud.high, 0.3]);
       // The vapour gives a drawer to every row with masses (src/world/vapour/parts.ts): the row is there, a body in glass.
       expect(VAPOUR.bodies[cloud.part]?.masses?.length, cloud.part).toBeGreaterThan(0);
-      expect(VAPOUR.bodies[cloud.part]?.free, cloud.part).toBe(0);
+      // LAB (the vapour seat's 291f504f, D1758): the fog jar's puff is a free body now (1); the storm's stays in glass (0).
+      expect(VAPOUR.bodies[cloud.part]?.free, cloud.part).toBe(cloud.part === 'jar-puff' ? 1 : 0);
       expect(VAPOUR.kinds[cloud.part], cloud.part).toBeDefined();
     }
   });
@@ -113,7 +114,7 @@ describe('what stands inside the jars of Places', () => {
       expect(rain, kind).toHaveLength(1);
       expect(rain[0]!.at.position).toEqual(objects[1]!.at.position);
       expect(rain[0]!.box).toEqual([0.6 * JARS.rain.wide, 0.7, 0.6 * JARS.rain.deep]);
-      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: config.kinds[kind]!.rateMmH, drop: 10, born: 0.3 });
+      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: config.kinds[kind]!.rateMmH, drop: 10, born: 0.13 });
       // A second wet jar of the frame gets none.
       objects.push(...twoBoxes(kind));
       stageJarInside(objects, null, 0.84, config.kinds);
