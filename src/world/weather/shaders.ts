@@ -143,6 +143,7 @@ void main(){
   float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);
   float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy; // a boxed miniature's drops are of one size (RAIN.box.drops)
   float bead = step(uBead.x, mm) * apart;
+  if (boxed && uBoxOwn.y > 0.0) mm *= 1.0 + (mix(${f(RAIN.box.sizeVary[0])}, ${f(RAIN.box.sizeVary[1])}, fract(aSlot2.z * ${f(RAIN.box.sizeBy[0])} + ${f(RAIN.box.sizeBy[1])})) - 1.0) * boxedBy; // a miniature's drops are not all one drop: each is this share of the one size, by its own seed (RAIN.box.sizeVary, sizeBy; LAB, row 625)
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
   float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
@@ -546,7 +547,8 @@ void main(){
     float rimAt = mix(abs(across), dLen, inBall);
     float rimSide = mix(across * sgn, dot(dq, uDropDir.xy) / dLen, inBall);
     float dropRim = smoothstep(uDropRim.x, uDropRim.y, rimAt) * smoothstep(uDropRim.z, uDropRim.w, rimSide);
-    float dropGlint = smoothstep(uBeadGlint.z, 0.3 * uBeadGlint.z, length(dq - uBeadGlint.xy)) * inBall;
+    float glintBy = 1.0 + uJarRim.z * (mix(${f(RAIN.box.rim.glintVary[0])}, ${f(RAIN.box.rim.glintVary[1])}, fract(vInfo.z * ${f(RAIN.box.rim.glintBy[0])} + ${f(RAIN.box.rim.glintBy[1])})) - 1.0); // a miniature's glint is not the same in every drop: its size by the drop's own seed (RAIN.box.rim.glintVary, glintBy; LAB, row 625)
+    float dropGlint = smoothstep(uBeadGlint.z * glintBy, 0.3 * uBeadGlint.z * glintBy, length(dq - uBeadGlint.xy)) * inBall;
     // The body is bright (the lead's order of Dec 6, 4:54 AM MT): the horizon's light and a share of the one sun's.
     // Its dark is a narrow soft wedge in its upper middle, wide at its foot and drawn thin upward, soft at its edge:
     // the sea's light, with the brown share of the sun.
