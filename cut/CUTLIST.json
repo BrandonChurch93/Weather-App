@@ -2,7 +2,7 @@
  "schema": "weather-app/cutlist 1",
  "made_by": "npm run cut (tools/cut.mjs) from cut/cues.json and cut/MAP.json. Never edited by hand.",
  "sources": {
-  "cues_sha256": "cee1d1ab075b2e0f42ede7105d98f1f83964f289ca92d103c198221a7a16a93f",
+  "cues_sha256": "46ac426440db1f2b031c45403686637cb90fe3c64406b95d0e383e4efec15fae",
   "map_sha256": "cf415c5d050e4f97d8f978fffba5c402297e2bd3f5f0b111f6f2c352185a301e",
   "track_sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
  },
@@ -60,9 +60,7 @@
     5,
     8
    ],
-   "shots": [
-    2
-   ]
+   "shots": []
   },
   {
    "id": "opens",
@@ -77,7 +75,9 @@
     9,
     11
    ],
-   "shots": []
+   "shots": [
+    2
+   ]
   },
   {
    "id": "hand",
@@ -198,44 +198,44 @@
    "starts_on": "street:open",
    "part": "street",
    "parts": [
-    "street"
+    "street",
+    "home"
    ],
    "from_frame": 0,
-   "to_frame": 549,
-   "frames": 549,
+   "to_frame": 1097,
+   "frames": 1097,
    "from_s": 0,
-   "seconds": 9.15,
+   "seconds": 18.283333,
    "from": "1.1",
-   "to": "5.1",
-   "beats": 16,
+   "to": "9.1",
+   "beats": 32,
    "cues": [
     "street:open",
     "street:drops",
     "street:rain",
-    "street:pocket"
+    "street:pocket",
+    "home:phone",
+    "home:wake",
+    "home:glint",
+    "home:tap"
    ]
   },
   {
    "shot": 2,
-   "starts_on": "home:phone",
-   "part": "home",
+   "starts_on": "opens:arrive",
+   "part": "opens",
    "parts": [
-    "home",
     "opens"
    ],
-   "from_frame": 549,
+   "from_frame": 1097,
    "to_frame": 1509,
-   "frames": 960,
-   "from_s": 9.15,
-   "seconds": 16,
-   "from": "5.1",
+   "frames": 412,
+   "from_s": 18.283333,
+   "seconds": 6.866667,
+   "from": "9.1",
    "to": "12.1",
-   "beats": 28,
+   "beats": 12,
    "cues": [
-    "home:phone",
-    "home:wake",
-    "home:glint",
-    "home:tap",
     "opens:arrive",
     "opens:rain",
     "opens:bow"
@@ -654,7 +654,10 @@
    "found": ".",
    "fixed": false,
    "cut": true,
-   "do": "Frame 0. Cut in on the finished picture: the wet street in low gold light, the walker from behind",
+   "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet",
+   "hold": [
+    "bow.shoot"
+   ],
    "shot": 1
   },
   {
@@ -669,7 +672,10 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The first drops land on the street and on the walker's shoulders",
+   "do": "A drop swells under the cloud and lets go on the beat",
+   "fires": "drip",
+   "on": "rainbow",
+   "instant": "the let-go",
    "shot": 1
   },
   {
@@ -684,7 +690,9 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The rain comes on: rings spread in the puddles, the lights slide on the wet ground, the walker's shoulders darken",
+   "do": "A gust leans the rain and a cat's paw crosses the water",
+   "fires": "gust",
+   "on": "rainbow",
    "shot": 1
   },
   {
@@ -699,7 +707,7 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The walker's hand goes to a pocket",
+   "do": "The frame goes on closing on the cloud, slowly",
    "shot": 1
   },
   {
@@ -713,9 +721,10 @@
    "expect": "quiet",
    "found": ".",
    "fixed": false,
-   "cut": true,
-   "do": "Cut: the phone comes up into the frame, held in the hand, the street soft behind",
-   "shot": 2
+   "cut": false,
+   "do": "Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1",
+   "camera": "pull back",
+   "shot": 1
   },
   {
    "id": "home:wake",
@@ -729,8 +738,11 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The screen lights: an ordinary home screen of dark glass icons, one icon in colour",
-   "shot": 2
+   "do": "The sun breaks under the cloud and its light crosses the water",
+   "fires": "sunbreak",
+   "on": "rainbow",
+   "instant": "start of the rise",
+   "shot": 1
   },
   {
    "id": "home:glint",
@@ -744,10 +756,10 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "A glint crosses the app's icon; the walk eases to rest over this bar",
-   "fires": "glint",
-   "on": "home screen icon",
-   "shot": 2
+   "do": "The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain",
+   "fires": "gust",
+   "on": "rainbow",
+   "shot": 1
   },
   {
    "id": "home:tap",
@@ -761,11 +773,11 @@
    "found": ".",
    "fixed": true,
    "cut": false,
-   "do": "The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane",
-   "touch": "tap",
-   "fires": "opening, film",
-   "on": "home screen icon",
-   "shot": 2
+   "do": "A drop lets go under the cloud, two beats before the beat enters",
+   "fires": "drip",
+   "on": "rainbow",
+   "instant": "the let-go",
+   "shot": 1
   },
   {
    "id": "opens:arrive",
@@ -778,8 +790,8 @@
    "expect": "kick",
    "found": "K",
    "fixed": true,
-   "cut": false,
-   "do": "The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10",
+   "cut": true,
+   "do": "Cut, on the first kick: the app opens at iPhone size, alone in the frame. Its first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10",
    "fires": "opening, first launch",
    "on": "now",
    "hold": [
@@ -834,7 +846,7 @@
    "found": "K",
    "fixed": false,
    "cut": true,
-   "do": "Cut: closer on the phone, over the thumb. The thumb is down on the point of light labelled NOW and starts to carry it round the ring",
+   "do": "Cut: closer on the ring of hours. The point of light labelled NOW is taken and starts to be carried round the ring",
    "touch": "drag start",
    "fires": "dragging the hours",
    "on": "now, hour ring",
@@ -852,7 +864,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The thumb lets go. The point lands on the hour, 3 hours on, in the night. The sky has followed",
+   "do": "The point is let go. It lands on the hour, 3 hours on, in the night. The sky has followed",
    "touch": "drag end",
    "fires": "dragging the hours (landing)",
    "on": "now, hour ring",
@@ -870,7 +882,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The thumb taps the word NOW. The hour runs back to now over this bar",
+   "do": "A tap on the word NOW. The hour runs back to now over this bar",
    "touch": "tap",
    "fires": "hour to hour",
    "on": "now",
@@ -923,8 +935,8 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "The film camera starts into the phone's screen. It arrives on sizes:phone",
-   "camera": "push",
+   "do": "The frame starts to ease back from the ring. The whole iPhone pane stands in the frame on sizes:phone",
+   "camera": "pull back",
    "shot": 3
   },
   {
@@ -939,7 +951,7 @@
    "found": "K",
    "fixed": false,
    "cut": false,
-   "do": "A drop swells under the cloud and lets go on the beat, as the screen fills the frame",
+   "do": "A drop swells under the cloud and lets go on the beat, as the whole pane comes into the frame",
    "fires": "drip",
    "on": "rainbow",
    "instant": "the let-go",
@@ -957,7 +969,7 @@
    "found": "S",
    "fixed": true,
    "cut": false,
-   "do": "The phone's pane is the whole frame. The pane starts to widen",
+   "do": "The iPhone pane is the frame's whole height. The pane starts to widen",
    "camera": "widen",
    "fires": "size to size",
    "on": "now",
@@ -1767,7 +1779,7 @@
    "found": "X",
    "fixed": false,
    "cut": false,
-   "do": "The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen",
+   "do": "The pane reaches iPhone size and stays in the frame",
    "fires": "size to size",
    "on": "now",
    "shot": 20
@@ -1784,7 +1796,7 @@
    "found": "X",
    "fixed": false,
    "cut": false,
-   "do": "The sun breaks under the cloud on the phone's screen",
+   "do": "The sun breaks under the cloud",
    "fires": "sunbreak",
    "on": "rainbow",
    "instant": "start of the rise",
@@ -1802,7 +1814,10 @@
    "found": "X",
    "fixed": true,
    "cut": false,
-   "do": "The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut",
+   "do": "The last kick. The interface is gone and the pane starts to widen: the app's world alone. Not a cut",
+   "camera": "widen",
+   "fires": "size to size",
+   "on": "now",
    "shot": 20
   },
   {
@@ -1817,7 +1832,7 @@
    "found": ".",
    "fixed": false,
    "cut": false,
-   "do": "The phone is down. The real bow stands over the street, where the app said",
+   "do": "The pane is the whole frame: the evening sea and sky, the cloud and its bow, no interface",
    "shot": 20
   },
   {
@@ -1830,7 +1845,7 @@
    "found": null,
    "fixed": false,
    "cut": false,
-   "do": "The ring-out. The shot holds and the world does not freeze: the walker walks on, the rain thins, the bow stands. To frame 6599",
+   "do": "The ring-out. The shot holds and the world does not freeze: the rain falls, the water moves, the bow stands. To frame 6599",
    "shot": 20
   }
  ],

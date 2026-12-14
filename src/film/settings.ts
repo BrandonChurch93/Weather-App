@@ -266,6 +266,20 @@ export const ADDRESS_NAMES_IN_THE_APP = true;
  * twice, bare and whole, and crossed as one picture; a change of `ui` costs the app about 60 s a frame here.
  * The whole mend is the app's: the canvas's panels and icons carrying the share (`WorldPanel.phase`).
  */
+/**
+ * LAB, street-free (D1815, D1816): at the film's end the interface leaves over `leavesBeats` from `return:hand` by the
+ * app's own `unform` (`ui=<share>`), down to `share` and no further. The week's plates on the water are the world's
+ * and stay (measured Dec 14, 2026: they stand at `ui=0` and at `ui=0.001` alike). Starting numbers.
+ */
+export const BARE_WORLD = { share: 0.001, leavesBeats: 2 } as const;
+
+/**
+ * LAB (D1816, 4): the touch with no finger and no cursor. While the ring's point of light is carried, a soft glow
+ * stands on it: `radius` in shares of the pane's width from rest to its most, `strength` its most, `edge` the share
+ * of the carry over which it comes and goes. Film only. Starting numbers.
+ */
+export const BEAD_GLOW = { radius: [0.05, 0.085], strength: 0.9, edge: 0.18, colour: '255,244,214' } as const;
+
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**

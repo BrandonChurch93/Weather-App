@@ -4,13 +4,11 @@
 // the phone and pulls out of its screen (joins, not cuts).
 
 import { cueFrame, shotAt } from '../timeline';
-import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
+import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, FILM_PAGE } from '../settings';
 import { BAR_FRAMES,
-  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, fillsHeight, lerp, paneHeightAt, phoneBody, phonePane, placed, share, sizeOf, state, swell, widening,
+  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, fillsHeight, lerp, placed, share, sizeOf, state, swell, widening,
   type Rect, type ShotState,
 } from './common';
-import { streetFrame } from './street';
-import { handFor } from './bodies';
 
 /** The frame the bow lands on in the last shot: 43.3. From it the frame pulls back. */
 export const PULL_BACK_FROM = '43.3';
@@ -106,18 +104,14 @@ export function shotState(frame: number): ShotState {
       layer,
     });
   }
-  // Out of the phone's screen, to 0.40 m from the phone on `return:hand`.
-  const out = swell(share(frame, iphone, cueFrame('return:hand')));
-  const pane = phonePane(lerp(FILM_PAGE.height, paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M), out));
-  layer.street = streetFrame(frame, true);
-  layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.bodies = handFor(phoneBody(pane), pane, null, 0, out);
-  layer.frost = 1 - out;
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
+  // LAB, street-free (D1815): the pane stays in the frame at iPhone size, on the frosted stage, to `return:hand`. No phone, no street.
+  const size = sizeOf('iphone');
+  layer.stage = { corner: (STAGE.corner.iphone * FILM_PAGE.height) / size.height };
+  layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'closeups', shot.shot, {
     address: addressOf('now', { kind: shot.kind, size: 'iphone' }),
-    appFrame: sizeOf('iphone'),
-    camera: { move: 'pull out', lensMm: HAND_LENS_MM, distanceM: lerp((HAND_DISTANCE_M * paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M)) / FILM_PAGE.height, HAND_DISTANCE_M, out), share: share(frame, iphone, cueFrame('return:hand')), pane },
+    appFrame: size,
+    camera: { move: 'hold', lensMm: null, distanceM: null, share: share(frame, iphone, cueFrame('return:hand')), pane: fillsHeight(size.width, size.height) },
     layer,
   });
 }

@@ -1,14 +1,15 @@
-// Part 2, `home`: frames 549 to 1096. The phone, one step nearer on the cut
-// and held by nothing; its screen lights through bar 5, the home screen
-// wakes, a glint crosses the icon labelled `app.shortName`, the thumb presses
-// it and it swells until its blue fills the pane (a join, not a cut).
+// Part 2, `home` (the name waits for the kit's correction; D1815: the street and the phone are cut): frames 549 to
+// 1096. LAB, street-free: from the close framing of the cloud the frame pulls back over bars 5 and 6 to the whole
+// Desktop frame, the app's evening sea and sky with no interface, and holds there to the app's opening on 9.1.
+// `homePane`, `cloudBreathAt` and `iconRect` stay for the files that read them; no shot draws a phone.
 
 import { cueFrame, shotAt } from '../timeline';
 import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION } from '../settings';
-import { BAR_FRAMES, BEAT_FRAMES, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, state, swell, type Rect, type ShotState } from './common';
-import { streetFrame } from './street';
+import { APP_STAND_IN, BEAT_FRAMES, CENTRE, addressOf, drift, emptyLayer, lerp, paneHeightAt, phonePane, placed, share, sizeOf, state, swell, type Rect, type ShotState } from './common';
 import { walkAt } from '../street';
-import { handFor } from './bodies';
+import { CLOSEUP, FILM_PAGE } from '../settings';
+import { ENLARGED_STAND_IN, closePush } from './closeups';
+import { partAt } from '../timeline';
 
 /** The pane of shot 2 on a frame: 0.55 m away, with the slow push from the press. */
 export function homePane(frame: number): Rect {
@@ -36,54 +37,20 @@ export function iconRect(pane: Rect): Rect {
 }
 
 export function shotState(frame: number): ShotState {
-  const pane = homePane(frame);
-  const wake = share(frame, cueFrame('home:wake'), cueFrame('home:wake') + BEAT_FRAMES);
-  const grow = swell(share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')));
-  const rest = iconRect(pane);
-  const glintAt = (frame - cueFrame('home:glint')) / (BEAT_FRAMES * HOME_MOTION.glintBeats);
-  // The press: down on the frame of the tap's beat, deepest halfway through, whole again as the swell takes over.
-  const pressed = (frame - cueFrame('home:tap')) / (BEAT_FRAMES * HOME_MOTION.pressBeats);
-  const press = pressed >= 0 && pressed < 1 ? 1 - (1 - HOME_MOTION.pressScale) * Math.sin(Math.PI * pressed) : 1;
-  const sheenAt = ((frame - cueFrame('home:wake')) / BAR_FRAMES) * HOME_MOTION.sheenIconsPerBar;
+  const part = partAt(frame);
+  const wide = cueFrame('home:glint');
+  // The pull back: from the close framing as shot 1 leaves it (its push at 5.1) to the whole frame on 7.1, the way the last shot pulls back.
+  const t = swell(share(frame, part.from_frame, wide));
+  const from = CLOSEUP.scale * closePush(part.from_frame, 0);
+  const scale = Math.exp(lerp(Math.log(from), 0, t)) * (frame < wide ? 1 : drift(frame, wide));
+  const pane = placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, { x: 0.5, y: lerp(CLOSEUP.centre.y, 0.5, t) }, CENTRE);
   const layer = emptyLayer();
-  layer.street = streetFrame(frame, true);
-  layer.phone = { body: phoneBody(pane), pane, screen: frame < cueFrame('home:wake') ? 'asleep' : 'home', wake };
-  layer.icon =
-    frame < cueFrame('home:wake')
-      ? null
-      : {
-          rect: {
-            x: lerp(rest.x, pane.x, grow),
-            y: lerp(rest.y, pane.y, grow),
-            width: lerp(rest.width, pane.width, grow),
-            height: lerp(rest.height, pane.height, grow),
-          },
-          labelKey: 'app.shortName',
-          glint: glintAt >= 0 && glintAt < 1 ? glintAt : 0,
-          swell: grow,
-          press,
-          cloudBreath: cloudBreathAt(frame),
-        };
-  const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
-  layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;
-  // The ripple of the press runs for one beat from the tap and is then gone: it no longer stands on the plain blue
-  // at the end of the swell (SEEN on the stills of Dec 12, 2026, frames 1082 to 1092).
-  layer.touch = frame >= cueFrame('home:tap') && frame < cueFrame('home:tap') + BEAT_FRAMES ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('home:tap') + BEAT_FRAMES) } : null;
-  // The thumb: from rest to the icon over the beat before the tap, down through the press, back over the next beat.
-  const tap = cueFrame('home:tap');
-  const pressEnd = tap + BEAT_FRAMES * HOME_MOTION.pressBeats;
-  const reach = frame < tap ? swell(share(frame, tap - BEAT_FRAMES, tap)) : frame < pressEnd ? 1 : 1 - swell(share(frame, pressEnd, pressEnd + BEAT_FRAMES));
-  layer.bodies = handFor(phoneBody(pane), pane, { x: rest.x + rest.width / 2, y: rest.y + rest.height / 2 }, reach);
-  layer.standIns = [...layer.street.standIns, 'home screen', 'icon sheen', 'icon glint', 'icon press', 'hand box', 'thumb point'];
-  const moving = false;
+  layer.standIns = frame < wide ? [ENLARGED_STAND_IN, APP_STAND_IN] : [APP_STAND_IN];
   return state(frame, 'home', shotAt(frame).shot, {
-    camera: {
-      move: moving ? 'rise' : frame < cueFrame('home:tap') ? 'hold' : 'drift',
-      lensMm: HOME_LENS_MM,
-      distanceM: HOME_DISTANCE_M,
-      share: share(frame, cueFrame('home:phone'), cueFrame('opens:arrive') - 1),
-      pane: null,
-    },
+    address: addressOf('now', { size: 'desktop' }),
+    appFrame: sizeOf('desktop'),
+    interface: false,
+    camera: { move: frame < wide ? 'pull back' : 'drift', lensMm: frame < wide ? lerp(85, 50, t) : 50, distanceM: null, share: share(frame, part.from_frame, part.to_frame - 1), pane },
     layer,
   });
 }

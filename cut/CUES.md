@@ -8,27 +8,27 @@ Made by `npm run cut` from `cut/cues.json` and `cut/MAP.json`. Never edited by h
 - The music there: what the map has on that eighth note. "nothing new" means no drum hit starts there.
 - The part `prompt` is before the music, in the With Prompt cut only, and has no cue here.
 
-## Part 1. The street
+## Part 1. The cloud, close (was the street)
 
 Frames 0 to 548, 9.150 s, bars 1 to 4.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished picture: the wet street in low gold light, the walker from behind. A hard cut: shot 1 starts. |
-| `street:drops` | 2.1 | 2.295 | 137 | nothing new | The first drops land on the street and on the walker's shoulders. |
-| `street:rain` | 3.1 | 4.581 | 274 | nothing new | The rain comes on: rings spread in the puddles, the lights slide on the wet ground, the walker's shoulders darken. |
-| `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The walker's hand goes to a pocket. |
+| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet. A hard cut: shot 1 starts. Held off from here until a cue fires them: bow.shoot. |
+| `street:drops` | 2.1 | 2.295 | 137 | nothing new | A drop swells under the cloud and lets go on the beat. Fires drip on rainbow (on the beat: the let-go). |
+| `street:rain` | 3.1 | 4.581 | 274 | nothing new | A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |
+| `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The frame goes on closing on the cloud, slowly. |
 
-## Part 2. The home screen
+## Part 2. The sea and sky (was the home screen)
 
 Frames 549 to 1096, 9.133 s, bars 5 to 8.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: the phone comes up into the frame, held in the hand, the street soft behind. A hard cut: shot 2 starts. |
-| `home:wake` | 6.1 | 11.438 | 686 | nothing new | The screen lights: an ordinary home screen of dark glass icons, one icon in colour. |
-| `home:glint` | 7.1 | 13.724 | 823 | nothing new | A glint crosses the app's icon; the walk eases to rest over this bar. Fires glint on home screen icon. |
-| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane. Fixed: it may not be moved. Fires opening, film on home screen icon. Touch: tap. |
+| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1. Film camera: pull back. |
+| `home:wake` | 6.1 | 11.438 | 686 | nothing new | The sun breaks under the cloud and its light crosses the water. Fires sunbreak on rainbow (on the beat: start of the rise). |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain. Fires gust on rainbow. |
+| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | A drop lets go under the cloud, two beats before the beat enters. Fixed: it may not be moved. Fires drip on rainbow (on the beat: the let-go). |
 
 ## Part 3. The app opens
 
@@ -36,23 +36,23 @@ Frames 1097 to 1508, 6.867 s, bars 9 to 11.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `opens:arrive` | 9.1 | 18.295 | 1097 | kick | The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10. Fixed: it may not be moved. Fires opening, first launch on now. Held off from here until a cue fires them: bow.shoot. |
+| `opens:arrive` | 9.1 | 18.295 | 1097 | kick | Cut, on the first kick: the app opens at iPhone size, alone in the frame. Its first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10. A hard cut: shot 2 starts. Fixed: it may not be moved. Fires opening, first launch on now. Held off from here until a cue fires them: bow.shoot. |
 | `opens:rain` | 10.1 | 20.581 | 1234 | kick | Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart. Fires opening, first launch (beat 5) on rainbow. |
 | `opens:bow` | 11.1 | 22.866 | 1371 | kick | The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
 
-## Part 4. In the hand
+## Part 4. The ring of hours (was in the hand)
 
 Frames 1509 to 2056, 9.133 s, bars 12 to 15.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `hand:close` | 12.1 | 25.152 | 1509 | kick | Cut: closer on the phone, over the thumb. The thumb is down on the point of light labelled NOW and starts to carry it round the ring. A hard cut: shot 3 starts. Fires dragging the hours on now, hour ring. Touch: drag start. |
-| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The thumb lets go. The point lands on the hour, 3 hours on, in the night. The sky has followed. Fires dragging the hours (landing) on now, hour ring. Touch: drag end. |
-| `hand:now` | 13.1 | 27.438 | 1646 | kick | The thumb taps the word NOW. The hour runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
+| `hand:close` | 12.1 | 25.152 | 1509 | kick | Cut: closer on the ring of hours. The point of light labelled NOW is taken and starts to be carried round the ring. A hard cut: shot 3 starts. Fires dragging the hours on now, hour ring. Touch: drag start. |
+| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The point is let go. It lands on the hour, 3 hours on, in the night. The sky has followed. Fires dragging the hours (landing) on now, hour ring. Touch: drag end. |
+| `hand:now` | 13.1 | 27.438 | 1646 | kick | A tap on the word NOW. The hour runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
 | `hand:bow` | 13.3 | 28.581 | 1714 | kick | The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
 | `hand:gust` | 14.1 | 29.724 | 1783 | kick | Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |
-| `hand:push` | 15.1 | 32.009 | 1920 | kick | The film camera starts into the phone's screen. It arrives on sizes:phone. Film camera: push. |
-| `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat, as the screen fills the frame. Fires drip on rainbow (on the beat: the let-go). |
+| `hand:push` | 15.1 | 32.009 | 1920 | kick | The frame starts to ease back from the ring. The whole iPhone pane stands in the frame on sizes:phone. Film camera: pull back. |
+| `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat, as the whole pane comes into the frame. Fires drip on rainbow (on the beat: the let-go). |
 
 ## Part 5. Three sizes
 
@@ -60,7 +60,7 @@ Frames 2057 to 2468, 6.867 s, bars 16 to 18.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The phone's pane is the whole frame. The pane starts to widen. Fixed: it may not be moved. Fires size to size on now. Film camera: widen. |
+| `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The iPhone pane is the frame's whole height. The pane starts to widen. Fixed: it may not be moved. Fires size to size on now. Film camera: widen. |
 | `sizes:ipad` | 16.3 | 35.438 | 2126 | nothing new | The pane reaches iPad size on the roll and keeps widening. Fires size to size on now. |
 | `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | The pane reaches desktop size on the drop. Desktop Now. Fixed: it may not be moved. |
 | `sizes:sun` | 17.3 | 37.724 | 2263 | kick | The sun breaks again across the wide water. Fires sunbreak on rainbow. |
@@ -127,25 +127,25 @@ Frames 4389 to 6170, 29.700 s, bars 33 to 45.
 | `closeups:bow` | 43.2 | 96.581 | 5794 | kick | The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). Film camera: pull back. |
 | `closeups:desktop` | 44.1 | 98.295 | 5897 | kick and snare | The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow. Fires form on now, desktop. |
 | `closeups:ipad` | 44.3 | 99.438 | 5966 | kick and snare | The pane reaches iPad size and keeps narrowing. Fires size to size on now. |
-| `closeups:iphone` | 45.1 | 100.581 | 6034 | kick and snare | The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen. Fires size to size on now. |
-| `closeups:sun` | 45.3 | 101.724 | 6103 | kick and snare | The sun breaks under the cloud on the phone's screen. Fires sunbreak on rainbow (on the beat: start of the rise). |
+| `closeups:iphone` | 45.1 | 100.581 | 6034 | kick and snare | The pane reaches iPhone size and stays in the frame. Fires size to size on now. |
+| `closeups:sun` | 45.3 | 101.724 | 6103 | kick and snare | The sun breaks under the cloud. Fires sunbreak on rainbow (on the beat: start of the rise). |
 
-## Part 9. The return
+## Part 9. The world alone (was the return)
 
 Frames 6171 to 6599, 7.150 s, bars 46 to 46.
 
 | Cue | Bar and beat | Seconds | Frame | The music there | What happens |
 | --- | --- | --- | --- | --- | --- |
-| `return:hand` | 46.1 | 102.867 | 6171 | kick and snare | The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut. Fixed: it may not be moved. |
-| `return:bow` | 46.3 | 104.009 | 6240 | nothing new | The phone is down. The real bow stands over the street, where the app said. |
-| `return:hold` | 105.152 s | 105.152 | 6309 | the ring-out | The ring-out. The shot holds and the world does not freeze: the walker walks on, the rain thins, the bow stands. To frame 6599. |
+| `return:hand` | 46.1 | 102.867 | 6171 | kick and snare | The last kick. The interface is gone and the pane starts to widen: the app's world alone. Not a cut. Fixed: it may not be moved. Fires size to size on now. Film camera: widen. |
+| `return:bow` | 46.3 | 104.009 | 6240 | nothing new | The pane is the whole frame: the evening sea and sky, the cloud and its bow, no interface. |
+| `return:hold` | 105.152 s | 105.152 | 6309 | the ring-out | The ring-out. The shot holds and the world does not freeze: the rain falls, the water moves, the bow stands. To frame 6599. |
 
 ## The shots
 
 | Shot | Starts on | Part | From | First frame | Last frame | Frames | Seconds | Beats |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `street:open` | street | 1.1 | 0 | 548 | 549 | 9.150 | 16 |
-| 2 | `home:phone` | home, opens | 5.1 | 549 | 1508 | 960 | 16.000 | 28 |
+| 1 | `street:open` | street, home | 1.1 | 0 | 1096 | 1097 | 18.283 | 32 |
+| 2 | `opens:arrive` | opens | 9.1 | 1097 | 1508 | 412 | 6.867 | 12 |
 | 3 | `hand:close` | hand, sizes | 12.1 | 1509 | 2468 | 960 | 16.000 | 28 |
 | 4 | `tour:night` | tour | 19.1 | 2469 | 2742 | 274 | 4.567 | 8 |
 | 5 | `tour:week` | tour | 21.1 | 2743 | 3016 | 274 | 4.567 | 8 |

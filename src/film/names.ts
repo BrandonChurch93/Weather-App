@@ -7,7 +7,7 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS } from './settings';
+import { BARE_WORLD, CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_LEAVES, INTERFACE_RETURNS } from './settings';
 import { closeViewAt } from './shots/closeups';
 
 const BEATS_PER_BAR = 4;
@@ -65,6 +65,13 @@ export function withCaptureNames(address: string, frame: number): string {
 export function interfaceShown(frame: number): number {
   const state = shotState(frame);
   if (state.address === null || !state.interface) return 0;
+  // LAB, street-free (D1815, D1816): from the last kick the interface leaves by the app's own `unform` (`ui=<share>`);
+  // the share stops just over 0, so the app is not asked to change `ui` itself on the way (settings: INTERFACE_RETURNS).
+  const last = cueFrame('return:hand');
+  if (frame >= last) {
+    const left = Math.max(1 - ((motionBars(frame) - motionBars(last)) * BEATS_PER_BAR) / BARE_WORLD.leavesBeats, 0);
+    return Math.max(BARE_WORLD.share, round(left * left * (3 - 2 * left)));
+  }
   const back = cueFrame(INTERFACE_RETURNS.cue);
   if (frame < back) {
     const gone = cueFrame(INTERFACE_LEAVES.cue);

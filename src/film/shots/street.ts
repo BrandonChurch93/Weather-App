@@ -1,36 +1,25 @@
-// Part 1, `street`: frames 0 to 548. The kit's named fallback: the phone, dark,
-// held by nothing, against the still street plate; the first drops land on its
-// glass on `street:drops`. What the street shows is `streetFrame` of
-// `src/film/street/`; this file places it in the shot.
+// Part 1, `street` (the name waits for the kit's correction; D1815, Dec 14, 2026: the street is cut from the film):
+// frames 0 to 548. LAB, street-free: the app's own glass cloud, close, in the evening rain of the moment, with no
+// interface, no device and no street. The framing is the last shot's own close framing (`closePane`), pushed slowly.
+// `streetFrame` is still handed on for the files that read it; no shot draws it.
 
-import { cueFrame, partAt, shotAt } from '../timeline';
+import { partAt, shotAt } from '../timeline';
 import { streetFrame } from '../street';
-import { STREET } from '../street/settings';
-import { BODIES } from '../settings';
-import { emptyLayer, lerp, share, state, swell, type ShotState } from './common';
-import { handFor, walkerBoxes } from './bodies';
+import { CAMERA } from '../settings';
+import { APP_STAND_IN, addressOf, emptyLayer, share, sizeOf, state, type ShotState } from './common';
+import { ENLARGED_STAND_IN, closePane, closePush } from './closeups';
 
 export { streetFrame };
 
 export function shotState(frame: number): ShotState {
   const part = partAt(frame);
   const layer = emptyLayer();
-  const street = streetFrame(frame);
-  layer.street = street;
-  layer.phone = street.phone ? { body: street.phone.body, pane: street.phone.pane, screen: 'asleep', wake: 0 } : null;
-  // The person: over the walker's shoulder, the hand holding the dark phone. Boxes, named in the stand-ins.
-  const walker = walkerBoxes(STREET.lensMm, BODIES.walker.street.distanceM, BODIES.walker.street.offsetM, 2 * street.walk);
-  layer.bodies = street.phone ? { ...handFor(street.phone.body, street.phone.pane), walker } : { walker, hand: [], thumb: null, opacity: 1 };
-  layer.standIns = [...street.standIns, 'walker box', ...(street.phone ? ['hand box', 'thumb point'] : [])];
-  const rising = frame >= cueFrame('street:pocket');
+  layer.standIns = [ENLARGED_STAND_IN, APP_STAND_IN];
   return state(frame, part.id, shotAt(frame).shot, {
-    camera: {
-      move: rising ? 'rise' : 'follow',
-      lensMm: STREET.lensMm,
-      distanceM: lerp(STREET.distanceM, STREET.rise.toDistanceM, swell(share(frame, cueFrame('street:pocket'), part.to_frame))),
-      share: share(frame, part.from_frame, part.to_frame - 1),
-      pane: null,
-    },
+    address: addressOf('now', { size: 'desktop' }),
+    appFrame: sizeOf('desktop'),
+    interface: false,
+    camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, part.from_frame), share: share(frame, part.from_frame, part.to_frame - 1), pane: closePane(frame, part.from_frame) },
     layer,
   });
 }

@@ -9,6 +9,7 @@ import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
+import { BEAD_GLOW } from './settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
@@ -265,6 +266,18 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const size = 2 * pane.width * (RIPPLE.radius[0] + (RIPPLE.radius[1] - RIPPLE.radius[0]) * layer.touch.share);
         const strength = RIPPLE.strength * (1 - layer.touch.share);
         box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;border:3px solid rgba(255,255,255,${strength});box-shadow:0 0 18px rgba(255,255,255,${strength * 0.6}),inset 0 0 18px rgba(255,255,255,${strength * 0.4});`, 'touch');
+      } else if (layer.touch && layer.touch.kind === 'drag' && stage && stage.pane) {
+        // LAB (D1816, 4): no finger, no cursor. While the ring's point of light is carried its own glow is brighter
+        // and a little larger: one soft round light on the point (the film page moves it onto the app's own mark).
+        const pane = stage.pane;
+        const carried = layer.touch.share;
+        const lit = Math.min(carried / BEAD_GLOW.edge, (1 - carried) / BEAD_GLOW.edge, 1);
+        const ease = lit * lit * (3 - 2 * lit);
+        const size = 2 * pane.width * (BEAD_GLOW.radius[0] + (BEAD_GLOW.radius[1] - BEAD_GLOW.radius[0]) * ease);
+        const strength = BEAD_GLOW.strength * ease;
+        const at = touchPlace(pane, null, carried);
+        const c = BEAD_GLOW.colour;
+        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,rgba(${c},${strength.toFixed(4)}) 0%,rgba(${c},${(strength * 0.42).toFixed(4)}) 22%,rgba(${c},${(strength * 0.12).toFixed(4)}) 50%,rgba(${c},0) 70%);`, 'touch');
       }
       if (layer.bodies && layer.bodies.thumb) {
         // The thumb, a point over the glass: at rest on the lower right, carried to each touch by the frame's state.

@@ -10,34 +10,34 @@
   {"id": "prompt", "name": "Part 0. The prompt (With Prompt cut only, before the music)", "cues": [
 
   ]},
-  {"id": "street", "name": "Part 1. The street", "cues": [
-   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished picture: the wet street in low gold light, the walker from behind", "expect": "quiet", "cut": true},
-   {"at": "2.1", "id": "street:drops", "do": "The first drops land on the street and on the walker's shoulders", "expect": "quiet"},
-   {"at": "3.1", "id": "street:rain", "do": "The rain comes on: rings spread in the puddles, the lights slide on the wet ground, the walker's shoulders darken", "expect": "quiet"},
-   {"at": "4.1", "id": "street:pocket", "do": "The walker's hand goes to a pocket", "expect": "quiet"}
+  {"id": "street", "name": "Part 1. The cloud, close (was the street)", "cues": [
+   {"at": "1.1", "id": "street:open", "do": "Frame 0. Cut in on the finished picture: the app's glass cloud, close, in the evening rain of the moment over the water. No interface, no device. No bow yet", "expect": "quiet", "cut": true, "hold": ["bow.shoot"]},
+   {"at": "2.1", "id": "street:drops", "do": "A drop swells under the cloud and lets go on the beat", "expect": "quiet", "fires": "drip", "on": "rainbow", "instant": "the let-go"},
+   {"at": "3.1", "id": "street:rain", "do": "A gust leans the rain and a cat's paw crosses the water", "expect": "quiet", "fires": "gust", "on": "rainbow"},
+   {"at": "4.1", "id": "street:pocket", "do": "The frame goes on closing on the cloud, slowly", "expect": "quiet"}
   ]},
-  {"id": "home", "name": "Part 2. The home screen", "cues": [
-   {"at": "5.1", "id": "home:phone", "do": "Cut: the phone comes up into the frame, held in the hand, the street soft behind", "expect": "quiet", "cut": true},
-   {"at": "6.1", "id": "home:wake", "do": "The screen lights: an ordinary home screen of dark glass icons, one icon in colour", "expect": "quiet"},
-   {"at": "7.1", "id": "home:glint", "do": "A glint crosses the app's icon; the walk eases to rest over this bar", "expect": "quiet", "fires": "glint", "on": "home screen icon"},
-   {"at": "8.3", "id": "home:tap", "do": "The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane", "expect": "quiet", "fixed": true, "touch": "tap", "fires": "opening, film", "on": "home screen icon"}
+  {"id": "home", "name": "Part 2. The sea and sky (was the home screen)", "cues": [
+   {"at": "5.1", "id": "home:phone", "do": "Not a cut: the frame starts to pull back from the cloud. It reaches the whole evening sea and sky on 7.1", "expect": "quiet", "camera": "pull back"},
+   {"at": "6.1", "id": "home:wake", "do": "The sun breaks under the cloud and its light crosses the water", "expect": "quiet", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"},
+   {"at": "7.1", "id": "home:glint", "do": "The whole frame: the app's evening sea and sky, the cloud small over the water, no interface. A gust leans the rain", "expect": "quiet", "fires": "gust", "on": "rainbow"},
+   {"at": "8.3", "id": "home:tap", "do": "A drop lets go under the cloud, two beats before the beat enters", "expect": "quiet", "fixed": true, "fires": "drip", "on": "rainbow", "instant": "the let-go"}
   ]},
   {"id": "opens", "name": "Part 3. The app opens", "cues": [
-   {"at": "9.1", "id": "opens:arrive", "do": "The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10", "expect": "kick", "fixed": true, "fires": "opening, first launch", "on": "now", "hold": ["bow.shoot"]},
+   {"at": "9.1", "id": "opens:arrive", "do": "Cut, on the first kick: the app opens at iPhone size, alone in the frame. Its first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10", "expect": "kick", "fixed": true, "cut": true, "fires": "opening, first launch", "on": "now", "hold": ["bow.shoot"]},
    {"at": "10.1", "id": "opens:rain", "do": "Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart", "expect": "kick", "fires": "opening, first launch (beat 5)", "on": "rainbow"},
    {"at": "11.1", "id": "opens:bow", "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"}
   ]},
-  {"id": "hand", "name": "Part 4. In the hand", "cues": [
-   {"at": "12.1", "id": "hand:close", "do": "Cut: closer on the phone, over the thumb. The thumb is down on the point of light labelled NOW and starts to carry it round the ring", "expect": "kick", "cut": true, "touch": "drag start", "fires": "dragging the hours", "on": "now, hour ring"},
-   {"at": "12.3", "id": "hand:turn", "do": "The thumb lets go. The point lands on the hour, 3 hours on, in the night. The sky has followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, hour ring"},
-   {"at": "13.1", "id": "hand:now", "do": "The thumb taps the word NOW. The hour runs back to now over this bar", "expect": "kick", "touch": "tap", "fires": "hour to hour", "on": "now"},
+  {"id": "hand", "name": "Part 4. The ring of hours (was in the hand)", "cues": [
+   {"at": "12.1", "id": "hand:close", "do": "Cut: closer on the ring of hours. The point of light labelled NOW is taken and starts to be carried round the ring", "expect": "kick", "cut": true, "touch": "drag start", "fires": "dragging the hours", "on": "now, hour ring"},
+   {"at": "12.3", "id": "hand:turn", "do": "The point is let go. It lands on the hour, 3 hours on, in the night. The sky has followed", "expect": "kick", "touch": "drag end", "fires": "dragging the hours (landing)", "on": "now, hour ring"},
+   {"at": "13.1", "id": "hand:now", "do": "A tap on the word NOW. The hour runs back to now over this bar", "expect": "kick", "touch": "tap", "fires": "hour to hour", "on": "now"},
    {"at": "13.3", "id": "hand:bow", "do": "The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later"},
    {"at": "14.1", "id": "hand:gust", "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water", "expect": "kick", "fires": "gust", "on": "rainbow"},
-   {"at": "15.1", "id": "hand:push", "do": "The film camera starts into the phone's screen. It arrives on sizes:phone", "expect": "kick", "camera": "push"},
-   {"at": "15.3", "id": "hand:drip", "do": "A drop swells under the cloud and lets go on the beat, as the screen fills the frame", "expect": "kick", "fires": "drip", "on": "rainbow", "instant": "the let-go"}
+   {"at": "15.1", "id": "hand:push", "do": "The frame starts to ease back from the ring. The whole iPhone pane stands in the frame on sizes:phone", "expect": "kick", "camera": "pull back"},
+   {"at": "15.3", "id": "hand:drip", "do": "A drop swells under the cloud and lets go on the beat, as the whole pane comes into the frame", "expect": "kick", "fires": "drip", "on": "rainbow", "instant": "the let-go"}
   ]},
   {"id": "sizes", "name": "Part 5. Three sizes", "cues": [
-   {"at": "16.1", "id": "sizes:phone", "do": "The phone's pane is the whole frame. The pane starts to widen", "expect": "snare", "fixed": true, "camera": "widen", "fires": "size to size", "on": "now"},
+   {"at": "16.1", "id": "sizes:phone", "do": "The iPhone pane is the frame's whole height. The pane starts to widen", "expect": "snare", "fixed": true, "camera": "widen", "fires": "size to size", "on": "now"},
    {"at": "16.3", "id": "sizes:ipad", "do": "The pane reaches iPad size on the roll and keeps widening", "expect": "none", "fires": "size to size", "on": "now"},
    {"at": "17.1", "id": "sizes:desktop", "do": "The pane reaches desktop size on the drop. Desktop Now", "expect": "kick", "fixed": true},
    {"at": "17.3", "id": "sizes:sun", "do": "The sun breaks again across the wide water", "expect": "kick", "fires": "sunbreak", "on": "rainbow"},
@@ -89,13 +89,13 @@
    {"at": "43.2", "id": "closeups:bow", "do": "The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back", "expect": "kick", "fires": "bow.shoot", "on": "rainbow", "instant": "launch; the landing is 1 beat later", "camera": "pull back"},
    {"at": "44.1", "id": "closeups:desktop", "do": "The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow", "expect": "kick", "fires": "form", "on": "now, desktop"},
    {"at": "44.3", "id": "closeups:ipad", "do": "The pane reaches iPad size and keeps narrowing", "expect": "kick", "fires": "size to size", "on": "now"},
-   {"at": "45.1", "id": "closeups:iphone", "do": "The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen", "expect": "kick", "fires": "size to size", "on": "now"},
-   {"at": "45.3", "id": "closeups:sun", "do": "The sun breaks under the cloud on the phone's screen", "expect": "kick", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"}
+   {"at": "45.1", "id": "closeups:iphone", "do": "The pane reaches iPhone size and stays in the frame", "expect": "kick", "fires": "size to size", "on": "now"},
+   {"at": "45.3", "id": "closeups:sun", "do": "The sun breaks under the cloud", "expect": "kick", "fires": "sunbreak", "on": "rainbow", "instant": "start of the rise"}
   ]},
-  {"id": "return", "name": "Part 9. The return", "cues": [
-   {"at": "46.1", "id": "return:hand", "do": "The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut", "expect": "kick", "fixed": true},
-   {"at": "46.3", "id": "return:bow", "do": "The phone is down. The real bow stands over the street, where the app said", "expect": "none"},
-   {"at_s": 105.152, "id": "return:hold", "do": "The ring-out. The shot holds and the world does not freeze: the walker walks on, the rain thins, the bow stands. To frame 6599", "expect": "none"}
+  {"id": "return", "name": "Part 9. The world alone (was the return)", "cues": [
+   {"at": "46.1", "id": "return:hand", "do": "The last kick. The interface is gone and the pane starts to widen: the app's world alone. Not a cut", "expect": "kick", "fixed": true, "camera": "widen", "fires": "size to size", "on": "now"},
+   {"at": "46.3", "id": "return:bow", "do": "The pane is the whole frame: the evening sea and sky, the cloud and its bow, no interface", "expect": "none"},
+   {"at_s": 105.152, "id": "return:hold", "do": "The ring-out. The shot holds and the world does not freeze: the rain falls, the water moves, the bow stands. To frame 6599", "expect": "none"}
   ]}
  ]
 }

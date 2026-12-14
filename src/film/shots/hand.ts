@@ -1,13 +1,14 @@
-// Part 4, `hand`: frames 1509 to 2056. Closer on the phone, over the thumb;
-// the thumb turns the hour ring and taps NOW; then the push into the screen,
-// which arrives on `sizes:phone` (a join, not a cut).
+// Part 4, `hand` (the name waits for the kit's correction; D1815): frames 1509 to 2056. LAB, street-free: closer
+// on the app's ring of hours, the iPhone frame larger than the film frame, on the frosted stage; the ring's point
+// is carried and NOW is tapped by the app's own scripted hand; then the frame eases back until the pane is the
+// frame's whole height on `sizes:phone` (a join, not a cut). No phone, no street, no thumb.
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_DISTANCE_M, HAND_HOURS, HAND_LENS_MM } from '../settings';
-import { APP_STAND_IN, addressOf, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
-import { streetFrame } from './street';
-import { handFor, touchPlace } from './bodies';
-import { BEAT_FRAMES } from './common';
+import { FILM_PAGE, HAND_HOURS, STAGE } from '../settings';
+import { APP_STAND_IN, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
+
+/** LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of its height that stands on the frame's middle (the ring's own middle). Starting numbers. */
+export const RING_CLOSE = { scale: 1.5, centreY: 0.55 } as const;
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {
@@ -24,38 +25,21 @@ function touchAt(frame: number): FilmLayer['touch'] {
 
 export function shotState(frame: number): ShotState {
   const push = cueFrame('hand:push');
-  const held = paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M);
-  const pushed = swell(share(frame, push, cueFrame('sizes:phone')));
-  const height = frame < push ? held * drift(frame, cueFrame('hand:close')) : lerp(held * drift(push, cueFrame('hand:close')), FILM_PAGE.height, pushed);
-  const pane = phonePane(height);
+  const size = sizeOf('iphone');
+  const back = swell(share(frame, push, cueFrame('sizes:phone')));
+  const held = RING_CLOSE.scale * drift(Math.min(frame, push), cueFrame('hand:close'));
+  const scale = lerp(held, 1, back);
+  const height = FILM_PAGE.height * scale;
+  const pane = placed((height * size.width) / size.height, height, { x: 0.5, y: lerp(RING_CLOSE.centreY, 0.5, back) }, CENTRE);
   const layer = emptyLayer();
-  layer.street = streetFrame(frame, true);
-  layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
+  layer.stage = { corner: (STAGE.corner.iphone * height) / size.height };
   layer.touch = touchAt(frame);
-  // The thumb: down on the ring's point from the cut and carried with it; off on `hand:turn`; down on NOW on `hand:now`.
-  const [close, turn, now] = [cueFrame('hand:close'), cueFrame('hand:turn'), cueFrame('hand:now')];
-  const half = BEAT_FRAMES / 2;
-  let to = touchPlace(pane, null, share(frame, close, turn));
-  let reach = 1;
-  if (frame >= turn && frame < now - half) reach = 1 - swell(share(frame, turn, turn + half));
-  else if (frame >= now - half) {
-    to = touchPlace(pane, null, 0);
-    reach = frame < now ? swell(share(frame, now - half, now)) : frame < now + half ? 1 : 1 - swell(share(frame, now + half, now + 2 * half));
-  }
-  layer.bodies = handFor(phoneBody(pane), pane, to, reach, 1 - pushed, frame < now - half ? 'ring' : 'now');
-  layer.frost = frame < push ? null : pushed;
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
+  layer.standIns = ['frosted stage', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
-    appFrame: sizeOf('iphone'),
+    appFrame: size,
     hoursAhead: hoursAhead(frame),
-    camera: {
-      move: frame < push ? 'drift' : 'push',
-      lensMm: HAND_LENS_MM,
-      distanceM: frame < push ? HAND_DISTANCE_M : lerp(HAND_DISTANCE_M, (HAND_DISTANCE_M * held) / FILM_PAGE.height, pushed),
-      share: frame < push ? share(frame, cueFrame('hand:close'), push) : share(frame, push, cueFrame('sizes:phone')),
-      pane,
-    },
+    camera: { move: frame < push ? 'drift' : 'pull back', lensMm: null, distanceM: null, share: frame < push ? share(frame, cueFrame('hand:close'), push) : share(frame, push, cueFrame('sizes:phone')), pane },
     layer,
   });
 }
