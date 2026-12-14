@@ -227,7 +227,7 @@ export const BORN = 'born';
 export const HELD_LIFT = 'liftedM';
 /**
  * LAB (the lead's D1440 item 9, Dec 13, 2026): a thing of the sea that goes across with what rises beneath it carries its REST place on
- * the ground in this one value, metres (x, then z): the family counts an icon's way off its plate from there, not from the gliding plate.
+ * the ground in this one value, metres (x, then z), on every frame it stands off that place (at rest it has no such value): the family counts an icon's way off its plate from there, not from the gliding plate.
  */
 export const REST_AT = 'restAt';
 /** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
@@ -515,7 +515,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const topWay = top ? wayOf(above!.traveller) : null, lag = topWay === null ? null : acrossBy(above!.traveller, !rising)!;
       const goes = (k: 0 | 2): number => (lag === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay! + (1 - lag)) : mix(at[k], top!.at.position[k], topWay! - lag));
       const x = goes(0), z = goes(2);
-      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, -tall / 2 - deep - (typeof over === 'number' ? over : 0), z], gone: thing.goneWays ?? null, rest: lag === null ? null : [at[0], at[2]] };
+      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, -tall / 2 - deep - (typeof over === 'number' ? over : 0), z], gone: thing.goneWays ?? null, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };
