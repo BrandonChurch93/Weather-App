@@ -491,7 +491,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const H = HAZE;
     return [
       ...piecesMade('I06', spanM, scale, px, where, ownLight, ringJoined, rays)!,
-      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: where === 'box' ? fogBarsList(scale, spanM) : frostWide(scale, spanM, spanM * H.bars[0].tube * 2, FROST), pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
+      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: frostWide(scale, spanM, spanM * H.bars[0].tube * 2, FROST) /* on the list too: Fog's list bars (fogBarsList) stood here as a dark hollow outline by night, the night seen through the upper bar, where Haze's list bars by day are pale and filled */, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
     ];
   }
   if (code === 'I29') {
