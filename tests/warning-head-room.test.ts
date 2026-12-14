@@ -64,10 +64,17 @@ describe('the Warning sheet: the top block keeps its room at every text size', (
 describe('the Warning sheet: the warning\'s name keeps clear of the close button at every text size', () => {
   const NAME = 'SEVERE THUNDERSTORM WARNING';
   it('the case as found: on a Short panel 320 wide the name is held under 1.15, and at 1 it is not held', () => {
-    expect(eventGrow('ipad', NAME, 320, 1)).toBe(1);
-    expect(eventGrow('ipad', NAME, 320, 1.15)).toBeLessThan(1.15);
-    expect(eventGrow('ipad', NAME, 320, 1.3)).toBe(eventGrow('ipad', NAME, 320, 1.15));
-    expect(eventGrow('ipad', NAME, 320, 1.3)).toBeGreaterThanOrEqual(1);
+    expect(eventGrow('ipad', NAME, 320, 1, 'short')).toBe(1);
+    expect(eventGrow('ipad', NAME, 320, 1.15, 'short')).toBeLessThan(1.15);
+    expect(eventGrow('ipad', NAME, 320, 1.3, 'short')).toBe(eventGrow('ipad', NAME, 320, 1.15, 'short'));
+    expect(eventGrow('ipad', NAME, 320, 1.3, 'short')).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Short draws the name at its own type size in the iPad panel\'s places: its width is Short\'s, so a wider panel lets it grow further (844 wide: a panel of 354)', () => {
+    expect(labelWide(NAME, 'short')).toBeLessThan(labelWide(NAME, 'ipad'));
+    expect(eventGrow('ipad', NAME, 354, 1.3, 'short')).toBeGreaterThan(eventGrow('ipad', NAME, 354, 1.3));
+    expect(eventGrow('ipad', NAME, 354, 1.3, 'short')).toBeGreaterThan(1.1);
+    expect(eventGrow('ipad', NAME, 354, 1.3, 'short')).toBeLessThan(1.3);
   });
 
   it('where the sheet is as wide as its picture the name grows with the page: Desktop, iPad and iPhone 393 at 1.3', () => {
@@ -93,6 +100,6 @@ describe('the Warning sheet: the warning\'s name keeps clear of the close button
   it('a sheet with no name holds nothing, and the sheet hands the heading the held size', () => {
     expect(eventGrow('iphone', undefined, 320, 1.3)).toBe(1.3);
     const sheet = readFileSync(new URL('../src/ui/screens/group3/sheet.tsx', import.meta.url), 'utf8');
-    expect(sheet).toMatch(/eventGrow=\{eventGrow\(layout, words\.event, wide, f\)\}/);
+    expect(sheet).toMatch(/eventGrow=\{eventGrow\(layout, words\.event, wide, f, frame\.layout\)\}/);
   });
 });

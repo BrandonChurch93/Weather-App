@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { controlName, copy } from '../../copy';
 import { Press } from '../../controls/Press';
 import { typeClass, whiteAt } from '../../type';
-import type { ScreenProps, ValueName, Values } from '../contract';
+import type { LayoutName, ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
 import { labelWide } from '../../frame/typeBox';
@@ -121,11 +121,12 @@ export const EVENT_CLOSE_CLEAR = 8;
  * size 1, touched its ring at 1.15 and ran under its cross at 1.3. f where the name at f keeps `EVENT_CLOSE_CLEAR`
  * before the button; else the largest factor at which it does, never under 1 (`textSizeIn`).
  */
-export function eventGrow(layout: Group3Layout, event: string | undefined, width: number, f: number): number {
+export function eventGrow(layout: Group3Layout, event: string | undefined, width: number, f: number, type: LayoutName = layout): number {
   if (event === undefined) return f;
   const at = SHEET[layout];
   const room = width - at.pad - HEADING[layout].dot - HEADING[layout].dotGap - at.closeIn - at.close - EVENT_CLOSE_CLEAR;
-  return textSizeIn(labelWide(event, layout), room, f);
+  // `type`: the layout whose type sizes the name is drawn at. Short stands in the iPad panel's places with its own type sizes (MEASURED: 11 px there, 210 px wide).
+  return textSizeIn(labelWide(event, type), room, f);
 }
 
 /** The word before the time in the office line (section 4, part 7). */
@@ -299,7 +300,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f)} />
+                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
