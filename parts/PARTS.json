@@ -78,7 +78,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "5162abc2c5941a4b7e45ca059623d654afdd6bc5ebd858abe3db5f54a51419cf",
+      "sha256": "df2e37b011f8c210a0834964e6a65396f093a7b0096b32f209e06365ba51a263",
       "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
