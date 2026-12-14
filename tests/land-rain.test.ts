@@ -1,13 +1,11 @@
-// THE RAIN OVER THE LAND BY THE HOUR (src/world/land/field.ts, `rainRates`, `rainLight`, `rainNear`; src/world/land/night.ts,
-// `fall`; src/world/land/clouds.ts, `fallPlace`; settings, `FIELD.rain`): what the data's picture of the hour tells is what
-// the land shows, and a glass cloud throws no rain on the land at an hour with no rain near it.
+// THE RAIN OVER THE LAND BY THE HOUR (src/world/land/field.ts, `rainRates`, `rainLight`; src/world/land/night.ts, `fall`;
+// settings, `FIELD.rain`): what the data's picture of the hour tells is what the land shows. Whether a glass cloud throws
+// rain on the land at an hour is the place's own cell's to tell (tests/land-fall-cell.test.ts, `rainOver`).
 import { describe, expect, it } from 'vitest';
 import type { FieldLayer, Picture } from '../src/data/fields';
-import { fallPlace } from '../src/world/land/clouds';
 import { crossOf, fallThere } from '../src/world/land/cross';
-import { rainLight, rainNear, rainRates } from '../src/world/land/field';
+import { rainLight, rainRates } from '../src/world/land/field';
 import { FIELD } from '../src/world/land/settings';
-import type { WorldObject } from '../src/core/frame';
 
 /** The shipped day's scale of a rain picture: half a millimetre an hour a byte, 255 no word. */
 const LAYER: FieldLayer = { columns: 8, rows: 4, stride: 1, centreOfFirstCell: 0, offset: 0, step: 0.5, bytes: 1, noData: 255, parts: [] };
@@ -56,42 +54,6 @@ describe('the rain of the hour on the land', () => {
   it('is the same light for the same rates', () => {
     const rates = rainRates(pictureOf(0, { '2,2': 9, '5,1': 30 }), LAYER, 8, 4);
     expect(Array.from(rainLight(rates))).toEqual(Array.from(rainLight(rates)));
-  });
-});
-
-describe('the fall under a cloud by the hour', () => {
-  // The picture is 60 x 40 texels with rain at one of them; the settings' own reach (`nearTexels`) and wet rate.
-  const W = 60, H = 40, set = FIELD.rain;
-  const rates = new Float32Array(W * H);
-  rates[20 * W + 30] = set.wetAtMmHr * 2;
-
-  it('is whole where the hour tells rain near the fall, and none where it tells none', () => {
-    expect(rainNear(rates, W, H, 30, 20)).toBe(1);
-    expect(rainNear(rates, W, H, 30 + set.nearTexels - 0.5, 20 - set.nearTexels + 0.8)).toBe(1);
-    expect(rainNear(rates, W, H, 30 + set.nearTexels + 2, 20)).toBe(0);
-    expect(rainNear(new Float32Array(W * H), W, H, 30, 20)).toBe(0);
-  });
-
-  it('is part there under a rain lighter than the wet rate', () => {
-    const light = new Float32Array(W * H);
-    light[20 * W + 30] = set.wetAtMmHr * 0.4;
-    expect(rainNear(light, W, H, 30, 20)).toBeCloseTo(0.4, 6);
-  });
-
-  it('reads no texel off the picture at its edge', () => {
-    expect(rainNear(rates, W, H, -set.nearTexels - 3, -set.nearTexels - 3)).toBe(0);
-    expect(rainNear(rates, W, H, W + set.nearTexels + 3, H + set.nearTexels + 3)).toBe(0);
-  });
-
-  it('places the fall of the Map\'s glass cloud alone, on the land\'s picture', () => {
-    const object = (part: string): WorldObject => ({ part, at: { position: [0, 0, 0], scale: [1, 1, 1] }, box: [2, 1, 2], values: {} } as unknown as WorldObject);
-    const uvOfStage = [0.1, 0, 0.5, 0, 0.1, 0.5];
-    expect(fallPlace(object('storm-cells'), uvOfStage, 320, 188)).toBeNull();
-    const at = fallPlace(object('map-clouds'), uvOfStage, 320, 188)!;
-    expect(at.u).toBeGreaterThanOrEqual(0);
-    expect(at.u).toBeLessThanOrEqual(320);
-    expect(at.v).toBeGreaterThanOrEqual(0);
-    expect(at.v).toBeLessThanOrEqual(188);
   });
 });
 
