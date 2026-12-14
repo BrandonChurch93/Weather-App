@@ -102,13 +102,16 @@ export const NEAR_CELL_SHADOW = { blurPx: 6, share: 0.9, times: 3 } as const;
 export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
 /**
- * LAB (the lead's D1387, Dec 13, 2026): the kinds whose days wear half that rim (`NEAR_SHORT_LIGHT_SHADOW`, the
- * readings' lighter one on a phone on its side). Dust: its sea stands pale under the row, as the approved picture has
- * it (STATED by WATER: the picture's band under our Desktop boxes is over the limit in 12 of 21 runs), so the sea does
- * not give way and the words wear a ground of their own. STATED by KINDS and WATER on main 14579702 at 1 PM, the
- * ground under a word against its limit: Desktop frame 870 "SAT" 0.179 of 0.141; iPad frame 900 "60°" 0.110 and
- * "62°" 0.123 of 0.109; iPhone frame 900 "SUN" 0.158 and "MON" 0.248 of 0.141 (0.092 of that the storm icon's
- * flash, which its own seat holds to 0.02), "59°" and "54°" 0.116 of 0.109. A fixed strength by the kind, not by need.
+ * The kinds whose days on Now wear half that rim on every layout (`NEAR_SHORT_LIGHT_SHADOW`, the readings' lighter
+ * one on a phone on its side; the lead's D1387 and D1491, Dec 13, 2026). Dust: its sea stands pale under the row, as
+ * the approved picture has it (STATED by WATER: the picture's band under our Desktop boxes is over the limit in 12 of
+ * 21 runs), so the sea does not give way and the words wear a close shadow of their own. No approved picture shows a
+ * week row. MEASURED by tests/type-ground.mjs on main 14579702 at 1 PM, 7:40 PM and 10 PM, frames 870, 900 and 930,
+ * Desktop, iPad and iPhone, the ground under a line against its limit: 15 of 567 lines over (at 1 PM Desktop frame 870
+ * "SAT" 0.179 of 0.141; iPad frame 900 "60°" 0.110 and "62°" 0.123 of 0.109; iPhone frame 900 "SUN" 0.158 and "MON"
+ * 0.248 of 0.141, "59°" and "54°" 0.116 of 0.109). With the half rim 0 of 567, the nearest iPad "60°" 0.079 of 0.109.
+ * One step lighter (the warning line's one close shadow) left iPhone "MON" at 0.145 of 0.141. A fixed strength by the
+ * kind, not by need.
  */
 export const NEAR_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
 /** The parts that wear it: the days of the week row on Now. */
@@ -120,7 +123,7 @@ export const NEAR_ROW_PARTS = /^day:\d+$/;
  * "SUN" 2.58, "59°" 2.81, "74°" 2.85, at 560 x 320 "THU" 1.96, "FRI" 2.89 (text size 1; the same words at 1.3); Dust
  * at 852 x 393 "55°" 2.69, at 667 x 375 at text size 1.3 "55°" 2.02. No other kind of the 25 had a day under 3 to 1
  * there. On that layout a day under these kinds wears the week row's near ground (`NEAR_ROW_SHADOW`); iPhone, iPad
- * and Desktop keep the bare row, where it stands on darker ground.
+ * and Desktop keep the bare row, where it stands on darker ground (but for the kinds of `NEAR_ROW_LIGHT_KINDS`).
  */
 export const NEAR_SHORT_ROW_KINDS: readonly string[] = ['hot', 'dust'];
 /**
