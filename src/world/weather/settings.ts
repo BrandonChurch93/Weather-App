@@ -675,13 +675,14 @@ labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
 export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
   iphone: {
     'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 26,
-    'lead.core.floorPx': 1.1, 'lead.core.soft': 0.2,
-    'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.3, 'lead.parts.wide.0': 0.6, 'lead.parts.wide.1': 9,
-    'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.0, 'lead.parts.most': 12,
-    'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.3,
+    'lead.core.floorPx': 1.0, 'lead.core.soft': 0.2,
+    'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.45, 'lead.parts.wide.0': 1.0, 'lead.parts.wide.1': 1.0,
+    'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.3, 'lead.parts.most': 12,
+    'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.25,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
-    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.95, // L7b: two threads in three dim, one in ten bright, as the picture's
-    'lead.parts.tie.few': 1, 'lead.parts.tie.light': 1, // L13a: the few wide parts are the bright ones (white flecks on a thin string)
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 0.7, // L7b: two threads in three dim, one in ten bright, as the picture's
+    // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
+    'lead.parts.knot.share': 0.4, 'lead.parts.knot.wide': 12, 'lead.parts.knot.light': 0.45, 'lead.parts.knot.longFloors': 1.5, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
 };
 const labFor = new Map<string, typeof RAIN>();
