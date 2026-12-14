@@ -1069,7 +1069,8 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
   });
   it("the kept tone is a dimming of the body's own answer: a share under 1 on every channel, the answer's light and shade kept, no light handed (the lead's D1834, Dec 14, 2026)", () => {
     const row = VAPOUR.bodies['jar-puff']!.keptTone!;
-    row.forEach((v) => { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(0.2); });
+    // Restated Dec 14, 2026, 3:30 PM MT (lab, D1854): under 0.2 pinned the old number; at 0.08 the heap was dense and unlit, a husk. The term is a share under a half.
+    row.forEach((v) => { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(0.5); });
     // The answer times the share, by how far it is held: no flat tone over the cover, and the answer is not held under 1 first.
     expect(VAPOUR_FRAG).not.toContain('uVTone.rgb * cover');
     // The drawer hands the tone as it is given: the answer carries the frame's light.
