@@ -298,6 +298,8 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
       if (lights) one.dress.inner(lights(pass));
       model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]);
       if (turned) model.multiply(turn.makeRotationFromEuler(euler.set(middle.at.rotation[0] * RAD, middle.at.rotation[1] * RAD, middle.at.rotation[2] * RAD, 'XYZ')));
+      // A turned body drawn at a share of its size (Wind's figure on Short: `drawnShare`, src/scenes/wind/index.ts): the one body made at its whole size, drawn smaller about its own middle.
+      if (turned && wholeShare(middle) !== 1) model.multiply(turn.makeScale(wholeShare(middle), wholeShare(middle), wholeShare(middle)));
       if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model)) last.draws += 1;
       if (first) last.triangles = one.triangles;
     },
@@ -305,6 +307,10 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
     dispose() { one?.dress.dispose(); one = null; },
   };
 }
+
+/** The share of its whole size a body is drawn at (`drawnShare`, a value of its object's; none: 1), and the height of the whole body its box is that share of. */
+const wholeShare = (object: WorldObject): number => (typeof object.values.drawnShare === 'number' && object.values.drawnShare > 0 ? object.values.drawnShare : 1);
+const wholeHigh = (object: WorldObject): number => (wholeShare(object) === 1 ? object.box[1] : object.box[1] / wholeShare(object));
 
 /** Two drawers of one part as one (LAB, cell humidity: the drop's water and the air over it): in each pass the first draws, then the second. */
 export function both(first: PartDrawer, second: PartDrawer): PartDrawer {
@@ -328,8 +334,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // Wind's figure, the page's one body, turned by its staged rotation: ./streams.ts, `streamsBody` (the box's second number is the ring's height)
   // THE STREAMS' LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/windstream.ts, settings WIND_STREAM; MOTION 6.1, Leading): lights of the figure's
   // own run each stream from tail to curl, a whole number of passes a loop by the wind's speed (the stage's value `mph`).
-  register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed, inner: { own: WIND_STREAM.rgb } }),
-    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, figure.values.gustPush); }, true));
+  register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(wholeHigh(figures[0])), (figures) => ({ ...rodDress((wholeHigh(figures[0]) / 2) * STREAMS.thick), ...ROD.domed, inner: { own: WIND_STREAM.rgb } }),
+    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(wholeHigh(figure), figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, figure.values.gustPush); }, true));
   // THE POINTS OF LIGHT ROUND THE MARKS (a line of the small things' builder, Dec 12, 2026; ../small/ticklights.ts, settings TICK_LIGHTS; MOTION 6.1 and 6.3, Ambient):
   // lights of the marks' own slide from mark to mark, once round the ring a loop.
   for (const part of ROD.parts) register(part, part === TICK_LIGHTS.part ? (context) => createMarksDrawer(context, marksMesh, (marks) => ({ ...rodDress(marks[0].box[0] / 2), inner: { own: TICK_LIGHTS.rgb } }), (pass) => tickLights(pass.objects, pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg)) : (context) => createRodDrawer(context, part));

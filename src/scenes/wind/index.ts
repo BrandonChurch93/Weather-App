@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
-import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
+import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE, SHORT_FIGURE_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { gustPush, gustSwing, windGustShare } from './gust';
 import { arrowSwingDeg } from './swing';
@@ -52,7 +52,11 @@ export default defineScene({
     // `gust` (./gust.ts; MOTION 6.1; a line of the small things' builder, Dec 12, 2026): while one runs the streams' light is pushed on by `gustPush` passes and the arrow swings wider.
     const gusting = windGustShare(speed, input.values?.get('wind.gust')?.raw, input.motionBars, input.reducedMotion ?? false);
     const ringTurnDeg = (-Math.acos(Math.min(1, ring.widthM / ring.heightM)) * HALF_TURN_DEG) / Math.PI;
-    objects.push(box(UNIT, 'wind.figure', 'wind-figure', [hub[0] + asideM, hub[1], hub[2] + ring.widthM * RING_DEPTH_SHARE], [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, towardDeg, mph: typeof speed === 'number' ? speed : null, gustPush: gustPush(gusting) }, [0, ringTurnDeg, HALF_TURN_DEG / 2 - (towardDeg ?? 0)]));
+    // Short (../instruments.settings.ts, `SHORT_FIGURE_SHARE`; row 648, the lead's D1730 (3)): the figure is drawn smaller about its own middle, so its tails'
+    // tips end clear of the page's letters, which are not drawn smaller there. Its box is the smaller figure's (the lights and the bubbles read it) and `drawnShare`
+    // tells the drawer the share (src/world/stage/index.ts: one body for every frame, drawn at that share). Not Short: the box and the values as they were.
+    const drawn = format.short === true ? SHORT_FIGURE_SHARE : 1;
+    objects.push(box(UNIT, 'wind.figure', 'wind-figure', [hub[0] + asideM, hub[1], hub[2] + ring.widthM * RING_DEPTH_SHARE], drawn === 1 ? [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE] : [ring.widthM * drawn, ring.heightM * drawn, ring.widthM * RING_DEPTH_SHARE * drawn], { phase: 0, towardDeg, mph: typeof speed === 'number' ? speed : null, gustPush: gustPush(gusting), ...(drawn !== 1 && { drawnShare: drawn }) }, [0, ringTurnDeg, HALF_TURN_DEG / 2 - (towardDeg ?? 0)]));
     // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,
     // 11:44 AM MT), so the shaft's own middle stands half a head back of the hub.
