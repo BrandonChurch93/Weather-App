@@ -131,6 +131,7 @@ void main(){
   // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
   bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
   if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (uBoxOwn.z > 1.0 ? jarPlace(jarTurn()) : aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
+  if (boxed && uBoxOwn.y > 0.0) { float endV = ${f(RAIN.box.steady)} * sqrt(2.0 * uG * uBox.x); drop = drop * openBy + endV * tr * boxedBy; tr = tr * openBy + endV / uG * step(0.0, fallAge) * boxedBy; } // a boxed miniature's drop falls at one steady speed from the foot (RAIN.box.steady: a share of the speed a fall from rest ends its box at), so equal shares of drops stand at every height (LAB, D1795)
   // The frame's sheets (above): none in a box.
   float sheetBeats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
   born.y -= openBy * (sheetIn(uSheet, sheetBeats) > 0.5 ? sheetDraw(uSheet, born.y, sheetBeats) : sheetDraw(uSheetB, born.y, sheetBeats));
@@ -551,7 +552,7 @@ void main(){
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
     float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;
-    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(dropRim, wedge)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear)
+    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(max(dropRim, wedge), dropGlint * uJarRim.z)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear, but for its one glint)
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.

@@ -259,6 +259,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop * u.uBoxLay.value.y, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = u.uBoxForm.value.x; // a miniature's drops: its layout's share are beads, the rest streaks (LAB, row 625)
     u.uJarRim.value.z = drop > 0 ? RAIN.box.rim.dark : 0; u.uJarRim.value.w = drop > 0 ? RAIN.box.rim.clear : 1; // a miniature's bead is a clear body with a dark rim (RAIN.box.rim; LAB, row 625)
+    u.uDropRim.value.x = drop > 0 ? RAIN.box.rim.lit[0] : RAIN.drop.rim.from; u.uDropRim.value.y = drop > 0 ? RAIN.box.rim.lit[1] : RAIN.drop.rim.to; // its sun's rim is a thin line at its outline (RAIN.box.rim.lit; LAB, D1792)
     u.uSeen.value = drop > 0 ? RAIN.box.seen : RAIN.hangSeen; // and its hanging marks are seen late (RAIN.box.seen; LAB, row 625)
     u.uJarLine.value = drop > 0 ? RAIN.box.lineSun : 0; // and its lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
     u.uFoot.value.x = drop > 0 ? RAIN.box.foot : RAIN.lead.foot.share; // a miniature's streaks end plain (RAIN.box.foot; LAB, row 625)
@@ -269,7 +270,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // nothing over it, is born as it was.
     u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); u.uJarRim.value.z = 0; u.uJarRim.value.w = 1; u.uJarLine.value = 0; u.uDropRim.value.x = RAIN.drop.rim.from; u.uDropRim.value.y = RAIN.drop.rim.to; u.uSeen.value = RAIN.hangSeen; u.uFoot.value.x = RAIN.lead.foot.share; }
 }
 
 /**
