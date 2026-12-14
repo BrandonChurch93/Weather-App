@@ -89,6 +89,16 @@ export function sideLabelColumn(layout: Group3Layout, labels: readonly string[],
   return Math.max(SHEET[layout].labelColumn, widest * f + SIDE_LABEL_CLEAR);
 }
 
+/**
+ * The size and the pitch of the sheet's lines of text at the text size f, reference px (R44: every role but the hero
+ * numeral and the reading grows by f). FOUND Dec 13, 2026: the lines kept the layout's 15 px at every text size, for
+ * the size is set on the line itself (iPhone 14 has 15 px where the `body` role is 14) and so the page's factor never
+ * reached it; a reader with large text read the warning's own words no larger. The pitch grows with the size.
+ */
+export function sheetLine(layout: Group3Layout, f: number): { size: number; pitch: number } {
+  return { size: SHEET[layout].textSize * f, pitch: SHEET[layout].pitch * f };
+}
+
 /** The word before the time in the office line (section 4, part 7). */
 const ISSUED = 'Issued';
 
@@ -222,12 +232,14 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       }
     : null;
 
-  const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
-  const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), textSizeNow());
+  const f = textSizeNow();
+  const lines = sheetLine(layout, f);
+  const line = { fontSize: px(lines.size), lineHeight: `${px(lines.pitch)}px` } as const;
+  const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), f);
   // iPhone: the sheet's glass runs to the frame's foot, its words do not. They keep to the bottom inset (SCREENS 10:
   // type and controls keep to the insets; R01: the home bar is the device's) and the last line's height of the
   // column fades out, so that no line is crossed by the home bar and a line that does not fit is not cut in half.
-  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(at.pitch)}px), transparent)`;
+  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(lines.pitch)}px), transparent)`;
   const foot = layout === 'iphone' ? ({ bottom: frame.insets.bottom, maskImage: fade, WebkitMaskImage: fade } as const) : undefined;
   const corner = px(at.corner);
   // The frame's line (Dec 11, 2026): how much of the sheet's type is there in the sheet's move; 1 at rest.
@@ -273,7 +285,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
             if (part.label === undefined) {
-              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
+              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening * f) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
             }
             if (part.stacked) {
               return (
