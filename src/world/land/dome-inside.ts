@@ -162,6 +162,17 @@ export function lumpLets(cloud: WorldObject, objects: readonly WorldObject[]): n
   const body = objects.find((one) => one.part === DOME_WEATHER && one.values.piece === 'body' && one.arrival?.way === 'cloud' && seatOf(one, objects) === cloud);
   return body?.arrival ? eased(JARS.lump.seatBy, lumpLap(0.5 + JARS.lump.lap / 2), body.arrival.glass) : 1;
 }
+/**
+ * The lump's own way from the carried box's place at the half to the seat of the jar's own cloud, 0 to 1, by the clock's share
+ * `u` of the half of the move it is in (0 at the half, 1 at the move's far end). STAGE's note of Dec 13, 2026: eased from the
+ * half by the glass alone the lump ran off the carried box (MEASURED: up to 3.24 times the body's pace at the half, 13 frames
+ * after it). So it keeps ONE pace: `JARS.lump.pace` ways a half, the stage's own pace at the half, held to `JARS.lump.evenTo`,
+ * and from there it slows evenly to rest on the seat. Never faster than the body was at the half.
+ */
+export const lumpWay = (u: number): number => {
+  const pace = JARS.lump.pace, even = JARS.lump.evenTo, rest = even + (2 * (1 - pace * even)) / pace;
+  return u <= even ? pace * u : u >= rest ? 1 : 1 - (pace * (rest - u) ** 2) / (2 * (rest - even));
+};
 /** Where the lump stands in a frame, how wide and high, and how far it is there. */
 export interface LumpStand { cover: number; at: readonly [number, number, number]; wide: number; high: number }
 /**
@@ -169,8 +180,8 @@ export interface LumpStand { cover: number; at: readonly [number, number, number
  * on, never beside the jar's own cloud). The sculpture's end: over the sculpture, by `lumpCover`. The jar's end: the stage
  * carries the body's box from the sculpture's seat to the jar's own cloud's over the whole second half, while that cloud
  * forms at its seat from the half on, so a lump on the carried box stood beside it. So the lump leaves the carried box for
- * the seat of the jar's own cloud (the object of this jar among `JAR_PARTS` that is no fall of rain) while the body's glass
- * clears to `JARS.lump.seatBy`, whole all that way, takes that cloud's box there, and thins in place from there until the
+ * the seat of the jar's own cloud (the object of this jar among `JAR_PARTS` that is no fall of rain) at its own even pace
+ * (`lumpWay`), there by the time the body's glass clears to `JARS.lump.seatBy`, whole all that way, takes that cloud's box there, and thins in place from there until the
  * glass has cleared to `JARS.lump.outBy`: it hands over to the jar's cloud where that stands (`lumpLets`). With no such cloud in the frame: on the carried box.
  */
 export function lumpStand(one: WorldObject, objects: readonly WorldObject[]): LumpStand | null {
@@ -179,7 +190,10 @@ export function lumpStand(one: WorldObject, objects: readonly WorldObject[]): Lu
   const sized = (of: WorldObject): LumpStand => ({ cover, at: of.at.position, wide: of.box[0] * (of.at.scale?.[0] ?? 1), high: of.box[1] * (of.at.scale?.[1] ?? 1) });
   const own = sized(one), seat = one.part === DOME_WEATHER ? seatOf(one, objects) : undefined;
   if (!seat || !one.arrival) return own;
-  const there = sized(seat), by = JARS.lump.seatBy, glass = one.arrival.glass, q = eased(0, by, glass), mix = (a: number, b: number) => a + (b - a) * q;
+  // The carried box has gone `glass` of the way from its place at the half to the seat (src/motion/stageMove.ts, `chosenBetween`: its
+  // glass is the share of that half of the way it has gone), the lump `way` of it: `q` is the lump's share of what the box has left.
+  const there = sized(seat), glass = one.arrival.glass, way = lumpWay(Math.abs(one.arrival.share - 0.5) * 2);
+  const q = glass >= JARS.lump.seatBy ? 1 : Math.min(1, Math.max(0, (way - glass) / (1 - glass))), mix = (a: number, b: number) => a + (b - a) * q;
   const left = Math.min(1, Math.max(0, one.arrival.vapour * one.arrival.opacity * (1 - eased(lumpLap(0.5 - JARS.lump.lap / 2), JARS.lump.outBy, glass))));
   return left <= 0 ? null : { cover: left, at: [mix(own.at[0], there.at[0]), mix(own.at[1], there.at[1]), mix(own.at[2], there.at[2])], wide: mix(own.wide, there.wide), high: mix(own.high, there.high) };
 }

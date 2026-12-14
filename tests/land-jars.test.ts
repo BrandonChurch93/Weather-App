@@ -12,11 +12,12 @@ import { stageFrame } from '../src/scenes';
 import { COLUMNS, ROWS } from '../src/scenes/places/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { makeOf } from '../src/world/family/index';
-import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpLets, lumpStand, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
+import { airMesh, airOfKind, type Air, DOME_WEATHER, dropsMesh, dropsOfKind, JAR_PARTS, jarLightsAsked, lumpCover, lumpLets, lumpStand, lumpWay, lumpMesh, stageJarInside } from '../src/world/land/dome-inside';
 import { JARS } from '../src/world/land/settings';
 import { LUMP_PICTURE } from '../src/world/land/lump-picture';
 import { NEAR_ORDER } from '../src/world/light/near';
 import { VAPOUR } from '../src/world/vapour/settings';
+import { swell } from '../src/motion/ease';
 import { config, LAYOUTS } from './camera-shared';
 import { SHOWCASE, diskSet } from './dataSet';
 
@@ -348,6 +349,20 @@ describe('what stands inside the jars of Places', () => {
     expect(lumpLets(icon, [jar, icon, body(cloud(JARS.lump.outBy))])).toBe(1);
     expect(lumpLets(icon, [jar, icon, body()])).toBe(1);
     expect(JARS.lump.outBy).toBeGreaterThan(JARS.lump.seatBy);
+    // THE LUMP'S PACE (STAGE's note of Dec 13, 2026): through a move of 240 frames, as the stage carries the body (its place the `swell` of the
+    // clock, its glass the share of the second half of the way gone), the lump goes from the carried box's place at the half to the seat
+    // (one unit away here) at the body's own pace at the half, never faster, never back, and rests on the seat by `seatBy`.
+    const carried = (frame: number) => { const share = frame / 240, glass = Math.min(1, Math.max(0, 2 * swell(share) - 1)); return { share, glass, x: glass }; };
+    const far = { ...icon, at: { position: [1, 0, 0] } } as unknown as WorldObject;
+    const lumpAt = (frame: number) => { const { share, glass, x } = carried(frame); return lumpStand({ ...body({ way: 'cloud', share, vapour: 1, glass, opacity: 1, weatherBorn: true }), at: { position: [x, 0, 0] } } as unknown as WorldObject, [jar, far])?.at[0] ?? 1; };
+    const atHalf = carried(121).x - carried(120).x;
+    expect(JARS.lump.pace / 120, 'the stage\'s pace at the half').toBeCloseTo(atHalf, 4);
+    let most = 0, rested = 240;
+    for (let frame = 120; frame < 240; frame++) { const step = lumpAt(frame + 1) - lumpAt(frame); expect(step, `frame ${frame}`).toBeGreaterThanOrEqual(-1e-9); most = Math.max(most, step); if (rested === 240 && lumpAt(frame + 1) >= 1 - 1e-9) rested = frame + 1; }
+    expect(most / atHalf).toBeLessThan(1.001);
+    for (let frame = 121; frame < 120 + 120 * JARS.lump.evenTo - 1; frame++) expect((lumpAt(frame + 1) - lumpAt(frame)) / atHalf, `frame ${frame}`).toBeGreaterThan(0.999);
+    expect(carried(rested).glass).toBeLessThanOrEqual(JARS.lump.seatBy + 0.01);
+    expect(lumpWay(0)).toBe(0); expect(lumpWay(1)).toBe(1);
     // Over the sculpture: nothing until the last `inBy` of its glass clouds.
     expect(lumpCover(body(cloud(JARS.lump.inBy), 'body', 'glass'), true)).toBe(0);
     expect(lumpCover(body(cloud(JARS.lump.inBy / 2), 'body', 'glass'), true)).toBeCloseTo(0.5, 9);

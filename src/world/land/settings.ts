@@ -732,10 +732,16 @@ export const JARS = {
     litMost: 6,
     // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
     nearer: 0.8,
+    // `pace`: the lump's pace off the carried box, in ways (from the box's place at the half to the seat) a half of the move: the stage's
+    // own pace at the half (src/motion/ease.ts, `swell`, 3x^2 - 2x^3, whose slope at the half is 1.5; pinned in tests/land-jars.test.ts).
+    pace: 1.5,
+    // `evenTo`: the share of that half of the move's clock to which the lump keeps that pace; from there it slows evenly to rest (0.6: it
+    // rests at 0.733 of the half, frame 208 of 240, where the body's glass has cleared to 0.9; working).
+    evenTo: 0.6,
     // `seatBy`: the share of the body's glass cleared by which the lump has left the carried box for the seat of the jar's own cloud (working).
-    seatBy: 0.45,
+    seatBy: 0.9,
     // `outBy`: the share of the body's glass cleared by which the lump has thinned away on that seat and the jar's own cloud has come up whole under it (working).
-    outBy: 0.7,
+    outBy: 1,
     // `lap`: the share of the stretch from `seatBy` to `outBy`, about its middle, over which the jar's own cloud is still coming up while the lump already thins (working).
     lap: 0.2,
     // `inBy`: the share of the sculpture's glass still clear at which the lump begins to come in over it (0.15 is 12 frames before the half; working).
