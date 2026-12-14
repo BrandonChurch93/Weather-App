@@ -548,13 +548,14 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, bodyAt / max(r, 1e-3)) * (1.0 - dropRim) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its whole outline, the drawn-out point too, and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
+    float wedgeHid = wedge; wedge = mix(wedge, min(wedge * ${f(RAIN.box.rim.whole)}, 1.0), uJarRim.z); // a miniature's dark is whole in colour from where it begins and only hides less toward its middle (RAIN.box.rim.whole; LAB, row 625)
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
     float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;
-    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(max(dropRim, wedge), dropGlint * uJarRim.z)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear, but for its one glint)
+    float dropK = mix(uDropEdge.x * uJarRim.w, 1.0, max(max(dropRim, wedgeHid), dropGlint * uJarRim.z)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together (a miniature's middle is clear by RAIN.box.rim.clear, but for its one glint)
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
