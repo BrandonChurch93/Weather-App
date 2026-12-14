@@ -124,7 +124,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number; most: number; bumps: number; tops?: readonly number[] };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -151,7 +151,7 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
       // The top's lift: a mist's goes by the way along its wall, each wall's begun apart; a body with `bumps` has that many round
       // heads from glass to glass, the three walls' nearly one over another, so they are seen as heads and do not cancel.
       const heads = of.bumps ? Math.sin(Math.PI * of.bumps * (ring * Math.cos(t) + 1) + wall * A.lean) : wave(A.waves[0], 0);
-      const top = Math.min(heightM - R, of.top * heightM * A.tops[wall]! * (1 + of.lift * heads) * Math.sin(t) ** of.round);
+      const top = Math.min(heightM - R, of.top * heightM * (of.tops ?? A.tops)[wall]! * (1 + of.lift * heads) * Math.sin(t) ** of.round);
       for (let j = 0; j <= A.rows; j++) {
         const up = j / A.rows, cover = of.cover[wall]! * side * (1 - up) ** of.fall * (1 + up * (of.rise + of.lump * wave(A.waves[1], j))), first = position.length / 3, next = first + A.rows + 1;
         position.push(ring * R * Math.cos(t), top * up, ring * R * Math.sin(t));

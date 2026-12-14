@@ -762,7 +762,13 @@ export const JARS = {
     night: 0.5,
     mist: { cover: [0.55, 0.4, 0.35], fall: 1.8, lift: 0.1, lump: 0.8, round: 0.5, rise: 0, edge: 1.15, most: 1, bumps: 0 },
     kinds: {
-      fog: { top: 0.68, colour: [32, 32.5, 34], most: 1.15, bumps: 2, cover: [0.55, 0.4, 0.4], fall: 1.7, lift: 0.3, lump: 0.6, round: 0.1, rise: 0, edge: 0.6 },
+      // THE FOG'S POOL (LAB, Dec 14, 2026; the lead's term: the picture's fog is a soft pool low in the jar; approved 16's third jar: white and dense from the plate to about
+      // half the jar, from glass to glass, a soft uneven top, the cloud clear over it). MEASURED on iPad, Fog at 1 PM, at rest: round 2's pool stood at 167 of 255 on the
+      // jar's floor in a sky at 164 and was not seen; its colour 1.7 times over changed no bit (it stood at its limit, `most`). So: the limit 1.15 to 1.45; the covers 0.55,
+      // 0.4, 0.4 to 0.9, 0.8, 0.8 and `fall` 1.7 to 0.55, so the body hides the horizon behind it and thins in its upper third; `tops` of its own (the outer wall the
+      // tallest: with the shared tops the middle wall stood over the others as a hump under the cloud); `top` 0.68 to 0.5; `lift` 0.3 to 0.08 (at 0.25 with three heads the
+      // top stood as three peaks); `edge` 0.6 to 0.15 (the walls less thinned to their ends: a pool, not a mound). Starting numbers, by eye beside approved 16.
+      fog: { top: 0.5, tops: [1, 0.95, 0.85], colour: [32, 32.5, 34], most: 1.45, bumps: 2, cover: [0.9, 0.8, 0.8], fall: 0.55, lift: 0.08, lump: 1, round: 0.1, rise: 0, edge: 0.15 },
       thunderstorm: { top: 0.36, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.42, colour: [0.1, 0.3, 0.7] },
       sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
