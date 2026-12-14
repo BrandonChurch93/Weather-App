@@ -149,6 +149,9 @@ export const RAIN = {
   // 14, 2026, 10:12 AM MT, over D1769's none low).
   // `goneSkew` (LAB, D1838): where a mark ends is drawn from its seed raised to this power, so more of them end
   // high and the fall is thick under the cloud and thin toward the plate. 1: even.
+  // `longTop`, `longAt` (LAB, row 625): a miniature's dash is this many times its length where it leaves the cloud,
+  // and its own length from the second share of its fall on (the first share is where it begins to shorten), on the
+  // layouts whose dashes vary (`layoutVary`): the approved jars' streaks are long close under the cloud.
   // `goneLong` (LAB, row 625, the lead's word of Dec 14, 2026, 12:31 PM MT: a drop must not end in the air within
   // two frames): the share of the fall over which a mark grows smaller to nothing before its end, so none goes out.
   // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
@@ -181,7 +184,7 @@ export const RAIN = {
   // sun's colour and a little heavier; no tint. The open rain takes none of it.
   // `seen` (LAB, D1792): a miniature's hanging mark is seen only over this last share of its hang (RAIN.hangSeen in
   // the open rain), so its dozen are spread down the fall and not held at the cloud's foot.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: -0.25, to: 0.5, dark: 1.0, clear: 0.0625, lit: [1.5, 2.0], side: [0.5, 1.0], glint: [0.75, 0.5], glintSky: 2.0, glintAt: [0.375, -0.375], hide: 0.75, whole: 2.0, far: [0.375, 1.0], farLow: 0.0, glintVary: [0.5, 1.5], glintBy: [29.3, 0.37] }, linePlain: 1.0, seen: 0.9375, lineSun: 1.5, letGo: 0.375, lean: 0.0, foot: 0.0, layoutBeads: { desktop: 0.1875, ipad: 0.1875, iphone: -1 }, layoutStreak: { desktop: 1.25, ipad: 0.5, iphone: 0.625 }, layoutGone: { desktop: [0.5, 2.0], ipad: [0.5, 2.0], iphone: [1.25, 1.5] }, goneBy: [41.3, 0.17], goneSoft: 0.03125, goneLong: 0.25, goneSkew: 3.0, goneBead: 0.625, sizeVary: [0.875, 1.125], sizeBy: [53.7, 0.71], layoutVary: { desktop: 1.0, ipad: 1.0, iphone: 0.0 },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: -0.25, to: 0.5, dark: 1.0, clear: 0.0625, lit: [1.5, 2.0], side: [0.5, 1.0], glint: [0.75, 0.5], glintSky: 2.0, glintAt: [0.375, -0.375], hide: 0.75, whole: 2.0, far: [0.375, 1.0], farLow: 0.0, glintVary: [0.5, 1.5], glintBy: [29.3, 0.37] }, linePlain: 1.0, seen: 0.9375, lineSun: 1.5, letGo: 0.375, lean: 0.0, foot: 0.0, layoutBeads: { desktop: 0.1875, ipad: 0.1875, iphone: -1 }, layoutStreak: { desktop: 1.25, ipad: 0.5, iphone: 0.625 }, layoutGone: { desktop: [0.5, 2.0], ipad: [0.5, 2.0], iphone: [1.25, 1.5] }, goneBy: [41.3, 0.17], goneSoft: 0.03125, goneLong: 0.25, longTop: 3.0, longAt: [0.0, 0.5], goneSkew: 3.0, goneBead: 0.625, sizeVary: [0.875, 1.125], sizeBy: [53.7, 0.71], layoutVary: { desktop: 1.0, ipad: 1.0, iphone: 0.0 },
     layoutMore: { desktop: 20.0, ipad: 14.0, iphone: 16.0 }, layoutSize: { desktop: 1.25, ipad: 1.25, iphone: 1.0 }, layoutLine: { desktop: 0.75, ipad: 2.0, iphone: 1.0 }, layoutLight: { desktop: [1.0, 0.0], ipad: [1.0, 0.0], iphone: [0.375, 1.5] }, layoutFoot: { desktop: 1.0, ipad: 1.0, iphone: 0.75 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 0.8, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim

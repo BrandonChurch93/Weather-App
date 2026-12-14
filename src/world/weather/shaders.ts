@@ -218,6 +218,7 @@ void main(){
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
   if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
   float jarVary = mix(1.0, lenBy, uBoxLay.w * (1.0 - bead)); float jarLen = 1.0; if (boxed && uBoxOwn.y > 0.0) jarLen = 1.0 - (1.0 - uBoxForm.y * jarVary) * boxedBy; // a boxed miniature's streak is this share of its length, by layout, and a dash varies by the seed the open streaks vary by (RAIN.box.layoutStreak, layoutVary; LAB, row 625)
+  if (boxed && uBoxOwn.y > 0.0) { float topBy = mix(${f(RAIN.box.longTop)}, 1.0, smoothstep(${f(RAIN.box.longAt[0])}, ${f(RAIN.box.longAt[1])}, drop / max(y0, 1e-4))); jarLen *= 1.0 + (topBy - 1.0) * uBoxLay.w * (1.0 - bead) * boxedBy; } // a miniature's dash is long close under its cloud and shortens as it falls, on the layouts whose dashes vary (RAIN.box.longTop, longAt, layoutVary; LAB, row 625)
   streak *= jarLen * jarEnd;
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   taper *= mix(jarLen * jarEnd, 1.0, bead); // a miniature's dash is cut at its shutter's floor too; a drop keeps its own point
