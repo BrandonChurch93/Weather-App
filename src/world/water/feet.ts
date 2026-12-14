@@ -9,10 +9,12 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Me
 import { RING_STRIDE } from './rings';
 import { beadRing } from './bead';
 import { FEET, RINGS } from './settings';
+import { standsOver } from './stand';
 
 /** A foot standing in the sea: its axis on the resting water and its rim's radius, m. */
 /** A foot in the sea: its axis on the resting water and its rim's radius, m; whether its packet is the far one (FEET.point); whether it hangs over the water, so stands in no dark. */
-export interface Foot { x: number; z: number; r: number; far?: boolean; hangs?: boolean }
+/** `over`: how much of it stands over the water, 0 to 1 (./stand.ts, standsOver); left out, it stands whole. Its dark goes by it (D1772). */
+export interface Foot { x: number; z: number; r: number; far?: boolean; hangs?: boolean; over?: number }
 
 /** A stamp's size is its class: a near packet (a pillar's), a far packet (FEET.point), the hollow. The copy's two class bounds lie halfway between them. */
 const NEAR = 1, FAR = 1.5, HOLLOW = 2;
@@ -31,6 +33,8 @@ export const feetOf = (objects: readonly Stood[]): Foot[] =>
     // A part with a point for a foot (FEET.rimM) rings from that point's rim, not from its box's width.
     // A part made of pieces in a line (FEET.ends) lies along its box's first side: its foot is as wide as the box is deep.
     r: FEET.rimM[o.part] ?? (FEET.ends.includes(o.part) ? o.box[2] * o.at.scale[2] : o.box[0] * o.at.scale[0]) / 2, far: FEET.far.includes(o.part), hangs: o.part in FEET.rimM,
+    // A week pillar rises out of the sea and sinks into it (the stage's move): its dark is as much of itself as the pillar is over the water.
+    ...(standsOver(o) < 1 ? { over: standsOver(o) } : {}),
   }));
 
 /**
@@ -66,10 +70,15 @@ export const footStampsMost = (): number => FEET.most * (FEET.perLoop + 1);
 export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S: number, out: Float32Array, reachM: number): number {
   let n = 0;
   const put = (f: Foot, age: number, size: number) => { out.set([f.x, f.z, age, size], n++ * RING_STRIDE); };
+  const unit = (x: number) => Math.min(1, Math.max(0, x));
   feet.forEach((f, i) => {
     const far = f.far === true, reach = far ? reachM * FEET.point.reachTimes : reachM;
     // A point hangs over the water and stands in no dark of its own: only what stands in the sea has the hollow.
-    if (f.hangs !== true) put(f, FEET.lifeS, HOLLOW);
+    // The lead's ruling D1772 (Dec 14, 2026): the dark was stamped whole for any pillar in the frame, however little of it stood over the
+    // sea, a dark oval under a plate before its pillar showed. Its depth and its reach go by the foot's share over the water: none with the
+    // pillar's top at the water, whole at its rest, no step between. The share rides in the stamp's size, above the hollow's class (the
+    // stamp's ring is spent, so its size draws nothing else): HOLLOW at rest, as before to the bit, up to HOLLOW + 1 at none.
+    if (f.hangs !== true && unit(f.over ?? 1) > 0) put(f, FEET.lifeS, HOLLOW + 1 - unit(f.over ?? 1));
     for (let k = 0; k < FEET.perLoop; k++) {
       const age = ((loop + 1 - (k + i / feet.length) / FEET.perLoop) % 1) * loopS * S;
       if (age < footSpentS(f.r, reach, far)) put(f, age + Math.max(f.r - RINGS.frontStartM, 0) / RINGS.speedMS, far ? FAR : NEAR);
@@ -93,10 +102,12 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
   // long as its front is far, so the stamp is a whole disc.
   const far = D.reachM * (1 + D.toward), train = (RINGS.frontStartM + RINGS.speedMS * FEET.lifeS) / FEET.crestGapM;
   // Every other holder is the ring's own (the rectangle, the pixel, the eye, the pad follow it).
+  // The rain's own stamps read no share (their hollow is whole): the holder is set on the rain's material here, before the copy takes its own.
+  ringMat.uniforms.uHollowBy ??= { value: new Vector2(0, 0) };
   Object.assign(material.uniforms, ringMat.uniforms, {
     uReach: { value: new Vector3(reach, reach * P.reachTimes, far) }, uLife: { value: new Vector3(FEET.lifeS, P.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(FEET.crests, P.crests, train) },
     uHeight: { value: new Vector4(tall, NEAR, Math.log(P.tallTimes[layout]) / Math.log(FAR / NEAR), tall * P.tallTimes[layout]) }, uClassMm: { value: new Vector2((NEAR + FAR) / 2, (FAR + HOLLOW) / 2) }, uRingFade: { value: FEET.fadeS }, uCrestGap: { value: FEET.crestGapM },
-    uHollow: { value: new Vector4((FAR + HOLLOW) / 2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) },
+    uHollow: { value: new Vector4((FAR + HOLLOW) / 2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) }, uHollowBy: { value: new Vector2(HOLLOW, 1) },
     // The landings' hollow widens with the camera close (HOLLOW.close); a foot's dark is its own size at every distance: no nearness is read here.
     uClose: { value: new Vector3(0, 1, 2) },
     // The square the feet's stamps are drawn in (footSquare): the copy's own, read by the sea where no rain stands.
@@ -116,7 +127,7 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
     stand(objects: readonly Stood[], reducedMotion = false): boolean {
       stood = objects; still = reducedMotion;
       const now = feetOf(objects);
-      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r)) { feet = now; drawnAt = -1; }
+      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r || f.over !== feet[i].over)) { feet = now; drawnAt = -1; }
       // A far packet's rings travel far and so fade slowly (FEET.point.fadeS); the fade is one number for the whole copy, so it is the far packet's while a far foot stands.
       material.uniforms.uRingFade.value = feet.some((f) => f.far === true) ? P.fadeS : FEET.fadeS;
       // With a rain in the frame the square is the rain's (about the axis, RINGS.squareM); with none it stands about the feet.
