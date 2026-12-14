@@ -133,9 +133,10 @@ void main() {
   float sun = texture2D(uLight, (uUv * vec3(world.x, world.z, 1.0)).xy).a; // the sun's share of the place
   // A FIELD'S DRIFT (LAB; kit/spec/MOTION.md 8.2, the rain layer: a moving patch of light). uDrift: the round's radius in
   // metres, the loop's share gone by, how far a grain's light rises and falls, its turns of light a loop. Each grain goes
-  // once round its own small round a loop from its own start and is where it was laid at the loop's ends; all 0: none.
+  // once round a small round about the place it was laid at, from its own start, so the field is as gathered at every
+  // instant (a round through the laid place opened the field's heart at the half of the loop, SEEN Dec 13, 2026); all 0: none.
   float own = fract(speck.y * 53.0 + speck.x * 9973.0) * 6.2831853;
-  world.xz += uDrift.x * (vec2(cos(own + 6.2831853 * uDrift.y), sin(own + 6.2831853 * uDrift.y)) - vec2(cos(own), sin(own)));
+  world.xz += uDrift.x * vec2(cos(own + 6.2831853 * uDrift.y), sin(own + 6.2831853 * uDrift.y));
   float breath = 1.0 + uDrift.z * (sin(1.7 * own + 6.2831853 * uDrift.w * uDrift.y) - sin(1.7 * own));
   float turn = 0.0;
   for (int i = 0; i < ${TOWNS.turns}; i++) if (abs(speck.z - uTurn[i].x) < 0.5) turn += uTurn[i].y;

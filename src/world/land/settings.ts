@@ -552,11 +552,11 @@ export const STORM_GLASS = {
 /**
  * THE DRIFT OF A CLOUD'S FIELD OF GRAINS (LAB; kit/spec/MOTION.md 8.2, line 1060: "fine rain falls to the slab and makes a
  * moving patch of blue-white light on the glass"). MEASURED Dec 13, 2026 on main 14579702 and on head b1a22f5a: the grains
- * moved 0 px a second. `roundM`: the radius of the small round each grain goes once a loop from its own start; `loopBars`:
+ * moved 0 px a second. `roundM`: the radius of the small round each grain goes once a loop about its laid place; `loopBars`:
  * the loop, the towns' own; `light`: how far a grain's light rises and falls; `lightTurns`: its whole turns a loop. Under
  * reduced motion: none. Working numbers of a first form, no picture's (a still cannot tell a drift).
  */
-export const GRAIN_DRIFT = { roundM: 0.02, loopBars: 2, light: 0.45, lightTurns: 2 };
+export const GRAIN_DRIFT = { roundM: 0.015, loopBars: 2, light: 0.45, lightTurns: 2 };
 
 export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
