@@ -4,7 +4,8 @@
 // 79°" 3.81 to 4.00, "SUNSET" 4.23 to 4.34, "PRESSURE" 4.39 to 4.44, "Until 11:00 PM EDT" 3.75 to 4.39. On that
 // layout the readings wear the week row's rim and the warning three close shadows, each as on a phone on its side
 // under this kind (src/ui/type/settings.ts, NEAR_DESKTOP_KINDS). The half rim left "Falling" at 4.27 to 1 on a live
-// page at 1440 x 900; the row's rim brings it to 4.91. No rule of CSS is new. Nothing else changes.
+// page at 1440 x 900 and the row's rim "Dew point 79°" at 4.37 at 1366 x 768; both are second lines, so the box also
+// wears the deep close layers a day's low has on a phone on its side (6.60 and 5.30). No rule of CSS is new. Nothing else changes.
 import { describe, expect, it } from 'vitest';
 import { nearClass } from '../src/ui/type';
 import { LAYOUTS } from '../src/ui/layout/layout';
@@ -13,6 +14,7 @@ import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_SHORT_LAYOUT } from '../s
 describe('the readings and the warning on Desktop under Hurricane', () => {
   const readings = ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'];
   const row = nearClass('now', 'hurricane', 'day:0');
+  const deep = nearClass('now', 'hurricane', 'day:0', NEAR_SHORT_LAYOUT);
   const half = nearClass('now', 'snow', 'reading:wind', NEAR_SHORT_LAYOUT);
   const three = nearClass('now', 'hurricane', 'own:warning', NEAR_SHORT_LAYOUT);
   const one = nearClass('now', 'sunny', 'own:warning', NEAR_DESKTOP_LAYOUT);
@@ -23,16 +25,19 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
     expect(LAYOUTS).toContain(NEAR_DESKTOP_LAYOUT);
   });
 
-  it('the readings wear the week row\'s rim, the warning three close shadows, as on a phone on its side', () => {
+  it('the readings wear the week row\'s rim with its deep close layers, the warning three close shadows', () => {
     expect(row).toBeTruthy();
     expect(half).toBeTruthy();
     expect(three).toBeTruthy();
     expect(one).toBeTruthy();
     expect(three).not.toBe(one);
     expect(row).not.toBe(half);
+    expect(deep).not.toBe(row);
+    expect(String(deep).split(' ')).toContain(row);
+    expect(String(deep).split(' ')).toHaveLength(2);
     for (const kind of NEAR_DESKTOP_KINDS) {
       for (const part of readings) {
-        expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(row);
+        expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(deep);
         expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(row);
       }
       expect(nearClass('now', kind, 'own:warning', NEAR_DESKTOP_LAYOUT), kind).toBe(three);

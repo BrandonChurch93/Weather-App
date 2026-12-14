@@ -220,7 +220,10 @@ export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
  * (`NEAR_ROW_SHADOW`) and the warning three close shadows (`NEAR_CELL_SHADOW`), each as it does on a phone on its
  * side under this kind (`NEAR_SHORT_KINDS`, `NEAR_SHORT_WARNING_KINDS`). The half rim was tried first: on a live page
  * at 1440 x 900 "Falling", on the palest strip of the band, stood at 4.27 to 1 in six looks of six under it, at 4.43
- * under three close shadows, and at 4.91 under the row's rim. A fixed strength by the kind, not by need.
+ * under three close shadows, and at 4.91 under the row's rim; at 1366 x 768 "Dew point 79°" stood at 4.37 under the
+ * row's rim. Both are second lines (ink 0.74), so the box also wears the deep close layers a day's low has on a phone
+ * on its side (`NEAR_ROW_DEEP_CLOSE_TIMES`, the rule `.nearRowDeep .secondLine`): "Falling" 6.60, "Dew point 79°"
+ * 5.30. No rule of CSS is new. A fixed strength by the kind, not by need.
  */
 export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane'];
 /** The layout whose readings and warning wear it. */
