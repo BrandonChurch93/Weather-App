@@ -16,7 +16,8 @@ describe('cloud-cover', () => {
     expect(VAPOUR.stopLight).toBeGreaterThan(0);
     expect(GLSL).toContain(`if(t > tOut || T < ${f(VAPOUR.stopLight)}) break;`);
     expect(GLSL).toContain(`float Tc = max(T - ${f(VAPOUR.stopLight)}, 0.0) / ${f(1 - VAPOUR.stopLight)};`);
-    expect(GLSL).toContain('return vec4(col, 1.0 - Tc);');
+    // Restated Dec 14, 2026 (D1637, LAB; old: 'return vec4(col, 1.0 - Tc);'): the same answer, times what the camera's tilt leaves of the sculpture's fill (1 on a level view and for a free body; ./cloud-leave.test.ts)
+    expect(GLSL).toContain('return vec4(col, 1.0 - Tc) * (tiltStay * tiltStay);');
     expect(GLSL).not.toContain('return vec4(col, 1.0 - T);');
   });
 
