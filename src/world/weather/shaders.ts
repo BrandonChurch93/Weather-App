@@ -113,7 +113,8 @@ float jarShare(){ return uBirths.z < 0.0 ? -uBirths.z : 1.0; }
 float jarTurn(){ return floor((float(gl_InstanceID) + 0.5) * jarShare()); }
 float jarFalls(){ return step(1.0 - jarShare(), fract((float(gl_InstanceID) + 0.5) * jarShare())); }
 vec2 jarPlace(float turn){
-  float across = fract(turn * ${f(RAIN.box.spread.by[0])} + ${f(RAIN.box.spread.from[0])}) * 2.0 - 1.0;
+  float stray = (fract(sin(turn * ${f(RAIN.box.spread.stray[0])}) * ${f(RAIN.box.spread.stray[1])}) - 0.5) * ${f(RAIN.box.spread.loose)}; // even places fall in even rows: each strays a little, by its turn
+  float across = fract(turn * ${f(RAIN.box.spread.by[0])} + ${f(RAIN.box.spread.from[0])} + stray) * 2.0 - 1.0;
   float deep = (fract(turn * ${f(RAIN.box.spread.by[1])} + ${f(RAIN.box.spread.from[1])}) * 2.0 - 1.0) * sqrt(max(1.0 - across * across, 0.0));
   return vec2(across * ${f(RAIN.areaM[0] / 2)}, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
 }

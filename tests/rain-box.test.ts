@@ -126,9 +126,10 @@ describe('the boxed rain', () => {
     // LAB (row 625): a miniature's drops stand apart. The same arithmetic as the shader's jarShare, jarTurn, jarFalls and jarPlace. A
     // miniature whole takes its share of the run by turn: the drops that fall are numbered 0, 1, 2 and on with none left out, and of
     // any ten turns in a row the share's own count falls, give or take one. Of any five that fall one after the other no two stand
-    // nearer than 0.14 of the oval's width, a drop and the next over a third of it, and every drop stands inside the oval.
+    // nearer than 0.14 of the oval's width, a drop and the next over a third of it (each less the stray, `loose`), and every drop stands inside the oval.
     const S = RAIN.box.spread, frac = (v: number) => v - Math.floor(v);
-    const across = (turn: number) => frac(turn * S.by[0] + S.from[0]) * 2 - 1, deep = (turn: number) => (frac(turn * S.by[1] + S.from[1]) * 2 - 1) * Math.sqrt(Math.max(1 - across(turn) ** 2, 0));
+    const stray = (turn: number) => (frac(Math.sin(turn * S.stray[0]) * S.stray[1]) - 0.5) * S.loose;
+    const across = (turn: number) => frac(turn * S.by[0] + S.from[0] + stray(turn)) * 2 - 1, deep = (turn: number) => (frac(turn * S.by[1] + S.from[1]) * 2 - 1) * Math.sqrt(Math.max(1 - across(turn) ** 2, 0));
     for (const share of [JARS.rain.born, JARS.rain.born * RAIN.reduced.countK, 1]) {
       const falls = (id: number) => frac((id + 0.5) * share) >= 1 - share, turnOf = (id: number) => Math.floor((id + 0.5) * share);
       const fallen = Array.from({ length: 400 }, (_, id) => id).filter(falls);
@@ -136,11 +137,12 @@ describe('the boxed rain', () => {
       for (let id = 0; id + 10 <= 400; id++) expect(Math.abs(fallen.filter((one) => one >= id && one < id + 10).length - 10 * share), `share ${share} from ${id}`).toBeLessThanOrEqual(1);
     }
     for (let turn = 0; turn < 400; turn++) {
-      expect(Math.abs(across(turn) - across(turn + 1)) / 2).toBeGreaterThan(0.33);
-      for (let next = 1; next <= 4; next++) expect(Math.abs(across(turn) - across(turn + next)) / 2, `${turn} and ${turn + next}`).toBeGreaterThan(0.14);
+      expect(Math.abs(across(turn) - across(turn + 1)) / 2).toBeGreaterThan(0.33 - S.loose);
+      for (let next = 1; next <= 4; next++) expect(Math.abs(across(turn) - across(turn + next)) / 2, `${turn} and ${turn + next}`).toBeGreaterThan(0.14 - S.loose);
       expect(across(turn) ** 2 + deep(turn) ** 2).toBeLessThanOrEqual(1 + 1e-9);
     }
-    expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1);
+    expect(S.wide).toBeGreaterThan(0); expect(S.wide).toBeLessThanOrEqual(1); expect(S.loose).toBeGreaterThan(0); expect(S.loose).toBeLessThan(0.14); // a stray under the least gap of five turns: none can change places
+    expect(RAIN_VERT).toContain(' + stray) * 2.0 - 1.0;');
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.z > 1.0) live *= jarFalls();');
     // The run's births go once round the loop: the strokes count their list's runs as the cut itself does (./flight.ts), from the count in use
     // and the card's two triangles, so a drop's turn in the run is its turn in the fall.
