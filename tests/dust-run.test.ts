@@ -471,7 +471,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('cx * uRunFibre.x);');
     expect(RUN_FRAG).toContain('cx * uRunPowder.x);');
     // Its root is the strands' own dark drawn wide, not a filled slab: short (gone before the pale plumes' clump is), in over a share of the clump's rise, whole at a share of its dust.
-    expect(RUN_FRAG).toContain('near = max(near, clumped * (1.0 - abs(sy)));');
+    expect(RUN_FRAG).toContain('near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy)));');
     expect(S.rootTo).toBeGreaterThan(RUN.clump.at);
     expect(S.rootTo).toBeLessThanOrEqual(RUN.clump.to);
     expect(S.rootIn).toBeGreaterThan(0);
