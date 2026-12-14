@@ -79,7 +79,7 @@ describe('the crown of every rain: fine spray and short jets', () => {
   // fall), the same object the marks are multiplied by, so a crown is never brighter than the fall that raised it.
   it('follows the rain\'s light by the rain\'s own share, the one object, whole where the rain keeps its light', () => {
     expect(CROWN_FRAG).toContain('uniform float uLand;');
-    expect(CROWN_FRAG).toContain('gl_FragColor = vec4(col * a, a) * uLand;');
+    expect(CROWN_FRAG).toContain('gl_FragColor = vec4(col * a, a) * uLand * uFallSeen;'); // restated (D1411, D1449): the crowns fade with the leaving fall too
     expect(CROWN_FRAG.split('uLand').length - 1).toBe(2); // the one read
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand,'); // the rain's own holder, no second uniform
