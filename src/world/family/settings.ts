@@ -1266,6 +1266,18 @@ export const CLOUD = {
   slideShare: 0.02 / 0.6, slideCycles: 1,
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
   smokeAcross: [1.0, 1.0, 0.9],
+  /** LAB (I17 sitting 9): the dark cloud's own form at the medium scale: how roundly its lobes join (the white cloud's is `smoothShare`, 0.09): at 0.05 the lobes meet in creases, as approved I17's do. Set by builds: the lab page's `form` did not reach the mesh (0 px moved). */
+  smokeForm: { smoothShare: 0.05 },
+  /**
+   * LAB (I17 sitting 9; the lead's D1837: "one thin white outline with a finer inner line round a soft dark blob" where approved I17 is "thick lobed clear glass with dark twisting smoke, glints and
+   * beads"): the dark cloud at the medium scale as a thick clear vessel. Its wall is 1.4 times as wide (`tube.smokeWidthShare` 0.0512 to 0.0717) and is carried round the foot (`footShare`, the white
+   * cloud's is 0.1), a faint pale band lies between its two lines (`bandShare`), its inner line is brighter so it shows at 10 PM (`tube.smokeAmount` 0.88 to 1.41) and joined more roundly
+   * (`joinTimes`: at 1.5 the inner line met the outline in the left crease, at 2 it no longer followed the lobes, at 3 it was gone); a small tight glint of light()'s sun stands on each lobe's top (`glint`; at tight 30 they were three pale blobs)
+   * and the dome's mirror image lies faintly on its face (`sheen`; at 4 the smoke was a busy mirror). `wisps`: the smoke's noise finer and deeper with a paler thin edge, so pale threads run through
+   * it (noise 2.5 at 0.4 of the tile: a speckle with blue pixels). Tried and left: the swollen lit rim (`rimLit` 1: the top blown white), `thinWall` at sharp 1.4 (a second line round every lobe).
+   * By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 30 lab stills. The beads are not drawn (grains are fenced).
+   */
+  vessel: { bandShare: 0.2, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 0.9, noise: 1.2, thinBright: 2 } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
@@ -1362,7 +1374,7 @@ export const CLOUD = {
   // LAB (I17 sitting 8, D1751 item 3, "the line inside it is still a hard white line by day, where the picture has fine dark and light lines"; "the cloud's outline at 10 PM is dim"): the dark cloud's inner line weaker and
   // finer (`smokeAmount` 1.26 to 0.88, `smokeWideShare` 0.032 for the white cloud's 0.04), a second fine line as a wall's inner face (`smokeThinWall`, the glass's `thinWall`, which thins the outline's line too), and the
   // bright lines 24 to 100 so the thinned outline still shows at night (`smokeRim`; the small scale keeps 24, `smokeSmallRim`, and takes no second line). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300.
-  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.0512, smokeAmount: 0.88, smokeWideShare: 0.032, smokeRim: 100, smokeSmallRim: 24, smokeRimThin: 8, smokeThinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.0717, smokeAmount: 1.41, smokeWideShare: 0.032, smokeRim: 100, smokeSmallRim: 24, smokeRimThin: 8, smokeThinWall: { sharp: 2, at: 0.5, wide: 0.12, share: 0.4 }, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
   /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
    * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
   wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
@@ -1494,9 +1506,10 @@ export const BOLT = {
   /** LAB (D1751, 2): the right edge the light runs, top right to the notch, out to the wing, down to the tip (shares of the height, the outline's own corners); `inset`: how far inside the edge the line lies; `radius`, `rest`: the still bands' radius and their share of the low light; `half`, `runRadius`: the running band's half length and radius; `rim`: the bolt's own lit line (`BOLT.rim`, 16, is the guests' too: the bow, the wind, the icicles, the flakes, the funnel, the spiral and the curtain read it, and at 40 the hurricane's spiral stood in a halo); `bodyShare`: the bolt's own share of the guests' pale body cover (`body.cover`, which the fog's bars, the wind's ribbons and the other guests keep whole). */
   // LAB (I17 sitting 7, D1751 item 3): `legs`: the three still bands' shares, least at the top and most on the last leg to the tip, so the streak is not one even line.
   // `tube`: the bolt's own inner line (the glass's `tube`), so both of its sides show as clear glass with a bright edge by day.
+  // LAB (I17 sitting 9, the lead's D1837: "flat pale line art" where approved has "a clear glass bolt with a bright warm rim"): the bolt's lines are warm (`wall.rimTint`, with `rim` 40 to 52 the same light as 1.3, 1, 0.7 at 40), brightest on the sides turned to light()'s sun and dim on the far ones (`wall.rimFacing`), a little wider (`rimThin` 3 to 2), and the dome's mirror image lies on its face (`sheen` 1 to 3). Tried and left: a brighter inner line with half the rim (a doubled white outline), three times the pale body (a flat grey face), blur 0.6 (nothing seen).
   // LAB (I17 sitting 8, "its last leg to the tip is all white, no clear glass"; "the bolt's left side is two thin stair-stepped lines"): the still bands half as wide (`radius` 0.02 to 0.01) and the last leg's 1.2 to 0.8, so clear glass
   // shows between the left line and the streak down to near the tip; the inner line nearer the outline and wider (`tube.inShare` 0.35 to 0.15, `wideShare` 0.15 to 0.25), so the two lines of the left side read as one.
-  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.02, radius: 0.01, legs: [0.4, 0.7, 0.8], rest: 2, half: 0.12, runRadius: 0.03, bodyShare: 0.1, rim: 40, tube: { inShare: 0.15, amount: 3, wideShare: 0.25 } },
+  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.02, radius: 0.01, legs: [0.4, 0.7, 0.8], rest: 2, half: 0.12, runRadius: 0.03, bodyShare: 0.1, rim: 52, rimThin: 2, sheen: 3, wall: { rimTint: [1, 0.77, 0.54], rimFacing: { share: 1, floor: 0.2 } }, tube: { inShare: 0.15, amount: 3, wideShare: 0.25 } },
   pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.1, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
