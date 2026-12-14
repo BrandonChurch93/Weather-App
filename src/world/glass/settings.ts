@@ -235,10 +235,12 @@ export const GLASS = {
   // fireMist (LAB, the lead's D1201 and D1213): how a forming body with a fire lights its own vapour, for a dress that asks it
   // (`arrival.fire`): the change at the middle, its width in the ball's radii, the change outside the ball, its reach in radii, the
   // fire's gain, the depth of glass that colours it in radii, the power of its fade as the glass clears.
+  // The power is 2.5 (Dec 14, 2026, the lead's D1832 item 6): at 0 the lit vapour lay over the forming ball and smeared it from move
+  // frame 135 to 155 of a move of 240; MEASURED on iPhone and Desktop, frames 125 to 150, no frame more than 25 px over the 0 form's.
   // fireGrain, fireThin: such a body's own lumps and thinning where its dress names neither (as arrival.grain, its first number the
   // lumps' turn over one radius of the ball and not over a metre; as arrival.thin), so the ball gathers lumpy from nothing.
   // litShare: the lit vapour's light at the ball's middle over the whole ball's, about, for a wearer that follows it (the sea's road).
-  smallArrival: { fireMist: [1, 1.2, 1, 3, 5, 0.45, 0] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
+  smallArrival: { fireMist: [1, 1.2, 1, 3, 5, 0.45, 2.5] as readonly [number, number, number, number, number, number, number], fireGrain: [8.6, 0.35, 0.5, 0.6] as readonly [number, number, number, number], fireThin: 0.5, litShare: 0.6, spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
