@@ -299,12 +299,12 @@ export const PLATE_FACE_UNDER_WIDE = 0.012;
  * and form that say it and nothing fades. WHY: a dome breaks the sea as a point. MEASURED on the lab's cell with the lift on the
  * grid (moves.ts, `WEEK_LIFT_ON_GRID_BEATS`): the first frame after the break stood the tallest pillar's top 1.7 mm over the sea
  * and the shortest's 0.6 mm, cuts of 0.30 and 0.18 of Desktop's plate, and the lead's word is that a crown under about a third of
- * its plate, on open water under an icon, is never seen. 0.32: about a third, and the most that keeps the frames with neither
- * plate nor crown to 2 for the shortest pillar on Desktop (tests/stage-rise.test.ts holds both). The frames between are the water
- * seat's ring to carry (D1798). The seven crowns still break the sea on one frame by place; a short one is drawn a frame or two
+ * its plate, on open water under an icon, is never seen. 0.35: a little over a third, so the tallest is drawn on the frame its
+ * neighbours are (at 0.32 it came a frame before them at 0.327). tests/stage-rise.test.ts holds the cut and counts the frames with
+ * neither plate nor crown, on the frame grid and off it. The frames between are the water seat's ring to carry (D1798). The seven crowns still break the sea on one frame by place; a short one is drawn a frame or two
  * after a tall one.
  */
-export const CROWN_SEEN_OF_PLATE = 0.32;
+export const CROWN_SEEN_OF_PLATE = 0.35;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**

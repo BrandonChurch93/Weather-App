@@ -802,6 +802,11 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
       let sankSeen = 1;
       let risen = false;
       let sunk = false;
+      // LAB ONLY (the lead's D1797 (4), Dec 14, 2026; row 594; the stage's lines in the keeper's file, for the keeper to read): a crown the sea would cut
+      // under `CROWN_SEEN_OF_PLATE` of its plate's width is staged and not drawn (a speck), so a pillar is first seen, and last seen, that far over the sea.
+      const plateWide = [first, last].flatMap((staged) => staged.objects).filter((one) => one.id === `now.plate.${i}`).map((one) => one.box[0] * one.at.scale[0])[0];
+      const speck = (one: WorldObject | undefined): boolean => one !== undefined && opacityOf(one) <= 0 && motion.cutWideOf(one) < motion.motionSettings.CROWN_SEEN_OF_PLATE * plateWide;
+      let heldBack = false;
       frames.forEach((staged, f) => {
         // The icon: one, whole, in every frame, and its place never steps (M11).
         const icons = staged.objects.filter((one) => ICON.exec(one.id)?.[1] === String(i));
@@ -818,12 +823,14 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         // What rises out of the sea: not there before the move, never an arrival, under the sea when it is first there, and it only rises, beneath its icon.
         const rising = seenOf(staged.objects, `${rises}.${i}`);
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
+        if (!rising && speck(staged.objects.find((one) => one.id === `${rises}.${i}`))) heldBack = true;
         if (rising) {
           if (formsOrClouds(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
           if (opacityOf(rising) < roseSeen - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes out of sight again`);
           roseSeen = opacityOf(rising);
           // At the sea or under it, to the millimetre the sinking side's line below has: a plate's top stands AT the sea where the crown takes its icon (rows 580 and 594).
-          if (!risen && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
+          if (!risen && heldBack && motion.cutWideOf(rising) < motion.motionSettings.CROWN_SEEN_OF_PLATE * plateWide) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first drawn as a speck`);
+          if (!risen && !heldBack && topOf(rising) > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
           if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
           if (topOf(rising) > icon.at.position[1] - (icon.box[1] * icon.at.scale[1]) / 2) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} stands through its icon`);
           risen = true;
@@ -839,7 +846,7 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
           if (topOf(sinking) > sankTop + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} goes up`);
           sankTop = topOf(sinking);
         } else if (!sunk) {
-          if (sankTop > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop}) at ${sankSeen} of its opacity`);
+          if (sankTop > 0.001 && !speck(staged.objects.find((one) => one.id === `${sinks}.${i}`))) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop}) at ${sankSeen} of its opacity`);
           sunk = true;
         }
       });

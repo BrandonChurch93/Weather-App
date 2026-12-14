@@ -38,11 +38,13 @@ const drawnTopOf = (plate: Placed): number => plate.at.position[1] + (plate.box[
 /** The most the icon's foot may bend in one frame, metres a frame a frame: the kink of the first cell F was 1.1 and 1.26 mm at frames 80 and 81; the lift's own bend is under 0.1 mm. */
 const BEND_MOST_M = 0.0006;
 /** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
-function frames(from: string, to: string, layout: Layout): Frame[] {
+function frames(from: string, to: string, layout: Layout, late = 0, aBar = FRAMES, only: readonly [number, number] = [0, 1]): Frame[] {
   let mover = motion.moverFollow(motion.moverAt({ address: address(from), layout }), { address: address(to), layout }, START);
   const out: Frame[] = [];
-  for (let f = 0; f <= FRAMES; f += 1) {
-    const bars = START + f / FRAMES;
+  for (let f = 0; f <= Math.ceil(aBar); f += 1) {
+    // A move started `late` of a frame after a frame, at `aBar` frames to the bar; `only`: the shares of the bar that are staged.
+    const bars = START + Math.min(1, Math.max(0, f - late) / aBar);
+    if (bars - START < only[0] || bars - START > only[1]) continue;
     mover = motion.moverSettle(mover, bars);
     const moving = motion.moveNow(mover, bars);
     const staged = motion.moverStaged(mover, bars, (state) => real(state, bars));
@@ -157,6 +159,33 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
 // LAB ONLY (D1618, row 594): the plate's disc draws in to its crown by the crown's rounding, which the stage writes on the rod.
 /** The least the crown has grown, in frames, on the first frame it is over the sea (src/motion/moves.ts, `WEEK_LIFT_ON_GRID_BEATS`; the lead's D1791: at 0.46 it was a dash). */
 const CROWN_FIRST_FRAME_GROWN_LEAST = 0.8;
+/** The starts the crossing is counted at (the lead's D1803, the keeper's word): the move begun this share of a frame after a frame at 60 frames a beat, and on a frame at the film's beat (105 to the minute: 34.29 frames a beat). */
+const STARTS: readonly { name: string; late: number; aBar: number }[] = [{ name: '0', late: 0, aBar: FRAMES }, { name: '0.25', late: 0.25, aBar: FRAMES }, { name: '0.5', late: 0.5, aBar: FRAMES }, { name: '0.75', late: 0.75, aBar: FRAMES }, { name: 'film', late: 0, aBar: (4 * 60 * 60) / 105 }];
+/** The most frames with neither plate nor crown drawn at any of those starts (the lead's D1797 (3): aim 0 to 2, cap 6). */
+const BARE_AT_ANY_START_MOST = 3;
+/** The shares of the bar the crossing is staged between, there (back: 1 less each): wide of the plate's last frame and the last crown's first. */
+const CROSSING_SHARES = [0.3, 0.38] as const;
+describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('the crossing off the frame grid on %s (D1803)', (layout) => {
+  it('frames with neither plate nor crown drawn, there and back, with the move started on a frame, a quarter, a half and three quarters of a frame late, and at the film\'s beat', () => {
+    const drawn = (one: Placed | undefined, top: (one: Placed) => number): boolean => one !== undefined && seenShare(one) > 0 && top(one) > 0;
+    const said: string[] = [], wrong: string[] = [];
+    for (const start of STARTS) for (const way of ['there', 'back'] as const) {
+      const run = way === 'there' ? frames('/?kind=rain', '/week?kind=rain', layout, start.late, start.aBar, CROSSING_SHARES) : frames('/week?kind=rain', '/?kind=rain', layout, start.late, start.aBar, [1 - CROSSING_SHARES[1], 1 - CROSSING_SHARES[0]]);
+      const counts: number[] = [];
+      for (let day = 0; day < DAYS; day += 1) {
+        const state = run.map((frame) => (drawn(find(frame, `now.plate.${day}`), drawnTopOf) ? 'plate' : drawn(find(frame, `week.pillar.${day}`), topOf) ? 'crown' : 'neither'));
+        const ends = way === 'there' ? ['plate', 'crown'] : ['crown', 'plate'];
+        if (state[0] !== ends[0] || state[state.length - 1] !== ends[1]) wrong.push(`${start.name} ${way} day ${day}: the staged frames run from ${state[0]} to ${state[state.length - 1]}`);
+        const bare = state.filter((one) => one === 'neither').length;
+        if (bare > BARE_AT_ANY_START_MOST) wrong.push(`${start.name} ${way} day ${day}: ${bare} frames with neither`);
+        counts.push(bare);
+      }
+      said.push(`${start.name} ${way} ${counts.join(',')}`);
+    }
+    console.info(`${layout} bare frames by start, days 0 to 6: ${said.join('; ')}`);
+    expect(wrong).toEqual([]);
+  });
+});
 describe('the crossing stands on the frame grid', () => {
   it('the crown breaks the sea just after a whole frame, and the plate\'s top goes under between that frame and the break', () => {
     const framesABeat = FRAMES / 4;
