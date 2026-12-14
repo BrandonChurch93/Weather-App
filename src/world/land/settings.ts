@@ -558,9 +558,14 @@ export const STORM_GLASS = {
  * whole, so the loop closes (0.1 m four times in 8 s is 0.05 m a second); `reducedLives`: the same under reduced motion,
  * half the speed; `fade`: the share of a life over which it comes up, and goes out; `loopBars`: the loop, the towns' own;
  * `heart`: the share of a field's reach from its middle at which a grain rides its whole stretch (nearer, as much less).
+ * `bandM` (LAB, the bands; for the small frames, where a grain is a px and its own ride is not seen: MEASURED Dec 13, 2026
+ * at 667x375, the ride did not read): the length of a band along the way. A grain's start goes by how far along the way it
+ * was laid, so grains abreast come up together and a band of light goes down the way, one band's length a life (0.2 m four
+ * times in 8 s is 0.1 m a second, twice a grain's own pace); 0: none, each grain its own start. `bandLoose`: how far a
+ * grain's start may stand from its band's, a share of a life.
  * Working numbers of a first form, no picture's (a still cannot tell a ride).
  */
-export const GRAIN_RIDE = { toward: [1, 0.3] as readonly [number, number], lengthM: 0.1, lives: 4, reducedLives: 2, fade: 0.25, loopBars: 2, heart: 0.3 };
+export const GRAIN_RIDE = { toward: [1, 0.3] as readonly [number, number], lengthM: 0.1, lives: 4, reducedLives: 2, fade: 0.25, loopBars: 2, heart: 0.3, bandM: 0.2, bandLoose: 0.25 };
 
 export type GlowSmall = { fromPxPerM: number; fullPxPerM: number; share: number; to: number; field: number; cores: number; number?: number };
 /** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */

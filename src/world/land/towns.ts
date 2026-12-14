@@ -135,10 +135,21 @@ export function grainRide(motionBars: number, reducedMotion: boolean, set: { tow
   return [(set.lengthM * set.toward[0]) / long, (set.lengthM * set.toward[1]) / long, (((motionBars / set.loopBars) % 1) * lives) % lives, set.fade];
 }
 
+/**
+ * THE BANDS OF A FIELD'S RIDE (LAB; settings.ts, GRAIN_RIDE.bandM and bandLoose): the way of the ride over a band's length,
+ * east and south, and how loose a start is about its band's. `by` (0 to 1): how much the frame is a small one (./reach.ts,
+ * `smallBy`): at 1 the bands as set; between, longer and looser; at 0, and with no length, none (a full frame's grains are
+ * seen to ride each on its own, and banded they march as lumps).
+ */
+export function grainBand(by = 1, set: { toward: readonly [number, number]; bandM: number; bandLoose: number } = GRAIN_RIDE): readonly [number, number, number] {
+  const long = Math.hypot(set.toward[0], set.toward[1]) || 1, share = Math.min(1, Math.max(0, by));
+  return set.bandM > 0 && share > 0 ? [(share * set.toward[0]) / (long * set.bandM), (share * set.toward[1]) / (long * set.bandM), 1 - share + share * set.bandLoose] : [0, 0, 0];
+}
+
 export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
-uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform float uFull; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}]; uniform vec4 uDrift; uniform vec3 uHeart;
+uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform float uFull; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}]; uniform vec4 uDrift; uniform vec3 uHeart; uniform vec3 uBand;
 varying vec2 vCorner; varying float vLight;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
@@ -151,9 +162,13 @@ void main() {
   // of its ride as the ends take, so the field sums as it was laid. All 0: none. uHeart: the field's middle and the
   // distance from it at which a grain rides its whole stretch; nearer the middle it rides as much less, and at the middle
   // stands, so the heart stays a heart (every grain riding the whole stretch drew it as one white streak, SEEN Dec 13, 2026).
-  float own = fract(speck.y * 53.0 + speck.x * 9973.0);
-  float life = fract(own + uDrift.z);
+  // uBand (LAB, the bands): the ride's way over the length of a band, and how loose a grain's start is about its band's.
+  // A grain's start is set by how far along the way it was laid, so grains abreast come up together and a band of light
+  // goes down the way, a band's length each life; at the field's middle the starts stay each grain's own. None: all 0.
+  float lot = fract(speck.y * 53.0 + speck.x * 9973.0);
   float rides = uHeart.z > 0.0 ? smoothstep(0.0, uHeart.z, distance(position.xz, uHeart.xy)) : 1.0;
+  float own = uBand.x != 0.0 || uBand.y != 0.0 ? fract(mix(lot, uBand.z * lot - dot(world.xz, uBand.xy), rides)) : lot;
+  float life = fract(own + uDrift.z);
   world.xz += uDrift.xy * (life - 0.5) * rides;
   float breath = uDrift.w > 0.0 ? smoothstep(0.0, uDrift.w, life) * (1.0 - smoothstep(1.0 - uDrift.w, 1.0, life)) / (1.0 - uDrift.w) : 1.0;
   float turn = 0.0;
@@ -187,7 +202,7 @@ void main() {
 export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** A field's drift (LAB; `grainRide`): the stretch a grain rides, east and south in metres, its lives gone by since the loop began, the share of a life it fades over at each end; none said: none. */ drift?: readonly [number, number, number, number]; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; /** What the last `keep` keep of their light (none said: all). */ cores?: number; /** A field's drift (LAB; `grainRide`): the stretch a grain rides, east and south in metres, its lives gone by since the loop began, the share of a life it fades over at each end; none said: none. */ drift?: readonly [number, number, number, number]; /** The bands of the ride (`grainBand`; LAB): none said: none. */ band?: readonly [number, number, number]; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
@@ -226,10 +241,10 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   geometry.setAttribute('speck', new BufferAttribute(speck, 3));
   geometry.setIndex(new BufferAttribute(index, 1));
   const turns = Array.from({ length: set.turns }, () => new Vector2(-1, 0));
-  const least = new Vector2(), show = new Vector3(), size = new Vector2(), drift = new Vector4();
+  const least = new Vector2(), show = new Vector3(), size = new Vector2(), drift = new Vector4(), band = new Vector3();
   const material = new ShaderMaterial({
     vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
-    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFull: { value: 0 }, uShow: { value: show }, uTurn: { value: turns }, uDrift: { value: drift }, uHeart: { value: heart }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uFull: { value: 0 }, uShow: { value: show }, uTurn: { value: turns }, uDrift: { value: drift }, uHeart: { value: heart }, uBand: { value: band }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -249,6 +264,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
       show.set(at.share, at.cutM, swell);
       if (at.drift) drift.set(at.drift[0], at.drift[1], at.drift[2], at.drift[3]); else drift.set(0, 0, 0, 0);
+      if (at.drift && at.band) band.set(at.band[0], at.band[1], at.band[2]); else band.set(0, 0, 0);
       const now = at.reducedMotion ? [] : townsTurns(at.events, of.towns.length, set);
       turns.forEach((turn, i) => { const one = now[i]; if (one) turn.set(one[0], one[1]); else turn.set(-1, 0); });
       body.matrix.copy(model); body.matrixWorld.copy(model);

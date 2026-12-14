@@ -2,8 +2,9 @@
 // GRAIN_RIDE; the lead's D1416): each grain rides a stretch along one way through its laid place, up from nothing at the
 // windward end and out to nothing at the lee, and the loop closes inside its fade.
 import { describe, expect, it } from 'vitest';
-import { grainRide, TOWNS_VERT } from '../src/world/land/index';
-import { GRAIN_RIDE } from '../src/world/land/settings';
+import { grainBand, grainRide, TOWNS_VERT } from '../src/world/land/index';
+import { smallBy } from '../src/world/land/reach';
+import { GRAIN_RIDE, MAP_CLOUDS } from '../src/world/land/settings';
 
 /** A grain's light by its life, as the program has it. */
 const light = (life: number, fade: number): number => {
@@ -12,6 +13,31 @@ const light = (life: number, fade: number): number => {
 };
 
 describe("the ride of a field's grains", () => {
+  it('the bands lie across the way of the ride, a band long along it; no length, no bands', () => {
+    const [east, south, loose] = grainBand();
+    expect(1 / Math.hypot(east, south)).toBeCloseTo(GRAIN_RIDE.bandM, 12);
+    expect(south / east).toBeCloseTo(GRAIN_RIDE.toward[1] / GRAIN_RIDE.toward[0], 12);
+    expect(loose).toBe(GRAIN_RIDE.bandLoose);
+    expect(grainBand(1, { ...GRAIN_RIDE, bandM: 0 })).toEqual([0, 0, 0]);
+    // Only a small frame's field is banded: none on a full frame, and between the two longer and looser.
+    expect(grainBand(0)).toEqual([0, 0, 0]);
+    const [halfEast, halfSouth, halfLoose] = grainBand(0.5);
+    expect(1 / Math.hypot(halfEast, halfSouth)).toBeCloseTo(GRAIN_RIDE.bandM * 2, 12);
+    expect(halfLoose).toBeCloseTo(0.5 + 0.5 * GRAIN_RIDE.bandLoose, 12);
+    const rule = MAP_CLOUDS.cloud.glow.small;
+    if (!rule) throw new Error('the small rule is gone');
+    expect(smallBy(rule.fromPxPerM)).toBe(1);
+    expect(smallBy(98)).toBe(1);
+    expect(smallBy(rule.fullPxPerM)).toBe(0);
+    expect(smallBy(342)).toBe(0);
+    expect(smallBy(0)).toBe(0);
+    expect(smallBy(98, null)).toBe(0);
+    expect(smallBy((rule.fromPxPerM + rule.fullPxPerM) / 2)).toBeCloseTo(0.5, 12);
+    // Two grains laid a band apart along the way start together; the program reads the band as written here.
+    const way = Math.hypot(GRAIN_RIDE.toward[0], GRAIN_RIDE.toward[1]), ahead = [(GRAIN_RIDE.bandM * GRAIN_RIDE.toward[0]) / way, (GRAIN_RIDE.bandM * GRAIN_RIDE.toward[1]) / way] as const;
+    expect(ahead[0] * east + ahead[1] * south).toBeCloseTo(1, 12);
+    expect(TOWNS_VERT).toContain('fract(mix(lot, uBand.z * lot - dot(world.xz, uBand.xy), rides))');
+  });
   it('the lives are whole a loop, and half as many under reduced motion', () => {
     expect(Number.isInteger(GRAIN_RIDE.lives)).toBe(true);
     expect(Number.isInteger(GRAIN_RIDE.reducedLives)).toBe(true);

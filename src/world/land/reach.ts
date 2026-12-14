@@ -133,6 +133,12 @@ export function framePxPerM(camera: EyeOfFrame | null | undefined, x: number, y:
 /** A glow kept whole: one object, not one a frame. */
 export const WHOLE_GLOW = { share: 1, to: 1, field: 1, cores: 1, number: 1 } as const;
 
+/** HOW MUCH A FRAME IS A SMALL ONE (LAB, the grains' bands): 1 at the small rule's first scale and under, 0 at its full scale and over, with no rule and with no scale known. */
+export function smallBy(pxPerM: number, set: GlowSmall | null | undefined = MAP_CLOUDS.cloud.glow.small): number {
+  if (!set || !(pxPerM > 0)) return 0;
+  return 1 - Math.min(1, Math.max(0, (pxPerM - set.fromPxPerM) / (set.fullPxPerM - set.fromPxPerM)));
+}
+
 /**
  * THE GLOW ON A SMALL FRAME (GlowSmall, ./settings.ts; kit/FAULTS.md row 569; LAB): what of its share and of its light a
  * Map cloud's glow keeps where the frame holds `pxPerM` CSS pixels to a metre, and what the field of grains under it keeps
