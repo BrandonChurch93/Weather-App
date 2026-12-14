@@ -1067,6 +1067,15 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     const at = VAPOUR_FRAG.indexOf('gl_FragColor *= clamp(uVArrival.z, 0.0, 1.0);'), open = VAPOUR_FRAG.lastIndexOf('#ifdef VAPOUR_FREE', at);
     expect(at).toBeGreaterThan(0); expect(open).toBeGreaterThan(0); expect(VAPOUR_FRAG.slice(open, at)).not.toContain('#endif');
   });
+  it("the Fog jar's puff takes more of its own light by night, by the glass's night share, and none by day (lab, the lead's order of 12:36 PM item 2, Dec 14, 2026)", () => {
+    expect(VAPOUR.bodies['jar-puff']!.nightLit).toBeGreaterThan(0);
+    expect(VAPOUR.bodies['jar-thunder']!.nightLit).toBeUndefined();
+    const text = readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8');
+    // Read from the frame's own uniforms and never written; a share of 1 (day, or none handed) leaves the row to the bit.
+    expect(text).toContain('row.nightLit * (1 - day)');
+    expect(text).toContain("typeof frame.uNight?.value === 'number'");
+    expect(text).not.toMatch(/frame\.uNight(\?)?\.value\s*=[^=]/);
+  });
   it("the kept tone is a dimming of the body's own answer: a share under 1 on every channel, the answer's light and shade kept, no light handed (the lead's D1834, Dec 14, 2026)", () => {
     const row = VAPOUR.bodies['jar-puff']!.keptTone!;
     // Restated Dec 14, 2026, 3:30 PM MT (lab, D1854): under 0.2 pinned the old number; at 0.08 the heap was dense and unlit, a husk. The term is a share under a half.
