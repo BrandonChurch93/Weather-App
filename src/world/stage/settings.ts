@@ -115,6 +115,16 @@ export const ROD = {
   // doubled line. Rung B2 there: 896 and 1,017. Not passed by eye.
   seaRim: { low: 0.25, fromShare: 0.02, fullShare: 0.995, power: 4 },
   /**
+   * LAB (row 594, the crown's body; the lead's D1821: the first day's pillar reads as a dark dome about frames 110 to 140 of
+   * Now to This Week; lands nowhere). MEASURED on iPad, Dec 14, 2026 (mean luma of a fixed box, the first day's dome against
+   * the sea behind it): 35 against 68 at frame 110 and 72 against 103 at frame 130 as dressed; with the glass's `sheen` at 6
+   * (the sky's mirror on the face) 65 against 68 and 94 against 103, with no new white line. A fixed sheen changes the rest
+   * frame, so the pillar is dressed with the glass's own plain `sheen` (GLASS.sheen) and the glass's `sheenTimes`
+   * gives `low` times it while the crown is low, eased back to 1 by the same share the rim comes by (`seaRim`): `low` up to
+   * `fromShare` of the pillar's own height over the water, 1 from `fullShare` up, the share of the way to `power` between.
+   */
+  seaSheen: { low: 6, fromShare: 0.02, fullShare: 0.995, power: 1 },
+  /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
    * least pitch 62 mm at frame 80 and 81 mm at frame 119 under a 100 mm pillar; iPad's 94 mm at frame 96), so they stood rim in

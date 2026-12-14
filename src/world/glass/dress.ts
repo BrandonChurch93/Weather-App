@@ -288,6 +288,12 @@ export interface GlassDress {
   /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab its glass whole, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
   rimTimes(times: number): void;
   /**
+   * LAB (the stage seat's cell, row 594; the glass seat's yes of 2:35 PM MT, Dec 14, 2026; lands nowhere until that seat reads it):
+   * the sky's mirror image on the front face for the draws that follow, the dress's own `sheen` times this. 1: as dressed;
+   * never under 0. Throws where the dress named no `sheen`: the shared figure is never written.
+   */
+  sheenTimes(times: number): void;
+  /**
    * The water's top for the draws that follow (until it is called again), in the model's frame, metres: its height, the
    * lean of its normal along x and along z (the tangent of the tilt), and its radius about the model's upright axis
    * (0: no water). Throws where the dress named no `level`.
@@ -730,6 +736,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;
     if (own.uSlabFill) (own.uSlabFill.value as THREE.Vector4).w = t;
   }
+  function sheenTimes(times: number): void {
+    if (!own.uSheen || opts.sheen === undefined) throw new Error('GlassDress.sheenTimes: the dress named no `sheen`');
+    own.uSheen.value = opts.sheen * Math.max(0, times);
+  }
   function level(heightM: number, leanX: number, leanZ: number, radiusM: number): void {
     if (!own.uLevel) throw new Error('GlassDress.level: the dress named no `level`');
     (own.uLevel.value as THREE.Vector4).set(heightM, leanX, leanZ, Math.max(0, radiusM));
@@ -772,5 +782,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, waterCutAt, disc, milkLight, milkClimb, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, sheenTimes, level, bubbles, mist, arrival, waterCutAt, disc, milkLight, milkClimb, fireLight, warmBuffers };
 }

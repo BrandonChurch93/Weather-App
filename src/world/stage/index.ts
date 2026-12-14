@@ -9,6 +9,7 @@ import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
+import { GLASS } from '../glass/settings';
 import { hoverLift } from '../family/motion';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
@@ -42,7 +43,13 @@ export function rodDress(radiusM: number): GlassDressOptions {
 
 /** The words a rod with a domed top, a pillar, wears over the rod's own: the pillar's dress and its cut at the water (`ROD.domed`, `ROD.inSea`). */
 export function domedDress(): Partial<GlassDressOptions> {
-  return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
+  return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low, sheen: GLASS.sheen };
+}
+
+/** LAB (row 594): the times a pillar's sheen is given by the same share (`ROD.seaSheen`): `low` up to `fromShare`, 1 from `fullShare` up. */
+export function seaSheenTimes(topOverShare: number): number {
+  const t = Math.min(1, Math.max(0, (topOverShare - ROD.seaSheen.fromShare) / (ROD.seaSheen.fullShare - ROD.seaSheen.fromShare)));
+  return ROD.seaSheen.low + (1 - ROD.seaSheen.low) * Math.pow(t, ROD.seaSheen.power);
 }
 
 /** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, the whole from `fullShare` up. */
@@ -234,7 +241,11 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
         else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, arrival ? arrival.opacity : 1)); // and goes with its needle in a fade (the same builder, the same day)
         // A pillar's lit rim comes with its crown out of the sea (`ROD.seaRim`, row 565): by the share of its own height that stands over the water, which is one number for all seven at a frame (the motion's UNDER_SEA_SHARE: each starts that share of its height under and rises its height and that much more).
-        if (!star && typeof rod.values[ROD.roundValue] === 'number') one.dress.rimTimes(seaRimTimes((y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM) / rod.box[1]));
+        if (!star && typeof rod.values[ROD.roundValue] === 'number') {
+          const over = (y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM) / rod.box[1];
+          one.dress.rimTimes(seaRimTimes(over));
+          one.dress.sheenTimes(seaSheenTimes(over));
+        }
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
