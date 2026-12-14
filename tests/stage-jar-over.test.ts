@@ -1,6 +1,7 @@
-// LAB ONLY (D1598, the carry fault): the chosen dome's glass over the sculpture that travels into it, Now to Places and back.
-// The move as the stage hands it to the drawers, frame by frame: on iPhone (the two seats closer than the two half widths) the
-// glass's floor is over the thing's top until the thing's box is inside both walls; on iPad and Desktop the lift is as it was.
+// LAB ONLY (D1598, D1605, the carry fault): the chosen dome's glass over the sculpture that travels into it, Now to Places and back.
+// The move as the stage hands it to the drawers, frame by frame: on iPhone (the two boxes meet in the plan) the glass stays lifted
+// and clear until the thing changes hands at the half, and comes down in the half after it, never fainter than the thing forming
+// inside it; on iPad and Desktop the lift is as it was.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
@@ -16,8 +17,10 @@ import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const FRAME_BARS = 1 / 60 / config.motion.liveBeatSeconds / BEATS_PER_BAR, START_BARS = 3;
-/** The frames the glass must have left to come down round the thing (D1598 3: a fifth of the move). */
-const LEAST_FRAMES_DOWN = 48;
+/** The least air between the glass's floor and the thing's top on every frame before the thing changes hands, in metres. */
+const LEAST_CLEAR_M = 0.03;
+/** The half of the way: where the thing changes hands (src/motion/stageMove.ts, HALF). */
+const HALF = 0.5;
 /** Rounding of the move's own sums, in metres. */
 const EPS_M = 1e-9;
 const SAVED = ['denver-co', 'boise-id', 'seattle-wa', 'miami-fl', 'chicago-il'];
@@ -31,7 +34,6 @@ const staged = (path: string, bars: number, layout: Layout): WorldFrame => {
   return { ...stageFrame({ address, format: formatOf(layout), motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: VALUES, config }), reducedMotion: true };
 };
 const asStaged = (frame: WorldFrame): Staged => ({ camera: frame.camera, air: frame.air, objects: [...frame.objects] });
-const half = (object: WorldObject): number => (object.box[0] * object.at.scale[0]) / 2;
 const high = (object: WorldObject): number => object.box[1] * object.at.scale[1];
 
 interface Row { frame: number; way: number; glass: WorldObject | undefined; thing: WorldObject | undefined; rest: WorldObject }
@@ -49,42 +51,56 @@ function rowsOf(from: string, to: string, layout: Layout): Row[] {
   }
   return rows;
 }
-/** The thing's box is inside both of the glass's walls. */
-const inside = (row: Row): boolean => Math.abs(row.thing!.at.position[0] - row.rest.at.position[0]) + half(row.thing!) <= half(row.rest) + EPS_M;
+/** The share of the thing's way to the glass: the traveller's way there, what is left of it back. */
+const toIt = (row: Row, there: boolean): number => (there ? row.way : 1 - row.way);
 const floorOf = (row: Row): number => row.glass!.at.position[1] - high(row.glass!) / 2;
 const topOf = (row: Row): number => row.thing!.at.position[1] + high(row.thing!) / 2;
+const arrivalOf = (object: WorldObject): { opacity: number; glass: number } | undefined => (object as WorldObject & { arrival?: { opacity: number; glass: number } }).arrival;
 
-describe('LAB (D1598): the chosen glass over the thing that travels into it', () => {
+describe('LAB (D1598, D1605): the chosen glass over the thing that travels into it', () => {
   for (const [name, from, to] of [['Now to Places', NOW, PLACES], ['Places to Now', PLACES, NOW]] as const) {
-    it(`iPhone, ${name}: the floor is over the thing's top on every frame its box is not inside both walls`, () => {
-      const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass && row.thing);
+    const there = name === 'Now to Places';
+    it(`iPhone, ${name}: to the half the glass is lifted whole and clear, its floor over the thing's top on every frame`, () => {
+      const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass && row.thing && toIt(row, there) <= HALF);
+      expect(rows.length).toBeGreaterThan(100);
+      for (const row of rows) {
+        expect(floorOf(row) - topOf(row), `F${row.frame}`).toBeGreaterThanOrEqual(LEAST_CLEAR_M);
+        expect(arrivalOf(row.glass!)!.opacity, `F${row.frame}`).toBe(0);
+      }
+    });
+    it(`iPhone, ${name}: from the half the lift is what is left of the half to the power named, one law on every frame`, () => {
+      const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass);
       expect(rows.length).toBeGreaterThan(200);
-      const out = rows.filter((row) => !inside(row));
-      expect(out.length).toBeGreaterThan(100);
-      for (const row of out) expect(floorOf(row) - topOf(row), `F${row.frame}`).toBeGreaterThanOrEqual(LIFT_OVER_CHOSEN.clearM - EPS_M);
-      // The glass has a fifth of the move or more to come down round the thing (or to lift off it).
-      expect(rows.filter(inside).length).toBeGreaterThanOrEqual(LEAST_FRAMES_DOWN);
-      // At the frame the box comes inside, the floor is no higher than it need be: the air named, to within one frame's travel.
-      const meets = name === 'Now to Places' ? rows.filter(inside)[0] : rows.filter(inside).at(-1)!;
-      expect(floorOf(meets) - topOf(meets)).toBeLessThan(LIFT_OVER_CHOSEN.clearM + 0.02);
+      for (const row of rows) {
+        const share = toIt(row, there), gone = share <= HALF ? 1 : (1 - (share - HALF) / (1 - HALF)) ** LIFT_OVER_CHOSEN.power;
+        expect(Math.abs(row.glass!.at.position[1] - (row.rest.at.position[1] + high(row.rest) * LIFT_HEIGHT_SHARE * gone)), `F${row.frame}`).toBeLessThan(EPS_M);
+      }
+    });
+    it(`iPhone, ${name}: the thing forming inside is never ahead of its glass (D1605 a)`, () => {
+      const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass && row.thing && row.thing.id !== 'now.sculpture');
+      expect(rows.length).toBeGreaterThan(100);
+      for (const row of rows) {
+        const glass = arrivalOf(row.glass!), thing = arrivalOf(row.thing!);
+        expect((glass ? glass.opacity : 1) - (thing ? thing.glass : 1), `F${row.frame}`).toBeGreaterThanOrEqual(-EPS_M);
+      }
     });
     it(`iPhone, ${name}: the glass goes one way only and clears by as much as it has risen`, () => {
       const rows = rowsOf(from, to, 'iphone').filter((row) => row.glass);
-      const down = name === 'Now to Places' ? 1 : -1;
+      const down = there ? 1 : -1;
       for (let i = 1; i < rows.length; i += 1) expect((floorOf(rows[i - 1]) - floorOf(rows[i])) * down, `F${rows[i].frame}`).toBeGreaterThanOrEqual(-EPS_M);
       for (const row of rows) {
-        const arrival = (row.glass as WorldObject & { arrival?: { opacity: number } }).arrival;
+        const arrival = arrivalOf(row.glass!);
         if (!arrival) continue;
         const gone = (row.glass!.at.position[1] - row.rest.at.position[1]) / (high(row.rest) * LIFT_HEIGHT_SHARE);
         expect(arrival.opacity, `F${row.frame}`).toBeCloseTo(1 - gone, 9);
       }
     });
     for (const layout of ['ipad', 'desktop'] as Layout[]) {
-      it(`${layout}, ${name}: seats farther apart than the two half widths, the lift is as it was (the traveller's way, number for number)`, () => {
+      it(`${layout}, ${name}: the two boxes do not meet in the plan, the lift is as it was (the traveller's way, number for number)`, () => {
         const rows = rowsOf(from, to, layout).filter((row) => row.glass);
         expect(rows.length).toBeGreaterThan(200);
         for (const row of rows) {
-          const gone = name === 'Now to Places' ? 1 - row.way : row.way;
+          const gone = there ? 1 - row.way : row.way;
           // To the rounding of this file's own sum; the equal frames themselves are proved against main by the probe (line for line) and by pixels.
           expect(Math.abs(row.glass!.at.position[1] - (row.rest.at.position[1] + high(row.rest) * LIFT_HEIGHT_SHARE * gone)), `F${row.frame}`).toBeLessThan(EPS_M);
         }

@@ -443,30 +443,27 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     return null;
   };
   /**
-   * LAB ONLY (D1598): the power the lift of that glass runs by over the thing that travels into it (`LIFT_OVER_CHOSEN`): 1 (the
-   * lift as it was) where no thing of the place chosen travels into it, where its seats stand farther apart than the two half
-   * widths, and where the floor is clear of the thing's top as it is. `inside`: the side the glass and the thing in it are
-   * staged on; `outside`: the side the thing's other name is staged on.
+   * LAB ONLY (D1598, D1605): whether that glass is lifted over a thing of the place chosen that travels into it from a seat so close
+   * that the two boxes meet in the plan (`LIFT_OVER_CHOSEN`), so that the thing starts with the glass's wall over its own box. `inside`: the
+   * side the glass and the thing in it are staged on; `outside`: the side the thing's other name is staged on.
    */
-  const liftPower = (glass: MovedObject, inside: ReadonlyMap<string, MovedObject>, outside: ReadonlyMap<string, MovedObject>): number => {
+  const liftsOver = (glass: MovedObject, inside: ReadonlyMap<string, MovedObject>, outside: ReadonlyMap<string, MovedObject>): boolean => {
     for (const pair of CHOSEN) {
       const number = numberIn(pair.holder, glass.id);
       if (number === null) continue;
       const within = inside.get(idOf(pair.one, number)), without = outside.get(idOf(pair.other, number));
       if (!within || !without || !(chosen.has(within.id) || chosen.has(without.id))) continue;
-      const half = (object: MovedObject): number => (object.box[0] * object.at.scale[0]) / 2;
-      const top = (object: MovedObject): number => object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
-      const apart = Math.abs(without.at.position[0] - glass.at.position[0]), room = half(glass) - Math.max(half(within), half(without));
-      if (room <= 0 || apart <= room || apart >= half(glass) + Math.max(half(within), half(without))) continue;
-      // The share of the thing's way to the glass at which its box is inside both walls, and its top at that share (its top goes evenly from one end's to the other's).
-      const inAt = 1 - room / apart;
-      const high = glass.box[1] * glass.at.scale[1], floor = glass.at.position[1] - high / 2;
-      const gone = (Math.max(top(without), mix(top(without), top(within), inAt)) + LIFT_OVER_CHOSEN.clearM - floor) / (high * LIFT_HEIGHT_SHARE);
-      if (!(gone > 1 - inAt) || !(gone < 1)) continue;
-      return Math.log(1 - gone) / Math.log(inAt);
+      // In the plan (across and in depth): the thing's box at its far seat meets the glass's and is not inside it.
+      const half = (object: MovedObject, axis: 0 | 2): number => (object.box[axis] * object.at.scale[axis]) / 2;
+      const apart = (axis: 0 | 2): number => Math.abs(without.at.position[axis] - glass.at.position[axis]);
+      const thing = (axis: 0 | 2): number => Math.max(half(within, axis), half(without, axis));
+      const meets = (axis: 0 | 2): boolean => apart(axis) < half(glass, axis) + thing(axis), holds = (axis: 0 | 2): boolean => apart(axis) <= half(glass, axis) - thing(axis);
+      if (meets(0) && meets(2) && !(holds(0) && holds(2))) return true;
     }
-    return 1;
+    return false;
   };
+  /** LAB ONLY (D1605): the lift of such glass at that share of the thing's way to it: whole to the half, then what is left of the half after it, to the power named. */
+  const goneOver = (toIt: Share): Share => (toIt <= HALF ? 1 : (1 - (toIt - HALF) / (1 - HALF)) ** LIFT_OVER_CHOSEN.power);
   /** The glass at that share of its lift: risen by that share of its own height (`LIFT_HEIGHT_SHARE`) and cleared by as much. Clear glass, no vapour: it does not cloud over. */
   const liftedBy = (object: MovedObject, gone: Share, way: 'form' | 'unform'): MovedObject => {
     const up = object.box[1] * object.at.scale[1] * LIFT_HEIGHT_SHARE * gone;
@@ -527,9 +524,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const lifts = next ? null : liftWay(old, places?.to);
     if (lifts !== null) {
-      // LAB ONLY (D1598): over the thing that leaves it the glass is up first (`liftPower`); the lift as it was where the power is 1.
-      const power = liftPower(old, fromById, toById);
-      if (lifts < 1) objects.push(liftedBy(old, power === 1 ? lifts : 1 - (1 - lifts) ** power, 'unform'));
+      // LAB ONLY (D1605): over the thing that leaves it the glass is up and clear by the half (`liftsOver`); else the lift as it was.
+      if (lifts < 1) objects.push(liftedBy(old, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts, 'unform'));
       continue;
     }
     const sinks = next ? null : ofTheSea(old, toById, false);
@@ -617,9 +613,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (groundEnds && next === groundEnds.next) { if (groundWay! > GROUND_CARRIED.bothFrom) objects.push(grounded(next)); continue; }
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
-      // LAB ONLY (D1598): over the thing that travels into it the glass comes down last (`liftPower`); the lift as it was where the power is 1.
-      const power = liftPower(next, toById, fromById);
-      if (lands > 0) objects.push(liftedBy(next, power === 1 ? 1 - lands : 1 - lands ** power, 'form'));
+      // LAB ONLY (D1605): over the thing that travels into it the glass comes down in the half after the thing changes hands (`liftsOver`); else the lift as it was.
+      if (lands > 0) objects.push(liftedBy(next, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands, 'form'));
       continue;
     }
     const rises = ofTheSea(next, fromById, false);
