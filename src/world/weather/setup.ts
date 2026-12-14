@@ -146,7 +146,7 @@ export function rainUniforms(o: RainSetup) {
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
     uJarRim: { value: new THREE.Vector4(RAIN.box.rim.from, RAIN.box.rim.to, 0, 1) }, uJarLine: { value: 0 }, // a miniature's dark rim: from, to, how much (0 but in a miniature), and its middle's share (1 but in a miniature; LAB, row 625)
     // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.layoutStreak): its layout's share of beads, and the share of its length a streak is drawn at.
-    uBoxLay: { value: o.layout ? new THREE.Vector3(RAIN.box.layoutMore[o.layout], RAIN.box.layoutSize[o.layout], RAIN.box.layoutLine[o.layout]) : new THREE.Vector3(1, 1, 1) }, // a miniature's count, size and line by layout (LAB, row 625)
+    uBoxLay: { value: o.layout ? new THREE.Vector4(RAIN.box.layoutMore[o.layout], RAIN.box.layoutSize[o.layout], RAIN.box.layoutLine[o.layout], RAIN.box.layoutVary[o.layout]) : new THREE.Vector4(1, 1, 1, 0) }, // a miniature's count, size and line by layout, and how much its dashes vary in length (LAB, row 625)
     uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.layoutStreak[o.layout ?? 'desktop'], ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
