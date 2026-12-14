@@ -28,13 +28,29 @@ export function handInside(awayM: number, jarWideM: number, wideM: number, seatW
   return awayM > 0 && by > 0 ? unit((awayM - jarWideM / 2 + wideM / 2) / by) : 0;
 }
 
+/** A way from 0 to 1 by the share of its time gone, at an even pace but for its two ends: the pace rises evenly over the first `soft` of the time and falls evenly over the last. Its fastest is 1 / (1 - soft) of the even pace. */
+function evenWay(time: number, soft: number): number {
+  const x = unit(time), a = soft, most = 1 / (1 - a);
+  if (x < a) return (most * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (most * (1 - x) * (1 - x)) / (2 * a);
+  return most * (x - a / 2);
+}
+/** The stage's way on a jar's side of a move by the share of that side's TIME gone: its `swell` over the whole move, read from the half (0 at the half, 1 at the end). */
+export const wayOfTime = (time: number): number => { const t = unit(time); return 1.5 * t - 0.5 * t * t * t; };
+/** The share of that side's time at which that share of its way is gone. Found by halving, 50 times: the way only rises. */
+export function timeOfWay(glass: number): number {
+  const g = unit(glass);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (wayOfTime(mid) < g) lo = mid; else hi = mid; }
+  return hi;
+}
 /**
  * LAB (the lead's D1713 item 2): how much of the thing kept in a jar is there, for the jar: 1 whole, falling to 0 as it thins inside (`cloud`: over `cloudBy`, else `iconBy`).
  * Not what it loses at the wall (`through`): this is the ONE number the jar's own things are staged by, at 1 less it, and only from where it is under 1.
  */
 export function keptInJar(glass: number, cloud = false): number {
-  const by = cloud ? KEPT.cloudBy : KEPT.iconBy;
-  return 1 - smooth(by[0], by[1], unit(glass));
+  const by = cloud ? KEPT.cloudBy : KEPT.iconBy, from = timeOfWay(by[0]), to = timeOfWay(by[1]);
+  return to <= from ? (glass < by[1] ? 1 : 0) : 1 - evenWay((timeOfWay(glass) - from) / (to - from), KEPT.thinSoft);
 }
 /**
  * LAB (the lead's D1693 c and D1713 item 5, the glass's own way down): the way down of a glass that was held up, by the share of its time gone. Its pace rises evenly over the
@@ -42,10 +58,7 @@ export function keptInJar(glass: number, cloud = false): number {
  * 1 / (1 - soft) of its even pace (the `swell` it had was 1.5 of it, and over the stage's own way, fastest at the start: MEASURED Dec 14, 2026 on the iPhone, 0.0172 m into frame 169 of 240).
  */
 export function heldDown(time: number): number {
-  const x = unit(time), a = KEPT.soft, most = 1 / (1 - a);
-  if (x < a) return (most * x * x) / (2 * a);
-  if (x > 1 - a) return 1 - (most * (1 - x) * (1 - x)) / (2 * a);
-  return most * (x - a / 2);
+  return evenWay(time, KEPT.soft);
 }
 /**
  * LAB (the lead's D1713 items 2 and 5): the lift of a jar that keeps a thing, 1 whole up and clear to 0 on its plate, by `time`, the share of the jar's side of the move's TIME

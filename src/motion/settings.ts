@@ -323,8 +323,15 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * the jar's own weather is an icon; `cloudBy`: the same where it is a body of vapour, seen late (the storm's, the fog's): its first is
  * where that body begins to be seen (MEASURED Dec 14, 2026 on the iPad: the storm's from 0.44, frame 156 of 240).
  * LAB (the lead's D1686 c, D1693 and D1713): it is seated before it thins, and it thins only in a jar at rest, so `iconBy` and `cloudBy` are the last of the way (they began at 0.35
- * and 0.44: SEEN Dec 14, 2026, the thing thinned on its way and under a lifted glass). The stage's way slows to its end (`swell`), so these shares of the WAY are 0.80 to about 0.985
- * of the jar's side of the TIME: frames 216 to 238 of 240. `downBy`: the share of the jar's side of the time by which the held glass is at rest on its plate (./kept.ts, `heldLift`):
- * frame 215. `soft`: the share of the glass's way down over which its pace rises, and over which it falls at the end (`heldDown`).
+ * and 0.44: SEEN Dec 14, 2026, the thing thinned on its way and under a lifted glass). The stage's way slows to its end (`swell`), so these shares of the WAY are 0.853 to 1
+ * of the jar's side of the TIME: frames 223 to 240 of 240. `downBy`: the share of the jar's side of the time by which the held glass is at rest on its plate (./kept.ts, `heldLift`):
+ * frame 222 (it was 0.795, frame 215: the glass held for `clearM` could not then come down inside the stage's step bound on the iPad and Desktop, MEASURED Dec 14, 2026). `soft`: the share of the glass's way down over which its pace rises, and over which it falls at the end (`heldDown`).
+ * `clearM`: the least air between the glass's floor and the thing's top at the frame the thing comes to its seat, in metres: the glass is held up as long as that takes
+ * (the stage's tests/stage-jar-over.test.ts asks 0.03 m on every frame the thing is off its seat under the glass).
+ * `downLeast`: the least share of the jar's side of the time that the glass's way down is given when it is held for `clearM`: its fastest frame is then 2 / ((1 - soft) * downLeast)
+ * of its even pace over the whole move, 0.94 of the 4.2 that the stage's bound allows (a way down of 0.5013 of the time is at the bound).
+ * `thinSoft`: the share of the thinning's TIME over which its pace rises, and over which it falls at the end; between them it is even (./kept.ts, `keptInJar`). The thinning was a
+ * smooth step over the WAY, which slows to its end: 0.0917 of the thing in one frame and 0.18 in two, the most of it in about 8 frames (SEEN by the lead Dec 14, 2026, a brightening
+ * that reads as a pop). Even in time over frames 223 to 240 its most is 1 / ((1 - thinSoft) * 17.6) in one frame.
  */
-export const KEPT = { seatBy: 0.58, lead: 0.08, through: 0.85, iconBy: [0.944, 0.9997], cloudBy: [0.944, 0.9997], downBy: 0.795, soft: 0.05 } as const;
+export const KEPT = { seatBy: 0.58, lead: 0.08, through: 0.85, iconBy: [0.9692, 1], cloudBy: [0.9692, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15 } as const;

@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, unform } from './ease';
 import { handOver, heldLift, keptInJar, keptInsideBy, KEPT_SHARE } from './kept';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, KEPT, LIFT_HEIGHT_SHARE, LIFT_OVER_CHOSEN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -502,7 +502,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const eased = (x: Share): Share => (word === 'form' || word === 'unform' ? x : ease(word, x)), toward = (time: Share): Share => (leaves !== null ? 1 - eased(1 - time) : eased(time));
         let lo = HALF, hi = 1;
         if (by > 0) for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (toward(mid) < HALF + by * (1 - HALF)) lo = mid; else hi = mid; }
-        held.set(holder.id, { by, at: by > 0 ? clamp01((hi - HALF) / (1 - HALF)) : 0 });
+        let at = by > 0 ? clamp01((hi - HALF) / (1 - HALF)) : 0;
+        // And up long enough that its floor is still `KEPT.clearM` over the thing's top at the frame the thing comes to its seat (the stage's law: the glass comes down over a seated thing).
+        // Never so long that the way down left is under `KEPT.downLeast` of the time: the glass's step stays inside the stage's bound, and there the bound comes first.
+        let low = HALF, high = 1;
+        for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (toward(mid) < HALF + KEPT.seatBy * (1 - HALF)) low = mid; else high = mid; }
+        const seatedAt = clamp01((high - HALF) / (1 - HALF)), tall = holder.box[1] * holder.at.scale[1], floor = holder.at.position[1] - tall / 2;
+        const least = clamp01((seat.at.position[1] + (seat.box[1] * seat.at.scale[1]) / 2 + KEPT.clearM - floor) / (tall * LIFT_HEIGHT_SHARE));
+        if (heldLift(seatedAt, at) < least) { let a = at, b = seatedAt; for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; if (heldLift(seatedAt, mid) < least) a = mid; else b = mid; } at = Math.max(at, Math.min(b, KEPT.downBy - KEPT.downLeast)); }
+        held.set(holder.id, { by, at });
       }
       carriedTo.add(next.id);
     }

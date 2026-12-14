@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { boltUnder, formedOutOfKept, keptIn, keptShare } from '../src/world/land/dome-inside';
-import { handInside, handMeets, handOver, keptInsideBy, KEPT_SHARE } from '../src/motion/kept';
+import { handInside, handMeets, handOver, keptInsideBy, KEPT_SHARE, timeOfWay, wayOfTime } from '../src/motion/kept';
 import { KEPT } from '../src/motion/settings';
 import { swell } from '../src/motion/ease';
 import { JARS } from '../src/world/land/settings';
@@ -55,7 +55,8 @@ describe('the sculpture on the jar\'s side of the half', () => {
     expect(handOver(at(0.3), 1, 0.8, 0.6).cover).toBeLessThan(1);
     expect(handOver(at(0.9), 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 6);
     expect(handOver(H.seatBy, 1, 0.8, 0.6).cover).toBeCloseTo(H.through, 9);
-    expect(handOver((H.iconBy[0] + H.iconBy[1]) / 2, 1, 0.8, 0.6).cover).toBeCloseTo(H.through / 2, 9);
+    // The thinning is even in the move's TIME (the lead's jar-swap ask of Dec 14, 2026): half gone at the middle of its time.
+    expect(handOver(wayOfTime((timeOfWay(H.iconBy[0]) + timeOfWay(H.iconBy[1])) / 2), 1, 0.8, 0.6).cover).toBeCloseTo(H.through / 2, 9);
     // Where the jar's own weather is a body of vapour it stays until that body begins to be seen, and is gone after it.
     expect(handOver(H.cloudBy[0], 1, 0.8, 0.6, true).cover).toBeCloseTo(H.through, 9);
     expect(handOver(H.cloudBy[1], 1, 0.8, 0.6, true).cover).toBe(0);
