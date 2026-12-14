@@ -1325,7 +1325,7 @@ export const CLOUD = {
   // round it, so the cloud reads as a vessel"). Four rounds on Desktop at 1.3x beside the approved I19 and I17: the masses drawn further in and smaller (`smokeDrawIn` 0.7 to 0.6, `smokeSoftShare`
   // 0.62 to 0.5; at 0.4 and 0.32 the core was a small knot), denser (`smokeCover` 0.9 to 0.97) and darker with less pale on its thin edge (`smokeBright` 0.118 to 0.03, `smokeThinBright` 9 to 3:
   // with the old two the core was a grey fog on the whole glass). `smokeBillow` 0.5 was tried and showed nothing. What it is not yet: the picture's black twisting wisps; ours is one soft dark knot.
-  milk: { rimShare: 0.0, softShare: 0.62, leastShare: 0.12, drawIn: 0.78, smokeSoftShare: 0.5, smokeDrawIn: 0.6, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.97, tileShare: 0.35, noise: 0.8, bright: 11.0, smokeBright: 0.03, sun: 0.35, fill: [0.3, 1.6, 0.1], near: 0.06, thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 3, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  milk: { rimShare: 0.0, softShare: 0.62, leastShare: 0.12, drawIn: 0.78, smokeSoftShare: 0.62, smokeDrawIn: 0.66, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.97, tileShare: 0.35, noise: 0.8, bright: 11.0, smokeBright: 0.03, sun: 0.35, fill: [0.3, 1.6, 0.1], near: 0.06, thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 1, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
@@ -1485,10 +1485,10 @@ export const BOLT = {
    * here, 0.014 at the worst (06:00, 19:42), 0.010 at 00:00, 0.013 at 22:00, 0.008 or less from 09:00 to 17:00. The pulse on the icon itself, its cloud and its plate is as it was: only its picture
    * in the water is held.
    */
-  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
+  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.1, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
-  blur: 0.3, rim: 16,
+  blur: 0.15, rim: 40,
   /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
    * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
@@ -1497,7 +1497,7 @@ export const BOLT = {
    */
   // The lead's D157 (the bolt as glass, not a flat white shape): its own fill (it took the large cloud's, 240 of the zenith), less cover, brighter edges.
   // The first look's fault 67 ("MON's bolt a flat pale-grey card"; the approved's is white glass with bright edges): the body covers less and is brighter (`cover` 0.4 to 0.3, `bright` 1 to 2.2). By eye.
-  body: { massShare: 4, depthAcross: 4, cover: 0.3, bright: 2.2, sun: 0.3, fill: [3.0, 1.8, 0] },
+  body: { massShare: 4, depthAcross: 4, cover: 0.08, bright: 2.2, sun: 0.3, fill: [3.0, 1.8, 0] },
 } as const;
 
 /**
