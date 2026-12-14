@@ -274,6 +274,8 @@ export const DUSK = {
  * evenly down the same fall too; with the one row those frames stood level over the fall's first five minutes.
  * A layout with no row here follows `course`. First and last numbers are the one row's, so the fall begins and
  * ends on every layout as it did. The sea's row is one for all.
+ * byKind (the lead's D1744, LAB): a kind's own heights and rows where it has them. Snow meets the settled night
+ * late and at its settled level (all 1): what stands over it through the fall is the air's own light (AIR_HELD).
  * holdDeg (B1), with no kind: between these two heights the ground's share is held so that it is shown falling
  * evenly from what it shows at the first to what the night's own shows at the second.
  * The exposure curve and the stars are not touched: the stars come out by the night's own share, not the ground's.
@@ -284,9 +286,42 @@ export const NIGHT_HELD = {
   course: [0.98, 1.073, 1.077, 1.17, 1.181, 1.159, 1.122, 1.075, 1.037] as readonly number[],
   courseByLayout: { ipad: [0.98, 1.01, 1.029, 1.125, 1.144, 1.132, 1.105, 1.067, 1.037], iphone: [0.98, 1.028, 1.038, 1.129, 1.143, 1.134, 1.105, 1.066, 1.037] } as Readonly<Record<string, readonly number[]>>,
   sea: [0.7, 0.573, 0.605, 0.663, 0.729, 0.78, 0.816, 0.899, 0.933] as readonly number[],
+  byKind: {
+    snow: { meetDeg: [-10, -13.4] as readonly [number, number], fallDeg: [-10, -18] as readonly [number, number], course: [1, 1, 1, 1, 1, 1, 1, 1, 1] as readonly number[], sea: [1, 1, 1, 1, 1, 1, 1, 1, 1] as readonly number[] },
+  } as Readonly<Record<string, { readonly meetDeg: readonly [number, number]; readonly fallDeg: readonly [number, number]; readonly course: readonly number[]; readonly sea: readonly number[] }>>,
   hue: [0.74, 0.97, 1.2] as readonly [number, number, number],
   hueKeep: 2,
   holdDeg: [-10, -13.45] as readonly [number, number],
+} as const;
+
+/**
+ * AIR_HELD (the lead's D1744, LAB): the air's own blue twilight kept through the fall after sunset, by kind, so the
+ * frame goes down evenly in the dusk's own blue instead of main's cliff and trough (Snow on Desktop, whole-frame
+ * mean every 5 minutes from +25 to +80 on main 304ddf4d: 58.7, 51.2, 42.4, 34.5, 29.5, 28.6, 29.1, 27.4, 22.1,
+ * 26.0, 29.5, 33.2 against the settled night's 42.2).
+ * A kind's row. deg: from the first height to the last the frame keeps a share of the air's light it shows at the
+ * first: the fall begins where main's own 5-minute steps come under 1.2 (sun 2.9 under, +15 minutes in the Snow
+ * unit) and ends 20.28 under (+110 minutes), DECIDED so that the Desktop step is 1.06, inside the band 0.5 to 1.2
+ * of D1737 with room (ending at the exposure's first row, 18 under, it is 1.18). at, keep: the share by the sun's
+ * height, straight between the named heights, 1 at the first of deg and 0 at the last. keepByLayout: a layout's
+ * own row (its frame holds less sky). FITTED on the Snow unit (Jan 15, Denver; the heights are the sun's every 5
+ * minutes from 5:20 PM to 6:45 PM), four rounds a size, to an even fall of the whole-frame mean from main's level
+ * at +15 to the settled night's at +110 (sheet "night meet lab (D1744) - the air held"). The night's ground is met
+ * late for the kind (NIGHT_HELD.byKind). A kind with no row here keeps the twilight as it was, at every hour.
+ * The exposure curve, the stars and the Moon are not touched.
+ */
+export const AIR_HELD = {
+  byKind: {
+    snow: {
+      deg: [-2.9, -20.28] as readonly [number, number],
+      at: [-3.67, -4.56, -5.45, -6.35, -7.25, -8.16, -9.07, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
+      keep: [0.877, 0.7629, 0.7309, 0.7197, 0.7125, 0.6827, 0.6278, 0.5746, 0.5168, 0.4123, 0.2509, 0.1911, 0.1581, 0.1274, 0.0988, 0.0769, 0.0515, 0.0253] as readonly number[],
+      keepByLayout: {
+        ipad: [0.8655, 0.7439, 0.7107, 0.7034, 0.6996, 0.6735, 0.6199, 0.5671, 0.5059, 0.3897, 0.2068, 0.1463, 0.1209, 0.0971, 0.0752, 0.0588, 0.0397, 0.0194],
+        iphone: [0.8682, 0.7467, 0.717, 0.7117, 0.71, 0.6857, 0.6327, 0.581, 0.5198, 0.4015, 0.2155, 0.149, 0.1234, 0.0997, 0.0775, 0.0605, 0.0408, 0.0202],
+      } as Readonly<Record<string, readonly number[]>>,
+    },
+  } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>> }>>,
 } as const;
 
 /**

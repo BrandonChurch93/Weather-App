@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, NIGHT_HELD, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, LOW_SUN, SUN_GLOW, NIGHT, NIGHT_HELD, AIR_HELD, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -107,7 +107,41 @@ export function ozoneSeen(sunAltitudeDeg: number): number {
 
 /** The sky's fall once the sun is under the horizon. */
 export function twilight(sunY: number): number {
+  return twilightOwn(sunY) * airHeld(Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD);
+}
+
+/** The twilight's own fall, with its linger and nothing held. */
+function twilightOwn(sunY: number): number {
   return Math.exp(Math.min(sunY, 0) * AIR.twilightFall) * twilightLinger(sunY);
+}
+
+/** The row of AIR_HELD in hand: the one of the kind and the layout the sky draws, named by the sky once a frame before it reads any light (holdAir). None until then and for a kind with no row: the twilight is as it was. */
+let airRow: { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[] } | undefined;
+
+/** Names the kind and the layout whose row of AIR_HELD the twilight follows from here on. */
+export function holdAir(kind?: string | null, layout?: string | null): void {
+  const row = kind ? AIR_HELD.byKind[kind] : undefined;
+  airRow = row ? { deg: row.deg, at: row.at, keep: (layout ? row.keepByLayout[layout] : undefined) ?? row.keep } : undefined;
+}
+
+/**
+ * LAB (AIR_HELD): what the air's twilight is shown by so that, between the row's two heights, the frame keeps the
+ * row's share of the air's light it shows at the first: the share, times what the exposure and the twilight's own
+ * fall make of that light at the first height, over what they make of it now. 1 outside the two heights and with
+ * no row in hand.
+ */
+export function airHeld(sunAltitudeDeg: number): number {
+  const row = airRow;
+  if (!row) return 1;
+  const [from, to] = row.deg;
+  if (!(sunAltitudeDeg < from) || !(sunAltitudeDeg > to)) return 1;
+  let x0 = from, y0 = 1, x1 = to, y1 = 0;
+  for (let i = 0; i < row.at.length; i++) {
+    if (sunAltitudeDeg >= row.at[i]!) { x1 = row.at[i]!; y1 = row.keep[i]!; break; }
+    x0 = row.at[i]!; y0 = row.keep[i]!;
+  }
+  const share = y0 + ((y1 - y0) * (sunAltitudeDeg - x0)) / (x1 - x0);
+  return (share * exposureOf(from) * twilightOwn(Math.sin(from * RAD))) / (exposureOf(sunAltitudeDeg) * twilightOwn(Math.sin(sunAltitudeDeg * RAD)));
 }
 
 /** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
@@ -369,9 +403,14 @@ export function duskShare(sunAltitudeDeg: number): number {
  */
 export function nightMeet(kind: string | null | undefined, sunAltitudeDeg: number): number {
   if (!kind || !(sunAltitudeDeg > EXPOSURE_CURVE[0]![0])) return 0;
-  const [from, whole] = NIGHT_HELD.meetDeg;
+  const [from, whole] = nightRow(kind)?.meetDeg ?? NIGHT_HELD.meetDeg;
   const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (whole - from)));
   return t * t * (3 - 2 * t);
+}
+
+/** LAB (NIGHT_HELD.byKind): a kind's own heights and rows where it has them, else nothing: the one course stands. */
+function nightRow(kind: string | null | undefined): (typeof NIGHT_HELD.byKind)[string] | undefined {
+  return kind ? NIGHT_HELD.byKind[kind] : undefined;
 }
 
 /**
@@ -380,24 +419,25 @@ export function nightMeet(kind: string | null | undefined, sunAltitudeDeg: numbe
  */
 function met(own: number, kind: string | null | undefined, sunAltitudeDeg: number, kept = 1, sea = false, layout?: string | null): number {
   const meet = nightMeet(kind, sunAltitudeDeg);
-  return meet > 0 ? own + meet * ((nightCourse(sunAltitudeDeg, sea, layout) * EXPOSURE_CURVE[0]![1]) / (exposureOf(sunAltitudeDeg) * kept) - own) : own;
+  return meet > 0 ? own + meet * ((nightCourse(sunAltitudeDeg, sea, layout, kind) * EXPOSURE_CURVE[0]![1]) / (exposureOf(sunAltitudeDeg) * kept) - own) : own;
 }
 
 /** How far down the fall the sun stands (NIGHT_HELD.fallDeg): 0 at the first height and over it, 1 from the second down. */
-function nightFall(sunAltitudeDeg: number): number {
-  const [from, to] = NIGHT_HELD.fallDeg;
+function nightFall(sunAltitudeDeg: number, kind?: string | null): number {
+  const [from, to] = nightRow(kind)?.fallDeg ?? NIGHT_HELD.fallDeg;
   return Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from)));
 }
 
 /** LAB (NIGHT_HELD.course): the level the night's part is shown at against the settled night's, by the sun's height: the row's numbers at even steps down the fall, 1 at its end and under it. A layout may name its own row (courseByLayout); the sea's row is one for all. */
-export function nightCourse(sunAltitudeDeg: number, sea = false, layout?: string | null): number {
-  const c = sea ? NIGHT_HELD.sea : ((layout ? NIGHT_HELD.courseByLayout[layout] : undefined) ?? NIGHT_HELD.course), at = nightFall(sunAltitudeDeg) * c.length, i = Math.min(Math.floor(at), c.length - 1), t = at - i;
+export function nightCourse(sunAltitudeDeg: number, sea = false, layout?: string | null, kind?: string | null): number {
+  const own = nightRow(kind);
+  const c = own ? (sea ? own.sea : own.course) : sea ? NIGHT_HELD.sea : ((layout ? NIGHT_HELD.courseByLayout[layout] : undefined) ?? NIGHT_HELD.course), at = nightFall(sunAltitudeDeg, kind) * c.length, i = Math.min(Math.floor(at), c.length - 1), t = at - i;
   return c[i]! + ((i + 1 < c.length ? c[i + 1]! : 1) - c[i]!) * t;
 }
 
 /** LAB (NIGHT_HELD.hue): what the night's part is multiplied by, by channel, for a kind at a sun height: the dusk's blue, whole at the fall's start and gone at its end; 1, 1, 1 where the settled night is not coming in. Its three have a mean of 1. */
 export function nightHue(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
-  const meet = nightMeet(kind, sunAltitudeDeg), share = meet * (1 - Math.pow(nightFall(sunAltitudeDeg), NIGHT_HELD.hueKeep));
+  const meet = nightMeet(kind, sunAltitudeDeg), share = meet * (1 - Math.pow(nightFall(sunAltitudeDeg, kind), NIGHT_HELD.hueKeep));
   if (!(share > 0)) return [1, 1, 1];
   const h = NIGHT_HELD.hue, mean = (h[0]! + h[1]! + h[2]!) / 3;
   return [1 + share * (h[0]! / mean - 1), 1 + share * (h[1]! / mean - 1), 1 + share * (h[2]! / mean - 1)];

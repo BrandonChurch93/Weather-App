@@ -126,6 +126,8 @@ uniform float uDeckGrey;
 uniform float uOzoneSeen;
 uniform float uDusk;
 uniform float uNightHeld;
+// What the air's twilight is shown by through the fall after sunset (AIR_HELD, air.ts airHeld): 1.0 in a kind with no row and outside the row's heights.
+uniform float uAirHeld;
 uniform vec3 uNightHue;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
@@ -185,7 +187,7 @@ float skyTwilight(){
   float d = -min(uSunDir.y, 0.0);
   // The twilight's linger (AIR.twilightLinger, air.ts twilightLinger): 1.0 by day, at every picture's hour and by night.
   float linger = 1.0 + ${f(AIR.twilightLinger.gain - 1)} * smoothstep(${f(Math.sin(-AIR.twilightLinger.inDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.inDeg[1] * (Math.PI / 180)))}, d) * (1.0 - smoothstep(${f(Math.sin(-AIR.twilightLinger.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.outDeg[1] * (Math.PI / 180)))}, d));
-  return exp(-d * ${f(AIR.twilightFall)}) * linger;
+  return exp(-d * ${f(AIR.twilightFall)}) * linger * uAirHeld;
 }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
