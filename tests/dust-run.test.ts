@@ -487,7 +487,7 @@ describe("the dust's run along the glass", () => {
     // The shader knows the dark plume by its row and by its place past the curl; its four billows each come round in a pattern's length (whole multiples of the first billow's cells), so the loop closes; the veils keep their own way.
     expect(RUN_FRAG).toContain('float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));');
     expect(RUN_FRAG).toContain('if (dark > 0.5 && vOff > 0.0) {');
-    for (const size of ['3.0', '6.0', '12.0', '24.0']) expect(RUN_FRAG).toContain(`cx * ${size});`);
+    for (const size of ['1.5', '3.0', '6.0', '12.0']) expect(RUN_FRAG).toContain(`cx * ${size});`);
     expect(RUN_FRAG).toContain('float dust = vRun.z * (1.0 - vRun.y * vRun.y) * (1.0 + uRunEnd.z);');
     expect(RUN_FRAG).toContain('thick *= mix(1.0, uRunPale, smoothstep(uRunClump.x, uRunClump.y, vOff));');
     // Its curl holds its dust: the points of the dark stream's curl know how far round it they lie, under nothing, and keep all their dust to `held[1]`; no other veil's point has any.
