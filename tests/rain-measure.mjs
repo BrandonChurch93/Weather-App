@@ -3,6 +3,10 @@
 //   node tests/rain-measure.mjs <still.png>           the still beside the picture, with the ratio still / picture
 //   node tests/rain-measure.mjs <still.png> --layout ipad|iphone
 //   node tests/rain-measure.mjs <still.png> --json    the numbers as JSON on the last line
+//   node tests/rain-measure.mjs --size-move <through.png> <fresh.png> [<through.png> <fresh.png> ...]
+//                                                     D1184: the px that differ by more than 24 of 255 between a page that
+//                                                     came through a size move and a fresh page of the same film frame;
+//                                                     exits 1 where any pair has one
 // A mark is a connected patch of pixels brighter than the ground behind it. The ground is the picture with every
 // bright thing narrower than `openPx` across taken out (an opening along the row), so the sky, the bow, the glass
 // and the long ripples of the sea stay in the ground and the thin threads and heads of rain stand out of it.
@@ -51,6 +55,20 @@ export function readImage(file) {
   const width = Number(probe[0]), height = Number(probe[1]);
   const rgb = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: width * height * 3 + 1024 });
   return { width, height, rgb };
+}
+
+// A size move (D1184): the px of two stills of one frame that differ by more than `over` levels of 255 in any channel, the
+// rows they stand in and the largest difference. A page through a size move against a fresh page is to have none.
+export const SIZE_MOVE = { over: 24 };
+export function pxApart(a, b, over = SIZE_MOVE.over) {
+  if (a.width !== b.width || a.height !== b.height) throw new Error(`the two stills are not one size: ${a.width}x${a.height} and ${b.width}x${b.height}`);
+  let count = 0, most = 0, top = -1, bottom = -1;
+  for (let i = 0; i < a.rgb.length; i += 3) {
+    const d = Math.max(Math.abs(a.rgb[i] - b.rgb[i]), Math.abs(a.rgb[i + 1] - b.rgb[i + 1]), Math.abs(a.rgb[i + 2] - b.rgb[i + 2]));
+    if (d > most) most = d;
+    if (d > over) { count += 1; const y = Math.floor(i / 3 / a.width); if (top < 0) top = y; bottom = y; }
+  }
+  return { count, most, top, bottom };
 }
 
 const quantile = (sorted, q) => { if (sorted.length === 0) return NaN; const at = (sorted.length - 1) * q, lo = Math.floor(at), hi = Math.ceil(at); return sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo); };
@@ -278,6 +296,15 @@ const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
+  if (args[0] === '--size-move') {
+    let bad = 0;
+    for (let i = 1; i + 1 < args.length; i += 2) {
+      const r = pxApart(readImage(args[i]), readImage(args[i + 1]));
+      if (r.count > 0) bad += 1;
+      console.log(`${args[i]} against ${args[i + 1]}: ${r.count} px over ${SIZE_MOVE.over} of 255${r.count > 0 ? `, rows ${r.top} to ${r.bottom}` : ''}, largest difference ${r.most}`);
+    }
+    process.exit(bad > 0 ? 1 : 0);
+  }
   const at = args.indexOf('--layout');
   const layout = at >= 0 ? args[at + 1] : 'desktop';
   const baseAt = args.indexOf('--base');
