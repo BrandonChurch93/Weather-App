@@ -44,7 +44,7 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
 function walk(from: motion.Shown, to: motion.Shown): { frames: WorldObject[][]; a: Staged; b: Staged } {
   let mover = motion.moverFollow(motion.moverAt(from), to, START_BARS);
   expect(mover.legs.length).toBe(1);
-  const count = Math.round((mover.legs[0].move.lengthBeats / 4) * FRAMES_PER_BAR);
+  const count = Math.round((mover.legs[0].move.lengthBeats / 4) * FRAMES_PER_BAR) + Math.ceil(FRAMES_PER_BAR / 4);
   const frames: WorldObject[][] = [];
   for (let f = 0; f <= count; f += 1) {
     const bars = START_BARS + f * FRAME_BARS;
@@ -55,8 +55,8 @@ function walk(from: motion.Shown, to: motion.Shown): { frames: WorldObject[][]; 
 }
 const ringHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.one, object.id) !== null);
 const tonightHours = (staged: Staged): WorldObject[] => staged.objects.filter((object) => numberIn(PAIR.other, object.id) !== null);
-/** The ends of the pair on a layout: Tonight's hours the ring shows too, each with its ring hour. */
-const ends = (a: Staged, b: Staged): { ring: WorldObject; hour: WorldObject }[] => tonightHours(b).flatMap((hour) => {
+/** The ends of the pair on a layout: Tonight's hours the ring shows too, each with its ring hour; not the hour the showcase becomes (CARRIED). */
+const ends = (a: Staged, b: Staged): { ring: WorldObject; hour: WorldObject }[] => tonightHours(b).filter((hour) => !CARRIED.some((pair) => pair.other === hour.id)).flatMap((hour) => {
   const ring = ringHours(a).find((one) => one.values[PAIR.key] === hour.values[PAIR.key]);
   return ring ? [{ ring, hour }] : [];
 });
