@@ -65,7 +65,8 @@ describe('what stands inside the jars of Places', () => {
       expect(body.box).toEqual([0.84 * cloud.wide, 0.84 * cloud.high, 0.3]);
       // The vapour gives a drawer to every row with masses (src/world/vapour/parts.ts): the row is there, a body in glass.
       expect(VAPOUR.bodies[cloud.part]?.masses?.length, cloud.part).toBeGreaterThan(0);
-      expect(VAPOUR.bodies[cloud.part]?.free, cloud.part).toBe(0);
+      // LAB (the vapour seat's 291f504f, D1758): the fog jar's puff is a free body now (1); the storm's stays in glass (0).
+      expect(VAPOUR.bodies[cloud.part]?.free, cloud.part).toBe(cloud.part === 'jar-puff' ? 1 : 0);
       expect(VAPOUR.kinds[cloud.part], cloud.part).toBeDefined();
     }
   });
