@@ -192,7 +192,7 @@ export const RAIN = {
   // The first look, fault 71 (the hour ring's lit rain under the picture's on iPad and iPhone, 4.59 and 9.86 % to
   // 5.75 and 11.87 %, MEASURED on the ring's box at frame 240): the picture's marks there are more and dimmer than
   // ours were (mean lift 33 to our 48 on iPad), so the counts rise to 1.6 and 1.25.
-  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.1 },
+  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.3 }, // LAB (row 503): iphone 1.1 stands on main
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -316,7 +316,7 @@ export const RAIN = {
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.5 }, // LAB (row 503): iphone 0.95 stands on main
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.0 }, // LAB (row 503): iphone 0.95 stands on main; L34a: no specks, the count is the threads'
     // A speck's dash on each layout (row 503, step two; the lead's D901 and D931, Dec 13, 2026): the share of the open
     // shutter's way a speck shows (`speckShutter` on Desktop) and the most widths it keeps above its ball (`speckRound`
     // on Desktop). On the two smaller worlds the shutter's way of a speck is well under a pixel, so it stood as a round
@@ -677,12 +677,12 @@ labPut(RAIN, labSet()); // LAB ONLY, never committed to a head
 export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<string, number>>> = {
   iphone: {
     'lead.top.0': 1.0, 'lead.top.1': 1.0, 'lead.fromMm': 0.9, 'lead.fullMm': 1.05, 'lead.sky': 17, 'layoutZenith.iphone': -3.2, // L27a: less of the grey sky and none of the deep blue fill, so the sun's cream shows (red over blue of the add 1.33 for the picture's 1.35)
-    'lead.core.floorPx': 1.0, 'lead.core.soft': 0.2,
+    'lead.core.floorPx': 0.9, 'lead.core.soft': 0.25, 'lead.core.skirtPx': 3.3, // L34a: the core a little under a pixel, a pale skirt under half its height
     'lead.parts.share.0': 0.2, 'lead.parts.gapLight': 0.45, 'lead.parts.wide.0': 1.0, 'lead.parts.wide.1': 1.0,
     'lead.parts.softFloors': 0.3, 'lead.parts.cellFloors': 1.3, 'lead.parts.most': 12,
     'lead.parts.bend.0': 0.4, 'lead.parts.bend.1': 2.4, 'lead.parts.shape.light': 0.25,
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
-    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.0, // L7b: two threads in three dim, one in ten bright, as the picture's
+    'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.1, // L7b: two threads in three dim, one in ten bright, as the picture's
     // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
     'lead.parts.knot.share': 0.4, 'lead.parts.knot.wide': 12, 'lead.parts.knot.light': 0.45, 'lead.parts.knot.longFloors': 1.5, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
