@@ -30,7 +30,7 @@ import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry,
 import { farGate, isFarPlace, pressureStepsWithFar } from './farPressure';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
-import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
+import { writeClock, writeHour, writeWeekday, writeWeekdayShort, zoneOffsetMinutes } from './units';
 import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
@@ -208,7 +208,9 @@ export interface Source {
   /**
    * Minutes east of UTC at a place at an instant (-360 for `denver-co` on the showcase evening), by the place
    * list's zone for the place and the written rule of the clock change: the same answer on every machine.
-   * `here` answers by the zone the forecast office gave for the device's position; null where no zone is known.
+   * `here` answers by the zone the forecast office gave for the device's position, read by the machine's own zone
+   * tables first and the written clocks after them, then by the zone its words were written in, then by the device's
+   * own clock; null where no zone is known.
    */
   utcOffsetMinutes(placeId: string, instantMs: number): number | null;
   /**
@@ -227,6 +229,20 @@ type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetch
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+/**
+ * Minutes east of UTC at an instant in a zone, by the machine's own zone tables (the browser's); null for a name the
+ * machine does not know or an instant that is not one. For the device's own position only: a listed place's clock is
+ * the written one (./zones.ts), the same on every machine.
+ */
+function machineOffsetMinutes(zone: string, instantMs: number): number | null {
+  if (!Number.isFinite(instantMs)) return null;
+  try {
+    const minutes = zoneOffsetMinutes(instantMs, zone);
+    return Number.isFinite(minutes) ? minutes : null;
+  } catch {
+    return null;
+  }
+}
 /** How long the place in view before is held after the last ask for it (a move ends well inside it). Frame seat, Dec 12, 2026. */
 const VIEWED_BEFORE_MS = 10 * 1000;
 
@@ -260,6 +276,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let here: LivePlace | null = null;
   /** The zone POINT named for the device's position. */
   let hereZone: string | null = null;
+  /** The zone the words of the device's own place were last written in (the `zone` of its values), or null before any were. */
+  let hereWordsZone: string | null = null;
   let location: 'location-off' | 'outside-us' | null = null;
   /** The saved places as an act of this visit left them; null while the device's store (or the option) has the word. */
   let savedNow: LivePlace[] | null = null;
@@ -729,6 +747,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const lastFacts = new Map<string, SetValues['storms'][number]['values']>();
   function remember(values: SetValues): SetValues {
     for (const storm of values.storms) lastFacts.set(storm.id, storm.values);
+    hereWordsZone = values.places.find((p) => p.id === HERE)?.zone ?? hereWordsZone;
     return values;
   }
 
@@ -1841,7 +1860,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     utcOffsetMinutes(placeId, instantMs) {
       if (placeId === HERE) {
         const zone = here !== null ? hereZone : (readKeptHere(options.livePlaces === undefined ? options.kept : null)?.zone ?? null);
-        return zone === null ? null : zoneClockMinutes(zone, instantMs);
+        // The forecast office can name any zone, and the written clocks (./zones.ts) hold only the ten of the place list
+        // (READ from POINT, Dec 13, 2026: America/Detroit at Detroit, America/Indiana/Indianapolis, America/Menominee,
+        // Pacific/Guam, America/St_Thomas, Pacific/Pago_Pago). With no answer the world kept the first place's clock:
+        // Denver's sun for a visitor in Detroit. So for the device's own place, which is never in a capture: the machine's
+        // own zone tables first, the written clocks after them; for a name neither holds, the zone the page's words of
+        // this place were last written in (`place.time`), so the sky's hour is the hour the page says; and where a zone
+        // was named and nothing can read it, the device's own clock: the device is at this place. Never the first place's.
+        for (const name of [zone, hereWordsZone]) {
+          const minutes = name === null ? null : (machineOffsetMinutes(name, instantMs) ?? zoneClockMinutes(name, instantMs));
+          if (minutes !== null) return minutes;
+        }
+        return (zone === null && hereWordsZone === null) || !Number.isFinite(instantMs) ? null : -new Date(instantMs).getTimezoneOffset();
       }
       return utcOffsetMinutes(placeId, instantMs);
     },

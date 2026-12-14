@@ -121,11 +121,12 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     strip(wayPoints.map((p, i) => (holds && i >= nRun ? { ...p, half: halves[i]!, here: kept(i, p.here), q: -round(i) } : { ...p, half: halves[i]! })), index);
     // The plume: from where the dust leaves the curl, downwind (the wind is from screen left, MOTION 3.0), widening and thinning to nothing.
     // One plume is the dark one: longer, with all its dust, on its own lean; the other two are lesser.
+    // A lesser plume sags toward the dark one: the upper stream's falls to it, a lower stream's rises to it, so the three run on as one torn river.
     const dark = index === RUN.dark.stream, by = dark ? RUN.dark : RUN.dark.lesser, full = RUN.plume.full * by.dust;
     const from = wayPoints[nRun + Math.round((dark ? RUN.dark.leave : RUN.leave) * (nCurl - 1))], way = stream.up ? 1 : -1, long = plumeLong(windMph) * by.long * widthM, lean = (dark ? RUN.dark.leanDeg : RUN.plume.leanDeg) * (Math.PI / 180);
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [], root = dark ? Math.max(half(from), RUN.dark.root * widthM) : half(from);
     for (let k = 0; k <= nPlume; k++) {
-      const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : RUN.plume.sag) * long * q * q;
+      const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : way * RUN.plume.sag) * long * q * q;
       points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: root + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - root) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / RUN.plume.rise) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
     }
     strip(points, index + STREAMS.three.length);

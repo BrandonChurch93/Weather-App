@@ -46,12 +46,11 @@ const CHIP_WAIT_MS = 300000;
  * MT; saved by TOOLS), one Severe Thunderstorm Warning of NWS Houston/Galveston over Brazoria, Texas, with its polygon as
  * sent: the warning that put lake-jackson-tx among the iPhone Map's five chips. Its times alone are moved to the hour of
  * the run (sent five minutes ago, ending in 45 minutes, in the reply's own offset), so the warning stands whenever the
- * check runs. Every other ask of the page stays the live services'.
+ * check runs. Every other ask is answered from a recording too (D1335, below).
  */
 const WARNED = readJson('tests/fixtures/alerts-khgx-sv-0116.json');
 const ALERTS_ASK = /^https:\/\/api\.weather\.gov\/alerts\/active(\?|$)/;
-const warningsNow = () => {
-  const now = Date.now();
+const warningsAt = (now) => {
   const central = (ms) => new Date(ms - 6 * 3600000).toISOString().replace(/\.\d{3}Z$/, '-06:00');
   const reply = JSON.parse(JSON.stringify(WARNED));
   reply.updated = new Date(now).toISOString().replace(/\.\d{3}Z$/, '+00:00');
@@ -63,14 +62,72 @@ const warningsNow = () => {
   }
   return reply;
 };
-/** Answers the page's ask for the warnings from the fixture, and counts the asks answered. */
-const feedWarnings = async (page) => {
-  const fed = { asks: 0 };
-  await page.route(ALERTS_ASK, async (route) => {
+/**
+ * The wire of the two finger cases (the lead's D1335 of Dec 13, 2026): with the warnings alone fed, one run still
+ * failed on a live ask of the data repository (its index.json answered once with no Access-Control-Allow-Origin). So the
+ * cases read no live service at all: every ask a page makes off its own host is answered from the recording in
+ * tests/fixtures/wire-map-rain/ (index.json names the instant it was recorded at and each address with its file, as the
+ * services sent them), and an ask the recording does not hold is refused and fails the case by name. The page's clock
+ * is set to the recording's instant and runs on from there, so the forecast's hours and the fields are read as on that
+ * hour whenever the check runs; the warnings' times are moved to that clock.
+ * A new recording is made by this file itself: FRAME_CHECKS_WIRE=record node tests/frame-checks.mjs, on a build, at 32
+ * to 50 minutes past an hour (the field read is the nearest whole hour's, and it must not turn inside a run). While
+ * recording, an address not yet held is asked of the live service once and kept; each page then rests 20 s before it is
+ * closed, so the asks that follow its last step are held too. Nothing else differs between the two ways.
+ */
+const WIRE = join(ROOT, 'tests', 'fixtures', 'wire-map-rain');
+const WIRE_RECORDING = process.env.FRAME_CHECKS_WIRE === 'record';
+if (WIRE_RECORDING) {
+  const minute = new Date().getUTCMinutes();
+  if (minute < 32 || minute > 50) {
+    console.error(`frame-checks: a recording is made at 32 to 50 minutes past an hour, not at ${minute}`);
+    process.exit(1);
+  }
+  mkdirSync(WIRE, { recursive: true });
+}
+const wire = WIRE_RECORDING ? { recorded: new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), asks: [] } : readJson('tests/fixtures/wire-map-rain/index.json');
+const WIRE_AT = Date.parse(wire.recorded);
+const wireHeld = new Map(wire.asks.map((ask) => [ask.url, ask]));
+/** Sets the page's clock to the recording's instant and answers its asks off its own host from the recording; counts them. */
+const feedWire = async (page, own) => {
+  const fed = { asks: 0, warnings: 0, notHeld: [] };
+  const began = Date.now();
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.clock.install({ time: new Date(WIRE_AT) });
+  await page.route((url) => url.origin !== own, async (route) => {
+    const url = route.request().url();
     fed.asks += 1;
-    await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(warningsNow()) });
+    if (ALERTS_ASK.test(url)) {
+      fed.warnings += 1;
+      await route.fulfill({ status: 200, contentType: 'application/geo+json', headers: cors, body: JSON.stringify(warningsAt(WIRE_AT + Date.now() - began)) });
+      return;
+    }
+    if (WIRE_RECORDING && !wireHeld.has(url)) {
+      const answer = await route.fetch().catch(() => null);
+      if (answer !== null && !wireHeld.has(url)) {
+        const body = await answer.body();
+        const type = answer.headers()['content-type'] ?? 'application/octet-stream';
+        const file = `${createHash('sha1').update(url).digest('hex').slice(0, 16)}.${/json/.test(type) ? 'json' : /png/.test(type) ? 'png' : 'bin'}`;
+        writeFileSync(join(WIRE, file), body);
+        const held = { url, status: answer.status(), type, file, bytes: body.length };
+        wireHeld.set(url, held);
+        wire.asks.push(held);
+        writeFileSync(join(WIRE, 'index.json'), `${JSON.stringify(wire, null, 2)}\n`);
+      }
+    }
+    const held = wireHeld.get(url);
+    if (!held) {
+      fed.notHeld.push(url);
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ status: held.status, contentType: held.type, headers: cors, body: readFileSync(join(WIRE, held.file)) });
   });
   return fed;
+};
+/** While a recording is made a page rests before it is closed, so the asks after its last step are held too. */
+const wireRest = async (page) => {
+  if (WIRE_RECORDING) await page.waitForTimeout(20000);
 };
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
@@ -1394,7 +1451,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    const fed = await feedWarnings(page); // the warnings from the fixture, not from the weather (D1322)
+    const fed = await feedWire(page, origin); // the warnings from the fixture (D1322) and every other ask from the recording (D1335)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     // The opening is ended by a key, and the lines wait for it and for no move, by the page's motion.
@@ -1586,8 +1643,8 @@ await withApp(async ({ browser, origin }) => {
       // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first
       // that is not a warned storm's chip (D1322: a press on the storm's chip opens Storm, which is the iPhone case's line below).
       const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place && !one.storm) ?? chip.found.find((one) => one.id !== chip.place && !one.storm) ?? null;
-      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length, storms: chip.found.filter((one) => one.storm).map((one) => one.id), warningsFed: fed.asks };
-      if (fed.asks === 0) failures.push('map fingers: the page never asked for the warnings, so the fixture did not feed it');
+      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length, storms: chip.found.filter((one) => one.storm).map((one) => one.id), warningsFed: fed.warnings };
+      if (fed.warnings === 0) failures.push('map fingers: the page never asked for the warnings, so the fixture did not feed it');
       if (!on) failures.push(`map fingers: no place chip with its own middle in front was found on the Map (${chip.found.length} chips, the place in view ${chip.place})`);
       else {
         const hrefAt = () => page.evaluate(() => window.location.href);
@@ -1705,7 +1762,10 @@ await withApp(async ({ browser, origin }) => {
       }
       console.log(`map fingers: with a hand on the page a drag tells ${JSON.stringify(drag.filter((one) => one[0] === 'drag').pop())} and lets go, the view not turned; a wheel notch, a double tap, + and - nudge; the arrows only with the focus on the map (${focus.own ? 'the screen\'s own data-map-focus' : 'marked by the check: the screen marks none yet'}); a pinch scales by ${JSON.stringify(pinched.filter((one) => one[0] === 'drag').pop()?.[3])} with no finger cancelled; the rested view is written by replace at half a beat; Back after the Places tab finds ${record.mapFingers.back ?? 'nothing'}; touch-action ${record.mapFingers.touchAction} on the Map, ${record.mapFingers.touchActionOff ?? 'unread'} off it`);
     }
+    if (fed.notHeld.length > 0) failures.push(`map fingers: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`);
+    console.log(`map fingers: ${fed.asks} asks off the page's own host answered from the recording of ${wire.recorded}, ${fed.warnings} of them the warnings', ${fed.notHeld.length} not held`);
     for (const problem of problems) failures.push(`map fingers: ${problem}`);
+    await wireRest(page);
     await context.close();
   }
 
@@ -1721,7 +1781,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    const fed = await feedWarnings(page); // the warnings from the fixture, not from the weather (D1322, D1323)
+    const fed = await feedWire(page, origin); // the warnings from the fixture (D1322, D1323) and every other ask from the recording (D1335)
     await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     await pastOpening(page, 'map fingers on iPhone');
@@ -1777,7 +1837,7 @@ await withApp(async ({ browser, origin }) => {
       found = await find();
     }
     record.mapFingersPhone = { ...found };
-    if (fed.asks === 0) failures.push('map fingers on iPhone: the page never asked for the warnings, so the fixture did not feed it');
+    if (fed.warnings === 0) failures.push('map fingers on iPhone: the page never asked for the warnings, so the fixture did not feed it');
     if (found.width !== 393) failures.push(`map fingers on iPhone: the window is ${found.width} px wide, not 393`);
     if (!found.on || !found.pinch) failures.push(`map fingers on iPhone: no place chip with its own middle in front and a free point of the scene for a second finger was found (${found.chips} chips, the place in view ${found.place})`);
     else {
@@ -1849,12 +1909,14 @@ await withApp(async ({ browser, origin }) => {
       const tappedTold = await calls();
       const after = await hrefAt();
       await cdp.detach();
-      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after, warningsFed: fed.asks };
+      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after, warningsFed: fed.warnings, asksFed: fed.asks, notHeld: fed.notHeld };
       if (!tapped) failures.push(`map fingers on iPhone: a finger's tap on the chip ${on.id} did not make it the place in view (${after})`);
       if (!after.includes('#/map')) failures.push(`map fingers on iPhone: a tap on the chip ${on.id} left the Map (${after})`);
       if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers on iPhone: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
-      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)}); the chips ${found.ids.join(', ')}; ${fed.asks} asks for the warnings answered from the fixture`);
+      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)}); the chips ${found.ids.join(', ')}; ${fed.warnings} asks for the warnings answered from the fixture, ${fed.asks} asks in all from the recording, ${fed.notHeld.length} not held`);
     }
+    if (fed.notHeld.length > 0) failures.push(`map fingers on iPhone: the page asked for ${fed.notHeld.length} addresses the recording does not hold (${fed.notHeld.slice(0, 3).join(', ')})`);
+    await wireRest(page);
     await context.close();
     // The warned storm's chip (the fixture's warning, D1322 and D1323), on a page of its own with nothing pressed before:
     // a finger's tap on it opens Storm. The chip is taken at rest: the same place on three reads half a second apart.
@@ -1865,7 +1927,7 @@ await withApp(async ({ browser, origin }) => {
         if (message.type() === 'error') problems.push(`console: ${message.text()}`);
       });
       second.on('pageerror', (error) => problems.push(`page: ${error}`));
-      const fedSecond = await feedWarnings(second);
+      const fedSecond = await feedWire(second, origin);
       await second.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
       await second.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
       await pastOpening(second, 'map fingers on iPhone, the storm\'s chip');
@@ -1888,11 +1950,13 @@ await withApp(async ({ browser, origin }) => {
         await cdp.detach();
       }
       const afterStorm = await second.evaluate(() => window.location.href);
-      record.mapFingersPhoneStorm = { chips: seen.ids, place: seen.place, stormChip: stormy, openedStorm: opened, href: afterStorm, warningsFed: fedSecond.asks };
-      if (fedSecond.asks === 0) failures.push('map fingers on iPhone: the storm\'s page never asked for the warnings, so the fixture did not feed it');
-      if (!stormy) failures.push(`map fingers on iPhone: with the fixture's warning fed (${fedSecond.asks} asks answered) no warned storm's chip with its own middle in front stood at rest on the Map (chips ${seen.ids.join(', ')})`);
+      record.mapFingersPhoneStorm = { chips: seen.ids, place: seen.place, stormChip: stormy, openedStorm: opened, href: afterStorm, warningsFed: fedSecond.warnings, asksFed: fedSecond.asks, notHeld: fedSecond.notHeld };
+      if (fedSecond.notHeld.length > 0) failures.push(`map fingers on iPhone: the storm's page asked for ${fedSecond.notHeld.length} addresses the recording does not hold (${fedSecond.notHeld.slice(0, 3).join(', ')})`);
+      if (fedSecond.warnings === 0) failures.push('map fingers on iPhone: the storm\'s page never asked for the warnings, so the fixture did not feed it');
+      if (!stormy) failures.push(`map fingers on iPhone: with the fixture's warning fed (${fedSecond.warnings} asks answered) no warned storm's chip with its own middle in front stood at rest on the Map (chips ${seen.ids.join(', ')})`);
       else if (!opened) failures.push(`map fingers on iPhone: a finger's tap on the warned storm's chip ${stormy.id} did not open Storm (${afterStorm})`);
-      console.log(`map fingers on iPhone, the storm's chip: of the chips ${seen.ids.join(', ')} the warned storm's is ${stormy ? `${stormy.id} at ${stormy.x}, ${stormy.y}` : 'NONE'}; a finger's tap on it ${opened ? 'opened Storm' : 'DID NOT open Storm'} (${afterStorm.slice(afterStorm.indexOf('/index.html') + 1)}); ${fedSecond.asks} asks for the warnings answered from the fixture`);
+      console.log(`map fingers on iPhone, the storm's chip: of the chips ${seen.ids.join(', ')} the warned storm's is ${stormy ? `${stormy.id} at ${stormy.x}, ${stormy.y}` : 'NONE'}; a finger's tap on it ${opened ? 'opened Storm' : 'DID NOT open Storm'} (${afterStorm.slice(afterStorm.indexOf('/index.html') + 1)}); ${fedSecond.warnings} asks for the warnings answered from the fixture, ${fedSecond.asks} asks in all from the recording, ${fedSecond.notHeld.length} not held`);
+      await wireRest(second);
       await visit.close();
     }
     for (const problem of problems) failures.push(`map fingers on iPhone: ${problem}`);
