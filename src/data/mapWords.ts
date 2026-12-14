@@ -81,6 +81,13 @@ export function boxOf(view: MapSeen | null | undefined): MapBox | null {
   return west! < east! && south! < north! ? { west: west!, south: south!, east: east!, north: north! } : null;
 }
 export const inBox = (box: MapBox | null, latitude: number, longitude: number): boolean => box === null || (latitude >= box.south && latitude <= box.north && longitude >= box.west && longitude <= box.east);
+/**
+ * The country the Map draws: the lower 48 alone in version 1 (kit/spec/SCREENS.md, R23). A place outside it (Alaska, Hawaii,
+ * Puerto Rico, the islands) has no chip on the Map. The bounds stand a little outside the lower 48's own edges (Key West
+ * 24.55 north, the Northwest Angle 49.38 north, Cape Alava 124.73 west, West Quoddy Head 66.95 west) and short of every far
+ * place (Hawaii to 22.2 north, Puerto Rico to 18.5 north, Alaska from 51.2 north and from 130 west).
+ */
+export const MAP_COUNTRY: MapBox = { south: 24, north: 50, west: -125, east: -66.5 };
 /** A view as a short text, for a key: equal views give equal texts. */
 export const viewKey = (view: MapSeen | null | undefined): string => {
   if (!view) return '';

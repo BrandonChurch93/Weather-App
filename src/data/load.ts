@@ -12,7 +12,7 @@ import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
@@ -1355,7 +1355,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
    * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
-   * the view is (7.6). With no view, or a view with no box, the view is the whole country, where no other city is a
+   * the view is (7.6). A city outside the country the Map draws has no chip (R23), the place in view too. With no view, or a view with no box, the view is the whole country, where no other city is a
    * candidate. With a box, a city other than the place in view is listed only when the box holds it. Only a city the
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
@@ -1367,6 +1367,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     const out: string[] = [];
     const held = (id: string): boolean => {
       const at = set.cityPoints?.[id];
+      // R23: the Map draws the lower 48 alone. A city outside it has no chip, the place in view among them.
+      if (at !== undefined && !inBox(MAP_COUNTRY, at.latitude, at.longitude)) return false;
       return box === null || id === placeId || (at !== undefined && inBox(box, at.latitude, at.longitude));
     };
     const least = leastPopulationIn(box);
