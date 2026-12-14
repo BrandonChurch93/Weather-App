@@ -57,6 +57,7 @@ uniform float uPlateHere[${WATER.platesMost}]; // how far each plate is here as 
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
+uniform float uHorizonGrey; // LAB: the share by which the horizon's row goes to a pale grey, this layout's (see settings, horizonRowGrey)
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uStreak;      // how much of its light a crown's image keeps: 0 where the frame has no rain (see settings, streak)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
@@ -501,6 +502,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
       // sea keeps a clear navy edge (see settings, horizonRowWarm).
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
+      if(uHorizonGrey > 0.0) row = mix(row, max(row.r, max(row.g, row.b)) * vec3(${f(WATER.horizonRowGreyTint[0])}, ${f(WATER.horizonRowGreyTint[1])}, ${f(WATER.horizonRowGreyTint[2])}), uHorizonGrey);
       col = mix(col, row, rowShare * mix(uHorizonWarm.z, 1.0, warm));
     }
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's

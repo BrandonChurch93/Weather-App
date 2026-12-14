@@ -493,8 +493,14 @@ export const WATER = {
   // frame 240, the three sizes). `horizonRowFall`: the share of that fall the row's own colour takes (1: whole).
   // iPad's share goes from 0.45 to 0.25: the far sea under the line stood at L 137 against the picture's 104 to
   // 110 (rows 951 to 960 of 1668, x 2 to 12% of the width), and with the join's fall it reads 111 to 112.
-  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.25], iphone: [0.01, 0.2] }, horizonRowUp: 0, horizonRowFall: 1,
+  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.25], iphone: [0.1, 0.27] }, horizonRowUp: 0, horizonRowFall: 1,
   horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
+  // LAB ONLY (D1534 item 3, the rainbow sea on iPhone; no head). The far sea under the fall stood about 18 in
+  // luminance darker and bluer than approved iPhone 01. horizonRowGrey: the share by which the row's colour goes to
+  // its own largest channel (a pale grey of the low sky) before it is laid on the sea; 0 keeps the old read to the bit.
+  // iPhone's row reaches 0.1 with share 0.27 in this cell (it was 0.01 and 0.2).
+  // horizonRowGreyTint: that grey's tint (a cool lilac: the picture's veil is bluer than the rose row).
+  horizonRowGrey: { desktop: 0, ipad: 0, iphone: 0.7 } as Record<'desktop' | 'ipad' | 'iphone', number>, horizonRowGreyTint: [0.64, 1.0, 1.34] as [number, number, number],
   // FAULT 79, "the horizon is a ruler-hard line". `horizonSoft`: over this share of the frame's height under the
   // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
   // itself. 12 rows at 1584, agreed with the sky's builder (Dec 5, 9:25 PM MT: its own soft band above the line
