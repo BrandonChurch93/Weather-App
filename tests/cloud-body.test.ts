@@ -13,7 +13,7 @@ import { ENV_PANO } from '../src/world/light/env';
 import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
-import { BODY_LOBES, BODY_PASSES, bodyToneLit, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
+import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, glassVapourArrival, handedOf, handedOn, jarredOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
@@ -978,7 +978,7 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4, 0.5] }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([0.2, 0.3, 0.4, 0.5]);
     updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector4).toArray()).toEqual([1, 1, 1, 0]);
     // Held at none the text's answer is its own: a straight mix by the held share, the answer held under 1 over that share of its cover.
-    expect(VAPOUR_FRAG).toContain('mix(min(col, vec3(cover / max(uVTone.a, 0.0001))), uVTone.rgb * cover, uVTone.a)');
+    expect(VAPOUR_FRAG).toContain('vec4(col * mix(vec3(1.0), uVTone.rgb, uVTone.a), cover)');
   });
   it("where the stage hands a rise the body's share is the rise, whatever is kept, so the kept body's fall and the body's forming overlap (the lead's D1757, Dec 14, 2026)", () => {
     for (const values of [{}, { rise: 'x' }, { rise: null }, { rise: Number.NaN }] as WorldObject['values'][]) expect(riseOf({ values })).toBeNull();
@@ -1038,35 +1038,33 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
   });
   it("a body that rises lets the kept tone go along its rise, by the lesser of what is kept and what has yet to rise, and its light comes up by the rise", () => {
     const slate = [0.06, 0.062, 0.068] as const;
-    // Nothing kept: no tone, whatever the rise. No rise handed: the kept share alone, as it stood.
-    expect(bodyToneOf({ values: { rise: 0.5 } }, slate)).toBeNull();
+    // A rise handed: the tone goes by the rise alone, whatever is kept (the lead's D1834, Dec 14, 2026: the kept body's cover may end
+    // long before the rise). No rise handed: the kept share alone, as it stood.
+    expect(bodyToneOf({ values: { rise: 0.5 } }, slate)).toEqual(bodyToneOf({ values: { rise: 0.5, kept: 1 } }, slate));
+    expect(bodyToneOf({ values: { rise: 0.5, kept: 0 } }, slate)![3]).toBeCloseTo(1 - 0.5 ** VAPOUR.kept.pale, 12);
     expect(bodyToneOf({ values: { kept: 0.5 } }, slate)![3]).toBeCloseTo(1 - 0.5 ** VAPOUR.kept.lift, 12);
     // Whole at the kept tone where the rise begins, none of it where the rise ends, and no step between: a frame of 38 takes under 1/38 * pale.
     expect(bodyToneOf({ values: { kept: 1, rise: 0 } }, slate)).toEqual([...slate, 1]);
     expect(bodyToneOf({ values: { kept: 1, rise: 1 } }, slate)![3]).toBe(0);
     let before = 1;
     for (let i = 1; i <= 38; i++) { const held = bodyToneOf({ values: { kept: 1, rise: i / 38 } }, slate)![3]; expect(held).toBeLessThan(before); expect(before - held).toBeLessThanOrEqual(Math.max(VAPOUR.kept.pale, 1) / 38 + 1e-9); before = held; }
-    // The lesser of the two: a kept body that falls with the rise or after it never darkens the body again.
-    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0.25, 0.5, 1]) expect(bodyToneOf({ values: { kept, rise } }, slate)![3]).toBeCloseTo(Math.min(1 - (1 - kept) ** VAPOUR.kept.lift, 1 - rise ** VAPOUR.kept.pale), 12);
+    // By the rise alone: the same at any kept share, none kept among them.
+    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0, 0.25, 0.5, 1]) expect(bodyToneOf({ values: { kept, rise } }, slate)![3]).toBeCloseTo(1 - rise ** VAPOUR.kept.pale, 12);
     // The body has its whole share by `full` of the rise and keeps it (the lead's order of 12:36 PM MT, Dec 14, 2026, item 1: the heap stands
     // round the kept body's lumps within 7 frames); none at the rise's start, and it never falls as the rise goes on.
     expect(VAPOUR.kept.full).toBeGreaterThan(0); expect(VAPOUR.kept.full).toBeLessThan(1); expect(VAPOUR.kept.rise).toBeGreaterThan(0);
     let share = 0;
     for (let i = 0; i <= 80; i++) { const now = bodyArrivalOf({ values: { rise: i / 80, kept: 1 } })!.vapour; expect(now).toBeGreaterThanOrEqual(share); if (i / 80 >= VAPOUR.kept.full) expect(now).toBe(1); else expect(now).toBeLessThan(1); share = now; }
   });
-  it("the kept tone is a share of the frame's light at the horizon: the 1 PM figure under 1 PM's light, as dark as the night under the night's; none where no tone is given", () => {
-    const row = VAPOUR.bodies['jar-puff']!.keptTone!, noon = [1.1101, 1.128, 1.1865], night = [0.0047, 0.0047, 0.0065];
-    expect(bodyToneLit(null, noon)).toBeNull(); expect(bodyToneLit(undefined, noon)).toBeNull();
-    const held = bodyToneOf({ values: { kept: 1, rise: 0.25 } }, row)!;
-    expect(bodyToneLit(held, undefined)).toBe(held);
-    const day = bodyToneLit(held, noon)!, dark = bodyToneLit(held, night)!;
-    // Under Fog's 1 PM light: the tone fitted there by eye against the kept sculpture, to under a hundredth of itself.
-    [0.06, 0.062, 0.068].forEach((v, i) => expect(Math.abs(day[i]! - v) / v).toBeLessThan(0.01));
-    // Under the night's: the same share of a light two hundred times less; never over a tenth of that light. The held share is untouched.
-    dark.slice(0, 3).forEach((v, i) => { expect(v).toBeCloseTo(row[i]! * night[i]!, 12); expect(v).toBeLessThan(0.1 * night[i]!); });
-    expect(day[3]).toBe(held[3]); expect(dark[3]).toBe(held[3]);
-    // The drawer hands it lit, by the frame's own uniform.
-    expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('tone: bodyToneLit(given.tone, frame.uHorizonLight?.value as ArrayLike<number> | undefined)');
+  it("the kept tone is a dimming of the body's own answer: a share under 1 on every channel, the answer's light and shade kept, no light handed (the lead's D1834, Dec 14, 2026)", () => {
+    const row = VAPOUR.bodies['jar-puff']!.keptTone!;
+    row.forEach((v) => { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(0.2); });
+    // The answer times the share, by how far it is held: no flat tone over the cover, and the answer is not held under 1 first.
+    expect(VAPOUR_FRAG).not.toContain('uVTone.rgb * cover');
+    // The drawer hands the tone as it is given: the answer carries the frame's light.
+    expect(readFileSync(new URL('../src/world/vapour/body.ts', import.meta.url), 'utf8')).toContain('tone: given.tone });');
+    // The puff's own light stands under 1 on its top, so the top has form and is no plain white at rest.
+    expect(VAPOUR.kinds['jar-puff']!.bright).toBeLessThan(0.6);
   });
   it("a body kept in a jar goes to the row of the body that forms in its place as it falls: whole, its own row to the bit; gone, that row; a kind with no word keeps its own", () => {
     const ctx = { seed: 7, widthM: 1.2, lowM: 0.2, heightM: 0.9, kind: 'fog' };
