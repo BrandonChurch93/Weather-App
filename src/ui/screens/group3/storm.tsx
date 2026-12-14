@@ -166,27 +166,29 @@ export function factFigure(fact: StormFact, layout: Group3Layout): number {
 /**
  * The value figures alone. Where one row holds the facts at a size g under f (the phone: two rows would stand on the
  * picture), the labels and the third lines stay at g and the values grow to the largest size up to f at which the row
- * still closes: the first fact at its place, each `FACT_CLEAR` before the next, the last ending by `end`, where the
- * row ends at g. `lefts`: each fact's left at g; `rest`: its widest line other than the value, at g; `figure`: its
- * value's width at 1. A row that does not close at g is left as it is.
+ * still closes: the first fact at its place, each as far before the next as the nearest two stand at g (`FACT_CLEAR`
+ * at most), the last ending by `end`, where the row ends at g. `lefts`: each fact's left at g; `rest`: its widest
+ * line other than the value, at g; `figure`: its value's width at 1. A row whose facts meet at g is left as it is.
+ * FOUND Dec 14, 2026, on 320 wide: the row as written leaves 7 px between the first fact and the second.
  */
 export function figuresAt(given: { lefts: readonly number[]; rest: readonly number[]; figure: readonly number[]; end: number; g: number; f: number }): { grow: number; lefts: number[] } {
   const { lefts, rest, figure, end, g, f } = given;
   const wide = (v: number): number[] => rest.map((r, i) => Math.max(r, figure[i]! * v));
-  const fits = (v: number): boolean => wide(v).reduce((sum, w) => sum + w + FACT_CLEAR, lefts[0]! - FACT_CLEAR) <= end + 1e-6;
   const out = lefts.slice();
-  if (out.length === 0 || f <= g || !fits(g)) return { grow: g, lefts: out };
+  const held = wide(g);
+  const clear = Math.min(FACT_CLEAR, ...out.slice(1).map((x, i) => x - out[i]! - held[i]!));
+  const fits = (v: number): boolean => wide(v).reduce((sum, w) => sum + w + clear, out[0]! - clear) <= end + 1e-6;
+  if (out.length === 0 || f <= g || clear < 0 || !fits(g)) return { grow: g, lefts: out };
   let grow = fits(f) ? f : g;
   for (let step = (f - g) / 2, k = 0; grow < f && k < 12; k += 1, step /= 2) if (fits(grow + step)) grow += step;
   const at = wide(grow);
   for (let i = out.length - 1, limit = end; i >= 0; i -= 1) {
     out[i] = Math.min(lefts[i]!, limit - at[i]!);
-    limit = out[i]! - FACT_CLEAR;
+    limit = out[i]! - clear;
   }
   return { grow, lefts: out };
 }
 
-/** The least room after a fact before the next one in its row, and the room after the left column where the facts stand two by two. */
 export const FACT_CLEAR = 8;
 export const FACT_COLUMN_GAP = 16;
 /** From the foot of a fact to the top of the fact under it, at the text size 1: iPad's picture has 71.8 from top to top and 53.4 of fact. */
