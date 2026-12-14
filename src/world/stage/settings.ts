@@ -106,12 +106,19 @@ export const ROD = {
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
    * least pitch 62 mm at frame 80 and 81 mm at frame 119 under a 100 mm pillar; iPad's 94 mm at frame 96), so they stood rim in
-   * rim. `part`: the part whose pillars it holds. `ofPitch`: a pillar is drawn no wider than this share of the distance to its nearest neighbour of the frame, so two
-   * crowns keep the rest of it between them; it grows to its staged width as the row opens with the lift, and is whole
-   * wherever the staged width is under the share (at rest on the three sizes: iPhone's 100 mm of 123 mm is 0.813).
+   * rim. `part`: the part whose pillars it holds. `ofPitch`: the widths of two neighbours' crowns WHERE THE SEA CUTS THEM
+   * take no more than this share of the way between the two, so the rest of it is water between their rims.
+   * FIRST FORM (lab a4729aecd, 0.85 of the way against the pillar's whole width): no touching on three sizes, but the lead's
+   * word of 10:48 PM MT (D1524): on iPhone at frames 100 to 140 the pillars read as tall thin arches (thimbles). A low crown
+   * was narrowed although the sea cut it small (54 mm of 100 at frame 84).
+   * THIS FORM (D1524 item 2): nothing is narrowed until two crowns would in fact meet at the water line, so the dome keeps
+   * its round form while it is low. 0.92 COMPUTED from the staged frames of the lab base before the build: narrowest 0.644 of
+   * the rest width (iPhone frame 97; the lead's floor is about 0.6), 0.696 while a dome is under half its height (the
+   * lead's about 0.7), least gap 5.1 mm (the term is 2 mm), iPhone narrowed frames 85 to 163 in place of 84 to 183; iPad
+   * narrowest 0.888, Desktop never. At rest whole on the three sizes (iPhone's 100 mm of 123 mm is 0.813).
    * A starting number, ruled by nobody.
    */
-  apart: { part: 'pillars', ofPitch: 0.85 },
+  apart: { part: 'pillars', ofPitch: 0.92 },
 } as const;
 
 /**

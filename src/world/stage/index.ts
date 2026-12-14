@@ -52,13 +52,27 @@ export function seaRimTimes(topOverShare: number): number {
 }
 
 /**
- * How wide a pillar stands among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 where its
- * nearest neighbour stands far enough, less where the row is still close, so that it takes no more than `ofPitch` of the way to it.
+ * How wide a pillar's crown is where the sea cuts it, in metres as staged (row 629): nothing while its top is under the
+ * water, its whole width once its rounding stands clear of it (`ROD.roundValue`: the rounding as a share of the radius).
  */
-export function apartTimes(rod: Pick<WorldObject, 'box' | 'at'>, all: readonly Pick<WorldObject, 'at'>[]): number {
-  let nearest = Infinity;
-  for (const other of all) if (other !== rod) nearest = Math.min(nearest, Math.hypot(other.at.position[0] - rod.at.position[0], other.at.position[2] - rod.at.position[2]));
-  return Math.min(1, (ROD.apart.ofPitch * nearest) / (rod.box[0] * rod.at.scale[0]));
+export function seaChordM(rod: Pick<WorldObject, 'box' | 'at' | 'values'>): number {
+  const radius = (rod.box[0] * rod.at.scale[0]) / 2, round = radius * Number(rod.values[ROD.roundValue] ?? 0);
+  const over = rod.at.position[1] + (rod.box[1] * rod.at.scale[1]) / 2 - ROD.inSea.waterCut.levelM;
+  if (over <= 0) return 0;
+  if (over >= round) return 2 * radius;
+  return 2 * (radius - round + Math.sqrt(round * round - (round - over) * (round - over)));
+}
+
+/**
+ * How wide a pillar stands among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 until its
+ * crown and a neighbour's would in fact meet at the water line, less from there, so that the two crowns' widths at the
+ * water take no more than `ofPitch` of the way between them. A low crown is cut small by the sea and keeps its round form.
+ */
+export function apartTimes(rod: Pick<WorldObject, 'box' | 'at' | 'values'>, all: readonly Pick<WorldObject, 'box' | 'at' | 'values'>[]): number {
+  const own = seaChordM(rod);
+  let times = 1;
+  if (own > 0) for (const other of all) if (other !== rod) times = Math.min(times, (ROD.apart.ofPitch * Math.hypot(other.at.position[0] - rod.at.position[0], other.at.position[2] - rod.at.position[2])) / ((own + seaChordM(other)) / 2));
+  return times;
 }
 
 /**
