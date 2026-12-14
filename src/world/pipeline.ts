@@ -1666,24 +1666,32 @@ export function sculptureOffset(glass: { at: { position: readonly [number, numbe
  * sets the same pipeline to it (`relevel`), and only a new layout or capture makes the pipeline again (madeFor);
  * nothing that reaches a pixel is carried from one frame to the next. `make` is the maker of the pipeline itself, handed by a test alone.
  */
+/** LAB (D1552): the side, in pixels, a resting pipeline's frame is set to (its targets' storage while nobody draws it). */
+export const KEPT_REST_PX = 16;
 export function createFramePipeline(context: PartContext, make: (opts: PipelineOptions) => Pipeline = createPipeline): FramePipeline {
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
-  // The pipeline a step of layout left: all but its materials is let go before the next is made, its materials at the
-  // step after or with the seam, so every text the two share stays linked through the step.
-  let old: Pipeline | null = null;
-  const drop = (): void => { old?.dispose(true); old = null; };
+  // LAB (the lead's D1552, road 1; not a head): each layout's pipeline is KEPT once made, so a step back to a layout this page has met makes nothing and links nothing
+  // (MEASURED on main 037f69a6, a live page on the software card, iPad to iPhone and back twice: a pipeline made at every step, 18 to 20 programs linked each time,
+  // 2.9 to 5.7 s to the first frame of the new layout where a frame is about 1 s). A resting pipeline draws nothing; its targets rest at KEPT_REST_PX a side, and
+  // stand at the frame's size again where it is stood. Nothing that reaches a pixel is carried: a kept pipeline is set to its frame's level and size as a new one is.
+  const kept = new Map<string, Pipeline>();
   // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
   const stand = (f: WorldFrame['format']): Pipeline => {
     const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
     if (!inner || made !== key) {
-      drop(); inner?.dispose(false); old = inner;
-      inner = make({
-        renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-        layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
-      });
-      key = made; madeCount += 1;
+      inner?.resize(KEPT_REST_PX, KEPT_REST_PX);
+      const held = kept.get(made);
+      if (held) inner = held;
+      else {
+        inner = make({
+          renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
+          layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
+        });
+        kept.set(made, inner); madeCount += 1;
+      }
+      key = made;
     }
     inner.relevel(level, f.pixelRatio);
     inner.resize(f.width, f.height);
@@ -1701,7 +1709,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
     warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
-    dispose() { drop(); inner?.dispose(); inner = null; key = ''; },
+    dispose() { kept.forEach((one) => one.dispose()); kept.clear(); inner = null; key = ''; },
   };
 }
 
