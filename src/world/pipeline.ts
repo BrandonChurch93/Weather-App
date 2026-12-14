@@ -1560,7 +1560,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function dispose(last?: boolean) {
     if (last !== true) {
       [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
-      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
+      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase, softGeo].forEach((g) => g?.dispose());
       noise.dispose();
       dimTex.dispose(); // the dim's one 512 by 1 picture: a picture, so in the first step (D1088; tests/world-height.test.ts)
       bolt.dispose();
