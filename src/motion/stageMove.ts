@@ -262,12 +262,16 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
     const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF);
     const seat = jar.old ? from : to, handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
     // `kept` is its own word (KEEPER's term, D1590): the back reads the move's share as of any thing, and the field's keep of its box reads the word (src/scenes/shade.ts).
+    const stood = late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF;
+    const raised = (one: MovedObject): MovedObject => (jar.cloud || upM <= 0 ? one : { ...one, at: { ...one.at, position: [one.at.position[0], one.at.position[1] + upM * handed.stands, one.at.position[2]] } });
     if (handed.cover > 0) {
       // LAB (the lead's D1611): the seat it goes to is the jar's own as the jar stands this frame, lifted with its glass by `upM` (the land raises what the jar holds
       // by as much, src/world/land/dome-inside.ts `jarLift`; not a jar that holds a cloud of vapour, which is not raised).
-      const carried = carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), [x, y, z] = carried.at.position;
-      return withArrival(jar.cloud || upM <= 0 ? carried : { ...carried, at: { ...carried.at, position: [x, y + upM * handed.stands, z] } }, { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
+      return withArrival(raised(carriedBetween(from, to, stood, jar.old)), { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
     }
+    // LAB (KEEPER's word of Dec 14, 2026 on tests/motion-chosen.test.ts line 115): when the kept thing is gone the jar's own body is handed where that thing stood, on
+    // the same way, so the handed thing gets to the seat over frames and does not step back out to the stage's plain share of the way (SEEN in de9c5eae: 0.2 of the way in one frame).
+    return withArrival(raised(carriedBetween(from, to, stood, late)), { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
   }
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
