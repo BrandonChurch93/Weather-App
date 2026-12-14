@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { LOW_GLOW } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
+import { exposureOf, glowHeld } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -130,7 +131,11 @@ describe('the authored low glow', () => {
     // second line (4.07 to 1 at height 2.3; 2.92 at 3.5 with this reach), and iPad's reach stops short of the hour
     // ring's 8 PM on the line (3.76 to 1 at 3.1; 3.22 at 3.6).
     expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(2.5);
-    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(3.2);
+    // Since row 618 (D1311) the limit is the kit's judge at the kind's own hour, under the soft shade: at reach 7.75 and
+    // height 1.725 the ring's 8 PM stands on 0.117 of its 0.141 and the summary's second line on 0.139 of its 0.183; at
+    // height 2.175 that line stood on 0.204 and failed, and at 1.83 it failed at 7:30 PM (0.196).
+    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(7.75);
+    expect(LOW_GLOW.byLayout.ipad.heightDeg).toBeLessThanOrEqual(1.725);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
@@ -197,6 +202,33 @@ describe('the authored low glow', () => {
     // One line takes it off the under side's light and one factor off the hanging bodies' share of the sky.
     expect(SKY.split('underSun *= 1.0 - uLowGlowHide.y;').length).toBe(2);
     expect(SKY.split('uLowGlowHide.y').length).toBe(3);
+  });
+
+  it('keeps its own hour\'s light on iPad while the sun stands higher, and is as it was where no height is named (row 618)', () => {
+    // The glow is drawn in the sun's band light, which as shown grows several times over from the kind's own hour to
+    // 7:20 PM; on iPad the kit's judge read the summary's second line over its limit at 7:30 PM (constants.ts, levelDeg).
+    expect(LOW_GLOW.byLayout.desktop.levelDeg).toBe(0);
+    expect(LOW_GLOW.byLayout.iphone.levelDeg).toBe(0);
+    const level = LOW_GLOW.byLayout.ipad.levelDeg;
+    expect(level).toBeGreaterThan(sun.altitudeDeg);
+    expect(level).toBeLessThan(sun.altitudeDeg + 0.5);
+    expect(glowHeld(0, 12, SHOWCASE_PLACE.heightM, 30)).toEqual([1, 1, 1]);
+    expect(glowHeld(level, sun.altitudeDeg, SHOWCASE_PLACE.heightM, 30)).toEqual([1, 1, 1]);
+    expect(glowHeld(level, level, SHOWCASE_PLACE.heightM, 30)).toEqual([1, 1, 1]);
+    const u = skyUniforms(), g = LOW_GLOW.byLayout.ipad;
+    const shown = (deg: number): number[] => {
+      setSky(u, { ...stateOf('ipad'), sunAltitudeDeg: deg });
+      const gain = three(u.uLowGlowGain.value), band = three(u.uSunBand.value), e = exposureOf(deg);
+      return gain.map((v, i) => v * band[i]! * e);
+    };
+    setSky(u, stateOf('ipad'));
+    expect(three(u.uLowGlowGain.value)).toEqual(g.tint.map((t) => g.gain * t));
+    const top = shown(level);
+    for (let deg = level; deg <= LOW_GLOW.sunDeg[1]; deg += 0.25) {
+      const now = shown(deg), left = glowHeld(level, deg, SHOWCASE_PLACE.heightM, 30);
+      for (let i = 0; i < 3; i++) { expect(now[i]!).toBeLessThanOrEqual(top[i]! * (1 + 1e-9)); expect(left[i]!).toBeLessThanOrEqual(1); expect(left[i]!).toBeGreaterThan(0); }
+    }
+    expect(glowHeld(level, 11.4, SHOWCASE_PLACE.heightM, 30)[2]).toBeLessThan(0.5);
   });
 
   it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');
