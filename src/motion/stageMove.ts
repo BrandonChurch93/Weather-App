@@ -236,18 +236,19 @@ export const REST_AT = 'restAt';
  * as staged, so what stands over the plate is sized and placed as before (the family's `standOf`).
  */
 export const DRAWN_WIDE = 'drawnWide';
-/** What of a crown a plate over it is drawn by: the crown's top over the sea, its radius and the height of its rounding, metres. */
-export type CrownUnder = { readonly overM: number; readonly radiusM: number; readonly roundM: number };
+/** What of a crown a plate over it is drawn by: the crown's top over the sea, its radius and the height of its rounding, metres, and how far it has come of its way from where it starts to the sea (1 at the sea and over it; the same share for every crown of a row on one frame). */
+export type CrownUnder = { readonly overM: number; readonly radiusM: number; readonly roundM: number; readonly toSea: Share };
 /**
- * LAB ONLY (D1618 term c): the plate's disc draws in to its crown's girth (settings.ts, `PLATE_DRAWS_IN`). `plateTopM`: the plate's top
- * over the sea on this frame; `plateRadiusM`: its own radius. While the crown's top is still under the plate's top the disc draws in,
- * eased at both ends, from its own width (the crown `fromUnderM` under the plate's top) to `least` of it (the crown's top AT the
- * plate's top). From there the disc is as wide as the crown is at the plate's top (times `over`), never under `least` nor over its own
- * width: the plate's rim lies on the dome and grows with it, so what is left of the ring is the crown's own foot line.
+ * LAB ONLY (D1618 term c): the plate's disc draws in to its crown (settings.ts, `PLATE_DRAWS_IN`). `plateTopM`: the plate's top over
+ * the sea on this frame; `plateRadiusM`: its own radius. While the crown comes up to the sea the disc draws in, eased at both ends, from
+ * its own width (the crown `fromShare` of its way to the sea) to `least` of it (the crown at the sea): the whole row by one share, so
+ * the seven draw in together. From the frame the crown's top stands over the plate's top the disc is as wide as the crown is at the
+ * plate's top (times `over`), never under `least` nor over its own width: the plate's rim lies on the dome and grows with it, so what
+ * is left of the ring is the crown's own foot line.
  */
 export const discWide = (crown: CrownUnder, plateTopM: number, plateRadiusM: number): number => {
   const proud = crown.overM - plateTopM, round = crown.roundM;
-  if (proud < 0) return 1 + (PLATE_DRAWS_IN.least - 1) * ease('swell', clamp01((proud + PLATE_DRAWS_IN.fromUnderM) / PLATE_DRAWS_IN.fromUnderM));
+  if (proud <= 0) return 1 + (PLATE_DRAWS_IN.least - 1) * ease('swell', clamp01((crown.toSea - PLATE_DRAWS_IN.fromShare) / (1 - PLATE_DRAWS_IN.fromShare)));
   const girth = proud >= round ? crown.radiusM : crown.radiusM - round + Math.sqrt(round * round - (round - proud) * (round - proud));
   return Math.min(1, Math.max(PLATE_DRAWS_IN.least, (girth * PLATE_DRAWS_IN.over) / plateRadiusM));
 };
@@ -550,7 +551,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const crown = top && topWay !== null ? (rising ? mix(top.at.position[1], topUnder, topWay) : mix(topUnder, top.at.position[1], topWay)) + topTall / 2 : null;
       const under = sunkY(object, deep);
       const round = top ? top.values[CROWN_ROUND_KEY] : undefined, topRadius = top ? (top.box[0] * top.at.scale[0]) / 2 : 0;
-      const crownUnder: CrownUnder | null = crown === null ? null : { overM: crown, radiusM: topRadius, roundM: topRadius * (typeof round === 'number' ? round : 0) };
+      const crownUnder: CrownUnder | null = crown === null ? null : { overM: crown, radiusM: topRadius, roundM: topRadius * (typeof round === 'number' ? round : 0), toSea: clamp01(1 + crown / (topTall * UNDER_SEA_SHARE)) };
       return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, crown: crownUnder, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;

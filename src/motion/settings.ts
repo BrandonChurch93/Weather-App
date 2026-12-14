@@ -286,14 +286,16 @@ export const PLATE_GONE_WAYS = [0.18, 0.575] as const; // LAB ONLY (D1618): was 
  * frames or more and no frame takes more than 0.10 of it; (b) the seven leave together; (c) no frame reads as a saucer under a cap;
  * (d) a plate under half of itself has its crown well out of the sea. So: the seven go out of sight TOGETHER by the plate's own way
  * (`PLATE_GONE_WAYS`, soft at both ends), later than before, the plate sinking more slowly (moves.ts, `WEEK_PLATES_SINK_TIMES`), and
- * each plate's disc draws in to ITS OWN crown (stageMove.ts, `discWide`). `fromUnderM`: how far under the plate's top the crown's top
- * is when the disc starts to draw in, metres; `least`: the disc's width, in times of its own, when the crown's top is at the plate's
- * top (the cap comes through a disc already drawn in, not through a whole plate); `over`: from there on the disc's width in times of
- * the crown's at the plate's top (1: the plate's rim lies on the dome). Tried and refused by frames drawn (iPhone at 2, 9e7f7ad7f):
- * the disc following the crown's foot at the sea beyond its own width, a saucer wider than the plate on every frame after the cap.
- * DECIDED BY STAGE, to be ruled by the lead.
+ * each plate's disc draws in to ITS OWN crown (stageMove.ts, `discWide`). `fromShare`: how far of its way up to the sea the crown has
+ * come when the disc starts to draw in (the seven by one share: every crown is at the sea on one frame); `least`: the disc's width, in
+ * times of its own, from the crown's frame at the sea until its cap stands over the plate's top (the cap comes through a disc already
+ * drawn in, not through a whole plate); `over`: from there on the disc's width in times of the crown's at the plate's top (1: the
+ * plate's rim lies on the dome). Tried and refused by frames drawn: the disc following the crown's foot at the sea beyond its own
+ * width (9e7f7ad7f, iPhone at 2: a saucer wider than the plate on every frame after the cap); the disc drawn in over the last 8 mm
+ * under the plate's top by each plate's own crown (045a07f85, Desktop at 1: in over four frames, and the row's discs of unlike widths
+ * before any cap is seen). DECIDED BY STAGE, to be ruled by the lead.
  */
-export const PLATE_DRAWS_IN = { fromUnderM: 0.008, least: 0.6, over: 1 } as const;
+export const PLATE_DRAWS_IN = { fromShare: 0.2, least: 0.6, over: 1 } as const;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**
