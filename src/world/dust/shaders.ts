@@ -117,6 +117,7 @@ uniform vec4 uRunSmokeRoot; // the dark plume: where along it its thick brown ro
 uniform vec3 uRunSmokeUmber; // the dark plume: its dark's own hue against the thick brown's (red, green, blue shares)
 uniform vec4 uRunEach; // the plumes' rows (from, before), whether every one of them is torn as the dark one is, and how far apart their billows lie
 uniform float uRunLesser; // the share of its dark a lesser plume keeps, so it is pale dust with brown veins
+uniform vec2 uRunThrownUnder; // LAB: the thrown grains lie under the root: across the plume (its half width; under is less than 0), from where all are thrown to where none are
 uniform vec4 uRunThrown; // the dark plume: how much more a grain moves the dark's showing at its root, where sand is thrown (gone where the root is gone), the grain's cut from and to, and how many times the root's nearness counts at its middle line
 uniform vec3 uRunDrawn; // LAB: the dark plume's far end: from where and to where along it (shares of its length) its dust is drawn out, and the share of its tearing the long streaks do there
 uniform vec3 uRunDrawnBy; // LAB: the long streaks: cells along a pattern cell (whole, so the loop closes) and across the half width, and how many cells the widest billow bends them
@@ -268,14 +269,14 @@ void main(){
     // Torn, not drawn: the finer billows take bites out of the dark and throw lumps of it off its line, and its sides come in over a wide span, so they are soft dust.
     // Its own fibres: long along the flow and many times finer across it, bent by the widest billow, so the dark's sides are drawn out into streaks of dust.
     float powder = runNoise(vec2(sx * uRunPowder.x + 3.0 * f3, sy * uRunPowder.y + 17.0), cx * uRunPowder.x);
-    float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5) + uRunThrown.x * (1.0 - smoothstep(0.0, uRunSmokeRoot.x, vOff)) * smoothstep(uRunThrown.y, uRunThrown.z, powder));
-    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser);
+    float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5) + uRunThrown.x * (1.0 - smoothstep(0.0, uRunSmokeRoot.x, vOff)) * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)) * smoothstep(uRunThrown.y, uRunThrown.z, powder));
+    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser) * carried;
     // A strand hides all that is behind it wherever it stands, thin dust or thick: it is the plume's dark figure, the pale dust its air.
     float stands = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     // LAB: a pale lit haze round the dark: the card's own dust, soft to its sides (the square of its fall), come in over a way from the curl, not torn; none where type stands. In a lull the plume is gone at the lull's clearest.
     float across = max(1.0 - vRun.y * vRun.y, 0.0);
     float haze = carried * uRunHaze.x * vRun.z * (1.0 + uRunEnd.z) * across * across * smoothstep(0.0, uRunHaze.z, vOff) * (1.0 - uRunHaze.y * stands);
-    float hides = clamp(uRunLook.w * mix(max(smoke * smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder), haze), 1.0, core) * uRunPlumeHere, 0.0, 1.0);
+    float hides = clamp(uRunLook.w * mix(max(smoke * smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder) * (1.0 - uRunHaze.y * stands), haze), 1.0, core) * uRunPlumeHere, 0.0, 1.0);
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     // The dark is told in light, where a tenth of the gold left in a strand is brighter than the strand: the gold leaves by the square of what is not core.

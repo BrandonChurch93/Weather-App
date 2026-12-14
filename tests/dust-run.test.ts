@@ -517,6 +517,13 @@ describe("the dust's run along the glass", () => {
     // The front wears the dust down (the smoke's own measure); what the plume hides is not thinned by the lull.
     expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, carried * (body + ');
     expect(RUN_FRAG).toContain(' * uRunPlumeHere, 0.0, 1.0);');
+    expect(RUN_FRAG).toContain('* mix(1.0, uRunLesser, lesser) * carried;');
+    // Its far end keeps its dust longer than a pale plume's; its grit is thrown under the root; behind type its pale body hides nothing.
+    expect(RUN.dark.thin).toBeGreaterThan(0);
+    expect(RUN.dark.thin).toBeLessThan(RUN.plume.thin);
+    expect(RUN.dark.smoke.thrownUnder[0]).toBeLessThan(RUN.dark.smoke.thrownUnder[1]);
+    expect(RUN_FRAG).toContain('* (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)) * smoothstep(uRunThrown.y, uRunThrown.z, powder)');
+    expect(RUN_FRAG).toContain('* (1.0 - uRunHaze.y * stands), haze), 1.0, core)');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {

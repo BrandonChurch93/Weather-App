@@ -127,7 +127,7 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     const dx = Math.cos(lean), dy = way * Math.sin(lean), points = [], root = dark ? Math.max(half(from), RUN.dark.root * widthM) : half(from);
     for (let k = 0; k <= nPlume; k++) {
       const q = k / nPlume, d = q * long, sag = (dark ? RUN.dark.sag : way * RUN.plume.sag) * long * q * q;
-      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: root + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - root) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / (dark ? RUN.dark.rise : RUN.plume.rise)) * (1 - q) ** RUN.plume.thin, px: dx * d, py: dy * d - sag, q });
+      points.push({ x: from.x + dx * d, y: from.y + dy * d - sag, z: from.z, nx: -dy, ny: dx, half: root + ((dark ? RUN.dark.wide : RUN.plume.wide) * widthM - root) * q ** RUN.plume.open, s: from.s + d / widthM, here: full * Math.min(1, q / (dark ? RUN.dark.rise : RUN.plume.rise)) * (1 - q) ** (dark ? RUN.dark.thin : RUN.plume.thin), px: dx * d, py: dy * d - sag, q });
     }
     strip(points, index + STREAMS.three.length);
   });
