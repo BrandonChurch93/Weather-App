@@ -19,7 +19,7 @@ import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { HEADING, SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
-import { FactBlock, Heading, headingWords, stormFacts } from './storm';
+import { FactBlock, Heading, headingAt, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
   id: 'text' | 'hazard' | 'source' | 'impact' | 'action' | 'path' | 'office';
@@ -129,6 +129,26 @@ export function eventGrow(layout: Group3Layout, event: string | undefined, width
   return textSizeIn(labelWide(event, type), room, f);
 }
 
+/**
+ * The held bar of the sheet: the close button stays at the sheet's top right while its words scroll, so words that
+ * scroll stop under a bar as high as the button and `EVENT_CLOSE_CLEAR` more, and the warning's name is held in it.
+ * FOUND Dec 13, 2026, on Short 667 x 375 at the text size 1.3, scrolled 150 px: a fact's label passed under the
+ * button's ring, and at every size the lines of text did. `bar`: the bar's foot under the sheet's top; `first`:
+ * the top of the first line that scrolls (the place), both reference px.
+ */
+export function sheetBar(layout: Group3Layout, f: number): { bar: number; first: number } {
+  const at = SHEET[layout];
+  return { bar: at.closeIn + at.close + EVENT_CLOSE_CLEAR, first: at.heading + headingAt(layout, f).place };
+}
+
+/**
+ * The clip of the scrolling words, px of the frame, `scrolled` px down: none at rest (the sheet as the pictures have
+ * it), then from the sheet's top to the first scrolling line's top, lower by each px scrolled, to the bar's foot.
+ */
+export function barClip(scrolled: number, first: number, bar: number): string {
+  return scrolled > 0 ? `inset(${Math.min(bar, Math.min(first, bar) + scrolled)}px 0 0 0)` : '';
+}
+
 /** The word before the time in the office line (section 4, part 7). */
 const ISSUED = 'Issued';
 
@@ -178,6 +198,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const head = sheetHead(layout, f);
   // The sheet's width in the px its places are written in: the panel's on Short, the frame's on a phone, the box's on Desktop and iPad.
   const wide = frame.layout === 'short' ? shortPanel(frame).width : layout !== 'iphone' ? at.box.width : frame.layout === 'iphone' ? frame.W / frame.s : frame.W;
+  const bar = sheetBar(layout, f);
   const pitch = head.rows[1] - head.rows[0];
   // With fewer rows of facts the rule and the text move up by the rows not there.
   const lift = (2 - rows) * pitch;
@@ -294,13 +315,19 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       </span>
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
-      <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning}>
+      {/* The held bar: the warning's name stays beside the close button, and the words that scroll stop under the bar (`sheetBar`). */}
+      {words.event !== undefined ? (
+        <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
+          <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} show="name" />
+        </span>
+      ) : null}
+      <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning} onScroll={(event) => { event.currentTarget.style.clipPath = barClip(event.currentTarget.scrollTop, px(bar.first), px(bar.bar)); }}>
         <div className={styles.top} style={{ height: px(head.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} />
+                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} show="rest" />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
