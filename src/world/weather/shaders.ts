@@ -75,7 +75,7 @@ varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; va
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
-uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec4 uBoxForm; uniform vec4 uBoxLay;
+uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec4 uBoxForm; uniform vec4 uBoxLay; uniform vec3 uJarLook;
 // The sheets (RAIN.sheet; MOTION 3.7; ./births.ts, sheetNow): the event's beat, the beats a drop may be born on, the
 // curtain's half width in metres, the draw. A drop born while the event runs is born nearer the curtain's line, by
 // the line's place on the beat of its own birth (back to front across the area's depth), and keeps that place for
@@ -116,7 +116,7 @@ vec2 jarPlace(float turn){
   float stray = (fract(sin(turn * ${f(RAIN.box.spread.stray[0])}) * ${f(RAIN.box.spread.stray[1])}) - 0.5) * ${f(RAIN.box.spread.loose)}; // even places fall in even rows: each strays a little, by its turn
   float across = fract(turn * ${f(RAIN.box.spread.by[0])} + ${f(RAIN.box.spread.from[0])} + stray) * 2.0 - 1.0;
   float deep = (fract(turn * ${f(RAIN.box.spread.by[1])} + ${f(RAIN.box.spread.from[1])}) * 2.0 - 1.0) * sqrt(max(1.0 - across * across, 0.0));
-  return vec2(across * ${f(RAIN.areaM[0] / 2)}, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
+  return vec2(across * ${f(RAIN.areaM[0] / 2)} * uJarLook.z, deep * ${f(RAIN.areaM[1] / 2)}) * ${f(RAIN.box.spread.wide)};
 }
 void main(){
   float age = fract(uLoop - aSlot.x * min(uBoxOwn.z, jarRuns())) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken once (a boxed miniature's one run: as many times as its list has runs)
@@ -298,7 +298,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uJarRim; uniform float uJarLine; uniform vec2 uBoxLight; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec4 uJarRim; uniform float uJarLine; uniform vec3 uJarLook; uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -460,7 +460,7 @@ void main(){
   // across the fall, pale and cool.
   vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y + sunLight.horizon * uAdd.y) * vKind.z;
   fineCol *= mix(1.0, uLeadSky.x, leadL); // a long streak is a wider lens: it gathers more of the sky
-  fineCol *= 1.0 + uJarLine * uBoxLight.y * leadL; // a miniature's line takes more of the sky by layout (RAIN.box.layoutLight; LAB, D1833)
+  fineCol *= 1.0 + uJarLine * uJarLook.y * leadL; // a miniature's line takes more of the sky by layout (RAIN.box.layoutLight; LAB, D1833)
   // A thread is a rod of water: its middle shows the sky behind it, its edges bend the low sun toward the eye. So
   // toward its edges it keeps this share of the sky's fill and the sun's light stays whole: warm at the edges.
   float edgeK = max(leadL, vKind.x) * smoothstep(uLeadEdge.y, uLeadEdge.z, abs(across));
@@ -496,7 +496,7 @@ void main(){
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun + uJarLine * uBoxLight.x * vLead.x * (1.0 - vKind.x)); // (the last term: a miniature's lines take more of the one sun, RAIN.box.lineSun; LAB, row 625)
+  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun + uJarLine * uJarLook.x * vLead.x * (1.0 - vKind.x)); // (the last term: a miniature's lines take more of the one sun, RAIN.box.lineSun; LAB, row 625)
   // The mark takes the small lights that stand by it, in their own colour (no tint), by the named share.
   col += vNear * ${f(RAIN.near.thread)};
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.

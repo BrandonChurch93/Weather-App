@@ -173,13 +173,14 @@ export const RAIN = {
   // the wind's own law. 0: plumb (the lead's ruling of Dec 9, 2026, 3:33 AM MT); which side is Brandon's to say.
   // `layoutLight` (LAB, D1833): by layout, the share of `lineSun` a miniature's lines take, and how many times
   // `lineSun` more of the sky's own light they take, so a line in a dark jar is pale and not the low sun's colour;
-  // both are shares of light(), no tint. [1, 0]: as `lineSun` alone.
+  // both are shares of light(), no tint. [1, 0]: as `lineSun` alone. `layoutFoot` (LAB, D1833): by layout, the share
+  // of the foot's width a miniature's marks are born across, so a small jar's fall is one tight sheaf. 1: the whole.
   // `lineSun` (LAB, D1792): a miniature's lines take this much more of the one sun of light(), so they are the
   // sun's colour and a little heavier; no tint. The open rain takes none of it.
   // `seen` (LAB, D1792): a miniature's hanging mark is seen only over this last share of its hang (RAIN.hangSeen in
   // the open rain), so its dozen are spread down the fall and not held at the cloud's foot.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.25, to: 1.0, dark: 1.0, clear: 0.0625, lit: [1.5, 2.0], side: [0.5, 1.0], glint: [0.75, 0.75], glintAt: [0.25, -0.25], hide: 0.625, whole: 3.0 }, linePlain: 1.0, seen: 0.9375, lineSun: 1.5, letGo: 0.375, lean: 0.0, foot: 0.0, layoutBeads: { desktop: 0.1875, ipad: 0.1875, iphone: -1 }, layoutStreak: { desktop: 2.0, ipad: 0.75, iphone: 0.625 }, layoutGone: { desktop: [0.5, 1.25], ipad: [0.5, 1.25], iphone: [1.25, 1.5] }, goneBy: [41.3, 0.17], goneSoft: 0.03125, goneLong: 0.25, layoutVary: { desktop: 1.0, ipad: 1.0, iphone: 0.5 },
-    layoutMore: { desktop: 7.0, ipad: 7.0, iphone: 6.0 }, layoutSize: { desktop: 1.5, ipad: 1.25, iphone: 1.0 }, layoutLine: { desktop: 1.25, ipad: 2.0, iphone: 2.0 }, layoutLight: { desktop: [1.0, 0.0], ipad: [1.0, 0.0], iphone: [0.25, 2.0] }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', rim: { from: 0.25, to: 1.0, dark: 1.0, clear: 0.0625, lit: [1.5, 2.0], side: [0.5, 1.0], glint: [0.75, 0.75], glintAt: [0.25, -0.25], hide: 0.625, whole: 3.0 }, linePlain: 1.0, seen: 0.9375, lineSun: 1.5, letGo: 0.375, lean: 0.0, foot: 0.0, layoutBeads: { desktop: 0.1875, ipad: 0.1875, iphone: -1 }, layoutStreak: { desktop: 2.0, ipad: 0.75, iphone: 0.625 }, layoutGone: { desktop: [0.5, 1.25], ipad: [0.5, 1.25], iphone: [1.25, 1.5] }, goneBy: [41.3, 0.17], goneSoft: 0.03125, goneLong: 0.25, layoutVary: { desktop: 1.0, ipad: 1.0, iphone: 0.25 },
+    layoutMore: { desktop: 7.0, ipad: 7.0, iphone: 12.0 }, layoutSize: { desktop: 1.5, ipad: 1.25, iphone: 1.0 }, layoutLine: { desktop: 1.25, ipad: 2.0, iphone: 2.0 }, layoutLight: { desktop: [1.0, 0.0], ipad: [1.0, 0.0], iphone: [0.25, 2.0] }, layoutFoot: { desktop: 1.0, ipad: 1.0, iphone: 0.625 }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 0.8, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
