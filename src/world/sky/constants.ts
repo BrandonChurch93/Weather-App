@@ -308,17 +308,20 @@ export const NIGHT_HELD = {
  * minutes from 5:20 PM to 6:45 PM), four rounds a size, to an even fall of the whole-frame mean from main's level
  * at +15 to the settled night's at +110 (sheet "night meet lab (D1744) - the air held"). The night's ground is met
  * late for the kind (NIGHT_HELD.byKind). A kind with no row here keeps the twilight as it was, at every hour.
+ * Every minute from 5:55 PM to 6:15 PM has a height of its own (the lead's D1790, item 6): there the night's ground
+ * comes in on a curve, and with a share at the 5-minute heights alone the frame stood up to 0.59 off the even fall
+ * between them and rose by 0.30 to 0.40 in two minutes (MEASURED on the three sizes, one frame a minute).
  * The exposure curve, the stars and the Moon are not touched.
  */
 export const AIR_HELD = {
   byKind: {
     snow: {
       deg: [-2.9, -20.28] as readonly [number, number],
-      at: [-3.67, -4.56, -5.45, -6.35, -7.25, -8.16, -9.07, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
-      keep: [0.877, 0.7629, 0.7309, 0.7197, 0.7125, 0.6827, 0.6278, 0.5746, 0.5168, 0.4123, 0.2509, 0.1911, 0.1581, 0.1274, 0.0988, 0.0769, 0.0515, 0.0253] as readonly number[],
+      at: [-3.67, -4.56, -5.45, -6.35, -7.25, -8.16, -9.07, -9.98, -10.17, -10.35, -10.53, -10.72, -10.9, -11.09, -11.27, -11.46, -11.64, -11.83, -12.01, -12.2, -12.38, -12.57, -12.75, -12.94, -13.12, -13.31, -13.5, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
+      keep: [0.877, 0.7629, 0.7309, 0.7197, 0.7125, 0.6827, 0.6278, 0.5756, 0.5633, 0.5529, 0.5417, 0.5295, 0.5169, 0.5047, 0.488, 0.4676, 0.4455, 0.4124, 0.372, 0.3337, 0.3015, 0.2729, 0.2507, 0.2269, 0.2086, 0.2, 0.1973, 0.1912, 0.1581, 0.1274, 0.0988, 0.0769, 0.0515, 0.0253] as readonly number[],
       keepByLayout: {
-        ipad: [0.8655, 0.7439, 0.7107, 0.7034, 0.6996, 0.6735, 0.6199, 0.5671, 0.5059, 0.3897, 0.2068, 0.1463, 0.1209, 0.0971, 0.0752, 0.0588, 0.0397, 0.0194],
-        iphone: [0.8682, 0.7467, 0.717, 0.7117, 0.71, 0.6857, 0.6327, 0.581, 0.5198, 0.4015, 0.2155, 0.149, 0.1234, 0.0997, 0.0775, 0.0605, 0.0408, 0.0202],
+        ipad: [0.8655, 0.7439, 0.7107, 0.7034, 0.6996, 0.6735, 0.6199, 0.5682, 0.5554, 0.5442, 0.5327, 0.52, 0.5062, 0.4902, 0.4716, 0.4495, 0.4253, 0.3897, 0.3457, 0.3036, 0.2685, 0.2359, 0.2063, 0.1817, 0.1641, 0.155, 0.1512, 0.1463, 0.1209, 0.0971, 0.0752, 0.0588, 0.0397, 0.0194],
+        iphone: [0.8682, 0.7467, 0.717, 0.7117, 0.71, 0.6857, 0.6327, 0.5825, 0.5696, 0.5588, 0.5466, 0.5331, 0.5199, 0.503, 0.4839, 0.4611, 0.4366, 0.4015, 0.3577, 0.3157, 0.2797, 0.2461, 0.2152, 0.1906, 0.1722, 0.1615, 0.155, 0.1489, 0.1234, 0.0997, 0.0775, 0.0605, 0.0408, 0.0202],
       } as Readonly<Record<string, readonly number[]>>,
     },
   } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>> }>>,
