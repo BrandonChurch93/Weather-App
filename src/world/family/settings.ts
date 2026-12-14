@@ -1477,7 +1477,13 @@ export const BOLT = {
    * LIGHTNING.rgb, times `rgbTimes`), that walks `path` (the bolt's middle line, in shares of its height about its middle) and is never less than `low` of itself. No strike lifts it yet.
    * `radius`, `wholeRadius`: the bell's, in shares of the bolt's height (crawling; standing in the middle and swelling). `amount`: by eye, starting numbers. `most`: as a moon's, the most the hour's exposure may lift it.
    */
-  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64 },
+  /**
+   * `image`: the pulse's share in the icon's IMAGE IN THE SEA (the mirror's pass; LAB, the lead's D1388, Dec 13, 2026). The image of a pulsing bolt lay on the sea under the row's day word, and at the
+   * pulse's peak it lifted the ground the type's judge reads there. MEASURED on iPhone at the peak (frame 900), by knock-outs: with the pulse out of the image the bolt day's ground read 0.156 under Dust
+   * at 1 PM, 0.252 with it whole (the word's line 0.141), and 0.171 at this share; over the 25 kinds of the showcase the share adds at most 0.016 (Dust), 0.005 or less on the other 24. The pulse on
+   * the icon itself, its cloud and its plate is as it was: only its picture in the water is held.
+   */
+  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.2 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.3, rim: 16,

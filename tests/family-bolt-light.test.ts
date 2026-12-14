@@ -1,7 +1,7 @@
 // The bolt's own light (kit/spec/MOTION.md 4.4, `bolt`: "The glass bolt always holds a low light that crawls from its top to its tip once per 2 beats"; small: "glow swells and falls once per 2 beats";
 // reduced motion: "Glow swells once per loop"). A first form (Brandon's order of Dec 11, 2026: the missing parts first): src/world/family/motion.ts `boltLight`, settings BOLT.pulse.
 import { describe, expect, it } from 'vitest';
-import { dressOf, iconPieces } from '../src/world/family';
+import { boltImage, dressOf, iconPieces } from '../src/world/family';
 import { boltLight, boltPulse } from '../src/world/family/motion';
 import { BOLT } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
@@ -54,5 +54,13 @@ describe('family-bolt-light: the storm icons\' bolt holds a light that crawls', 
     expect(both.pulse).toBeDefined();
     expect(both.inner).toBeDefined();
     expect(dressOf(both, 'medium').inner!.own).toEqual(both.inner!.own);
+  });
+
+  // The lead's D1388 (Dec 13, 2026): the pulse stays whole on the icon; its picture in the sea is held, so the ground under the row's day word is not lifted at the pulse's peak.
+  it('is whole on the icon and held in its image in the sea', () => {
+    expect(boltImage('glass')).toBe(1);
+    expect(boltImage('mirror')).toBe(BOLT.pulse.image);
+    expect(BOLT.pulse.image).toBeGreaterThan(0);
+    expect(BOLT.pulse.image).toBeLessThanOrEqual(0.2);
   });
 });
