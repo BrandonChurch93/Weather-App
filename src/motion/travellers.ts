@@ -18,7 +18,7 @@ import { PLATE_FACE_UNDER_WIDE, PLATE_TOP_UNDER_BOX } from './settings';
 export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
-export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number; /** The share of its own height its drawn top stands under its box's top. With one named it is seen whole while that top stands over the sea and is not drawn from the frame it is under, and it sinks until that top is as far under the sea as it stood over it at rest (none: its box's top, seen all its way, to `underM`). */ topUnder?: number; /** The share of its own width its dished face lies under its drawn top's rim (none: 0): with one named, the top that counts is that face, the last of it seen whole. */ faceUnderWide?: number; }
+export interface SeaThing { traveller: string; id: string; beneath: string | null; /** The share of its own height its drawn top stands under its box's top. With one named it is seen whole while that top stands over the sea and is not drawn from the frame it is under, and it sinks until that top is as far under the sea as it stood over it at rest (none: its box's top, seen all its way, to `underM`). */ topUnder?: number; /** The share of its own width its dished face lies under its drawn top's rim (none: 0): with one named, the top that counts is that face, the last of it seen whole. */ faceUnderWide?: number; }
 export interface MakePair { one: string; other: string }
 
 /**
