@@ -323,7 +323,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!(stays > 0)) { if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; } return false; }
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 } });
+      updateVapourUniforms(made.own, { free: true, kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 } });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

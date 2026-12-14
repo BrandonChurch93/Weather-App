@@ -876,7 +876,8 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
   u.uThin!.value = V.thin;
-  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1), k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
+  // THE TILT (D1637, LAB): the veil and its near wisps are the bank's, and leave with the camera's tilt by its very share.
+  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - goneOf(VAPOUR.bodies[V.of]?.gone, pass.frame.camera.pitchDeg)), k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {

@@ -44,7 +44,19 @@ uniform float uVGrain; // a kind's own share of a step by which its rays are off
 uniform vec3 uVArrival;
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
 float vGone(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.x, 0.0, 1.0) : 0.0; }
-float vThin(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.y, 0.0, 1.0) : 0.0; }
+// THE TILT (the lead's ruling D1637, Dec 14, 2026; LAB): the sculpture's fill is a piece of the level view, as the fog's
+// bank is, and leaves as the camera tilts down to the Map: none of it gone on a level view, all of it at uVTilt degrees
+// and over, a line between (the bank's very share, ../vapour/parts.ts goneOf). The camera's tilt is read off the view's
+// own matrix (its back axis' rise), once a fragment, so no line of the drawer's hands it. uVTilt 0: a body that never
+// leaves this way. It leaves as a body does by its arrival: the share off its density (vThin, vWall) and, squared, off
+// the march's whole answer (marchVapour's last line), so a thick fill's light falls with the tilt from the first degree.
+uniform float uVTilt;
+float vTiltAt = -1.0;
+float vTilt(){
+  if(vTiltAt < 0.0) vTiltAt = uVTilt > 0.0 ? clamp(safeAtan(abs(viewMatrix[1][2]), length(vec2(viewMatrix[0][2], viewMatrix[2][2]))) * 57.29578 / uVTilt, 0.0, 1.0) : 0.0;
+  return vTiltAt;
+}
+float vThin(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.y, 0.0, 1.0) * (1.0 - vTilt()) : 0.0; }
 // The fade toward the hollow's wall. At rest the glass's wall is the vapour's edge (wallSoftM). As the glass goes the
 // fade widens inward, so a mass free of its glass has no cut edge: it falls to nothing well inside the silhouette, most
 // at the lobes' middles, and it stands looser. As the vapour thins away its fade deepens further and its whole depth thins at once: it does not shrink to a ball.
@@ -512,7 +524,8 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
   // body too (the rain's threads and the bow seen inside the hollow, order of 5:14 AM, Dec 6). The cover is counted
   // from the stop: nothing passes a body the march stopped in, all passes clear glass, graded between with no step.
   float Tc = max(T - ${f(V.stopLight)}, 0.0) / ${f(1 - V.stopLight)};
-  return vec4(col, 1.0 - Tc);
+  float tiltStay = 1.0 - vTilt();
+  return vec4(col, 1.0 - Tc) * (tiltStay * tiltStay);
 }
 `;
 

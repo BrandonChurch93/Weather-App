@@ -13,6 +13,7 @@ import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
 import { createVeilSheetDrawer, SHEET, SHEET_FRAG, VEIL } from '../src/world/vapour/sheet';
+import { VAPOUR } from '../src/world/vapour/settings';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const V = VEIL, NAME = 'fog-veil';
@@ -52,6 +53,22 @@ describe("the fog's veil before the glass", () => {
     }
     expect(own[0]!.without!(frameOf('clear'))).toBe(false);
     expect(own[0]!.without!(frameOf('blizzard'))).toBe(false);
+  });
+
+  it("leaves with the camera's tilt by the bank's very share (the lead's ruling D1637, Dec 14, LAB): whole on a level view, less in a line as the camera tilts down, no light left at the Map's own tilt", () => {
+    const gone = VAPOUR.bodies[V.of]!.gone!;
+    expect(gone).toBe(60);
+    const base = frameOf('fog'), level = stand([0.5, 0.5, 0.5]); level.draw(base);
+    expect(level.asks.length).toBeGreaterThan(0);
+    const tilted = (deg: number): WorldFrame => ({ ...base, camera: { ...base.camera, pitchDeg: deg } });
+    const zero = stand([0.5, 0.5, 0.5]); zero.draw(tilted(0));
+    expect(zero.asks).toEqual(level.asks);
+    for (const deg of [15, 30, 45]) {
+      const part = stand([0.5, 0.5, 0.5]); part.draw(tilted(deg));
+      expect(part.asks.length).toBe(level.asks.length);
+      part.asks.forEach((ask, i) => { expect(ask.bright).toBeCloseTo(level.asks[i]!.bright * (1 - deg / gone), 12); expect(ask.tone).toBe(level.asks[i]!.tone); });
+    }
+    for (const deg of [gone, gone + 10]) { const none = stand([0.5, 0.5, 0.5]); none.draw(tilted(deg)); for (const ask of none.asks) expect(ask.bright).toBe(0); }
   });
 
   it("is the sheet's very text on its cards before the sculpture: two in a capture and at high, one at medium and at low, none where no bank stands", () => {
