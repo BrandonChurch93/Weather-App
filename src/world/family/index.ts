@@ -280,6 +280,38 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
 const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });
 
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
+/**
+ * LAB (D1477 item 3): what stands `t` of the way from one dress's number to another's (0 the first, 1 the second). Numbers and lists of numbers go straight; a part only one of the two names (the
+ * week's swirl and seed bubbles, the row's gold) is the one that names it with its amount (`amount`, `gain`, a list's first number) at its share of the way, and a number only one names goes from or
+ * to 0 (the glass's own word for each: none or 0, as before).
+ */
+const midOf = (a: unknown, b: unknown, t: number): unknown => {
+  if (a === b || ArrayBuffer.isView(a) || ArrayBuffer.isView(b) || typeof a === 'function' || typeof b === 'function') return t < 0.5 ? a ?? b : b ?? a;
+  if (typeof a === 'number' || typeof b === 'number') return ((a as number | undefined) ?? 0) + (((b as number | undefined) ?? 0) - ((a as number | undefined) ?? 0)) * t;
+  if (a === undefined || b === undefined) {
+    const has = a ?? b, share = a === undefined ? t : 1 - t;
+    if (Array.isArray(has)) return has.map((v, n) => (n === 0 && typeof v === 'number' ? v * share : v));
+    return has && typeof has === 'object' ? Object.fromEntries(Object.entries(has).map(([k, v]) => [k, (k === 'amount' || k === 'gain') && typeof v === 'number' ? v * share : v])) : has;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length ? a.map((v, n) => midOf(v, b[n], t)) : t < 0.5 ? a : b;
+  if (a && b && typeof a === 'object' && typeof b === 'object') return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, midOf((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], t)]));
+  return t < 0.5 ? a : b;
+};
+/**
+ * Two of the glass's numbers do not go straight (MEASURED in the lab's first form, iPad, live 63 of Now to This Week: the ball's lower half dark from the first step). `fire.under` is the width of the
+ * light's bell under its level and 0 says FULL under it (shaders.ts, uFireEdge.w), so the row's 0 is a bell endlessly wide and the way to the week's 0.5 goes by one over the width. And a dress that
+ * names no `rimTint` wears the glass's own (GLASS.rimTint), which is what the week's goes to.
+ */
+const dressBetween = (row: GlassDressOptions, week: GlassDressOptions, t: number): GlassDressOptions => {
+  const mid = midOf({ ...row, rimTint: row.rimTint ?? GLASS.rimTint }, { ...week, rimTint: week.rimTint ?? GLASS.rimTint }, t) as GlassDressOptions;
+  const over = (v: number | undefined) => (v ? 1 / v : 0), narrow = over(row.fire?.under) + (over(week.fire?.under) - over(row.fire?.under)) * t;
+  return mid.fire ? { ...mid, fire: { ...mid.fire, under: narrow > 0 ? 1 / narrow : 0 } } : mid;
+};
+/** LAB (D1477 item 3): the lone sun's shape `t` of the way from the row's (`SUN.rowAlone`) to the icon's own. The ball's rings stay the row's (a count). */
+export const sunShapeBetween = (row: SunShape, scale: Scale, t: number): SunShape => {
+  const to = (a: number | undefined, b: number) => (a === undefined ? b : a) + (b - (a === undefined ? b : a)) * t;
+  return { ...row, rayToShare: to(row.rayToShare, SUN.rayToShare), rayFootShare: to(row.rayFootShare, SUN.rayFootShare[scale]), rayTipShare: to(row.rayTipShare, SUN.rayTipShare), rayBelly: to(row.rayBelly, SUN.rayBelly), rayNeck: to(row.rayNeck, SUN.rayNeck), reach: Object.fromEntries(Object.entries(row.reach ?? {}).map(([r, v]) => [r, to(v, SUN.reach[Number(r)]!)])) };
+};
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
   return { ...dress, rimTint: R.rimTint, rimThin: R.rayRimThin, bubbles: undefined, absorbPerM: [takes[0], takes[1] * R.green, takes[2]], fire: { ...fire, ...R.fire, rgb: [fire.rgb[0] * R.glow, fire.rgb[1] * R.glow, fire.rgb[2] * R.glow], root: fire.root * R.rayLight } };
@@ -872,15 +904,20 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         }
         // The week's is drawn a little nearer the eye (`CARRY.overNearer` of the span, its outline where it was): at the row's own depth its rays stood behind the row's and were not drawn at all
         // (SEEN, Desktop, live 46 of Now to This Week: the row's spikes at 0.08 and no ray of the week's, which then stood whole at 47).
-        const worn = pieces.flatMap((piece): [IconPiece, boolean, number, number][] => (piece.fire === true && over.length ? [[piece, true, Math.min(1, (1 - carry) / (1 - CARRY.rowWhole)), piece.nearerM ?? 0], ...over.filter((to) => to.name === piece.name).map((to): [IconPiece, boolean, number, number] => [to, false, carry, (to.nearerM ?? 0) + CARRY.overNearer * span])] : [[piece, rides, 1, piece.nearerM ?? 0]]));
+        // ONE SUN ON THE WAY (LAB, D1477 item 3; settings, `CARRY.between`): the riding sun off its plate is drawn once, at the step of the way its carry stands nearest: the row's own at step 0, the week's own
+        // at the last, and between them one sun whose shape and dress stand that far from the row's to the week's. No second sun over it and no share of two.
+        const stepAt = over.length ? Math.round(carry * CARRY.between) : 0, mid = stepAt / CARRY.between, MID_CUT = -10 - stepAt;
+        const between = stepAt > 0 && stepAt < CARRY.between && rowSun ? (cuts.get(MID_CUT) ?? cuts.set(MID_CUT, iconPieces(code as PlateCode, span, scale, 'one', undefined, undefined, sunShapeBetween(rowSun, scale, mid)).filter((piece) => piece.fire === true)).get(MID_CUT)!) : [];
+        const worn = pieces.flatMap((piece): [IconPiece, boolean, number, number][] => (piece.fire === true && stepAt > 0 ? (between.length ? between : over).filter((to) => to.name === piece.name).map((to): [IconPiece, boolean, number, number] => [to, false, 1, to.nearerM ?? 0]) : [[piece, rides, 1, piece.nearerM ?? 0]]));
         for (const [piece, row, share, nearerM] of worn) {
+          const midWear = piece.fire === true && between.includes(piece);
           // A piece that has no image in the sea (`imaged`: a plate's ball moon's clear ball) is not drawn, dressed or met in the mirror's pass.
           if (unseen(piece, pass)) continue;
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
           // Only a fire wears another shape and dress on the row (`rowSun`, `rowSunDress`): every other piece is keyed as the week's, so the frame the sun becomes the week's alone makes no dress.
-          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
+          const one = clothes.get(`${row && piece.fire ? key : weekKey}${midWear ? `|mid${stepAt}` : ''}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, midWear ? dressBetween(rowSunDress(dressOf(piece, scale, 1, led)), dressOf(piece, scale, 1, led), mid) : row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));

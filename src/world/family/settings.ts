@@ -1479,7 +1479,12 @@ export const DRIP_CUE = { name: 'drip', on: 'this week, rainy days', codes: ['I1
  * `rowRungs` (Dec 12, 2026; index.ts, `rungsAhead`): how many of the ladder's first steps from the plate the door makes the row's sun at too (the sun is the row's until one plate width away: the
  * first step on iPad and iPhone, the first two on Desktop, by the lab's count of the frames).
  */
-export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03, rowRungs: 2 } as const;
+/**
+ * `between` (LAB, the lead's D1477 item 3, Dec 13, 2026): ONE SUN ON THE WAY. A riding sun off its plate was drawn twice, the row's fading and the week's coming over it by the carry, and its long
+ * white spikes became the week's short petals in three frames on iPad and inside one on iPhone. Now it is one sun all the way: its shape and its dress stand between the row's and the week's by the
+ * carry, in this many even steps (step 0 the row's own, the last the week's own). A step, not every frame: a shape is a mesh and a dress is made once.
+ */
+export const CARRY = { ladder: 1.2, restM: 1e-9, rowWhole: 0.5, overNearer: 0.03, rowRungs: 2, between: 12 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
