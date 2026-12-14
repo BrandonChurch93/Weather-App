@@ -109,8 +109,11 @@ export const ROD = {
    * round; lowering the rim (cells E and F) only thinned it further. Words the glass's dress already has, no shader text:
    * `rimLit`, the lit rim swollen on the side turned to light()'s sun (the whole of GLASS.rimLit at 1). Worn by the pillars
    * alone (./index.ts domedDress); the other wearers of `domed` keep their line. A starting number, ruled by nobody.
+   * CELL I (9:50 PM MT): SEEN on cell G, `rimLit` 1 changed nothing a visitor sees at This Week's rest (Desktop 3,549 white px
+   * to main's 3,547 in one box): the pillars' silhouette does not look to the low sun by the 0.45 the glass asks. So the width
+   * by the line's own power instead: `rimThin` over `domed`'s 3 (1: the glass's own wide band). `domed` itself is not changed.
    */
-  lit: { rimLit: 1 },
+  lit: { rimThin: 1.5 },
 } as const;
 
 /**
