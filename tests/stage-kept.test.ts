@@ -57,7 +57,7 @@ describe('the rods the stage keeps', () => {
       const before = { ...made };
       for (const tier of LEVELS) drawAll(drawer, staged('/week', layout, tier), 'pillars');
       expect(made, layout).toEqual(before);
-      expect((drawer.info() as { kept?: number }).kept, layout).toBe(live());
+      expect((drawer.info?.() as { kept?: number } | undefined)?.kept, layout).toBe(live());
     }
     console.log(`KEPT RODS, the pillars across ${WALK.join(', ')}: ${counts.join('; ')}`);
     expect(wrong).toEqual([]);
