@@ -83,6 +83,17 @@ const SWIPE_OVER_SHORT = 80;
 const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
 /** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
 const EDIT_ROOM = 52;
+/** The least room between the headline's line and the word after it, reference px: the room two targets keep. */
+export const EDIT_CLEAR = 8;
+/**
+ * The text size the headline is set at on a phone where the word "Edit" stands at the right end of its line (R44).
+ * FOUND Dec 14, 2026 by the frame seat on a phone 320 wide at the text size 1.3: the headline ran under the word.
+ * `editX`: the word's right edge from the block's left edge, reference px; the word grows with the type. f where the
+ * line ends `EDIT_CLEAR` before the word; else the largest factor at which it does, never under 1 (`textSizeIn`).
+ */
+export function headlineGrow(headline: string | undefined, editX: number, layout: ScreenProps['frame']['layout'], f: number): number {
+  return textSizeIn(roleWide(headline, 'title', layout), editX - Math.max(roleWide(copy.action.edit, 'rowWord', layout), roleWide(copy.action.done, 'rowWord', layout)) * f - EDIT_CLEAR, f);
+}
 /** iPhone: the clear room between the word's right edge and the search button, reference px (the button's left edge at 329, the word's right edge at 313). */
 const EDIT_BEFORE_BUTTON = 16;
 /** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
@@ -498,6 +509,11 @@ function parts(props: ScreenProps): ScreenPart[] {
   // reference it keeps the reference's 16 px before the search button (MEASURED Dec 11, 2026, at 360 x 640: the word under the button).
   const button = layout === 'iphone' ? controlPlaces(frame, 'places', false).searchButton : null;
   const editX = button ? Math.min(EDIT.iphone.x, (button.x - frame.area.x) / s - EDIT_BEFORE_BUTTON - head.x) : EDIT[size].x;
+  // The cells: the saved places in saved order, a page at a time (R33).
+  const ids = state.bare ? [] : values.ids('place');
+  // R44: on a phone the headline keeps before the word "Edit", which stands wherever a place is saved (`headlineGrow`).
+  const f = textSizeNow();
+  const titleGrow = button && ids.length > 0 ? headlineGrow(headline?.text ?? stated[0], editX, layout, f) : f;
   const headUnder = Math.max(under.length, lines.length);
   const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
@@ -509,9 +525,9 @@ function parts(props: ScreenProps): ScreenPart[] {
       block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit, limit: limitUnder(headline || stated.length > 0 ? 'title' : null, headUnder > 0 ? 'body' : null) } : false,
       content: (
         <Box>
-          {headline ? <Put frame={frame} y={0}><T role="title" heading>{headline.text}</T></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
+          {headline ? <Put frame={frame} y={0}><Held grow={titleGrow} f={f}><T role="title" heading>{headline.text}</T></Held></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
           {stated.slice(0, 1).map((line) => (
-            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><T role="title" heading>{line}</T></span></Put>
+            <Put key={line} frame={frame} y={0}><span data-state-words="headline" style={{ display: 'block' }}><Held grow={titleGrow} f={f}><T role="title" heading>{line}</T></Held></span></Put>
           ))}
           {under.map((line, i) => (
             <Put key={line} frame={frame} y={head.line + i * head.step}><StateWords slot={state.slot!} role="body">{line}</StateWords></Put>
@@ -537,8 +553,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   }
 
-  // The cells: the saved places in saved order, a page at a time (R33).
-  const ids = state.bare ? [] : values.ids('place');
   // Short: the stage's own page (the nearest of the three's), so a cell and its dome are one place's.
   const staged = layout === 'short' ? stagingNear(frame.W, frame.H) : null;
   const per = staged ? PER_PAGE[staged] : PER_PAGE[size];
@@ -577,7 +591,6 @@ function parts(props: ScreenProps): ScreenPart[] {
     return staged ? shortCell(frame, staged, i) : layout === 'iphone' ? phoneCell(frame, i) : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
   };
   // R44: one text size to each of the cells' two rows on the page, the largest at which every cell's row holds its two pieces.
-  const f = textSizeNow();
   const grow = { ...cellGrow(shown.flatMap((id, i) => { const words = valuesOf(id) ? cellWords(valuesOf(id)!) : null; return words ? [{ words, width: cellAt(i).width }] : []; }), layout, f), f };
   shown.forEach((id, i) => {
     const own = valuesOf(id);
