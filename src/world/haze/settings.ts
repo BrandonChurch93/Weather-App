@@ -155,9 +155,12 @@ export const HAZE = {
    * band's cover across the disc ends near 0.82, so the cut is never whole and the foot is the darkest) and `left`
    * to 0.05, 0.055, 0.25: 0.76 just under the line to 0.55 at the foot, the lower half 137 97 72 for the picture's
    * 144 100 75. Cell Y3 (10:20 AM MT): the line had come to 0.30 under the middle; `firm` to 0.585, 0.86 and `left` to
-   * 0.06, 0.065, 0.26.
+   * 0.06, 0.065, 0.26. Cell Z5 (10:33 AM MT): the family row's amber took more blue (`tint`, there), which took the
+   * lower half's blue down; `left` to 0.06, 0.1, 0.55. MEASURED on iPad at 1 PM: the upper half 224 180 128 (the
+   * picture's 224 180 129), the lower half 132 97 76 (144 100 75), the fall 0.99, 0.96, 0.83, 0.65, 0.56 down the
+   * body for the picture's 1.00, 0.98, 0.82, 0.67, 0.59.
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.06, 0.065, 0.26] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.06, 0.1, 0.55] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
