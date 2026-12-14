@@ -582,6 +582,11 @@ export const MAP_CLOUDS = {
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    // LAB (the lead's D1810 item 1, Dec 14, 2026): THAT TONE BY THE FRAME'S KIND, where the sculpture's vapour is not the pale one `milkFrom` was set against.
+    // SEEN on Fog at 9:30 PM, iPhone, frames 177 to 180: the sculpture's body near black (its row's own light is 0.02 of the others') standing as a dark figure
+    // inside this cloud's pale vapour. The two are one tone while they cross; the cloud pales to `milk` after the sculpture is gone, by the same share of its way.
+    // `coming`: the same for the vapour the body gathers as while its glass is clouded (`MAP_CLOUDS.arrival`'s cover, fill and sun), which is what is seen on the frames the two cross.
+    milkFromBy: { fog: { bright: 0.1, cover: 0.97, sun: 0, shade: 4, fill: [0.5, 0.2, 0.2], coming: { cover: 0.97, fill: [0.4, 0.1, 0], sun: 0 } } } as Record<string, { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number]; coming: { cover: number; fill: readonly [number, number, number]; sun: number } }>,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
     glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, small: { fromPxPerM: 215, fullPxPerM: 280, share: 0.6, to: 0.5, field: 3.5, cores: 0, number: 0.1 }, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,

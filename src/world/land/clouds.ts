@@ -68,13 +68,14 @@ export function mapCloudMesh(kind: MapCloudKind, widthM: number, heightM: number
 }
 
 /** The dress of a cloud `widthM` wide made of `lobes` (the land's numbers, settings.ts). */
-export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonly Lobe[]): GlassDressOptions {
-  const look = MAP_CLOUDS[kind], M = look.milk, T = look.tube;
+export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonly Lobe[], tone = ''): GlassDressOptions {
+  // LAB (D1810 item 1): `tone`, a kind of weather whose handed body gathers at a tone of its own (`MAP_CLOUDS.cloud.milkFromBy`); none: the one tone of every body.
+  const look = MAP_CLOUDS[kind], M = look.milk, T = look.tube, C = (kind === 'cloud' ? MAP_CLOUDS.cloud.milkFromBy[tone]?.coming : undefined) ?? MAP_CLOUDS.arrival;
   const masses = lobes.map((L) => [L[0] * M.drawIn, L[1] * M.drawIn, L[2] * M.drawIn, M.softShare * Math.max(L[3], widthM * M.leastShare)] as const);
   const widest = masses.reduce((most, mass) => Math.max(most, mass[3]), 0);
   return {
     body: 'solid', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
-    arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread, radiusM: widthM * VAPOUR.radiusShare, grain: [(2 * Math.PI * VAPOUR.lumps) / widthM, VAPOUR.eat, VAPOUR.dim, VAPOUR.soft] },
+    arrival: { cover: C.cover, fill: C.fill, sun: C.sun, spread: MAP_CLOUDS.arrival.spread, radiusM: widthM * VAPOUR.radiusShare, grain: [(2 * Math.PI * VAPOUR.lumps) / widthM, VAPOUR.eat, VAPOUR.dim, VAPOUR.soft] },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
     milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet, tint: M.tint, heart: [M.heart[0], M.heart[1], M.heart[2], M.heart[3] * widthM], unlit: M.unlit, litPerM: M.litAcross / widthM } : {}) },
@@ -166,8 +167,8 @@ export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number; own: number }>();
-    const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number; own: number; tone: string }>();
+    const rest = MAP_CLOUDS[kind].milk, fromAny = MAP_CLOUDS[kind].milkFrom, fromBy: Record<string, NonNullable<typeof fromAny>> = kind === 'cloud' ? MAP_CLOUDS.cloud.milkFromBy : {}, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
     const passes = passesOfACloud(), corners = new Float32Array(24);
     // THE CELL'S BOLT: the world's own channel (src/world/light/bolt.ts) from the cell's belly to the land under it.
@@ -179,12 +180,12 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       drawnSize(context.renderer, size);
       bolt!.set({ seed: context.seed, startBars: B.shape, top, foot: [cell.at.position[0] + B.foot[0] * widthM, cell.at.position[1] - B.underM, cell.at.position[2] + B.foot[1] * widthM], share, grown: B.grown, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     };
-    const bodyOf = (widthM: number, heightM: number) => {
-      const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
+    const bodyOf = (widthM: number, heightM: number, dark = '') => {
+      const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}${dark}`;
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, own: 1 };
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes, dark)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, own: 1, tone: '' };
         kept.set(key, one);
       }
       return one;
@@ -199,7 +200,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           if (come.opacity * come.body <= 0) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
-          const one = bodyOf(widthM, heightM);
+          // LAB (D1810 item 1): the tone it starts from is the frame's kind's where one is named (`milkFromBy`), so it crosses with the sculpture at the sculpture's tone.
+          // A handed body (the stage's word `handed`) gathers its vapour at that tone too: a body of its own, by the tone's name.
+          const tone = typeof pass.frame.air?.kind === 'string' ? pass.frame.air.kind : '', from = fromAny ? fromBy[tone] ?? fromAny : null;
+          const one = bodyOf(widthM, heightM, fromBy[tone] && typeof object.values?.handed === 'number' ? tone : '');
           // The body by its coming: its vapour gathers over the first half (MAP_CLOUDS.arrival.vapour), its glass clears over
           // the second; a leaving one the other way round. Its bright lines are dressed at their least (`rimFrom` of the
           // kind's) and raised to the kind's own as it comes.
@@ -207,9 +211,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
           // Its vapour's light by its way: the sculpture's where the part changes, the kind's own at rest (`cloudLight`).
           // Its own vapour by the handed share (`cloudOwn`, D1768, LAB): none on the frame the part changes, the whole a little after.
-          const light = from ? cloudLight(object.arrival) : 1, own = cloudOwn(object.values), was = from ?? rest;
-          if ((from && light !== one.light) || own !== one.own) {
-            one.light = light; one.own = own;
+          // A handed body that is carried, not forming (the way back: the Map's body leaves), goes to that tone by the handed share itself.
+          const handed = object.values?.handed, light = !from ? 1 : object.arrival?.way === 'cloud' && typeof handed === 'number' ? 1 - unit(handed) : cloudLight(object.arrival), own = cloudOwn(object.values), was = from ?? rest;
+          if ((from && (light !== one.light || tone !== one.tone)) || own !== one.own) {
+            one.light = light; one.own = own; one.tone = tone;
             one.dress.milkLight(mix(was.bright, rest.bright, light), mix(was.cover, rest.cover, light) * own, mix(was.sun, rest.sun, light), mix(was.shade, rest.shade, light), [mix(was.fill[0], rest.fill[0], light), mix(was.fill[1], rest.fill[1], light), mix(was.fill[2], rest.fill[2], light)]);
           }
           if (kind === 'cell') {
