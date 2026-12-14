@@ -311,9 +311,10 @@ export const CROWN_SEEN_OF_PLATE = 0.35;
  * the sea or under it (the plate's top goes under a tenth of a frame before the break, moves.ts, so 0 is the frame the plate's top goes
  * under); then it goes by the height of the crown's top over the sea, which moves on every frame; 1 from where the sea cuts the crown
  * `CROSSING_WHOLE_OF_PLATE` of its plate's width (the lead's aim for a crown seen wide, D1797 (3)). The way back is the mirror by place.
- * No frame number is in it. It draws nothing of the stage's own.
+ * No frame number is in it. It draws nothing of the stage's own. The key is not `crossing`: the land seat's lab (agent/land-dome-cell, ./kept.ts there, `CROSSING_SHARE`)
+ * writes that word on the leaving sculpture for its own drawer.
  */
-export const CROSSING_KEY = 'crossing';
+export const CROSSING_KEY = 'seaCrossing';
 export const CROSSING_WHOLE_OF_PLATE = 0.45;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
