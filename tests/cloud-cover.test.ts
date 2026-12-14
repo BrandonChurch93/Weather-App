@@ -19,7 +19,8 @@ describe('cloud-cover', () => {
     // Restated Dec 14, 2026 (lab): the text now holds the answer at a kept body's tone over the cover, so the line that gives the cover
     // is its own and the answer's fourth is that cover; before, one line read `return vec4(col, 1.0 - Tc);`. The cover is the same number.
     expect(GLSL).toContain('float cover = 1.0 - Tc;');
-    expect(GLSL).toMatch(/return vec4\(mix\([^;]*, cover\);/);
+    // Restated again Dec 14, 2026 (lab, the lead's D1834): the kept tone is now a dimming of the answer, not a mix toward a flat tone.
+    expect(GLSL).toMatch(/return vec4\(col \* mix\([^;]*, cover\);/);
     expect(GLSL).not.toContain('float cover = 1.0 - T;'); expect(GLSL).not.toContain('return vec4(col, 1.0 - T);');
   });
 
