@@ -399,13 +399,13 @@ export function duskShare(sunAltitudeDeg: number): number {
 /**
  * LAB (NIGHT_HELD.meetDeg): how far the settled night has come in for a kind at a sun height: 0 over the first
  * height, 1 from the second down to the exposure's first row; 0 from that row down (the settled night itself) and
- * with no kind.
+ * with no kind. On a curve between the two, or straight for a kind whose row says even.
  */
 export function nightMeet(kind: string | null | undefined, sunAltitudeDeg: number): number {
   if (!kind || !(sunAltitudeDeg > EXPOSURE_CURVE[0]![0])) return 0;
-  const [from, whole] = nightRow(kind)?.meetDeg ?? NIGHT_HELD.meetDeg;
+  const own = nightRow(kind), [from, whole] = own?.meetDeg ?? NIGHT_HELD.meetDeg;
   const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (whole - from)));
-  return t * t * (3 - 2 * t);
+  return own?.even ? t : t * t * (3 - 2 * t);
 }
 
 /** LAB (NIGHT_HELD.byKind): a kind's own heights and rows where it has them, else nothing: the one course stands. */
@@ -435,9 +435,16 @@ export function nightCourse(sunAltitudeDeg: number, sea = false, layout?: string
   return c[i]! + ((i + 1 < c.length ? c[i + 1]! : 1) - c[i]!) * t;
 }
 
-/** LAB (NIGHT_HELD.hue): what the night's part is multiplied by, by channel, for a kind at a sun height: the dusk's blue, whole at the fall's start and gone at its end; 1, 1, 1 where the settled night is not coming in. Its three have a mean of 1. */
+/** A row's number a share of the way down the fall: the row's numbers stand at even steps, `end` at the fall's end and under it. */
+function rowAt(row: readonly number[], fall: number, end: number): number {
+  const at = fall * row.length, i = Math.min(Math.floor(at), row.length - 1);
+  return row[i]! + ((i + 1 < row.length ? row[i + 1]! : end) - row[i]!) * (at - i);
+}
+
+/** LAB (NIGHT_HELD.hue): what the night's part is multiplied by, by channel, for a kind at a sun height: the dusk's blue, whole at the fall's start and gone at its end, or by the kind's own row of shares where it has one; 1, 1, 1 where the settled night is not coming in. Its three have a mean of 1. */
 export function nightHue(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
-  const meet = nightMeet(kind, sunAltitudeDeg), share = meet * (1 - Math.pow(nightFall(sunAltitudeDeg, kind), NIGHT_HELD.hueKeep));
+  const row = nightRow(kind)?.hue, fall = nightFall(sunAltitudeDeg, kind);
+  const meet = nightMeet(kind, sunAltitudeDeg), share = meet * (row ? rowAt(row, fall, 0) : 1 - Math.pow(fall, NIGHT_HELD.hueKeep));
   if (!(share > 0)) return [1, 1, 1];
   const h = NIGHT_HELD.hue, mean = (h[0]! + h[1]! + h[2]!) / 3;
   return [1 + share * (h[0]! / mean - 1), 1 + share * (h[1]! / mean - 1), 1 + share * (h[2]! / mean - 1)];
