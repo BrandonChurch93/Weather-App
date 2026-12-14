@@ -212,6 +212,18 @@ export const NEAR_SHORT_LINE_PARTS = /^hero$/;
  */
 export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
 /**
+ * Desktop under these kinds: a pale band of cloud lies along the horizon, and the readings and the warning's second
+ * line stand in front of it. MEASURED by tests/type-ground.mjs on main f21aa1e8 under Hurricane at frames 0, 120, 240,
+ * 360, 480, 600, 900 and 1200, the same six lines over their limit at every frame: "in" 3.33 to 3.41 to 1 (ground
+ * 0.171 to 0.178 of 0.109), "PM" 3.49 to 3.57, "Dew point 79°" 3.81 to 4.00, "SUNSET" 4.23 to 4.34, "PRESSURE" 4.39
+ * to 4.44, "Until 11:00 PM EDT" 3.75 to 4.39. So on that layout the readings wear the half rim of a phone on its
+ * side (`NEAR_SHORT_LIGHT_SHADOW`) and the warning three close shadows (`NEAR_CELL_SHADOW`), as it does on a phone
+ * on its side (`NEAR_SHORT_WARNING_KINDS`). A fixed strength by the kind, not by need.
+ */
+export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane'];
+/** The layout whose readings and warning wear it. */
+export const NEAR_DESKTOP_LAYOUT = 'desktop';
+/**
  * The warning's words on Now ("Tornado Warning", "Until 5:45 PM MDT"): they stand at the horizon's height, where a low
  * light can lie behind them. MEASURED by the judge on Desktop under Tornado, frame 600 (main 08267f0e and the batch
  * tip 8b04a336 alike): the second line at 2.99 to 1 on a ground of 0.301, the first at 4.99; under Hurricane the second
