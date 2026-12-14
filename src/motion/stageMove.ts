@@ -236,21 +236,26 @@ export const REST_AT = 'restAt';
  * as staged, so what stands over the plate is sized and placed as before (the family's `standOf`).
  */
 export const DRAWN_WIDE = 'drawnWide';
+/** What of a crown a plate over it is drawn by: the crown's top over the sea, its radius and the height of its rounding, metres. */
+export type CrownUnder = { readonly overM: number; readonly radiusM: number; readonly roundM: number };
 /**
- * LAB ONLY (D1618 term c): the plate's disc draws in to its crown's foot (settings.ts, `PLATE_DRAWS_IN`). `crownOverM`: the crown's top
- * over the sea (under 0: still under); `crownRadiusM`, `roundM`: the crown's radius and the height of its rounding; `plateRadiusM`,
- * `plateThickM`: the plate's. The crown's foot is the circle the sea cuts it in. While the crown's top is under `meetShare` of the
- * plate's thickness the disc draws in, eased at both ends, to the width the foot has at that height; from there it IS the foot's width
- * (times `over`), so no ring of plate stands out round the cap: what is left of the plate is the crown's own foot line.
+ * LAB ONLY (D1618 term c): the plate's disc draws in to its crown's girth (settings.ts, `PLATE_DRAWS_IN`). `plateTopM`: the plate's top
+ * over the sea on this frame; `plateRadiusM`: its own radius. While the crown's top is still under the plate's top the disc draws in,
+ * eased at both ends, from its own width (the crown `fromUnderM` under the plate's top) to `least` of it (the crown's top AT the
+ * plate's top). From there the disc is as wide as the crown is at the plate's top (times `over`), never under `least` nor over its own
+ * width: the plate's rim lies on the dome and grows with it, so what is left of the ring is the crown's own foot line.
  */
-export const discWide = (crownOverM: number, crownRadiusM: number, roundM: number, plateRadiusM: number, plateThickM: number): number => {
-  const foot = (over: number): number => (over <= 0 ? 0 : over >= roundM ? crownRadiusM : crownRadiusM - roundM + Math.sqrt(roundM * roundM - (roundM - over) * (roundM - over)));
-  const meetM = PLATE_DRAWS_IN.meetShare * plateThickM, wideOf = (over: number): number => (foot(over) * PLATE_DRAWS_IN.over) / plateRadiusM, least = Math.min(1, wideOf(meetM));
-  if (crownOverM >= meetM) return Math.max(least, wideOf(crownOverM));
-  return 1 + (least - 1) * ease('swell', (crownOverM + PLATE_DRAWS_IN.fromUnderM) / (meetM + PLATE_DRAWS_IN.fromUnderM));
+export const discWide = (crown: CrownUnder, plateTopM: number, plateRadiusM: number): number => {
+  const proud = crown.overM - plateTopM, round = crown.roundM;
+  if (proud < 0) return 1 + (PLATE_DRAWS_IN.least - 1) * ease('swell', clamp01((proud + PLATE_DRAWS_IN.fromUnderM) / PLATE_DRAWS_IN.fromUnderM));
+  const girth = proud >= round ? crown.radiusM : crown.radiusM - round + Math.sqrt(round * round - (round - proud) * (round - proud));
+  return Math.min(1, Math.max(PLATE_DRAWS_IN.least, (girth * PLATE_DRAWS_IN.over) / plateRadiusM));
 };
-/** A plate with its drawn width written on it (`DRAWN_WIDE`), or itself where it is drawn as wide as it is. */
-const widened = <T extends { values: Readonly<Record<string, ObjectValue>> }>(one: T, wide: number): T => (wide === 1 ? one : { ...one, values: { ...one.values, [DRAWN_WIDE]: wide } });
+/** A plate as posed, with its drawn width written on it (`DRAWN_WIDE`) by the crown under it, or itself where it is drawn as wide as it is. */
+const widened = (one: MovedObject, crown: CrownUnder | null): MovedObject => {
+  const wide = crown === null ? 1 : discWide(crown, one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2, (one.box[0] * one.at.scale[0]) / 2);
+  return wide === 1 ? one : { ...one, values: { ...one.values, [DRAWN_WIDE]: wide } };
+};
 /** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
 export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
@@ -520,7 +525,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
   /** Where the middle of a thing of the sea stands when it has sunk `deepM` under (its top that far under the sea, less what stands over its box). */
   const sunkY = (one: MovedObject, deepM: number): number => { const over = one.values[OVER_BOX_KEY]; return -(one.box[1] * one.at.scale[1]) / 2 - deepM - (typeof over === 'number' ? over : 0); };
-  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; gone: readonly [number, number] | null; wide: number; rest: readonly [number, number] | null } | null => {
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; gone: readonly [number, number] | null; crown: CrownUnder | null; rest: readonly [number, number] | null } | null => {
     if (taken) return null;
     for (const thing of OF_THE_SEA) {
       const number = numberIn(thing.id, object.id);
@@ -545,8 +550,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const crown = top && topWay !== null ? (rising ? mix(top.at.position[1], topUnder, topWay) : mix(topUnder, top.at.position[1], topWay)) + topTall / 2 : null;
       const under = sunkY(object, deep);
       const round = top ? top.values[CROWN_ROUND_KEY] : undefined, topRadius = top ? (top.box[0] * top.at.scale[0]) / 2 : 0;
-      const wide = crown === null ? 1 : discWide(crown, topRadius, topRadius * (typeof round === 'number' ? round : 0), (object.box[0] * object.at.scale[0]) / 2, tall);
-      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, wide, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
+      const crownUnder: CrownUnder | null = crown === null ? null : { overM: crown, radiusM: topRadius, roundM: topRadius * (typeof round === 'number' ? round : 0) };
+      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, crown: crownUnder, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };
@@ -621,7 +626,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // stands over it is sized and placed from it for as long as it is near (the family's `standOf`), and a plate that left the
       // frame's list at its way's end stepped its icon's width in one frame.
       const seen = seenAt(sinks.gone, sinks.way);
-      if (sinks.way < 1 || sinks.gone) objects.push(withArrival(widened(rested(posed(old, mixHeld(sinks.here, sinks.under, sinks.way, sinks.across)), sinks.rest), sinks.wide), faded(carriedOn(old.arrival, sinks.way), seen)));
+      if (sinks.way < 1 || sinks.gone) objects.push(withArrival(widened(rested(posed(old, mixHeld(sinks.here, sinks.under, sinks.way, sinks.across)), sinks.rest), sinks.crown), faded(carriedOn(old.arrival, sinks.way), seen)));
       continue;
     }
     if (next) {
@@ -710,7 +715,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const rises = ofTheSea(next, fromById, false, true);
     if (rises) {
       const seen = seenAt(rises.gone, 1 - rises.way);
-      if (rises.way > 0 || rises.gone) objects.push(withArrival(widened(rested(posed(next, mixHeld(rises.under, rises.here, rises.way, rises.across)), rises.rest), rises.wide), faded(undefined, seen)));
+      if (rises.way > 0 || rises.gone) objects.push(withArrival(widened(rested(posed(next, mixHeld(rises.under, rises.here, rises.way, rises.across)), rises.rest), rises.crown), faded(undefined, seen)));
       continue;
     }
     if (stops && fallsIn(next)) {

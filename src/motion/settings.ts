@@ -278,7 +278,7 @@ export const UNDER_SEA_M = 0.02;
  * under it with a hard edge, and a face cut whole in one frame was a dark disc inside a rim that still stood. The crown is at the
  * sea at 0.517 of the plate's way (moves.ts, `WEEK_PLATES_SINK_TIMES` 2), so the plate is still half there on the crown's frame.
  */
-export const PLATE_GONE_WAYS = [0.3, 0.575] as const; // LAB ONLY (D1618): was 0.47 to 0.57, three frames; see `PLATE_DRAWS_IN`
+export const PLATE_GONE_WAYS = [0.18, 0.575] as const; // LAB ONLY (D1618): was 0.47 to 0.57, three frames; see `PLATE_DRAWS_IN`
 /**
  * LAB ONLY (the lead's D1618, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon), in place of `PLATE_GONE_BY_CROWN` (four
  * forms of D1572 a, the last the lab's 2943753e2: each plate out of sight by its own crown over 5 to 7 frames, most step 0.34 of the
@@ -286,12 +286,14 @@ export const PLATE_GONE_WAYS = [0.3, 0.575] as const; // LAB ONLY (D1618): was 0
  * frames or more and no frame takes more than 0.10 of it; (b) the seven leave together; (c) no frame reads as a saucer under a cap;
  * (d) a plate under half of itself has its crown well out of the sea. So: the seven go out of sight TOGETHER by the plate's own way
  * (`PLATE_GONE_WAYS`, soft at both ends), later than before, the plate sinking more slowly (moves.ts, `WEEK_PLATES_SINK_TIMES`), and
- * each plate's disc draws in to ITS OWN crown's foot (stageMove.ts, `discWide`): `meetShare`: the height of the crown's top over the
- * sea, as a share of the plate's thickness, by which the disc is as wide as the crown's foot (about where the cap comes through the
- * plate's top); `fromUnderM`: how far under the sea the crown's top is when the disc starts to draw in, metres; `over`: the disc's
- * width in times of the foot's from there on (1: the plate's rim is the crown's foot line). DECIDED BY STAGE, to be ruled by the lead.
+ * each plate's disc draws in to ITS OWN crown (stageMove.ts, `discWide`). `fromUnderM`: how far under the plate's top the crown's top
+ * is when the disc starts to draw in, metres; `least`: the disc's width, in times of its own, when the crown's top is at the plate's
+ * top (the cap comes through a disc already drawn in, not through a whole plate); `over`: from there on the disc's width in times of
+ * the crown's at the plate's top (1: the plate's rim lies on the dome). Tried and refused by frames drawn (iPhone at 2, 9e7f7ad7f):
+ * the disc following the crown's foot at the sea beyond its own width, a saucer wider than the plate on every frame after the cap.
+ * DECIDED BY STAGE, to be ruled by the lead.
  */
-export const PLATE_DRAWS_IN = { meetShare: 0.6, fromUnderM: 0.008, over: 1 } as const;
+export const PLATE_DRAWS_IN = { fromUnderM: 0.008, least: 0.6, over: 1 } as const;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-plate-leaves.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**

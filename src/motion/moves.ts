@@ -155,7 +155,7 @@ export const WEEK_CAMERA_FROM_BEAT = 0.5;
  *   lift's end.
  * Going back is the mirror: the plate comes up round the dome as the crown goes under.
  */
-export const WEEK_PLATES_SINK_TIMES = 5; // LAB ONLY (D1618, row 594): was 2.5; the plate goes under more slowly, so it is still half itself when the row's lowest crown stands half its dome out of the sea (settings.ts, `PLATE_DRAWS_IN`)
+export const WEEK_PLATES_SINK_TIMES = 3.5; // LAB ONLY (D1618, row 594): was 2.5; the plate goes under more slowly, so it is still half itself when the row's lowest crown stands half the plate's thickness out of the sea (settings.ts, `PLATE_DRAWS_IN`)
 export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + WEEK_PLATES_SINK_TIMES * timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
