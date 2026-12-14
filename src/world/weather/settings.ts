@@ -686,7 +686,7 @@ export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<s
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
     'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.0, // L7b: two threads in three dim, one in ten bright, as the picture's
     // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
-    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 12, 'lead.parts.knot.light': 0.36, 'lead.parts.knot.longFloors': 1.2, 'lead.card': 26.7, /* L45a: the long thread's card is main's in px again (16 at width 0.6), so the soft side shows */ 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 10, 'lead.parts.knot.light': 0.40, 'lead.parts.knot.longFloors': 1.2, 'lead.card': 26.7, /* L45a: the long thread's card is main's in px again (16 at width 0.6), so the soft side shows */ 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
   ipad: {}, // no lab number yet: the page is main's to the bit; a lab knob reaches it
 };
