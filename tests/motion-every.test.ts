@@ -456,24 +456,85 @@ describe('every kind and every route through stageFrame: every move without a st
     expect(walked).toBeGreaterThan(0);
     expect(wrong.slice(0, 12)).toEqual([]);
   });
-  it('a move turned back inside itself brings its own events read backward, and none when it is home (row 570)', () => {
+  it('a move turned back inside itself brings its own events read backward, and none when it is home; turned again it goes on with no step (row 570)', () => {
     const from = shown('/now?kind=rainbow', 'desktop'), to = shown('/tonight?kind=cold', 'desktop');
-    const one = motion.moverFollow(motion.moverAt(from), to, START_BARS), spec = one.legs[0].move, endBars = motion.legState(one.legs[0], START_BARS).endBars;
-    const told: motion.EventMove = { startBars: START_BARS, endBars, spec, fromKind: 'rainbow', toKind: 'cold', reduced: false };
+    const kindOf = (state: motion.Shown) => (state.address.route === 'now' ? 'rainbow' : 'cold');
     const events = (moves: motion.EventMove[], kind: string, motionBars: number) => motion.eventsOfFrame({ seed: config.seed, kind, motionBars, moves, cues: null, reducedMotion: false }).filter((event) => event.by === 'move');
+    // The page's own telling of its moves (src/capture/drawn.ts, `tellEventsOfMoves`), on the mover's own legs.
+    const tell = (moves: motion.EventMove[], mover: motion.Mover, bars: number) => {
+      for (const leg of mover.legs) {
+        const endBars = motion.legState(leg, bars).endBars, known = motion.moveTold(moves, leg, bars, mover.legs.length === 1);
+        if (known) known.endBars = endBars;
+        else moves.push({ startBars: leg.startedAtBars, endBars, spec: leg.move, fromKind: kindOf(leg.from), toKind: kindOf(leg.to), reduced: false });
+      }
+    };
+    const words = (list: motion.RunningEvent[]) => list.map((event) => [event.name, event.on, event.waiting ?? false, event.leaving ?? false]);
+    const same = (now: motion.RunningEvent[], was: motion.RunningEvent[], what: string) => {
+      expect(words(now), what).toEqual(words(was));
+      now.forEach((event, i) => expect(event.share, `${what}, ${event.name}`).toBeCloseTo(was[i].share, 9));
+    };
     for (const at of [0.1, 0.3, 0.6]) {
-      const turned = START_BARS + at * (endBars - START_BARS), home = at * motion.barsOfBeats(spec.lengthBeats);
-      const back: motion.EventMove = { ...told, endBars: turned + home, turnedEndBars: endBars };
-      // At the turn the events are the move's own, share for share.
-      const was = events([told], 'rainbow', turned), now = events([back], 'rainbow', turned);
+      // A live move: lengthened to end on a beat, so its own clock is not its written beats.
+      const one = motion.moverFollow(motion.moverAt(from), to, START_BARS), spec = one.legs[0].move, written = motion.barsOfBeats(spec.lengthBeats);
+      const endBars = motion.legState(one.legs[0], START_BARS).endBars;
+      expect(endBars - START_BARS).toBeGreaterThan(written + 1e-6);
+      const told: motion.EventMove = { startBars: START_BARS, endBars, spec, fromKind: 'rainbow', toKind: 'cold', reduced: false };
+      const moves: motion.EventMove[] = [];
+      const turned = START_BARS + at * (endBars - START_BARS), home = at * written;
+      tell(moves, one, START_BARS);
+      tell(moves, one, turned);
+      const was = events(moves, 'rainbow', turned);
       expect(was.length).toBeGreaterThan(0);
-      expect(now.map((event) => [event.name, event.on, event.waiting ?? false, event.leaving ?? false])).toEqual(was.map((event) => [event.name, event.on, event.waiting ?? false, event.leaving ?? false]));
-      now.forEach((event, i) => expect(event.share).toBeCloseTo(was[i].share, 9));
+      // Turned back: one record still, home that share of its written beats on; at the turn the events are the move's own, share for share.
+      const two = motion.moverFollow(one, from, turned);
+      tell(moves, two, turned);
+      expect(moves.length).toBe(1);
+      expect(moves[0].endBars).toBeCloseTo(turned + home, 9);
+      same(events(moves, 'rainbow', turned), was, `turned at ${at}`);
       // Half the way home they are the move's at half as far as it had run.
-      const half = events([back], 'rainbow', turned + home / 2), there = events([told], 'rainbow', START_BARS + (turned - START_BARS) / 2);
-      half.forEach((event, i) => expect(event.share).toBeCloseTo(there[i].share, 9));
-      // Home, and after: nothing arrived, so nothing is brought on either kind.
-      for (const bars of [turned + home, turned + home + FRAME_BARS, Math.max(endBars, turned + home), endBars + 1]) for (const kind of ['rainbow', 'cold']) expect(events([back], kind, bars)).toEqual([]);
+      same(events(moves, 'rainbow', turned + home / 2), events([told], 'rainbow', START_BARS + (turned - START_BARS) / 2), `half the way home from ${at}`);
+      // Turned again half the way home: the leg that goes on takes the same record, and nothing steps (a live move's lengthening with it).
+      const again = turned + home / 2;
+      tell(moves, two, again);
+      const before = events(moves, 'rainbow', again);
+      const three = motion.moverFollow(two, to, again);
+      expect(three.legs.length).toBe(1);
+      expect(three.legs[0].turned).toBeUndefined();
+      const onward = moves.map((move) => ({ ...move }));
+      tell(onward, three, again);
+      expect(onward.length).toBe(1);
+      same(events(onward, 'rainbow', again), before, `turned again from ${at}`);
+      // A frame on it is the first move's a frame of its own clock on; and it ends as a move of its own ends, the arrival's events with it.
+      const pace = (endBars - START_BARS) / written, stood = START_BARS + (turned - START_BARS) / 2;
+      same(events(onward, 'rainbow', again + FRAME_BARS), events([told], 'rainbow', stood + FRAME_BARS * pace), `a frame on from ${at}`);
+      const ends = onward[0].endBars, plain: motion.EventMove = { ...told, startBars: ends - written, endBars: ends };
+      expect(ends).toBeCloseTo(again + (1 - at / 2) * written, 9);
+      expect(events(onward, 'cold', ends).length).toBeGreaterThan(0);
+      for (const bars of [ends - FRAME_BARS, ends, ends + FRAME_BARS, ends + 0.3]) {
+        tell(onward, three, bars);
+        expect(onward.length).toBe(1);
+        if (bars >= ends) for (const kind of ['rainbow', 'cold']) same(events(onward, kind, bars), events([plain], kind, bars), `gone on from ${at}, ${bars - ends} bars after its end, ${kind}`);
+      }
+      // Turned a third time, a tenth of its written beats on: one record, nothing steps, and it comes home.
+      const third = again + 0.1 * written;
+      const thrice = moves.map((move) => ({ ...move }));
+      tell(thrice, three, again);
+      tell(thrice, three, third);
+      const beforeThird = events(thrice, 'rainbow', third);
+      const four = motion.moverFollow(three, from, third);
+      expect(four.legs.length).toBe(1);
+      expect(four.legs[0].turned).toBeDefined();
+      tell(thrice, four, third);
+      expect(thrice.length).toBe(1);
+      same(events(thrice, 'rainbow', third), beforeThird, `turned a third time from ${at}`);
+      // Home, and after, with the leg still listed as the page lists it until the next address: one record, and nothing arrived, so nothing is brought on either kind.
+      for (const [list, mover, homeBars] of [[moves, two, turned + home], [thrice, four, thrice[0].endBars]] as const) {
+        for (const bars of [homeBars, homeBars + FRAME_BARS, Math.max(endBars, homeBars), endBars + 1]) {
+          tell(list, mover, bars);
+          expect(list.length).toBe(1);
+          for (const kind of ['rainbow', 'cold']) expect(events(list, kind, bars)).toEqual([]);
+        }
+      }
     }
   });
 });

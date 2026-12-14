@@ -13,7 +13,7 @@ import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar,
 import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, WorldRing, WorldShadeBlock, WorldWeek } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
-  liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
+  liveSecondsOfBars, moveTold, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
@@ -979,17 +979,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const tellEventsOfMoves = () => {
     for (const leg of mover.legs) {
       const state = legState(leg, motionBars);
-      let known = eventMoves.find((one) => one.startBars === leg.startedAtBars && one.spec === leg.move);
-      // Row 570: a way back turned inside its move is told as that move, turned (its own record, home on the way back's end). Turned again,
-      // the record is the new leg's, and the schedule stays held off from the earlier of the two starts.
-      const turned = eventMoves.find((one) => one.turnedEndBars !== undefined && one.endBars > motionBars);
-      if (leg.turned) {
-        known = turned ?? eventMoves.find((one) => one.spec === leg.turned && one.endBars > motionBars);
-        if (known) known.turnedEndBars ??= known.endBars;
-      } else if (!known && turned && mover.legs.length === 1) {
-        known = Object.assign(turned, { heldFromBars: Math.min(turned.heldFromBars ?? turned.startBars, leg.startedAtBars), startBars: leg.startedAtBars, spec: leg.move });
-        delete known.turnedEndBars;
-      }
+      // Row 570: a move turned inside itself, any number of times, is one record (src/motion/events.ts, `moveTold`).
+      const known = moveTold(eventMoves, leg, motionBars, mover.legs.length === 1);
       if (known) known.endBars = state.endBars;
       else eventMoves.push({ startBars: leg.startedAtBars, endBars: state.endBars, spec: leg.move, fromKind: stageShown(leg.from).air.kind, toKind: stageShown(leg.to).air.kind, reduced: leg.move.name === 'reduced-fade' });
     }
