@@ -90,12 +90,12 @@ export function DAY(config) {
       {
         id: 'nampa-id', obsIsDay: true,
         obs: { tempC: 28.33, humidity: 24, windMph: 8, windDeg: 310, visibilityMi: 10, pressurePa: 101150, code: 'skc', words: 'Clear' },
-        forecast: { nowF: 83, highC: 32.78, lowC: 15.56, skyNow: 30, sky: 10, windDeg: 310, humidity: [48, 18], plan: week([[91, 60, 'skc', 0], [93, 62, 'skc', 0], [95, 63, 'skc', 0], [92, 61, 'sct', 10], [88, 58, 'skc', 5], [86, 57, 'sct', 10], [89, 59, 'skc', 0], [90, 60, 'skc', 0]]) },
+        forecast: { nowF: 83, highC: 32.78, lowC: 15.56, skyNow: 30, sky: 10, windDeg: 310, humidity: [48, 18], humidityJoin: 6, plan: week([[91, 60, 'skc', 0], [93, 62, 'skc', 0], [95, 63, 'skc', 0], [92, 61, 'sct', 10], [88, 58, 'skc', 5], [86, 57, 'sct', 10], [89, 59, 'skc', 0], [90, 60, 'skc', 0]]) },
       },
       {
         id: 'seattle-wa', obsIsDay: true,
         obs: { tempC: 17.22, humidity: 96, windMph: 6, windDeg: 200, visibilityM: 800, pressurePa: 101690, code: 'fog', words: 'Fog/Mist' },
-        forecast: { nowF: 63, highC: 20.0, lowC: 12.22, skyNow: 100, windDeg: 200, humidity: [97, 70], plan: week([[68, 54, 'fog', 10, 'fog', 10], [67, 54, 'ovc', 15, 'ovc', 15], [66, 53, 'rain', 50, 'rain', 40], [65, 52, 'rain', 60, 'rain', 30], [69, 54, 'bkn', 15, 'bkn', 10], [72, 55, 'sct', 5], [74, 56, 'sct', 5], [73, 56, 'bkn', 10]]) },
+        forecast: { nowF: 63, highC: 20.0, lowC: 12.22, skyNow: 100, windDeg: 200, humidity: [97, 70], humidityJoin: 10, plan: week([[68, 54, 'fog', 10, 'fog', 10], [67, 54, 'ovc', 15, 'ovc', 15], [66, 53, 'rain', 50, 'rain', 40], [65, 52, 'rain', 60, 'rain', 30], [69, 54, 'bkn', 15, 'bkn', 10], [72, 55, 'sct', 5], [74, 56, 'sct', 5], [73, 56, 'bkn', 10]]) },
       },
       {
         id: 'atlanta-ga', obsIsDay: false,
@@ -105,7 +105,7 @@ export function DAY(config) {
       {
         id: 'new-york-ny', obsIsDay: false,
         obs: { tempC: 23.89, humidity: 58, windKmh: 14.48, windDeg: 200, visibilityMi: 10, pressurePa: 101590, code: 'skc', words: 'Clear' },
-        forecast: { nowF: 75, highC: 27.78, lowC: 19.44, skyNow: 30, sky: 10, windDeg: 200, windNowKmh: 14.48, humidity: [78, 45], plan: week([[82, 67, 'skc', 0], [84, 68, 'skc', 5], [86, 70, 'sct', 10], [85, 70, 'tsra', 40, 'tsra', 30], [80, 66, 'sct', 15], [79, 65, 'skc', 5], [81, 66, 'skc', 5], [83, 67, 'sct', 10]]) },
+        forecast: { nowF: 75, highC: 27.78, lowC: 19.44, skyNow: 30, sky: 10, windDeg: 200, windNowKmh: 14.48, humidity: [78, 45], humidityJoin: 6, plan: week([[82, 67, 'skc', 0], [84, 68, 'skc', 5], [86, 70, 'sct', 10], [85, 70, 'tsra', 40, 'tsra', 30], [80, 66, 'sct', 15], [79, 65, 'skc', 5], [81, 66, 'skc', 5], [83, 67, 'sct', 10]]) },
       },
       // 10.6, the search rows: OBS alone.
       { id: 'seatac-wa', obsIsDay: true, obs: { tempC: 16.67, humidity: 96, windMph: 5, windDeg: 200, visibilityM: 1200, pressurePa: 101690, code: 'fog', words: 'Fog/Mist' } },

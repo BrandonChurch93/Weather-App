@@ -199,6 +199,18 @@ function hours(spec, instant, offMin) {
       coverage: row?.coverage ?? (pop >= 55 ? 'likely' : pop >= 25 ? 'chance' : 'slight_chance'),
     });
   }
+  // THE JOIN AT NOW (the lead's D1742 of Dec 14, 2026). The charts' first column is the station's reading and the columns
+  // after it are these hours, so a place whose hours start away from its reading draws a step no weather made (Seattle
+  // read 96 percent in fog above hours that began at 80). Where a place names `humidityJoin`, the hours from now run
+  // straight from the reading (`humidityNow`, never changed) to the day's own curve at that hour, and follow the curve after.
+  if (spec.humidityJoin !== undefined && spec.humidityNow !== undefined) {
+    const since = (instant.getTime() - h0.getTime()) / HOUR_MS;
+    const meet = out.find((h) => h.k === spec.humidityJoin).humidity;
+    for (const h of out) {
+      if (h.k < 0 || h.k >= spec.humidityJoin) continue;
+      h.humidity = Math.round(spec.humidityNow + ((meet - spec.humidityNow) * Math.max(0, h.k - since)) / (spec.humidityJoin - since));
+    }
+  }
   return { list: out, h0, gridStart, offMin };
 }
 
@@ -449,6 +461,7 @@ function buildSet(dir, set) {
     const when = obsTime(instant);
     let model = null;
     if (entry.forecast) {
+      if (entry.forecast.humidityJoin !== undefined) entry.forecast.humidityNow = entry.obs.humidity;
       model = hours(entry.forecast, instant, offMin);
       const local = new Date(instant.getTime() + offMin * MINUTE_MS);
       model.midnight0 = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - offMin * MINUTE_MS;

@@ -64,11 +64,11 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 7
+                    "value": 5.83
                 },
                 "relativeHumidity": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 26
+                    "value": 24
                 },
                 "windSpeed": "7 mph",
                 "windDirection": "NW",
@@ -91,11 +91,11 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 7.17
+                    "value": 5.02
                 },
                 "relativeHumidity": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 29
+                    "value": 25
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NW",
@@ -118,11 +118,11 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 7.18
+                    "value": 5.7
                 },
                 "relativeHumidity": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 31
+                    "value": 28
                 },
                 "windSpeed": "5 mph",
                 "windDirection": "NW",
@@ -145,11 +145,11 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 6.64
+                    "value": 6.19
                 },
                 "relativeHumidity": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 33
+                    "value": 32
                 },
                 "windSpeed": "4 mph",
                 "windDirection": "NW",
@@ -172,11 +172,11 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 6.44
+                    "value": 6.03
                 },
                 "relativeHumidity": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 36
+                    "value": 35
                 },
                 "windSpeed": "4 mph",
                 "windDirection": "NW",
