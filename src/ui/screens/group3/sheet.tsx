@@ -99,6 +99,19 @@ export function sheetLine(layout: Group3Layout, f: number): { size: number; pitc
   return { size: SHEET[layout].textSize * f, pitch: SHEET[layout].pitch * f };
 }
 
+/**
+ * Where the parts of the sheet's top block stand at the text size f, reference px (R44): the two rows of facts and
+ * the rule under them, each as far under the heading's top as at 1, times f, and the value and the third line of a
+ * fact as far under its label. FOUND Dec 13, 2026, on iPhone at 1.3: the heading's lines and each fact's label, value
+ * and third line stood where they stand at 1 with type 1.3 times as high, so their ink met. The type and the room
+ * grow as one; at 1 every number is the layout's own.
+ */
+export function sheetHead(layout: Group3Layout, f: number): { rows: readonly [number, number]; rule: number; value: number; third: number } {
+  const at = SHEET[layout];
+  const under = (y: number): number => at.heading + (y - at.heading) * f;
+  return { rows: [under(at.rows[0]), under(at.rows[1])], rule: under(at.rule), value: STORM_PLACES[layout].value * f, third: STORM_PLACES[layout].third * f };
+}
+
 /** The word before the time in the office line (section 4, part 7). */
 const ISSUED = 'Issued';
 
@@ -144,7 +157,9 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const facts = state.bare ? [] : stormFacts(values, false);
   const parts = state.bare ? [] : warningParts(values);
   const rows = Math.ceil(facts.length / 2);
-  const pitch = at.rows[1] - at.rows[0];
+  const f = textSizeNow();
+  const head = sheetHead(layout, f);
+  const pitch = head.rows[1] - head.rows[0];
   // With fewer rows of facts the rule and the text move up by the rows not there.
   const lift = (2 - rows) * pitch;
   const close = (): void => nav.go('storm');
@@ -232,7 +247,6 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       }
     : null;
 
-  const f = textSizeNow();
   const lines = sheetLine(layout, f);
   const line = { fontSize: px(lines.size), lineHeight: `${px(lines.pitch)}px` } as const;
   const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), f);
@@ -262,20 +276,20 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
       <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning}>
-        <div className={styles.top} style={{ height: px(at.rule - lift) }}>
+        <div className={styles.top} style={{ height: px(head.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} />
+                <Heading words={words} layout={layout} px={px} grow={f} />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
             )}
           </span>
           {facts.map((fact, i) => (
-            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(at.rows[Math.floor(i / 2)]!) }}>
-              <FactBlock fact={fact} value={px(STORM_PLACES[layout].value)} third={px(STORM_PLACES[layout].third)} />
+            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(head.rows[Math.floor(i / 2)]!) }}>
+              <FactBlock fact={fact} value={px(head.value)} third={px(head.third)} />
             </span>
           ))}
         </div>

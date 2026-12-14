@@ -17,7 +17,7 @@ import { stormFraming } from '../../../scenes/storm/framing';
 import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
 import { stagedOn, type Staged } from '../shared/staged';
 import styles from './group3.module.css';
-import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout, type HeadingPlaces } from './places';
 
 const ONE = { lineHeight: 1 } as const;
 /** Short: a third line's share of white, the label's. MEASURED Dec 13, 2026 at 568 x 320 and 640 x 360: at 0.74 the ground's bright end under it gave 3.79 and 3.70 to 1. */
@@ -53,9 +53,20 @@ export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'st
   };
 }
 
-/** The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep their places. */
-export function Heading({ words, layout, px }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number }): ReactNode {
+/**
+ * The tops of the heading's three lines and its height at the text size `grow`, reference px: each distance under the
+ * block's top grows as its type does (R44), so the lines keep the room between them. FOUND Dec 13, 2026, on the
+ * Warning sheet on iPhone at 1.3: the place and the end line under it left no clear row between their ink, the type
+ * 1.3 times as high and the lines where they stand at 1. At 1 these are the layout's own numbers.
+ */
+export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
   const at = HEADING[layout];
+  return { ...at, event: at.event * grow, place: at.place * grow, until: at.until * grow, height: at.height * grow };
+}
+
+/** The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep their places. `grow`: the text size its lines stand apart by (`headingAt`). */
+export function Heading({ words, layout, px, grow = 1 }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number }): ReactNode {
+  const at = headingAt(layout, grow);
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
