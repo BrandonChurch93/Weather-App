@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldArrival } from '../src/core/frame';
 import type { GlassDressOptions } from '../src/world/glass/dress';
 import { piecesOf, type Moment } from '../src/world/small';
-import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, thinPx } from '../src/world/small/arrival';
+import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, kindChanges, sharesOf, thinPx } from '../src/world/small/arrival';
 import { arrowSink } from '../src/world/small/motion';
 import { ARRIVAL, DRAWN_CODES, SUNSET } from '../src/world/small/settings';
 
@@ -75,11 +75,14 @@ describe('the small things: arriving and leaving in a move', () => {
     expect(edge - clear.edgeCoverPx!).toBeGreaterThanOrEqual(PX / 2);
     expect(sharesOf({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels })).toEqual({ glass: 0.5, here: 1 });
   });
-  it('the ring\'s last eighth leaves in parts of an eighth, its vapour thinning with it; the eighths above are whole eighths, and so is every eighth of a thing that is not the ring\'s', () => {
+  it('the ring\'s last eighth leaves in parts of an eighth, its vapour thinning with it; the eighths above are whole eighths, and so is every eighth of a thing that is not the ring\'s, but for a night body drawn alone in a change of kind (D1846, 1)', () => {
     // Under one eighth the ring's share is kept in quarters of it, down to nothing; at one eighth and over it is a whole number, as before.
     const here = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1), true)?.here ?? 0, plain = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1))?.here ?? 0;
     expect([0.8, 0.5, 0.3, 0.1, 0.01].map((eighths) => here(eighths / ARRIVAL.levels))).toEqual([0.75, 0.5, 0.25, 0, 0]);
-    // A thing that is not the ring's (a night body at sculpture size, the ice) is in whole eighths all the way, as it was.
+    // A thing that is not the ring's (the ice; a night body at sculpture size in every move that is not a change of kind) is in whole eighths all the way, as it was.
+    // In a change of kind, and there alone, a night body drawn alone takes the ring's parts (the world seat's line in src/world/small/night.ts, bound by the lead's D1846 (1)).
+    expect(kindChanges({ kind: 'clear_night' })).toBe(false); expect(kindChanges({ kind: 'clear_night', kindFrom: 'clear_night', kindTo: 'clear_night' })).toBe(false);
+    expect(kindChanges({ kind: 'clear_night', kindFrom: null, kindTo: 'clear_night' })).toBe(false); expect(kindChanges({ kind: 'clear_night', kindFrom: 'thunderstorm', kindTo: 'clear_night' })).toBe(true);
     for (let k = 0; k <= 960; k++) expect(Number.isInteger(plain(k / 960)), `at ${k}`).toBe(true);
     expect([0.8, 0.5, 0.3].map((eighths) => plain(eighths / ARRIVAL.levels))).toEqual([1, 1, 0]);
     for (let k = ARRIVAL.levels; k <= 8 * ARRIVAL.levels; k++) expect(Number.isInteger(here(k / (8 * ARRIVAL.levels))), `at ${k}`).toBe(true);

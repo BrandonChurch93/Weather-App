@@ -14,7 +14,7 @@ import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
-import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
+import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, kindChanges, sharesOf, type Grade } from './arrival';
 import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
@@ -316,7 +316,7 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
       }
       for (const [index, object] of objects.entries()) {
-        const grade = gradeOf(object.arrival, true), spanM = nightSpanM(object, body, index); // The world's line (LAB, Dec 13, 2026, the lead's D1275: no frame of a change of kind may hold neither body): the last eighth in parts, as the hour ring's things. MEASURED on Desktop, thunderstorm to clear night, with the mover's least at 1/60: in whole eighths frames 90 to 92 held no body and the crescent came whole at 93 (5,879 px over 32); so it stands from frame 90 and its largest step is 4,174.
+        const grade = gradeOf(object.arrival, kindChanges(pass.frame.air)) /* bound to a change of kind by the lead's D1846 (1): ./arrival.ts, `kindChanges` */, spanM = nightSpanM(object, body, index); // The world's line (LAB, Dec 13, 2026, the lead's D1275: no frame of a change of kind may hold neither body): the last eighth in parts, as the hour ring's things. MEASURED on Desktop, thunderstorm to clear night, with the mover's least at 1/60: in whole eighths frames 90 to 92 held no body and the crescent came whole at 93 (5,879 px over 32); so it stands from frame 90 and its largest step is 4,174.
         if (!grade) { rows.push({ id: object.id, drawn: false, spanM, triangles: 0 }); continue; }
         const [x, y, z] = object.at.position, camera = pass.frame.camera;
         const away = Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z)), px = (spanM * camera.focalPx) / away;

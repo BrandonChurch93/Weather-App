@@ -20,7 +20,13 @@ const unit = (v: number): number => Math.min(1, Math.max(0, v));
  * and nothing stood; the same coming back. The eighths above are px for px what they were. Not cured: the eighths' own steps, and an icon box's last eighth (`gradeOfPhase`).
  */
 const LAST = { steps: 4, cover: [0, 0.04, 0.3, 0.56, 1], edge: [1, 0.25, 0.35, 0.75, 1] } as const;
-/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. `fine`: the hour ring's things alone (the lead's ruling of 8:46 AM MT; a night body at sculpture size and the ice keep whole eighths). */
+/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. `fine`: the hour ring's things alone (the lead's ruling of 8:46 AM MT; a night body at sculpture size and the ice keep whole eighths), and, by the lead's D1846 (1), a night body drawn alone in a change of kind (`kindChanges`, the world seat's line in ./night.ts) and in no other move. */
+/**
+ * True in a change of kind and in no other move (the mover's words on the air, `kindFrom` and `kindTo`: src/motion/stageMove.ts). The bound of the world seat's line (the lead's
+ * D1846 (1), Dec 14, 2026): the lead's ruling of Dec 10 above stands in every move that is not a change of kind. MEASURED on the iPad, Now to This Week, main 4ea4271f beside the
+ * world seat's 3c48805b: with the parts kept there a crescent stood two frames (a half of an eighth) dimmer inside a grey halo and two (a quarter) as a grey husk of its rim about a navy shape on navy, where main drew its last eighth through frame 116 and nothing after.
+ */
+export const kindChanges = (air: object): boolean => { const between = air as { kindFrom?: unknown; kindTo?: unknown }; return typeof between.kindFrom === 'string' && typeof between.kindTo === 'string' && between.kindFrom !== between.kindTo; };
 export function gradeOf(arrival: WorldArrival | undefined, fine = false): Grade | null {
   if (!arrival) return WHOLE;
   // Whole eighths; for the ring's things (`fine`) under one eighth the share is kept in parts of an eighth (LAST.steps), so the last eighth leaves and comes over its own frames and not in one.
