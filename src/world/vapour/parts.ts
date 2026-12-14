@@ -6,7 +6,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
-import { VAPOUR } from './settings';
+import { JARRED, VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
 import { BANDS, LAYERS, SPILL, SPRAY, VEIL, WISPS, createBandsSheetDrawer, createLayersSheetDrawer, createSpillSheetDrawer, createSpraySheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
@@ -75,9 +75,21 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
   };
 }
 
+/**
+ * The rows with masses of their own, in the order their parts are registered, which is the order the pipeline draws them in.
+ * THE JARS' BODIES COME LAST (Dec 14, 2026, 7:05 AM MT, order 278; SEEN on main, Places under Fog at 1 PM on iPhone, at rest: the
+ * fog's bank goes across the jar's puff as a level grey band and cuts it in two; MEASURED by knock-out: the band goes with the
+ * bank's part off). A free body is drawn with no test of depth (./body.ts), so of two in one pass the later is before the
+ * earlier. A jar stands on the stage, before every body of the world behind it: its rows (`JARRED`) are registered after them.
+ */
+export function bodyRowsInOrder(): string[] {
+  const rows = Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses);
+  return [...rows.filter((name) => !JARRED.includes(name)), ...rows.filter((name) => JARRED.includes(name))];
+}
+
 /** Gives the vapour's built parts their drawers. */
 export function registerVapourParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
-  for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses) register(name, (context) => createFreeBodyDrawer(context, name));
+  for (const name of bodyRowsInOrder()) register(name, (context) => createFreeBodyDrawer(context, name));
   // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged. Its word
   // is yes on every frame, so every page's warm list names it and its program is made at the page's door (the lead's order
   // of Dec 10, 2026, 2:36 AM MT): a move to This Week from a page with no pillar links nothing of it. Where no pillar

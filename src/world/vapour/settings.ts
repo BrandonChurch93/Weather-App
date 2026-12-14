@@ -987,6 +987,9 @@ export const VAPOUR = {
 
 };
 
+/** The rows whose bodies stand in a jar on the stage, before every body of the world: their parts are registered, and so drawn, after the others (./parts.ts, bodyRowsInOrder). */
+export const JARRED: readonly string[] = ['jar-puff', 'jar-thunder'];
+
 /**
  * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half
  * depth) where a frame marches fewer steps than capture: the ramp's own width times the ratio of capture's steps to the
