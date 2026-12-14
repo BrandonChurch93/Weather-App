@@ -182,7 +182,7 @@ void main(){
   vBody = smoothstep(uDropPx.x, uDropPx.y, mm * 0.001 * uFocal / max(length(c - eye), 1e-4));
   float D = mm * 0.001 * mix(1.0, mix(uBeadDraw.x, uBead.y, smoothstep(uBeadDraw.y, uBeadDraw.z, mm)), bead * vBody) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
   // No mark of a miniature goes out in the air (RAIN.box.goneLong; LAB, row 625): over the last of its own fall it grows smaller to nothing, its rim and glint kept.
-  float goneAt = 0.0, jarEnd = 1.0; if (boxed && uBoxOwn.y > 0.0) { goneAt = mix(uBoxForm.z, uBoxForm.w, safePow(fract(aSlot2.z * ${f(RAIN.box.goneBy[0])} + ${f(RAIN.box.goneBy[1])}), ${f(RAIN.box.goneSkew)})); jarEnd = 1.0 - smoothstep(goneAt - ${f(RAIN.box.goneLong)}, goneAt, drop / max(y0, 1e-4)) * boxedBy; D *= jarEnd; }
+  float goneAt = 0.0, jarEnd = 1.0; if (boxed && uBoxOwn.y > 0.0) { goneAt = mix(uBoxForm.z, uBoxForm.w * mix(1.0, ${f(RAIN.box.goneBead)}, bead), safePow(fract(aSlot2.z * ${f(RAIN.box.goneBy[0])} + ${f(RAIN.box.goneBy[1])}), ${f(RAIN.box.goneSkew)})); jarEnd = 1.0 - smoothstep(goneAt - ${f(RAIN.box.goneLong)}, goneAt, drop / max(y0, 1e-4)) * boxedBy; D *= jarEnd; }
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW * mix(uFine.z, 1.0, bead));
@@ -554,6 +554,7 @@ void main(){
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, bodyAt / max(r, 1e-3)) * (1.0 - max(dropRim, dropGlint)) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its whole outline, the drawn-out point too, and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
+    wedge *= mix(1.0, mix(${f(RAIN.box.rim.farLow)}, 1.0, smoothstep(${f(RAIN.box.rim.far[0])}, ${f(RAIN.box.rim.far[1])}, length(dq - uBeadGlint.xy))), uJarRim.z); // a miniature's dark sits on the side far from its glint, and near the glint only this share of it stands (RAIN.box.rim.far, farLow; LAB, row 625)
     float wedgeHid = wedge; wedge = mix(wedge, min(wedge * ${f(RAIN.box.rim.whole)}, 1.0), uJarRim.z); // a miniature's dark is whole in colour from where it begins and only hides less toward its middle (RAIN.box.rim.whole; LAB, row 625)
     float dropLit = mix(uDropWedgeB.w, 1.0, max(dropRim, dropGlint * uJarRim.z)) + dropGlint * uJarRim.z * ${f(RAIN.box.rim.glintSky)}; // the body's light falls from the sun's side to the far side; a miniature's one glint holds this much more of the sky's light too (RAIN.box.rim.glintSky; LAB, row 625)
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
