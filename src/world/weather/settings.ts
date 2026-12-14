@@ -503,6 +503,9 @@ export const RAIN = {
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
       shape: { round: 0.2, tip: 0.6, light: 0.6 },
+      // LAB (row 503): `tie`: `light` is the share by which a part's light goes by its width's seed (the wide parts the
+      // bright ones), `few` the share by which the wide parts are the few. Both 0: the standing thread.
+      tie: { light: 0.0, few: 0.0 },
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).
       bend: [0.55, 1.8] } },
