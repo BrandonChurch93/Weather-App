@@ -689,9 +689,9 @@ export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<s
     'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 5, 'lead.parts.knot.light': 0.9, /* L63b, L67: a narrower, brighter fleck on a core of one px, at main's count of marks */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
   ipad: {
-    'lead.sky': 17, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.0, 'lead.core.soft': 0.25, // L54P: colour and softness, main's own string plan
+    'lead.sky': 15, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.0, 'lead.core.soft': 0.15, // L54P, L70P: colour and softness, main's own string plan
     'lead.ownLight.share': 1, 'lead.ownLight.least': 0.25, 'lead.ownLight.skew': 1.5, 'lead.ownLight.light': 1.3, // L61P: each thread its own light, and a short narrow fleck on every part
-    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 3, 'lead.parts.knot.light': 0.5, 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 3, 'lead.parts.knot.light': 0.8, 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
 };
 const labFor = new Map<string, typeof RAIN>();
