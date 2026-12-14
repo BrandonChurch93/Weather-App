@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, ROUTES, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
-import type { WorldAir, WorldCamera, WorldObject } from '../src/core/frame';
+import type { WorldAir, WorldCamera, WorldFormat, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
+import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
 const KINDS = Object.keys(config.kinds);
@@ -868,3 +870,70 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
   });
 });
 
+
+// LAB ONLY (the lead's D1618 and D1620, Dec 14, 2026; kit/FAULTS.md row 594; KEEPER's term 2 of 2:35 AM MT): the plates of Now as
+// they go out of sight to This week and come back, on the showcase day through the real `stageFrame`, on the three layouts, both
+// ways, every frame. Written by the stage, read by the keeper of this file.
+describe('row 594, the plates under the rising crowns: Now to This week and back, the showcase day, three layouts', () => {
+  /** The most of a plate that one frame may take or give (the lead's D1620: 0.10 at every frame, ends included). */
+  const PLATE_STEP_MOST = 0.1;
+  /** The fewest frames from a plate's last whole frame to its first gone frame (D1618 term a). */
+  const PLATE_LEAVING_FRAMES_LEAST = 16;
+  /**
+   * The least support (D1618 term d, D1620: said per plate and layout, no floor ruled yet). What it counts, on one frame under one
+   * icon: the greater of the plate's seen share and the height of its crown's top over the sea as a share of the plate's own
+   * thickness, never over 1. DECIDED BY STAGE until the lead rules a floor: half.
+   */
+  const SUPPORT_LEAST = 0.5;
+  const DAYS = [0, 1, 2, 3, 4, 5, 6], START = 3, LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+  const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
+  const stagedAt = (path: string, bars: number, layout: Layout): Staged => {
+    const at = address(path), frame = stageFrame({ address: at, format: formatOf(layout), motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: at.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+    return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+  };
+  const seenOf = (one: WorldObject | undefined): number => (one ? (one as motion.MovedObject).arrival?.opacity ?? 1 : 0);
+  const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
+  /** Every frame of one way on one layout: per day the plate's seen share, its drawn width and its support. */
+  const run = (from: string, to: string, layout: Layout) => {
+    const move = motion.screenMove(address(from).route, address(to).route), end = motion.moveEndBars(move, START);
+    const frames: { seen: number; wide: number; support: number }[][] = [];
+    for (let bars = START; bars < end + FRAME_BARS / 2; bars += FRAME_BARS) {
+      const objects = motion.stageMove(stagedAt(from, bars, layout), stagedAt(to, bars, layout), motion.moveState(move, START, Math.min(bars, end))).objects;
+      frames.push(DAYS.map((d) => {
+        const plate = objects.find((one) => one.id === `now.plate.${d}`), crown = objects.find((one) => one.id === `week.pillar.${d}`);
+        const seen = seenOf(plate), wide = plate && typeof plate.values[motion.DRAWN_WIDE] === 'number' ? (plate.values[motion.DRAWN_WIDE] as number) : 1;
+        const thick = plate ? plate.box[1] * plate.at.scale[1] : Infinity;
+        return { seen, wide, support: Math.max(seen, crown ? Math.min(1, Math.max(0, topOf(crown) / thick)) : 0) };
+      }));
+    }
+    return frames;
+  };
+  for (const [from, to, name] of [['/', '/week', 'Now to This week'], ['/week', '/', 'This week to Now']] as const) it(`${name}: no frame takes a tenth of a plate, the seven go together over 16 frames or more, and something stands under every icon`, () => {
+    const wrong: string[] = [], said: string[] = [];
+    for (const layout of LAYOUTS) {
+      const frames = run(from, to, layout), out = from === '/';
+      const least: string[] = [];
+      for (const d of DAYS) {
+        const seen = frames.map((frame) => frame[d].seen);
+        let most = 0, low = Infinity, lowAt = -1;
+        seen.forEach((now, f) => {
+          const was = f === 0 ? (out ? 1 : 0) : seen[f - 1];
+          most = Math.max(most, Math.abs(now - was));
+          if (out ? now > was + 1e-12 : now < was - 1e-12) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: seen ${out ? 'rises' : 'falls'} (${was} to ${now})`);
+          if (frames[f][d].support < low) { low = frames[f][d].support; lowAt = f; }
+          if (frames[f][d].wide > 1 + 1e-12 || frames[f][d].wide <= 0) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: drawn ${frames[f][d].wide} of its width`);
+          if (now !== frames[f][0].seen) wrong.push(`${name}, ${layout}, plate ${d}, frame ${f}: seen ${now}, plate 0 ${frames[f][0].seen} (the row leaves together)`);
+        });
+        const whole = seen.map((v, f) => (v === 1 ? f : -1)).filter((f) => f >= 0), gone = seen.map((v, f) => (v === 0 ? f : -1)).filter((f) => f >= 0);
+        const span = out ? Math.min(...gone) - Math.max(...whole.filter((f) => f < Math.min(...gone))) : Math.min(...whole) - Math.max(...gone.filter((f) => f < Math.min(...whole)));
+        if (!(span >= PLATE_LEAVING_FRAMES_LEAST)) wrong.push(`${name}, ${layout}, plate ${d}: whole to gone in ${span} frames`);
+        if (most > PLATE_STEP_MOST) wrong.push(`${name}, ${layout}, plate ${d}: a frame takes ${most} of it`);
+        if (low < SUPPORT_LEAST) wrong.push(`${name}, ${layout}, plate ${d}: support ${low} at frame ${lowAt}`);
+        least.push(`plate ${d} support ${low.toFixed(2)} at F${lowAt}, step ${most.toFixed(3)}, ${span} frames`);
+      }
+      said.push(`${name}, ${layout}: ${least.join('; ')}`);
+    }
+    console.info(said.join('\n'));
+    expect(wrong).toEqual([]);
+  });
+});

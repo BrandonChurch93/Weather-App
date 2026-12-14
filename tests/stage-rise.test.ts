@@ -13,6 +13,8 @@ import type { Staged } from '../src/scenes/contract';
 import { PLATE_DRAUGHT_SHARE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { plateTop } from '../src/world/family/geometry';
+import { ROD } from '../src/world/stage/settings';
+import { CROWN_ROUND_KEY } from '../src/motion/settings';
 
 const config = loadConfig();
 const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
@@ -139,5 +141,12 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
       });
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+// LAB ONLY (D1618, row 594): the plate's disc draws in to its crown by the crown's rounding, which the stage writes on the rod.
+describe('the word the plates read of a crown is the word the rods are drawn by', () => {
+  it('the motion\'s key for a crown\'s rounding is the rod\'s own', () => {
+    expect(CROWN_ROUND_KEY).toBe(ROD.roundValue);
   });
 });

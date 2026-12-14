@@ -294,7 +294,7 @@ export const PLATE_GONE_WAYS = [0.18, 0.575] as const; // LAB ONLY (D1618): was 
  * DECIDED BY STAGE, to be ruled by the lead.
  */
 export const PLATE_DRAWS_IN = { fromUnderM: 0.008, least: 0.6, over: 1 } as const;
-/** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-plate-leaves.test.ts). */
+/** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
