@@ -721,7 +721,8 @@ export const JARS = {
   icons: 'jar-icons',
   iconsSmall: 'jar-icons-small',
   clouds: { fog: { part: 'jar-puff', wide: 0.85, high: 0.44 }, thunderstorm: { part: 'jar-thunder', wide: 1, high: 0.5 } },
-  rain: { wide: 0.6, deep: 0.3, drop: 10, born: 0.3 },
+  // LAB ONLY (the lead's D1770 item 3, the rain seat's number of Dec 14, 2026, 8:03 AM MT): `born` 0.3 to 0.13, for about a dozen drops high under the cloud's foot (by its arithmetic: 27 marks in the upper half at 0.3).
+  rain: { wide: 0.6, deep: 0.3, drop: 10, born: 0.13 },
   // A kind whose jar holds another code's body than its place's own: the rainbow's jar holds the rain's cloud and drops, with no bow (approved 16's first jar; the lead's ruling of Dec 9, 2026).
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
