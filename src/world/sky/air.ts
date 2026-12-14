@@ -158,6 +158,13 @@ export function airLit(kind: string | null | undefined, sunAltitudeDeg: number):
   return rowAt(own.lit, nightFall(sunAltitudeDeg, kind), 1);
 }
 
+/** LAB (AIR_HELD.litGrey): the share by which the held air's light on the things of the scene is drawn toward its own grey, for a kind at a sun height: the kind's row at even steps down its night's fall, 0 at the fall's end, with no row and outside the air's two heights. */
+export function airLitGrey(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const own = kind ? AIR_HELD.byKind[kind] : undefined;
+  if (!own?.litGrey || !(sunAltitudeDeg < own.deg[0]) || !(sunAltitudeDeg > own.deg[1])) return 0;
+  return Math.min(1, Math.max(0, rowAt(own.litGrey, nightFall(sunAltitudeDeg, kind), 0)));
+}
+
 /** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
 export function twilightLinger(sunY: number): number {
   const row = AIR.twilightLinger, d = -Math.min(sunY, 0);
@@ -609,8 +616,10 @@ function fillsByRow(sunAltitudeDeg: number, heightM: number, cover: number, visi
   const lift = nightFloorHeld(nightKind, sunAltitudeDeg, false, nightLayout), hue = nightHue(nightKind, sunAltitudeDeg);
   // LAB (AIR_HELD.lit): the held air's light on the things of the scene, by the kind's row; 1 else. The sea's keeps its own.
   const lit = airLit(nightKind, sunAltitudeDeg);
-  const zenith = zenithDay.map((v, i) => Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
-  const horizon = horizonDay.map((v, i) => Math.max(v * lit, nightRing[i]! * lift * hue[i]!)) as Rgb;
+  // LAB (AIR_HELD.litGrey): that light drawn toward its own grey by the kind's row; the same arrays with no row.
+  const litGrey = airLitGrey(nightKind, sunAltitudeDeg);
+  const zenith = greyed(zenithDay, litGrey).map((v, i) => Math.max(v * lit, nightOverhead[i]! * lift * hue[i]!)) as Rgb;
+  const horizon = greyed(horizonDay, litGrey).map((v, i) => Math.max(v * lit, nightRing[i]! * lift * hue[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.

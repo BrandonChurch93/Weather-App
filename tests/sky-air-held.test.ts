@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { AIR_HELD } from '../src/world/sky/constants';
-import { airHeld, airLit, airLow, exposureOf, fills, holdAir, sunDirect, twilight } from '../src/world/sky/air';
+import { airHeld, airLit, airLitGrey, airLow, exposureOf, fills, greyed, holdAir, sunDirect, twilight } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 
 const RAD = Math.PI / 180;
@@ -157,6 +157,29 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
     // It goes back to 1 at the fall's end, where the night's own light is all there is.
     expect(airLit('snow', -18)).toBe(1);
     expect(airLit('snow', -19)).toBe(1);
+    // The fills at the picture's hour and by day are the same with the kind named as with none.
+    holdAir('snow');
+    for (const deg of [-1.776, 12]) expect(fills(deg, 1600, undefined, undefined, 0, 0, [0, 0, 0], 'snow')).toEqual(fills(deg, 1600));
+  });
+  it('draws that light toward its own grey by the kind\'s row, so the hero cloud loses its blue evenly, and by nothing at its own hour, by day and by night', () => {
+    const row = AIR_HELD.byKind.snow!.litGrey!;
+    expect(row).toHaveLength(9);
+    expect(row[0]).toBe(0);
+    for (const v of row) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(0.6); }
+    // 0 at the row's first height and over it, at the fall's end and under it, and in a kind with no row.
+    for (const deg of [20, 0, -1.776, -2.9, -18, -19, -20.28, -40]) expect(airLitGrey('snow', deg)).toBe(0);
+    for (const kind of ['rain', 'clear', null, undefined]) expect(airLitGrey(kind, -8.16)).toBe(0);
+    expect(airLitGrey('snow', -8.16)).toBeGreaterThan(row[3]!);
+    expect(airLitGrey('snow', -8.16)).toBeLessThan(row[4]!);
+    // No step: a tenth of a degree moves the share by less than 0.02 all down the fall.
+    for (let deg = -2.9; deg > -18; deg -= 0.1) expect(Math.abs(airLitGrey('snow', deg) - airLitGrey('snow', deg - 0.1))).toBeLessThan(0.02);
+    // What it takes from the blue it gives to the red: the light's own luminance stands, and at 0 the light is the same array.
+    const luma = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    const light: [number, number, number] = [0.2, 0.5, 1.0], g = greyed(light, airLitGrey('snow', -8.16));
+    expect(luma(g)).toBeCloseTo(luma(light), 12);
+    expect(g[2]).toBeLessThan(light[2]);
+    expect(g[0]).toBeGreaterThan(light[0]);
+    expect(greyed(light, 0)).toBe(light);
     // The fills at the picture's hour and by day are the same with the kind named as with none.
     holdAir('snow');
     for (const deg of [-1.776, 12]) expect(fills(deg, 1600, undefined, undefined, 0, 0, [0, 0, 0], 'snow')).toEqual(fills(deg, 1600));

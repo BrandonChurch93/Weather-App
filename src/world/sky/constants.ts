@@ -342,6 +342,15 @@ export const NIGHT_HELD = {
  * to the settled night's 78 91 122). AUTHORED on those frames from one draw at 1.4 throughout; with the row the
  * body shows 101 142 188, 85 127 175, 83 116 162, 81 105 150, hue 211, 211, 215, 218. Its red stays the night's:
  * the air's light has next to none.
+ * litGrey (the lead's word of 4:22 PM MT, Dec 14, 2026, "not passed while the cloud's saturation hump stands",
+ * LAB): the share by which that same light on the things is drawn toward its own grey (its luminance, so the
+ * light's level stands), at the same even steps down the fall and 0 at its end. With lit alone the hero cloud
+ * stood a brighter blue in the dusk than at sunset (MEASURED, Desktop, text off, saturation of its box at +15,
+ * +30, +45, +65, +80, +110: 0.44, 0.47, 0.51, 0.48, 0.44, 0.36, against an even fall's 0.44, 0.43, 0.42, 0.40, 0.39,
+ * 0.36). FITTED on four draws of the row; with it the box shows 0.44, 0.43, 0.40, 0.39, 0.39, 0.36 and its body
+ * 105 140 182, 95 123 159, 86 110 142, 80 100 132 at +30 to +80. Where the greyed light falls under the night's
+ * own, the night's own is what shows, so the cloud meets the settled night's colour without a step. The frame's
+ * mean fell by up to 0.69 of a level with it, and the heights above are FITTED again with it in.
  * The exposure curve, the stars and the Moon are not touched.
  */
 export const AIR_HELD = {
@@ -349,15 +358,16 @@ export const AIR_HELD = {
     snow: {
       deg: [-2.9, -20.28] as readonly [number, number],
       at: [-2.96, -3.14, -3.32, -3.49, -3.67, -3.85, -4.03, -4.2, -4.38, -4.56, -4.74, -4.92, -5.09, -5.27, -5.45, -5.63, -5.81, -5.99, -6.17, -6.35, -6.53, -6.71, -6.89, -7.07, -7.25, -7.43, -7.61, -7.79, -7.98, -8.16, -8.34, -8.52, -8.7, -8.89, -9.07, -9.25, -9.43, -9.62, -9.8, -9.98, -10.9, -11.83, -12.75, -13.68, -14.62, -15.55, -16.49, -17.43, -18.38, -19.33] as readonly number[],
-      keep: [0.9878, 0.9582, 0.9273, 0.8997, 0.8695, 0.8409, 0.8124, 0.7878, 0.7668, 0.7479, 0.7332, 0.7233, 0.7194, 0.7146, 0.7103, 0.7067, 0.7051, 0.7018, 0.6985, 0.6949, 0.6698, 0.6394, 0.6094, 0.5796, 0.552, 0.5224, 0.4917, 0.4598, 0.4293, 0.4182, 0.4091, 0.3978, 0.3866, 0.3748, 0.3638, 0.3529, 0.3446, 0.3334, 0.3262, 0.3189, 0.2825, 0.2505, 0.2185, 0.193, 0.1623, 0.1361, 0.1115, 0.0819, 0.0512, 0.0252] as readonly number[],
+      keep: [0.9879, 0.9584, 0.9277, 0.9003, 0.8704, 0.842, 0.8136, 0.7892, 0.7683, 0.7496, 0.7353, 0.7256, 0.7221, 0.7177, 0.7139, 0.7107, 0.7094, 0.7065, 0.7036, 0.7004, 0.6756, 0.6456, 0.6159, 0.5865, 0.5591, 0.5296, 0.5, 0.4697, 0.4414, 0.4306, 0.4219, 0.4109, 0.4001, 0.3887, 0.378, 0.3675, 0.3595, 0.3486, 0.3414, 0.3342, 0.2981, 0.2661, 0.2338, 0.2076, 0.1747, 0.1444, 0.1114, 0.082, 0.0512, 0.0252] as readonly number[],
       keepByLayout: {
-        ipad: [0.9861, 0.9531, 0.9191, 0.8881, 0.8557, 0.8243, 0.7929, 0.7664, 0.7435, 0.7238, 0.7085, 0.6985, 0.6947, 0.6909, 0.6877, 0.6854, 0.6846, 0.6828, 0.681, 0.6789, 0.6518, 0.6195, 0.5874, 0.5559, 0.5262, 0.4944, 0.4616, 0.427, 0.3947, 0.3844, 0.3753, 0.3647, 0.3543, 0.3431, 0.3328, 0.3226, 0.3144, 0.3038, 0.2973, 0.291, 0.2586, 0.2292, 0.1992, 0.173, 0.1443, 0.119, 0.0919, 0.0652, 0.0395, 0.0194],
-        iphone: [0.9866, 0.9537, 0.9206, 0.8894, 0.8571, 0.8256, 0.7949, 0.7693, 0.7466, 0.7272, 0.7121, 0.703, 0.699, 0.6955, 0.6926, 0.6907, 0.69, 0.6889, 0.6876, 0.6862, 0.6594, 0.6281, 0.597, 0.5666, 0.5372, 0.5064, 0.4742, 0.4407, 0.4084, 0.3981, 0.3886, 0.3781, 0.3676, 0.3565, 0.3458, 0.3353, 0.3267, 0.3159, 0.3096, 0.3032, 0.27, 0.2392, 0.2078, 0.1786, 0.1493, 0.124, 0.0974, 0.0683, 0.0408, 0.0204],
+        ipad: [0.9862, 0.9533, 0.9195, 0.8887, 0.8565, 0.8253, 0.794, 0.7677, 0.7449, 0.7254, 0.7104, 0.7007, 0.6975, 0.6941, 0.6912, 0.6893, 0.6889, 0.6875, 0.6861, 0.6844, 0.6576, 0.6255, 0.5938, 0.5626, 0.5332, 0.502, 0.4705, 0.4381, 0.4067, 0.3966, 0.3878, 0.3774, 0.3672, 0.3563, 0.3462, 0.3363, 0.3283, 0.3179, 0.3113, 0.3051, 0.2727, 0.2431, 0.2126, 0.1848, 0.1542, 0.1229, 0.0917, 0.0653, 0.0395, 0.0194],
+        iphone: [0.9867, 0.954, 0.921, 0.8901, 0.8579, 0.8266, 0.7961, 0.7706, 0.7481, 0.7289, 0.7144, 0.7057, 0.702, 0.6989, 0.6964, 0.6949, 0.6946, 0.6941, 0.6932, 0.6922, 0.6658, 0.6347, 0.604, 0.5738, 0.5448, 0.5146, 0.4837, 0.4525, 0.4223, 0.4121, 0.4029, 0.3927, 0.3825, 0.3717, 0.3613, 0.3512, 0.3429, 0.3324, 0.3261, 0.3197, 0.2868, 0.2557, 0.2238, 0.193, 0.1616, 0.131, 0.0976, 0.0684, 0.0408, 0.0203],
       } as Readonly<Record<string, readonly number[]>>,
       low: [0, 0.085, 0.17, 0.26, 0.31, 0.37, 0.41, 0.46, 0.5] as readonly number[],
       lit: [1, 1.1, 1.2, 1.38, 1.5, 1.65, 1.8, 2, 2] as readonly number[],
+      litGrey: [0, 0.08, 0.215, 0.38, 0.45, 0.48, 0.47, 0.43, 0.22] as readonly number[],
     },
-  } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>>; readonly low?: readonly number[]; readonly lit?: readonly number[] }>>,
+  } as Readonly<Record<string, { readonly deg: readonly [number, number]; readonly at: readonly number[]; readonly keep: readonly number[]; readonly keepByLayout: Readonly<Record<string, readonly number[]>>; readonly low?: readonly number[]; readonly lit?: readonly number[]; readonly litGrey?: readonly number[] }>>,
   greyUp: 0.03,
 } as const;
 
