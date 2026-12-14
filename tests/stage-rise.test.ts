@@ -14,7 +14,7 @@ import type { Staged } from '../src/scenes/contract';
 import { PLATE_DRAUGHT_SHARE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { ROD } from '../src/world/stage/settings';
-import { CROWN_AT_SEA_WAY, CROWN_ROUND_KEY, CROWN_SEEN_OF_PLATE } from '../src/motion/settings';
+import { CROSSING_KEY, CROSSING_WHOLE_OF_PLATE, CROWN_AT_SEA_WAY, CROWN_ROUND_KEY, CROWN_SEEN_OF_PLATE } from '../src/motion/settings';
 import { timeOfWay } from '../src/motion/ease';
 
 const config = loadConfig();
@@ -27,7 +27,7 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
   });
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
-type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] }; arrival?: { opacity: number } };
+type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] }; arrival?: { opacity: number }; values: Record<string, unknown> };
 type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
 /** The most frames an icon may have neither plate nor crown drawn under it (the lead's D1797 (3): aim 0 to 2, cap 6; the frames are the water seat's ring to carry, D1798). */
@@ -183,6 +183,33 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('the crossing off the f
       said.push(`${start.name} ${way} ${counts.join(',')}`);
     }
     console.info(`${layout} bare frames by start, days 0 to 6: ${said.join('; ')}`);
+    expect(wrong).toEqual([]);
+  });
+  // LAB ONLY (the water seat's ask of Dec 14, 2026, 10:43 AM MT; src/motion/settings.ts, `CROSSING_KEY`): the share the water's ring from the plate's rim is keyed to.
+  it('the crossing\'s share on a crown: 0 with the plate\'s top over the sea, more on every frame from the one the plate\'s top is under, 1 where the sea cuts the crown 0.45 of its plate, the mirror back, at every start', () => {
+    const wrong: string[] = [];
+    for (const start of STARTS) for (const way of ['there', 'back'] as const) {
+      const staged = way === 'there' ? frames('/?kind=rain', '/week?kind=rain', layout, start.late, start.aBar, CROSSING_SHARES) : frames('/week?kind=rain', '/?kind=rain', layout, start.late, start.aBar, [1 - CROSSING_SHARES[1], 1 - CROSSING_SHARES[0]]);
+      const run = way === 'there' ? staged : [...staged].reverse();
+      for (let day = 0; day < DAYS; day += 1) {
+        let before = 0;
+        run.forEach((frame, f) => {
+          const plate = find(frame, `now.plate.${day}`), crown = find(frame, `week.pillar.${day}`);
+          const share = crown?.values[CROSSING_KEY];
+          const at = `${start.name} ${way} day ${day} frame ${f}`;
+          if (crown === undefined) { if (before > 0) wrong.push(`${at}: the crown is not staged after its share was ${before}`); return; }
+          if (typeof share !== 'number') { wrong.push(`${at}: no share on the crown`); return; }
+          const plateOver = plate !== undefined && seenShare(plate) > 0 && drawnTopOf(plate) > 0;
+          if (plateOver && share !== 0) wrong.push(`${at}: ${share} with the plate's top over the sea`);
+          if (!plateOver && before < 1 && share <= before && f > 0) wrong.push(`${at}: ${share} after ${before}, it does not move`);
+          if (share < before) wrong.push(`${at}: ${share} after ${before}, it turns back`);
+          const cut = motion.cutWideOf(crown as never), wide = plate ? plate.box[0] * plate.at.scale[0] : Number.NaN;
+          if (plate && (share >= 1) !== (cut >= CROSSING_WHOLE_OF_PLATE * wide - 1e-9)) wrong.push(`${at}: share ${share} with the sea's cut ${cut / wide} of the plate`);
+          before = share;
+        });
+        if (before < 1) wrong.push(`${start.name} ${way} day ${day}: the share ends at ${before}`);
+      }
+    }
     expect(wrong).toEqual([]);
   });
 });

@@ -305,6 +305,16 @@ export const PLATE_FACE_UNDER_WIDE = 0.012;
  * after a tall one.
  */
 export const CROWN_SEEN_OF_PLATE = 0.35;
+/**
+ * LAB ONLY (the water seat's ask of Dec 14, 2026, 10:43 AM MT, for its ring from the plate's rim; the lead's D1798 and D1809 (1)): THE
+ * CROSSING'S SHARE on a crown of the sea, the value `CROSSING_KEY` on the staged pillar while a move stages it. 0 with the crown's top at
+ * the sea or under it (the plate's top goes under a tenth of a frame before the break, moves.ts, so 0 is the frame the plate's top goes
+ * under); then it goes by the height of the crown's top over the sea, which moves on every frame; 1 from where the sea cuts the crown
+ * `CROSSING_WHOLE_OF_PLATE` of its plate's width (the lead's aim for a crown seen wide, D1797 (3)). The way back is the mirror by place.
+ * No frame number is in it. It draws nothing of the stage's own.
+ */
+export const CROSSING_KEY = 'crossing';
+export const CROSSING_WHOLE_OF_PLATE = 0.45;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**
