@@ -101,7 +101,7 @@ describe('the veil before the Moon (D687, D790, D819)', () => {
 
   it("is drawn by a kind's drawer only in a frame with that kind's own row: Haze's veil never lies over Smoke's Moon or the Moon screen's ball", () => {
     const haze = readFileSync(new URL('../src/world/haze/index.ts', import.meta.url), 'utf8');
-    expect(haze).toContain('if (pass.name === VEIL.pass) { if (pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze); return; }');
+    expect(haze).toContain('if (late && pass.objects.length > 0) last.draws += veil.draw(pass, VEIL.kinds.haze);');
     expect(readFileSync(new URL('../src/world/haze/veil.ts', import.meta.url), 'utf8')).toContain("if (typeof object.values.show !== 'number') continue;");
     const smoke = readFileSync(new URL('../src/world/smoke/index.ts', import.meta.url), 'utf8');
     expect(smoke.indexOf('if (pass.objects.length === 0 || !lit()) return;')).toBeGreaterThan(-1);
