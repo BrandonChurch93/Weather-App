@@ -129,26 +129,37 @@ export function eventGrow(layout: Group3Layout, event: string | undefined, width
   return textSizeIn(labelWide(event, type), room, f);
 }
 
+/** The room between the close button's foot and the bar's foot, reference px. */
+export const BAR_CLEAR = 4;
+
+/** How far under the place where the scrolling words are gone they stand whole again, reference px. */
+export const BAR_FADE = 10;
+
 /**
- * The held bar of the sheet: the close button stays at the sheet's top right while its words scroll, so words that
- * scroll stop under a bar as high as the button and `EVENT_CLOSE_CLEAR` more, and the warning's name is held in it
- * (drawn there only once the words have scrolled, the name in the words by then under the clip).
- * FOUND Dec 13, 2026, on Short 667 x 375 at the text size 1.3, scrolled 150 px: a fact's label passed under the
- * button's ring, and at every size the lines of text did. `bar`: the bar's foot under the sheet's top; `first`:
- * the top of the first line that scrolls (the place), both reference px.
+ * The held bar of the sheet: the close button stays at the sheet's top right while its words scroll, so the words
+ * that scroll are gone at the bar's foot, `BAR_CLEAR` under the button's, and the warning's name is held in the bar
+ * (drawn there only once the words have scrolled, the name in the words gone by then). FOUND Dec 13, 2026, on Short
+ * 667 x 375 at the text size 1.3, scrolled 150 px: a fact's label passed under the button's ring, and at every size
+ * the lines of text did. `bar`: the bar's foot under the sheet's top; `first`: the top of the first line that
+ * scrolls (the place), both reference px.
  */
 export function sheetBar(layout: Group3Layout, f: number): { bar: number; first: number } {
   const at = SHEET[layout];
-  return { bar: at.closeIn + at.close + EVENT_CLOSE_CLEAR, first: at.heading + headingAt(layout, f).place };
+  return { bar: at.closeIn + at.close + BAR_CLEAR, first: at.heading + headingAt(layout, f).place };
 }
 
 /**
- * The clip of the scrolling words, px of the frame, `scrolled` px down: none at rest (the sheet as the pictures have
- * it), then from the sheet's top to the first scrolling line's top, lower by each px scrolled, to the bar's foot.
- * It is set on the words, which have moved up by `scrolled`, so it is that much further down their own box.
+ * The mask of the scrolling words, px of the frame, `scrolled` px down: none at rest (the sheet as the pictures
+ * have it). Scrolled, the words are gone above a line and whole `fade` under it, with no hard edge between. The
+ * line starts `fade` above the first scrolling line's top, so the first px scrolled takes nothing from it, and goes
+ * down by each px scrolled to the bar's foot. It is set on the words, which have moved up by `scrolled`, so it
+ * stands that much further down their own box.
  */
-export function barClip(scrolled: number, first: number, bar: number): string {
-  return scrolled > 0 ? `inset(${scrolled + Math.min(bar, Math.min(first, bar) + scrolled)}px 0 0 0)` : '';
+export function barFade(scrolled: number, first: number, bar: number, fade: number): string {
+  if (!(scrolled > 0)) return '';
+  const px2 = (n: number): number => Math.round(n * 100) / 100;
+  const gone = scrolled + Math.min(bar, first - fade + scrolled);
+  return `linear-gradient(to bottom, transparent ${px2(gone)}px, #000 ${px2(gone + fade)}px)`;
 }
 
 /** The word before the time in the office line (section 4, part 7). */
@@ -212,10 +223,18 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const [drag, setDrag] = useState(sheetHeld);
   const held = useRef<{ pointer: number; from: number; start: number } | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  // The words that scroll, clipped under the held bar as they do (`barClip`).
+  // The words that scroll, masked under the held bar as they do (`barFade`), and the held name, drawn only then.
+  // Both are set in the scroll's own turn, so the name in the words goes and the held one comes in one frame.
   const scrolling = useRef<HTMLDivElement>(null);
-  // Whether they have scrolled: the held name is drawn only then.
-  const [scrolled, setScrolled] = useState(false);
+  const holding = useRef<HTMLSpanElement>(null);
+  const onScroll = (top: number): void => {
+    const mask = barFade(top, px(bar.first), px(bar.bar), px(BAR_FADE));
+    if (scrolling.current !== null) {
+      scrolling.current.style.maskImage = mask;
+      scrolling.current.style.setProperty('-webkit-mask-image', mask);
+    }
+    if (holding.current !== null) holding.current.style.display = top > 0 ? '' : 'none';
+  };
   // The three tops of R30 are the frame's (`src/ui/frame/sheet.ts`), in px of this frame.
   const rest = sheetTop(frame, 'rest');
   const up = sheetTop(frame, 'raised') - rest;
@@ -321,13 +340,13 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       </span>
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
-      {/* The held bar (`sheetBar`): once the words scroll, the warning's name stands here beside the close button and the words stop under the bar. At rest it is not drawn, so the sheet at rest is the one it was, px for px. */}
-      {scrolled && words.event !== undefined ? (
-        <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
+      {/* The held bar (`sheetBar`): once the words scroll, the warning's name stands here beside the close button and the words are gone at the bar's foot. At rest it is not drawn (`display: none`), so the sheet at rest is the one it was, px for px. */}
+      {words.event !== undefined ? (
+        <span ref={holding} className={styles.at} style={{ display: 'none', left: px(at.pad), top: px(at.heading), pointerEvents: 'none', ...(type < 1 ? { opacity: type } : null) }} aria-hidden="true" data-sheet-name="">
           <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} show="name" />
         </span>
       ) : null}
-      <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning} onScroll={(event) => { const top = event.currentTarget.scrollTop; if (scrolling.current !== null) scrolling.current.style.clipPath = barClip(top, px(bar.first), px(bar.bar)); setScrolled(top > 0); }}>
+      <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning} onScroll={(event) => onScroll(event.currentTarget.scrollTop)}>
         <div ref={scrolling} data-sheet-words="">
         <div className={styles.top} style={{ height: px(head.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
