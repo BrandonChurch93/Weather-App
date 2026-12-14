@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { ease, form, timeOfWay, unform, type EaseWord } from './ease';
-import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, CROWN_ROUND_KEY, PLATE_DRAWS_IN, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, CROWN_AT_SEA_WAY, FORM_BEATS, HALF_TURN_DEG, HELD_LEAVES_SOFT, HELD_OWN_RISE, HELD_TURN_M, HELD_TURN_OPENS_BY, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, HELD_ACROSS, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -230,30 +230,6 @@ export const HELD_LIFT = 'liftedM';
  * the ground in this one value, metres (x, then z), on every frame it stands off that place (at rest it has no such value): the family counts an icon's way off its plate from there, not from the gliding plate.
  */
 export const REST_AT = 'restAt';
-/**
- * LAB ONLY (the lead's D1618 term c, Dec 14, 2026; kit/FAULTS.md row 594): how wide a plate is drawn while its own crown rises through
- * it, in times of its own width, on every frame that is not 1 (`discWide`). The stage's word on the plate; its box and its scale are
- * as staged, so what stands over the plate is sized and placed as before (the family's `standOf`).
- */
-export const DRAWN_WIDE = 'drawnWide';
-/** What of a crown a plate over it is drawn by: the crown's top over the sea, its radius and the height of its rounding, metres, and how far it has come of its way from where it starts to the sea (1 at the sea and over it; the same share for every crown of a row on one frame). */
-export type CrownUnder = { readonly overM: number; readonly radiusM: number; readonly roundM: number; readonly toSea: Share };
-/**
- * LAB ONLY (D1618 term c; the next form of D1653): the plate's disc draws in to its crown (settings.ts, `PLATE_DRAWS_IN`).
- * `plateRadiusM`: its own radius. While the crown comes up to the sea the disc draws in, eased at both ends, from its own width (the
- * crown `fromShare` of its way to the sea) to `leastOfCrown` of its crown's radius (the crown at the sea): the whole row by one
- * share, so the seven draw in together. From there it holds that width: the crown's cap comes up through a disc already gathered
- * to the crown's middle, and the disc is inside the dome once the dome stands a few millimetres over the plate's top.
- */
-export const discWide = (crown: CrownUnder, plateRadiusM: number): number => {
-  const least = Math.min(1, (crown.radiusM * PLATE_DRAWS_IN.leastOfCrown) / plateRadiusM);
-  return 1 + (least - 1) * ease('swell', clamp01((crown.toSea - PLATE_DRAWS_IN.fromShare) / (1 - PLATE_DRAWS_IN.fromShare)));
-};
-/** A plate as posed, with its drawn width written on it (`DRAWN_WIDE`) by the crown under it, or itself where it is drawn as wide as it is. */
-const widened = (one: MovedObject, crown: CrownUnder | null): MovedObject => {
-  const wide = crown === null ? 1 : discWide(crown, (one.box[0] * one.at.scale[0]) / 2);
-  return wide === 1 ? one : { ...one, values: { ...one.values, [DRAWN_WIDE]: wide } };
-};
 /** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
 export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
@@ -330,8 +306,11 @@ function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArri
   if (!arrival) return undefined;
   return { ...arrival, vapour: mix(arrival.vapour, WHOLE.vapour, place), glass: mix(arrival.glass, WHOLE.glass, place), opacity: mix(arrival.opacity, WHOLE.opacity, place) };
 }
-/** How far a thing of the sea is seen, 0 to 1, by how far down its way it is (travellers.ts, `goneWays`): whole with none named. */
-const seenAt = (gone: readonly [number, number] | null, down: Share): Share => (gone ? 1 - ease('swell', (down - gone[0]) / (gone[1] - gone[0])) : 1); // LAB ONLY (D1618 term a): soft at both ends, so no one frame takes a tenth of the plate
+/**
+ * Whether a thing of the sea is drawn where it stands (travellers.ts, `topUnder`; the lead's D1722): 1 while its drawn top stands
+ * over the sea, 0 from the frame that top is under. By place alone: nothing between, so it neither thins nor fades.
+ */
+const seenOver = (one: MovedObject, topUnderM: number | null): Share => (topUnderM === null || one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2 - topUnderM > 0 ? 1 : 0);
 /** An arrival with its opacity taken down to a share of itself; whole and untouched at 1. */
 const faded = (arrival: ObjectArrival | undefined, seen: Share): ObjectArrival | undefined => (seen >= 1 ? arrival : { ...(arrival ?? WHOLE), opacity: (arrival?.opacity ?? 1) * seen });
 const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): MovedObject => {
@@ -523,7 +502,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
   /** Where the middle of a thing of the sea stands when it has sunk `deepM` under (its top that far under the sea, less what stands over its box). */
   const sunkY = (one: MovedObject, deepM: number): number => { const over = one.values[OVER_BOX_KEY]; return -(one.box[1] * one.at.scale[1]) / 2 - deepM - (typeof over === 'number' ? over : 0); };
-  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; gone: readonly [number, number] | null; crown: CrownUnder | null; rest: readonly [number, number] | null } | null => {
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean, rising: boolean): { way: Share; across: Share; here: Vec3; under: Vec3; topUnderM: number | null; rest: readonly [number, number] | null } | null => {
     if (taken) return null;
     for (const thing of OF_THE_SEA) {
       const number = numberIn(thing.id, object.id);
@@ -532,27 +511,21 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const beneath = thing.beneath === null ? undefined : other.get(idOf(thing.beneath, number));
       const at = beneath ? beneath.at.position : object.at.position;
       // A thing that rises beneath another starts a share of its own height under the sea, so every crown breaks the water at one share of the way whatever its height.
-      const tall = object.box[1] * object.at.scale[1], deep = thing.beneath === null ? thing.underM ?? UNDER_SEA_M : tall * UNDER_SEA_SHARE;
+      // LAB ONLY (the lead's D1722, Dec 14, 2026; row 594): a thing with a drawn top named (`topUnder`, and `faceUnderWide` where its
+      // top is a dished face under a rim) sinks until that top is as far under the sea as it stood over it at rest, so the top meets
+      // the sea at half its way on every layout.
+      const tall = object.box[1] * object.at.scale[1], topUnderM = thing.topUnder === undefined ? null : thing.topUnder * tall + (thing.faceUnderWide ?? 0) * object.box[0] * object.at.scale[0];
+      const deep = thing.beneath !== null ? tall * UNDER_SEA_SHARE : topUnderM !== null ? object.at.position[1] + tall / 2 - 2 * topUnderM : thing.underM ?? UNDER_SEA_M;
       // LAB (the lead's D1424, Dec 13, 2026): a thing of the sea that another rises beneath GOES WITH IT across the ground from the
       // way's first frame, so what is held stands over it and over the crown both, and the pair and the crown go across by the
       // traveller's whole way (main's places at every frame).
       const above = thing.beneath === null ? OF_THE_SEA.find((one) => one.beneath === thing.id) : undefined, top = above ? other.get(idOf(above.id, number)) : undefined;
-      // NEXT FORM (the lead's D1653, Dec 14, 2026): it KEEPS ITS CROWN'S AXIS to its last frame. It had left the crown from the
-      // frame the crown broke the sea, by the share a held thing leaves by (`acrossOf`): MEASURED on 10c4dc40f, iPad, a plate still
-      // 0.55 seen stood 18 mm off its crown's axis at frame 88 and 55 mm at frame 94, a faint disc beside the dome.
+      // (the lead's D1653, Dec 14, 2026): it KEEPS ITS CROWN'S AXIS to its last frame.
       const topWay = top ? wayOf(above!.traveller) : null;
       const goes = (k: 0 | 2): number => (topWay === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay) : mix(at[k], top!.at.position[k], topWay));
       const x = goes(0), z = goes(2);
-      // LAB ONLY (D1618, row 594): what a crown rises beneath is drawn in to that crown's foot (`discWide`), each plate by its own crown,
-      // there and back. ONE reading of a sunk thing's height (`sunkY`) for the plate's pose, the crown's pose and the crown's top here
-      // (KEEPER's term 1 of 2:35 AM MT, Dec 14, 2026: two sums for one height will part).
-      const topTall = top ? top.box[1] * top.at.scale[1] : 0;
-      const topUnder = top ? sunkY(top, topTall * UNDER_SEA_SHARE) : 0;
-      const crown = top && topWay !== null ? (rising ? mix(top.at.position[1], topUnder, topWay) : mix(topUnder, top.at.position[1], topWay)) + topTall / 2 : null;
-      const under = sunkY(object, deep);
-      const round = top ? top.values[CROWN_ROUND_KEY] : undefined, topRadius = top ? (top.box[0] * top.at.scale[0]) / 2 : 0;
-      const crownUnder: CrownUnder | null = crown === null ? null : { overM: crown, radiusM: topRadius, roundM: topRadius * (typeof round === 'number' ? round : 0), toSea: clamp01(1 + crown / (topTall * UNDER_SEA_SHARE)) };
-      return { way, across: way, here: topWay === null ? object.at.position : [x, object.at.position[1], z], under: [x, under, z], gone: thing.goneWays ?? null, crown: crownUnder, rest: topWay === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
+      // ONE reading of a sunk thing's height (`sunkY`) for every pose (KEEPER's term 1 of 2:35 AM MT, Dec 14, 2026: two sums for one height will part).
+      return { way, across: way, here: topWay === null ? object.at.position : [x, object.at.position[1], z], under: [x, sunkY(object, deep), z], topUnderM, rest: topWay === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };
@@ -580,22 +553,24 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // LAB (Dec 13, 2026, FAMILY's read of 6:42 PM MT): its size goes by the traveller's whole way, as its place across does, so size and place are main's at every frame.
       const carried = carriedBetween(old, far.next, far.way, late);
       // Its FOOT is what is held and carried up, since it changes size on the way: a centre held would sink its foot into its plate.
-      // It rides what it stands on at its held end (`on`): by as much as that thing of the sea is under its place on this frame
-      // (`now`), and by as much as it is under when it has sunk (`sunk`).
-      // Two lines for its foot: riding what sinks at its held end, and the line the crown's rise runs on from where what sinks is
-      // under (carried back under the sea before the crown is there). Its foot is on the higher, turned round where they cross.
-      // `HELD_LIFT`: how far its foot stands over where riding what sinks would have it, 0 while it rides. Across the ground it
-      // goes by its own share (`across`).
+      // `on`: what it stands on at its held end. Across the ground it goes by its own share (`across`).
       const held = far.held;
       if (held) {
         const footOf = (one: MovedObject): number => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
         const leaving = held.leaving, [here, there] = leaving ? [old, far.next] : [far.next, old];
         const on = (leaving ? fromById : toById).get(idOf(held.row.on, numberIn(held.row.held, here.id)!)); // the pair's own row: the one its traveller was found by
         const sea = on ? ofTheSea(on, leaving ? toById : fromById, false, !leaving) : null;
-        const sunk = on && sea ? sea.under[1] - on.at.position[1] : 0, now = sunk * (sea ? (leaving ? sea.way : 1 - sea.way) : 0);
-        const sunkFoot = footOf(here) + sunk, riding = footOf(here) + now;
-        const line = leaving ? mix(sunkFoot, footOf(there), held.line) : mix(footOf(there), sunkFoot, held.line);
-        const at = higherTurned(riding, line, HELD_TURN_M, sunk === 0 ? 1 : ease('swell', clamp01(now / sunk / HELD_TURN_OPENS_BY)));
+        // LAB ONLY (the lead's D1722, Dec 14, 2026; row 594): it does NOT ride what sinks under it down. Two lines for its foot: its
+        // own, up from its held end by a share of its whole rise (settings.ts, `HELD_OWN_RISE`), so it goes the move's way on every
+        // frame; and the crown's, from where its foot stands over the sea with the top of what it stood on at the sea (`seaFoot`) to
+        // its foot at the other end, by the crown's rise above the sea. Its foot is on the higher, turned round where they cross: the
+        // crown comes up under it and has it from there to rest. `riding`: where riding what sinks would have its foot (the family
+        // places it from its plate while it is near, so the stage tells how far over that ride it stands, `HELD_LIFT`).
+        const sunk = on && sea ? sea.under[1] - on.at.position[1] : 0, down = sea ? (leaving ? sea.way : 1 - sea.way) : 0, riding = footOf(here) + sunk * down;
+        const seaFoot = on ? footOf(here) - (on.at.position[1] + (on.box[1] * on.at.scale[1]) / 2) : footOf(here);
+        const line = leaving ? mix(seaFoot, footOf(there), held.line) : mix(footOf(there), seaFoot, held.line);
+        const own = footOf(here) + HELD_OWN_RISE * (leaving ? far.way : 1 - far.way) * (footOf(there) - footOf(here));
+        const at = higherTurned(own, line, HELD_TURN_M, sunk === 0 ? 1 : ease('swell', clamp01(down / HELD_TURN_OPENS_BY)));
         const stood = posed(carried, [mix(old.at.position[0], far.next.at.position[0], far.way), at + (carried.box[1] * carried.at.scale[1]) / 2, mix(old.at.position[2], far.next.at.position[2], far.way)]);
         objects.push(withArrival(at - riding > 0 ? { ...stood, values: { ...stood.values, [HELD_LIFT]: at - riding } } : stood, arrives));
       } else objects.push(withArrival(carried, arrives));
@@ -623,11 +598,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const sinks = next ? null : ofTheSea(old, toById, false, false);
     if (sinks) {
-      // A thing that goes out of sight (travellers.ts, `goneWays`) is still staged, unseen (opacity 0), to the move's end: what
-      // stands over it is sized and placed from it for as long as it is near (the family's `standOf`), and a plate that left the
-      // frame's list at its way's end stepped its icon's width in one frame.
-      const seen = seenAt(sinks.gone, sinks.way);
-      if (sinks.way < 1 || sinks.gone) objects.push(withArrival(widened(rested(posed(old, mixHeld(sinks.here, sinks.under, sinks.way, sinks.across)), sinks.rest), sinks.crown), faded(carriedOn(old.arrival, sinks.way), seen)));
+      // A thing that goes under (travellers.ts, `topUnder`) is still staged, not drawn (opacity 0), to the move's end: what stands
+      // over it is sized and placed from it for as long as it is near (the family's `standOf`), and a plate that left the frame's
+      // list at its way's end stepped its icon's width in one frame.
+      const sunk = rested(posed(old, mixHeld(sinks.here, sinks.under, sinks.way, sinks.across)), sinks.rest);
+      if (sinks.way < 1 || sinks.topUnderM !== null) objects.push(withArrival(sunk, faded(carriedOn(old.arrival, sinks.way), seenOver(sunk, sinks.topUnderM))));
       continue;
     }
     if (next) {
@@ -715,8 +690,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     const rises = ofTheSea(next, fromById, false, true);
     if (rises) {
-      const seen = seenAt(rises.gone, 1 - rises.way);
-      if (rises.way > 0 || rises.gone) objects.push(withArrival(widened(rested(posed(next, mixHeld(rises.under, rises.here, rises.way, rises.across)), rises.rest), rises.crown), faded(undefined, seen)));
+      const risen = rested(posed(next, mixHeld(rises.under, rises.here, rises.way, rises.across)), rises.rest);
+      if (rises.way > 0 || rises.topUnderM !== null) objects.push(withArrival(risen, faded(undefined, seenOver(risen, rises.topUnderM))));
       continue;
     }
     if (stops && fallsIn(next)) {

@@ -271,37 +271,24 @@ export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'hea
  */
 export const UNDER_SEA_M = 0.02;
 /**
- * A plate that sinks goes out of sight before the sea meets its face (travellers.ts, `OF_THE_SEA`, `goneWays`; kit/FAULTS.md rows
- * 580 and 594, Dec 13, 2026): whole until the first share of its way down, gone at the second. The plate is drawn a third of its
- * thickness lower than its box (src/scenes/now/settings.ts, `PLATE_DRAUGHT_SHARE`) and its face lies under its rim, so the face
- * meets the sea at 0.578 of the way on Desktop, 0.590 on iPad and 0.592 on iPhone (by the plates' own boxes); the sea cuts what is
- * under it with a hard edge, and a face cut whole in one frame was a dark disc inside a rim that still stood. The crown is at the
- * sea at 0.517 of the plate's way (moves.ts, `WEEK_PLATES_SINK_TIMES` 2), so the plate is still half there on the crown's frame.
+ * THE PLATE SINKS WHOLE (the lead's D1722, Dec 14, 2026; kit/FAULTS.md row 594; kit/spec/MOTION.md line 1143: "the pillars rise out
+ * of the sea beneath them as rigid wholes. The plates sink under the water"). LAB ONLY. A plate is drawn this share of its own
+ * thickness lower than its box (src/scenes/now/settings.ts, `PLATE_DRAUGHT_SHARE`; tests/motion-stage.test.ts holds the two to one
+ * number), so its drawn top stands that far under its box's top. It sinks by place alone, rigid, as wide and as whole as it rests:
+ * seen while that top stands over the sea, and not drawn from the frame that top is under (travellers.ts, `topUnder`). It sinks until
+ * that top is as far under the sea as it stood over it at rest, so the top meets the sea at half its way, where the word `swell`
+ * goes fastest. In place of `PLATE_GONE_WAYS` and `PLATE_DRAWS_IN` (the forms of D1618 and D1653, a plate that went out of sight by
+ * its opacity and drew in to its crown: WITHDRAWN with D1708).
  */
-export const PLATE_GONE_WAYS = [0.18, 0.575] as const; // LAB ONLY (D1618): was 0.47 to 0.57, three frames; see `PLATE_DRAWS_IN`
+export const PLATE_TOP_UNDER_BOX = 0.33;
 /**
- * LAB ONLY (the lead's D1618, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon), in place of `PLATE_GONE_BY_CROWN` (four
- * forms of D1572 a, the last the lab's 2943753e2: each plate out of sight by its own crown over 5 to 7 frames, most step 0.34 of the
- * plate in one frame, an uneven row, a ring round a dome for two frames; NOT PASSED). The lead's terms: (a) a plate's leaving spans 16
- * frames or more and no frame takes more than 0.10 of it; (b) the seven leave together; (c) no frame reads as a saucer under a cap;
- * (d) a plate under half of itself has its crown well out of the sea. So: the seven go out of sight TOGETHER by the plate's own way
- * (`PLATE_GONE_WAYS`, soft at both ends), later than before, the plate sinking more slowly (moves.ts, `WEEK_PLATES_SINK_TIMES`), and
- * each plate's disc draws in to ITS OWN crown (stageMove.ts, `discWide`). `fromShare`: how far of its way up to the sea the crown has
- * come when the disc starts to draw in (the seven by one share: every crown is at the sea on one frame); `least`: the disc's width, in
- * times of its own, from the crown's frame at the sea until its cap stands over the plate's top (the cap comes through a disc already
- * drawn in, not through a whole plate); `over`: from there on the disc's width in times of the crown's at the plate's top (1: the
- * plate's rim lies on the dome). Tried and refused by frames drawn: the disc following the crown's foot at the sea beyond its own
- * width (9e7f7ad7f, iPhone at 2: a saucer wider than the plate on every frame after the cap); the disc drawn in over the last 8 mm
- * under the plate's top by each plate's own crown (045a07f85, Desktop at 1: in over four frames, and the row's discs of unlike widths
- * before any cap is seen). DECIDED BY STAGE, to be ruled by the lead.
- * NEXT FORM (the lead's D1653 and D1665 item 4, Dec 14, 2026; refused by frames drawn on 10c4dc40f: a small cap inside a wide ring
- * of plate like a lid, widest 15.6 mm on Desktop, and the disc's width up by 0.204 of itself in a frame where it followed the dome
- * out). `leastOfCrown`: the disc's radius at the crown's frame at the sea as a share of ITS CROWN'S radius, so the disc is one size
- * in metres on the three layouts (their plates are 55, 59 and 80 mm wide over crowns of 100 mm). The disc holds that width from
- * there until it is out of sight: it does not follow the dome out again (`least` and `over` are gone), so its width changes one
- * way only on each way of the move.
+ * LAB ONLY (the lead's D1722; row 594). The plate's top is a dished face under a rolled rim: the face lies this share of the plate's
+ * WIDTH under the rim's crown (src/world/family/settings.ts, `PLATE.dishDepthShare`; tests/stage-rise.test.ts holds the two to one
+ * number). The top that counts for its sink is that face. SEEN on stills of the first cut of this form at 2 to 1 (iPhone, F78): with
+ * the rim's crown as the top, the frame before the plate was under had the sea over the face and the rim still out, a dark disc in a
+ * bare white ring. With the face, the plate is drawn whole on its last frame over the sea and not at all on the next.
  */
-export const PLATE_DRAWS_IN = { fromShare: 0, leastOfCrown: 0.3 } as const;
+export const PLATE_FACE_UNDER_WIDE = 0.012;
 /** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-rise.test.ts). */
 export const CROWN_ROUND_KEY = 'round';
 /**
@@ -319,18 +306,23 @@ export const UNDER_SEA_SHARE = 0.02 / 0.41;
  */
 export const CROWN_AT_SEA_WAY = UNDER_SEA_SHARE / (1 + UNDER_SEA_SHARE);
 /**
- * A held thing's foot is handed from what sinks under it to what rises under it (travellers.ts, `HELD_ACROSS`): the height, in
- * metres, over which its path turns from the one to the other (stageMove.ts, `higherTurned`). The plate ends its sinking at rest
- * and the crown comes to the sea at about 2 mm a frame, so at 0 the foot's step went -0.16, +0.94, +2.2 mm in three frames, a bend
- * in one frame (the lead's D1167 of 9:15 AM MT, Dec 13, 2026, term a: "the icon's height must be continuous in value and in slope
- * across 79 to 81"). At 0.018 the turn is spread over about twelve frames and the foot is 3 mm over the glass where the two are level;
- * at 0.012 the foot's bend was 0.6 mm a frame a frame on Desktop's tallest day, at the test's own bound.
+ * A HELD THING GOES ITS MOVE'S WAY ON EVERY FRAME (the lead's D1722, Dec 14, 2026; LAB ONLY): from the lift's first frame its foot
+ * rises on a line of its own, this share of its whole rise by the traveller's way, and never rides what sinks under it down. The
+ * crown comes up under it faster and takes it: from there its foot is the crown's line to rest (stageMove.ts, the higher of the two).
+ * At 1 it is main's law and the crown has it only at rest; at 0 it would stand still over the water while the plate leaves.
  */
-export const HELD_TURN_M = 0.018;
+export const HELD_OWN_RISE = 0.4;
+/**
+ * The height, in metres, over which a held thing's path turns from its own line to the crown's (stageMove.ts, `higherTurned`), so
+ * its height is continuous in value and in slope where the crown takes it (the lead's D1167 of 9:15 AM MT, Dec 13, 2026, term a).
+ * Its foot stands a sixth of this over the crown's line on the frame the two are level and is on the line once the line is this
+ * far over its own. It was 0.018 when the foot was handed from a plate that sank under it (a slope of 2 mm a frame to turn).
+ */
+export const HELD_TURN_M = 0.008;
 /**
  * The turn is shut at rest and opens over this share of the way of what sinks under the held thing (on the word `swell`), so the
- * foot at rest is its own to the bit: a short pillar starts so little under the sea that its line stands within `HELD_TURN_M` of
- * the foot before anything moves (iPad and iPhone, the showcase's day 5: 0.2 and 0.8 millionths of a metre off at rest).
+ * foot at rest is its own to the bit: a short pillar starts so little under the sea that its line stands near the foot before
+ * anything moves.
  */
 export const HELD_TURN_OPENS_BY = 0.15;
 /**

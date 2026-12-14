@@ -3,7 +3,8 @@
 // sea; the pillar stands under its icon on every frame; the icon's foot is never under the pillar's top; going back is the
 // mirror. With STAGE_RISE_ROWS set to a folder, the frame's own numbers are written there (the lab's rows; nothing else reads them).
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { HELD_TURN_M } from '../src/motion/settings';
+import { HELD_TURN_M, PLATE_FACE_UNDER_WIDE, PLATE_TOP_UNDER_BOX } from '../src/motion/settings';
+import { PLATE } from '../src/world/family/settings';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
@@ -12,7 +13,6 @@ import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { PLATE_DRAUGHT_SHARE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { plateTop } from '../src/world/family/geometry';
 import { ROD } from '../src/world/stage/settings';
 import { CROWN_ROUND_KEY } from '../src/motion/settings';
 
@@ -29,19 +29,11 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
 type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] }; arrival?: { opacity: number } };
 type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
-/** How near in height the plate's top and the crown's top stand on the frame the crown first stands over the plate, metres (the crown rises 2 to 2.6 mm a frame there). */
-const MEET_M = 0.003;
-/**
- * Glass that is seen: a plate cut by the sea, or a crown, with its top this far over the sea, metres. SEEN on stills of the first
- * cell F at 1 to 1 (iPhone and iPad): a plate with its top 2.8 mm up is a faint ring, at 1.7 mm it is not seen; a crown 0.9 mm up is
- * a small bright pill, at 2.9 mm a cap.
- */
-const SEEN_M = 0.0028;
-/** A plate going out of sight (src/motion/settings.ts, `PLATE_GONE_WAYS`) counts as glass that is seen while it has this share of its opacity or more. */
-const PLATE_SEEN_SHARE = 0.25;
+/** The most frames an icon may have neither plate nor crown under it (the lead's D1722: 6 is the cap, not the aim). */
+const BARE_FRAMES_MOST = 6;
 const seenShare = (one: Placed): number => one.arrival?.opacity ?? 1;
-/** How high the plate's face is drawn over the sea, metres: the family draws the plate its draught lower than its box, and the face lies under the rim (src/world/family/index.ts, `plateAt`; geometry.ts, `plateTop`). */
-const faceOf = (plate: Placed): number => { const wide = plate.box[0] * plate.at.scale[0], thick = plate.box[1] * plate.at.scale[1]; return plate.at.position[1] - PLATE_DRAUGHT_SHARE * thick + plateTop(wide, thick).floor; };
+/** The plate's drawn top over the sea, metres, its dished face (`PLATE_FACE_UNDER_WIDE` of its width under the rim): the family draws the plate its draught lower than its box (src/world/family/index.ts, `plateAt`), and the stage sinks it by that top (src/motion/settings.ts, `PLATE_TOP_UNDER_BOX`). */
+const drawnTopOf = (plate: Placed): number => plate.at.position[1] + (plate.box[1] * plate.at.scale[1]) / 2 - PLATE_TOP_UNDER_BOX * plate.box[1] * plate.at.scale[1] - PLATE_FACE_UNDER_WIDE * plate.box[0] * plate.at.scale[0];
 /** The most the icon's foot may bend in one frame, metres a frame a frame: the kink of the first cell F was 1.1 and 1.26 mm at frames 80 and 81; the lift's own bend is under 0.1 mm. */
 const BEND_MOST_M = 0.0006;
 /** Every frame of a move of one bar, 240 to the bar, as the mover stages it. */
@@ -74,41 +66,53 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
     expect(there[FRAMES].share).toBe(1);
   });
 
-  it('until the crown is at the sea the icon stands over its plate and rides it down; the crown passes the plate\'s top at one height; glass that is seen is under the icon on every frame', () => {
-    const wrong: string[] = [];
+  // LAB ONLY (the lead's D1722, Dec 14, 2026; rows 580 and 594; kit/spec/MOTION.md line 1143): the icons rise, the pillars rise out
+  // of the sea beneath them as rigid wholes, the plates sink under the water. An icon may have neither plate nor crown under it for
+  // at most 6 frames, and only while it goes the move's own way on every one of them.
+  it('the plate sinks whole and rigid and is under before the crown breaks the sea; the icon rises on every frame of the lift and rides the crown from the frame the crown has it', () => {
+    const wrong: string[] = [], said: string[] = [];
     const out: unknown[] = [];
     for (let day = 0; day < DAYS; day += 1) {
-      const plateAt = find(there[0], `now.plate.${day}`)!.at.position, overPlate = footOf(iconOf(there[0], day)!) - topOf(find(there[0], `now.plate.${day}`)!);
-      let crowned = -1, left = -1, passed = -1;
+      const first = find(there[0], `now.plate.${day}`)!, overPlate = footOf(iconOf(there[0], day)!) - topOf(first), overCrown = footOf(iconOf(there[FRAMES], day)!) - topOf(find(there[FRAMES], `week.pillar.${day}`)!);
+      let crowned = -1, under = -1, caught = -1, bare = 0, lifts = -1, rests = -1;
       there.forEach((frame, f) => {
         const icon = iconOf(frame, day), pillar = find(frame, `week.pillar.${day}`), plate = find(frame, `now.plate.${day}`);
         if (!icon) { wrong.push(`day ${day}, frame ${f}: no icon`); return; }
-        const under = !pillar || topOf(pillar) < 0;
-        if (!under && crowned < 0) crowned = f;
-        // The plate goes across with the crown that rises beneath it (the lead's D1424), so the icon is measured against its plate where the plate stands at this frame; before, against the plate's place at frame 0.
-        const off = across(icon.at.position, plate ? plate.at.position : plateAt);
-        if (off > NEAR && left < 0) left = f;
-        if (under && off > NEAR) wrong.push(`day ${day}, frame ${f}: the icon is ${off} m off its plate with the crown under the sea`);
-        if (under && !plate) wrong.push(`day ${day}, frame ${f}: no plate and the crown under the sea`);
-        if (Math.max(plate && seenShare(plate) >= PLATE_SEEN_SHARE ? topOf(plate) : -1, pillar ? topOf(pillar) : -1) < SEEN_M) wrong.push(`day ${day}, frame ${f}: no glass that is seen under the icon (the plate's top ${plate ? topOf(plate) : 'gone'} at ${plate ? seenShare(plate) : 0} of its opacity, the crown's ${pillar ? topOf(pillar) : 'none'})`);
-        // The sea's cut never meets the face of a plate that is still seen (rows 580 and 594: the dark block with a straight edge).
-        if (plate && seenShare(plate) > 0 && faceOf(plate) <= 0) wrong.push(`day ${day}, frame ${f}: the sea meets the face of a plate that is seen at ${seenShare(plate)} of its opacity (its face ${faceOf(plate)} m)`);
-        if (passed < 0 && pillar && (!plate || topOf(pillar) >= topOf(plate))) {
-          passed = f;
-          if (!plate || topOf(pillar) - topOf(plate) > MEET_M) wrong.push(`day ${day}, frame ${f}: the crown's top ${topOf(pillar)} m first stands over the plate's ${plate ? topOf(plate) : 'gone'}: they do not meet at one height`);
+        const crownTop = pillar ? topOf(pillar) : -1, drawnTop = plate ? drawnTopOf(plate) : -1, seen = plate ? seenShare(plate) : 0;
+        if (crownTop > 0 && crowned < 0) crowned = f;
+        if (plate) {
+          // Rigid, by place alone: its size is its size at rest, and it is drawn whole or not at all, by its drawn top and the sea.
+          if (plate.at.scale.some((value, i) => Math.abs(value - first.at.scale[i]) > NEAR)) wrong.push(`day ${day}, frame ${f}: the plate's size changes`);
+          if (seen !== (drawnTop > 0 ? 1 : 0)) wrong.push(`day ${day}, frame ${f}: the plate is drawn at ${seen} of its opacity with its drawn top ${drawnTop} m over the sea`);
+          if (f > 0 && topOf(plate) > topOf(find(there[f - 1], `now.plate.${day}`)!) + NEAR) wrong.push(`day ${day}, frame ${f}: the plate comes back up`);
         }
-        if (under && plate && (footOf(icon) - topOf(plate) - overPlate < -NEAR || footOf(icon) - topOf(plate) - overPlate > HELD_TURN_M / 6 + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${footOf(icon) - topOf(plate) - overPlate} m off its height over its plate with the crown under the sea`);
-        if (f < FRAMES / 4 && plate && Math.abs(footOf(icon) - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is off its plate before the lift`);
-        if (plate && seenShare(plate) > 0 && f > FRAMES / 2) wrong.push(`day ${day}, frame ${f}: the plate is still seen in the move's second half`);
+        if (drawnTop <= 0 && under < 0) under = f;
+        if (drawnTop > 0 && under >= 0) wrong.push(`day ${day}, frame ${f}: the plate is over the sea again after frame ${under}`);
+        if (drawnTop > 0 && crownTop > 0) wrong.push(`day ${day}, frame ${f}: the crown is through the sea (${crownTop} m) with the plate still over it (${drawnTop} m)`);
+        const foot = footOf(icon), was = f > 0 ? footOf(iconOf(there[f - 1], day)!) : foot;
+        if (foot < was - NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot turns back (${was} to ${foot})`);
+        if (foot > was + NEAR) { if (lifts < 0) lifts = f; rests = f; }
+        if (drawnTop <= 0 && crownTop <= 0 && f < FRAMES / 2) { bare += 1; if (!(foot > was + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon holds over open water`); }
+        if (f < FRAMES / 4 && plate && Math.abs(foot - topOf(plate) - overPlate) > NEAR) wrong.push(`day ${day}, frame ${f}: the icon's foot is off its plate before the lift`);
+        // The crown has it: its foot stands over the crown's top as it does at rest (or as it stood over its plate, between the two), the turn's own rounding apart.
+        const over = foot - crownTop, low = Math.min(overPlate, overCrown), high = Math.max(overPlate, overCrown) + HELD_TURN_M / 6;
+        if (caught < 0 && crownTop > 0 && over <= high + NEAR) caught = f;
+        if (caught >= 0 && (over < low - NEAR || over > high + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's foot is ${over} m over the crown that has it (from frame ${caught})`);
         if (pillar && across(pillar.at.position, icon.at.position) > NEAR) wrong.push(`day ${day}, frame ${f}: the pillar is ${across(pillar.at.position, icon.at.position)} m off its icon`);
-        if (pillar && footOf(icon) < topOf(pillar) - NEAR) wrong.push(`day ${day}, frame ${f}: the pillar stands through its icon`);
-        if (rows) out.push({ day, f, share: frame.share, icon: icon.at.position, foot: footOf(icon), plate: plate ? plate.at.position : null, plateTop: plate ? topOf(plate) : null, plateWide: plate ? plate.box[0] * plate.at.scale[0] : null, pillar: pillar ? pillar.at.position : null, pillarTop: pillar ? topOf(pillar) : null, camera: day === 0 ? frame.camera : undefined });
+        if (pillar && foot < crownTop - NEAR) wrong.push(`day ${day}, frame ${f}: the pillar stands through its icon`);
+        if (rows) out.push({ day, f, share: frame.share, icon: icon.at.position, foot, plate: plate ? plate.at.position : null, plateTop: plate ? drawnTop : null, plateSeen: seen, pillar: pillar ? pillar.at.position : null, pillarTop: pillar ? crownTop : null, camera: day === 0 ? frame.camera : undefined });
       });
-      if (crowned < 0 || left < crowned) wrong.push(`day ${day}: the icon leaves its plate at frame ${left}, the crown is at the sea at frame ${crowned}`);
-      if (passed < crowned) wrong.push(`day ${day}: the crown passes the plate's top at frame ${passed}, before it is at the sea at frame ${crowned}`);
-      if (rows) out.push({ day, crowned, left, passed });
+      // Every frame between the lift's first and its last moves the icon up (none holds mid move).
+      for (let f = lifts; f <= rests; f += 1) if (!(footOf(iconOf(there[f], day)!) > footOf(iconOf(there[f - 1], day)!) + NEAR)) wrong.push(`day ${day}, frame ${f}: the icon's height holds mid move`);
+      if (under < 0 || crowned < 0 || under > crowned) wrong.push(`day ${day}: the plate's top is under at frame ${under}, the crown breaks the sea at frame ${crowned}`);
+      if (bare !== crowned - under) wrong.push(`day ${day}: ${bare} frames with neither, ${crowned - under} from under to the break`);
+      if (bare > BARE_FRAMES_MOST) wrong.push(`day ${day}: ${bare} frames with neither plate nor crown under the icon`);
+      if (caught < 0) wrong.push(`day ${day}: the crown never has the icon`);
+      said.push(`day ${day}: plate under F${under}, crown breaks F${crowned}, neither ${bare}, lift F${lifts} to F${rests}, crown has the icon F${caught}`);
+      if (rows) out.push({ day, crowned, under, caught, bare });
     }
     if (rows) { mkdirSync(rows, { recursive: true }); writeFileSync(`${rows}/rise-${layout}.json`, JSON.stringify(out)); }
+    console.info(`${layout}: ${said.join('; ')}`);
     expect(wrong).toEqual([]);
   });
 
@@ -146,6 +150,11 @@ describe.each(['desktop', 'ipad', 'iphone'] as Layout[])('Now to This Week on %s
 
 // LAB ONLY (D1618, row 594): the plate's disc draws in to its crown by the crown's rounding, which the stage writes on the rod.
 describe('the word the plates read of a crown is the word the rods are drawn by', () => {
+  it('the plate\'s drawn top is under its box by the draught the family draws it at', () => {
+    expect(PLATE_TOP_UNDER_BOX).toBe(PLATE_DRAUGHT_SHARE);
+    expect(PLATE_TOP_UNDER_BOX).toBe(PLATE.draughtShare);
+    expect(PLATE_FACE_UNDER_WIDE).toBe(PLATE.dishDepthShare);
+  });
   it('the motion\'s key for a crown\'s rounding is the rod\'s own', () => {
     expect(CROWN_ROUND_KEY).toBe(ROD.roundValue);
   });

@@ -13,12 +13,12 @@
 //
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
-import { PLATE_GONE_WAYS } from './settings';
+import { PLATE_FACE_UNDER_WIDE, PLATE_TOP_UNDER_BOX } from './settings';
 
 export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
-export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number; /** The shares of its way down over which it goes out of sight by its opacity (none: it is seen all its way). */ goneWays?: readonly [number, number] }
+export interface SeaThing { traveller: string; id: string; beneath: string | null; /** How far under the sea its top stands when it has sunk, metres (none: settings.ts, `UNDER_SEA_M`). */ underM?: number; /** The share of its own height its drawn top stands under its box's top. With one named it is seen whole while that top stands over the sea and is not drawn from the frame it is under, and it sinks until that top is as far under the sea as it stood over it at rest (none: its box's top, seen all its way, to `underM`). */ topUnder?: number; /** The share of its own width its dished face lies under its drawn top's rim (none: 0): with one named, the top that counts is that face, the last of it seen whole. */ faceUnderWide?: number; }
 export interface MakePair { one: string; other: string }
 
 /**
@@ -39,7 +39,7 @@ export const CARRIED: readonly CarriedPair[] = [
  */
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
-  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, underM: 0, goneWays: PLATE_GONE_WAYS }, // its top at the sea and no deeper: the sea cuts it and nothing of it is left to see (moves.ts, `WEEK_PLATES_UNDER_BEAT`)
+  { traveller: 'plates-sink', id: 'now.plate.#', beneath: null, topUnder: PLATE_TOP_UNDER_BOX, faceUnderWide: PLATE_FACE_UNDER_WIDE }, // LAB ONLY (D1722): whole and rigid, by place alone (settings.ts, `PLATE_TOP_UNDER_BOX`; moves.ts, `WEEK_PLATES_UNDER_BEAT`)
   { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];
 /**
@@ -50,10 +50,10 @@ export const OF_THE_SEA: readonly SeaThing[] = [
  * the eye) it stands at its end named `held` until the thing that rises beneath has its crown at the sea, and goes across in the
  * rest of the traveller's time by the traveller's own word. A thing of the sea that rises beneath another is held the same way
  * with no row here (it stands beneath that thing until its crown is at the sea). Going back is the mirror.
- * Its HEIGHT is held the same way: its held end's until the crown is at the sea, then up with the crown, as far of its own rise
- * as the crown is of its rise above the sea, so it is not in the air over its plate while the crown is still under the water.
- * `on`: the thing of the sea it stands on at its held end. It rides that thing down as it sinks and up as it rises, so its foot
- * keeps its distance over the plate's top until the plate's top is at the sea, where the crown is.
+ * Its HEIGHT (LAB ONLY, the lead's D1722 of Dec 14, 2026): up on a line of its own from the lift's first frame, a share of its whole
+ * rise (settings.ts, `HELD_OWN_RISE`), until the crown that comes up under it takes it; then the crown's line to rest. It never rides
+ * what sinks under it down. `on`: the thing of the sea it stands on at its held end (the stage tells how far over that thing's ride
+ * its foot stands, stageMove.ts, `HELD_LIFT`).
  */
 export const HELD_ACROSS: readonly { traveller: string; held: string; on: string }[] = [
   { traveller: 'platform-icons-rise', held: 'now.plate.#.icon', on: 'now.plate.#' },
