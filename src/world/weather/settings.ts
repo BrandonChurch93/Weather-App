@@ -128,7 +128,10 @@ export const RAIN = {
   // the eased share (the lead's D1142, Dec 13, 2026). The open rain's 1.95 on iPad was MEASURED on Now alone; on the
   // Map it warmed the fall under the cloud (7,271 px, most 13 levels, red over blue 0.95 to 0.96), and the picture's
   // fall there is cool. A boxed rain keeps the share it had.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 } },
+  // `kept` (LAB; LAND's find of Dec 14, 2026, 7:02 AM MT): the stage's word on a boxed rain for how much of another
+  // thing is still kept in its place, 1 whole to 0 gone. The rain is drawn at 1 less it, so it comes as that thing
+  // thins and not whole in one frame. Absent: nothing is kept and the rain draws as it did.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', kept: 'kept', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
   // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
