@@ -130,6 +130,17 @@ export function cloudStand(arrival: WorldObject['arrival']): number {
   return over(MAP_CLOUDS.arrival.stand, unit(arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1));
 }
 
+/**
+ * HOW MUCH OF A HANDED CLOUD'S OWN VAPOUR STANDS, 0 to 1 (the lead's ruling D1768 of Dec 14, 2026, 7:56 AM MT, LAB: the
+ * Map cloud's own body is drawn at 1 less the handed share, as the sculpture's vapour is in its glass on the other side
+ * of the frame the part changes, so neither side cuts there). The stage writes the share on the carried pair as the
+ * word `handed` (src/motion/kept.ts, `HANDED_SHARE`): 1 on the frame the part changes, 0 a little after. No such word: 1.
+ */
+export function cloudOwn(values: WorldObject['values'] | undefined): number {
+  const handed = values?.handed;
+  return typeof handed === 'number' ? 1 - unit(handed) : 1;
+}
+
 const clip = new Vector4(), seen = new Matrix4();
 
 /**
@@ -152,7 +163,7 @@ export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number; own: number }>();
     const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
     const passes = passesOfACloud(), corners = new Float32Array(24);
@@ -170,7 +181,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, own: 1 };
         kept.set(key, one);
       }
       return one;
@@ -192,10 +203,11 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           one.dress.arrival(unit(2 * come.body - 1), Math.pow(unit(2 * come.body), VAPOUR.power), come.opacity);
           one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
           // Its vapour's light by its way: the sculpture's where the part changes, the kind's own at rest (`cloudLight`).
-          const light = from ? cloudLight(object.arrival) : 1;
-          if (from && light !== one.light) {
-            one.light = light;
-            one.dress.milkLight(mix(from.bright, rest.bright, light), mix(from.cover, rest.cover, light), mix(from.sun, rest.sun, light), mix(from.shade, rest.shade, light), [mix(from.fill[0], rest.fill[0], light), mix(from.fill[1], rest.fill[1], light), mix(from.fill[2], rest.fill[2], light)]);
+          // Its own vapour by the handed share (`cloudOwn`, D1768, LAB): none on the frame the part changes, the whole a little after.
+          const light = from ? cloudLight(object.arrival) : 1, own = cloudOwn(object.values), was = from ?? rest;
+          if ((from && light !== one.light) || own !== one.own) {
+            one.light = light; one.own = own;
+            one.dress.milkLight(mix(was.bright, rest.bright, light), mix(was.cover, rest.cover, light) * own, mix(was.sun, rest.sun, light), mix(was.shade, rest.shade, light), [mix(was.fill[0], rest.fill[0], light), mix(was.fill[1], rest.fill[1], light), mix(was.fill[2], rest.fill[2], light)]);
           }
           if (kind === 'cell') {
             const I = MAP_CLOUDS.cell.inner, T = I.at, up = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object)).swell;
