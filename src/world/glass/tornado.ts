@@ -56,9 +56,11 @@ export const TORNADO = {
   // 5:00 PM and 1.99 in 100 at 11 PM. `share`: what the spiral's lit masses (its arms and its heart) show of light()'s nearby lights, in the lights' own colour, over the tint;
   // `reach`: the length over which that falls to its half from the heart, in the heart's own lengths (`spiral.lit`'s fourth; at 1 it stood only where the heart's share does, a
   // small pinwheel, the lead's ruling D1799: not passed); `take`: how many times a metre of the lit masses takes of it (at 1 the arms stood as beads, a mass at a time);
-  // `night`: what is left of the share after dusk, between the two sun heights (the flash is fit at deep night and given at most 4 times by day). The dark body takes none.
+  // `night`: the share at deep night, where the flash's light is shown whole; at another hour it is this over what the hour's exposure leaves shown of the flash's fitted light
+  // (the flash is fit at deep night and given at most 4 times by day), and never more than `share`, the day's. By two sun heights instead (dusk between 6 and 1 degrees under
+  // the horizon) the close view at 9 PM stood over the limit: MEASURED +16.50 in 100. The dark body takes none.
   // The limit is law M10's: no stroke raises the frame's mean brightness by more than 10 in 100, read on the strike's frames over the frame before.
-  glow: { share: 12, reach: 4, take: 8, night: { share: 0.16, sunDeg: [-6, -1] as const } },
+  glow: { share: 12, night: 1, reach: 4, take: 8 },
   // The funnel's card does not bend the sight (the dress's `ior` 1): by the glass's own index its flat face bent the
   // picture behind it more toward its sides, and in the close view its outline stood as a box on the sea (MEASURED
   // Dec 12, 2026: steps of 4 levels at its two upright edges, Desktop, frame 130).
