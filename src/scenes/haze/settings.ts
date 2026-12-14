@@ -58,5 +58,10 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * nothing stands under the Moon.
  * Cell L1 (9:00 AM MT, bytes given back): both layouts' rows had come to the open frame's `under` and `tall` and to
  * one set of shares, so `ring` is ONE row for wherever the hour ring is seen: [reach, share, disc].
+ * Cells T1 to T5 (9:08 to 9:17 AM MT, the lead's D1788: nearer the picture's disc, the lower half a level haze band
+ * seen through the disc and not the glass darkened like a shadow): `disc` 0.45 to 1, with the line through the disc
+ * made level and the glass about the body keeping a share of its own (../../world/haze/, `ringGlass`). MEASURED at
+ * 1 PM, the body's lower half over its upper in light: 0.90 at 0.45, 0.76 at 0.82, 0.63 at 1 (iPad; iPhone 0.89, 0.75,
+ * 0.63); the approved picture 0.58 on the same box.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.45, 0.65, 0.45] };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.45, 0.65, 1] };

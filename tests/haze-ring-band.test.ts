@@ -35,11 +35,20 @@ describe('haze-ring-band', () => {
     expect(Math.abs(seenPx - ringPx)).toBeLessThan(1);
     // The clearing's reach across, px of the frame: the row's share of the ring's radius.
     expect((frame.camera.focalPx * object.box[0]) / gap[2]! / depth).toBeCloseTo(BAND.ring[0] * ringPx, 0);
-    // The band's share outside the ball and across the body, where the ring stands: each a share, and less than the open frame's whole.
-    for (const name of ['share', 'disc'] as const) { expect(object.values[name]).toBeGreaterThan(0); expect(object.values[name]).toBeLessThan(1); }
+    // The band's share outside the ball, where the ring stands: a share, less than the open frame's whole. Across the body: a share, the whole at most.
+    // Restated Dec 14, 2026, 9:19 AM MT (the lead's D1788: nearer the picture's disc): before, both were under 1; the draw across the body is now whole.
+    expect(object.values.share).toBeGreaterThan(0); expect(object.values.share).toBeLessThan(1);
+    expect(object.values.disc).toBeGreaterThan(0); expect(object.values.disc).toBeLessThanOrEqual(1);
     // It stands inside the card, and its reach up is the same length as its reach across.
     expect(Math.abs(gap[1]!)).toBeLessThan(HAZE.tall / 2);
     expect(object.box[1] / gap[3]!).toBeCloseTo(object.box[0] / gap[2]!, 6);
+  });
+
+  it('where the ring stands the band\'s line through the disc is level, and the glass about the body keeps a share of its own', () => {
+    // The draw across the disc reads the band at the disc's own middle all the way across: one height, so a level line.
+    expect(HAZE_FRAG).toContain('if (uDisc.w > 0.0 && uGap.z > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);');
+    expect(HAZE_FRAG).toContain(`mix(${HAZE.disc.most} * (uGap.z > 0.0 ? ${HAZE.ringGlass} : 1.0), ${HAZE.disc.body.most}, body)`);
+    expect(HAZE.ringGlass).toBeGreaterThan(0); expect(HAZE.ringGlass).toBeLessThan(1);
   });
 
   it('the part\'s text leaves the band out about that place, from the setting\'s share of the reach outward, and only where a reach is told', () => {

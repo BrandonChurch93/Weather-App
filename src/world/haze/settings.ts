@@ -39,6 +39,12 @@ export const HAZE = {
    */
   seat: 0.15,
   /**
+   * Where the hour ring stands, the share of `disc.most` the ball's glass about the body keeps in the draw across the disc (the lead's D1788:
+   * the lower half is a haze band seen through the disc, not the ball's glass darkened like a shadow). SEEN on iPhone at 1 PM with the whole
+   * of it: the glass under the line stood darker than the band beside the ball, a dark bowl.
+   */
+  ringGlass: 0.7,
+  /**
    * The low sun (the lead's D1736, 4: at 7:40 PM the frame's left stood near black under the band, 0.44 of the sky
    * above it where the day's is 0.50): the sun's height, in degrees, from which the band gives up some of its
    * thickness, the height at and under which it has given up its whole share, and that share.
