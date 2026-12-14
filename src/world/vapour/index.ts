@@ -141,8 +141,11 @@ export function jarredOn(objects: readonly { id: string; part: string; arrival?:
 export function glassVapourArrival(arrival: VapourArrival | null | undefined, object: { values: Record<string, unknown> } | null | undefined): VapourArrival | null {
   const handed = handedOf(object);
   const kept = arrival && arrival.kept === true ? { kept: true } : {};
-  if (handed === 0) return arrival ? { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity, ...kept } : null;
-  return { glass: arrival ? arrival.glass : 1, vapour: (arrival ? arrival.vapour : 1) * (1 - handed), opacity: arrival ? arrival.opacity : 1, ...kept };
+  // A kept body thins as its cover falls, by `VAPOUR.kept.soft`, the power on that cover: it sinks into the body that forms round it
+  // (settings.ts, THE KEPT BODY SINKS). Whole (cover 1) its vapour to the bit.
+  const soft = arrival && arrival.kept === true ? clamp01(arrival.opacity) ** VAPOUR.kept.soft : 1;
+  if (handed === 0) return arrival ? { glass: arrival.glass, vapour: arrival.vapour * soft, opacity: arrival.opacity, ...kept } : null;
+  return { glass: arrival ? arrival.glass : 1, vapour: (arrival ? arrival.vapour : 1) * (1 - handed) * soft, opacity: arrival ? arrival.opacity : 1, ...kept };
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */

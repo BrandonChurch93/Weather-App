@@ -80,8 +80,21 @@ export const VAPOUR = {
    * iPad, thin on iPhone; 2.5 with `lift` and `pale` 1.5 (at 2 the heap stayed slate under a paled kept body and the brightest tenth
    * moved 0.040 a frame into frame 233, MEASURED; at 1 the heap paled before the kept body).
    * WRONG STILL: the kept body's form (a tower on a flat base) is not the heap's; it reads inside the heap to about frame 228.
+   * THE KEPT BODY SINKS (lab, the lead's order of 12:36 PM MT, Dec 14, 2026, item 1: three hard dark lumps on iPad at frames 200 to 213,
+   * an iPhone's jar near empty at 200 to 209). The lumps keep their edge whatever row or tone the kept body is given (TRIED and SEEN on
+   * iPad frame 208: a thin row of its own at dense 0.5, 1, 2; `asBy` 0.5 to 1.5; its vapour thinned by the power 1 to 6 of its cover).
+   * What mends it is the body that forms round them: `full`, the share of the stage's rise by which the forming body has its whole share
+   * (./parts.ts, bodyArrivalOf: the rise over `full`, held at 1, to the power `rise`), so the heap stands at the kept tone round the
+   * lumps within 7 frames and they sink into it; `soft`, the power on the kept body's cover its vapour is thinned by (./index.ts,
+   * glassVapourArrival), so it is thin under the heap by frame 208. With them `rise` 0.3 where 0.5 stood, `asBy` 3 where 2.5.
+   * SEEN, Fog 1 PM: iPad one slate heap from frame 208, paling from 218; iPhone the heap reads from frame 207 where 210 stood.
+   * A kept body's cover is the stage's and the pipeline's: a faster fall handed to the march's own cover changed only its row (the
+   * lumps came up white inside the heap, frames 207 to 228, SEEN), so it is not done here.
+   * WRONG STILL: the lumps' own hard edge at frames 200 to 207 on iPad; an iPhone's jar still thin at frames 200 to 206 (the kept body
+   * is slate on the slate sea, as it is before frame 200); dark strands of the thinned kept body at the heap's foot, frames 209 to 232;
+   * the heap's top passes the ground's own tone near frame 224 on iPad, where only the foot reads for about two frames.
    */
-  kept: { lift: 1.5, rise: 0.5, pale: 1.5, as: { fog: 'jar-puff' }, asBy: 2.5 },
+  kept: { lift: 1.5, rise: 0.3, full: 0.15, pale: 1.5, as: { fog: 'jar-puff' }, asBy: 3, soft: 8 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
