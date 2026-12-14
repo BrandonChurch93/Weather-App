@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
 import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
 import { HEAP, RUN } from '../src/world/dust/settings';
-import { RUN_FRAG } from '../src/world/dust/shaders';
+import { RUN_FRAG, RUN_VERT } from '../src/world/dust/shaders';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { VAPOUR } from '../src/world/vapour/settings';
 
@@ -449,7 +449,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);');
     expect(RUN_FRAG).toContain('* feather;');
     // Since Dec 13, 2026 its dark is strands about that line, not the band itself (was: '(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))'): the first bent by the widest billow and the next, a lesser second beside it.
-    expect(RUN_FRAG).toContain('float bent = sy + uRunSmokeOff + uRunStrand.x * (f1 - 0.5) + uRunTear.w * uRunStrand.x * (f2 - 0.5);');
+    expect(RUN_FRAG).toContain('float bent = sy + uRunSmokeOff + uRunStrand.x / wider * (f1 - 0.5 + uRunTear.w * (f2 - 0.5));');
     expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));');
     const T = S.strand;
     expect(T.bend).toBeGreaterThan(0);
@@ -532,7 +532,7 @@ describe("the dust's run along the glass", () => {
     expect(S.spray.cells[1]).toBeLessThan(S.strand.powder[1]);
     expect(S.spray.cut[0]).toBeGreaterThan(0);
     expect(S.spray.cut[0] + S.spray.cut[1]).toBeLessThanOrEqual(1);
-    expect(RUN_FRAG).toContain('float cut = mix(1.0, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));');
+    expect(RUN_FRAG).toContain('float cut = mix(1.0 + uRunQuick.z, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));');
     // No dark stain behind the words: near type the dark gives up a share of what it hides, and none of it away from type.
     expect(S.stain[0]).toBeGreaterThan(0);
     expect(S.stain[0]).toBeLessThan(1);
@@ -543,6 +543,19 @@ describe("the dust's run along the glass", () => {
     expect(S.rootFrom).toBeGreaterThan(0);
     expect(S.rootFrom).toBeLessThan(S.rootTo);
     expect(S.strand.wider).toBeGreaterThanOrEqual(1);
+    // The far end is no fold: sweep and bends fall as the band widens, and the plume's wave grows no higher past a share of a plain plume's length.
+    expect(RUN_FRAG).toContain('float sy = vRun.y + uRunDark.z / wider * (sweep - 0.5) * smoothstep(0.0, uRunPlume.y, vOff);');
+    expect(RUN_VERT).toContain('float wave = uRunWave.x * min(length(aPlume), uRunWave.z) * sin(');
+    expect(RUN.dark.waveTo).toBeGreaterThan(0);
+    expect(RUN.dark.waveTo).toBeLessThanOrEqual(1);
+    // The lesser plumes are carried off and grow back quicker than the dark one, the lower quicker than the upper: not in step.
+    expect(C.quick[0]).toBeGreaterThan(0);
+    expect(C.quick[1]).toBeGreaterThan(0);
+    expect(RUN_FRAG).toContain('quick = 1.0 + lesser * (uRunQuick.x + uRunQuick.y * step(0.0, each))');
+    // A spray grain is a chip: the powder moves its showing; past the spray's reach the cut lies as far over 1, so none shows there.
+    expect(S.spray.chip).toBeGreaterThan(0);
+    expect(S.spray.chip).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('+ uRunQuick.z * (powder - 0.5)) * feather * dark * (1.0 - lesser) * carried);');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
