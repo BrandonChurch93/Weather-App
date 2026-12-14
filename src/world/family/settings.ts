@@ -1380,7 +1380,11 @@ export const CLOUD = {
 // lit and the far side stands in the sky's fill); the lines are not even all round: bright and swollen on the side to the sun, dim on the far side (`rimLit`, `rimFacing`), and the inner line weaker (`tubeShare` 1.4 to 0.5).
 // The body takes the light from overhead and little of the sun (`fill` 3, 0.1, 0.1, `sun` 0.1, `bright` 5): a cool blue grey body, as the picture's, where the sun's share at 0.7 stood it as pale cream. By eye, Desktop, F240 and F620.
 // `coverShare` and `brightShare` of rounds 1 and 2 are gone: `milk` names the two whole.
-export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, milk: { depthAcross: 6, cover: 0.95, bright: 5, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 3, sun: 0.1, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
+// Round 4 (the lead's note of Dec 14, 3:13 PM MT: "the jar's cloud still reads as a flat card in a hard cream line"): round 3's `depthAcross` in `milk` was a dead number (the dress's body is told by a metre's take, not by
+// a depth across; 0 px by trial), so the body was a thin haze the sky showed through. `deep`: the times a metre of the body takes of the light, over the icon's (12: the body fills its heads to the foot); with it the body is
+// dark, as the picture's dark blue grey (`bright` 5 to 1.2, `cover` 0.97), lit from overhead and hardly by the low sun (`sun` 0.1 to 0.05: at 0.15 its left stood brown), its heads by their own slope (`billow` 6). The clear
+// band between the body and the outline now reads as the wall. By eye, Desktop, F620.
+export const JAR_CLOUD = { rim: 5, rimThin: 5, tubeShare: 0.5, tubeWide: 1.4, sheen: 3, cream: false, rimLit: 1, rimFacing: { share: 1, floor: 0.2 }, deep: 12, milk: { cover: 0.97, bright: 1.2, fill: [3, 0.1, 0.1] as readonly [number, number, number], billow: 6, sun: 0.05, shade: 0 }, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
 
 export const DROPS = {
   /**

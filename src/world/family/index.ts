@@ -702,7 +702,7 @@ const jarTag = (): string => `|jar${labJar() ? JSON.stringify(labJar()) : ''}`;
 const jarDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
   if (piece.name !== 'cloud' || !dress.milk) return dress;
   const L = labJar(), J = { ...JAR_CLOUD, ...(L ?? {}), milk: { ...JAR_CLOUD.milk, ...(L?.milk ?? {}) } };
-  const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, rimLit: J.rimLit, milk: { ...dress.milk, ...J.milk }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}), ...(L?.tube ?? {}) } } : {}) };
+  const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, rimLit: J.rimLit, milk: { ...dress.milk, ...J.milk, sigmaPerM: dress.milk.sigmaPerM * J.deep }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}), ...(L?.tube ?? {}) } } : {}) };
   if (!J.cream) { delete out.rimTint; delete out.rimFar; }
   return { ...out, rimFacing: J.rimFacing, ...(L?.dress ?? {}) };
 };
