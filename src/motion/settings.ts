@@ -278,32 +278,22 @@ export const UNDER_SEA_M = 0.02;
  * under it with a hard edge, and a face cut whole in one frame was a dark disc inside a rim that still stood. The crown is at the
  * sea at 0.517 of the plate's way (moves.ts, `WEEK_PLATES_SINK_TIMES` 2), so the plate is still half there on the crown's frame.
  */
-export const PLATE_GONE_WAYS = [0.47, 0.57] as const;
+export const PLATE_GONE_WAYS = [0.3, 0.575] as const; // LAB ONLY (D1618): was 0.47 to 0.57, three frames; see `PLATE_DRAWS_IN`
 /**
- * LAB ONLY (the lead's D1572 a, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon): a plate that a crown rises beneath
- * goes out of sight by ITS OWN crown, not on one frame for the seven. By `PLATE_GONE_WAYS` alone the seven went out of sight
- * together over frames 84 to 86 of Now to This Week, and the crowns' tops were at the plates' faces from frames 81 and 82 and over
- * the tall days' plates at 83 and 84: for three to six frames a plate stood as a ring round its crown. The plate is seen by how
- * far its crown's top still is under the top of its own box, in metres: whole at `softM` less `overM` under, gone when the
- * crown's top stands `overM` OVER the plate's top.
- * Four forms were measured (tests/stage-rise.test.ts, line 91: glass that is seen under the icon on every frame; KEEPER's
- * tests/motion-stage.test.ts, lines 825 and 841: a plate comes or goes by a quarter of its opacity a frame at most):
- * 1. D1572 a's own words, gone by the frame the crown's top is at the plate's FACE (0.5 and 0.75 of the thickness; the lab's
- *    f80bf7a79): the plate is gone at frame 81 and the crown is not yet glass that is seen, one to four frames with nothing seen
- *    under the icon (line 91 red on the three sizes).
- * 2. Gone as the crown's top comes level with the plate's rim, over 0.4 of the thickness (the lab's 66e7751c3): the fade is two
- *    frames for the tall days and its last step is 0.35 to 0.58 of the plate (lines 825 and 841 red).
- * 3. A straight line of 10.4 mm, gone with the crown's top 2.6 mm over the plate's top (the lab's 16a1bbdc2): green by the
- *    stage's own frames, where the crowns close on their plates by up to 2.6 mm a frame; on KEEPER's frames three plates close
- *    by 2.9 to 4.3 mm a frame and their last step was 0.28 to 0.41 (lines 825 and 841 red).
- * 4. This one: the same line to the power `power`, so the plate's last and first steps are small whatever the crown's speed
- *    (0.25 or less while the crown closes by `softM` over two a frame, 5.5 mm), and the plate is still a quarter of itself
- *    or more while its crown's top is 1.9 mm or more under its top (so the crown is 2.8 mm up or more by then on the three
- *    sizes). The cost, said: the plate is still seen, at 0.11 of itself or less, for one or two frames with the crown's top
- *    over its top. DECIDED BY STAGE, to be ruled by the lead, KEEPER and FAMILY.
- * `PLATE_GONE_WAYS` still stands: a plate is seen by the lesser of the two.
+ * LAB ONLY (the lead's D1618, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon), in place of `PLATE_GONE_BY_CROWN` (four
+ * forms of D1572 a, the last the lab's 2943753e2: each plate out of sight by its own crown over 5 to 7 frames, most step 0.34 of the
+ * plate in one frame, an uneven row, a ring round a dome for two frames; NOT PASSED). The lead's terms: (a) a plate's leaving spans 16
+ * frames or more and no frame takes more than 0.10 of it; (b) the seven leave together; (c) no frame reads as a saucer under a cap;
+ * (d) a plate under half of itself has its crown well out of the sea. So: the seven go out of sight TOGETHER by the plate's own way
+ * (`PLATE_GONE_WAYS`, soft at both ends), later than before, the plate sinking more slowly (moves.ts, `WEEK_PLATES_SINK_TIMES`), and
+ * each plate's disc draws in to ITS OWN crown's foot (stageMove.ts, `discWide`): `meetShare`: the height of the crown's top over the
+ * sea, as a share of the plate's thickness, by which the disc is as wide as the crown's foot (about where the cap comes through the
+ * plate's top); `fromUnderM`: how far under the sea the crown's top is when the disc starts to draw in, metres; `over`: the disc's
+ * width in times of the foot's from there on (1: the plate's rim is the crown's foot line). DECIDED BY STAGE, to be ruled by the lead.
  */
-export const PLATE_GONE_BY_CROWN = { overM: 0.0036, softM: 0.011, power: 2 } as const;
+export const PLATE_DRAWS_IN = { meetShare: 0.6, fromUnderM: 0.008, over: 1 } as const;
+/** The stage's word on a rod for its rounded top, as a share of its radius (src/world/stage/settings.ts, `ROD.roundValue`; held equal by tests/stage-plate-leaves.test.ts). */
+export const CROWN_ROUND_KEY = 'round';
 /**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
  * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the

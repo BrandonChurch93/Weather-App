@@ -662,6 +662,8 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
       for (const plate of plates) {
         const { at, one } = dressed(plate, pass.frame, pass.objects.length, turned);
         model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
+        // LAB STAND-IN for FAMILY's own line (D1618 term c, row 594; lands nowhere): the stage's word of how wide the plate is drawn (src/motion/stageMove.ts, `DRAWN_WIDE`), about its own middle.
+        if (typeof plate.values.drawnWide === 'number' && plate.values.drawnWide !== 1) model.multiply(turn.makeScale(plate.values.drawnWide, 1, plate.values.drawnWide));
         // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon does not ride it: the kit gives the plate its swell, MOTION 2.5, and the icon its own hover, 4.4; the lead's ruling of Dec 8, 2026, 4:35 PM MT, item 4); the rim's brightening is drawn here.
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
         one.dress.arrival(...arrivalOf(plate));
