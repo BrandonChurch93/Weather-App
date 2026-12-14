@@ -166,7 +166,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
           const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now, air.driving ? SNOW.driving.layers.blurM[now.layer]! : 0) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
-          const make: Make = air.driving ? now.layer : inBox ? 'far' : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
+          const make: Make = air.driving ? now.layer : inBox ? 'far' : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size * mix(SNOW.gap.fleck.sizes, Math.min(Math.max(((now.z - gapBox.z) / gapBox.d - SNOW.gap.depth[0]) / (SNOW.gap.depth[1] - SNOW.gap.depth[0]), 0), 1))) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
           const of = inBox || (air.driving && fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
           // THE TABLE OF DRAWS IS LAW (fault 163): a flake that would open a draw past the level's most is not drawn in this
@@ -203,7 +203,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(as.name))) continue;
         const { dress } = dressOf(make);
         // The falling flake and the grain by night (flakeNight); the driven fleck's light is as it stood (fault 157).
-        if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg); dress.milkLight(night.bright, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, SNOW.glass.frost.fill, night.tint); }
+        if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg), k = make === 'far' ? SNOW.gap.fleck.light : 1, fill = SNOW.glass.frost.fill; dress.milkLight(night.bright * k, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, k === 1 ? fill : [fill[0] * k, fill[1] * k, fill[2] * k], night.tint); }
         for (let from = 0; from < places.length; from += SNOW.perDraw) {
           const some = places.slice(from, from + SNOW.perDraw);
           while (some.length < SNOW.perDraw) some.push(none);
