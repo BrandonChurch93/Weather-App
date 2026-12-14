@@ -85,7 +85,8 @@ describe('LAB (D1598): the chosen glass over the thing that travels into it', ()
         expect(rows.length).toBeGreaterThan(200);
         for (const row of rows) {
           const gone = name === 'Now to Places' ? 1 - row.way : row.way;
-          expect(row.glass!.at.position[1], `F${row.frame}`).toBe(row.rest.at.position[1] + high(row.rest) * LIFT_HEIGHT_SHARE * gone);
+          // To the rounding of this file's own sum; the equal frames themselves are proved against main by the probe (line for line) and by pixels.
+          expect(Math.abs(row.glass!.at.position[1] - (row.rest.at.position[1] + high(row.rest) * LIFT_HEIGHT_SHARE * gone)), `F${row.frame}`).toBeLessThan(EPS_M);
         }
       });
     }
