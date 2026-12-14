@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { AIR_HELD } from '../src/world/sky/constants';
-import { airHeld, exposureOf, fills, holdAir, sunDirect, twilight } from '../src/world/sky/air';
+import { airHeld, airLit, airLow, exposureOf, fills, holdAir, sunDirect, twilight } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 
 const RAD = Math.PI / 180;
@@ -40,9 +40,9 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
     for (let i = 1; i < heights.length; i++) {
       const gap = heights[i - 1]! - heights[i]!;
       expect(gap).toBeGreaterThan(0.05);
-      expect(gap).toBeLessThan(heights[i]! > -9.1 ? 0.2 : 0.96);
+      expect(gap).toBeLessThan(heights[i]! > -10 ? 0.2 : 0.96);
     }
-    expect(row.at.filter((deg) => deg > -9.1).length).toBe(35);
+    expect(row.at.filter((deg) => deg > -10).length).toBe(40);
   });
 
   it('is 1 with no row in hand, in a kind with no row, and outside the two heights', () => {
@@ -114,4 +114,68 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
     setSky(u, { sunDirection: sun(-1.776), sunAltitudeDeg: -1.776, loop01: 0, kind: 'snow' });
     expect(u.uAirHeld!.value).toBe(1);
   });
+
+  it('low over the line the held air goes toward its own grey as the night comes in (the lead\'s D1839), in a kind that has a row and nowhere else', () => {
+    expect(SKY).toContain('uniform float uAirLow;');
+    expect(SKY).toContain(`float grey = uAirLow * exp(-max(up.y, 0.0) / ${String(AIR_HELD.greyUp)});`);
+    expect(SKY).toContain('sky = mix(sky, vec3((sky.r + sky.g + sky.b) / 3.0), grey);');
+    const row = AIR_HELD.byKind.snow!.low!;
+    expect(row).toHaveLength(9);
+    expect(row[0]).toBe(0);
+    for (let i = 1; i < row.length; i++) expect(row[i]!).toBeGreaterThan(row[i - 1]!);
+    expect(row[row.length - 1]!).toBeLessThanOrEqual(1);
+    // Nothing at the row's first height and over it, at its last and under it, and in a kind with no row.
+    for (const deg of [20, 0, -1.776, -2.9, -20.28, -40]) expect(airLow('snow', deg)).toBe(0);
+    for (const kind of ['rain', 'clear', null, undefined]) expect(airLow(kind, -8.16)).toBe(0);
+    // Between them it rises with the sun's fall and stands on the row's last number from the fall's end.
+    let before = 0;
+    for (let deg = -3; deg > -16.3; deg -= 0.5) { const now = airLow('snow', deg); expect(now).toBeGreaterThan(before); before = now; }
+    expect(airLow('snow', -8.16)).toBeGreaterThan(row[3]!);
+    expect(airLow('snow', -8.16)).toBeLessThan(row[4]!);
+    expect(airLow('snow', -19)).toBe(row[row.length - 1]);
+    const u = skyUniforms();
+    expect(u.uAirLow!.value).toBe(0);
+    const sun = (deg: number): [number, number, number] => [0, sinOf(deg), -Math.cos(deg * RAD)];
+    setSky(u, { sunDirection: sun(-8.16), sunAltitudeDeg: -8.16, loop01: 0, kind: 'snow' });
+    expect(u.uAirLow!.value).toBe(airLow('snow', -8.16));
+    setSky(u, { sunDirection: sun(-8.16), sunAltitudeDeg: -8.16, loop01: 0, kind: 'rain' });
+    expect(u.uAirLow!.value).toBe(0);
+    setSky(u, { sunDirection: sun(-1.776), sunAltitudeDeg: -1.776, loop01: 0, kind: 'snow' });
+    expect(u.uAirLow!.value).toBe(0);
+  });
+
+  it('keeps the air\'s light on the things of the scene by the kind\'s row (the lead\'s D1839), and by nothing at its own hour and by day', () => {
+    const row = AIR_HELD.byKind.snow!.lit!;
+    expect(row).toHaveLength(9);
+    expect(row[0]).toBe(1);
+    for (let i = 1; i < row.length; i++) expect(row[i]!).toBeGreaterThanOrEqual(row[i - 1]!);
+    // 1 at the row's first height and over it, at its last and under it, and in a kind with no row.
+    for (const deg of [20, 0, -1.776, -2.9, -20.28, -40]) expect(airLit('snow', deg)).toBe(1);
+    for (const kind of ['rain', 'clear', null, undefined]) expect(airLit(kind, -8.16)).toBe(1);
+    expect(airLit('snow', -8.16)).toBeGreaterThan(row[3]!);
+    expect(airLit('snow', -8.16)).toBeLessThan(row[4]!);
+    // It goes back to 1 at the fall's end, where the night's own light is all there is.
+    expect(airLit('snow', -18)).toBe(1);
+    expect(airLit('snow', -19)).toBe(1);
+    // The fills at the picture's hour and by day are the same with the kind named as with none.
+    holdAir('snow');
+    for (const deg of [-1.776, 12]) expect(fills(deg, 1600, undefined, undefined, 0, 0, [0, 0, 0], 'snow')).toEqual(fills(deg, 1600));
+  });
+  it('the fills follow the row their own arguments name, never one a frame before left in hand: a page that opens at an hour reads what stepping to it reads', () => {
+    const at = -6.71, h = 1600; // Snow, 5:37 PM
+    const ask = (kind: string | null, layout: string | null = null) => fills(at, h, 0.5, 20, 0, 0, [0, 0, 0], kind, layout);
+    holdAir(null);
+    const first = ask('snow'), plainFirst = ask(null), ipadFirst = ask('snow', 'ipad');
+    holdAir('snow', 'iphone');
+    const held = twilight(sinOf(at));
+    expect(ask('snow')).toEqual(first);
+    expect(ask(null)).toEqual(plainFirst);
+    expect(ask('snow', 'ipad')).toEqual(ipadFirst);
+    expect(twilight(sinOf(at))).toBe(held); // the row in hand is as it was
+    holdAir('thunderstorm', 'desktop');
+    expect(ask('snow')).toEqual(first);
+    // and the test sees: with the row the sea's light is another number than without it
+    expect(first.seaUp[2]).not.toBe(plainFirst.seaUp[2]);
+  });
+
 });
