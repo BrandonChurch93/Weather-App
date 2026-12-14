@@ -89,6 +89,12 @@ export const MOVES = Object.fromEntries([
  * week's day words as early as it was.
  */
 export const WEEK_LIFT_BEATS = [1, 3.5] as const;
+/**
+ * LAB (the stage seat's cell, said to the keeper; lands nowhere): the beats over which Now's hours and its showcase travel to Tonight's
+ * places. They are at rest before the page's words over them are read and before the ribbon has formed beneath them (9.4).
+ * START: the whole move was [0, 4], and the hours crossed the words of other hours while those came up.
+ */
+export const TONIGHT_TRAVEL_BEATS = [0, 2.5] as const;
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
 const screen = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
@@ -102,7 +108,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (to === 'search') return sheet(from, to, [t('search-list', 'form', 0, TAB_BEATS)]);
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to };
-  if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4)]);
+  if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', TONIGHT_TRAVEL_BEATS[0], TONIGHT_TRAVEL_BEATS[1]), t('showcase-to-first-hour', 'swell', TONIGHT_TRAVEL_BEATS[0], TONIGHT_TRAVEL_BEATS[1]), t('ribbon', 'form', 2, 4)]);
   if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1])]);
   if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4)]);
