@@ -14,7 +14,9 @@ import { pictureParts } from './shared/picture';
 import { ribbonName } from './shared/pictureNames';
 import { stagedOn } from './shared/staged';
 import { textSizeNow } from './shared/textSize';
+import { loadConfig } from '../../core/config';
 import { tubeLine, tubeTempNames } from '../../scenes/tonight/line';
+import { tonightHoursIn } from '../../scenes/tonight/window';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -292,6 +294,9 @@ function laid(props: ScreenProps): ScreenPart[] {
   if (props.state.bare) return out;
   const ribbon: RibbonPoint[] = [];
   const lift = liftOf(layout, values);
+  // LAB (the stage seat's cell, with the screens seat's yes of 3:11 PM MT, Dec 14, 2026; lands nowhere): an hour's words move in with
+  // its sculpture (`tonightHoursIn`), so they stand over it on a window narrower than the pictures'; every move is 0 on the pictures' sizes.
+  const hoursIn = layout === 'iphone' ? tonightHoursIn(loadConfig(), { layout, width: frame.W, height: frame.H }) : [];
   HOURS[layout].forEach((k, i) => {
     if (k >= values.count('hour')) return;
     const label = values.get(`hour[${k}].label`);
@@ -303,7 +308,7 @@ function laid(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: { x: at[0] + movedIn(frame, point.x, label.text, temp.text) / frame.s, y: at[1], width: WIDTH[layout], from: ['centre', 'middle'], hang: ['centre', 'top'] },
+      at: { x: at[0] + ((hoursIn[i] ?? 0) + movedIn(frame, point.x + (hoursIn[i] ?? 0), label.text, temp.text)) / frame.s, y: at[1], width: WIDTH[layout], from: ['centre', 'middle'], hang: ['centre', 'top'] },
       // The box of its type, for the scene's shade (`block`, contract.ts): a label's line over a value's, from 2 px over the point.
       block: { y: -2, height: 2 + roleHigh('label', layout) + roleHigh('value', layout), limit: limitUnder(k === 0 ? 'label.lit' : 'label', 'value') },
       content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,
