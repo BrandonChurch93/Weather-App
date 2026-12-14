@@ -1367,6 +1367,14 @@ export const CLOUD = {
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
 // foot at -0.235, -0.02 and +0.195 of the cloud's width, 87, 132 and 80 px long, each a thin neck with a round head
 // about 16 px in radius.
+/**
+ * LAB (the lead's D1777 A, Dec 14, 2026; lands nowhere until the look passes): THE CLOUD OF A JAR'S ICON. In a jar of Places the icon's cloud stood as a flat grey card in a hard cream line; approved 16's
+ * is a body of clear glass with soft lit heads and no outline. The icon's own cloud, its dress laid over by these: `coverShare` and `brightShare` of its white body's cover and brightness; `rim` and
+ * `rimThin` the bright lines' amount and thinning; `tubeShare` of its inner line's amount and `tubeWide` times its wall's width (wider: the line follows the heads of the body, as the heads of a blown cloud show); `sheen` the sky's mirror on its face; `cream` false: the wall's cream (`CLOUD.wall`) is left out and the lines are the
+ * glass's own. By the glass's own settings, no text of its own.
+ */
+export const JAR_CLOUD = { coverShare: 0.9, brightShare: 0.2, rim: 5, rimThin: 5, tubeShare: 1.4, tubeWide: 1.4, sheen: 3, cream: false };
+
 export const DROPS = {
   /**
    * MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, how much of a

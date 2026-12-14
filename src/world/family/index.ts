@@ -24,7 +24,7 @@ import { MOTION } from '../shared/motion';
 import { barSlide, measuredLine, ribbonPasses, ribbonRun, strandClimb, curtainPass, armPoint, bowGleam, liquidStretch, thermoTremble, flakeRide, funnelLean, funnelTurn, boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, flakeTurn, hoverLift, icicleDrip, iconIcicleBead, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, spiralTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { JAR_CLOUD, FLAKE, RIBBON_RUN, type RibbonSet, DRIP_CUE, KIND_BREATH, KIND_FLARE, kindSunBody, kindSunFire, KIND_SUN_NIGHT, kindMoonHere, THERMO_TREMBLE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -687,6 +687,17 @@ export function cloudFootOver(code: string, spanM: number): number | null {
   return foot;
 }
 
+/** LAB (D1777 A): the dress of a jar's icon: its cloud in the jar's own numbers (`JAR_CLOUD`, where they stand); every other piece as it is. A lab page's numbers lie over them (`window.__LAB.jar`). */
+const labJar = (): Partial<typeof JAR_CLOUD> | undefined => (globalThis as { __LAB?: { jar?: Partial<typeof JAR_CLOUD> } }).__LAB?.jar;
+const jarTag = (): string => `|jar${labJar() ? JSON.stringify(labJar()) : ''}`;
+const jarDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
+  if (piece.name !== 'cloud' || !dress.milk) return dress;
+  const J = { ...JAR_CLOUD, ...(labJar() ?? {}) };
+  const out: GlassDressOptions = { ...dress, rim: J.rim, rimThin: J.rimThin, sheen: J.sheen, milk: { ...dress.milk, cover: dress.milk.cover * J.coverShare, bright: dress.milk.bright * J.brightShare }, ...(dress.tube ? { tube: { ...dress.tube, amount: dress.tube.amount * J.tubeShare, ...(dress.tube.widthM ? { widthM: dress.tube.widthM * J.tubeWide } : {}) } } : {}) };
+  if (!J.cream) { delete out.rimTint; delete out.rimFacing; delete out.rimFar; }
+  return out;
+};
+
 /** A piece with no image in the sea (`IconPiece.imaged` false) in the mirror's pass: the draw and the door leave it out alike, so its mirror program is never linked. */
 const unseen = (piece: IconPiece, pass: PartPass): boolean => piece.imaged === false && pass.name === 'mirror';
 /** The share of a bolt's pulse a pass draws (settings: BOLT.pulse.image): whole on the icon, held in its image in the sea, so the pulse does not lift the ground under the row's day word. */
@@ -892,7 +903,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
           // Only a fire wears another shape and dress on the row (`rowSun`, `rowSunDress`): every other piece is keyed as the week's, so the frame the sun becomes the week's alone makes no dress.
-          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
+          const jar = part.startsWith('jar-'); // LAB (D1777 A): a jar's icon wears its cloud in the jar's dress
+          const one = clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}${jar ? jarTag() : ''}`, () => piece.mesh, carried(piece, jar ? jarDress(piece, dressOf(piece, scale, 1, led)) : row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
