@@ -118,6 +118,10 @@ uniform vec3 uRunSmokeUmber; // the dark plume: its dark's own hue against the t
 uniform vec4 uRunEach; // the plumes' rows (from, before), whether every one of them is torn as the dark one is, and how far apart their billows lie
 uniform float uRunLesser; // the share of its dark a lesser plume keeps, so it is pale dust with brown veins
 uniform vec4 uRunThrown; // the dark plume: how much more a grain moves the dark's showing at its root, where sand is thrown (gone where the root is gone), the grain's cut from and to, and how many times the root's nearness counts at its middle line
+uniform vec3 uRunDrawn; // LAB: the dark plume's far end: from where and to where along it (shares of its length) its dust is drawn out, and the share of its tearing the long streaks do there
+uniform vec3 uRunDrawnBy; // LAB: the long streaks: cells along a pattern cell (whole, so the loop closes) and across the half width, and how many cells the widest billow bends them
+uniform vec3 uRunHaze; // LAB: the pale haze round the dark: how much it hides, the share of it gone where type stands, and the share of the plume's length it comes in over
+uniform float uRunLull; // LAB: the share of the torn plumes gone now (a lull)
 uniform float uRunLesserTear; // LAB: how far the billows tear a lesser plume's pale dust (the dark plume's own is uRunDark.w)
 uniform float uRunSmokePale; // the dark plume: how many times the cloud's light its own thin dust returns
 uniform vec4 uRunShade; // LAB: the plume's pale dust is lit as billows: how far toward the light (along, across, in billow cells) its widest billow is read again, how much the difference lifts or lowers its light, and the most it lifts it (it lowers it as far the other way; where type stands it lifts nothing)
@@ -241,7 +245,9 @@ void main(){
     float f2 = runNoise(vec2(sx * 6.0 + 1.7 * f1, sy * 4.0 + 1.2 * f1 + 5.0), cx * 6.0);
     float f3 = runNoise(vec2(sx * 12.0 + 1.3 * f2, sy * 8.0 + 1.1 * f2 + 7.0), cx * 12.0);
     float f4 = runNoise(vec2(sx * 24.0 + f3, sy * 16.0 + f3 + 2.0), cx * 24.0);
-    float lift = 0.32 * f1 + 0.27 * f2 + 0.23 * f3 + 0.18 * f4;
+    float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
+    // LAB: toward its far end its dust is drawn out along the flow: the billows that tear it give way to long streaks along the flow, so it ends in wisps.
+    float lift = mix(0.32 * f1 + 0.27 * f2 + 0.23 * f3 + 0.18 * f4, runNoise(vec2(sx * uRunDrawnBy.x + f2, sy * uRunDrawnBy.y + uRunDrawnBy.z * f1 + 23.0), cx * uRunDrawnBy.x), uRunDrawn.z * smoothstep(uRunDrawn.x, uRunDrawn.y, vOff));
     float body = vRun.z * max(1.0 - sy * sy, 0.0) * (1.0 + uRunEnd.z);
     // It ends before its card does, softly, to each side: of the card itself and of its own swept middle line, so no side of it is a line.
     float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);
@@ -257,16 +263,18 @@ void main(){
     near = max(near, clumped * uRunThrown.w * (1.0 - abs(sy)));
     // Torn, not drawn: the finer billows take bites out of the dark and throw lumps of it off its line, and its sides come in over a wide span, so they are soft dust.
     // Its own fibres: long along the flow and many times finer across it, bent by the widest billow, so the dark's sides are drawn out into streaks of dust.
-    float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
     float powder = runNoise(vec2(sx * uRunPowder.x + 3.0 * f3, sy * uRunPowder.y + 17.0), cx * uRunPowder.x);
     float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5) + uRunThrown.x * (1.0 - smoothstep(0.0, uRunSmokeRoot.x, vOff)) * smoothstep(uRunThrown.y, uRunThrown.z, powder));
     float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser);
     // A strand hides all that is behind it wherever it stands, thin dust or thick: it is the plume's dark figure, the pale dust its air.
-    float hides = clamp(uRunLook.w * mix(smoke * smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder), 1.0, core) * uRunMove.w, 0.0, 1.0);
+    float stands = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
+    // LAB: a pale lit haze round the dark: the card's own dust, soft to its sides (the square of its fall), come in over a way from the curl, not torn; none where type stands. In a lull the plume is gone at the lull's clearest.
+    float across = max(1.0 - vRun.y * vRun.y, 0.0);
+    float haze = uRunHaze.x * vRun.z * (1.0 + uRunEnd.z) * across * across * smoothstep(0.0, uRunHaze.z, vOff) * (1.0 - uRunHaze.y * stands);
+    float hides = clamp(uRunLook.w * mix(max(smoke * smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder), haze), 1.0, core) * uRunMove.w * (1.0 - uRunLull), 0.0, 1.0);
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     // The dark is told in light, where a tenth of the gold left in a strand is brighter than the strand: the gold leaves by the square of what is not core.
-    float stands = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     float puff = clamp(1.0 + uRunShade.z * (f1 - runNoise(vec2(sx * 3.0 + uRunShade.x, sy * 2.0 + 11.0 + each + uRunShade.y), cx * 3.0)), 2.0 - uRunShade.w, mix(uRunShade.w, 1.0, stands));
     vec3 shown = mix(uRunGold * mix(uRunSmokePale, 1.0, stands) * puff * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunSmokeUmber * uRunHeld.w * mix(1.0 - uRunSmokeRoot.z, 1.0 + uRunSmokeRoot.z, fib) * (fill * uRunLight.y + key), 1.0 - (1.0 - core) * (1.0 - core));
     // Where type stands its lit gold is no ground for the words: it gives up a share of its light there and hides as much as it did.
