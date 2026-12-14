@@ -107,6 +107,11 @@ export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
   return { body, lines: Math.min(body, over(A.lines, come)), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
 }
 
+/** HOW FAR A CLOUD STANDS IN THE NIGHT (LAB, D1455), 0 to 1: 0 with the frame's sun at `toDeg` over the horizon or higher, 1 at `fromDeg` or lower, eased at both ends. */
+export function cloudNight(sunDeg: number, set: { fromDeg: number; toDeg: number }): number {
+  return 1 - over([set.fromDeg, set.toDeg], sunDeg);
+}
+
 /**
  * HOW FAR A CLOUD'S VAPOUR HAS COME TO ITS OWN LIGHT, 0 to 1 (the lead's ruling of Dec 7, 2026, 1:20 AM MT: a hand-over is
  * a move, not a rest). 0, on the frame the part changes: the vapour at the level and tone of the sculpture it is handed
@@ -152,8 +157,8 @@ export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
-    const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number; night: number }>();
+    const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, dark = MAP_CLOUDS[kind].night, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
     const passes = passesOfACloud(), corners = new Float32Array(24);
     // THE CELL'S BOLT: the world's own channel (src/world/light/bolt.ts) from the cell's belly to the land under it.
@@ -170,7 +175,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1, night: 0 };
         kept.set(key, one);
       }
       return one;
@@ -179,6 +184,9 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       passes,
       draw(pass) {
         if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
+        // The night side (LAB, D1455): how far the frame's sun is under the kind's own day, 0 by day (nothing is changed then).
+        const sunUp = pass.shared?.light?.sunDirection[1];
+        const night = dark && sunUp !== undefined ? cloudNight((Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, dark) : 0;
         for (const object of pass.objects) {
           const come = cloudCome(object.arrival);
           // Not there yet (or gone): nothing of it is drawn.
@@ -190,12 +198,14 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           // the second; a leaving one the other way round. Its bright lines are dressed at their least (`rimFrom` of the
           // kind's) and raised to the kind's own as it comes.
           one.dress.arrival(unit(2 * come.body - 1), Math.pow(unit(2 * come.body), VAPOUR.power), come.opacity);
-          one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
+          one.dress.rimTimes(((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM) * (dark ? mix(1, dark.rim, night) : 1));
           // Its vapour's light by its way: the sculpture's where the part changes, the kind's own at rest (`cloudLight`).
           const light = from ? cloudLight(object.arrival) : 1;
-          if (from && light !== one.light) {
-            one.light = light;
-            one.dress.milkLight(mix(from.bright, rest.bright, light), mix(from.cover, rest.cover, light), mix(from.sun, rest.sun, light), mix(from.shade, rest.shade, light), [mix(from.fill[0], rest.fill[0], light), mix(from.fill[1], rest.fill[1], light), mix(from.fill[2], rest.fill[2], light)]);
+          if ((from && light !== one.light) || night !== one.night) {
+            one.light = light; one.night = night;
+            const now = from ? { bright: mix(from.bright, rest.bright, light), cover: mix(from.cover, rest.cover, light), sun: mix(from.sun, rest.sun, light), shade: mix(from.shade, rest.shade, light), fill: [mix(from.fill[0], rest.fill[0], light), mix(from.fill[1], rest.fill[1], light), mix(from.fill[2], rest.fill[2], light)] as const } : rest;
+            const to = dark ? dark.fill : now.fill;
+            one.dress.milkLight(now.bright, now.cover, now.sun, now.shade, [mix(now.fill[0], to[0], night), mix(now.fill[1], to[1], night), mix(now.fill[2], to[2], night)]);
           }
           if (kind === 'cell') {
             const I = MAP_CLOUDS.cell.inner, T = I.at, up = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object)).swell;

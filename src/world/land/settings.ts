@@ -566,6 +566,14 @@ export const MAP_CLOUDS = {
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    // ON THE NIGHT SIDE (LAB, the lead's D1455; rows 628 and 635): with the frame's sun from `toDeg` over the horizon
+    // down to `fromDeg` the body's bright lines are held down to `rim` of their own (the white outline stood brighter
+    // than the body, whose light had gone with the sun: over the body 1.12 on the snow page at 7:10 AM against 0.89 on
+    // the rain page at 1:00 PM, and 0.86 with these, MEASURED on iPhone, Dec 13, 2026) and its fill goes to `fill` (the
+    // zenith's, the horizon's and the sea's shares: more of the horizon's, which the body's own shade takes on the side
+    // turned from the sun, and less of the sea's, so its undersides stand darker: a faint form, not a second day).
+    // By day (the sun at `toDeg` or higher) nothing is changed. All four are working numbers.
+    night: { fromDeg: -1, toDeg: 9, rim: 0.12, fill: [2, 6, 0.5] } as { fromDeg: number; toDeg: number; rim: number; fill: readonly [number, number, number] } | null,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
     glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
@@ -604,6 +612,7 @@ export const MAP_CLOUDS = {
     milk: { softShare: 0.6, leastShare: 0.02, drawIn: 1, depthAcross: 14, cover: 0.995, tileShare: 0.07, noise: 0.45, bright: 1.1, sun: 0.25, fill: [3, 0.3, 0], thinBright: 0.8, rimSoft: 0.05, billow: 3, shade: 5, facet: 0.25, tint: [0.2, 0.42, 0.6], heart: [2.15, 1.2, 1.4, 1.5], unlit: 9, litAcross: 30 },
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    night: null as { fromDeg: number; toDeg: number; rim: number; fill: readonly [number, number, number] } | null,
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.07, at: [0.04, -0.17, 0.08], amount: 1.6 },
     // THE BOLT (the world's own channel, src/world/light/bolt.ts; approved 09: one white channel from the cell's belly to the
     // land by Atlanta). `topAt`: its top in the body (shares of the width from the middle); `underM`: how far under the
