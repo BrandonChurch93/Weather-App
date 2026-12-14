@@ -809,7 +809,11 @@ export const VAPOUR = {
     // of the air over it, a strip of 120 px: the close view at x 400 0.786 (was 0.790) and at x 2300 0.784 (was
     // 0.785); Desktop Now, frame 240, at x 300 0.804 and at x 1900 0.775. One sitting, 1.8 with 0.07: softer still and
     // paler by 0.03, not taken. WRONG STILL: the band is flat, with no belt and no thin skirt as the picture has.
-    'fog-bank': { dense: 2.2, darkBase: 0.5, fill: 0.9, bright: 0.04, air: 1.4 },
+    // THE BANK'S DARK BAR BY NIGHT (lab, Dec 14, 2026, 5:30 AM MT; decided by the vapour's builder). MEASURED on Desktop Now, frame
+    // 240, the bank left of the glass (x 300 to 380, y 300 to 360 of 1408x792) over the sky box: 1 PM 0.76, 7:42 PM 0.64, 10 PM 0.44
+    // (main 304ddf4d the same to 0.01): the sun's share goes with the sun and the floor alone is left. airDark 1: the floor rises
+    // as the night share falls, as fog's own body does.
+    'fog-bank': { dense: 2.2, darkBase: 0.5, fill: 0.9, bright: 0.04, air: 1.4, airDark: 1 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
