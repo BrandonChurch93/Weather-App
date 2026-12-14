@@ -63,5 +63,8 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * made level and the glass about the body keeping a share of its own (../../world/haze/, `ringGlass`). MEASURED at
  * 1 PM, the body's lower half over its upper in light: 0.90 at 0.45, 0.76 at 0.82, 0.63 at 1 (iPad; iPhone 0.89, 0.75,
  * 0.63); the approved picture 0.58 on the same box.
+ * Cell Y2 (10:20 AM MT, the lead's D1806, 4: the level veil beside the ball was wider than the disc and read as a
+ * shadow across the ring; keep it inside the disc's width or drop it): `ring` is gone. Where the hour ring is seen
+ * the band is drawn across the ball alone, glass and body; nothing of it outside the ball, so no clearing either.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: readonly [number, number, number] } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: [0.45, 0.65, 1] };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02 };

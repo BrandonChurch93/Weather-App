@@ -109,7 +109,7 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
  * uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
  */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform vec4 uBand, uDisc, uGap; uniform float uThick, uNight, uDrop;
+varying vec2 vUv; uniform vec4 uBand, uDisc; uniform float uThick, uNight, uDrop, uGlass;
 ${HAZE.layers.map(layerText).join('\n')}
 void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
@@ -118,13 +118,12 @@ void main(){
   if (uDisc.w > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);
 ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin), layer${i}(x - creep * (loop - 1.0), y, thin), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
-  if (uGap.z > 0.0) fade *= smoothstep(${f(HAZE.seat)}, 1.0, length((vec2(abs(vUv.x - 0.5), (vUv.y - 0.5) * uBand.y) - uGap.xy) * uGap.zw));
   float cover = (1.0 - through) * fade;
   float r = length(gl_FragCoord.xy - uDisc.xy) / uDisc.z, inDisc = 1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, r);
   float body = 0.0;
   if (uDisc.w > 0.0) {
     body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, r);
-    cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * (uGap.z > 0.0 ? ${f(HAZE.ringGlass)} : 1.0), ${f(HAZE.disc.body.most)}, body);
+    cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)} * uGlass, ${f(HAZE.disc.body.most)}, body);
   } else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}) * (1.0 - body) + vec3(${HAZE.disc.body.left.map(f).join(', ')}) * body, cover), 1.0);
 }`;
@@ -150,8 +149,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   // What is drawn is multiplied into the frame: the frame's colour times this text's.
   const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
     blending: CustomBlending, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
-    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] }, uDrop: { value: 0 }, uGap: { value: [0, 0, 0, 0] } } });
-  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc' | 'uDrop' | 'uGap', IUniform>;
+    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 }, uNight: { value: 0 }, uDisc: { value: [0, 0, 1, 0] }, uDrop: { value: 0 }, uGlass: { value: 1 } } });
+  const uniforms = material.uniforms as Record<'uBand' | 'uThick' | 'uNight' | 'uDisc' | 'uDrop' | 'uGlass', IUniform>;
   // One draw of the card. With no night told: what is drawn is multiplied into the frame. With a night: the night's draw of the same card
   // and text, added to the frame (settings: HAZE.night).
   const drawOnce = (camera: Camera, night = 0) => {
@@ -191,8 +190,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // Behind the glass, by day: the band is left out of the ball's disc, so the glass is clear over the band's head.
       const disc = pass.name === HAZE.passes[0] ? null : discOf(pass);
       if (front && !disc) return;
-      // Where the hour ring stands the scene says how much of the draw across the body is kept (`disc`): the disc is seen through the band there.
-      if (disc) disc[3] *= front ? Number(pass.objects[0]?.values.disc ?? 1) : -1;
+      if (disc && !front) disc[3] *= -1;
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
       // As the night comes the whole band goes down, to lie under the Moon's foot before the Moon shows (settings: HAZE.night.drop).
       uniforms.uDrop.value = HAZE.night.drop * sunOf(pass, dropOf);
@@ -203,17 +201,17 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         // How far before the camera the card's middle stands, along the view.
         const distance = -at.setFromMatrixPosition(mesh.matrix).applyMatrix4(pass.camera.matrixWorldInverse).z;
         if (!(distance > 0)) continue;
-        // `gap` (the scene's word, where the hour ring stands on the frame): the ring's two side seats on the card, [across off its middle in its
-        // widths, up off its middle in the box's heights, one over the clearing's reach across, one over its reach up]; the band is left out about
-        // each, so it passes behind the ring and crosses no seat. There the band takes the scene's `share` of what it takes on the open frame and goes
-        // with the day: nothing of it at full night, and no light by night.
-        const gap = object.values.gap as number[] | undefined, share = gap ? (front ? 1 : Number(object.values.share)) * (1 - night) : 1;
-        uniforms.uGap.value = gap ?? [0, 0, 0, 0];
+        // `ring` (the scene's word, where the hour ring stands on the frame; the lead's D1806, 4): the band is drawn across the ball alone, after
+        // the glass, so nothing of it lies across the ring; the glass about the body keeps a share of its own there (settings: HAZE.ringGlass), and
+        // the draw goes with the day.
+        const ring = object.values.ring;
+        if (ring && !front) continue;
+        uniforms.uGlass.value = ring ? HAZE.ringGlass : 1;
         uniforms.uBand.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         // With the sun low the band takes less (settings: HAZE.low).
-        uniforms.uThick.value = share * thickOf(air?.visibilityM) * (1 - HAZE.low[2] * sunOf(pass, lowOf)) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
+        uniforms.uThick.value = (ring ? 1 - night : 1) * thickOf(air?.visibilityM) * (1 - HAZE.low[2] * sunOf(pass, lowOf)) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
         drawOnce(pass.camera);
-        if (night > 0 && !front && !gap) drawOnce(pass.camera, night);
+        if (night > 0 && !front) drawOnce(pass.camera, night);
       }
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is

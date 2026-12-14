@@ -34,16 +34,13 @@ export const HAZE = {
   /** The share of the card's half width and half height over which the cover goes to none at the card's own edges. */
   endFade: 0.7, edgeFade: 0.3,
   /**
-   * The clearing about a seat of the hour ring (the scene's word, where the ring stands on the frame): whole band
-   * at the clearing's rim and beyond, none from this share of its radius inward.
-   */
-  seat: 0.15,
-  /**
    * Where the hour ring stands, the share of `disc.most` the ball's glass about the body keeps in the draw across the disc (the lead's D1788:
    * the lower half is a haze band seen through the disc, not the ball's glass darkened like a shadow). SEEN on iPhone at 1 PM with the whole
    * of it: the glass under the line stood darker than the band beside the ball, a dark bowl.
+   * Cell Y3 (10:20 AM MT, the lead's D1806, 4): the band is no longer drawn outside the ball where the ring stands, so the glass under the
+   * line has no band beside it to match; 0.7 to 0.5 (MEASURED iPad 1 PM at 0.7: the glass under the line 92, the sky beside the ball 125).
    */
-  ringGlass: 0.7,
+  ringGlass: 0.5,
   /**
    * The low sun (the lead's D1736, 4: at 7:40 PM the frame's left stood near black under the band, 0.44 of the sky
    * above it where the day's is 0.50): the sun's height, in degrees, from which the band gives up some of its
@@ -157,9 +154,10 @@ export const HAZE = {
    * light just under the line to 0.55 at the foot; ours lay at 0.12 and stood flat at 0.53. `firm` to 0.6, 0.87 (the
    * band's cover across the disc ends near 0.82, so the cut is never whole and the foot is the darkest) and `left`
    * to 0.05, 0.055, 0.25: 0.76 just under the line to 0.55 at the foot, the lower half 137 97 72 for the picture's
-   * 144 100 75.
+   * 144 100 75. Cell Y3 (10:20 AM MT): the line had come to 0.30 under the middle; `firm` to 0.585, 0.86 and `left` to
+   * 0.06, 0.065, 0.26.
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.87], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.05, 0.055, 0.25] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.585, 0.86], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.06, 0.065, 0.26] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
