@@ -801,7 +801,7 @@ export interface GlassOwn {
   smallArrival?: boolean;
   /** A forming small solid with a fire lights its own vapour (FIRE_MIST; ./dress.ts, `arrival.fire`). Left out: the text is as before. */
   fireMist?: boolean;
-  /** A forming small solid with no fire: its vapour is lifted and paled by night (MILK_MIST; the frame's uVapourNight). Left out: the text is as before. */
+  /** A forming small body that does not light its vapour by a fire (`fireMist`): its vapour is lifted and paled by night (MILK_MIST; the frame's uVapourNight). Left out: the text is as before. */
   milkMist?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
