@@ -823,7 +823,8 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
         // What rises out of the sea: not there before the move, never an arrival, under the sea when it is first there, and it only rises, beneath its icon.
         const rising = seenOf(staged.objects, `${rises}.${i}`);
         if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
-        if (!rising && speck(staged.objects.find((one) => one.id === `${rises}.${i}`))) heldBack = true;
+        // The frame before's word (the keeper's tightening, Dec 14, 2026, 10:27 AM MT): it falls back to false when the pillar is not staged or is no speck.
+        if (!rising) heldBack = speck(staged.objects.find((one) => one.id === `${rises}.${i}`));
         if (rising) {
           if (formsOrClouds(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
           if (opacityOf(rising) < roseSeen - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes out of sight again`);
