@@ -584,6 +584,11 @@ export const WATER = {
   // image's mean L: iPhone picture 15.7, before 44.4; iPad picture 28.5 (its glints in it), before 45.4; the reads
   // with the dim stand in tests/water-plate-image.test.ts's header.
   plateImageDim: 0.15, plateImageGlint: [2.0, 4.0] as [number, number],
+  // LAB (D1588 item 3, Dec 14, 2026; lab only): the same share by layout. On iPhone, with 0.15, the image under a plate had
+  // no light of its own: at the flash's trough it stood 2 levels from the water without it (87,61,31 against 88,63,33 under
+  // MON's plate in Dust), so what the eye took for the image there were its steps and dots, and with those cured the
+  // plate read as floating. With 0.4 the plate's wall has a soft grey image at every frame. Desktop and iPad keep 0.15.
+  plateImageDimBy: { desktop: 0.15, ipad: 0.15, iphone: 0.4 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
