@@ -1659,15 +1659,18 @@ export function sculptureOffset(glass: { at: { position: readonly [number, numbe
   return glass ? [glass.at.position[0], glass.at.position[1] - (lowM + glass.box[1] / 2), glass.at.position[2]] : [0, 0, 0];
 }
 
+/** LAB (D1552): the side, in pixels, a resting pipeline's frame is set to (its targets' storage while nobody draws it). */
+export const KEPT_REST_PX = 16;
+
 /**
  * The world's pipeline at the seam (the lead's ruling D16): it owns the targets and the pass order
  * (stamp, mirror, behind, glass-back, glass, front, then the last pass) and calls each drawer in the passes it lists.
  * Targets are made for the frame's format; a new width or height resizes them in place, a new level or pixel ratio
- * sets the same pipeline to it (`relevel`), and only a new layout or capture makes the pipeline again (madeFor);
- * nothing that reaches a pixel is carried from one frame to the next. `make` is the maker of the pipeline itself, handed by a test alone.
+ * sets the same pipeline to it (`relevel`). LAB (D1552): a layout or capture not yet met (madeFor) makes a pipeline, KEPT from then on;
+ * a step back to one met makes nothing, and stands the kept one at the frame's level and size as a new one is. Nothing is let go at a step:
+ * each kept pipeline is let go whole where the seam is. Nothing that reaches a pixel is carried from one frame to the next.
+ * `make` is the maker of the pipeline itself, handed by a test alone.
  */
-/** LAB (D1552): the side, in pixels, a resting pipeline's frame is set to (its targets' storage while nobody draws it). */
-export const KEPT_REST_PX = 16;
 export function createFramePipeline(context: PartContext, make: (opts: PipelineOptions) => Pipeline = createPipeline): FramePipeline {
   let inner: Pipeline | null = null;
   let key = '';
