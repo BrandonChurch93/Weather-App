@@ -795,7 +795,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cutMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_CUT_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uStep: { value: new THREE.Vector2() }, uCut: { value: new THREE.Vector2(1, glow ? glow.threshold : 1) } } });
   const blurMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() } } });
   const sCut = single(new THREE.Mesh(quad, cutMat)), sBlur = single(new THREE.Mesh(quad, blurMat));
-  const outMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, new THREE.MeshBasicMaterial({ color: 0, depthTest: false, depthWrite: false })), sOut = single(outMesh);
+  // LAB (D1226; mended by D1762): the black body is this pipeline's own two-line text, not one of three's materials (tests/world-three-chunks.test.mjs
+  // names the files that may make a MeshBasicMaterial). One of `mat`'s: let go with the rest, and on the door's list, so its program is linked at the door.
+  const outMat = mat({ name: 'glow-out', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }', depthTest: false, depthWrite: false });
+  const outMesh = new THREE.Mesh<THREE.BufferGeometry>(quad, outMat), sOut = single(outMesh);
   if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); }
   // Draws the glow's soft copies from the finished scene; the post pass adds them.
   function drawGlow(r: THREE.WebGLRenderer) {
