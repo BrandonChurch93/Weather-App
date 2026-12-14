@@ -1,7 +1,8 @@
 // TONIGHT'S HOURS STAND WHOLE IN THE WINDOW (LAB; the lead's order of Dec 14, 2026, 11:59 AM MT, on the screens seat's find).
 // On a phone 320 wide the fitted picture is cut by both side edges (the iPhone layout's scale is held at 1.00 and over), and on
 // main f21aa1e8a the last hour's sun and the first hour's cloud were cut with it. The outer sculptures move in by the least that
-// keeps them whole (src/scenes/tonight/window.ts); the tube, the hours between and every frame as wide as the pictures stay.
+// keeps them whole (src/scenes/tonight/window.ts) and the hours between close up with them in one pitch (D1821 (2)); the tube and
+// every frame as wide as the pictures stay.
 // The numbers are read from the settings and the staged frame, never typed.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
@@ -56,7 +57,7 @@ describe('Tonight: an hour\'s sculpture stands whole in the window', () => {
       }
     }
   });
-  it('at 320 wide the outer two move in, by the least that does it, and the three between keep their columns', () => {
+  it('at 320 wide the outer two move in, by the least that does it, and the three between close up with them in one pitch', () => {
     const frame = tonight('iphone', 320, 640), staged = hours(frame), fit = fitFraming(config, { layout: 'iphone', width: 320, height: 640 });
     const pictured = HOUR_POINTS.iphone.map(([column]) => column * fit.scale + fit.shiftX);
     const at = staged.map((hour) => columnOf(frame, 'iphone', hour.at.position[0]));
@@ -65,7 +66,10 @@ describe('Tonight: an hour\'s sculpture stands whole in the window', () => {
     const last = at.length - 1;
     expect(at[last]).toBeLessThan(pictured[last]);
     expect(at[last] + seenHalf(frame, 'iphone', staged[last])).toBeCloseTo(320 - HOUR_IN_WINDOW.edgePx, 6);
-    for (let index = 1; index < last; index += 1) expect(at[index]).toBeCloseTo(pictured[index], 6);
+    // One pitch (D1821 (2)): every gap is the pictures' own gap times one share, so no outer gap is pinched.
+    const share = (at[last] - at[0]) / (pictured[last] - pictured[0]);
+    expect(share).toBeLessThan(1);
+    for (let index = 1; index <= last; index += 1) expect(at[index] - at[index - 1]).toBeCloseTo((pictured[index] - pictured[index - 1]) * share, 6);
   });
   it('the hours keep their order and no two sculptures\' bodies meet', () => {
     for (const [width, height] of NARROW) {
@@ -91,5 +95,12 @@ describe('Tonight: an hour\'s sculpture stands whole in the window', () => {
     expect(hourIn(half - 3, 40, 320)).toBeCloseTo(3, 9);
     expect(hourIn(320 - half + 5, 40, 320)).toBeCloseTo(-5, 9);
     expect(hourIn(3, 40, 2 * half - 2)).toBeCloseTo(half - 1 - 3, 9);
+  });
+  it('one pitch at every narrow width: no gap between two hours is under the widest sculpture\'s drawn body', () => {
+    for (const [width, height] of NARROW) {
+      const frame = tonight('iphone', width, height), staged = hours(frame);
+      const at = staged.map((hour) => columnOf(frame, 'iphone', hour.at.position[0]));
+      for (let index = 1; index < at.length; index += 1) expect(at[index] - at[index - 1]).toBeGreaterThan(2 * Math.max(...staged.map((hour) => seenHalf(frame, 'iphone', hour))));
+    }
   });
 });

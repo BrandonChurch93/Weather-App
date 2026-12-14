@@ -66,13 +66,20 @@ export default defineScene({
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
     // its label and the line over the tube.
     // WHOLE IN THE WINDOW (LAB, ./window.ts): on a window narrower than the pictures' the fitted picture is cut by both side edges, and
-    // an outer hour's sculpture with it. Its column moves in by the least that keeps its drawn body in the window; 0 on every frame as
+    // an outer hour's sculpture with it. An outer hour's column moves in by the least that keeps its drawn body in the window; 0 on every frame as
     // wide as the pictures, where the column is the label's own, to the bit. The framing is the one the camera is laid by (`restCamera`).
     const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
     const hourWidePx = (hour / mPerPx) * framing.scale;
+    // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths): the hours
+    // between take their share of the outer two's moves by their labels' own columns, so the row closes up as one and keeps the
+    // pictures' own rhythm, where the outer two alone moving in left the outer gaps pinched.
+    const firstColumn = points[0][0], lastColumn = points[count - 1][0];
+    const inPx = (column: number): number => hourIn(column * framing.scale + framing.shiftX, hourWidePx, format.width);
+    const firstIn = inPx(firstColumn), lastIn = inPx(lastColumn);
     const columnIn = (column: number): number => {
-      const moved = hourIn(column * framing.scale + framing.shiftX, hourWidePx, format.width);
-      return moved === 0 ? column : column + moved / framing.scale;
+      if (firstIn === 0 && lastIn === 0) return column;
+      const share = lastColumn === firstColumn ? 0 : (column - firstColumn) / (lastColumn - firstColumn);
+      return column + (firstIn + (lastIn - firstIn) * share) / framing.scale;
     };
     const centres = Array.from({ length: count }, (_, index) => {
       const [pointColumn, pictured] = points[index], labelTop = pictured - rows.lift[index];

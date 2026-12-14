@@ -2,8 +2,8 @@
 // The iPhone layout's scale is held at 1.00 and over (kit/spec/SCREENS.md R03, line 48), so on a window narrower than the pictures'
 // (the layout goes down to 320 px) the fitted picture is cut by both side edges: the tube is made to be cut there (MOTION 12.6), an
 // hour's sculpture is not. MEASURED on main f21aa1e8a at 320 x 640: the last hour's sun cut by the right edge, the first hour's cloud
-// by the left. The outer sculptures move in along the tube by the least that keeps them whole; the tube, the hours between and every
-// frame as wide as the pictures stay as they were, to the bit. Pure: the stage (./index.ts) reads it.
+// by the left. The outer sculptures move in along the tube by the least that keeps them whole and the hours between close up with
+// them in one pitch (./index.ts; D1821 (2)); the tube and every frame as wide as the pictures stay as they were, to the bit. Pure: the stage (./index.ts) reads it.
 
 /**
  * `seenShare`: the share of an hour sculpture's box its drawn body takes across at the most. MEASURED on main f21aa1e8a, iPhone
