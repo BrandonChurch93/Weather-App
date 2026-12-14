@@ -1033,6 +1033,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
+  let shellCarried: WorldObject | undefined; // LAB (D1465): the shell carried past the half of Now to Places, this frame
   let rainHere = true, feetHere = false;
   let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
   let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
@@ -1244,7 +1245,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
     setCameras(frame, camera);
     // The sculpture stands where the frame's glass object stands; at rest that is over the origin, its low point at world.sculptureLowM.
-    const glass = frame.objects.find((object) => object.part === 'glass');
+    const glassOwn = frame.objects.find((object) => object.part === 'glass');
+    // LAB (the lead's D1465, row 610; not for main): the stage hands the chosen place's body in place of the sculpture from the half of Now to Places on
+    // (src/motion/stageMove.ts, chosenBetween), and the shell was dropped in that one frame. Where the frame holds no glass object, the body under the cloud
+    // arrival that is away from its own jar stands for the sculpture: the shell is drawn at the body's place and box, all vapour (glass 0), and by 1 minus the
+    // body's own glass share, so it is whole at the half and nothing on the move's last frame. Only for a kind whose body is the large glass cloud alone.
+    shellCarried = glassOwn === undefined ? carriedShell(frame.objects) : undefined;
+    const glass = glassOwn ?? shellCarried;
     // The bow is the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky draws no bow): a frame with no
     // sculpture in it draws none. The frame holds no object of a part `rainbow`, so the glass stands for it.
     sculptureHere = glass !== undefined;
@@ -1274,6 +1281,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const arrivalWhole = arrival === null || (arrival.glass >= 1 && arrival.opacity >= 1);
     arrivalU.uArrival.value.set(arrival?.glass ?? 1, arrival?.opacity ?? 1, GLASS.arrival.spread);
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
+    // LAB (D1465; D1392 way (a)): the carried shell writes no depth under opacity 1 (a thin shell hid what stood behind it), and is drawn last in its pass.
+    for (const m of [glassMat, glassMirrorMat]) m.depthWrite = shellCarried === undefined || (arrival?.opacity ?? 1) >= 1;
     const airBetween = frame.air as { kindFrom?: string | null; kindTo?: string | null; kindShare?: number }; // the vapour's builder's line, Dec 11, 2026: the vapour's row glides between the move's two kinds (./vapour/index.ts, BETWEEN TWO KINDS)
     const vapourFrame = { kind: frame.air.kind ?? undefined, kinds: [airBetween.kindFrom ?? undefined, airBetween.kindTo ?? undefined], between: { from: airBetween.kindFrom, to: airBetween.kindTo, share: airBetween.kindShare }, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity }, sunBall: sunBallOf(frame.objects, SHOULDER_SUNS, glass, cloudStood((((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1)) /* the sun's ball beside the cloud (Partly Cloudy, Showers), for the vapour's lamp: ./light/sun-ball.ts; null in every other frame */ };
     updateVapourUniforms(vapOwn, vapourFrame);
@@ -1416,11 +1425,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of list) {
+      // LAB (D1465): the carried shell is drawn after the jars it stands among (it writes no depth under opacity 1).
+      for (const d of shellCarried && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {
         r.setRenderTarget(target);
         const held = heldNow();
         const triangles = r.info.render.triangles, calls = r.info.render.calls;
-        d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam });
+        d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: shellCarried && d.part === 'glass' && !d.standIn ? [shellCarried] : d.objects, camera: mirrored ? camMirror : cam });
         drawnAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', r.info.render.triangles - triangles, r.info.render.calls - calls);
         madeAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', held);
       }
@@ -1636,6 +1646,20 @@ export function leavingDepths(whole: { nearM: number; farM: number }, bare: { ne
   return { nearM: bare.nearM + (whole.nearM - bare.nearM) * left, farM: bare.farM + (whole.farM - bare.farM) * left };
 }
 
+/** LAB (D1465): the kinds whose body is the large glass cloud alone, on every size. Every other kind keeps what main does at the half. */
+export const CARRIED_SHELL_KINDS: readonly string[] = ['rain', 'showers', 'heavy_rain', 'fog'];
+/**
+ * LAB (D1465): the shell carried past the half of Now to Places, or before it on the way back: the chosen place's body under the cloud arrival, away from
+ * its own jar (a body that clouds over in its jar, src/motion/late.ts, stands on its jar and is not it), as a glass object: glass 0, opacity 1 minus the
+ * body's own glass share.
+ */
+export function carriedShell(objects: readonly WorldObject[]): WorldObject | undefined {
+  const body = objects.find((object) => object.part === 'dome-weather' && object.arrival?.way === 'cloud' && object.values.piece === 'body' && CARRIED_SHELL_KINDS.includes(String(object.values.kind)));
+  if (!body?.arrival) return undefined;
+  const jar = objects.find((object) => object.part === 'domes' && object.values.index === body.values.index);
+  if (jar && jar.at.position[0] === body.at.position[0] && jar.at.position[2] === body.at.position[2]) return undefined;
+  return { ...body, part: 'glass', arrival: { ...body.arrival, glass: 0, opacity: Math.min(Math.max(1 - body.arrival.glass, 0), 1) } };
+}
 /**
  * Where the large cloud stands off its built place, from this frame's own sculpture alone: its staged centre against
  * the centre of its own box over the built low line. None where the frame hands no sculpture.
