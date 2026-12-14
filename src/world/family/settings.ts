@@ -1193,7 +1193,11 @@ export const KIND_SUNS = {
   // the skin is denser (`skinTimes` 1 to 2.5), so the limb is not paler than the middle: 220 180 134 across the upper half, one flat peach with a hard edge. Four tries.
   // THE BALL'S LINE (cell G3, 5:23 AM MT the same day): it stood as one thin white line round the ball, a drawn ring (`ballRim` 4 at the icon's `ballRimThin` 4); now less of it and wider (`ballRim` 1.5, `ballRimThin` 2.2), a soft
   // pale wall, nearer the picture's thick glass. Three tries (4 and 4: a ring; 2 and 1.5: a milk bubble). STILL NOT THE PICTURE'S: no dark inner edge, no bubbles, the rays hollow outlines.
-  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.4, 0.07], glow: 0.16, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 2.5, rim: 3, ballRim: 1.5, ballRimThin: 2.2, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
+  // THE BALL'S WALL (cell H6, 6:24 AM MT the same day, lab; `fire.wall` is outside the family's free list and is named to the family): the soft line was a glow that fell to nothing inward, a thin bubble, where the picture's
+  // glass has a wall about 0.09 of its radius thick with a firm inner edge. The sunny row's own means (`fire.wall`): the line is cut 0.91 of the radius in, over 0.015, the same over the top, warm (`tint`), and
+  // spread (`ballRimThin` 2.2 to 1.1) and lowered (`ballRim` 1.5 to 0.5) so it is a pale band, not a white hoop (at 1.5 a white painted ring). `skinTimes` 1 and `rim` 0.5 were tried for the disc's faint inner ring: at 1 the limb
+  // is pale and lilac, so 2.5 stays; `rim` and `blur` change nothing seen on the disc. STILL NOT THE PICTURE'S: the wall is one flat band, with no bright outer line and no dark inner one; no bubbles.
+  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.4, 0.07], glow: 0.16, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 2.5, rim: 3, ballRim: 0.5, ballRimThin: 1.1, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1, wall: { in: 0.91, rise: 0.015, topIn: 0.91, top: 1, tint: [1, 0.92, 0.8] } } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
   partly_cloudy: SHOULDER_SUN,
   showers: { ...SHOULDER_SUN, rows: ['showers-sun'] },

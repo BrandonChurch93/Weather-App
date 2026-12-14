@@ -30,5 +30,10 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * Cell F2 (5:42 AM MT the same day): `under` 0.16 to 0.1. MEASURED on Desktop at 1 PM with the band's head made firm
  * (../../world/haze/settings.ts, cell F1): the band's line across the disc stood 0.27 of the ball's radius under its
  * middle, the picture's 0.11; at 0.1 it stands at 0.06 to 0.13.
+ * Cell H2 (6:16 AM MT): with the head softened (cell H1) the line rose to the ball's middle; `under` 0.1 to 0.13
+ * brings it back to 0.10 of the radius under (MEASURED, Desktop, 1 PM).
+ * `inRing` (the lead's D1736, 2: on iPad and iPhone the band ran across the hour ring's icons): where the ring is
+ * seen the band reaches to this share of the ring's seen radius either side of the axis and no farther, by its own
+ * width; the card's own fade (../../world/haze/settings.ts, `endFade`) ends it softly inside the ring.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number } = { bearingDeg: 0, under: 0.1, tall: 0.42, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; inRing: number } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, inRing: 0.85 };

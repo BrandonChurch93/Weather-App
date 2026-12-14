@@ -17,7 +17,8 @@ const RAD = Math.PI / 180;
 export function bandBox(ctx: NowContext): FarBox {
   const { lowM, heightM, widthM } = ctx.sculpture, { heightM: eyeM, distanceM } = ctx.rest;
   const at = lowM + heightM * (0.5 - BAND.under) - eyeM, half = (BAND.tall * widthM) / 2;
-  return { ...BAND, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
+  const seen = ctx.camera.ring[ctx.layout].seen;
+  return { ...BAND, widthDeg: seen ? (2 * Math.atan2(BAND.inRing * seen.radiusPx, ctx.camera.focalPx[ctx.layout])) / RAD : BAND.widthDeg, lowDeg: Math.atan2(at - half, distanceM) / RAD, highDeg: Math.atan2(at + half, distanceM) / RAD };
 }
 
 export default defineScene({
