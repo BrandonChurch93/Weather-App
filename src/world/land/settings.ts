@@ -742,6 +742,9 @@ export const JARS = {
     // stand at 0.97, 0.9 and 0.8 of the jar's radius, the outer one at the glass, and a kind's `edge` thins every wall to its two ends, so the pool lies from glass to glass
     // with no upright side. The beads (`drops`) stand on the glass's outer face (`ring` over 1), each a round of `corners` points: a dark body (`rim`) and a bright point in it.
     rings: [0.97, 0.9, 0.8], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
+    // `night` (LAB, Dec 14, 2026): the power of the frame's night share (the glass's uNight: 1 by day and at the showcase's dusk) the air's and the beads' light takes. SEEN on iPhone and iPad at
+    // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
+    night: 0.5,
     mist: { cover: [0.55, 0.4, 0.35], fall: 1.8, lift: 0.1, lump: 0.8, round: 0.5, rise: 0, edge: 1.15, most: 1, bumps: 0 },
     kinds: {
       fog: { top: 0.68, colour: [32, 32.5, 34], most: 1.15, bumps: 2, cover: [0.55, 0.4, 0.4], fall: 1.7, lift: 0.3, lump: 0.6, round: 0.1, rise: 0, edge: 0.6 },
