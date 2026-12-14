@@ -28,6 +28,7 @@ import { legHanded } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame, warmHome } from '../scenes';
+import { hoverRest } from '../scenes/hover';
 import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -867,6 +868,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     lateDoneBars.set(lateKey(shown), state.endBars);
     return state.done ? null : { without, state };
   };
+  /**
+   * THE SHADE'S BOX IN A MOVE IS MEASURED ON THE REST SEAT (fault row 595; SKY's one-change lab and the lead's D1255, Dec 13, 2026).
+   * A frame staged alone measures the shade's keep-out before the heroes' rise is written (src/scenes/index.ts: "the shade under the
+   * type and the falls read the rest seat"); the mover's fold of a frame carries the objects with the rise on. Handed as they were,
+   * the box stood up to the rise away from the rest's own while the mover staged (SKY MEASURED 1.857 px, iPhone to Desktop), and the
+   * world kept what it built from it. Both callers of `shadeInMove` hand the fold's camera and its objects with the rise taken off.
+   */
+  const shadeSeat = (staged: { camera: WorldFrame['camera']; objects: readonly WorldFrame['objects'][number][] }): { camera: WorldFrame['camera']; objects: readonly WorldFrame['objects'][number][] } =>
+    ({ camera: staged.camera, objects: hoverRest(staged.objects, motionBars) });
   const stageShown = (shown: Shown, falls?: FallWords): WorldFrame => {
     // The stage's two words of a fall that stops and starts in a move (the mover says them, src/motion/mover.ts); none at rest.
     const input = falls ? { ...inputOf(shown), weatherEnded: falls.weatherEnded, weatherStartedBeats: falls.weatherStartedBeats } : inputOf(shown);
@@ -884,7 +894,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // The shade of the arrival is the shade of the instant, as in a move (src/scenes/shade.ts, `shadeInMove`): its depth from the state
     // without its values to the valued state's, by the place a number goes across one move (`numberPlace`).
     const from = late.without.shade?.depth ?? 0, to = valued.shade?.depth ?? 0;
-    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects, shade: shadeInMove(valued.shade ?? late.without.shade, valued.format, staged, from + (to - from) * numberPlace(late.state)) };
+    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects, shade: shadeInMove(valued.shade ?? late.without.shade, valued.format, shadeSeat(staged), from + (to - from) * numberPlace(late.state)) };
   };
 
   /**
@@ -920,7 +930,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
     // A state of the move that keeps the sculpture's box beside one that keeps none (Now and Places): the box crosses, it does not go at one frame (kit/FAULTS.md row 610).
     const boxes = [mover.shown, ...mover.legs.map((leg) => leg.to)].map((shown) => (aloneOf(shown).shade?.keep.length ?? 0) > 0);
-    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))), boxes.includes(true) && boxes.includes(false));
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, shadeSeat(staged), moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))), boxes.includes(true) && boxes.includes(false));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),
