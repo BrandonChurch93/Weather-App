@@ -64,7 +64,8 @@ describe('the near ground of the readings on a phone on its side', () => {
       // The hero: nothing, but for the kinds whose small line wears its own (tests/type-short-hero-line.test.ts).
       if (!NEAR_SHORT_LINE_KINDS.includes(kind)) expect(nearClass('now', kind, 'hero', 'short'), `${kind} hero`).toBeUndefined();
       // A day of the week row goes by its own list, on Short as on every layout.
-      expect(nearClass('now', kind, 'day:3', 'short'), kind).toBe(NEAR_ROW_KINDS.includes(kind) ? row : undefined);
+      // Restated Dec 14, 2026: the day wore the row's class alone; under a kind of NEAR_ROW_DEEP_KINDS it now wears a second class after it, for its low (tests/type-week-row-low-deep.test.ts).
+      expect(nearClass('now', kind, 'day:3', 'short')?.split(' ')[0], kind).toBe(NEAR_ROW_KINDS.includes(kind) ? row : undefined);
       for (const route of ['week', 'tonight', 'wind', 'map', 'places']) expect(nearClass(route, kind, 'reading:wind', 'short'), `${route} ${kind}`).toBeUndefined();
     }
     // Restated Dec 14, 2026: Windy and Blizzard stood in this list of bare kinds; they joined NEAR_SHORT_KINDS and are held by the loop above.
