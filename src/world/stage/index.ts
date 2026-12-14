@@ -52,6 +52,16 @@ export function seaRimTimes(topOverShare: number): number {
 }
 
 /**
+ * How wide a pillar is drawn among the frame's others, as times of its staged width (`ROD.apart`, row 629): 1 where its
+ * nearest neighbour stands far enough, less where the row is still close, so that it takes no more than `ofPitch` of the way to it.
+ */
+export function apartTimes(rod: Pick<WorldObject, 'box' | 'at'>, all: readonly Pick<WorldObject, 'at'>[]): number {
+  let nearest = Infinity;
+  for (const other of all) if (other !== rod) nearest = Math.min(nearest, Math.hypot(other.at.position[0] - rod.at.position[0], other.at.position[2] - rod.at.position[2]));
+  return Math.min(1, (ROD.apart.ofPitch * nearest) / rod.box[0]);
+}
+
+/**
  * The Sun's arch's dress: the rod's, cut at the water it stands in, clear (never darker than what stands behind it) and with a body
  * (`ARCH.body`: without one a clear tube shows the sky unchanged between its two edges and reads as two thin lines).
  */
@@ -163,6 +173,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       const shape = rodShape(pass.frame.format);
       // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
       const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
+      // The frame's pillars, each drawn no wider than its neighbours leave it (`apartTimes`).
+      const pillars = star ? [] : pass.objects.filter((object) => typeof object.values[ROD.roundValue] === 'number');
       for (const rod of pass.objects) {
         // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
@@ -178,6 +190,9 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // AND SHIFT AGAINST EACH OTHER AS THE BALL TURNS (the same builder, the same day; settings MOON_SHIFT): each slides across by its own depth in the ball.
         const slide = ball ? starShift(Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], pass.frame.reducedMotion) : 0;
         model.makeTranslation(x + slide, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // A pillar in a close row is narrower across and through, as tall as staged (the whole pillar where the row is open).
+        const wide = pillars.length > 1 && pillars.includes(rod) ? apartTimes(rod, pillars) : 1;
+        if (wide < 1) model.multiply(turn.makeScale(wide, 1, wide));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
