@@ -689,6 +689,14 @@ export function cloudFootOver(code: string, spanM: number): number | null {
 
 /** LAB (D1777 A): the dress of a jar's icon: its cloud in the jar's own numbers (`JAR_CLOUD`, where they stand); every other piece as it is. A lab page's numbers lie over them (`window.__LAB.jar`). */
 const labJar = (): Partial<typeof JAR_CLOUD> | undefined => (globalThis as { __LAB?: { jar?: Partial<typeof JAR_CLOUD> } }).__LAB?.jar;
+/** The jar's cloud in its own form (`JAR_CLOUD.form`): the icon's cloud piece with the mesh built again as wide as it was; every other piece as it is. */
+const jarPieces = (pieces: IconPiece[], scale: Scale): IconPiece[] => pieces.map((piece) => {
+  if (piece.name !== 'cloud' || !piece.milk) return piece;
+  const form = { ...JAR_CLOUD.form, ...(labJar()?.form ?? {}) }, at = piece.mesh.positions;
+  let x0 = Infinity, x1 = -Infinity;
+  for (let v = 0; v < at.length; v += 3) { x0 = Math.min(x0, at[v]); x1 = Math.max(x1, at[v]); }
+  return { ...piece, mesh: cloudMesh(x1 - x0, scale, undefined, form) };
+});
 const jarTag = (): string => `|jar${labJar() ? JSON.stringify(labJar()) : ''}`;
 const jarDress = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => {
   if (piece.name !== 'cloud' || !dress.milk) return dress;
@@ -757,6 +765,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   // made at its first draw, not behind the preloader. Made when the first such code is met, so a page with none pays nothing.
   let guest: PartDrawer | null = null;
   const guests: WorldObject[] = [];
+  const jarCuts = new Map<string, IconPiece[]>();
   const walk = (pass: PartPass): void => {
       // The frame's suns are written by the week row's drawer alone: the pipeline hands a row of no group (the Moon screen's ball) the real places of every group, and a write there falls on the ring's and the bolt's lights.
       if (!way.open) { if (pass.name === GLASS_PASSES[0]) clothes.next(); if (part === 'small-icons') writeNear(pass); if (wears.size) { wears.clear(); shapes.clear(); } }
@@ -821,7 +830,10 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (keeps && !moving && seat?.rest !== undefined && seat.rest !== key) { clothes.release(); rungs.clear(); met.clear(); }
           seats.set(icon.id, (seat = { key, cuts: keeps ? rungs.get(key) ?? rungs.set(key, new Map()).get(key)! : new Map(), rest: moving ? seat?.rest : key }));
         }
-        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun))).get(fine)!);
+        // LAB (D1777 A): a jar's icon is cut with the jar's cloud; a lab page's form is a cut of its own (`jarCuts`).
+        const inJar = part.startsWith('jar-'), jarCut = inJar && labJar()?.form ? `${icon.id}|${JSON.stringify(labJar()!.form)}` : '';
+        const cuts = seat.cuts, pieces = jarCut ? (jarCuts.get(jarCut) ?? jarCuts.set(jarCut, jarPieces(withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one')), scale)).get(jarCut)!)
+          : (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, inJar ? jarPieces(withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)), scale) : withBeads(code, span, scale, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun))).get(fine)!);
         // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
         // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
         // no fire in the other word alone (it wears one dress a word), a fire in its three other wears; and of dresses of one piece and one shape (the options' names and words and which numbers are 0;

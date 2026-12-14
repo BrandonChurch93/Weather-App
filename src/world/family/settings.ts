@@ -1373,7 +1373,9 @@ export const CLOUD = {
  * `rimThin` the bright lines' amount and thinning; `tubeShare` of its inner line's amount and `tubeWide` times its wall's width (wider: the line follows the heads of the body, as the heads of a blown cloud show); `sheen` the sky's mirror on its face; `cream` false: the wall's cream (`CLOUD.wall`) is left out and the lines are the
  * glass's own. By the glass's own settings, no text of its own.
  */
-export const JAR_CLOUD = { coverShare: 0.9, brightShare: 0.2, rim: 5, rimThin: 5, tubeShare: 1.4, tubeWide: 1.4, sheen: 3, cream: false };
+// Round 2: `form`: the jar's cloud is the icon's lobes by the same builder, each set toward or from the eye (`z`, shares of the cloud's width) and joined less roundly (`smoothShare`, the icon's is 0.09),
+// so one head stands before another and the foot is round.
+export const JAR_CLOUD = { coverShare: 0.9, brightShare: 0.2, rim: 5, rimThin: 5, tubeShare: 1.4, tubeWide: 1.4, sheen: 3, cream: false, form: { z: [-0.02, 0.0, -0.06, -0.03, 0.1, 0.06, 0.05], smoothShare: 0.03 } };
 
 export const DROPS = {
   /**
