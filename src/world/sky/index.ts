@@ -148,7 +148,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uWallOwn, wall ? wallOwnLight(kind, deg, heightM, visibilityKm).map((v, i) => v / swallow.keep[i]!) : [0, 0, 0]);
   // With the sun low, dust and smoke leave less of the blue of the light from above too (swallow.keep; 1, 1, 1 in every other kind and by day).
   const kept = (v: readonly number[]) => v.map((x, i) => x * swallow.keep[i]!) as [number, number, number];
-  const day = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk, kind);
+  const day = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk, kind, state.layout ?? null);
   // The sheet's late light (DECK_SHEET.late): what an overcast lacks of its grey as the sun falls; 0, 0, 0 in a clear
   // kind, in a kind the row does not name and by the pictures' hour, whose sky and fills are then as they were to the bit.
   const late = clear ? ([0, 0, 0] as [number, number, number]) : deckLateLight(kind, state.sunAltitudeDeg, heightM, visibilityKm, day.zenith);
@@ -172,7 +172,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The dusk's own ground (DUSK, fault 116): its share at this sun height, 0 by day and from 13.4 degrees under down.
   u.uDusk.value = duskShare(state.sunAltitudeDeg);
   // LAB (NIGHT_HELD): the ground's least share on the way to the night, by kind; 0 where nothing is held.
-  u.uNightHeld.value = nightHold(kind, state.sunAltitudeDeg);
+  u.uNightHeld.value = nightHold(kind, state.sunAltitudeDeg, state.layout);
   put(u.uNightHue, nightHue(kind, state.sunAltitudeDeg));
   // The frame's exposure, for the soft shade's amount by block (the last number of uSoftShadeCam): the last pass's own.
   const shadeCam = u.uSoftShadeCam?.value as number[] | undefined;

@@ -269,6 +269,11 @@ export const DUSK = {
  * course's), whole at the fall's start and 1, 1, 1 at its end: its share is 1 less the fall's share to the power
  * hueKeep, so half way down three quarters of it stand. AUTHORED by eye against main's dusk 30 minutes after
  * sunset (blue over red of the whole frame 2.93 there).
+ * courseByLayout (the lead's D1737, item 3): the course's own row on a layout whose frame holds less of the sky,
+ * FITTED on that layout's frames of Snow (Jan 15, every 5 minutes after sunset) so that its whole frame falls
+ * evenly down the same fall too; with the one row those frames stood level over the fall's first five minutes.
+ * A layout with no row here follows `course`. First and last numbers are the one row's, so the fall begins and
+ * ends on every layout as it did. The sea's row is one for all.
  * holdDeg (B1), with no kind: between these two heights the ground's share is held so that it is shown falling
  * evenly from what it shows at the first to what the night's own shows at the second.
  * The exposure curve and the stars are not touched: the stars come out by the night's own share, not the ground's.
@@ -277,6 +282,7 @@ export const NIGHT_HELD = {
   meetDeg: [-5, -7.25] as readonly [number, number],
   fallDeg: [-5.45, -13.68] as readonly [number, number],
   course: [0.98, 1.073, 1.077, 1.17, 1.181, 1.159, 1.122, 1.075, 1.037] as readonly number[],
+  courseByLayout: { ipad: [0.98, 1.01, 1.029, 1.125, 1.144, 1.132, 1.105, 1.067, 1.037], iphone: [0.98, 1.028, 1.038, 1.129, 1.143, 1.134, 1.105, 1.066, 1.037] } as Readonly<Record<string, readonly number[]>>,
   sea: [0.7, 0.573, 0.605, 0.663, 0.729, 0.78, 0.816, 0.899, 0.933] as readonly number[],
   hue: [0.74, 0.97, 1.2] as readonly [number, number, number],
   hueKeep: 2,
