@@ -10,7 +10,7 @@ import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from '../src/scenes/week/settings';
+import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARES, PILLAR_TOP_ROUND_SHARE, PITCH_M } from '../src/scenes/week/settings';
 import { rodDress } from '../src/world/stage';
 import { ROD } from '../src/world/stage/settings';
 
@@ -51,8 +51,10 @@ describe('the pillars: their dress', () => {
 
 describe('the pillars: their places', () => {
   it('each pillar\'s width, centre, foot and top, and each icon over one, are the config\'s on every size', () => {
-    const set = cameraConfig(config).heroes.pillars, count = HEIGHT_SHARES.length, side = set.widthM * ICON_SIDE_SHARE;
+    const set = cameraConfig(config).heroes.pillars, count = HEIGHT_SHARES.length;
     for (const layout of LAYOUTS) {
+      // The icon's side over its pillar is the layout's own (src/scenes/week/settings.ts, `ICON_SIDE_SHARES`; the lead's D1318).
+      const side = set.widthM * ICON_SIDE_SHARES[layout];
       const pillars = staged('/week', layout, 'pillars'), icons = staged('/week', layout, 'small-icons');
       expect(pillars.length, layout).toBe(count);
       expect(icons.length, layout).toBe(count);
