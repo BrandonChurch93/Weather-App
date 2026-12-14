@@ -47,9 +47,44 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
   if (!cloud && rateMmH && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH, drop: JARS.rain.drop, born: JARS.rain.born });
 }
 
+/**
+ * LAB (the lead's D1611, row 610): how far a jar's glass stands lifted off its plate in a frame, m. In a move between Places and Now the
+ * stage lifts the chosen place's glass (src/motion/stageMove.ts, `liftedBy`) and stages what the jar holds where it rests, so the glass's
+ * foot rim came down through the thing inside (SEEN Dec 14, 2026 on the iPhone by STAGE: the rim through the icon at frame 128 of 240). The
+ * lift is read off the frame: the glass's foot over the foot of its own fall box, which stands on the plate's top (src/scenes/places/index.ts).
+ * 0 at rest, with no fall box, and where the jar holds a cloud of vapour: that body is the vapour's own draw and is not raised here, so its
+ * bolt and its light stay under it. WRONG STILL: a storm's or a fog's jar is not cured by this.
+ */
+export function jarLift(jar: WorldObject, objects: readonly WorldObject[]): number {
+  const fall = objects.find((each) => each.id === jar.id + '.fall');
+  if (!fall || objects.some((each) => each.id === jar.id + '.cloud')) return 0;
+  const up = jar.at.position[1] - (jar.box[1] * jar.at.scale[1]) / 2 - (fall.at.position[1] - (fall.box[1] * fall.at.scale[1]) / 2);
+  return up > 1e-6 ? up : 0;
+}
+/** A thing a jar holds, raised by its jar's lift in the frame: the same object where its jar is not lifted or is not in the frame. */
+export function raisedWithJar(one: WorldObject, objects: readonly WorldObject[]): WorldObject {
+  const jar = objects.find((each) => each.part === 'domes' && one.id.startsWith(each.id + '.')), up = jar ? jarLift(jar, objects) : 0;
+  return up > 0 ? { ...one, at: { ...one.at, position: [one.at.position[0], one.at.position[1] + up, one.at.position[2]] } } : one;
+}
+/**
+ * LAB (the lead's D1608 item 3 and D1611 term 3: two forms in one seat is the fault): while Now's sculpture is kept in a jar (its arrival's word
+ * `kept`, src/core/frame.ts) the jar's own thing forms out of it: it is seen only as far as the kept body has thinned, so the seat holds one body
+ * and not two. The kept body's jar is the one whose body box the frame does not hold (the stage hands one thing for the two names). The same
+ * object in every other frame.
+ */
+export function formedOutOfKept(one: WorldObject, objects: readonly WorldObject[]): WorldObject {
+  const kept = objects.find((each) => each.arrival?.kept === true)?.arrival;
+  if (!kept || !one.arrival) return one;
+  const jar = objects.find((each) => each.part === 'domes' && one.id.startsWith(each.id + '.'));
+  if (!jar || objects.some((each) => each.id === jar.id + '.weather')) return one;
+  return { ...one, arrival: { ...one.arrival, opacity: one.arrival.opacity * (1 - Math.min(1, Math.max(0, kept.opacity))) } };
+}
+/** A drawer of what jars hold, handed each thing raised with its jar and formed out of the body kept in it. */
+const withJar = (drawer: PartDrawer): PartDrawer => ({ ...drawer, draw: (pass) => drawer.draw({ ...pass, objects: pass.objects.map((one) => formedOutOfKept(raisedWithJar(one, pass.frame.objects), pass.frame.objects)) }) });
+
 /** The jars' icons, each seat's drawer under the jar's own part name. */
-export const jarIconsPart: PartFactory = (context) => createIconsDrawer(context, JARS.icons);
-export const jarIconsSmallPart: PartFactory = (context) => createDomeWeatherDrawer(context, JARS.iconsSmall);
+export const jarIconsPart: PartFactory = (context) => withJar(createIconsDrawer(context, JARS.icons));
+export const jarIconsSmallPart: PartFactory = (context) => withJar(createDomeWeatherDrawer(context, JARS.iconsSmall));
 
 /** The jars' fall boxes among a frame's objects: the lights and the bolt are placed by them. */
 const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.part === DOME_WEATHER && one.values.piece === 'fall');
@@ -163,12 +198,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
-  const boltOf = (one: WorldObject, here: number) => {
+  // `grown`: how far down from its cloud the channel has run (LAB, the lead's D1608: the bolt grows with its cloud, never whole in one frame).
+  const boltOf = (one: WorldObject, here: number, grown: number) => {
     let bolt = bolts.get(one.id);
     if (!bolt) bolts.set(one.id, (bolt = createBolt()));
     const [x, y, z] = one.at.position, h = one.box[1], B = JARS.bolt;
     drawnSize(context.renderer, size);
-    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share * here, grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
+    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share * here, grown, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     return bolt;
   };
   const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
@@ -177,7 +213,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     passes: ['stamp', 'glass'],
     draw(pass) {
       if (pass.name === 'stamp') {
-        const near = jarLights(pass.objects);
+        const near = jarLights(pass.objects.map((one) => raisedWithJar(one, pass.frame.objects)));
         lights = near.length;
         if (pass.shared.near) setNear(pass.shared.near, near);
         return;
@@ -202,7 +238,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         // No light, no draw: told a share of 0 the bolt writes nothing, and drawn all the same it showed what it was told last,
         // so a frame's bolt hung on the frame before it (SEEN Dec 12, 2026: the rest's whole bolt at instant 116 of Places to Now).
         if (here <= 0) continue;
-        const bolt = boltOf(one, here); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
+        const bolt = boltOf(one, here, boltUnder(one, pass.frame.objects)); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
     // THE DOOR (kit/03-METHOD.md part 16): a jar's air is made by the valleys' own door, one body a call; a storm jar's
     // channel is laid and drawn once where nothing is seen (./door.ts), one jar a call, so its buffers and its two
@@ -212,7 +248,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
-      warmScene(context.renderer, boltOf(next, 1).scene);
+      warmScene(context.renderer, boltOf(next, 1, 1).scene);
       return true;
     },
     info: () => ({ draws, lights }),

@@ -2,7 +2,7 @@
 // Now's sculpture kept on the jar's side of the half of the way between Now and Places, and the storm jar's bolt under its own cloud.
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { boltUnder } from '../src/world/land/dome-inside';
+import { boltUnder, formedOutOfKept, jarLift, raisedWithJar } from '../src/world/land/dome-inside';
 import { handInside, handMeets, handOver } from '../src/motion/kept';
 import { KEPT } from '../src/motion/settings';
 import { JARS } from '../src/world/land/settings';
@@ -66,5 +66,38 @@ describe('the storm jar\'s bolt under its own cloud (D1525: nothing falls under 
     expect(boltUnder(fall, [thing('places.dome.0.cloud')])).toBe(1);
     expect(boltUnder(fall, [thing('places.dome.1.cloud', 0)])).toBe(1);
     expect(boltUnder(fall, [])).toBe(1);
+  });
+});
+
+describe('what a jar holds rides with its lifted glass and forms out of the body kept in it (the lead\'s D1611)', () => {
+  const pose = (y: number) => ({ position: [2, y, 3], rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
+  const one = (id: string, part: string, y: number, high: number, arrival?: object) => ({ id, part, unit: 'places', at: pose(y), box: [1, high, 1], values: {}, ...(arrival ? { arrival } : {}) }) as unknown as WorldObject;
+  const formed = { way: 'form', share: 0.5, vapour: 1, glass: 0.5, opacity: 1 };
+  // A jar 1 m high on a plate whose top is at 0.06 m, its fall box 0.4 m high on that top, its icon at 0.7 m.
+  const fall = one('places.dome.0.fall', 'dome-weather', 0.26, 0.4), icon = one('places.dome.0.icon', 'jar-icons', 0.7, 0.3, formed);
+  const jarAt = (up: number) => one('places.dome.0', 'domes', 0.56 + up, 1);
+  it('the lift is the glass\'s foot over its fall box\'s foot: 0 at rest, with no fall box, and for a jar that holds a cloud of vapour', () => {
+    expect(jarLift(jarAt(0), [jarAt(0), fall, icon])).toBe(0);
+    expect(jarLift(jarAt(0.25), [jarAt(0.25), fall, icon])).toBeCloseTo(0.25, 9);
+    expect(jarLift(jarAt(0.25), [jarAt(0.25), icon])).toBe(0);
+    expect(jarLift(jarAt(0.25), [jarAt(0.25), fall, one('places.dome.0.cloud', 'jar-thunder', 0.7, 0.3)])).toBe(0);
+  });
+  it('a thing of a lifted jar is raised by as much; of a jar at rest, of another jar, or of none, it is the same object', () => {
+    const lifted = [jarAt(0.25), fall, icon];
+    expect(raisedWithJar(icon, lifted).at.position).toEqual([2, 0.7 + 0.25, 3]);
+    expect(raisedWithJar(icon, [jarAt(0), fall, icon])).toBe(icon);
+    const other = one('places.dome.1.icon', 'jar-icons', 0.7, 0.3);
+    expect(raisedWithJar(other, lifted)).toBe(other);
+    const sculpture = one('now.sculpture', 'glass', 0.7, 0.3);
+    expect(raisedWithJar(sculpture, lifted)).toBe(sculpture);
+  });
+  it('while a body is kept in its jar the jar\'s own thing is seen as far as that body has thinned; with the jar\'s body box in the frame, or no kept body, it is the same object', () => {
+    const kept = (opacity: number) => one('now.sculpture', 'glass', 0.7, 0.3, { way: 'cloud', share: 0.6, vapour: 1, glass: 0, opacity, kept: true });
+    const frame = (opacity: number) => [jarAt(0), fall, icon, kept(opacity)];
+    expect(formedOutOfKept(icon, frame(1)).arrival!.opacity).toBe(0);
+    expect(formedOutOfKept(icon, frame(0.25)).arrival!.opacity).toBeCloseTo(0.75, 9);
+    expect(formedOutOfKept(icon, frame(0)).arrival!.opacity).toBe(1);
+    expect(formedOutOfKept(icon, [jarAt(0), fall, icon])).toBe(icon);
+    expect(formedOutOfKept(icon, [...frame(1), one('places.dome.0.weather', 'dome-weather', 0.7, 0.3)])).toBe(icon);
   });
 });

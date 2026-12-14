@@ -252,7 +252,7 @@ function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: bo
  * sculpture): it goes all the way as one object, and it changes hands under its own vapour at the half of its way, the old part
  * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
  */
-function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar?: { one: MovedObject; old: boolean; cloud: boolean }): MovedObject {
+function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share, jar?: { one: MovedObject; old: boolean; cloud: boolean }, upM = 0): MovedObject {
   const late = way >= HALF;
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
   // LAB (the lead's D1556, row 610; LAND's line, not for main): on the jar's side of the half the thing keeps the other end's name and part (Now's sculpture, its
@@ -262,7 +262,12 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
     const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF);
     const seat = jar.old ? from : to, handed = handOver(1 - clouded, Math.hypot(half.position[0] - jar.one.at.position[0], half.position[2] - jar.one.at.position[2]), jar.one.box[0], wide, jar.cloud, seat.box[0] * seat.at.scale[0]);
     // `kept` is its own word (KEEPER's term, D1590): the back reads the move's share as of any thing, and the field's keep of its box reads the word (src/scenes/shade.ts).
-    if (handed.cover > 0) return withArrival(carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
+    if (handed.cover > 0) {
+      // LAB (the lead's D1611): the seat it goes to is the jar's own as the jar stands this frame, lifted with its glass by `upM` (the land raises what the jar holds
+      // by as much, src/world/land/dome-inside.ts `jarLift`; not a jar that holds a cloud of vapour, which is not raised).
+      const carried = carriedBetween(from, to, late ? HALF + handed.stands * HALF : HALF - handed.stands * HALF, jar.old), [x, y, z] = carried.at.position;
+      return withArrival(jar.cloud || upM <= 0 ? carried : { ...carried, at: { ...carried.at, position: [x, y + upM * handed.stands, z] } }, { way: 'cloud', share, vapour: 1, glass: 0, opacity: handed.cover, weatherBorn: jar.old, kept: true });
+    }
   }
   const carried = carriedBetween(from, to, way, late);
   if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
@@ -531,7 +536,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const one = next ? undefined : chosen.get(old.id);
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
-      objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar));
+      // LAB (the lead's D1611; LAND's line): the lift of the thing's jar this frame, read off the stage's lift law as it stands (`liftWay`, `liftsOver`, `goneOver`, `liftedBy`: none changed).
+      const glass = one.jar?.one, lifts = glass ? liftWay(glass, one.jar!.old ? places?.to : places?.from) : null;
+      const gone = !glass || lifts === null ? 0 : one.jar!.old ? (liftsOver(glass, fromById, toById) ? goneOver(1 - lifts) : lifts) : liftsOver(glass, toById, fromById) ? goneOver(lifts) : 1 - lifts;
+      objects.push(chosenBetween(old, one.next, one.way, state.share, one.jar, glass ? glass.box[1] * glass.at.scale[1] * LIFT_HEIGHT_SHARE * gone : 0));
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
