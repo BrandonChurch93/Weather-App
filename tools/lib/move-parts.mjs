@@ -11,7 +11,7 @@
 // A red part's FAIL lines are quoted whole in the gate's line, the first six, and the line names the kept file.
 
 /** The parts of tests/motion-move.mjs, in the order the gate runs them. */
-export const MOVE_PARTS = ['1', '2'];
+export const MOVE_PARTS = ['1', '2', '3'];
 
 /** The most FAIL lines of a part the gate's line quotes whole; the rest are counted. */
 const QUOTED = 6;
@@ -27,7 +27,7 @@ export const moveFailLines = (text) => (text ?? '').split('\n').filter((line) =>
 
 /** The count line of one part in what the file printed: { line, lines, failed }, or null where it wrote none. */
 export function countLineOf(text, part) {
-  const found = new RegExp(`^motion-move, part ${part} of 2: (\\d+) check lines, (\\d+) failed, in [\\d.]+ s$`, 'm').exec(text ?? '');
+  const found = new RegExp(`^motion-move, part ${part} of 3: (\\d+) check lines, (\\d+) failed, in [\\d.]+ s$`, 'm').exec(text ?? '');
   return found ? { line: found[0], lines: Number(found[1]), failed: Number(found[2]) } : null;
 }
 

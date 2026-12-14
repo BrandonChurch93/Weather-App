@@ -378,7 +378,7 @@ async function phaseTwo() {
   // The live scripts owed only where the head's changed paths touch what they prove (tools/lib/owed.mjs): the line says the
   // base and the count of changed paths; one not owed is printed NOT OWED with its reason; where the paths tell nothing it is run.
   for (const line of owedLines(built, 'npm run build failed')) say(...line);
-  // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
+  // The long form: tests/motion-move.mjs in its three parts, part 1, part 2, then part 3, each under the file's own limit; all
   // must end 0. The line quotes each part's own count line and their sum, and a red part's FAIL lines whole; the whole
   // of what each part printed is kept in out/work/gate/motion-move-part-N.log (tools/lib/move-parts.mjs).
   if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
