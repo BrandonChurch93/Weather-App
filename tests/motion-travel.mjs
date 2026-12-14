@@ -44,15 +44,26 @@ const numbered = (objects, pattern) => {
 const topOf = (one) => (one ? one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2 : NaN);
 const footOf = (one) => (one ? one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2 : NaN);
 
-/** Draws `move` at each of SHARES and at its end drawn alone; gives the objects handed and the pixels' hash of each. */
-async function drawnAt(page, move) {
+/**
+ * What the week's lift carries out of the sea, by its name in the move's own list of what travels (src/motion/moves.ts): its
+ * beats are the lift's window (the lead's ruling D406 d: the lift waits the first beat and rests half a beat early; going back,
+ * the same run the other way). The window is read from the move the app says it is in and is written nowhere in this file.
+ */
+const LIFT_TRAVELLER = 'pillars-rise';
+
+/**
+ * Draws `move` at each of `shares` (SHARES where none are said) and at its end drawn alone; gives the objects handed, the
+ * pixels' hash and the move as the app reads it (`readout('move')`), of each.
+ */
+async function drawnAt(page, move, shares = SHARES) {
   const frames = [];
-  for (const share of SHARES) {
+  for (const share of shares) {
     frames.push(await page.evaluate(async ([m, t]) => {
       await window.drawn.setMove(m, null, t);
-      return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
+      return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0), move: window.drawn.readout('move', t)?.move ?? null };
     }, [move, move.startedAtBars + share * SCREEN_LENGTH_BARS]));
   }
+  if (shares !== SHARES) return { frames };
   const arrived = await page.evaluate(async ([m, t]) => {
     await window.drawn.setAddress(m.to, null, t);
     return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
@@ -71,6 +82,24 @@ async function weekWay(page, check, label, move, sinks, rises, beneath) {
   const rising = frames.map((frame) => numbered(frame.objects, rises));
   const sinking = frames.map((frame) => numbered(frame.objects, sinks));
   const days = Array.from({ length: DAYS }, (_, i) => i);
+  // THE LIFT'S OWN WINDOW (restated Dec 14, 2026, the lead's D1561). The four lines of what rises and what sinks read every between
+  // share of the whole move and asked each one higher, or lower, than the share before. Since D406 d the lift waits the move's first
+  // beat and rests half a beat before its end (src/motion/moves.ts, WEEK_LIFT_BEATS), so a riser is not there at the first between
+  // share and stands still at the last: the lines were red on a move that does what was ruled. They read the lift now: its start, its
+  // end, and between them every share of SHARES that lies within it and its middle, three instants or more. Each line says what it
+  // said (a riser is whole, only goes up, never stands through its icon; a sinker goes down whole and is gone), within the lift, and
+  // holds its ends too: nothing has risen until the lift begins, and from its end a riser stands at its height.
+  const spec = frames.map((frame) => frame.move).find((one) => one), lifted = spec?.travels.find((one) => one.name === LIFT_TRAVELLER);
+  const [liftFrom, liftTo] = lifted ? [lifted.fromBeat / spec.lengthBeats, lifted.toBeat / spec.lengthBeats] : [NaN, NaN];
+  const liftRead = liftFrom >= 0 && liftTo <= 1 && liftFrom < liftTo;
+  const liftShares = liftRead ? [...new Set([liftFrom, ...SHARES.filter((share) => share > liftFrom && share < liftTo), (liftFrom + liftTo) / 2, liftTo])].sort((a, b) => a - b) : [];
+  const liftOnly = liftShares.filter((share) => !SHARES.includes(share));
+  const more = liftOnly.length > 0 ? (await drawnAt(page, move, liftOnly)).frames : [];
+  const lift = liftShares.map((share) => (SHARES.includes(share) ? frames[SHARES.indexOf(share)] : more[liftOnly.indexOf(share)]));
+  const [liftIcons, liftRising, liftSinking] = [ICON, rises, sinks].map((pattern) => lift.map((frame) => numbered(frame.objects, pattern)));
+  // The instants within the lift: all it reads but its two ends. Fewer than three (the window not read, or not a window) fails every line that reads them.
+  const WITHIN = lift.map((_, f) => f).slice(1, -1), read = WITHIN.length >= 3, last = SHARES.length - 1;
+  console.log(`     ${label}: the lift, as the app's move says it (${LIFT_TRAVELLER}): ${lifted ? `beats ${lifted.fromBeat} to ${lifted.toBeat} of ${spec.lengthBeats}` : 'not read'}; read at shares ${liftShares.join(', ')}: rising ${liftRising.map((one) => one.size).join(', ')}; sinking ${liftSinking.map((one) => one.size).join(', ')}; the middle riser's top at ${liftRising.map((one) => (one.has(3) ? topOf(one.get(3)).toFixed(3) : 'none')).join(', ')} m; the middle sinker's top at ${liftSinking.map((one) => (one.has(3) ? topOf(one.get(3)).toFixed(3) : 'none')).join(', ')} m`);
   console.log(`     ${label}: at shares ${SHARES.join(', ')}: icons ${icons.map((one) => one.size).join(', ')}; rising ${rising.map((one) => one.size).join(', ')}; sinking ${sinking.map((one) => one.size).join(', ')}; the middle icon stands at y ${icons.map((one) => one.get(3)?.at.position[1].toFixed(3) ?? 'none').join(', ')} m; the middle riser's top at ${rising.map((one) => (one.has(3) ? topOf(one.get(3)).toFixed(3) : 'none')).join(', ')} m`);
   check(icons.every((one) => one.size === DAYS && frames[icons.indexOf(one)].objects.filter((object) => ICON.test(object.id)).length === DAYS), `${label}: the seven icons stand in every frame read, once each`);
   check(icons.every((one) => [...one.values()].every((object) => object.arrival === null)), `${label}: no icon leaves or arrives by vapour: it is carried whole`);
@@ -79,16 +108,18 @@ async function weekWay(page, check, label, move, sinks, rises, beneath) {
     return a && b && c && [0, 1, 2].every((axis) => (b[axis] - a[axis]) * (b[axis] - c[axis]) <= 0);
   })), `${label}: between, every icon stands between its place on the old screen and its place on the new`);
   check(rising[0].size === 0 && sinking[0].size === DAYS, `${label}: on the first frame the old screen's seven stand and nothing of the new has risen`);
-  check(BETWEEN.every((f) => rising[f].size === DAYS && [...rising[f].values()].every((object) => object.arrival === null)), `${label}: between, the seven that rise are there as rigid wholes, with no vapour`);
-  check(days.every((i) => BETWEEN.every((f) => topOf(rising[f].get(i)) > (rising[f - 1].has(i) ? topOf(rising[f - 1].get(i)) : SEA_Y - 1) && topOf(rising[f].get(i)) < topOf(rising[SHARES.length - 1].get(i)))), `${label}: each one's top only goes up, out of the sea`);
-  check(days.every((i) => BETWEEN.every((f) => {
-    const [rise, icon] = [rising[f].get(i), icons[f].get(i)];
+  check(read && WITHIN.every((f) => liftRising[f].size === DAYS && [...liftRising[f].values()].every((object) => object.arrival === null))
+    && liftRising[0].size === 0 && SHARES.every((share, f) => share > liftFrom || rising[f].size === 0), `${label}: within the lift, the seven that rise are there as rigid wholes, with no vapour, and none has risen until it begins`);
+  check(read && days.every((i) => WITHIN.every((f) => topOf(liftRising[f].get(i)) > (liftRising[f - 1].has(i) ? topOf(liftRising[f - 1].get(i)) : SEA_Y - 1) && topOf(liftRising[f].get(i)) < topOf(rising[last].get(i)))
+    && [liftRising[lift.length - 1], ...rising.filter((_, f) => SHARES[f] >= liftTo)].every((one) => Math.abs(topOf(one.get(i)) - topOf(rising[last].get(i))) < SAME_PLACE_M)), `${label}: within the lift each one's top only goes up, out of the sea, and from the lift's end it stands at its height`);
+  check(read && days.every((i) => WITHIN.every((f) => {
+    const [rise, icon] = [liftRising[f].get(i), liftIcons[f].get(i)];
     // A pillar stands under its icon all the way (line 1143); a plate comes up at its own place and its icon comes down to it (line 1151: the same, backwards).
     if (!rise || !icon) return false;
     const under = !beneath || (Math.abs(rise.at.position[0] - icon.at.position[0]) < SAME_PLACE_M && Math.abs(rise.at.position[2] - icon.at.position[2]) < SAME_PLACE_M);
     return under && topOf(rise) <= footOf(icon);
-  })), `${label}: ${beneath ? 'each one rises beneath its icon and never stands through it' : 'each one rises at its own place and never stands through its icon'}`);
-  check(days.every((i) => BETWEEN.every((f) => !sinking[f].has(i) || (sinking[f].get(i).arrival === null && topOf(sinking[f].get(i)) < topOf(sinking[f - 1].get(i))))) && sinking[SHARES.length - 1].size === 0, `${label}: what sinks goes down whole and is gone at the end`);
+  })), `${label}: within the lift, ${beneath ? 'each one rises beneath its icon and never stands through it' : 'each one rises at its own place and never stands through its icon'}`);
+  check(read && days.every((i) => WITHIN.every((f) => !liftSinking[f].has(i) || (liftSinking[f].get(i).arrival === null && topOf(liftSinking[f].get(i)) < topOf(liftSinking[f - 1].get(i))))) && sinking[last].size === 0, `${label}: within the lift, what sinks goes down whole, and it is gone at the end`);
   check(frames[SHARES.length - 1].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
   check(new Set(frames.map((one) => one.hash)).size === SHARES.length, `${label}: its five instants are five pictures`);
   await startOfMove(page, check, move, label);
