@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { handOver } from '../world/land/hand';
+import { handOver } from './kept';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
 import { CELL_HANDED, CARRIED, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
@@ -256,7 +256,7 @@ function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Sh
   const late = way >= HALF;
   const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
   // LAB (the lead's D1556, row 610; LAND's line, not for main): on the jar's side of the half the thing keeps the other end's name and part (Now's sculpture, its
-  // own draw) until the jars' own share says it is gone (src/world/land/hand.ts, numbers only): all vapour, its opacity falling, and standing where that share
+  // own draw) until the jars' own share says it is gone (./kept.ts, numbers only): all vapour, its opacity falling, and standing where that share
   // says, short of the jar's wall. From there it is the jar's body as before. `jar.old`: the jar is the leaving screen's (Places to Now), its side the early one.
   if (jar && from.part !== to.part && jar.old !== late) {
     const half = poseBetween(from.at, to.at, HALF), wide = mix(from.box[0] * from.at.scale[0], to.box[0] * to.at.scale[0], HALF);

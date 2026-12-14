@@ -728,13 +728,6 @@ export const JARS = {
   lightRadiusM: 0.06,
   // `under`: the shares of the jar's own cloud's vapour between which the bolt comes in under it (./dome-inside.ts, `boltUnder`; D1525: nothing falls under no cloud; working).
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.8, 1] },
-  // THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (./hand.ts; kit/FAULTS.md row 610; the lead's D1525, D1550, D1556; LAB): Now's sculpture, its own draw, kept on the
-  // jar's side of the half of the way between Now and Places. All shares of that side of the way (0 at the half, 1 on the jar's seat). All working.
-  // `seatBy`: the share by which it is on the jar's seat (the stage's own carry is there at 1 only; MEASURED Dec 14, 2026 on the iPad: 0.35 is frame 148 of 240).
-  // `lead`: how far before its near edge meets the jar's wall it begins to thin. `through`: how much of it is left when all of it is inside the wall.
-  // `iconBy`: the shares over which it thins to nothing inside where the jar's own weather is an icon; `cloudBy`: the same where it is a body of
-  // vapour, seen late (the storm's, the fog's): its first is where that body begins to be seen (MEASURED Dec 14, 2026 on the iPad: the storm's from 0.44, frame 156 of 240).
-  hand: { seatBy: 0.35, lead: 0.08, through: 0.85, iconBy: [0.35, 0.6], cloudBy: [0.44, 0.64] },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
     mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },

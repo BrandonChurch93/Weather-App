@@ -1,10 +1,11 @@
-// THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (kit/FAULTS.md row 610; the lead's D1525, D1550 and D1556; LAB ONLY).
+// THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (kit/FAULTS.md row 610; the lead's D1525, D1550, D1556 and D1590; LAB ONLY; LAND's lines in KEEPER's rows).
 // Between Now and Places the stage carries one thing with two names, Now's sculpture and the body inside the chosen
 // place's jar (src/motion/stageMove.ts, `chosenBetween`). The two were two parts that changed hands in one frame at
 // the half of the way, so the sculpture was gone in one frame. Here are the numbers by which the sculpture's own draw
 // is kept on the jar's side of the half and thins there: how far it is there, and where on its way it stands.
-// Numbers only: no drawing and no import but the jars' settings, so the stage reads it as it reads its own.
-import { JARS } from './settings';
+// Numbers only, and the stage's own: no drawing and no import but the motion's settings (KEEPER's term 1 of Dec 14, 2026: nothing of
+// src/world is read in src/motion).
+import { KEPT } from './settings';
 
 const smooth = (from: number, to: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 
@@ -38,7 +39,7 @@ export interface Handed {
  * The sculpture on the jar's side of the half, by `glass`, the share of that side gone (0 at the half, 1 on the seat; the same both
  * ways). It ends in the jar's seat (the lead's D1590 and KEEPER's reading of D1421 (b): the form that stopped short of the wall and
  * thinned there read as two things, one beside the jar and one in it): it leaves the half at the stage's own pace, with no step, and
- * is on the seat by `JARS.hand.seatBy`, sized to the jar's own body as the stage sizes it. It is whole to `lead` before its near edge
+ * is on the seat by `KEPT.seatBy`, sized to the jar's own body as the stage sizes it. It is whole to `lead` before its near edge
  * meets the wall, thins to `through` of itself while it lies across the wall, and inside thins to nothing as the jar's own weather
  * forms about it by the stage's `form` (kit/spec/MOTION.md 9.3): over `iconBy` where that weather is seen from the first of its
  * forming (an icon), over `cloudBy` where it is a body of vapour, seen late (`cloud`: the storm's and the fog's. MEASURED Dec 13, 2026
@@ -47,7 +48,7 @@ export interface Handed {
  * WRONG STILL: a thinned body does lie across the jar's glass for some frames (D1525 (a) asks for none).
  */
 export function handOver(glass: number, awayM: number, jarWideM: number, wideM: number, cloud = false, seatWideM = wideM): Handed {
-  const L = JARS.hand, g = unit(glass);
+  const L = KEPT, g = unit(glass);
   const stands = g + (1 - g) * smooth(0, L.seatBy, g);
   const meets = handMeets(awayM, jarWideM, wideM, seatWideM), inside = handInside(awayM, jarWideM, wideM, seatWideM), from = Math.max(meets - L.lead, 0);
   const across = inside <= from ? 0 : smooth(from, inside, stands);

@@ -1,12 +1,13 @@
-// THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (src/world/land/hand.ts; kit/FAULTS.md row 610; the lead's D1525, D1550, D1556; LAB):
+// THE HAND-OVER OF THE CHOSEN PLACE'S WEATHER (src/motion/kept.ts; kit/FAULTS.md row 610; the lead's D1525, D1550, D1556; LAB):
 // Now's sculpture kept on the jar's side of the half of the way between Now and Places, and the storm jar's bolt under its own cloud.
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { boltUnder } from '../src/world/land/dome-inside';
-import { handInside, handMeets, handOver } from '../src/world/land/hand';
+import { handInside, handMeets, handOver } from '../src/motion/kept';
+import { KEPT } from '../src/motion/settings';
 import { JARS } from '../src/world/land/settings';
 
-const H = JARS.hand;
+const H = KEPT;
 describe('the sculpture on the jar\'s side of the half', () => {
   it('meets the wall where the way left is half the jar\'s width and half its own, and is inside where it is half the jar\'s less half its own', () => {
     expect(handMeets(1, 0.8, 0.6)).toBeCloseTo(0.3, 9);
