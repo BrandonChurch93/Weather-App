@@ -17,15 +17,17 @@ const periods = (id: string): number[] =>
 describe('the made day at the join of the reading and the hours', () => {
   it('no place steps more than 5 points of humidity from NOW to the next column', async () => {
     const day = setValues(await diskSet(SHOWCASE), 'showcase');
-    expect(day.places.map((p) => p.id).sort()).toEqual(Object.keys(NOW).sort());
-    for (const place of day.places) {
+    // The day holds places with no hours of their own as well (a neighbour's station, a far place): they draw no chart.
+    const charted = day.places.filter((p) => p.values['hour[2].hum'] !== undefined);
+    expect(charted.map((p) => p.id).sort()).toEqual(Object.keys(NOW).sort());
+    for (const place of charted) {
       const chart = COLUMNS.map((k) => Math.round(place.values[`hour[${k}].hum`]!.raw as number));
       expect(Math.abs(chart[0]! - chart[1]!), `${place.id}: ${chart.join(' ')}`).toBeLessThanOrEqual(JOIN_MOST);
     }
   });
   it('no reading at NOW moved, and the chart starts on it', async () => {
     const day = setValues(await diskSet(SHOWCASE), 'showcase');
-    for (const place of day.places) {
+    for (const place of day.places.filter((p) => p.values['hour[2].hum'] !== undefined)) {
       expect(Math.round(place.values['hum.value']!.raw as number), place.id).toBe(NOW[place.id]);
       expect(Math.round(place.values['hour[0].hum']!.raw as number), place.id).toBe(NOW[place.id]);
     }

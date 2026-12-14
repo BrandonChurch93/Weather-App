@@ -41,3 +41,16 @@ The Wind chart steps at the same join for two places: Atlanta 18 then 4, New Yor
 purpose. The NOW winds are fixed by 10.6 (Atlanta 28.97 km/h under its storm, New York 14.48 km/h); the hours come
 from the builder's default breeze. A join for wind would change the hourly wind the Map's wind layer draws on the
 made day, so it is left for a ruling and nothing is built.
+
+## Seen on the pane, Dec 14, 2026, 11:20 AM MT
+
+Desktop, the made day, main f21aa1e8 beside this head. Seattle 96, 96, 96, 96, 96, 97, 97, 97 (was 96, 82, 84, 85,
+87, 89, 91, 93); New York 58, 62, 66, 69, 73, 76, 78, 78 (was 58, 67, 69, 71, 74, 76, 78, 78); Nampa 24, 28, 32, 35,
+39, 42, 45, 46 (was 24, 31, 33, 36, 39, 42, 45, 46).
+
+Two things a visitor sees change with it, for the ruling:
+
+- Seattle's fact "Lowest tonight" reads 96% (was 82%).
+- Seattle's chart scales to its own range, so the single point from 96 to 97 at 12 AM is drawn as a full step of
+  the line. A shallow dip (96 down to 92 by the fourth hour and back to 97 by the tenth) would draw as a gentle
+  curve and keep every step under 2 points; not built.
