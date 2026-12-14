@@ -75,7 +75,7 @@ varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; va
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
-uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn;
+uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn; uniform vec2 uBoxForm;
 // The sheets (RAIN.sheet; MOTION 3.7; ./births.ts, sheetNow): the event's beat, the beats a drop may be born on, the
 // curtain's half width in metres, the draw. A drop born while the event runs is born nearer the curtain's line, by
 // the line's place on the beat of its own birth (back to front across the area's depth), and keeps that place for
@@ -198,6 +198,7 @@ void main(){
   // A speck is a small drop: it shows this share of the way the open shutter draws a heavy one (small drops fall
   // slower; the picture's small marks are round dots, the lead's order, piece 8).
   float shut = uG * tr * uS * uShutter * mix(uSpeckShut, 1.0, max(lead, bead));
+  if (boxed && uBoxOwn.y > 0.0) shut *= 1.0 - (1.0 - uBoxForm.y) * (1.0 - bead) * boxedBy; // a boxed miniature's streak is a short dash, its bead as it was (LAB, row 625)
   // A drop draws a streak of water behind it, as long at the rim as at the sea, and a heavier drop a longer one:
   // the picture's long bright streaks end in its beads. It is never shorter than the open shutter draws it.
   // The streaks are of many lengths (the first look, fault 70): each drop's streak is this share of its size's
