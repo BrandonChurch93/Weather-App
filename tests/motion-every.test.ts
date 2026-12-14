@@ -353,7 +353,9 @@ describe('every kind and every route through stageFrame: every move without a st
     expect(wrong).toEqual([]);
   });
   it('a move between two screens turned back inside itself is that move read backward: nothing steps at the turn, no word of a fall steps on the way home, and home is the left screen whole (row 570)', () => {
-    const PAIRS = [['now', 'tonight'], ['tonight', 'now'], ['now', 'week'], ['now', 'wind'], ['now', 'map'], ['map', 'now'], ['map', 'storm'], ['places', 'now'], ['now', 'search'], ['search', 'now'], ['storm', 'warning']] as const;
+    const PAIRS = [['now', 'tonight'], ['tonight', 'now'], ['now', 'week'], ['now', 'wind'], ['now', 'map'], ['map', 'now'], ['map', 'storm'], ['places', 'now'], ['now', 'search'], ['search', 'now'], ['storm', 'warning'],
+      // Place to place (D1826, term 4; D1849): its way back is the move run the other way too.
+      ['now?place=denver-co', 'now?place=nampa-id'], ['now?place=nampa-id', 'now?place=denver-co'], ['week?place=denver-co', 'week?place=nampa-id'], ['map?place=nampa-id', 'map?place=denver-co']] as const;
     /** Pairs whose kinds differ, so the fall stops and starts in the move (`fallStops`): their way home is walked frame by frame. */
     const FALL_PAIRS = [['now?kind=thunderstorm', 'tonight?kind=clear_night'], ['now?kind=rain', 'tonight?kind=clear_night'], ['tonight?kind=snow', 'now?kind=rain'], ['now?kind=heavy_rain', 'week?kind=sunny'], ['now?kind=rainbow', 'tonight?kind=stars']] as const;
     /** How far the move has run when it turns back, as a share of its way. */

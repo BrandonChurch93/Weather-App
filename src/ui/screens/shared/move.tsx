@@ -382,7 +382,9 @@ export function nearOf(props: Pick<ScreenProps, 'address' | 'values'> & { frame?
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
   // Place to place (D1819): the words that are the same at both places stand, drawn by one side alone; the rest of a part dips.
-  const stands = placeStands(move, props.address);
+  // The glance draws one side alone (src/ui/frame/Frame.tsx: no other side there), so there the words that are the same stand on the side drawn in every frame.
+  const side = placeStands(move, props.address);
+  const stands = side !== null && props.frame?.layout === 'glance' ? 1 : side;
   return parts.map((part) => {
     const equal = stands !== null && move ? placeEqual(move, props.address, part.name, props.values) : null;
     const dips = partShown(move, props.address, part.name);

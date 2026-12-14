@@ -14,7 +14,7 @@ import type { Layout } from '../core/config';
 import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import { barsOfBeats, type Beats } from './clock';
-import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
+import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, reverseMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAP_STEP_BEATS, MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
 
@@ -119,7 +119,14 @@ export function legHanded(leg: Leg, state: MoveState, nowBars: MotionBars): bool
 
 function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = false): Mover {
   const from = moverTarget({ ...mover, queued: null });
-  const move = moveBetween(from, to, undefined, underFinger);
+  const between = moveBetween(from, to, undefined, underFinger);
+  // Place to place turned back inside itself (the lead's rulings D1826, term 4, and D1849, Dec 14, 2026): both ways of it are the one
+  // row of the table, so the way back was a second whole move laid over the first: the place being arrived at stood whole in one frame
+  // (its body and its words), and its words then stood about a beat before they dipped. The way back is the move it turned in run the
+  // other way (`reverseMove`), and so one leg read backward as a screen's is (row 570, below): the words go back out as they came in.
+  const turnsIn = between && mover.legs.length === 1 && !mover.reducedMotion ? mover.legs[0] : null;
+  const move = turnsIn && between && between.name === 'place-to-place' && turnsIn.move.name === 'place-to-place' && !turnsIn.move.back && sameShown(turnsIn.from, to) && legState(turnsIn, nowBars).running
+    ? reverseMove(turnsIn.move) : between;
   if (!move) {
     // Nothing that moves differs: the newest state is the new one, with no move.
     if (mover.legs.length === 0) return { ...mover, shown: to, queued: null };

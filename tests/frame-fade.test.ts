@@ -124,6 +124,9 @@ describe('the frame drawn in a reduced fade', () => {
   it('at .25, .5 and .75 the two places\' numbers are never seen together: the one left is out over the first half, the one arrived at in over the second; the frame lays no share of its own on them', () => {
     for (const share of SHARES) {
       const page = drawn(A, B, share);
+      // Both sides are drawn (the frame seat's line, Dec 14, 2026, 3:14 PM MT).
+      expect(page).toContain(TEMP_A);
+      expect(page).toContain(TEMP_B);
       expect(dipOf(page, TEMP_A)).toBeCloseTo(out(share), 6);
       expect(dipOf(page, TEMP_B)).toBeCloseTo(back(share), 6);
       expect(Math.min(dipOf(page, TEMP_A), dipOf(page, TEMP_B))).toBe(0);
@@ -137,6 +140,8 @@ describe('the frame drawn in a reduced fade', () => {
     for (const share of SHARES) {
       for (const stands of [A, B]) {
         const page = drawn(A, B, share, stands);
+        expect(page).toContain(TEMP_A);
+        expect(page).toContain(TEMP_B);
         expect(dipOf(page, TEMP_A)).toBeCloseTo(out(share), 6);
         expect(dipOf(page, TEMP_B)).toBeCloseTo(back(share), 6);
         // The other side lies under the one stood on, out of reach.

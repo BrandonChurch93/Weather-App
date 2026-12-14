@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
-import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
+import { legState, moveNow, moverAt, moverFollow, moverOfMove, moverSettle, type MoveNow } from '../src/motion';
 import type { ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { inMove, partShown, placeEqual, placeFades, placeStands, PLACE_HALF } from '../src/ui/screens/shared/move';
 
@@ -171,6 +171,19 @@ describe('place to place: a word that is the same at both places stands lit and 
     }
   });
 
+  it('the glance draws one side alone: there a word that is the same stands whole on the side drawn in every frame, in full motion and in the reduced fade', () => {
+    const part = { name: 'hour:3', at: { x: 0, y: 0 }, content: createElement('b', null, 'hour:3') } as unknown as ScreenPart;
+    const same = (move: MoveNow | null, hash: string): number => {
+      const markup = renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on(hash), values: valuesOf(on(hash).place), frame: { layout: 'glance' } } as unknown as ScreenProps, [part])[0]!.content));
+      const read = (what: RegExp) => Number(what.exec(markup)?.[1] ?? 1);
+      return read(/opacity:([\d.]+)/) * read(/--dip-same:([\d.]+)/);
+    };
+    for (const beats of FRAMES) for (const hash of [A, B]) {
+      expect(same(moveAt(A, B, beats), hash), `beat ${beats}`).toBe(1);
+      expect(same(moveNow(moverOfMove(at(A), at(B), 8, { reducedMotion: true }), 8 + (beats / 4) * BEAT), hash), `share ${beats / 4}`).toBe(1);
+    }
+  });
+
   it('the place\'s part wears the sheet\'s `date` turned: the name dips and the line under it stands', () => {
     const half = drawn(moveAt(A, B, 1.25), A, 'place');
     expect(half.words).toBe('dipDate');
@@ -224,6 +237,29 @@ describe('place to place under reduced motion: one fade, no doubled words (D1826
     }
   });
 
+  // The lead's ruling D1856, term 3 (Dec 14, 2026, 3:13 PM MT): "the 4 frames with no temperature ... are allowed as the bottom of the one
+  // fade, no more than 4, pinned by a test". The live fade is lengthened to end on a beat, so it is 1 to 2 beats long by where it starts.
+  it('the live fade, started on any sixtieth of a beat: no more than 4 frames in a row with no temperature (under 0.03 of its strength), and no step over a thirtieth', () => {
+    const FRAME = BEAT / 60;
+    let most = 0;
+    for (let k = 0; k < 60; k += 1) {
+      const start = 8 + k * FRAME, mover = moverFollow(moverAt(at(A), true), at(B), start);
+      let run = 0, before: number[] | null = null;
+      for (let f = 0; f < 200; f += 1) {
+        const bars = start + f * FRAME, move = moveNow(moverSettle(mover, bars), bars);
+        if (!move) break;
+        const sides = [partShown(move, on(A), 'hero'), partShown(move, on(B), 'hero')];
+        expect(Math.min(sides[0]!, sides[1]!), `start ${k}, frame ${f}`).toBe(0);
+        if (before) for (const side of [0, 1]) expect(Math.abs(sides[side]! - before[side]!), `start ${k}, frame ${f}`).toBeLessThanOrEqual(1 / 30 + 1e-9);
+        run = Math.max(sides[0]!, sides[1]!) < 0.03 ? run + 1 : 0;
+        most = Math.max(most, run);
+        before = sides;
+      }
+    }
+    expect(most).toBeLessThanOrEqual(4);
+    expect(most).toBeGreaterThanOrEqual(1);
+  });
+
   const SAME: readonly [string, 'same' | 'value' | 'box'][] = [['hour:3', 'same'], ['day:2', 'same'], ['reading:wind', 'same'], ['reading:sun', 'same'], ['place', 'value'], ['own:now-mark', 'box'], ['hour:4', 'box'], ['day:3', 'box']];
   it.each(SAME)('%s: its same words are whole on one side and not there on the other at every share of the fade', (part, wears) => {
     for (const share of SHARES) {
@@ -240,5 +276,42 @@ describe('place to place under reduced motion: one fade, no doubled words (D1826
       const move = fadeAt(A, B, share);
       expect(Math.min(drawn(move, A, part)[wears], drawn(move, B, part)[wears]), `share ${share}`).toBe(0);
     }
+  });
+});
+
+// A place move turned back inside itself (the lead's rulings D1826, term 4: "A move turned back mid-dip ends on the right place's words",
+// and D1849). Its way back is the move it turned in read backward (src/motion/mover.ts, `startLeg`): the words go back out as they came in.
+describe('place to place turned back mid-dip: the words go back the way they came and end on the place left (D1826, term 4)', () => {
+  const FRAME = BEAT / 60; // a sixtieth of a beat, in bars: a frame of the live rate
+  /** Shares of the move's way at which it is turned: before the dip, in its first half, in its second half, after it. */
+  const TURNS = [0.2, 0.3, 0.396, 0.45, 0.6];
+  it.each(TURNS)('turned at %s of its way: no word steps at the turn, the two places\' words are never seen together, and it ends on Denver\'s whole', (share) => {
+    const one = moverFollow(moverAt(at(A)), at(B), 8);
+    const ran = legState(one.legs[0]!, 8);
+    const turned = 8 + share * (ran.endBars - 8);
+    const two = moverFollow(one, at(A), turned);
+    expect(two.legs.length).toBe(1);
+    const [was, now] = [moveNow(one, turned), moveNow(two, turned)];
+    for (const part of OWN) for (const side of [A, B]) near(partShown(now, on(side), part), partShown(was, on(side), part));
+    for (const side of [A, B]) expect(placeStands(now, on(side))).toBe(placeStands(was, on(side)));
+    let before = [partShown(now, on(A), 'hero'), partShown(now, on(B), 'hero')];
+    let bars = turned;
+    for (let k = 1; k < 400; k += 1) {
+      bars = turned + k * FRAME;
+      const mover = moverSettle(two, bars), move = moveNow(mover, bars);
+      if (!move) { expect(mover.shown.address.place).toBe(on(A).place); break; }
+      const sides = [partShown(move, on(A), 'hero'), partShown(move, on(B), 'hero')];
+      expect(Math.min(sides[0]!, sides[1]!), `frame ${k}`).toBe(0);
+      // Nampa's only goes, Denver's only comes, by a thirtieth a frame at most.
+      expect(sides[1]!, `frame ${k}`).toBeLessThanOrEqual(before[1]! + 1e-9);
+      expect(sides[0]!, `frame ${k}`).toBeGreaterThanOrEqual(before[0]! - 1e-9);
+      for (const side of [0, 1]) expect(Math.abs(sides[side]! - before[side]!), `frame ${k}`).toBeLessThanOrEqual(1 / 30 + 1e-9);
+      // The words that are the same at both places are drawn whole by one side alone.
+      expect(placeStands(move, on(A))! + placeStands(move, on(B))!, `frame ${k}`).toBe(1);
+      before = sides;
+    }
+    // Home no later than the way out took.
+    expect(bars - turned).toBeLessThanOrEqual(share * (ran.endBars - 8) + 2 * FRAME);
+    expect(moveNow(moverSettle(two, bars + FRAME), bars + FRAME)).toBeNull();
   });
 });
