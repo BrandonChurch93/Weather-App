@@ -1,5 +1,9 @@
 // Named settings of the sky and the air. Each carries its source. A starting number may be tuned beside the pictures.
 
+// LAB only: a row or a number read from the page's address, so a cell is drawn without a build. Not for any head.
+const LAB_ROW = (key: string, or: readonly [number, number, number]): readonly [number, number, number] => { const m = typeof location !== 'undefined' ? new RegExp('[?&]' + key + '=([^&]+)').exec(location.search) : null; const v = m ? m[1]!.split(',').map(Number) : []; return v.length === 3 ? [v[0]!, v[1]!, v[2]!] : or; };
+const LAB_NUM = (key: string, or: number): number => { const m = typeof location !== 'undefined' ? new RegExp('[?&]' + key + '=([^&]+)').exec(location.search) : null; return m ? Number(m[1]) : or; };
+
 /** The air (kit/03-METHOD.md part 4). Channels are red 680 nm, green 550 nm, blue 440 nm, as in Hillaire 2020. */
 export const AIR = {
   // Rayleigh optical depth of the whole air overhead at sea level. STATED: Bucholtz 1995, table 5 (0.0403, 0.0965, 0.2437).
@@ -752,6 +756,10 @@ export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
+  // LAB only (D1516): Ice's one broad pale bank in the sharp sky. at (labbk): its middle by the bearing from the sight line in radians and by the height's sine, and its slant (height per radian); size (labbs): half its length in radians, half its depth in the height's sine, and how far the slow field moves its edge; grain (labbc): the field's turns along and up, and the least share in its thin places; keep (labbkp): the share taken off where type stands.
+  bankLab: { at: LAB_ROW('labbk', [-0.285, 0.322, -0.13]), size: LAB_ROW('labbs', [0.2, 0.045, 0.04]), grain: LAB_ROW('labbc', [0.6, 3, 0.45]), keep: LAB_NUM('labbkp', 1) },
+  // LAB only (D1494 item 6): the low glow's streaks, bands of cloud along the horizon before the glow. on (labsk): the share of the glow a band hides, how many times more the glow shows between bands, and the share of the sky's own light a band takes; grain (labsf): the field's turns along a radian and up a degree, and its tilt (degrees up per radian); edge (labst): the field's levels from clear to band, and the height in degrees the bands end by.
+  streakLab: { on: LAB_ROW('labsk', [0, 0, 0]), grain: LAB_ROW('labsf', [0.33, 0.083, 0]), edge: LAB_ROW('labst', [0.4, 0.6, 14]) },
   heavyEdge: [0.8, 1.12] as readonly [number, number],
   heavyHold: 0.25,
   heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5, hang: 2.6 },
@@ -763,10 +771,10 @@ export const DECK_RELIEF = {
     hurricane: { dark: 0.5, light: 1.1, lit: 1.9, band: [9.4, 7.8, 5.5], up: 0.09, heavy: { edge: 0.085, finer: 1, slot: 0.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [19.6, 10.9, 6.9], up: 0.045, bandSun: [0, 12], bandSunBy: [1, 1.6, 3], bandLate: [0.9, 0.7, -0.95], bandByLayout: { ipad: 0.85, iphone: 0.7 } },
     thunderstorm: { dark: 0.5, light: 1.6, lit: 1, band: [0, 0, 0], up: 0, day: [-9, -3] },
-    ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
+    ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04, top: LAB_ROW('labit', [0, 0, 0]) }, // LAB (D1516): top, the bank's lift by channel
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; top?: readonly [number, number, number]; day?: readonly [number, number]; bandSun?: readonly [number, number]; bandSunBy?: readonly [number, number, number]; bandLate?: readonly [number, number, number]; bandByLayout?: Readonly<Record<string, number>>; heavy?: { edge: number; finer: number; slot: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**

@@ -106,7 +106,7 @@ uniform vec3 uDeckSeen;
 // How much of its high sun's sheet a kind has (DECK_SHEET.highByKind): 0 in every other kind and at the kind's own hour.
 uniform float uDeckWhole;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
-uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
+uniform vec3 uDeckRelief, uDeckBand, uDeckTop, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uLowSun;
 // The warm light in the middle of a kind's sky and its place, a direction of the world (SUN_GLOW).
 uniform vec3 uSunGlow, uSunGlowAt;
@@ -825,7 +825,17 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
   // Where the low sun's colour lies the air's own light is the less by LOW_SUN.takes of the colour's brightness.
   if(uLowSun.y > 0.0) sky *= 1.0 - ${f(LOW_SUN.takes)} * min(dot(skyLowSunColour(up), vec3(${LOW_SUN.luma.map(f).join(', ')})) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) / max(dot(sky, vec3(${LOW_SUN.luma.map(f).join(', ')})), 1e-5), 1.0);
-  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0)) + (uSunGlow.x > 0.0 ? skySunGlow(up) * (1.0 - ${f(SUN_GLOW.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
+  // LAB only (D1494 item 6): the low glow's streaks. Bands of cloud along the horizon stand before the glow: a field of
+  // two sizes read by the bearing and the height in degrees, many times longer than tall. A band hides its share of the
+  // glow and takes a share of the sky's own light; between bands the glow shows the more. 0, 0, 0: the sky to the bit.
+  vec3 glowLab = skyGlow(up);
+  float streakEl = up.y * ${f(180 / Math.PI)} + ${f(DECK_RELIEF.streakLab.grain[2])} * safeAtan(up.x, -up.z);
+  float streakField = 0.65 * texture(uNoise, vec3(safeAtan(up.x, -up.z) * ${f(DECK_RELIEF.streakLab.grain[0])} + 0.13, streakEl * ${f(DECK_RELIEF.streakLab.grain[1])}, 0.37)).r + 0.35 * texture(uNoise, vec3(safeAtan(up.x, -up.z) * ${f(DECK_RELIEF.streakLab.grain[0] * 2.3)} + 0.4, streakEl * ${f(DECK_RELIEF.streakLab.grain[1] * 2.1)}, 0.81)).g;
+  float streakOn = smoothstep(${f(DECK_RELIEF.streakLab.edge[0])}, ${f(DECK_RELIEF.streakLab.edge[1])}, streakField) * (1.0 - smoothstep(${f(DECK_RELIEF.streakLab.edge[2] * 0.5)}, ${f(DECK_RELIEF.streakLab.edge[2])}, streakEl));
+  float glowSeen = clamp(max(glowLab.r, max(glowLab.g, glowLab.b)) / max(max(sky.r, max(sky.g, sky.b)), 1e-4), 0.0, 1.0);
+  sky *= 1.0 - ${f(DECK_RELIEF.streakLab.on[2])} * streakOn * glowSeen;
+  glowLab *= (1.0 - ${f(DECK_RELIEF.streakLab.on[0])} * streakOn) * (1.0 + ${f(DECK_RELIEF.streakLab.on[1])} * (1.0 - streakOn));
+  return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + glowLab * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSunColour(up) * (1.0 - ${f(LOW_SUN.hid)} * cloud.a) : vec3(0.0)) + (uSunGlow.x > 0.0 ? skySunGlow(up) * (1.0 - ${f(SUN_GLOW.hid)} * cloud.a) : vec3(0.0))) * foot + night, cloud.a);
 }
 // The curtains together, read from their own map (AURORA_MAP; panorama.ts draws it once a frame at its own size, so a
 // pixel of the frame pays one read for them), through the whole air on the sight line.
@@ -974,6 +984,29 @@ vec3 skySharp(vec3 d){
     float band = smoothstep(${f(NIGHT_BROKEN.baseKm[0])}, ${f(NIGHT_BROKEN.baseKm[1])}, q.y) * (1.0 - smoothstep(${f(NIGHT_BROKEN.topKm[0])}, ${f(NIGHT_BROKEN.topKm[1])}, q.y));
     float shred = smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, deep - ${f(NIGHT_BROKEN.edge)} * (1.0 - band)) * clamp(band * ${f(NIGHT_BROKEN.edgeWhole)}, 0.0, 1.0);
     col = mix(col, vec3(${NIGHT_BROKEN.lit.map(f).join(', ')}) * mix(${f(NIGHT_BROKEN.dim)}, ${f(1 + NIGHT_BROKEN.rim)}, clamp((piece - skyNightPiece(q + vec2(0.0, ${f(NIGHT_BROKEN.stepKm)}))) * ${f(NIGHT_BROKEN.gain)} + 0.5, 0.0, 1.0)) * (1.0 - ${f(NIGHT_BROKEN.thick)} * smoothstep(${f(NIGHT_BROKEN.fine[1])}, ${f(NIGHT_BROKEN.core)}, deep)), shred * uNightBroken * skyNightOwn());
+  }
+  // LAB only (D1516): Ice's one broad pale bank, the sharp sky's alone as the high streaks are. One soft heap along a
+  // slanted line by the bearing and the height, its edge moved by the slow field and its body thinned by a field of two
+  // sizes, longer than tall; in it the sheet stands at its masses' level everywhere (no hollows, so no puffs), lifted
+  // by channel. Where type stands there is less of it, by the blocks' own soft falls and the switch's column.
+  if(uDeckTop.x + uDeckTop.y + uDeckTop.z > 0.0 && d.y > 0.0){
+    vec3 up = skyTurn(d);
+    float bankU = safeAtan(up.x, -up.z) - ${f(DECK_RELIEF.bankLab.at[0])};
+    float bankV = up.y - ${f(DECK_RELIEF.bankLab.at[1])} - ${f(DECK_RELIEF.bankLab.at[2])} * bankU;
+    float bankRag = texture(uNoise, vec3(bankU * 0.9 + 0.31, bankV * 2.5 + 0.17, 0.61)).r - 0.5;
+    float bankGrain = 0.65 * texture(uNoise, vec3(bankU * ${f(DECK_RELIEF.bankLab.grain[0])} + 0.5, bankV * ${f(DECK_RELIEF.bankLab.grain[1])}, 0.23)).g + 0.35 * texture(uNoise, vec3(bankU * ${f(DECK_RELIEF.bankLab.grain[0] * 2.7)} + 0.2, bankV * ${f(DECK_RELIEF.bankLab.grain[1] * 2.3)}, 0.71)).r;
+    float bankDeep = (bankV + ${f(DECK_RELIEF.bankLab.size[2] * 2)} * bankRag) / ${f(Math.max(DECK_RELIEF.bankLab.size[1], 1e-3))};
+    float bankLong = bankU / ${f(Math.max(DECK_RELIEF.bankLab.size[0], 1e-3))};
+    float bankOn = exp(-(bankLong * bankLong + bankDeep * bankDeep)) * mix(${f(DECK_RELIEF.bankLab.grain[2])}, 1.0, smoothstep(0.3, 0.7, bankGrain));
+    if(bankOn > 0.002 && uSoftShadeBlockCount > 0){
+      vec2 p = ${FRAME_AT};
+      float stands = 0.0;
+      ${STANDS_BLOCKS}
+      ${STANDS_SWITCH}
+      bankOn *= 1.0 - ${f(DECK_RELIEF.bankLab.keep)} * stands;
+    }
+    vec3 bankEven = col / max(mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen), 1e-3) * uDeckRelief.y;
+    col = mix(col, bankEven * (1.0 + uDeckTop), clamp(bankOn, 0.0, 1.0));
   }
   float open = 0.0;
   if(uDeckRelief.z > 0.0){
