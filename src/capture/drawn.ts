@@ -337,7 +337,9 @@ export interface Runtime {
    * world over the whole window"; of 10:15 AM MT: "a TRUE frame like stop 1 was meant"): after `resize` past a boundary,
    * the size move's own first frame, drawn at once at the size held: the move is followed for this one frame as the next
    * tick will follow it and the mover is put back. No clock is read: motion time stands at the frame last drawn. False,
-   * and nothing drawn, where no clock or world stands, nothing is drawn yet, motion is reduced or a move is staged.
+   * and nothing drawn, where no clock or world stands, nothing is drawn yet or motion is reduced. LAB (Dec 14, 2026): with a move
+   * in hand the frame is that move's own next frame at the size taken; back in the layout shown with nothing in hand it is that
+   * layout at rest.
    */
   drawStand(): boolean;
   /**
@@ -1704,19 +1706,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return { scale, x: next.axisX - old.axisX * scale, y: next.horizonY - old.horizonY * scale };
     },
     drawStand() {
-      if (!clock || !world || seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return false;
-      if (layout() === mover.shown.layout) return false;
+      if (!clock || !world || seenDrawn === null || mover.reducedMotion) return false;
       // The frame is the size move's own first frame: the move is followed as the next tick will follow it (`drawLive`), at the motion
       // time of the frame last drawn (no clock is read), drawn, and the mover is put back, so the move itself starts at the first tick
       // after the walk, at that tick's motion time, as it does without this frame.
+      // LAB (the lead's word of Dec 14, 2026, 6:55 AM MT; lab only, src/app/main.tsx unchanged): a frame is drawn in the two cases that were
+      // refused, so the world stands under the type through the walk and no flat ground is laid (D536).
+      // (a) A move in hand (a step of layout inside a move, or a fall still said): the mover is followed from where it stands, so the
+      //     frame is that move's own next frame at the size taken (a turn back goes on from the mirrored instant, src/motion/mover.ts,
+      //     `startLeg`); its work is sized by the layout of the frame drawn last, the pipeline that stands.
+      // (b) The window is back in the layout the mover shows with nothing in hand (a step back while the door warms: the step out drew
+      //     its frame and put the mover back, and no tick has drawn since): nothing is to move, and the frame is that layout at rest at
+      //     the size taken.
       const kept = mover;
+      const made = moverStages(kept, motionBars) ? seenDrawn.format.layout : kept.shown.layout;
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
       // Row 568 (MEASURED Dec 13, 2026, 1:07 PM MT, a visitor's own window, 1194 by 834 set to 393 by 852 in one step, the page's clock held,
       // three reads of the frame-checks' held size stop 0: 848, 847 and 846 of 852 rows where main read 852; the day row's plates and their
       // small icons, drawn at the layout left's size on this frame and at the arrived one's on the next, reach the window's edges on rows 678
       // to 688). A jump's first frame is the layout arrived at (`sizeCut`), so its work is sized by that layout on this frame too, and the
       // pipeline made for it is made in this turn and not at the first tick after the walk.
-      standLeft = cutNow() ? null : kept.shown.layout;
+      standLeft = cutNow() ? null : made;
       try {
         draw();
       } finally {
