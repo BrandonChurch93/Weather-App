@@ -30,7 +30,7 @@ import { RAIN } from './weather/settings';
 import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainDress, rainTurn, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainDress, rainTurn, rainTurnAt, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -78,6 +78,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
 import type { WorldFrame, WorldObject, WorldSkyEnd } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
 import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
+import { dropShare, farVisibilityKm } from './sky/air'; // the sky's measures of the air: the far visibility of a kind and its share of fog's drops (the clear blue in fog)
 import { REFLOW_TURN } from './sky/constants'; // the share at which the layout of the instant changes its name, the sky's measure
 import { fireShare, registerFamilyParts, rowBare, sunLights } from './family';
 import { kindSunBody, kindSunDay } from './family/settings';
@@ -679,8 +680,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // (rainDress). The texts are the rain's and the crowns' own, so no program is made; the list left and its runs are made in the turn's frame.
   const dressOf = new Map<Layout, ReturnType<typeof rainUniforms>>();
   const dressFor = (of: Layout) => { if (!dressOf.has(of)) dressOf.set(of, rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: of === layout ? focal / kFrame : config.camera.focalPx[of], pixelRatio: pr, layout: of, level, lean: slotU.uLeanK })); return dressOf.get(of)!; };
-  let left: { atBars: number; births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null, turnSeen = false;
-  const leftOf = (from: Layout, atBars: number) => {
+  let left: { births: THREE.Vector4; rain: THREE.Scene; mirror: THREE.Scene; crown: THREE.Scene; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; from: Layout } | null = null;
+  const leftOf = (from: Layout) => {
     const k = RAIN.layoutCount[from] * RAIN.levelCount[level], count = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, k)), inUse = Math.round(RAIN.bornPerShownSecond * loopSec * k);
     if (!slotsBy.has(count)) slotsBy.set(count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH));
     if (!listOf.has(inUse)) listOf.set(inUse, count);
@@ -690,7 +691,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const geo = inst(unit, inUse), mirrorGeo = inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm);
     const crowns = crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture);
     const air = RAIN.hangShownS + fallMostS(inUse);
-    return { atBars, births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
+    return { births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
   };
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
@@ -1347,7 +1348,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         bgMat.uniforms.uLostA.value = lo.lostA.map((v, i) => v + (hi.lostA[i] - v) * place); bgMat.uniforms.uLostB.value = lo.lostB.map((v, i) => v + (hi.lostB[i] - v) * place); } }
     const byLayout = (of: (l: Layout) => readonly number[]): number[] => { if (!resized) return [...of(layout)]; const to = of(reflow!.to), w = reflowWeight(reflow!.from, reflow!.to, reflow!.share); return of(reflow!.from).map((from, i) => from + (to[i] - from) * w); }; // a layout's own number through the move: the smaller layout's held longer, as the relay's place is
     (bgMat.uniforms.uClose.value as THREE.Vector3).x = standM; (crownMat.uniforms.uClose.value as THREE.Vector3).x = standM;
-    if (reflow) {
+    { // The water's (fault row 595, ruling D1184): written every frame, not only in a move. They were written only while the frame carried a reflow, and the frame after the move's end carries none: the last frame of the move left its mix of the two layouts in these numbers, so a page that came through a size move drew another sea than a fresh page, for good. At rest `byLayout` gives the layout's own numbers, the same the pipeline is made with.
       const u = bgMat.uniforms, one = (of: (l: Layout) => number) => byLayout((l) => [of(l)])[0];
       u.uCrest.value = one((l) => WATER.crestAcross[l]) * crestSide; (u.uChop.value as THREE.Vector2).fromArray(byLayout((l) => WATER.chop[l]));
       (u.uSteepCam.value as THREE.Vector4).fromArray(byLayout((l) => [...WATER.steepCam.relief[l], WATER.steepCam.crossBy[l]]));
@@ -1380,22 +1381,36 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
     { const nightHere = byAlt(byNight); (glassU.uVapourNight.value as THREE.Vector2).set(1 + (GLASS.smallArrival.night[0] - 1) * nightHere, GLASS.smallArrival.night[1] * nightHere); } // LAB (D1351 item 3): by day 1 and 0
+    // Fog's pale patch at dusk (the world's builder, Dec 13, 2026, on the lead's ruling of 2:36 PM MT): in fog the sky above is the air's own pale, not a
+    // blue, at every hour, and the whole gain stood as a pale patch in the dome where no vapour stands behind. The blue keeps the share GLASS.clearBlue.fog of itself
+    // by the air's own share of fog's drops (the sky's measure, ./sky/air.ts dropShare of the far visibility: 1 in fog, exactly 0 in clear air, so no other kind at rest moves),
+    // between a move's two kinds by the share of the way.
+    const fogOf = (kind: string | null | undefined) => dropShare(farVisibilityKm(kind ?? null, frame.air.visibilityM == null ? null : mToMiles(frame.air.visibilityM)));
+    const fogHere = typeof airBetween.kindFrom === 'string' && typeof airBetween.kindTo === 'string' && typeof airBetween.kindShare === 'number' ? fogOf(airBetween.kindFrom) * (1 - airBetween.kindShare) + fogOf(airBetween.kindTo) * airBetween.kindShare : fogOf(frame.air.kind);
+    cloudWallU.uClearBlue.value *= 1 - (1 - GLASS.clearBlue.fog) * fogHere;
+    // The same day (the lead's D1357 of 3:17 PM MT): the sky's soft mirror on a face (GLASS.faceSky.gain) by the same share of the air: it keeps GLASS.faceSky.fog of itself in fog,
+    // times exactly 1 in clear air. It is the frame's own glass (every body reads this very number), as the air is the frame's own.
+    (glassU.uFaceSky.value as THREE.Vector4).y = GLASS.faceSky.gain * (1 - (1 - GLASS.faceSky.fog) * fogHere);
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
     rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, kind: frame.air.kind, reducedMotion: frame.reducedMotion === true, events: frame.events });
-    // The turn of layout: how long ago and from which layout, by the stage's word on the fall's object where it carries one (a frame asked
-    // alone then draws its turn); where it carries none, the frame this layout arrived in is kept, once for each change of size.
+    // The turn of layout (D1184): the two lists change hands by the move's own clock alone, so a page that came through the move and
+    // a page begun at any frame of it draw the same. The list of the layout left stops its births, and the list of the layout arrived at
+    // begins them, the air's time and a crown's life before the move's END (./weather/setup.ts, rainTurnAt): the last drop of the list
+    // left has landed on the move's last frame and nothing of the turn stands after it. `from` is the other list of the two, whichever
+    // layout this pipeline is made for; the stage's word on the fall's object, where it carries one, is read first as before.
     { const turn = frame.format.reflow ?? null, said = rainTurnSaid(rain, loopSec), hold = RAIN.births.airShownS + CROWN.lifeS / RAIN.S;
       const drop = () => { if (left) [...left.geos, ...left.mats].forEach((made) => made.dispose()); left = null; };
       rainDress(rainOwn, dressFor(turn ? turn.from : layout), dressFor(turn ? turn.to : layout), turn ? turn.share : 0);
-      if (said) { turnSeen = true; if (said.from === layout || said.sinceS > hold) drop(); else if (!left || left.from !== said.from) { drop(); left = leftOf(said.from, frame.motionBars - (said.sinceS * MOTION.loopBars) / loopSec); } }
-      else if (!turn || turn.from === layout) turnSeen = false;
-      else if (turn.from !== layout && !left && !turnSeen) { left = leftOf(turn.from, frame.motionBars); turnSeen = true; }
-      if (left) {
-        const sinceS = said ? said.sinceS : ((frame.motionBars - left.atBars) * loopSec) / MOTION.loopBars;
-        if (sinceS < 0 || sinceS > hold) drop();
-        else { rainTurn(rainOwn.uBirths.value, left.births, sinceS, loopSec); rainBirthsNow = { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, sinceS) }; }
+      const ends = turn && turn.from !== turn.to && (turn.from === layout || turn.to === layout) && turn.ran !== undefined && turn.whole !== undefined;
+      const hand = said ? { from: said.from, sinceS: said.sinceS, leaving: false }
+        : turn && ends ? { from: turn.from === layout ? turn.to : turn.from, sinceS: rainTurnAt(turn.ran!, turn.whole!, hold, loopSec), leaving: turn.from === layout } : null;
+      if (!hand || hand.from === layout || hand.sinceS < 0 || hand.sinceS >= hold || (hand.leaving && hand.sinceS === 0)) drop();
+      else {
+        if (!left || left.from !== hand.from) { drop(); left = leftOf(hand.from); }
+        rainTurn(rainOwn.uBirths.value, left.births, hand.sinceS, loopSec, hand.leaving);
+        rainBirthsNow = hand.leaving ? { ...rainBirthsNow, stoppedS: Math.max(rainBirthsNow.stoppedS, hand.sinceS) } : { ...rainBirthsNow, startedS: Math.min(rainBirthsNow.startedS, hand.sinceS) };
       }
     }
     // Where the rain stands: its object's place across and in depth, metres from the sculpture's axis (the rain's own

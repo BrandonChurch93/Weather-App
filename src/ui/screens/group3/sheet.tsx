@@ -11,9 +11,11 @@ import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
+import { labelWide } from '../../frame/typeBox';
 import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
+import { textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
@@ -66,6 +68,35 @@ export function warningParts(values: Values): WarningPart[] {
     ['office', undefined, office === '' ? undefined : office, false],
   ];
   return all.flatMap(([id, label, words, stacked]) => (words === undefined ? [] : [{ id, label, text: words, stacked }]));
+}
+
+/**
+ * The least room between a label that stands beside its text and that text, reference px, by the label's safe width
+ * (src/ui/frame/typeBox.ts), which is about 4 px over the label as drawn at these sizes (MEASURED on stills, Dec 13,
+ * 2026: 8 px from ink to ink on iPhone at f 1.15 and on Desktop at f 1.3, where the safe width leaves 3.96 and 4.43).
+ * So 3 here is 7 px or more of clear ground between the label and its text.
+ */
+export const SIDE_LABEL_CLEAR = 3;
+
+/**
+ * How wide the column of the labels that stand beside their text is, reference px (R44; FOUND Dec 13, 2026, on iPhone
+ * 393 x 852 at f 1.3: the first two labels ran into their text, the label growing with the page and its column not).
+ * The layout's own column where the widest label at f keeps `SIDE_LABEL_CLEAR` in it: at the factor 1 on every
+ * layout, on Desktop and iPad at every factor, on iPhone to 1.15. Else that label's width at f and the clear room.
+ */
+export function sideLabelColumn(layout: Group3Layout, labels: readonly string[], f: number): number {
+  const widest = Math.max(0, ...labels.map((label) => labelWide(label, layout)));
+  return Math.max(SHEET[layout].labelColumn, widest * f + SIDE_LABEL_CLEAR);
+}
+
+/**
+ * The size and the pitch of the sheet's lines of text at the text size f, reference px (R44: every role but the hero
+ * numeral and the reading grows by f). FOUND Dec 13, 2026: the lines kept the layout's 15 px at every text size, for
+ * the size is set on the line itself (iPhone 14 has 15 px where the `body` role is 14) and so the page's factor never
+ * reached it; a reader with large text read the warning's own words no larger. The pitch grows with the size.
+ */
+export function sheetLine(layout: Group3Layout, f: number): { size: number; pitch: number } {
+  return { size: SHEET[layout].textSize * f, pitch: SHEET[layout].pitch * f };
 }
 
 /** The word before the time in the office line (section 4, part 7). */
@@ -201,11 +232,14 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       }
     : null;
 
-  const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
+  const f = textSizeNow();
+  const lines = sheetLine(layout, f);
+  const line = { fontSize: px(lines.size), lineHeight: `${px(lines.pitch)}px` } as const;
+  const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), f);
   // iPhone: the sheet's glass runs to the frame's foot, its words do not. They keep to the bottom inset (SCREENS 10:
   // type and controls keep to the insets; R01: the home bar is the device's) and the last line's height of the
   // column fades out, so that no line is crossed by the home bar and a line that does not fit is not cut in half.
-  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(at.pitch)}px), transparent)`;
+  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(lines.pitch)}px), transparent)`;
   const foot = layout === 'iphone' ? ({ bottom: frame.insets.bottom, maskImage: fade, WebkitMaskImage: fade } as const) : undefined;
   const corner = px(at.corner);
   // The frame's line (Dec 11, 2026): how much of the sheet's type is there in the sheet's move; 1 at rest.
@@ -251,7 +285,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
             if (part.label === undefined) {
-              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
+              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening * f) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
             }
             if (part.stacked) {
               return (
@@ -263,7 +297,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             }
             return (
               <div key={part.id} className={styles.beside} style={{ marginTop: px(before) }} data-warning-part={part.id}>
-                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(at.labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
+                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
                 <p className={words} style={line}>{part.text}</p>
               </div>
             );

@@ -16,17 +16,29 @@ beforeAll(async () => {
 });
 
 type Point = { properties: { timeZone: string } };
-/** The day's places, each read as if its clock were the named zone's (the weather is left as it was sent). */
+/**
+ * The day's places, each read as if its clock were the named zone's (the weather is left as it was sent).
+ * A place of the place list keeps the list's zone whatever its forecast office says (tests/place-clock-by-list.test.ts),
+ * so the places are read under ids the list does not hold (`denver-co-away`: the list places an id by its last letters, the state's), where the office's word is the clock;
+ * the ids are put back before the places are handed on.
+ */
+const AWAY = '-away';
 const placesIn = (zone: string | null): PlaceValues[] => {
-  const files = { ...raw.files };
-  if (zone !== null) {
-    for (const name of Object.keys(files).filter((file) => file.startsWith('points/'))) {
-      const point = JSON.parse(JSON.stringify(files[name])) as Point;
+  if (zone === null) return setValues({ manifest: raw.manifest, files: { ...raw.files } }, 'recorded').places;
+  const manifest = JSON.parse(JSON.stringify(raw.manifest)) as { places: { id: string }[]; currentPlace?: string };
+  const ids = manifest.places.map((place) => place.id);
+  const files: Record<string, unknown> = {};
+  for (const [name, file] of Object.entries(raw.files)) {
+    const id = ids.find((one) => name.endsWith(`/${one}.json`));
+    if (name.startsWith('points/')) {
+      const point = JSON.parse(JSON.stringify(file)) as Point;
       point.properties.timeZone = zone;
-      files[name] = point;
-    }
+      files[id ? name.replace(`/${id}.json`, `/${id}${AWAY}.json`) : name] = point;
+    } else files[id ? name.replace(`/${id}.json`, `/${id}${AWAY}.json`) : name] = file;
   }
-  return setValues({ manifest: raw.manifest, files }, 'recorded').places;
+  for (const place of manifest.places) place.id = `${place.id}${AWAY}`;
+  if (manifest.currentPlace) manifest.currentPlace = `${manifest.currentPlace}${AWAY}`;
+  return setValues({ manifest, files }, 'recorded').places.map((place) => ({ ...place, id: place.id.slice(0, -AWAY.length) }));
 };
 const outlooks = (places: PlaceValues[]): { place: PlaceValues; text: string }[] => places.flatMap((place) => (place.values['wind.outlook'] ? [{ place, text: place.values['wind.outlook'].text }] : []));
 
