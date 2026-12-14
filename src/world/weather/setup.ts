@@ -145,7 +145,7 @@ export function rainUniforms(o: RainSetup) {
     // and how many times a slot's birth is taken (1: as it is).
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
     // A miniature's form (LAB, row 625; RAIN.box.layoutBeads, RAIN.box.streak): its layout's share of beads, and the share of its length a streak is drawn at.
-    uBoxForm: { value: new THREE.Vector2(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.streak) },
+    uBoxForm: { value: new THREE.Vector4(o.layout ? RAIN.box.layoutBeads[o.layout] : 1, RAIN.box.streak, ...RAIN.box.layoutGone[o.layout ?? 'desktop']) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   { const boxK = o.layout ? RAIN.box.layoutSun[o.layout] : 1; BOX_SUN.set(u, [RAIN.lead.sun * boxK, RAIN.sunRim[0] * boxK, RAIN.sunRim[1] * boxK]); }

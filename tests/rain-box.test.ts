@@ -260,13 +260,14 @@ describe('the boxed rain', () => {
     expect(row.uBoxOwn.value.toArray()).toEqual([0, 10, RAIN.flight.parts]);
     expect(row.uBeadOwn.value).toBe(1); // no layout said: every drop a bead
     // LAB (row 625): the share of beads is the layout's (the approved jars differ: streaks alone on iPhone, beads on iPad and Desktop), and a miniature's streak is drawn at a share of its length, eased by the box's share.
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout }); updateRainUniforms(u, { ...air, objects: said(10) }); expect(u.uBeadOwn.value, layout).toBe(RAIN.box.layoutBeads[layout]); expect(u.uBoxForm.value.toArray(), layout).toEqual([RAIN.box.layoutBeads[layout], RAIN.box.streak]); }
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout }); updateRainUniforms(u, { ...air, objects: said(10) }); expect(u.uBeadOwn.value, layout).toBe(RAIN.box.layoutBeads[layout]); expect(u.uBoxForm.value.toArray(), layout).toEqual([RAIN.box.layoutBeads[layout], RAIN.box.streak, ...RAIN.box.layoutGone[layout]]); }
     expect(RAIN.box.layoutBeads.iphone).toBeLessThan(0); expect(RAIN.box.layoutBeads.ipad).toBe(1); expect(RAIN.box.layoutBeads.desktop).toBe(1);
     expect(RAIN.box.streak).toBeGreaterThan(0); expect(RAIN.box.streak).toBeLessThanOrEqual(1);
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy;');
-    // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, gone before the lower half; the open rain and a far box never read it.
-    expect(RAIN.box.gone[0]).toBeGreaterThan(0); expect(RAIN.box.gone[1]).toBeGreaterThan(RAIN.box.gone[0]); expect(RAIN.box.gone[1]).toBeLessThanOrEqual(0.5);
-    expect(RAIN_VERT).toContain(`if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(${RAIN.box.gone[0]}, ${RAIN.box.gone[1]}, drop / max(y0, 1e-4)) * boxedBy;`);
+    // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, the layout's: gone before the lower half on iPad and Desktop, never on iPhone (approved iPhone 16's streaks reach the floor); the open rain and a far box never read it.
+    for (const layout of ['ipad', 'desktop'] as const) { const [a, b] = RAIN.box.layoutGone[layout]; expect(a, layout).toBeGreaterThan(0); expect(b, layout).toBeGreaterThan(a); expect(b, layout).toBeLessThanOrEqual(0.5); }
+    expect(RAIN.box.layoutGone.iphone[0]).toBeGreaterThanOrEqual(1); expect(RAIN.box.layoutGone.iphone[1]).toBeGreaterThan(RAIN.box.layoutGone.iphone[0]);
+    expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(uBoxForm.z, uBoxForm.w, drop / max(y0, 1e-4)) * boxedBy;');
     expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
     expect(row.uBoxFoot.value.x).toBeCloseTo(plain.uBoxFoot.value.x / RAIN.box.far.wide, 12);
     // Through a move (the share between) the list's runs stand as they were and the wind's lean with them: only the box whole is the one run.

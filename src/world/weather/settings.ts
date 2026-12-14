@@ -138,10 +138,11 @@ export const RAIN = {
   // streak is drawn at (the picture's streaks are short dashes; the whole length drew lines a quarter of the jar long).
   // `loose`: how far a drop strays from that place, as a share of the oval's width, by a scatter of its turn (`stray`,
   // the scatter's two numbers), so the fall does not stand in even rows.
-  // `gone` (LAB, row 625, the lead's D1769 of Dec 14, 2026: none low): the shares of a miniature's fall, top to floor,
-  // between which its drop thins to nothing. Approved 16's jars hold their drops high under the cloud's foot and none in
-  // the lower half or on the floor; ours fell evenly to the floor (MEASURED on iPad: 27 marks high, 16 low).
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, gone: [0.3, 0.5], under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  // `layoutGone` (LAB, row 625, the lead's D1769 of Dec 14, 2026: none low): the shares of a miniature's fall, top to
+  // floor, between which its drop thins to nothing, by layout. Approved iPad 16 and Desktop 16 hold their drops high
+  // under the cloud's foot and none in the lower half or on the floor; ours fell evenly to the floor (MEASURED on iPad:
+  // 27 marks high, 16 low). Approved iPhone 16's streaks reach nearly to the jar's floor: from 1 on, no drop thins.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', layoutBeads: { desktop: 1, ipad: 1, iphone: -1 }, streak: 0.4, layoutGone: { desktop: [0.25, 0.5], ipad: [0.25, 0.5], iphone: [1.0, 1.25] }, under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 }, layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
     spread: { by: [0.61803399, 0.41421356], from: [0.5, 0.5], wide: 1.0, loose: 0.1, stray: [12.9898, 43758.5453] } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
