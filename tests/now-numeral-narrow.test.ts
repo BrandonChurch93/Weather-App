@@ -1,8 +1,11 @@
 // Now's numeral on a phone narrower than the reference. FOUND Dec 14, 2026 at 320 x 640: on hot, the three figures
 // of the temperature stood 32.8 px into the readings' column, at the text size 1 as well. The room asked the figure
 // under the phone's 88 px floor (src/ui/type/css.ts), the floor held it at 88 px, and the top set for the smaller
-// size lowered it onto the condition. Where the room asks under the floor the size is now written out, so the
-// figure ends before the column on every window. No pixel is read: the part's own numbers and markup.
+// size lowered it onto the condition.
+// The rule (the lead's ruling D1857 of Dec 14, 2026): on a phone the figure is 88 px wherever it stands clear of the
+// readings at 88 px; it is set smaller only on a window narrower than the reference, 393 px wide, only where at
+// 88 px it would end nearer the readings' column than 9 px, and only until it ends 9 px before it. The 9 px are the
+// part's own widths, a figure's advance, which is wider than its ink. No pixel is read: the part's numbers and markup.
 import { readFileSync } from 'node:fs';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -12,7 +15,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { lineWide, roleSize } from '../src/ui/frame/typeBox';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { NUMERAL_ROOM, heroRowsOn } from '../src/ui/screens/now/desktop';
+import { NUMERAL_CLEAR_NARROW, NUMERAL_ROOM, PHONE_REFERENCE_WIDE, heroRowsOn } from '../src/ui/screens/now/desktop';
 import { READING_WIDE } from '../src/ui/screens/now/readingWords';
 import { SCREENS } from '../src/ui/screens/registry';
 import { typeScale } from '../src/ui/type/ease';
@@ -51,12 +54,12 @@ function sizeOnPage(html: string, frame: FrameLayout): number {
   const fit = Number(/--hero-fit:([\d.e-]+)/.exec(html)?.[1] ?? 1);
   return Math.max(HERO_FLOOR_IPHONE_PX, roleSize('heroNumeral', 'iphone') * fit * typeScale('iphone', frame.s));
 }
-/** Where the figure ends and where its room ends, px of the window. */
-function ends(text: string, html: string, frame: FrameLayout): { figure: number; room: number } {
+/** Where the figure ends and where the readings' column begins, px of the window. */
+function ends(text: string, html: string, frame: FrameLayout): { figure: number; column: number } {
   const size = sizeOnPage(html, frame);
   const wide = lineWide(text, size) - 0.05 * size * text.length;
   const left = frame.margin - (heroRowsOn('iphone', frame).inset ?? 0) * frame.s;
-  return { figure: left + wide, room: frame.W - frame.margin - (READING_WIDE.iphone + NUMERAL_ROOM) * frame.s };
+  return { figure: left + wide, column: frame.W - frame.margin - READING_WIDE.iphone * frame.s };
 }
 
 describe('Now\'s numeral on a phone narrower than the reference', () => {
@@ -66,12 +69,18 @@ describe('Now\'s numeral on a phone narrower than the reference', () => {
   });
   const NARROW: [number, number][] = [[320, 640], [360, 780], [375, 667]];
 
-  it('three figures end before the readings\' column on every narrow window', () => {
+  it('the rule names the reference width and the clearance', () => {
+    expect(PHONE_REFERENCE_WIDE).toBe(393);
+    expect(NUMERAL_CLEAR_NARROW).toBe(9);
+  });
+
+  it('three figures end 9 px or more before the readings\' column on every narrow window', () => {
     for (const [W, H] of NARROW) for (const text of [`101${DEGREE}`, `108${DEGREE}`, `-12${DEGREE}`]) {
       const frame = frameLayout(W, H, INSETS);
       expect(frame.layout, `${W} x ${H}`).toBe('iphone');
-      const { figure, room } = ends(text, hero(frame, reads(day, text)), frame);
-      expect(figure, `${text} at ${W} x ${H}`).toBeLessThanOrEqual(room + 1e-6);
+      expect(W).toBeLessThan(PHONE_REFERENCE_WIDE);
+      const { figure, column } = ends(text, hero(frame, reads(day, text)), frame);
+      expect(column - figure, `${text} at ${W} x ${H}`).toBeGreaterThanOrEqual(NUMERAL_CLEAR_NARROW - 1e-6);
     }
   });
 
@@ -80,21 +89,33 @@ describe('Now\'s numeral on a phone narrower than the reference', () => {
       const frame = frameLayout(W, H, INSETS);
       const text = `64${DEGREE}`;
       const html = hero(frame, reads(day, text));
-      const { figure, room } = ends(text, html, frame);
-      expect(figure, `${W} x ${H}`).toBeLessThanOrEqual(room);
+      const { figure, column } = ends(text, html, frame);
+      expect(figure, `${W} x ${H}`).toBeLessThanOrEqual(column - NUMERAL_ROOM * frame.s);
       expect(html, `${W} x ${H}`).not.toContain('font-size');
     }
   });
 
-  it('a size written out is under the floor, and the figure then ends where its room ends', () => {
-    const frame = frameLayout(320, 640, INSETS);
+  it('at 375 wide 101 degrees is clear of the readings at the floor, and the floor holds: no size is written out', () => {
+    const frame = frameLayout(375, 667, INSETS);
     const text = `101${DEGREE}`;
     const html = hero(frame, reads(day, text));
-    const size = Number(/font-size:([\d.]+)px/.exec(html)?.[1]);
-    expect(size).toBeLessThan(HERO_FLOOR_IPHONE_PX);
-    expect(size).toBeGreaterThan(56);
-    const { figure, room } = ends(text, html, frame);
-    expect(figure).toBeCloseTo(room, 3);
+    expect(html).not.toContain('font-size');
+    expect(sizeOnPage(html, frame)).toBe(HERO_FLOOR_IPHONE_PX);
+    const { figure, column } = ends(text, html, frame);
+    expect(column - figure).toBeGreaterThanOrEqual(NUMERAL_CLEAR_NARROW);
+  });
+
+  it('a size written out is under the floor, and the figure then ends 9 px before the column, no farther', () => {
+    for (const [W, H] of [[320, 640], [360, 780]] as const) {
+      const frame = frameLayout(W, H, INSETS);
+      const text = `101${DEGREE}`;
+      const html = hero(frame, reads(day, text));
+      const size = Number(/font-size:([\d.]+)px/.exec(html)?.[1]);
+      expect(size, `${W} x ${H}`).toBeLessThan(HERO_FLOOR_IPHONE_PX);
+      expect(size, `${W} x ${H}`).toBeGreaterThan(56);
+      const { figure, column } = ends(text, html, frame);
+      expect(column - figure, `${W} x ${H}`).toBeCloseTo(NUMERAL_CLEAR_NARROW, 3);
+    }
   });
 
   it('on the reference phone the figure is where it was: no size is written out', () => {

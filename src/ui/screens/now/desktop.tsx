@@ -605,6 +605,14 @@ export const NUMERAL_DOWN = 16;
 export const NUMERAL_BASELINE = 0.86;
 /** The room kept between the numeral and the readings' column on iPhone, reference px. */
 export const NUMERAL_ROOM = 10;
+/** The reference phone's width, px: the floor of the hero figure gives way only on windows narrower than this. */
+export const PHONE_REFERENCE_WIDE = 393;
+/**
+ * A phone narrower than the reference: the room the figure keeps before the readings' column, px of the window by
+ * the part's own widths (a figure's advance, wider than its ink). At the floor's size the figure stays there
+ * wherever it ends this far before the column or farther; nearer, it is set smaller until it ends this far before.
+ */
+export const NUMERAL_CLEAR_NARROW = 9;
 
 /** The numeral's own style: its fit where it is set smaller, and its way down at a raised text size (`numeralDown`). */
 function numeralStyle(fit: number | undefined, down: number): CSSProperties | undefined {
@@ -667,11 +675,16 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const numeralWide = temp ? lineWide(temp.text, roleNumeral) - 0.05 * roleNumeral * temp.text.length : 0;
   const squeeze = rows.most !== undefined && numeralWide > rows.most ? rows.most / numeralWide : 1;
   const fitHere = (rows.fit ?? 1) * squeeze;
-  const numeralTop = rows.numeral + (1 - squeeze) * roleNumeral * NUMERAL_BASELINE;
-  // A room that asks the figure under the phone's floor (css.ts) is a window narrower than the reference. There the
-  // size is written out: held at the floor the figure stood in the readings' column, and lower than its own row,
-  // since the top above is set for the smaller size. FOUND Dec 14, 2026 at 320 x 640 on hot.
-  const numeralPx = frame.layout === 'iphone' && squeeze < 1 && !flow && roleNumeral * squeeze * typeScale('iphone', frame.s) < HERO_FLOOR_IPHONE_PX ? roleNumeral * squeeze * typeScale('iphone', frame.s) : null;
+  // The phone's floor (css.ts) gives way on a window narrower than the reference, and only where the figure at the
+  // floor's size would stand nearer the readings' column than NUMERAL_CLEAR_NARROW: there its size is written out,
+  // so that it ends that far before the column, and its top is the one for that size. Elsewhere the floor holds.
+  // FOUND Dec 14, 2026 at 320 x 640 on hot: held at the floor the figure stood in the readings' column.
+  const floorWide = roleNumeral > 0 ? (numeralWide / roleNumeral) * HERO_FLOOR_IPHONE_PX : 0;
+  const roomAtFloor = rows.most !== undefined ? (rows.most + NUMERAL_ROOM) * frame.s - NUMERAL_CLEAR_NARROW : Infinity;
+  const numeralPx = frame.layout === 'iphone' && frame.W < PHONE_REFERENCE_WIDE && squeeze < 1 && !flow && roleNumeral * squeeze * typeScale('iphone', frame.s) < HERO_FLOOR_IPHONE_PX && floorWide > roomAtFloor
+    ? (HERO_FLOOR_IPHONE_PX * roomAtFloor) / floorWide
+    : null;
+  const numeralTop = rows.numeral + (1 - (numeralPx !== null ? numeralPx / (roleNumeral * typeScale('iphone', frame.s)) : squeeze)) * roleNumeral * NUMERAL_BASELINE;
   const fitDrawn = old && flow ? (old.fit ?? 1) + (fitHere - (old.fit ?? 1)) * flow.size : squeeze === 1 ? rows.fit : fitHere;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
