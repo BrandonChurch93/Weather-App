@@ -1387,7 +1387,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (live) view(address);
     if (live && locationGiven() !== givenBefore) {
       givenBefore = !givenBefore;
-      relist('live');
+      const found = held.get(key);
+      const current = hereNow();
+      if (isHeld(found)) {
+        relist('live');
+        // The device's yes brings back the place it kept from a visit before: asked now, as a place added is, not when the set next falls due.
+        if (current !== null && found.raw.files[path.point(current.id)] === undefined) askPlace('live', current, lastMs);
+      } else if (current !== null) {
+        if (loading.has('live')) changedWhileAsking = true;
+        else asked = null;
+      }
     }
     // A host that met its ceiling is asked nothing for 60 seconds (D55); what is held goes on showing.
     const quiet = live && guard.stopped(NWS_HOST);
