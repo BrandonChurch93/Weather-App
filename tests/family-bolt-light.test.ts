@@ -61,6 +61,6 @@ describe('family-bolt-light: the storm icons\' bolt holds a light that crawls', 
     expect(boltImage('glass')).toBe(1);
     expect(boltImage('mirror')).toBe(BOLT.pulse.image);
     expect(BOLT.pulse.image).toBeGreaterThan(0);
-    expect(BOLT.pulse.image).toBeLessThanOrEqual(0.2);
+    expect(BOLT.pulse.image).toBeLessThanOrEqual(0.12);
   });
 });
