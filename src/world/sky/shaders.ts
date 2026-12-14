@@ -1005,8 +1005,9 @@ vec3 skySharp(vec3 d){
       ${STANDS_SWITCH}
       bankOn *= 1.0 - ${f(DECK_RELIEF.bankLab.keep)} * stands;
     }
-    vec3 bankEven = col / max(mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen), 1e-3) * uDeckRelief.y;
-    col = mix(col, bankEven * (1.0 + uDeckTop), clamp(bankOn, 0.0, 1.0));
+    vec3 bankBare = col / max(mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen), 1e-3);
+    col = mix(col, bankBare * mix(uDeckRelief.x, uDeckRelief.y, ${f(DECK_RELIEF.evenLab[1])}), ${f(DECK_RELIEF.evenLab[0])});
+    col = mix(col, bankBare * uDeckRelief.y * (1.0 + uDeckTop), clamp(bankOn, 0.0, 1.0));
   }
   float open = 0.0;
   if(uDeckRelief.z > 0.0){

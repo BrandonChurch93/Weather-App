@@ -584,6 +584,8 @@ export const DECK_SHEET = {
   underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
   underDeg: [-0.9, -1.75] as readonly [number, number],
   underGive: 0.3,
+  // LAB only (D1527 2c): the give counted on what the slower law lifts over the law main had (underWas), not on the whole lift. underGiveLab (labug): on, the power, unused.
+  underGiveLab: LAB_ROW('labug', [0, 0.9, 0]), underWas: { gain: 5, inDeg: [-1.8, -7] as readonly [number, number], outDeg: [-7, -12] as readonly [number, number] },
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72], tornado: [2.2, 2.3, 1.05] } as Readonly<Record<string, readonly [number, number, number]>>,
@@ -757,6 +759,8 @@ export const DECK_RELIEF = {
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
   // LAB only (D1516): Ice's one broad pale bank in the sharp sky. at (labbk): its middle by the bearing from the sight line in radians and by the height's sine, and its slant (height per radian); size (labbs): half its length in radians, half its depth in the height's sine, and how far the slow field moves its edge; grain (labbc): the field's turns along and up, and the least share in its thin places; keep (labbkp): the share taken off where type stands.
+  // LAB only (D1516): evenLab (labie): the share of the sheet's relief taken out all over the sharp sky, and the level it is set to between the hollows (0) and the masses (1).
+  evenLab: LAB_ROW('labie', [0, 0.3, 0]),
   bankLab: { at: LAB_ROW('labbk', [-0.285, 0.322, -0.13]), size: LAB_ROW('labbs', [0.2, 0.045, 0.04]), grain: LAB_ROW('labbc', [0.6, 3, 0.45]), keep: LAB_NUM('labbkp', 1) },
   // LAB only (D1494 item 6): the low glow's streaks, bands of cloud along the horizon before the glow. on (labsk): the share of the glow a band hides, how many times more the glow shows between bands, and the share of the sky's own light a band takes; grain (labsf): the field's turns along a radian and up a degree, and its tilt (degrees up per radian); edge (labst): the field's levels from clear to band, and the height in degrees the bands end by.
   streakLab: { on: LAB_ROW('labsk', [0, 0, 0]), grain: LAB_ROW('labsf', [0.33, 0.083, 0]), edge: LAB_ROW('labst', [0.4, 0.6, 14]) },

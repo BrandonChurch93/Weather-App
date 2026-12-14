@@ -413,7 +413,12 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
   // With the sun under the horizon the shares turn to the kind's set for that (underByKind) by underDeg; none of it from underDeg[0] up.
   const under = DECK_SHEET.underByKind[kind!] ?? shares, d = Math.min(1, Math.max(0, (sunAltitudeDeg - DECK_SHEET.underDeg[0]) / (DECK_SHEET.underDeg[1] - DECK_SHEET.underDeg[0]))), low = d * d * (3 - 2 * d);
   // Under the twilight's slower law the sheet gives back a part of the law's lift, as a power of it (DECK_SHEET.underGive): 1 where the law is 1.
-  const give = Math.pow(twilightLinger(Math.sin(sunAltitudeDeg * RAD)), -DECK_SHEET.underGive);
+  const lawNow = twilightLinger(Math.sin(sunAltitudeDeg * RAD));
+  // LAB only (D1527 2c): the law main had, and the give on the lift over it alone.
+  const was = DECK_SHEET.underWas, dWas = -Math.min(Math.sin(sunAltitudeDeg * RAD), 0);
+  const stepWas = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (dWas - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  const lawWas = 1 + (was.gain - 1) * stepWas(Math.sin(-was.inDeg[0] * RAD), Math.sin(-was.inDeg[1] * RAD)) * (1 - stepWas(Math.sin(-was.outDeg[0] * RAD), Math.sin(-was.outDeg[1] * RAD)));
+  const give = DECK_SHEET.underGiveLab[0] > 0 ? Math.pow(Math.max(1, lawNow / lawWas), -DECK_SHEET.underGiveLab[1]) : Math.pow(lawNow, -DECK_SHEET.underGive);
   return [0, 1, 2].map((i) => ((1 - low) * shares[i]! + low * under[i]! + (day[i]! - shares[i]!) * turn) * give) as Rgb;
 }
 
