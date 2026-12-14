@@ -51,7 +51,7 @@ export default defineScene({
           ...(moon ? [inSculpture(ctx, 'now.moon', 'moon-ball', { ...ORB, w: ORB.w * KIND_MOON.widthShare, h: ORB.h * KIND_MOON.widthShare, d: ORB.d * KIND_MOON.widthShare }, { phase: 0, show: moon.show, lit: moon.lit, waxing: moon.waxing })] : []),
           inSculpture(ctx, 'now.sculpture', 'haze-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'haze-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'world.band', 'haze-band', box, gap ? { gap } : {}),
+          farAway(ctx, 'world.band', 'haze-band', box, ring && gap ? { gap, share: ring[3], disc: ring[4] } : {}),
         ];
       },
     });

@@ -37,7 +37,7 @@ export const HAZE = {
    * The clearing about a seat of the hour ring (the scene's word, where the ring stands on the frame): whole band
    * at the clearing's rim and beyond, none from this share of its radius inward.
    */
-  seat: 0.4,
+  seat: 0.15,
   /**
    * The low sun (the lead's D1736, 4: at 7:40 PM the frame's left stood near black under the band, 0.44 of the sky
    * above it where the day's is 0.50): the sun's height, in degrees, from which the band gives up some of its

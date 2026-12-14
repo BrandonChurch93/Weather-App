@@ -185,7 +185,8 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // Behind the glass, by day: the band is left out of the ball's disc, so the glass is clear over the band's head.
       const disc = pass.name === HAZE.passes[0] ? null : discOf(pass);
       if (front && !disc) return;
-      if (disc && !front) disc[3] = -disc[3];
+      // Where the hour ring stands the scene says how much of the draw across the body is kept (`disc`): the disc is seen through the band there.
+      if (disc) disc[3] *= front ? Number(pass.objects[0]?.values.disc ?? 1) : -1;
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
       // As the night comes the whole band goes down, to lie under the Moon's foot before the Moon shows (settings: HAZE.night.drop).
       uniforms.uDrop.value = HAZE.night.drop * sunOf(pass, dropOf);
@@ -198,8 +199,9 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
         if (!(distance > 0)) continue;
         // `gap` (the scene's word, where the hour ring stands on the frame): the ring's two side seats on the card, [across off its middle in its
         // widths, up off its middle in the box's heights, one over the clearing's reach across, one over its reach up]; the band is left out about
-        // each, so it passes behind the ring and crosses no seat. There the band goes with the day: nothing of it at full night, and no light by night.
-        const gap = object.values.gap as number[] | undefined, share = gap ? 1 - night : 1;
+        // each, so it passes behind the ring and crosses no seat. There the band takes the scene's `share` of what it takes on the open frame and goes
+        // with the day: nothing of it at full night, and no light by night.
+        const gap = object.values.gap as number[] | undefined, share = gap ? (front ? 1 : Number(object.values.share)) * (1 - night) : 1;
         uniforms.uGap.value = gap ?? [0, 0, 0, 0];
         uniforms.uBand.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
         // With the sun low the band takes less (settings: HAZE.low).

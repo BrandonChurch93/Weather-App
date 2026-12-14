@@ -42,14 +42,19 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * Cells B1 to B7 (7:50 to 8:10 AM MT, the lead's D1756 and D1760: R5 read as a straight ruled stripe across the
  * ring and stood as a pale stripe under the Moon at 10 PM): the low band broken into finer lumps and thinner. The
  * lead at 8:10 AM MT: still level across the ring, and no band across the disc.
- * Cells G1 to G5 (8:14 to 8:24 AM MT): `ring` is now by layout [`under`, `tall`, reach]. The band stands where
- * the open frame's does, behind the ball, right across the frame, so the body shows the picture's cut; it is
- * left out in a round clearing about each of the ring's two side seats (three and nine o'clock, the only seats
- * at the band's height), reaching `reach` of the ring's radius about the seat's middle and soft from
- * ../../world/haze/settings.ts `seat` of that outward. So the band passes behind the ring and crosses no seat,
- * by its own reach, and no icon is dimmed. Cells G1 to G3 left it out in an upright slot either side: SEEN on
- * iPhone, the slot's edges stood as walls (G2), and widened they left a blob behind the ball (G3). On these
- * layouts the band goes with the day (../../world/haze/index.ts): nothing of it at full night, and none of the
- * night's own light, so nothing stands under the Moon.
+ * Cells G1 to G5 (8:14 to 8:24 AM MT): the band stands where the open frame's does, behind the ball, right across
+ * the frame; it is left out in a round clearing about each of the ring's two side seats (three and nine o'clock,
+ * the only seats at the band's height), so it passes behind the ring and crosses no seat, by its own reach, and
+ * no icon is dimmed. Cells G1 to G3 left it out in an upright slot either side: SEEN on iPhone, the slot's edges
+ * stood as walls (G2), and widened they left a blob behind the ball (G3).
+ * Cells H1 to H3 (8:38 to 8:43 AM MT, the lead's D1782: G5's band darkened the ball's lower half and read as a
+ * shadow across the disc; the clearings read as halos with an edge). `ring` is by layout [`under`, `tall`, reach,
+ * share, disc]: the clearing reaches `reach` of the ring's radius about the seat's middle and comes in from
+ * ../../world/haze/settings.ts `seat` of that outward, eased at both ends, so no edge of it can be followed; the
+ * band outside the ball takes `share` of what it takes on the open frame, and the draw across the body keeps
+ * `disc` of its own, so the disc is seen through the band (MEASURED at 1 PM, cell H2 with 0.35: the body's lower
+ * half 0.93 of its upper in light; the approved picture's is 0.63, G5's was 0.65). On these layouts the band goes
+ * with the day (../../world/haze/index.ts): nothing of it at full night, and none of the night's own light, so
+ * nothing stands under the Moon.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.13, 0.42, 0.27], iphone: [0.13, 0.42, 0.27] } };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number; ring: Readonly<Record<string, readonly [number, number, number, number, number]>> } = { bearingDeg: 0, under: 0.13, tall: 0.42, widthDeg: 140, distanceM: 60, depthShare: 0.02, ring: { ipad: [0.13, 0.42, 0.45, 0.65, 0.45], iphone: [0.13, 0.42, 0.45, 0.65, 0.45] } };
