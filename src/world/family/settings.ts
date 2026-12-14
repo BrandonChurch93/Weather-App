@@ -1187,6 +1187,10 @@ export const KIND_SUNS = {
   // knot (the knot and the spiral's form are GLASS's FIRE_SWIRL, shared with Sunny and Hot); the dark over the top is brown, not near black; a pale line stands on the body's lower edge.
   smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [3, 3.4, 2.4], glow: 0.01, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2], bubbles: SWIRL_BUBBLES }, fire: { low: 0.22, reach: 0.42, coreReach: 0.4, coreLeast: 0.03, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 12, threads: [24, 58], white: 0.4, ridge: 4, tint: [1, 0.55, 0.4] } } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
+  // LAB (the kinds' builder, D1675, Dec 14, 2026, 5:11 AM MT; the family's word of 4:53 AM MT for a lab; `tint` is under the lead's fence TINT NO and is named to him with the sheet). MEASURED on Desktop at 1 PM:
+  // main's disc 253 177 128 at its middle and 240 219 158 at its edge, a lit ball brighter than white with a yellow limb, where the picture's is one flat 222 178 129. The peach was the red burnt out, not the
+  // amber's colour: at `tint` 1, 3.6, 0.6 the body lets through no blue and a tenth of the green. Now the amber takes little green and less blue (`tint` 1, 1.4, 0.07), the light is half (`glow` 0.32 to 0.16) and
+  // the skin is denser (`skinTimes` 1 to 2.5), so the limb is not paler than the middle: 220 180 134 across the upper half, one flat peach with a hard edge. Four tries.
   haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.4, 0.07], glow: 0.16, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 2.5, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
   partly_cloudy: SHOULDER_SUN,

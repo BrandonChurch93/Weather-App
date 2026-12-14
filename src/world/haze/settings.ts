@@ -39,7 +39,8 @@ export const HAZE = {
    * levels: main's band at its darkest stood at 0.75 to 0.79 of the sky above it, the picture's at 0.44 to 0.71. The
    * 0.52 above was read as a share of the screen's levels; the band takes its share of the LIGHT, before the screen's
    * curve, where a half comes out near three quarters. The picture's band in light: 0.18 to 0.27 of the sky, the same
-   * in red, green and blue. So about a tenth here, which with both layers at their thickest leaves near 0.19.
+   * in red, green and blue. At a tenth here the band stood at 0.37 to 0.50 on the screen and near black at 7:40 PM
+   * (two stills); at 0.16 both layers at their thickest leave near a quarter. By eye beside the picture.
    */
   left: [0.16, 0.155, 0.145],
   /** The two layers (MOTION 3.13: \"creeps sideways in two layers\"): the near, dark body and the far, wide veil. */
@@ -82,7 +83,7 @@ export const HAZE = {
    * `most`: the share of the band's own cover it takes there. `firm`: the band's cover at which the disc's cut begins
    * and at which it is whole, so the band's soft head is one line across so small a disc, as the picture's is.
    */
-  disc: { row: 'haze-orb', share: 0.388, edge: 0.03, most: 0.85, firm: [0.6, 0.8] },
+  disc: { row: 'haze-orb', share: 0.384, edge: 0.02, most: 0.95, firm: [0.6, 0.8] },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
