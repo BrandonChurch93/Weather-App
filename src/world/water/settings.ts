@@ -640,8 +640,9 @@ export const WATER = {
   // before the mirror's own edge is reached. Desktop and iPad keep plateTopShare's pair to the digit.
   // Cell 3, step 2: with 0.6 and 0.92 the image's lower edge still stood in dark teeth with pale dots (the mirror's
   // colour there, a third of the frame: with the image painted one flat grey the edge was smooth). 0.4 and 0.7 end
-  // the mark above them; the image is thinner by it.
-  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.4 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.7 } },
+  // the mark above them; the image is thinner by it. D1588 (the lead, Dec 14): too little is left at the flash's trough
+  // (the plate read as floating), so the pair is 0.6 and 0.92 again and the teeth are to be cured in the colour.
+  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.6 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.92 } },
   // LAB (D1473 cell 3): the share of a plate's radius from which the side edge of its tight image's mark fades out, to the radius
   // and plateEdge past it (shaders, uPlateTop.z). 1 is the old edge, begun at the radius: there the image's two ends were
   // cut hard and stood as steps on the water (D1512). Cell 2's blend of the depth cut is dropped: it gave nothing to the eye.
