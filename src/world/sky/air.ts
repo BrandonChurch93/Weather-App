@@ -110,22 +110,11 @@ export function twilight(sunY: number): number {
   return Math.exp(Math.min(sunY, 0) * AIR.twilightFall) * twilightLinger(sunY);
 }
 
-/** Whether the slower fall stands (AIR.twilightSlow): in every kind but its lateKinds. Set by the sky's one writer (index.ts setSky) before anything reads the air. */
-let twilightIsSlow = true;
-export function twilightSlowFor(kind: string | null | undefined): number {
-  twilightIsSlow = !(kind && AIR.twilightSlow.lateKinds.includes(kind));
-  return twilightIsSlow ? 1 : 0;
-}
-
-/** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
+/** The slower fall (AIR.twilightSlow), one law for every kind: what the air's light is shown by from sunset down, 1 by day and by night. */
 export function twilightLinger(sunY: number): number {
-  const row = AIR.twilightLinger, d = -Math.min(sunY, 0);
+  const slow = AIR.twilightSlow, d = -Math.min(sunY, 0);
   const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (d - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
-  if (twilightIsSlow) {
-    const slow = AIR.twilightSlow;
-    return 1 + (Math.exp((AIR.twilightFall - slow.fall) * Math.min(d, Math.sin(-slow.toDeg * RAD))) - 1) * (1 - step(Math.sin(-slow.outDeg[0] * RAD), Math.sin(-slow.outDeg[1] * RAD)));
-  }
-  return 1 + (row.gain - 1) * step(Math.sin(-row.inDeg[0] * RAD), Math.sin(-row.inDeg[1] * RAD)) * (1 - step(Math.sin(-row.outDeg[0] * RAD), Math.sin(-row.outDeg[1] * RAD)));
+  return 1 + (Math.exp((AIR.twilightFall - slow.fall) * Math.min(d, Math.sin(-slow.toDeg * RAD))) - 1) * (1 - step(Math.sin(-slow.outDeg[0] * RAD), Math.sin(-slow.outDeg[1] * RAD)));
 }
 
 /** The direct light of the sun after the air: its colour is what the air leaves of it. */
@@ -266,9 +255,6 @@ export function hazeLight(sunY: number, heightM: number, visibilityKm: number = 
 
 /** Whether the kind's air carries its own many-times light (FAR_AIR.ownLightKinds): 1 or 0. */
 export function ownLightOf(kind?: string | null): number {
-  // A reader outside the sky (the sea's deep light) names its kind here before it reads the fills: the slower fall's
-  // by-kind hold (AIR.twilightSlow.lateKinds) is told that kind too, or the reader took the law of the kind before.
-  twilightSlowFor(kind);
   return FAR_AIR.ownLightKinds.includes(kind ?? BREAK_KIND_DEFAULT) ? 1 : 0;
 }
 
@@ -595,29 +581,23 @@ export function ownGlow(kind: string | null | undefined, sunDirection: readonly 
 
 // The low sun's colour (LOW_SUN): its mean over the horizon's ring by channel, the first 15 degrees up all round, as
 // the own glow's is reckoned above, so the horizon's fill takes it and what the fill lights is warm with the sky.
-const LOW_SUN_PARTS = LOW_SUN.ring.map((ring, c) => {
+const LOW_SUN_RING = LOW_SUN.ring.map((ring, c) => {
   let up = 0, bell = 0;
   for (let i = 0; i < 1500; i += 1) { const el = (i + 0.5) / 100; up += Math.exp(-el / LOW_SUN.ringUpDeg) / 100; bell += Math.exp(-0.5 * Math.pow(el / LOW_SUN.bellDeg[c + 1]!, 2)) / 100; }
-  return [(ring * up) / 15, (LOW_SUN.bell[c]! * LOW_SUN.bellDeg[0] * Math.sqrt(2 * Math.PI) * bell) / (360 * 15)] as const;
-});
-const LOW_SUN_RING = LOW_SUN_PARTS.map(([ring, bell]) => ring + bell) as Rgb;
+  return (ring * up) / 15 + (LOW_SUN.bell[c]! * LOW_SUN.bellDeg[0] * Math.sqrt(2 * Math.PI) * bell) / (360 * 15);
+}) as Rgb;
 /**
  * The low sun's colour for a kind (LOW_SUN): the sun's bearing in degrees as the shader reads it, its share by the
- * kind and the sun's height as the shader takes it (held level under the exposure), the part of that share the ring
- * all round still has (1 from sunDeg[1] up, 0 under sunDeg[0], where only the bell is left), and what it adds to the
- * horizon's fill. Share 0 in a kind not named and at every hour outside sunDeg.
+ * kind and the sun's height as the shader takes it (held level under the exposure) and as it stands before that, and
+ * what it adds to the horizon's fill. Share 0 in a kind not named and at every hour outside sunDeg.
  */
 export function lowSunColour(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { at: Rgb; ring: Rgb } {
   const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const byKind = LOW_SUN.byKind[kind ?? ''] ?? 0, out = 1 - step(LOW_SUN.sunDeg[2], LOW_SUN.sunDeg[3], sunAltitudeDeg);
-  // The bell at the sun's bearing comes in from bellFromDeg, the ring all round from sunDeg[0]: under the horizon the
-  // warm light draws in to the sun's side. From sunDeg[1] up the two are one number and the ring's part is exactly 1.
-  const share = byKind * step(LOW_SUN.bellFromDeg, LOW_SUN.sunDeg[1], sunAltitudeDeg) * out;
-  const round = share > 0 ? (byKind * step(LOW_SUN.sunDeg[0], LOW_SUN.sunDeg[1], sunAltitudeDeg) * out) / share : 1;
+  const share = (LOW_SUN.byKind[kind ?? ''] ?? 0) * step(LOW_SUN.sunDeg[0], LOW_SUN.sunDeg[1], sunAltitudeDeg) * (1 - step(LOW_SUN.sunDeg[2], LOW_SUN.sunDeg[3], sunAltitudeDeg));
   // Held level in the picture: the frame's exposure rises as the sun goes down (EXPOSURE_CURVE), so the light is given
   // as it stands with the sun at levelDeg and lessened by the exposure's own rise under it.
   const level = share > 0 ? share * Math.min(1, exposureOf(LOW_SUN.levelDeg) / exposureOf(sunAltitudeDeg)) : 0;
-  return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, round], ring: (round === 1 ? LOW_SUN_RING.map((v) => v * level) : LOW_SUN_PARTS.map(([ring, bell]) => (ring * round + bell) * level)) as Rgb };
+  return { at: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, level, share], ring: LOW_SUN_RING.map((v) => v * level) as Rgb };
 }
 
 /**
