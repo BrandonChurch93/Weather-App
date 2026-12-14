@@ -16,7 +16,7 @@ import type { Lobe } from '../src/world/glass/shape';
 import { BIRTHS_WHOLE, slotBorn } from '../src/world/weather/births';
 import { flightParts, partInFlight, sayBoxedAir } from '../src/world/weather/flight';
 import { RAIN } from '../src/world/weather/settings';
-import { rainCoats, rainHeld, rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
+import { rainCoats, rainHeld, rainLandAmount, rainLandCame, rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
 import { RAIN_VERT, SLOT } from '../src/world/weather/shaders';
 import { buildSlots } from '../src/world/weather/slots';
 
@@ -255,5 +255,27 @@ describe('the boxed rain', () => {
     expect(code.slice(code.indexOf('float mm = aSlot.w;')).match(/aSlot\.w/g)).toHaveLength(2); // its own line alone
     expect(RAIN_VERT).toContain('float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec;');
     expect(SLOT).toContain('float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }'); // the same age where the count is 1
+  });
+
+  it('LAB: is drawn at 1 less the stage\'s kept share, so it comes as the kept thing thins; with none said it draws as it did', () => {
+    expect(RAIN.box.kept).toBe('kept');
+    const objects = frameOf('/map?kind=rain', 'desktop').objects, keeps = (kept: number | undefined) => objects.map((o) => (o.part === 'rain' && kept !== undefined ? { ...o, values: { ...o.values, [RAIN.box.kept]: kept } } : o));
+    const of = (list: readonly WorldObject[]) => { const u = own(); updateRainUniforms(u, { ...air, objects: list }); return u; };
+    const plain = of(objects).uLand.value;
+    expect(plain).toBeGreaterThan(0);
+    expect(of(keeps(0)).uLand.value).toBe(plain);
+    expect(of(keeps(1)).uLand.value).toBe(0);
+    expect(of(keeps(2)).uLand.value).toBe(0);
+    expect(of(keeps(-1)).uLand.value).toBe(plain);
+    expect(of(keeps(0.25)).uLand.value).toBeCloseTo(plain * 0.75, 12);
+    // no step: a hundredth less kept is a hundredth more rain
+    for (let i = 0; i < 100; i++) expect(of(keeps((i + 1) / 100)).uLand.value - of(keeps(i / 100)).uLand.value).toBeCloseTo(-plain / 100, 12);
+    // the land's word after it keeps the share
+    const list = keeps(0.5), u = own(); updateRainUniforms(u, { ...air, objects: list });
+    expect(rainLandCame(list, 1)).toBe(true); expect(u.uLand.value).toBeCloseTo(rainLandAmount(1) * 0.5, 12);
+    // an open rain reads nothing of it
+    const open = frameOf('/', 'desktop').objects.map((o) => (o.part === 'rain' ? { ...o, values: { ...o.values, [RAIN.box.kept]: 0.5 } } : o));
+    expect(open.some((o) => o.part === 'rain')).toBe(true); expect(rainHeld(open)).toBeNull();
+    expect(of(open).uLand.value).toBe(of(frameOf('/', 'desktop').objects).uLand.value);
   });
 });
