@@ -1032,6 +1032,22 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // No step: a glass that goes by a share a frame takes the bank by that share a frame.
     for (let glass = 1, last = 0; glass >= 0; glass -= 1 / 64) { const now = jarredOn([jar, seat(glass)]); expect(now - last).toBeLessThanOrEqual(1 / 64 + 1e-12); last = now; }
   });
+  it("a body that rises lets the kept tone go along its rise, by the lesser of what is kept and what has yet to rise, and its light comes up by the rise", () => {
+    const slate = [0.06, 0.062, 0.068] as const;
+    // Nothing kept: no tone, whatever the rise. No rise handed: the kept share alone, as it stood.
+    expect(bodyToneOf({ values: { rise: 0.5 } }, slate)).toBeNull();
+    expect(bodyToneOf({ values: { kept: 0.5 } }, slate)![3]).toBeCloseTo(1 - 0.5 ** VAPOUR.kept.lift, 12);
+    // Whole at the kept tone where the rise begins, none of it where the rise ends, and no step between: a frame of 38 takes under 1/38 * pale.
+    expect(bodyToneOf({ values: { kept: 1, rise: 0 } }, slate)).toEqual([...slate, 1]);
+    expect(bodyToneOf({ values: { kept: 1, rise: 1 } }, slate)![3]).toBe(0);
+    let before = 1;
+    for (let i = 1; i <= 38; i++) { const held = bodyToneOf({ values: { kept: 1, rise: i / 38 } }, slate)![3]; expect(held).toBeLessThan(before); expect(before - held).toBeLessThanOrEqual(Math.max(VAPOUR.kept.pale, 1) / 38 + 1e-9); before = held; }
+    // The lesser of the two: a kept body that falls with the rise or after it never darkens the body again.
+    for (let rise = 0; rise <= 1; rise += 0.125) for (const kept of [0.25, 0.5, 1]) expect(bodyToneOf({ values: { kept, rise } }, slate)![3]).toBeCloseTo(Math.min(1 - (1 - kept) ** VAPOUR.kept.lift, 1 - rise ** VAPOUR.kept.pale), 12);
+    // The march's answer carries the vapour's share squared (../glass/vapour.ts): by the root of the rise the light comes up by the rise itself.
+    expect(VAPOUR.kept.rise).toBe(0.5);
+    for (let rise = 0; rise <= 1; rise += 0.125) expect(bodyArrivalOf({ values: { rise, kept: 1 } })!.vapour ** 2).toBeCloseTo(rise, 12);
+  });
   it("the jar's puff is a heap of its own masses: a row along the floor, heads over the gaps between them, its base in shade and its heads under the frame's white", () => {
     const row = VAPOUR.bodies['jar-puff']!, floor = row.masses!.filter((m) => m[1] < -0.2), heads = row.masses!.filter((m) => m[1] >= -0.2);
     expect(row.free).toBe(1); expect(row.even).toBeGreaterThan(0);
@@ -1041,5 +1057,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // Wider than high, as the approved jar's: the row's reach against the heads' top, in the box's own shares.
     expect(Math.max(...floor.map((m) => m[0])) - Math.min(...floor.map((m) => m[0]))).toBeGreaterThan(1.4);
     const kind = kindSet('jar-puff'); expect(kind.bright).toBeLessThan(1); expect(kind.darkBase).toBeGreaterThan(0.7);
+    // No ball at the right end: the last mass of the row is its least but the first, and stands under a head (lab, D1757 item 4).
+    const right = floor.reduce((a, b) => (b[0] > a[0] ? b : a)), over = heads.reduce((a, b) => (b[0] > a[0] ? b : a));
+    expect(right[3]).toBeLessThan(0.25); expect(over[3]).toBeGreaterThan(right[3]); expect(right[0] - over[0]).toBeLessThan(over[3]);
+    // The read is fine against a head: at tile 1.5 its swirls stood on the heads as pale slanting strokes (SEEN, iPad Fog 1 PM, D1757 item 6).
+    expect(row.tile).toBeGreaterThanOrEqual(3);
   });
 });

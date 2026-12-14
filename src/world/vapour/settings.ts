@@ -66,8 +66,12 @@ export const VAPOUR = {
    * every second frame, the brightest tenth of the body's box, of 255, most between two frames two apart: 2.2 0.171 (slate to frame 232,
    * pale in 4 frames), 1.5 0.144, 1 0.131; every frame at 1: 0.065 (the lead's term is 0.10). A tone by a power of the share over the
    * text's light (the form before) brought the lit heads up white frames before the rest: streaks. `rise`: the power on the stage's rise.
+   * THE RISE'S ROOT AND THE PALING (lab, the lead's D1757 item 2, Dec 14, 2026, 10:55 AM MT): the march's answer carries the vapour's
+   * share squared, so at `rise` 1 the body's light came up by the square of the stage's rise and was not seen before three quarters of
+   * it; 0.5: by the rise itself. `pale`: the power on the rise the kept tone is let go by (./parts.ts, bodyToneOf); 1: evenly, the tone
+   * and the light together, so at each frame the body is as pale as it is risen.
    */
-  kept: { lift: 1, rise: 1 },
+  kept: { lift: 1, rise: 0.5, pale: 1 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -902,8 +906,14 @@ export const VAPOUR = {
     // took most of each). `even` 0.4: the body takes its outline from its masses, so the heap is theirs: five along a level floor, three
     // heads over the gaps between them (a head straight over a floor mass drew a teat under the base, SEEN). tile 1.5 and join 0.04:
     // heads that stay apart; at join 0.1 they ran to one loaf. About six tenths of the jar wide and half as high, the approved jar's.
-    // WRONG STILL: no heads as small as the picture's; the jar's floor has no fog of its own.
-    'jar-puff': { free: 1, join: 0.04, steps: 0.5, even: 0.4, tile: 1.5, keptTone: [0.06, 0.062, 0.068], masses: [[-0.78, -0.34, 0, 0.3], [-0.42, -0.3, 0.1, 0.38], [0, -0.3, 0, 0.4], [0.42, -0.3, 0, 0.38], [0.78, -0.34, 0, 0.3], [-0.28, 0.1, 0, 0.36], [0.16, 0.26, 0, 0.44], [0.52, 0.02, 0, 0.3]] },
+    // THE CREASES (lab, the lead's D1757 item 6, 10:52 AM MT): at tile 1.5 the read's coarse swirls stood on the heads as pale slanting
+    // strokes (SEEN, iPad Fog 1 PM, frames 228 to 240; eight rows tried on iPad, twenty-five on Desktop beside the approved jar). tile 3
+    // and grain 2: the read is fine against a head and the strokes are gone (tile 4 with no grain: gone too, but the heap stood small
+    // and soft as blurred balls; grain 2 with tile 2: fine upright streaks under the heads). even 0.36: the outline lumps a little
+    // (0.2 and under: the body thins to a wisp). The row leans as the picture's: low and long to the left, the top right of the
+    // middle; the right end's mass is small and low (0.62, radius 0.22) under its head, so no ball stands at that end.
+    // WRONG STILL: no heads as small as the picture's, its base rounder than the picture's flat one; the jar's floor has no fog of its own.
+    'jar-puff': { free: 1, join: 0.04, grain: 2, steps: 0.5, even: 0.36, tile: 3, keptTone: [0.06, 0.062, 0.068], masses: [[-0.8, -0.38, 0, 0.2], [-0.52, -0.32, 0.05, 0.32], [-0.14, -0.3, 0, 0.4], [0.28, -0.3, 0, 0.4], [0.62, -0.36, 0, 0.22], [-0.36, 0.02, 0, 0.32], [0.1, 0.26, 0, 0.44], [0.44, 0.04, 0, 0.34]] },
     'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
