@@ -24,7 +24,6 @@ describe('the value figures alone, where one row holds the facts under the text 
   it('the row as 320 wide writes it: the facts do not meet, and the nearest two stand under 8 px apart or at it', () => {
     expect(CLEAR).toBeGreaterThanOrEqual(0);
     expect(CLEAR).toBeLessThanOrEqual(FACT_CLEAR);
-    console.log(`320 wide at 1: lefts ${LEFTS.map((x) => x.toFixed(1)).join(' ')}; rest ${REST.map((x) => x.toFixed(1)).join(' ')}; figures ${FIGURE.map((x) => x.toFixed(1)).join(' ')}; end ${END.toFixed(1)}; clear ${CLEAR.toFixed(1)}; figures at 1.15 ${figuresAt({ lefts: LEFTS, rest: REST, figure: FIGURE, end: END, g: 1, f: 1.15 }).grow.toFixed(3)}, at 1.3 ${figuresAt({ lefts: LEFTS, rest: REST, figure: FIGURE, end: END, g: 1, f: 1.3 }).grow.toFixed(3)}`);
   });
 
   it('a fact is as wide as its widest line: the value, or the label or third line', () => {
