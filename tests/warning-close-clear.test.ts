@@ -57,4 +57,3 @@ describe('the Warning sheet: scrolled words stop under the held bar', () => {
     }
   });
 });
-});
