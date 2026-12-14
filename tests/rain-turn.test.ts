@@ -72,7 +72,7 @@ describe('the rain through a turn of layout', () => {
   });
 
   it('mixes the numbers kept by a layout\'s name by the move\'s share and touches no other: share 0 is the layout left exactly, share 1 the layout arrived at', () => {
-    const KEPT = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky', 'uMinPx', 'uFocal', 'uVeil', 'uSpeckShut', 'uSpeckRound', 'uDropPx', 'uBoxForm'];
+    const KEPT = ['uRim', 'uGain', 'uFine', 'uStreak', 'uDriven', 'uLead', 'uLeadLight', 'uLeadSky', 'uMinPx', 'uFocal', 'uVeil', 'uSpeckShut', 'uSpeckRound', 'uDropPx', 'uBoxForm', 'uBoxLay'];
     for (const [a, b] of [['desktop', 'ipad'], ['ipad', 'iphone'], ['iphone', 'desktop']] as const) {
       const from = dress(a), to = dress(b), u = dress(b);
       // every number the two layouts keep apart is one the mix moves (the focal length a mark's floor is reckoned by among them)
