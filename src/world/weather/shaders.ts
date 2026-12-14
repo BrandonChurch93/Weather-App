@@ -334,7 +334,8 @@ void main(){
   // A fat drop is a teardrop (D217): round below, and above the ball its outline is drawn out thin to a point where
   // its thread begins. A speck closes as an egg does.
   float r = rs * mix(k0 * k0, safePow(max(1.0 - upK * upK, 0.0), mix(0.5, uBeadB.y, vKind.x)), ball);
-  float body = smoothstep(r + sb, r - sb, length(vec2(pxB / mix(1.0, uDropEdge.z, vKind.x), max(0.5 - h, 0.0) / pointK))) * mix(k0, 1.0, ball) * step(up, tap);
+  float bodyAt = length(vec2(pxB / mix(1.0, uDropEdge.z, vKind.x), max(0.5 - h, 0.0) / pointK)); // how far out of the body's middle, to be held against r
+  float body = smoothstep(r + sb, r - sb, bodyAt) * mix(k0, 1.0, ball) * step(up, tap);
   // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
   // the card's width read as a bead on every one. The streak ends as a line does.
   body *= 1.0 - leadL * (1.0 - vKind.x);
@@ -546,7 +547,7 @@ void main(){
     float wy = (dq.y - uDropWedge.y) / max(uDropWedge.w, 1e-3);
     float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
-    wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, dLen) * (1.0 - dropRim) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its edge and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
+    wedge = mix(wedge, smoothstep(uJarRim.x, uJarRim.y, bodyAt / max(r, 1e-3)) * (1.0 - dropRim) * inBall * vKind.x, uJarRim.z); // a miniature's bead has its dark along its whole outline, the drawn-out point too, and not in its middle, but on the sun's side (RAIN.box.rim; LAB, row 625)
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
     dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
