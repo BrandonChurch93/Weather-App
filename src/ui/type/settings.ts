@@ -126,6 +126,21 @@ export const NEAR_ROW_UNIT_WIDE_EM = 0.8;
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**
+ * The low of a day on a phone on its side under these kinds: the row stands low on the sea there, and the white line
+ * of a breaking wave passes behind it. The low is the row's dimmest word (74% white), so it falls first. MEASURED in
+ * capture on main f21aa1e8 at text size 1, every 10th frame of the sea's round of 480: Blizzard at 560 x 320, a week
+ * row word under 3 to 1 in 5 frames of 48 ("17°" 2.03 at frame 340, ground 0.369 of 0.109); Windy at 3 PM in 2
+ * ("62°" 2.62 at frame 350); Hurricane at 667 x 375 in 1 ("80°" 2.78 at frame 370); every one a low. Tornado: none
+ * under 4.5 in 48. So the low there wears the row's shadow with this many close layers in place of two. MEASURED at
+ * those frames: with 8 on the low alone, Blizzard 3.22, 4.32 and 4.01 where it read 2.03, 2.54 and 2.81; Windy 4.63
+ * where 2.62; Hurricane 5.15 where 2.78; no word under 3. Eight on every word of the row gave the same figures, so
+ * the highs and the day names keep their rim. On main 304ddf4d's build, the same sea: with 6, Blizzard frame 340 read
+ * 2.75; a wider shadow did not cure it (0.8 em on the low: Windy 2.69 where 2.62). The white line is the water's;
+ * this is what type can do under it.
+ */
+export const NEAR_ROW_DEEP_CLOSE_TIMES = 8;
+export const NEAR_ROW_DEEP_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard'];
+/**
  * The week row on a phone held on its side (the Short layout), in a kind whose low sun lights the ground: there the
  * row stands along the foot of the page, on the ground's lit band, and a day's words fall on the glow itself. MEASURED
  * live on main 26482ba8, words under 3 to 1: Hot at 852 x 393 "SUN" 1.80 and "59°" 2.05, at 667 x 375 "MON" 1.93,
