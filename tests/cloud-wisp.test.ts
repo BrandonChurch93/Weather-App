@@ -4,6 +4,7 @@
 // lead's ruling of Dec 8, 2026, 7:10 AM MT: one card a pillar with a text of its own, on the eye's side of the pillar's
 // near wall WITH the depth test, built from the pillar's own box as the stage hands it, lit by the frame's own light
 // and noise (read, never written), no object of its own, one program made behind the preloader.
+import { GUARD } from '../src/world/shared/glsl';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, Vector3, Vector4, type Camera, type Mesh, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -240,23 +241,37 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uUnder', 'uVapourNoise']); // Restated Dec 12, 2026 (order 278; old: no uUnder): the share of its cover a sheet gives up where type stands, 0 on the wisp (./cloud-spray.test.ts). Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
+    expect(Object.keys(u).sort()).toEqual(['uAhead', 'uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uNight', 'uSeed', 'uStreak', 'uSunCol', 'uThin', 'uTone', 'uUnder', 'uVapourNoise', 'uWound']); // Restated Dec 13, 2026 (order 278; old: no uWound): the arms a card of the hurricane's bands winds its read by, 0 on the wisp (./cloud-bands.test.ts). // Restated Dec 12, 2026 (order 278; old: no uUnder): the share of its cover a sheet gives up where type stands, 0 on the wisp (./cloud-spray.test.ts). Restated Dec 11, 2026 (order 278; old: no uThin): the sheet's cover thins along a card by uThin, 0 on the wisp. Restated Dec 12, 2026 (order 278; old: no uAhead): the read runs ahead by uAhead in a gust of Windy's, 0 on the wisp (./cloud-gust.test.ts)
     // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
     expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
     expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);
     // The colour is the frame's sun and the sky's fill at the horizon and one level: no colour written in the text.
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
-    expect(SHEET_FRAG).not.toMatch(/vec3\(\s*[0-9]/);
+    expect(SHEET_FRAG.replace(GUARD, '')).not.toMatch(/vec3\(\s*[0-9]/); // Restated Dec 13, 2026 (order 278; old: the whole text): the many-card text now carries the guarded maths every group shares (the guarded angle the hurricane's wound bands read), whose one vec3 of numbers is a way up, not a colour (./cloud-bands.test.ts)
     // With no frame being drawn (no light published) nothing is asked.
     const dark = stand(false);
     dark.draw(week);
     expect(dark.asks).toEqual([]);
   });
 
+  it('lifts the shared guarded maths out of the colour pin once and no more: a vec3 of numbers set anywhere else still turns it red (the lead\'s ruling D1394, Dec 13)', () => {
+    // The pin above reads the text less the block every group shares. The block stands in the text exactly once,
+    // and the lift takes one copy only, so nothing else hides behind it.
+    expect(SHEET_FRAG.split(GUARD).length - 1).toBe(1);
+    const red = (text: string): boolean => /vec3\(\s*[0-9]/.test(text.replace(GUARD, ''));
+    expect(red(SHEET_FRAG)).toBe(false);
+    // The block's own way up is the one vec3 of numbers there is: with the block left in, the pin is red.
+    expect(/vec3\(\s*[0-9]/.test(SHEET_FRAG)).toBe(true);
+    // A colour written after the block, before it, or inside a second copy of it, is seen.
+    expect(red(SHEET_FRAG + '\nvec3 tint = vec3(0.4, 0.5, 0.6);')).toBe(true);
+    expect(red('vec3 tint = vec3( 1.0);\n' + SHEET_FRAG)).toBe(true);
+    expect(red(SHEET_FRAG + GUARD)).toBe(true);
+  });
+
   it('closes the loop by construction: everything that travels is one function of the height less the loop\'s share, by whole tiles and whole turns a loop', () => {
     expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop * uStreak.z - uAhead,`); // Restated Dec 12, 2026 (order 278; old: no `- uAhead`): a whole length a gust of Windy's, 0 in every other row (./cloud-gust.test.ts); // the lengths a loop: the wisp's is one (the streaks' third, pinned above), a whole number in every row (./cloud-plume.test.ts)
     // uLoop is read once, in that line; the tile is read at q whole (its period is one), at q times a whole count, and the waves at whole turns of q.
-    expect(SHEET_FRAG.match(/uLoop/g)?.length).toBe(2);
+    expect(SHEET_FRAG.match(/uLoop/g)?.length).toBe(3); // Restated Dec 13, 2026 (order 278; old: 2): the third is the hurricane's wound bands' run, twice the same whole lengths a loop, in the many-card text alone (./cloud-bands.test.ts)
     expect(SHEET_FRAG).toContain('texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5))');
     expect(SHEET_FRAG).toContain('p.y * uCard.y');
     expect(SHEET_FRAG).toContain('float t = 6.2832 * uCard.z * q;');

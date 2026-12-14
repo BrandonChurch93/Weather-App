@@ -12,13 +12,13 @@ import { FAR_ROUND_CALLS } from './farPressure';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, MAP_COUNTRY, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
-import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, PAST3_NEAREST_MS, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { FRESH_MS, FUTURE_MS, GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_HEIGHT_FT, LADDER_STATIONS, PAST3_NEAREST_MS, askedStations, ladderOrder, PAST3_WINDOW_MS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -214,7 +214,7 @@ export function repliesOf(files: Record<string, unknown>, place: string): PlaceR
   const obs: Record<string, Observation | null> = {};
   const obsList: Record<string, Observation[] | null> = {};
   const obsSeen: Record<string, Observation[] | null> = {};
-  for (const station of (stations ?? []).slice(0, LADDER_STATIONS)) {
+  for (const station of askedStations(stations)) {
     obs[station.id] = read(files, path.obs(station.id), parseObs);
     obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
     if (files[path.obsSeen(station.id)] !== undefined) obsSeen[station.id] = read(files, path.obsSeen(station.id), parseObsList);
@@ -397,7 +397,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (options.mapRead) {
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
-    const chipOnly = new Set(storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])).filter((id) => !headline.some((one) => one.id === id)));
+    // So is a place held for the view, not saved, that is no headline city.
+    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
     const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
@@ -496,7 +497,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   for (const meta of manifest.places) {
     const own = places.find((p) => p.id === meta.id);
     const city = fieldOf(meta.id);
-    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+    // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
+    // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
+    // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
+    if (own) {
       for (const [field, from] of Object.entries(CITY_POINT)) {
         const value = own.values[from];
         if (value) city[field] = value;
@@ -598,7 +602,7 @@ export async function readSet(folder: string, readJson: ReadJson): Promise<RawSe
     if (id === null) continue;
     for (const file of [path.point(id), path.stations(id), path.hourly(id), path.forecast(id), path.grid(id)]) await take(file);
     const stations = read(files, path.stations(id), parseStations) ?? [];
-    for (const station of stations.slice(0, LADDER_STATIONS)) {
+    for (const station of askedStations(stations)) {
       await take(path.obs(station.id));
       await take(path.obsList(station.id));
     }
@@ -631,7 +635,7 @@ export const CEILING_WINDOW_MS = 60 * 1000;
 export const CEILING_TIMES = 2;
 /** A call and the two retries of 2.4 (5 s, 30 s) can all fall inside one minute. */
 export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
-/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
+/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. A place with a pressure station (values.ts, `pressureStation`) asks 2 more, inside the width `CEILING_TIMES` leaves. */
 export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
 /** And at most one OBSWINDOW a place a round (`past3Window`), tried once and never again. */
 export const WINDOWS_A_PLACE = 1;
@@ -725,7 +729,7 @@ export function stationsInFlight(set: RawSet, placeId: string): boolean {
   if (!there(path.point(placeId))) return true;
   if (read(set.files, path.point(placeId), parsePoint) === null) return false;
   if (!there(path.stations(placeId))) return true;
-  const ladder = (read(set.files, path.stations(placeId), parseStations) ?? []).slice(0, LADDER_STATIONS);
+  const ladder = askedStations(read(set.files, path.stations(placeId), parseStations));
   return ladder.some((station) => !there(path.obs(station.id)) || !there(path.obsList(station.id)));
 }
 
@@ -1012,8 +1016,19 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
         // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
         // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
+        // THE ROW WALKS IN THE ORDER NOW WALKS (row 607; values.ts, `ladderOrder`). A row asks no forecast, so it has no
+        // height for its place, and Search read "44°, Sunny" for Honokaa (Bradshaw, 6,138 ft) beside a Now of 69°,
+        // Cloudy. Where the four's own heights lie more than the width apart the hours are asked first (the one call
+        // more the row without a sky already had; never two), for the height they carry. MEASURED on 130 places,
+        // Dec 13, 2026: 9 have such a four, and the 2 whose first station changes are among them.
+        const listed = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        const heights = listed.flatMap((station) => (station.elevation !== null && station.elevation.unit === 'wmoUnit:m' ? [station.elevation.value] : []));
+        const apart = heights.length > 1 && Math.max(...heights) - Math.min(...heights) > LADDER_HEIGHT_FT * 0.3048;
+        const askHours = (): Promise<void> => take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
+        if (apart) await askHours();
+        const placeM = apart ? (read(files, path.hourly(place.id), parseHourly)?.elevationM ?? null) : null;
         let sky = false;
-        for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
+        for (const station of ladderOrder(listed, placeM)) {
           await take(path.obs(station.id), obsAddress(station.id));
           const reply = files[path.obs(station.id)];
           sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
@@ -1022,7 +1037,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
         // are asked for this row, and for no other. MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a
         // temperature and no icon, and 2 an icon in a code no icon is drawn for. A first form: one call more for such a row.
-        if (!sky) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
+        if (!sky && !apart) await askHours();
       }),
     );
     return set;
@@ -1038,7 +1053,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
       const readings = (async (): Promise<{ landed: Promise<void> } | null> => {
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
-        const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        const ladder = askedStations(read(files, path.stations(place.id), parseStations));
         await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
         // Row 500: one call more, for the station shown alone, and only where its list holds nothing 3 hours back. It is
         // tried once and never again in the round; no reply, an empty window or a late one leaves the list as it came.
@@ -1355,7 +1370,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
    * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
-   * the view is (7.6). With no view, or a view with no box, the view is the whole country, where no other city is a
+   * the view is (7.6). A city outside the country the Map draws has no chip (R23), the place in view too. With no view, or a view with no box, the view is the whole country, where no other city is a
    * candidate. With a box, a city other than the place in view is listed only when the box holds it. Only a city the
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
@@ -1367,6 +1382,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     const out: string[] = [];
     const held = (id: string): boolean => {
       const at = set.cityPoints?.[id];
+      // R23: the Map draws the lower 48 alone. A city outside it has no chip, the place in view among them.
+      if (at !== undefined && !inBox(MAP_COUNTRY, at.latitude, at.longitude)) return false;
       return box === null || id === placeId || (at !== undefined && inBox(box, at.latitude, at.longitude));
     };
     const least = leastPopulationIn(box);

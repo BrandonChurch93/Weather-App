@@ -8,15 +8,17 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { controlName, copy } from '../../copy';
 import { Press } from '../../controls/Press';
 import { typeClass, whiteAt } from '../../type';
-import type { ScreenProps, ValueName, Values } from '../contract';
+import type { LayoutName, ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
-import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { labelWide } from '../../frame/typeBox';
+import { holdSheet, sheetDrag, sheetHeld, sheetLetGo, sheetTop, shortPanel } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
 import { partShown } from '../shared/move';
+import { textSizeIn, textSizeNow } from '../shared/textSize';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
-import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
+import { HEADING, SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
@@ -68,6 +70,65 @@ export function warningParts(values: Values): WarningPart[] {
   return all.flatMap(([id, label, words, stacked]) => (words === undefined ? [] : [{ id, label, text: words, stacked }]));
 }
 
+/**
+ * The least room between a label that stands beside its text and that text, reference px, by the label's safe width
+ * (src/ui/frame/typeBox.ts), which is about 4 px over the label as drawn at these sizes (MEASURED on stills, Dec 13,
+ * 2026: 8 px from ink to ink on iPhone at f 1.15 and on Desktop at f 1.3, where the safe width leaves 3.96 and 4.43).
+ * So 3 here is 7 px or more of clear ground between the label and its text.
+ */
+export const SIDE_LABEL_CLEAR = 3;
+
+/**
+ * How wide the column of the labels that stand beside their text is, reference px (R44; FOUND Dec 13, 2026, on iPhone
+ * 393 x 852 at f 1.3: the first two labels ran into their text, the label growing with the page and its column not).
+ * The layout's own column where the widest label at f keeps `SIDE_LABEL_CLEAR` in it: at the factor 1 on every
+ * layout, on Desktop and iPad at every factor, on iPhone to 1.15. Else that label's width at f and the clear room.
+ */
+export function sideLabelColumn(layout: Group3Layout, labels: readonly string[], f: number): number {
+  const widest = Math.max(0, ...labels.map((label) => labelWide(label, layout)));
+  return Math.max(SHEET[layout].labelColumn, widest * f + SIDE_LABEL_CLEAR);
+}
+
+/**
+ * The size and the pitch of the sheet's lines of text at the text size f, reference px (R44: every role but the hero
+ * numeral and the reading grows by f). FOUND Dec 13, 2026: the lines kept the layout's 15 px at every text size, for
+ * the size is set on the line itself (iPhone 14 has 15 px where the `body` role is 14) and so the page's factor never
+ * reached it; a reader with large text read the warning's own words no larger. The pitch grows with the size.
+ */
+export function sheetLine(layout: Group3Layout, f: number): { size: number; pitch: number } {
+  return { size: SHEET[layout].textSize * f, pitch: SHEET[layout].pitch * f };
+}
+
+/**
+ * Where the parts of the sheet's top block stand at the text size f, reference px (R44): the two rows of facts and
+ * the rule under them, each as far under the heading's top as at 1, times f, and the value and the third line of a
+ * fact as far under its label. FOUND Dec 13, 2026, on iPhone at 1.3: the heading's lines and each fact's label, value
+ * and third line stood where they stand at 1 with type 1.3 times as high, so their ink met. The type and the room
+ * grow as one; at 1 every number is the layout's own.
+ */
+export function sheetHead(layout: Group3Layout, f: number): { rows: readonly [number, number]; rule: number; value: number; third: number } {
+  const at = SHEET[layout];
+  const under = (y: number): number => at.heading + (y - at.heading) * f;
+  return { rows: [under(at.rows[0]), under(at.rows[1])], rule: under(at.rule), value: STORM_PLACES[layout].value * f, third: STORM_PLACES[layout].third * f };
+}
+
+/** The least room between the warning's name in the heading and the close button, reference px, by the name's safe width. */
+export const EVENT_CLOSE_CLEAR = 8;
+
+/**
+ * The text size the warning's name in the heading is set at, on a sheet `width` wide in reference px (R44). FOUND
+ * Dec 13, 2026, on Short 667 x 375, whose panel is 320 wide: the name stood 17 px from the close button at the text
+ * size 1, touched its ring at 1.15 and ran under its cross at 1.3. f where the name at f keeps `EVENT_CLOSE_CLEAR`
+ * before the button; else the largest factor at which it does, never under 1 (`textSizeIn`).
+ */
+export function eventGrow(layout: Group3Layout, event: string | undefined, width: number, f: number, type: LayoutName = layout): number {
+  if (event === undefined) return f;
+  const at = SHEET[layout];
+  const room = width - at.pad - HEADING[layout].dot - HEADING[layout].dotGap - at.closeIn - at.close - EVENT_CLOSE_CLEAR;
+  // `type`: the layout whose type sizes the name is drawn at. Short stands in the iPad panel's places with its own type sizes (MEASURED: 11 px there, 210 px wide).
+  return textSizeIn(labelWide(event, type), room, f);
+}
+
 /** The word before the time in the office line (section 4, part 7). */
 const ISSUED = 'Issued';
 
@@ -113,7 +174,11 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const facts = state.bare ? [] : stormFacts(values, false);
   const parts = state.bare ? [] : warningParts(values);
   const rows = Math.ceil(facts.length / 2);
-  const pitch = at.rows[1] - at.rows[0];
+  const f = textSizeNow();
+  const head = sheetHead(layout, f);
+  // The sheet's width in the px its places are written in: the panel's on Short, the frame's on a phone, the box's on Desktop and iPad.
+  const wide = frame.layout === 'short' ? shortPanel(frame).width : layout !== 'iphone' ? at.box.width : frame.layout === 'iphone' ? frame.W / frame.s : frame.W;
+  const pitch = head.rows[1] - head.rows[0];
   // With fewer rows of facts the rule and the text move up by the rows not there.
   const lift = (2 - rows) * pitch;
   const close = (): void => nav.go('storm');
@@ -201,11 +266,13 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       }
     : null;
 
-  const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
+  const lines = sheetLine(layout, f);
+  const line = { fontSize: px(lines.size), lineHeight: `${px(lines.pitch)}px` } as const;
+  const labelColumn = sideLabelColumn(layout, parts.flatMap((part) => (part.label !== undefined && !part.stacked ? [part.label] : [])), f);
   // iPhone: the sheet's glass runs to the frame's foot, its words do not. They keep to the bottom inset (SCREENS 10:
   // type and controls keep to the insets; R01: the home bar is the device's) and the last line's height of the
   // column fades out, so that no line is crossed by the home bar and a line that does not fit is not cut in half.
-  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(at.pitch)}px), transparent)`;
+  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(lines.pitch)}px), transparent)`;
   const foot = layout === 'iphone' ? ({ bottom: frame.insets.bottom, maskImage: fade, WebkitMaskImage: fade } as const) : undefined;
   const corner = px(at.corner);
   // The frame's line (Dec 11, 2026): how much of the sheet's type is there in the sheet's move; 1 at rest.
@@ -228,20 +295,20 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
       {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
       <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning}>
-        <div className={styles.top} style={{ height: px(at.rule - lift) }}>
+        <div className={styles.top} style={{ height: px(head.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
             {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
               <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
-                <Heading words={words} layout={layout} px={px} />
+                <Heading words={words} layout={layout} px={px} grow={f} eventGrow={eventGrow(layout, words.event, wide, f, frame.layout)} />
               </h1>
             ) : (
               <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
             )}
           </span>
           {facts.map((fact, i) => (
-            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(at.rows[Math.floor(i / 2)]!) }}>
-              <FactBlock fact={fact} value={px(STORM_PLACES[layout].value)} third={px(STORM_PLACES[layout].third)} />
+            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(head.rows[Math.floor(i / 2)]!) }}>
+              <FactBlock fact={fact} value={px(head.value)} third={px(head.third)} />
             </span>
           ))}
         </div>
@@ -251,7 +318,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
             const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
             if (part.label === undefined) {
-              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
+              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening * f) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
             }
             if (part.stacked) {
               return (
@@ -263,7 +330,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
             }
             return (
               <div key={part.id} className={styles.beside} style={{ marginTop: px(before) }} data-warning-part={part.id}>
-                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(at.labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
+                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
                 <p className={words} style={line}>{part.text}</p>
               </div>
             );

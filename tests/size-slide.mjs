@@ -204,13 +204,18 @@ for (const name of asked) {
       const stops = [];
       let again = null;
       let last = LEAST;
+      // The frame each stop waits for is one more than the last record's own (MEASURED Dec 13, 2026, `inside-back`, seven runs: the second
+      // size change draws a frame of its own, so counted from the walk the frame asked for was already there, the page was read without
+      // waiting for the frame let go, and in two runs stop 9 was the size's own frame again, in one stop 10 was stop 9's).
+      let had = walk.frames;
       for (let stop = 1; stop <= last; stop += 1) {
-        const want = walk.frames + stop;
+        const want = had + 1;
         await page.evaluate(() => window.__go(1));
         await wait((now) => now.frames >= want, `frame ${stop} after the walk`);
         const file = `f${String(stop).padStart(2, '0')}`;
         const now = await keep(file, STILLS.includes(stop));
         stops.push({ stop, ...now });
+        had = now.frames;
         if (stop === last) {
           // The stops at rest that end the window, counted after the second change where the case has one.
           let resting = 0;
@@ -229,6 +234,7 @@ for (const name of asked) {
           await page.setViewportSize(the.then.to);
           await wait((one) => one.ended && one.canvas !== null && one.canvas.join('x') !== size, 'the second size');
           again = await keep('again', true);
+          had = again.frames;
           console.log(`${name}: after frame ${stop} the size is changed again to ${the.then.to.width} x ${the.then.to.height}: layout ${again.layout}, move ${JSON.stringify(again.move)}; the most a part seen moves at that change ${step(now, again).most.toFixed(1)} px (${step(now, again).which})`);
         }
       }

@@ -417,7 +417,8 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.leave).toBeGreaterThanOrEqual(HEAP.load.from[1]);
     expect(RUN.dark.leave).toBeLessThanOrEqual(HEAP.load.gone[0]);
     expect(RUN.dark.long).toBeGreaterThan(1);
-    expect(RUN.dark.lesser.long).toBeLessThan(1);
+    // A lesser plume is longer than the pale plumes' own now (it is a torn plume off its stream, D1258), and still shorter than the dark one.
+    expect(RUN.dark.lesser.long).toBeLessThan(RUN.dark.long);
     expect(RUN.dark.lesser.dust).toBeLessThan(RUN.dark.dust);
     expect(RUN.dark.brown).toBeGreaterThan(RUN.plumeBrown);
     // It is smoke: it shows softly over a span of its dust and the billows' lift, its dark core begins inside that span and returns less light than the thick brown, its thin edge hides less than all.
@@ -446,7 +447,40 @@ describe("the dust's run along the glass", () => {
     expect(Math.abs(S.under)).toBeLessThan(S.band[1]);
     expect(RUN_FRAG).toContain('float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);');
     expect(RUN_FRAG).toContain('* feather;');
-    expect(RUN_FRAG).toContain('(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))');
+    // Since Dec 13, 2026 its dark is strands about that line, not the band itself (was: '(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))'): the first bent by the widest billow and the next, a lesser second beside it.
+    expect(RUN_FRAG).toContain('float bent = sy + uRunSmokeOff + uRunStrand.x * (f1 - 0.5) + uRunTear.w * uRunStrand.x * (f2 - 0.5);');
+    expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(second))));');
+    const T = S.strand;
+    expect(T.bend).toBeGreaterThan(0);
+    expect(T.lesser).toBeGreaterThan(0);
+    expect(T.lesser).toBeLessThanOrEqual(1);
+    expect(T.span).toBeGreaterThan(0);
+    expect(S.core + T.span).toBeLessThanOrEqual(1);
+    // A strand's dark shows over a span of its nearness to its line; the finer billows' shares in tearing it are a whole.
+    expect(T.tear[0]).toBeLessThan(T.tear[1]);
+    expect(T.mix[0] + T.mix[1] + T.mix[2]).toBeCloseTo(1, 9);
+    // Its fibres are long along the flow and finer across it; its powder is finer than its fibres, and a grain keeps some of the thin dust, never none.
+    expect(T.fibre[1]).toBeGreaterThan(T.fibre[0]);
+    expect(T.powder[0]).toBeGreaterThan(T.fibre[0]);
+    expect(T.powder[3]).toBeGreaterThan(0);
+    expect(T.powder[3]).toBeLessThanOrEqual(1);
+    // Both come round in a pattern's length (whole cells along it), so the loop closes.
+    expect(Number.isInteger(T.fibre[0])).toBe(true);
+    expect(Number.isInteger(T.powder[0])).toBe(true);
+    expect(RUN_FRAG).toContain('cx * uRunFibre.x);');
+    expect(RUN_FRAG).toContain('cx * uRunPowder.x);');
+    // Its root is the strands' own dark drawn wide, not a filled slab: short (gone before the pale plumes' clump is), in over a share of the clump's rise, whole at a share of its dust.
+    expect(RUN_FRAG).toContain('near = max(near, clumped * (1.0 - abs(sy)));');
+    expect(S.rootTo).toBeGreaterThan(RUN.clump.at);
+    expect(S.rootTo).toBeLessThanOrEqual(RUN.clump.to);
+    expect(S.rootIn).toBeGreaterThan(0);
+    expect(S.rootIn).toBeLessThanOrEqual(1);
+    expect(S.rootFull).toBeGreaterThan(0);
+    expect(S.rootFull).toBeLessThanOrEqual(1);
+    // The fibres move the dark's light up and down, never to nothing; its thin dust returns at least the cloud's light.
+    expect(S.toneFibre).toBeGreaterThan(0);
+    expect(S.toneFibre).toBeLessThan(1);
+    expect(S.pale).toBeGreaterThanOrEqual(1);
     // The shader knows the dark plume by its row and by its place past the curl; its four billows each come round in a pattern's length (whole multiples of the first billow's cells), so the loop closes; the veils keep their own way.
     expect(RUN_FRAG).toContain('float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));');
     expect(RUN_FRAG).toContain('if (dark > 0.5 && vOff > 0.0) {');

@@ -3,11 +3,12 @@
 // the end line), a fact of up to three lines, and the marks of the measuring
 // rod. The sculpture, the slab and the rod are the world's.
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { loadConfig } from '../../../core/config';
 import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
+import { TEXT_SIZE_VARIABLE } from '../../type/settings';
 import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import { controlPlaces } from '../../controls/places';
@@ -17,9 +18,11 @@ import { stormFraming } from '../../../scenes/storm/framing';
 import { SCULPTURE_BOXES, type SculptureBox } from '../../../scenes/storm/settings';
 import { stagedOn, type Staged } from '../shared/staged';
 import styles from './group3.module.css';
-import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+import { HEADING, PHONE_ROD_CLEAR, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, SHORT_ROD, SHORT_ROD_CLEAR, SHORT_ROD_TOP, SHORT_ROD_UNDER_BUTTON, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout, type HeadingPlaces } from './places';
 
 const ONE = { lineHeight: 1 } as const;
+/** Short: a third line's share of white, the label's. MEASURED Dec 13, 2026 at 568 x 320 and 640 x 360: at 0.74 the ground's bright end under it gave 3.79 and 3.70 to 1. */
+const LIT = { '--type-white': 0.85 } as CSSProperties;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
 /** The unit at the rod's top mark: written as it is, at the mark's own size (Desktop 13: "ft" at 12 px beside "50,000"). */
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1, fontSize: 'inherit' } as const;
@@ -51,15 +54,31 @@ export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'st
   };
 }
 
-/** The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep their places. */
-export function Heading({ words, layout, px }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number }): ReactNode {
+/**
+ * The tops of the heading's three lines and its height at the text size `grow`, reference px: each distance under the
+ * block's top grows as its type does (R44), so the lines keep the room between them. FOUND Dec 13, 2026, on the
+ * Warning sheet on iPhone at 1.3: the place and the end line under it left no clear row between their ink, the type
+ * 1.3 times as high and the lines where they stand at 1. At 1 these are the layout's own numbers.
+ */
+export function headingAt(layout: Group3Layout, grow: number): HeadingPlaces {
   const at = HEADING[layout];
+  return { ...at, event: at.event * grow, place: at.place * grow, until: at.until * grow, height: at.height * grow };
+}
+
+/**
+ * The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep
+ * their places. `grow`: the text size its lines stand apart by (`headingAt`). `eventGrow`: the text size the
+ * warning's name is held at where the page's would carry it too far (the Warning sheet's close button).
+ */
+export function Heading({ words, layout, px, grow = 1, eventGrow }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number; grow?: number; eventGrow?: number }): ReactNode {
+  const at = headingAt(layout, grow);
+  const event = <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>;
   return (
     <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
         <span className={styles.row} style={{ marginTop: px(at.event) }} data-heading-event="">
           <span className={styles.dot} style={{ width: px(at.dot), height: px(at.dot), marginRight: px(at.dotGap), background: words.ended ? WARNING_DOT_ENDED : WARNING_DOT_COLOUR }} data-warning-dot={words.ended ? 'ended' : 'live'} />
-          <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>
+          {eventGrow !== undefined && eventGrow < grow ? <span data-held-f="" style={{ display: 'contents', [TEXT_SIZE_VARIABLE]: eventGrow } as CSSProperties}>{event}</span> : event}
         </span>
       ) : null}
       {words.place !== undefined ? (
@@ -98,8 +117,11 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
   return all.filter((fact) => fact.texts.length > 0);
 }
 
-/** One fact: the label, the value with its unit set small, and a third line when it has one. */
-export function FactBlock({ fact, value, third }: { fact: StormFact; value: number; third: number }): ReactNode {
+/**
+ * One fact: the label, the value with its unit set small, and a third line when it has one. `lit`: the third line
+ * at the label's share of white, for the Short layout, whose lower facts stand on the lit ground (fault 598).
+ */
+export function FactBlock({ fact, value, third, lit = false }: { fact: StormFact; value: number; third: number; lit?: boolean }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
       <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
@@ -109,7 +131,7 @@ export function FactBlock({ fact, value, third }: { fact: StormFact; value: numb
         )}
       </span>
       {fact.third !== undefined ? (
-        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE }} data-fact-third="">{fact.third}</span>
+        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE, ...(lit ? LIT : null) }} data-fact-third="">{fact.third}</span>
       ) : null}
     </span>
   );
@@ -288,18 +310,27 @@ export function shortRodMarks(frame: FrameLayout, top: Value | undefined): Short
   // The top mark keeps its place at the left while its number stands over the anvil's end. On the lowest frames the
   // picture is small under type of the same size and the number lies on the anvil's spheres (SEEN on a still at
   // 568 x 320, Dec 12, 2026: the lower half of "50,000"); there the number stands over the rod's top, no rule, its
-  // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil
-  // (not so from 600 to 690 x 320, where the rod's top stands close under the button: the mark keeps the left there).
+  // right end at the rod's right side, where that is inside the frame, clear of the search button and over the anvil.
+  // Where it is not (from 600 to 750 px wide at 320 to 340 px high the rod's top stands close under the button) the
+  // number is left out, as the one on the anvil under it is: the rod keeps its ticks and CLOUD TOP stands in the facts.
   const topMark = left[0];
   if (topMark === undefined || !topMark.top || !cap) return left;
   const crown = staged.y(cap.y0);
-  if (topMark.x - topMark.width >= staged.x(cap.x1) || topMark.y + half - crown <= SHORT_ROD_TOP.onAnvil * (staged.y(cap.y1) - crown)) return left;
+  if (topMark.x - topMark.width >= staged.x(cap.x1)) return left;
+  // Kept at the left, the number's foot stood within a pixel of the end spheres' rim (SEEN on stills at 667 x 375
+  // and 700 x 350, Dec 13, 2026): the mark is raised to its rest over them, by no more than its room under the button.
+  const foot = topMark.y + half - crown;
+  const tall = staged.y(cap.y1) - crown;
+  if (foot <= SHORT_ROD_TOP.onAnvil * tall) {
+    topMark.y -= Math.max(0, Math.min(foot - SHORT_ROD_TOP.rest * tall, button ? topMark.y - half - SHORT_ROD_UNDER_BUTTON - button.y - button.height : 0));
+    return left;
+  }
   const width = labelWide(topMark.text, frame.layout);
   const over: ShortRodMark = { ...topMark, side: 'over', x: staged.x(box.x1), y: staged.y(box.y0) - SHORT_ROD_TOP.over - half, width };
   const inFrame = over.x <= frame.W - frame.insets.right - SHORT_ROD_CLEAR && over.y - half >= SHORT_ROD_CLEAR;
   const offAnvil = over.y + half <= crown || over.x - width >= staged.x(cap.x1);
   const offButton = !button || over.x + SHORT_ROD_CLEAR <= button.x || over.x - width - SHORT_ROD_CLEAR >= button.x + (button.width ?? 0) || over.y - half - SHORT_ROD_UNDER_BUTTON >= button.y + button.height;
-  return inFrame && offAnvil && offButton ? [over, ...left.slice(1)] : left;
+  return inFrame && offAnvil && offButton ? [over, ...left.slice(1)] : left.slice(1);
 }
 
 /** Short: the rod marks as parts, named as on the reference layouts. */

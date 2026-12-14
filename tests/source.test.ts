@@ -7,7 +7,8 @@ import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
-import { milesBetween, parsePlaces, stormPlace } from '../src/data/places';
+import { milesBetween, parsePlaces, placeId, stormPlace } from '../src/data/places';
+import { utcOffsetMinutes as listOffsetMinutes } from '../src/data/zones';
 import { parseAlerts } from '../src/data/parse';
 import { sortStorms, stormPosition } from '../src/data/storm';
 import { holdsPlace } from '../src/data/values';
@@ -215,28 +216,34 @@ describe('the source: a recorded day refuses an authored file', () => {
     const forged: typeof repo = (address) => repo(address.replace('data/recorded/20990101T0000Z', 'data/showcase/day'));
     const address = at('/?mode=capture&recorded=20990101T0000Z');
     const source = createSource(config, address, { sameOrigin: forged });
-    await source.load(address);
-    const v = source.values(address, INSTANT);
-    expect(v.recorded).toBeNull();
+    // Row 579: in capture the load fails with the line, so no frame of another day is drawn under the id.
+    await expect(source.load(address)).rejects.toThrow('recorded=20990101T0000Z did not play in this build');
+    expect(source.values(address, INSTANT).recorded).toBeNull();
     expect(source.log().join('\n')).toMatch(/authored file.*refused/);
-    // In capture the address then shows the showcase day, from the shipped files.
-    expect(v.get('now.temp')?.text).toBe('64°');
   });
-  it('an id with no folder is ignored and logged: the showcase day in capture, Live for a visitor', async () => {
+  it('an id with no folder says so (row 579): the load fails in capture, twice the same; Live for a visitor with one line', async () => {
     const address = at('/?mode=capture&recorded=20000101T0000Z');
     const source = createSource(config, address, { sameOrigin: repo });
-    await source.load(address);
-    expect(source.values(address, INSTANT).get('now.temp')?.text).toBe('64°');
+    await expect(source.load(address)).rejects.toThrow('recorded=20000101T0000Z did not play in this build (asked at /?recorded=20000101T0000Z&mode=capture): the day shown is not the recorded one.');
+    await expect(source.load(address)).rejects.toThrow('recorded=20000101T0000Z did not play in this build');
     expect(source.log().join('\n')).toContain('recorded=20000101T0000Z has no folder');
-    const visitor = at('/?recorded=20000101T0000Z');
-    const live = createSource(config, visitor, { sameOrigin: repo });
-    await live.load(visitor);
-    expect(live.values(visitor, INSTANT).mode).toBe('live');
+    const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const visitor = at('/?recorded=20000101T0000Z');
+      const live = createSource(config, visitor, { sameOrigin: repo });
+      await live.load(visitor);
+      await live.load(visitor);
+      expect(live.values(visitor, INSTANT).mode).toBe('live');
+      const lines = said.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('did not play'));
+      expect(lines).toEqual(['recorded=20000101T0000Z did not play in this build (asked at /?recorded=20000101T0000Z): the day shown is not the recorded one.']);
+    } finally {
+      said.mockRestore();
+    }
   });
-  it('with no same-origin reader (dist) no recorded day plays', async () => {
+  it('with no same-origin reader (dist) no recorded day plays, and capture says so', async () => {
     const address = at('/?mode=capture&recorded=20261205T0639Z');
     const source = createSource(config, address);
-    await source.load(address);
+    await expect(source.load(address)).rejects.toThrow('recorded=20261205T0639Z did not play in this build');
     expect(source.values(address, INSTANT).recorded).toBeNull();
   });
 });
@@ -432,6 +439,14 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await slow.to(3000);
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
+    // Row 573 (src/data/fadeLive.ts): that one replacement is not a cut. The answer that stood (30°) is kept for one
+    // beat of the page, to lie under the new one while they cross; after the beat nothing is kept.
+    const beat = config.motion.liveBeatSeconds * 1000;
+    const fade = slow.source.fading(address, RECORDED_AT + 3000);
+    expect(fade?.before.get('now.temp')?.text).toBe('30°');
+    expect(fade?.share).toBe(0);
+    expect(slow.source.fading(address, RECORDED_AT + 3000 + beat / 2)?.share).toBeCloseTo(0.5, 6);
+    expect(slow.source.fading(address, RECORDED_AT + 3000 + beat)).toBeNull();
   });
   /**
    * A load of Denver carried through three rounds, the nearest station (KBJC) 3 s late in each, looked at every second.
@@ -573,6 +588,28 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // Read once: looking again asks for nothing more.
     const asked = repo.length;
     source.values(storm, INSTANT);
+    await settle();
+    expect(repo.length).toBe(asked);
+  });
+  it('Live on the Map: a place put in view after a layer\'s hours were read has its own number at those hours, by one more read (7.6)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => day);
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+    const map = { ...address, route: 'map' as const, layer: 'temperature' as const, step: 3 };
+    await source.load(map, INSTANT);
+    source.values(map, INSTANT);
+    await vi.waitFor(() => expect(source.values(map, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^-?\d+°$/), { timeout: 8000 });
+    // Nampa is no saved place and no city of 250,000 people: it is held for the view alone.
+    const nampa = { ...map, place: 'nampa-id' };
+    await vi.waitFor(() => {
+      const seen = source.values(nampa, INSTANT);
+      expect(seen.ids('city')[0]).toBe('nampa-id');
+      expect(seen.get('city[nampa-id].temp' as never)?.text).toMatch(/^-?\d+°$/);
+    }, { timeout: 8000 });
+    // Read once for it: looking again asks the data repo for nothing more.
+    await settle();
+    const asked = repo.length;
+    source.values(nampa, INSTANT);
     await settle();
     expect(repo.length).toBe(asked);
   });
@@ -1279,6 +1316,73 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(down.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
     expect(down.utcOffsetMinutes('denver-co', Date.parse('2026-06-19T01:42:00Z'))).toBe(-360);
     expect(down.utcOffsetMinutes('phoenix-az', Date.parse('2026-06-19T01:42:00Z'))).toBe(-420);
+  });
+
+  it('the clock of `here` where the forecast office names a zone the written clocks do not hold: the machine answers first, the written clocks after it, then the zone of the page\'s own words', async () => {
+    const pointOf = answer('https://api.weather.gov/points/39.7392,-104.9903') as { properties: Record<string, unknown> };
+    const never = (): Promise<void> => new Promise<void>(() => undefined);
+    const located = async (zone: string | null, alone = false) => {
+      const body = { ...pointOf, properties: { ...pointOf.properties, timeZone: zone } };
+      const source = createSource(config, address, { outside: async (a: string) => (a.includes('/points/') ? body : answer(a)), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: alone ? [] : denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
+      await source.load(address, RECORDED_AT);
+      await settle();
+      expect(await source.locate(RECORDED_AT)).toBe('here');
+      return source;
+    };
+    const june = Date.parse('2026-06-19T01:42:00Z');
+    // READ from POINT, Dec 13, 2026: Detroit's word is America/Detroit, Guam's Pacific/Guam. Red on main: null, so the world kept Denver's hour.
+    const detroit = await located('America/Detroit');
+    expect(detroit.utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
+    expect(detroit.utcOffsetMinutes('here', june)).toBe(-240);
+    expect((await located('America/Indiana/Indianapolis')).utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
+    const guam = await located('Pacific/Guam');
+    expect(guam.utcOffsetMinutes('here', RECORDED_AT)).toBe(600);
+    expect(guam.utcOffsetMinutes('here', june)).toBe(600);
+    // A zone both hold gives one answer; no instant has none.
+    expect((await located('America/Denver')).utcOffsetMinutes('here', june)).toBe(-360);
+    expect(detroit.utcOffsetMinutes('here', Number.NaN)).toBeNull();
+    // The sky's hour is the hour of the page's own words: the offset of `here` is the offset `place.time` was written with.
+    const own = at('/?place=here');
+    const wordsOf = async (source: Awaited<ReturnType<typeof located>>) => {
+      await source.load(own, RECORDED_AT);
+      await settle();
+      return source.values(own, RECORDED_AT).get('place.time')?.text;
+    };
+    // The sky's hour is the hour of the page's own words: 06:39Z is 1:39 AM in Detroit and 4:39 PM in Guam.
+    expect(await wordsOf(detroit)).toBe('1:39 AM');
+    expect(await wordsOf(guam)).toBe('4:39 PM');
+    // POINT names no zone: the words are written in a station's zone, and the sky keeps the same one.
+    const none = await located(null);
+    expect(none.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(await wordsOf(none)).toBe('11:39 PM');
+    expect(none.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
+    // A name no machine knows and no written clock holds: the place has no words, and the sky keeps the device's own clock, not the first place's.
+    // The case stands on a device with no listed place saved, so the words read are those of `here` and of no other place. Until Dec 13, 2026 it
+    // stood beside a saved Denver whose own forecast office named the same unreadable zone in this fixture: `here` has no values then, the page
+    // falls to the first place, and the line read Denver's missing clock. A listed place keeps the list's zone now (D1397), so Denver has one.
+    const unknown = await located('Nowhere/Nothing', true);
+    expect(unknown.values(own, RECORDED_AT).ids('place')).toEqual([]);
+    expect(await wordsOf(unknown)).toBeUndefined();
+    expect(unknown.values(own, RECORDED_AT).ids('place')).toEqual([]);
+    expect(unknown.utcOffsetMinutes('here', RECORDED_AT)).toBe(-new Date(RECORDED_AT).getTimezoneOffset());
+    // Saved beside that `here`, a listed place reads the list's own zone whatever its forecast office names (D1397): Denver's clock is written,
+    // and the sky of `here` still keeps the device's own clock, not Denver's.
+    const beside = await located('Nowhere/Nothing');
+    const listed = at('/?place=denver-co');
+    await beside.load(listed, RECORDED_AT);
+    await settle();
+    expect(beside.values(listed, RECORDED_AT).get('place.time')?.text).toBe('11:39 PM');
+    expect(beside.utcOffsetMinutes('denver-co', RECORDED_AT)).toBe(-420);
+    expect(beside.utcOffsetMinutes('here', RECORDED_AT)).toBe(-new Date(RECORDED_AT).getTimezoneOffset());
+    // Every listed place keeps the written clock, whatever the machine holds: the same answer as the place list's own, at a winter and a summer instant.
+    const list = JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as { columns: { name: string[]; state: string[] } };
+    expect(list.columns.name.length).toBeGreaterThan(30000);
+    const differ: string[] = [];
+    for (let i = 0; i < list.columns.name.length; i += 1) {
+      const id = placeId(list.columns.name[i]!, list.columns.state[i]!);
+      for (const instant of [RECORDED_AT, june]) if (detroit.utcOffsetMinutes(id, instant) !== listOffsetMinutes(id, instant)) differ.push(id);
+    }
+    expect(differ).toEqual([]);
   });
 
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {

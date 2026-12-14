@@ -33,14 +33,18 @@ export const RAIN = {
   // weather starts, and from there to the form's end the air fills (./births.ts, `rainBirths`, its second reading). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
-  // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
-  // which still stands there).
+  // `outShare`: the share of a leave at which a boxed fall's last drop lands under its leaving cloud, by what the box is. `box`, a
+  // fall of its own drops under a cloud (the Map's box, the thundercloud's curtain): the fall may not outlast its cloud (the lead's word,
+  // Dec 13, 2026; SEEN at 0.96 on Desktop: the last streaks hung under a cloud that had faded out), so it stands near the land's
+  // count of the Map's cloud (0.87: the cloud's change is under a tenth at 26.1 of its 30 frames). `miniature`, a fall that states
+  // its drops (the jar): SEEN Dec 13, 2026 on iPhone at 0.87, the fall was bare some fifteen frames before its jar, whose vapour
+  // thins evenly to the leave's end, so it stands later. tests/rain-births.test.ts ties both to the cloud's own vapour, which still
+  // stands there.
   // `leaveBeats`: the beats the stage plays an unform over where a page is left (the stage's FORM_BEATS; tests/rain-births.test.ts
-  // ties the two): the open fall under a leaving cloud reads its share by these, so the births stopped as the unform began and
+  // ties the two): a fall under a leaving cloud, open or boxed, reads its share by these, so the births stopped as the unform began and
   // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
   // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
-  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: { box: 0.85, miniature: 0.96 } },
   // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
   // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
   // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
@@ -554,6 +558,10 @@ export const RAIN = {
   // `bodyPx`: a body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water in px of the layout's frame, from which (no body: the drop is its thread's end only) to which (the
   // whole body). One rule for every size and scene: the three sizes and the Map's far cloud fall under it alike.
+  // `layoutBody`: the two sizes times this on each layout (the lead's D1142, Dec 13, 2026, row 503). On iPad only a
+  // handful of drops reach the body's size (MEASURED in the kind rainbow, six frames of the loop: 6 to 16 a frame),
+  // and a lone small body among threads read as a white upright bar or a teardrop. At 1.7 none of them stands and
+  // the threads beside them are as they were. Desktop and iPhone keep the rule as it was, to the bit.
   // The scene's small lights on the rain (the lead's rulings of Dec 6, 2026, 6:37 and 11:40 AM MT: a short-lived
   // light such as the bolt's enters through light() and only there, in its falling places, and a stroke takes the
   // flash by its own distance from them). The rain takes the light's own all-round reading of them (lightNearRound,
@@ -576,7 +584,7 @@ export const RAIN = {
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
   land: { from: 0.8 },
-  drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
+  drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], layoutBody: { desktop: 1.0, ipad: 1.7, iphone: 1.0 }, hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
   bead: { fromMm: 1.0, draw: 2.6, drawSmall: 1.3, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
