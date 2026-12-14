@@ -8,6 +8,9 @@ Written Dec 14, 2026, 2:42 AM MT. Every line is labelled MEASURED, STATED or REA
 - READ, `src/data/mapWords.ts` (`mapReadOf`) and `src/data/load.ts`: at an hour after NOW every town's chip on the Map is the field's value under the town. At NOW a place shows its own point's values (D8: "the same place must not show two temperatures").
 - READ, `kit/spec/DATA.md` lines 85 and 118: a place's hourly row is the National Weather Service point forecast, `https://api.weather.gov/gridpoints/{office}/{x},{y}/forecast/hourly`.
 
+- READ, `kit/spec/DATA.md` line 247 (the planner's ruling D8, Dec 4, 2026) and line 770: "Every other city, and every city at a later step, shows the value of the field under it." The gap is by rule, not by a slip.
+- READ, `src/data/load.ts` (the seam, `easedTemp`): where NOW is a fresh reading, the forecast's error at NOW is carried into the steps after and let go evenly, so a chip one step after NOW does not jump. A chip at a later step is therefore the field's value with a share of that error, never the point forecast.
+
 So after NOW the Map and the hourly row answer from two forecasts of two makers. They agree within a few degrees and need not be equal.
 
 ## One hour, five towns
