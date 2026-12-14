@@ -68,6 +68,8 @@ export const VAPOUR = {
    * text's light (the form before) brought the lit heads up white frames before the rest: streaks. `rise`: the power on the stage's rise.
    */
   kept: { lift: 1, rise: 1 },
+  // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
+  jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the

@@ -25,7 +25,7 @@ import { glassOfFrame } from '../glass/dress';
 import { TYPE_PX_AT } from '../glass/vapour';
 import { GUARD } from '../shared/glsl';
 import { SHADE_GLSL } from '../shared/shade';
-import { handedOn } from './index';
+import { handedOn, jarredOn } from './index';
 import { bodyModel } from './parts';
 
 /** The sheet's numbers. */
@@ -831,7 +831,7 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
   const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== L.of) continue;
-    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame)) * (1 - handedOn(pass.frame.objects)); // less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3)
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame)) * (1 - handedOn(pass.frame.objects)) * (1 - jarredOn(pass.frame.objects)); // less what the sculpture is handed on by (./index.ts, handedOn; lab, D1767 item 3)
     L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
       if (n < from || !(k > 0)) return;
       const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];

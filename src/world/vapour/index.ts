@@ -121,6 +121,22 @@ export function handedOn(objects: readonly { values: Record<string, unknown> }[]
   for (const object of objects ?? []) most = Math.max(most, handedOf(object));
   return most;
 }
+/**
+ * THE JARS' SHARE (lab, the lead's D1745 item 3, Dec 14, 2026). Fog's bank and its layers are Now's: they stand round the sculpture, level
+ * with the eye. Places looks down on them from behind (MEASURED: the eye's rise over the bank 15.6 degrees on iPhone, and 5 m off and
+ * more on every layout), where a bank is a flat pale band with a hard top and the layers are two level strips with square gaps between
+ * their cards (MEASURED by knock-out, iPhone Fog 1 PM at rest: 12,192 px and 19,909 px). They leave with the sculpture: none where no
+ * jar stands in the frame; where one does, what the sculpture's glass has lost, all of it where no sculpture is left. A frame of the
+ * move steps by no more than the glass's own step.
+ */
+export function jarredOn(objects: readonly { id: string; part: string; arrival?: { glass: number; opacity: number } | null }[] | null | undefined): number {
+  let jar = false, left = 0;
+  for (const object of objects ?? []) {
+    if (object.part === VAPOUR.jarred.jar) jar = true;
+    else if (object.id === VAPOUR.jarred.seat) left = Math.max(left, object.arrival ? Math.min(Math.max(object.arrival.glass * object.arrival.opacity, 0), 1) : 1);
+  }
+  return jar ? 1 - left : 0;
+}
 /** The arrival the glass's vapour is drawn at: the object's own three, its vapour less the handed share; the object's own where nothing is handed. */
 export function glassVapourArrival(arrival: VapourArrival | null | undefined, object: { values: Record<string, unknown> } | null | undefined): VapourArrival | null {
   const handed = handedOf(object);
