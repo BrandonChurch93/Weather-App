@@ -35,7 +35,11 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.015, 0.07], lit: [112, 51, 68, 0.06] },
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.015, 0.07], lit: [112, 51, 68, 0.06],
+    // LAB (Dec 14, 2026, the lead's ruling D1814: "finer arms as threads, in a dark violet smoke body"; the two arms of masses stood as two thick pale arms). With `threads` named the two arms' masses are not made: the lit masses are the heart's and one
+    // wide soft mass at the middle (`veil`, its soft radius a share of the radius: the violet smoke), and the heart's share and the glow stand in fine threads over it (the dress's `threads`: the power that thins a thread, what is left between threads, from where
+    // to where they come in, in the heart's lengths, and the strands: arms, winding, start, share; `gap`: how much of a thread the next strand's wave takes along its way, so no thread is one even line; `glowFloor`: what is left of the flash's glow between threads, MEASURED need: at the heart's own floor the whole smoke stood pale lilac in a flash). A strand's arms are an even count, so half a turn a loop still closes. Starting numbers.
+    veil: 0.45, threads: { sharp: 45, floor: 0.2, gap: 0.8, glowFloor: 0.03, core: [0.6, 1.6], strands: [[2, 3.8, 0, 1], [4, 3.1, 1.7, 0.75], [2, 4.7, 2.6, 0.6], [6, 2.6, 0.9, 0.5], [4, 5.4, 4.1, 0.6]] } },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -98,8 +102,13 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   }), ...TORNADO.air, streak: [f.streak[0], widthM * f.streak[1], f.streak[2], 2 * Math.PI * f.streak[3] / heightM] } };
 }
 
+/** LAB (D1814): other numbers for the spiral and for its masses' air, for a measure (the draw's `__labGlow.form`). `threads: null`: the two arms of masses, as on main. */
+export interface SpiralLab { spiral?: Partial<SpiralForm>; arms?: Partial<Record<keyof typeof TORNADO.arms, unknown>> }
+interface SpiralForm { radius: number; masses: number; turn: number; from: number; out: number; soft: number; softer: number; body: readonly [number, number, number]; heart: readonly [number, number, number]; lit: readonly [number, number, number, number]; veil: number; threads: { sharp: number; floor: number; gap: number; glowFloor: number; core: readonly [number, number]; strands: readonly (readonly [number, number, number, number])[] } | null }
+
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
-export function spiralDress(heightM: number): GlassDressOptions {
-  const s = TORNADO.spiral, R = s.radius * heightM;
-  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1, glow: true } };
+export function spiralDress(heightM: number, lab?: SpiralLab): GlassDressOptions {
+  const s: SpiralForm = { ...TORNADO.spiral, ...lab?.spiral }, R = s.radius * heightM, air = { ...TORNADO.arms, ...(lab?.arms as Partial<typeof TORNADO.arms> | undefined) };
+  const arms = s.threads ? [[0, 0, 0, R * s.veil] as const] : [0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const));
+  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, ior: TORNADO.cardIor, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...arms], ...air, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1, glow: true, ...(s.threads ? { threads: s.threads } : {}) } };
 }
