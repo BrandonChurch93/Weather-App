@@ -1095,7 +1095,10 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     // Whole: the kind's own row to the bit. Not kept: its own row at any cover.
     // Restated Dec 14, 2026, 2:50 PM MT (lab, D1834; settings.ts, THE KEPT BODY LOOSENS): with its glass gone the row's density (the first number) is less
     // `loose` of itself, kept or not; every other number as before. In its glass the row is the kind's own to the bit.
-    const loosened = (row: number[], glass = 0): number[] => row.map((x, k) => (k === 0 ? x * (1 - VAPOUR.kept.loose * (1 - glass) ** VAPOUR.kept.looseBy) : x));
+    // Restated Dec 14, 2026, 3:47 PM MT (lab, D1854): and its light (the fourth number, `bright`) is more `lit` of itself by the same share, so the loosened
+    // body is a lit vapour and no dark husk; every other number as before.
+    const loosened = (row: number[], glass = 0): number[] => row.map((x, k) => { const gone = (1 - glass) ** VAPOUR.kept.looseBy; return k === 0 ? x * (1 - VAPOUR.kept.loose * gone) : k === 3 ? x * (1 + VAPOUR.kept.lit * gone) : x; });
+    expect(VAPOUR.kept.lit).toBeGreaterThan(0);
     expect(VAPOUR.kept.loose).toBeGreaterThan(0); expect(VAPOUR.kept.loose).toBeLessThan(1);
     updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 1, vapour: 1, opacity: 1 } }); expect(rowOf(own)).toEqual(rowOf(fog));
     updateVapourUniforms(own, { kind: 'fog', arrival: { glass: 0, vapour: 1, opacity: 1, kept: true } }); expect(rowOf(own)).toEqual(loosened(rowOf(fog)));

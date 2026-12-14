@@ -101,7 +101,12 @@ export const VAPOUR = {
    * 0.08 of its own light by the power 2.2 the heap was still 0.92 of the way to slate at frame 214, dense and unlit, a husk (the lead's
    * eye; MEASURED on iPad Fog 1 PM, its px as a share of the sky patch beside the jar: mean 0.56, 0.52, 0.56 at frames 204, 208, 212,
    * the darkest tenth 0.33, 0.28, 0.29). Now `keptTone` 0.25 and `pale` 1: a lit grey vapour with its own shade from the first frame,
-   * paling straight with the rise (SEEN at frame 206 on both sizes, six rows in one sitting: 0.4 and 0.6 stood near white at once). The dark strands at the heap's foot were the puff's own shade under the flat tone, not
+   * paling straight with the rise (SEEN at frame 206 on both sizes, six rows in one sitting: 0.4 and 0.6 stood near white at once).
+   * THE KEPT BODY IS LIT AS ITS GLASS GOES (lab, D1854: "look at its light at glass share 0 as well as its density", 3:45 PM MT). `lit`:
+   * the kept kind's `bright` grows by this share of itself as its glass goes, with the loosening and by the same power (./index.ts): at
+   * frame 200 the loosened Fog body stood as dark unlit lumps over the lit heap. SEEN on iPad Fog 1 PM at frames 200 and 202, seven rows
+   * in one sitting: 1.5 still dark, 3 a grey vapour with its shade, 6 pale with dark streaks in it. `soft` 2 to 5 with it: at 2 the
+   * kept body stood dark before the heap to frame 204; at 5 the heap shows through it at frame 202. The dark strands at the heap's foot were the puff's own shade under the flat tone, not
    * the kept body (SEEN with the faster fall in: they stayed).
    * THE KEPT BODY LOOSENS (lab, the lead's D1834, Dec 14, 2026, 2:45 PM MT: "at frame 200 a dark hard-edged blocky lump low in the jar").
    * A body of a kind named in `as` stands looser as its glass goes: its row's density less `loose` of itself with no glass left, by
@@ -117,7 +122,7 @@ export const VAPOUR = {
    * small shaded cloud over the kept smoke at frame 202 that swells to its whole size at frame 206, on iPad and iPhone.
    * WRONG STILL: on an iPhone the kept smoke is slate on the slate sea and reads faintly at frames 200 and 201.
    */
-  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, asBy: 3, soft: 2, loose: 0.7, looseBy: 1, small: 0.4, cover: 0.3 },
+  kept: { lift: 1.5, rise: 0.5, full: 0.09, pale: 1, as: { fog: 'jar-puff' }, asBy: 3, soft: 5, loose: 0.7, looseBy: 1, lit: 3, small: 0.4, cover: 0.3 },
   // THE JARS' SHARE (./index.ts, jarredOn): the part a jar is drawn by, and the name of the sculpture Fog's bank and layers leave with.
   jarred: { jar: 'domes', seat: 'now.sculpture' },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
