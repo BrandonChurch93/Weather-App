@@ -875,8 +875,8 @@ describe('what travels from the old screen to the new (9.4): Now to This week an
 // stage makes where no forecast is handed it; the week the capture draws under a kind is run by the stage's probe, not here)
 // through the real `stageFrame`, on the three layouts, both ways, every frame. Written by the stage, read by the keeper of this file.
 describe('row 594, the plates sink whole under the water before the crowns break it: Now to This week and back, the made week, three layouts', () => {
-  /** The most frames an icon may have neither plate nor crown under it (the lead's D1722: the cap, not the aim). */
-  const BARE_FRAMES_MOST = 6;
+  /** The most frames an icon may have neither plate nor crown under it (the lead's D1773 (2): none; D1722's cap was 6). */
+  const BARE_FRAMES_MOST = 0;
   /** The aim: the crown breaks the sea on the first or second frame after the plate's top is under. */
   const BARE_FRAMES_AIM = 2;
   const DAYS = [0, 1, 2, 3, 4, 5, 6], START = 3, LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];

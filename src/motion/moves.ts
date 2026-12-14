@@ -100,12 +100,16 @@ export const WEEK_CAMERA_FROM_BEAT = 0.5;
 /**
  * Now to This Week, the plates' sinking (kit/FAULTS.md rows 580 and 594). 9.4: "their pillars rise out of the sea beneath them as
  * rigid wholes. The plates sink under the water."
- * LAB ONLY (the lead's D1722, Dec 14, 2026), in place of `WEEK_PLATES_SINK_TIMES` (the plate under long after the crown
- * came, the crown welling up inside it: the hat, refused). The plate's top is under the sea BEFORE the crown's top breaks it: by
- * this much, in beats (a sixtieth: one frame at 60 a second at the live beat). The plate's top meets the sea at half its way
- * (settings.ts, `PLATE_TOP_UNDER_BOX`), so its way is twice the time to there. The kit gives the plate's sink no time of its own.
+ * LAB ONLY (the lead's D1722 and D1773, Dec 14, 2026), in place of `WEEK_PLATES_SINK_TIMES` (the plate under long after the
+ * crown came, the crown welling up inside it: the hat, refused). The plate's top is under the sea BEFORE the crown's top breaks
+ * it, by this much, in beats: a tenth of a frame at 60 a second at the live beat. A whole frame left one frame of 240 with neither
+ * plate nor crown under the icons (frame 79 there, 161 back; D1773 (2): no frame may be bare); the crown breaks the sea between
+ * frames 79 and 80, and a tenth of a frame before it lies between the same two, so frame 79 has the plate and frame 80 the crown
+ * (held on every frame of both ways, three layouts, by tests/motion-stage.test.ts and tests/stage-rise.test.ts). The plate's top
+ * meets the sea at half its way (settings.ts, `PLATE_TOP_UNDER_BOX`), so its way is twice the time to there. The kit gives the
+ * plate's sink no time of its own.
  */
-export const WEEK_PLATE_LEADS_CROWN_BEATS = 1 / 60;
+export const WEEK_PLATE_LEADS_CROWN_BEATS = 1 / 600;
 export const WEEK_PLATES_UNDER_BEAT = WEEK_LIFT_BEATS[0] + 2 * (timeOfWay('swell', CROWN_AT_SEA_WAY) * (WEEK_LIFT_BEATS[1] - WEEK_LIFT_BEATS[0]) - WEEK_PLATE_LEADS_CROWN_BEATS);
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };

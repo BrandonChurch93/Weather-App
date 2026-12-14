@@ -29,8 +29,8 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
 type Placed = { id: string; box: readonly number[]; at: { position: readonly number[]; scale: readonly number[] }; arrival?: { opacity: number } };
 type Frame = { share: number; camera: unknown; objects: Placed[] };
 const START = 3, FRAMES = 240, DAYS = 7, NEAR = 1e-9;
-/** The most frames an icon may have neither plate nor crown under it (the lead's D1722: 6 is the cap, not the aim). */
-const BARE_FRAMES_MOST = 6;
+/** The most frames an icon may have neither plate nor crown under it (the lead's D1773 (2): none; D1722's cap was 6). */
+const BARE_FRAMES_MOST = 0;
 const seenShare = (one: Placed): number => one.arrival?.opacity ?? 1;
 /** The plate's drawn top over the sea, metres, its dished face (`PLATE_FACE_UNDER_WIDE` of its width under the rim): the family draws the plate its draught lower than its box (src/world/family/index.ts, `plateAt`), and the stage sinks it by that top (src/motion/settings.ts, `PLATE_TOP_UNDER_BOX`). */
 const drawnTopOf = (plate: Placed): number => plate.at.position[1] + (plate.box[1] * plate.at.scale[1]) / 2 - PLATE_TOP_UNDER_BOX * plate.box[1] * plate.at.scale[1] - PLATE_FACE_UNDER_WIDE * plate.box[0] * plate.at.scale[0];
