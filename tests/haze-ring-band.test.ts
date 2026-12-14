@@ -44,9 +44,9 @@ describe('haze-ring-band', () => {
     expect(object.box[1] / gap[3]!).toBeCloseTo(object.box[0] / gap[2]!, 6);
   });
 
-  it('where the ring stands the band\'s line through the disc is level, and the glass about the body keeps a share of its own', () => {
+  it('the band\'s line through the disc is level, and where the ring stands the glass about the body keeps a share of its own', () => {
     // The draw across the disc reads the band at the disc's own middle all the way across: one height, so a level line.
-    expect(HAZE_FRAG).toContain('if (uDisc.w > 0.0 && uGap.z > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);');
+    expect(HAZE_FRAG).toContain('if (uDisc.w > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);');
     expect(HAZE_FRAG).toContain(`mix(${HAZE.disc.most} * (uGap.z > 0.0 ? ${HAZE.ringGlass} : 1.0), ${HAZE.disc.body.most}, body)`);
     expect(HAZE.ringGlass).toBeGreaterThan(0); expect(HAZE.ringGlass).toBeLessThan(1);
   });

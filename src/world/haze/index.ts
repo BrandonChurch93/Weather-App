@@ -103,8 +103,9 @@ const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(floa
  * uDisc: the body's disc in the picture (its middle and radius, px) and the share taken there; none: the whole card.
  * Under 0: the draw behind the glass, the band left out of the ball's disc by that share (the glass turns what stands behind it over).
  * body: the peach body's own disc inside the ball, where the band takes its own share and leaves its own colour.
- * Where the hour ring stands (uGap told), the draw across the disc reads the band at the disc's own middle all the way across it, so its
- * line through the disc is level, as the picture's is (the lead's D1788: a level haze band seen through the disc).
+ * The draw across the disc reads the band at the disc's own middle all the way across it, so its line through the disc is level, as the
+ * picture's is (the lead's D1788: a level haze band seen through the disc; first where the hour ring stands, then on every layout: SEEN on
+ * Desktop at 1 PM, the line followed the band's lumps and sloped down to the right across the ball).
  * uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
  */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
@@ -114,7 +115,7 @@ void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
   float thin = uNight > 0.0 ? ${f(HAZE.night.thin)} : 1.0;
   y += uDrop;
-  if (uDisc.w > 0.0 && uGap.z > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);
+  if (uDisc.w > 0.0) x -= (gl_FragCoord.x - uDisc.x) * dFdx(x);
 ${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin), layer${i}(x - creep * (loop - 1.0), y, thin), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   if (uGap.z > 0.0) fade *= smoothstep(${f(HAZE.seat)}, 1.0, length((vec2(abs(vUv.x - 0.5), (vUv.y - 0.5) * uBand.y) - uGap.xy) * uGap.zw));

@@ -147,8 +147,13 @@ export const HAZE = {
    * gave way to the Moon's row by that row's share shown (`yields`, `yieldBy`) until the whole band went down with
    * the night (`night.drop`, below): with the band under the Moon's foot nothing of it stands across the ball, and the
    * two names went for the bytes (the lead's D1736, 1).
+   * THE SOFT LINE (LAB, the lead's D1796, 9:33 AM MT the same day). SEEN at 1 to 1: ours was a crisp line through a
+   * small disc and its lower half rose brown, the picture's a soft change into a darker peach. MEASURED on iPad at
+   * 1 PM: the line's fall 0.20 of the ball's radius where the picture's is 0.27, the lower half 141 104 78 where the
+   * picture's is 130 94 71. `firm` 0.6, 0.8 to 0.48, 0.81 (fall 0.29) and `left` 0.13, 0.13, 0.28 to 0.08, 0.1, 0.26
+   * (lower half 125 95 74).
    */
-  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.8], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.13, 0.13, 0.28] } },
+  disc: { row: 'haze-orb', share: 0.6, edge: 0.03, most: 0.83, firm: [0.48, 0.81], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.08, 0.1, 0.26] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;
