@@ -235,9 +235,21 @@ const COMFORT: [number, string][] = [
   [55, copy.comfort.humid],
   [30, copy.comfort.comfortable],
 ];
-/** Row 64, by the dew point as shown. */
-export function comfortWord(dewF: number): string {
+/** Under this shown dew point the word is read from the humidity (the lead's D1680). */
+export const COMFORT_COLD_DEW_F = 30;
+/** In cold air: the shown humidity from which the air is damp, and under which it is dry. */
+export const COMFORT_DAMP_PERCENT = 70;
+export const COMFORT_DRY_PERCENT = 30;
+/**
+ * Row 64, by the dew point as shown. COLD AIR (the lead's D1680 of Dec 14, 2026; SEEN that morning on Live: Anchorage read
+ * 93 percent with COMFORT "Dry", its dew point 23): cold air holds little water, so its dew point is always low and
+ * every cold place read Dry, fog or not. Under a shown dew point of 30 the word comes from the humidity as shown: 70
+ * and over Damp, under 30 Dry, between them Comfortable. With no humidity read the steps stand alone, as before.
+ */
+export function comfortWord(dewF: number, humidity?: number | null): string {
   const shown = roundTemp(dewF);
+  const percent = typeof humidity === 'number' && Number.isFinite(humidity) ? roundPercent(humidity) : null;
+  if (shown < COMFORT_COLD_DEW_F && percent !== null) return percent >= COMFORT_DAMP_PERCENT ? copy.comfort.damp : percent < COMFORT_DRY_PERCENT ? copy.comfort.dry : copy.comfort.comfortable;
   return COMFORT.find(([from]) => shown >= from)?.[1] ?? copy.comfort.dry;
 }
 const SKY: [number, string][] = [

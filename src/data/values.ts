@@ -756,7 +756,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     // Trap 5: a dew point above the temperature, both rounded, is shown equal to the temperature.
     const dewShown = temp && u.roundTemp(dew.value) > u.roundTemp(temp.value) ? temp.value : dew.value;
     put('hum.dew', u.writeTemp(dewShown), dewShown, u.speakTemp(dewShown), from(dew));
-    put('hum.comfort', u.comfortWord(dewShown), u.roundTemp(dewShown));
+    put('hum.comfort', u.comfortWord(dewShown, humidity?.value), u.roundTemp(dewShown));
   }
   if (visibility) put('hum.visibility', u.writeDistance(visibility.value), visibility.value, u.speakDistance(visibility.value), from(visibility));
 

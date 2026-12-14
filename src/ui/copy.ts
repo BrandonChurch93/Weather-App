@@ -511,9 +511,13 @@ export const copy = {
     'Hurricane force',
   ],
 
-  /** Row 64, `hum.comfort` by dew point (R41), from the driest to the dampest. */
+  /**
+   * Row 64, `hum.comfort` by dew point (R41), from the driest to the dampest. `damp` is the word of cold air (the
+   * lead's D1680 of Dec 14, 2026): under a dew point of 30° a humidity of 70 percent and over.
+   */
   comfort: {
     dry: 'Dry',
+    damp: 'Damp',
     comfortable: 'Comfortable',
     humid: 'Humid',
     muggy: 'Muggy',
