@@ -328,6 +328,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
       updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: Math.min(Math.max((given.formed ?? 1) / VAPOUR.kept.cover, 0), 1) }, tone: given.tone });
+      // THE BODY BY NIGHT (lab, Dec 14, 2026; settings.ts, `nightLit`): a row that says so takes more of its own light as the night
+      // share of a fixed light falls (the glass's uNight, read and never written): 1 by day, to the bit.
+      if (row.nightLit) { const day = typeof frame.uNight?.value === 'number' ? Math.min(Math.max(frame.uNight.value, 0), 1) : 1; (made.own.uVKind.value as THREE.Vector4).w *= 1 + row.nightLit * (1 - day); }
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;

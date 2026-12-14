@@ -157,6 +157,9 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
   const moved = !!m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number';
   if (m && typeof m.from === 'string' && typeof m.to === 'string' && m.from !== m.to && typeof m.share === 'number') setKind(m.from, u, m.to, m.share);
   else if (a && as !== undefined) setKind(frame.kind, u, as, (1 - clamp01(a.opacity)) ** VAPOUR.kept.asBy);
+  // A kind that names a row in `VAPOUR.kept.goes` goes to that row as its glass goes, by the loosening's power (settings.ts, THE STORM'S
+  // BODY OUT OF ITS GLASS): its own row is fitted to be seen through its dark glass and stands white without it. In its glass, to the bit.
+  else if (a && frame.kind !== undefined && a.glass < 1 && (VAPOUR.kept.goes as Record<string, string | undefined>)[frame.kind] !== undefined) setKind(frame.kind, u, (VAPOUR.kept.goes as Record<string, string>)[frame.kind], (1 - clamp01(a.glass)) ** VAPOUR.kept.looseBy);
   else setKind(frame.kind, u);
   // A body of a kind that is kept in a jar stands looser as its glass goes (settings.ts, THE KEPT BODY LOOSENS): its row's density less
   // `VAPOUR.kept.loose` of itself with no glass left. By the glass alone, so it does not step on the frame the body is first kept. In its glass, and in a move between two kinds, to the bit.
