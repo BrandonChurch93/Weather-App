@@ -16,8 +16,11 @@ describe('cloud-cover', () => {
     expect(VAPOUR.stopLight).toBeGreaterThan(0);
     expect(GLSL).toContain(`if(t > tOut || T < ${f(VAPOUR.stopLight)}) break;`);
     expect(GLSL).toContain(`float Tc = max(T - ${f(VAPOUR.stopLight)}, 0.0) / ${f(1 - VAPOUR.stopLight)};`);
-    expect(GLSL).toContain('return vec4(col, 1.0 - Tc);');
-    expect(GLSL).not.toContain('return vec4(col, 1.0 - T);');
+    // Restated Dec 14, 2026 (lab): the text now holds the answer at a kept body's tone over the cover, so the line that gives the cover
+    // is its own and the answer's fourth is that cover; before, one line read `return vec4(col, 1.0 - Tc);`. The cover is the same number.
+    expect(GLSL).toContain('float cover = 1.0 - Tc;');
+    expect(GLSL).toMatch(/return vec4\(mix\([^;]*, cover\);/);
+    expect(GLSL).not.toContain('float cover = 1.0 - T;'); expect(GLSL).not.toContain('return vec4(col, 1.0 - T);');
   });
 
   it('the model: a body the march stopped in passes nothing, clear glass passes all, and the grade between has no step', () => {

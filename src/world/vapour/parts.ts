@@ -6,7 +6,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
-import { handedOn } from './index';
+import { handedOn, jarredOn } from './index';
 import { JARRED, VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
 import { BANDS, LAYERS, SPILL, SPRAY, VEIL, WISPS, createBandsSheetDrawer, createLayersSheetDrawer, createSpillSheetDrawer, createSpraySheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
@@ -117,7 +117,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         // THE TILT (D1515): a row with `gone` leaves as the camera tilts down to the Map. A pass with no camera of the frame's is level.
         // THE HAND (lab, the lead's D1767 item 3, Dec 14, 2026): and by what the sculpture it streams round is handed on by, the further of the
         // two: the Map takes that seat at one frame with the tilt part of the way.
-        one.given.gone = Math.max(goneOf(row.gone, (pass.frame.camera as { pitchDeg?: number } | undefined)?.pitchDeg), row.gone ? handedOn(pass.frame.objects) : 0);
+        one.given.gone = Math.max(goneOf(row.gone, (pass.frame.camera as { pitchDeg?: number } | undefined)?.pitchDeg), row.gone ? Math.max(handedOn(pass.frame.objects), jarredOn(pass.frame.objects)) : 0); // and by the jars' share (./index.ts, jarredOn; lab, D1745 item 3)
         one.body.draw(pass, bodyModel(object, model), one.given);
         const info = one.body.info(); triangles += info.triangles; draws += info.draws;
       }

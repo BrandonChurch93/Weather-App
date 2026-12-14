@@ -14,7 +14,7 @@ import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
-import { VAPOUR, glassVapourArrival, handedOf, handedOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
+import { VAPOUR, glassVapourArrival, handedOf, handedOn, jarredOn, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyArrivalOf, bodyToneOf, bodyModel, bodyRowsInOrder, bodyShapeOf, goneOf, keptShareOf, registerVapourParts, riseOf, travelOf } from '../src/world/vapour/parts';
 import { JARRED } from '../src/world/vapour/settings';
@@ -1016,5 +1016,30 @@ describe("the vapour in a glass that is handed on (lab, the lead's D1767 item 3,
     expect(handedOn([{ values: { handed: 4 } }])).toBe(1);
     // Fog's bank is the one row of bodies that leaves; the jars' bodies never do.
     expect(VAPOUR.bodies['fog-bank']!.gone).toBeGreaterThan(0); expect(VAPOUR.bodies['jar-puff']!.gone).toBeUndefined();
+  });
+  it("Fog's bank and layers leave with the sculpture where a jar stands in the frame: none of it on Now, what the glass has lost on the way, all of it on Places", () => {
+    const jar = { id: 'places.dome.0', part: VAPOUR.jarred.jar }, bank = { id: 'world.fog', part: 'fog-bank' };
+    const seat = (glass: number, opacity = 1) => ({ id: VAPOUR.jarred.seat, part: 'glass', arrival: { glass, opacity } });
+    expect(jarredOn(undefined)).toBe(0);
+    expect(jarredOn([bank, { id: VAPOUR.jarred.seat, part: 'glass' }])).toBe(0);
+    // No jar: a sculpture that forms or goes kind to kind on Now takes no bank with it.
+    expect(jarredOn([bank, seat(0)])).toBe(0);
+    expect(jarredOn([bank, jar, { id: VAPOUR.jarred.seat, part: 'glass', arrival: null }])).toBe(0);
+    expect(jarredOn([bank, jar, seat(0.6875)])).toBeCloseTo(0.3125, 12);
+    expect(jarredOn([bank, jar, seat(1, 0.25)])).toBeCloseTo(0.75, 12);
+    expect(jarredOn([bank, jar, seat(0)])).toBe(1);
+    expect(jarredOn([bank, jar])).toBe(1);
+    // No step: a glass that goes by a share a frame takes the bank by that share a frame.
+    for (let glass = 1, last = 0; glass >= 0; glass -= 1 / 64) { const now = jarredOn([jar, seat(glass)]); expect(now - last).toBeLessThanOrEqual(1 / 64 + 1e-12); last = now; }
+  });
+  it("the jar's puff is a heap of its own masses: a row along the floor, heads over the gaps between them, its base in shade and its heads under the frame's white", () => {
+    const row = VAPOUR.bodies['jar-puff']!, floor = row.masses!.filter((m) => m[1] < -0.2), heads = row.masses!.filter((m) => m[1] >= -0.2);
+    expect(row.free).toBe(1); expect(row.even).toBeGreaterThan(0);
+    expect(floor.length).toBeGreaterThanOrEqual(4); expect(heads.length).toBeGreaterThanOrEqual(2);
+    // No head straight over a floor mass: one drew a teat under the base (SEEN, Desktop Fog 1 PM, frame 240).
+    for (const head of heads) for (const foot of floor) expect(Math.abs(head[0] - foot[0])).toBeGreaterThan(0.09);
+    // Wider than high, as the approved jar's: the row's reach against the heads' top, in the box's own shares.
+    expect(Math.max(...floor.map((m) => m[0])) - Math.min(...floor.map((m) => m[0]))).toBeGreaterThan(1.4);
+    const kind = kindSet('jar-puff'); expect(kind.bright).toBeLessThan(1); expect(kind.darkBase).toBeGreaterThan(0.7);
   });
 });
