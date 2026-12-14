@@ -352,6 +352,16 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const toById = new Map<string, MovedObject>(to.objects.map((object) => [object.id, object]));
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
+  // LAB ONLY (the lead's D1635, Dec 14, 2026; LAND's ask under D1611): the metres each lifted glass stands up by on this frame, by the
+  // glass's name, and the names handed between two screens (those travel by their own line). What a lifted jar holds is handed up
+  // with its glass below (`withJars`), so every drawer that reads a box of the jar reads it where the jar is.
+  const jarUps = new Map<string, number>(), handedNames = new Set<string>();
+  const upOf = (glass: MovedObject, gone: Share): Share => { jarUps.set(glass.id, glass.box[1] * glass.at.scale[1] * LIFT_HEIGHT_SHARE * gone); return gone; };
+  const withJars = (all: MovedObject[]): MovedObject[] => ([...jarUps.values()].some((up) => up > 0) ? all.map((one) => {
+    if (handedNames.has(one.id)) return one;
+    for (const [glass, up] of jarUps) if (up > 0 && one.id.startsWith(`${glass}.`)) return { ...one, at: { ...one.at, position: [one.at.position[0], one.at.position[1] + up, one.at.position[2]] } };
+    return one;
+  }) : all);
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
@@ -520,12 +530,14 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
       objects.push(chosenBetween(old, one.next, one.way, state.share));
+      handedNames.add(old.id).add(one.next.id);
       continue;
     }
     const lifts = next ? null : liftWay(old, places?.to);
     if (lifts !== null) {
       // LAB ONLY (D1605): over the thing that leaves it the glass is up and clear by the half (`liftsOver`); else the lift as it was.
-      if (lifts < 1) objects.push(liftedBy(old, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts, 'unform'));
+      const gone = upOf(old, liftsOver(old, fromById, toById) ? goneOver(1 - lifts) : lifts);
+      if (lifts < 1) objects.push(liftedBy(old, gone, 'unform'));
       continue;
     }
     const sinks = next ? null : ofTheSea(old, toById, false);
@@ -614,7 +626,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       // LAB ONLY (D1605): over the thing that travels into it the glass comes down in the half after the thing changes hands (`liftsOver`); else the lift as it was.
-      if (lands > 0) objects.push(liftedBy(next, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands, 'form'));
+      const gone = upOf(next, liftsOver(next, toById, fromById) ? goneOver(lands) : 1 - lands);
+      if (lands > 0) objects.push(liftedBy(next, gone, 'form'));
       continue;
     }
     const rises = ofTheSea(next, fromById, false);
@@ -637,5 +650,5 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
-  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects: withJars(objects) };
 }
