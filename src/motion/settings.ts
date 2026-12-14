@@ -283,17 +283,23 @@ export const PLATE_GONE_WAYS = [0.47, 0.57] as const;
  * LAB ONLY (the lead's D1572 a, Dec 14, 2026; kit/FAULTS.md row 594, the ring under the icon): a plate that a crown rises beneath
  * goes out of sight by ITS OWN crown, not on one frame for the seven. By `PLATE_GONE_WAYS` alone the seven went out of sight
  * together over frames 84 to 86 of Now to This Week, and the crowns' tops were at the plates' faces from frames 81 and 82 and over
- * the tall days' plates at 82 and 83: for three to six frames a plate stood as a ring round its crown. Both are shares of the
- * plate's own thickness (its box): the plate is whole while the crown's top is `clearThick` and `softThick` or more under the top
- * of the plate's box, and gone at `clearThick`.
- * D1572 a named the plate's FACE (0.42 of the thickness under the top of the box on Desktop, 0.41 on iPad and iPhone). Drawn so
- * (0.5 and 0.75, the lab's f80bf7a79) the plate was gone at frame 81 and the crown was not yet glass that is seen: one to four
- * frames with nothing seen under the icon (tests/stage-rise.test.ts, line 91, red on the three sizes). DECIDED BY STAGE, to be
- * ruled: the plate's TOP. The plate starts to go as the crown's top comes to its face and is gone as the crown's top comes level
- * with its rim, so the crown is seen (2.8 mm up or more) on every frame the plate is under a quarter of itself.
+ * the tall days' plates at 83 and 84: for three to six frames a plate stood as a ring round its crown. The plate is seen by how
+ * far its crown's top still is under the top of its own box, in metres: whole at `softM` less `overM` under, gone when the
+ * crown's top stands `overM` OVER the plate's top.
+ * Three forms were measured (tests/stage-rise.test.ts, line 91: glass that is seen under the icon on every frame; KEEPER's
+ * tests/motion-stage.test.ts, lines 825 and 841: a plate comes or goes by a quarter of its opacity a frame at most):
+ * 1. D1572 a's own words, gone by the frame the crown's top is at the plate's FACE (0.5 and 0.75 of the thickness; the lab's
+ *    f80bf7a79): the plate is gone at frame 81 and the crown is not yet glass that is seen, one to four frames with nothing seen
+ *    under the icon (line 91 red on the three sizes).
+ * 2. Gone as the crown's top comes level with the plate's rim, over 0.4 of the thickness (the lab's 66e7751c3): the fade is two
+ *    frames for the tall days and its last step is 0.35 to 0.58 of the plate (lines 825 and 841 red).
+ * 3. This one. The crowns close on their plates by up to 2.6 mm a frame, so 10.4 mm is four frames at the fastest and no step
+ *    is over a quarter; the plate is a quarter of itself as the crown's top comes level with its top and is gone a frame later.
+ *    The cost, said: the plate is still seen, at a quarter of itself or less, for one frame with the crown's top over its top
+ *    (two frames for the two short days). DECIDED BY STAGE, to be ruled by the lead, KEEPER and FAMILY.
  * `PLATE_GONE_WAYS` still stands: a plate is seen by the lesser of the two.
  */
-export const PLATE_GONE_BY_CROWN = { clearThick: 0.05, softThick: 0.4 } as const;
+export const PLATE_GONE_BY_CROWN = { overM: 0.0026, softM: 0.0104 } as const;
 /**
  * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
  * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the
