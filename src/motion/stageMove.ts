@@ -429,7 +429,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           const held = HELD_ACROSS.find((one) => one.traveller === pair.traveller);
           const leaving = held ? numberIn(held.held, old.id) !== null : false;
           const across = held ? acrossBy(pair.traveller, leaving) : null;
-          pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1)!, line: leaving ? fromSea(way) : 1 - fromSea(1 - way), leaving, row: held! } });
+          // LAB (row 629, the lead's D1429 item 5): its line up runs on the way of what rises beneath the thing it is held on, which may start later than its own way across.
+          const riser = held ? OF_THE_SEA.find((one) => one.beneath === held.on) : undefined, up = (riser ? wayOf(riser.traveller) : null) ?? way;
+          pairs.set(old.id, { next, way, held: across === null ? null : { across, sized: acrossBy(pair.traveller, leaving, 1)!, line: leaving ? fromSea(up) : 1 - fromSea(1 - up), leaving, row: held! } });
           carriedTo.add(next.id);
           break;
         }
@@ -512,10 +514,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       // way's first frame, less the share a held thing leaves it by (`acrossOf`), so what is held stands over it and over the crown
       // both, and the pair and the crown go across by the traveller's whole way (main's places at every frame).
       const above = thing.beneath === null ? OF_THE_SEA.find((one) => one.beneath === thing.id) : undefined, top = above ? other.get(idOf(above.id, number)) : undefined;
-      const topWay = top ? wayOf(above!.traveller) : null, lag = topWay === null ? null : acrossBy(above!.traveller, !rising)!;
+      const leads = HELD_ACROSS.find((one) => one.on === thing.id || one.on === thing.beneath); // LAB (row 629): across the ground the pair goes by the way of what is held on it, not by the riser's own, which may start later
+      const topWay = top ? (leads ? wayOf(leads.traveller) : null) ?? wayOf(above!.traveller) : null, lag = topWay === null ? null : acrossBy(above!.traveller, !rising)!;
       const goes = (k: 0 | 2): number => (lag === null ? at[k] : rising ? mix(top!.at.position[k], at[k], topWay! + (1 - lag)) : mix(at[k], top!.at.position[k], topWay! - lag));
       const x = goes(0), z = goes(2);
-      return { way, across: way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, -tall / 2 - deep - (typeof over === 'number' ? over : 0), z], gone: thing.goneWays ?? null, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
+      return { way, across: (beneath && leads ? wayOf(leads.traveller) : null) ?? way, here: lag === null ? object.at.position : [x, object.at.position[1], z], under: [x, -tall / 2 - deep - (typeof over === 'number' ? over : 0), z], gone: thing.goneWays ?? null, rest: lag === null || (x === at[0] && z === at[2]) ? null : [at[0], at[2]] };
     }
     return null;
   };
