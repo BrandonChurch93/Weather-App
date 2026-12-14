@@ -109,8 +109,14 @@ function wrongs(frame: FrameLayout, values: Values): string[] {
  * hour sculpture's box there is less room than the 45 px three lines take, so the type's box enters the hero's box (by
  * under half a px; the hero's box is wider than its ink). The word NOW was the other thing pinned as it stood; it is
  * seated by rule now and its own pin is tests/now-word-seat.test.ts.
+ *
+ * RESTATED, Dec 13, 2026 (was 6 on the two short phones): five first hours, 2, 4, 6, 8 and 10 PM. The sixth was 12 AM,
+ * where this file moves the clock ten hours past a report of 61 degrees and the hero wore the forecast's "Feels like
+ * 56" beside it. By fault row 606 the forecast's feels like is shown only beside a reading the forecast agrees with,
+ * so at 12 AM the hero has no second line, its box is 141 px wide and not 228.4, and it ends left of the type at
+ * twelve. Nothing moved: the type at twelve and the hero's foot stand where they stood (MEASURED on both trees).
  */
-const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 6, '375 x 667': 6 };
+const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 5, '375 x 667': 5 };
 const TIGHT_MOST = 0.5;
 
 describe('the hours named on iPhone stand clear and inside the margins at every first hour', () => {
