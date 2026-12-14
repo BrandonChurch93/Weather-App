@@ -475,7 +475,7 @@ export const RAIN = {
     // multiple of `cover`. As they stand the iPad draws 0.45 / 0.38 / 0.38 px of white and the iPhone 0.41 / 0.44 /
     // 0.45 to its picture's 0.48 / 0.52 / 0.45. The lines still measure 2.2 to 2.6 px wide to the pictures' 3.2 and
     // over: the card's pin (tests/rain-short.test.ts) holds the width under 0.68.
-    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.36 }, /* LAB (row 503): iphone 0.6 stands on main */ layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    layoutWide: { desktop: 1.0, ipad: 0.66, iphone: 0.6 }, layoutCover: { desktop: 1.0, ipad: 0.5, iphone: 0.7 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
     // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
     // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
     // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
@@ -686,9 +686,9 @@ export const RAIN_LAB503: Partial<Record<'desktop' | 'ipad' | 'iphone', Record<s
     'streak.speckSize.0': 0.45, 'streak.speckSize.1': 0.75, ringedMostMph: 7,
     'lead.ownLight.share': 1, 'lead.ownLight.least': 0.15, 'lead.ownLight.skew': 2.0, 'lead.ownLight.light': 1.0, // L7b: two threads in three dim, one in ten bright, as the picture's
     // L22b: one unbroken dim hairline (no wide parts, no tie), and the flecks ride on it
-    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 10, 'lead.parts.knot.light': 0.40, 'lead.parts.knot.longFloors': 1.2, 'lead.card': 26.7, /* L45a: the long thread's card is main's in px again (16 at width 0.6), so the soft side shows */ 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
+    'lead.parts.knot.share': 1.0, 'lead.parts.knot.wide': 6, 'lead.parts.knot.light': 0.40, /* L54a: the fleck's width in px as it was, on main's thread width 0.6 */ 'lead.parts.knot.longFloors': 1.2, 'lead.parts.knot.longBy.0': 0.3, 'lead.parts.knot.longBy.1': 2.0,
   },
-  ipad: {}, // no lab number yet: the page is main's to the bit; a lab knob reaches it
+  ipad: { 'lead.sky': 17, 'layoutZenith.ipad': -3.2, 'lead.core.floorPx': 0.9, 'lead.core.skirtPx': 2.5, 'lead.core.soft': 0.25 }, // L54P: colour and softness only, main's own string plan
 };
 const labFor = new Map<string, typeof RAIN>();
 /** LAB ONLY: RAIN as one layout reads it: RAIN itself, or a copy with the layout's lab numbers laid over it (a lab knob still wins). */
