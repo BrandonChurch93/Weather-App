@@ -47,6 +47,8 @@ export interface DustEventsNow {
   clear: number;
   /** How much more dust runs, as a share of it (0: as the wind alone gives it). */
   more: number;
+  /** The share of a running lull's length that is gone (0: none runs). */
+  through: number;
   /** How many lengths ahead of the cycle's own place a stream of `count` whole lengths a cycle stands (behind where less than 0). */
   ahead: (count: number) => number;
 }
@@ -54,14 +56,14 @@ export interface DustEventsNow {
 /** What the frame's running events ask of the dust. Under reduced motion no gust is read (MOTION 3.15), should one be given. */
 export function dustEvents(events: readonly Running[] | undefined, reducedMotion: boolean): DustEventsNow {
   const E = DUST_EVENTS, running = (events ?? []).filter((event) => !event.waiting && (event.name === E.lull.name || (event.name === E.gust.name && !reducedMotion)));
-  let plume = 0, clear = 0, more = 0;
+  let plume = 0, clear = 0, more = 0, through = 0;
   for (const event of running) {
     if (event.name === E.gust.name) { const stands = eventStands(event.share, E.gust.ease); plume = Math.max(plume, E.gust.plume * stands); more = Math.max(more, E.gust.more * stands); }
-    else clear = Math.max(clear, E.lull.clear * eventStands(event.share, E.lull.ease));
+    else { clear = Math.max(clear, E.lull.clear * eventStands(event.share, E.lull.ease)); through = Math.max(through, unit(event.share)); }
   }
   const ahead = (count: number): number => running.reduce((sum, event) => {
     const form = event.name === E.gust.name ? E.gust : E.lull;
     return sum + eventWhole(count, form) * eventGone(event.share, form.ease);
   }, 0);
-  return { plume, clear, more, ahead };
+  return { plume, clear, more, through, ahead };
 }

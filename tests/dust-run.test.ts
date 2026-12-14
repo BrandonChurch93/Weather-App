@@ -502,6 +502,23 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float onCurl = max(-vOff, 0.0);');
   });
 
+  it('carries its torn plumes off in a lull and grows them back from the curl, with bare air between; nothing of them fades where it stands', () => {
+    const C = RUN.dark.carried;
+    // The near end is past the far end no later than the lull's clearest instant, and the plume grows back after it.
+    expect(C.off).toBeGreaterThan(0);
+    expect(C.off).toBeLessThanOrEqual(0.5);
+    expect(C.back).toBeGreaterThan(0);
+    expect(C.off + C.back).toBeLessThanOrEqual(1);
+    expect(C.grow).toBeGreaterThanOrEqual(1);
+    expect(C.soft).toBeGreaterThan(0);
+    expect(C.thin).toBeGreaterThanOrEqual(0);
+    expect(C.thin).toBeLessThan(1);
+    expect(RUN.dark.lull).toBe(1);
+    // The front wears the dust down (the smoke's own measure); what the plume hides is not thinned by the lull.
+    expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, carried * (body + ');
+    expect(RUN_FRAG).toContain(' * uRunPlumeHere, 0.0, 1.0);');
+  });
+
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
     expect(RUN.speck.pale).toBeGreaterThan(0.5);
     expect(RUN.speck.pale).toBeLessThan(1);
