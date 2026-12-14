@@ -113,9 +113,13 @@ export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons
  * gone in one frame at the half. By the arrival alone: whole where no glass is clear, nothing where all of it is, and nothing
  * for any object that is not the body's box under a cloud.
  */
-export function lumpCover(one: WorldObject): number {
+export function lumpCover(one: WorldObject, hand = false): number {
   const arrival = one.arrival;
-  return one.part === DOME_WEATHER && one.values.piece === 'body' && arrival?.way === 'cloud' ? Math.min(1, Math.max(0, arrival.vapour * (1 - arrival.glass) * arrival.opacity)) : 0;
+  // Both ends of the hand: the jar's body box, and the sculpture the stage hands it to or takes it from (the part `glass`,
+  // and only with `hand`: the frame holds jars, so it is that hand and no change of kind on Now, which clouds the same way),
+  // so the one lump stands over the half of the way and no frame changes hands bare.
+  const ours = (one.part === DOME_WEATHER && one.values.piece === 'body') || (hand && one.part === 'glass');
+  return ours && arrival?.way === 'cloud' ? Math.min(1, Math.max(0, arrival.vapour * (1 - arrival.glass) * arrival.opacity)) : 0;
 }
 
 /**
@@ -123,9 +127,9 @@ export function lumpCover(one: WorldObject): number {
  * box one wide and one high about its middle; the drawer turns it to the eye and gives it the body's box, so one body serves
  * every size the stage hands on. Drawn by the valleys' program as the air is.
  */
-export function lumpMesh(): ValleyRibbons {
+export function lumpMesh(masses: readonly (readonly number[])[] = JARS.lump.masses): ValleyRibbons {
   const L = JARS.lump, n = L.steps, position: number[] = [], across: number[] = [], index: number[] = [];
-  for (const [x, y, reach, cover] of L.masses) {
+  for (const [x = 0, y = 0, reach = 0, cover = 0] of masses) {
     const first = position.length / 3;
     const whole = Math.sqrt(1 - Math.sqrt(cover));
     position.push(x / 2, y / 2, 0); across.push(whole);
@@ -137,7 +141,7 @@ export function lumpMesh(): ValleyRibbons {
     }
   }
   const at = new Float32Array(position);
-  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: L.masses.length };
+  return { position: at, middle: at, along: new Float32Array(at.length), across: new Float32Array(across), index: new Uint32Array(index), pieces: masses.length };
 }
 
 /** A number from 0 to 1 told by a drop's number and a second one alone: the same every time (no chance in it). */
@@ -188,9 +192,9 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     return drops;
   };
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
-  /** The lump of vapour, one body for every jar and size: made where there is none. */
-  let lump: ValleysDrawn | undefined;
-  const lumpOf = (): ValleysDrawn => (lump ??= drawValleys(context.renderer, lumpMesh(), { widthM: 0, liftM: 0, cuts: 1, colour: JARS.lump.colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.most }));
+  /** The lump of vapour, its dark rounds and its lit top, the same two bodies for every jar and size: made where there are none. */
+  let lump: readonly ValleysDrawn[] | undefined;
+  const lumpOf = (): readonly ValleysDrawn[] => (lump ??= [[JARS.lump.masses, JARS.lump.colour] as const, [JARS.lump.light.masses, JARS.lump.light.colour] as const].map(([masses, colour]) => drawValleys(context.renderer, lumpMesh(masses), { widthM: 0, liftM: 0, cuts: 1, colour, gain: 1, leastPx: 1, over: true, most: JARS.lump.most })));
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
   const boltOf = (one: WorldObject, here: number) => {
@@ -225,11 +229,16 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
         dropsOf(jar).draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1;
       }
       // The chosen place's weather under its cloud (row 610): the lump in the body's box as the stage hands it on, turned to the eye.
-      if (light) for (const one of pass.objects) {
-        const cover = lumpCover(one);
+      const hand = jars(pass.frame.objects).length > 0;
+      if (light) for (const one of pass.frame.objects) {
+        const cover = lumpCover(one, hand);
         if (cover <= 0) continue;
-        const [x, y, z] = one.at.position;
-        lumpOf().draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).scale(size3.set(one.box[0], one.box[1], 1)).setPosition(x, y, z), cover, undefined, light); draws += 1;
+        const [x, y, z] = one.at.position, wide = one.box[0] * one.at.scale[0], high = one.box[1] * one.at.scale[1];
+        // Nearer the eye than the thing it covers by a share of its width, so the sculpture's own depth does not cut it.
+        const away = Math.hypot(eye.x - x, eye.y - y, eye.z - z) || 1, near = (JARS.lump.nearer * wide) / away;
+        model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).scale(size3.set(wide, high, 1)).setPosition(x + (eye.x - x) * near, y + (eye.y - y) * near, z + (eye.z - z) * near);
+        // The dark rounds, then the lit top over them.
+        for (const body of lumpOf()) { body.draw(pass.camera, model, cover, undefined, light); draws += 1; }
       }
       // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
       for (const one of struck(pass.objects)) {
@@ -245,13 +254,13 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     warmBuffers(_renderer, _layout, frame) {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
       for (const jar of jars(frame?.objects ?? [])) if (dropsOf(jar).warm()) return true;
-      if (lumpOf().warm()) return true;
+      for (const body of lumpOf()) if (body.warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next, 1).scene);
       return true;
     },
     info: () => ({ draws, lights }),
-    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); lump?.dispose(); },
+    dispose: () => { bolts.forEach((bolt) => bolt.dispose()); airs.forEach((air) => air.dispose()); lump?.forEach((body) => body.dispose()); },
   };
 };

@@ -727,7 +727,14 @@ export const JARS = {
   // half widths, y in its half heights), its reach in half widths and its cover at its middle; `tall`: a round's height by its
   // width, in the box's own measures; `core`: the share of a round's reach that is as whole as its middle; `steps`: the corners of a round; `colour` and `most`: as the fog's body (JARS.air).
   // Working numbers of a first form, no picture's.
-  lump: { masses: [[-0.6, -0.2, 0.38, 0.95], [-0.2, -0.3, 0.42, 0.95], [0.25, -0.3, 0.42, 0.95], [0.62, -0.2, 0.36, 0.95], [-0.3, 0.2, 0.4, 0.95], [0.1, 0.33, 0.42, 0.95], [0.42, 0.13, 0.34, 0.9]], tall: 1.4, core: 0.55, steps: 24, colour: [2, 2, 2.1], most: 1.7 },
+  // `light`: the rounds of its lit top and their colour, laid over the others (the sculpture's lump stands pale above and dark below).
+  lump: {
+    masses: [[-0.7, -0.3, 0.28, 0.95], [-0.32, -0.38, 0.36, 0.95], [0.12, -0.38, 0.38, 0.95], [0.52, -0.34, 0.32, 0.95], [0.78, -0.26, 0.2, 0.9], [-0.15, 0.02, 0.36, 0.95], [0.3, -0.06, 0.3, 0.9]],
+    light: { masses: [[-0.2, 0.28, 0.3, 0.9], [-0.05, 0.5, 0.2, 0.9], [0.1, 0.16, 0.22, 0.6]], colour: [4.2, 4.2, 4.3] },
+    tall: 1.4, core: 0.7, steps: 24, colour: [1.5, 1.5, 1.6], most: 1.7,
+    // `nearer`: how far before the thing's middle it stands toward the eye, a share of its width (working).
+    nearer: 0.6,
+  },
   drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;
 

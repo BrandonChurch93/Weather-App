@@ -320,18 +320,22 @@ describe('what stands inside the jars of Places', () => {
     // The fall's box and any other part: nothing.
     expect(lumpCover(body(cloud(0), 'fall'))).toBe(0);
     expect(lumpCover(body(cloud(0), 'body', 'domes'))).toBe(0);
+    // The sculpture's end of the hand: only where the frame holds jars, so no change of kind on Now draws it.
+    expect(lumpCover(body(cloud(0), 'body', 'glass'))).toBe(0);
+    expect(lumpCover(body(cloud(0), 'body', 'glass'), true)).toBe(1);
+    expect(lumpCover(body(cloud(0), 'body', 'domes'), true)).toBe(0);
     // The body: one round a mass, in a box one wide and one high about its middle, whole by its cover over each core and nothing at every rim.
-    const mesh = lumpMesh(), L = JARS.lump, each = 2 * L.steps + 1;
-    expect(mesh.pieces).toBe(L.masses.length);
-    expect(mesh.position.length / 3).toBe(L.masses.length * each);
-    expect(mesh.index.length / 3).toBe(L.masses.length * L.steps * 3);
-    for (let i = 0; i < mesh.position.length / 3; i++) {
+    const L = JARS.lump, each = 2 * L.steps + 1;
+    expect(lumpMesh().pieces).toBe(L.masses.length);
+    for (const masses of [L.masses, L.light.masses]) for (let mesh = lumpMesh(masses), i = 0; i < mesh.position.length / 3; i++) {
+      expect(mesh.position.length / 3).toBe(masses.length * each);
+      expect(mesh.index.length / 3).toBe(masses.length * L.steps * 3);
       expect(Math.abs(mesh.position[i * 3]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
       expect(Math.abs(mesh.position[i * 3 + 1]!), `${i}`).toBeLessThanOrEqual(0.5 + 1e-6);
       expect(mesh.position[i * 3 + 2]).toBe(0);
       const soft = 1 - mesh.across[i]! ** 2, cover = soft * soft;
       // A mass's middle and its core's rim (every second corner after the middle) are whole by its cover; its own rim is nothing.
-      if (i % each === 0 || (i % each) % 2 === 1) expect(cover, `${i}`).toBeCloseTo(L.masses[Math.floor(i / each)]![3]!, 5); else expect(cover, `${i}`).toBe(0);
+      if (i % each === 0 || (i % each) % 2 === 1) expect(cover, `${i}`).toBeCloseTo(masses[Math.floor(i / each)]![3]!, 5); else expect(cover, `${i}`).toBe(0);
     }
   });
 });
