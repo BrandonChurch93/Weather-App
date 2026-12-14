@@ -450,7 +450,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('* feather;');
     // Since Dec 13, 2026 its dark is strands about that line, not the band itself (was: '(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))'): the first bent by the widest billow and the next, a lesser second beside it.
     expect(RUN_FRAG).toContain('float bent = sy + uRunSmokeOff + uRunStrand.x / wider * (f1 - 0.5 + uRunTear.w * (f2 - 0.5));');
-    expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));');
+    expect(RUN_FRAG).toContain('float near = max(1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(bent)), uRunStrand.w * (1.0 - clumped) * (1.0 - smoothstep(uRunSmokeForm.z * wider, uRunSmokeForm.w * wider, abs(second))));');
     const T = S.strand;
     expect(T.bend).toBeGreaterThan(0);
     expect(T.lesser).toBeGreaterThan(0);
@@ -561,7 +561,7 @@ describe("the dust's run along the glass", () => {
     expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
     expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
     expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunTravel.y, fract(chip * 57.0) * fract(chip * 57.0));');
-    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser));');
+    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.3, chipSize, length(inChip + (fract(chip * vec2(91.0, 37.0)) - 0.5) * (1.0 - chipSize - chipSize)))) * feather * (1.0 - lesser));');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
