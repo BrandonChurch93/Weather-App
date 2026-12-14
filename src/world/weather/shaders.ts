@@ -191,10 +191,11 @@ void main(){
   seen *= mix(1.0, mix(uSpeck.x, uSpeck.y, safePow(fract(aSlot2.z * 11.3 + 0.27), uSpeckSkew.x)), speckOnly);
   // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
   // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
-  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(mm * 0.001 / lineW, 1.0);
+  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(mm * 0.001 / lineW, 1.0); float cardLine = lineW;
   if (boxed && uBoxOwn.y > 0.0) lineW *= 1.0 + (uBoxLay.z - 1.0) * boxedBy; // a boxed miniature's line is this many times as wide, by layout (RAIN.box.layoutLine; LAB, row 625)
   // The card holds the long streak's line with its soft edge: it is never narrower than this many of its widths.
-  float wdt = max(seen / uEdge, lead * uLead.w * lineW);
+  float wideLine = lineW; if (boxed && uBoxOwn.y > 0.0) lineW = mix(lineW, cardLine, uBoxLay.w); // where a miniature's dashes vary, its card keeps the width of the line before it was widened, so a wide line does not ask a long card (RAIN.box.layoutVary; LAB, row 625)
+  float wdt = max(seen / uEdge, lead * uLead.w * lineW); lineW = wideLine;
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
   // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
   // A speck is a small drop: it shows this share of the way the open shutter draws a heavy one (small drops fall
