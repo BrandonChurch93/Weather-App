@@ -33,5 +33,10 @@ export const ICON_SIDE_SHARE = 1.15;
  * ours on main 5bde33d2: 0.94, 1.12 and 1.16. iPad's pitch is 138 px, so an icon of 96 px leaves 42 px between two. iPhone keeps its
  * share (its pitch of 51 px leaves room for no more) and Desktop is not asked here.
  */
-export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: 1.5, iphone: ICON_SIDE_SHARE };
+/**
+ * LAB CELL (the lead's D1440 item 2, Dec 13, 2026; lands nowhere): Desktop's own share. READ on main 14579702b with the pillar's true 149 px:
+ * the five days that are not a lone sun stand at 1.15, 1.21, 1.12, 1.13 and 1.07 of the pillar at share 1.15; at 1.5 they come to 1.50, 1.57,
+ * 1.46, 1.47 and 1.39, all inside 1.37 to 1.60 (approved Desktop 03 reads 1.47, 1.57, 1.56, 1.34 and 1.55 the same way).
+ */
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: 1.5, ipad: 1.5, iphone: ICON_SIDE_SHARE };
 export const ICON_GAP_SHARE = 0.35;
