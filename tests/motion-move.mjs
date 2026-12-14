@@ -4,21 +4,26 @@
 // the end of the move is the arrived address drawn alone; through a size move the frame follows.
 // Saves the start, the middle and the end side by side under out/looks/motion/.
 //
-// IN PARTS (the lead's ruling of 4:02 AM MT, Dec 8, 2026): node tests/motion-move.mjs --part 1 | --part 2
+// IN PARTS (the lead's ruling of 4:02 AM MT, Dec 8, 2026; three since the lead's D1596 of Dec 14, 2026):
+// node tests/motion-move.mjs --part 1 | --part 2 | --part 3
 // On the two cores and the software card a draw of this page takes about 12 s, and the whole did not end inside its 45
 // minutes (MEASURED Dec 8 on tree 34 at 3580d0ed: NOT DONE at 2,700 s with the bow and the fade not yet run). With no
 // `--part` the file runs whole, as before. With one, it runs that part on a page of its own, under the same 45 minutes:
-//   part 1, the moves: the move drawn twice, its ends, the size moves, a jump's and a size frame's time, the film's two
-//           moves, place to place and what travels (to `placesAndNow`). It writes the record and the start, middle, end look.
+//   part 1, the moves: the move drawn twice, its ends, the size moves, a jump's and a size frame's time. It writes the
+//           record and the start, middle, end look.
 //   part 2, the rest: the portfolio loop, the camera's own life, the film's hours, `ahead`, a recorded day, the events,
 //           the bow, the reduced-motion fade, and the two lines of the page (threw nothing, called nothing outside).
-// Every check line of the whole is in one part and in one only, and none is changed. Part 1's page is closed before the
-// page's two lines are reached, so it says in a line of its own what its page threw and called outside, and is red by it:
-// that line is the part's own, not one of the whole's check lines, is printed apart from them (no `ok` or `FAIL` before it)
-// and is not counted among them, so the two parts' counts of check lines add to the whole's.
-// Each run ends with its own count line and exit code: 0 green, 1 a line failed, 2 a `--part` that is neither, 3 NOT DONE.
+//   part 3, the film's moves and what travels: the film's two moves, place to place, and what travels from the old screen
+//           to the new (to `placesAndNow`). It lays the film's two moves into the record.
+// Part 3 was the end of part 1 until Dec 14, 2026: on main 304ddf4d part 1 stopped on the limit at 2,700 s with Now to an
+// instrument and Places and Now not reached (TOOLS, MEASURED, one run). None of its lines reads what part 1 made.
+// Every check line of the whole is in one part and in one only, and none is changed. Part 1's page and part 3's are closed
+// before the page's two lines are reached, so each says in a line of its own what its page threw and called outside, and is
+// red by it: that line is the part's own, not one of the whole's check lines, is printed apart from them (no `ok` or `FAIL`
+// before it) and is not counted among them, so the three parts' counts of check lines add to the whole's.
+// Each run ends with its own count line and exit code: 0 green, 1 a line failed, 2 a `--part` that is none of them, 3 NOT DONE.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -49,16 +54,19 @@ mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
 const LIMIT_MINUTES = 45;
-/** The part asked for: '1', '2', or null for the whole. */
+/** The part asked for: '1', '2', '3', or null for the whole. */
 const PART = arg('part', null);
-if (PART !== null && PART !== '1' && PART !== '2') {
-  console.error(`motion-move: --part ${PART} is no part of this file; it is 1 (the moves), 2 (the rest), or left out for the whole`);
+if (PART !== null && PART !== '1' && PART !== '2' && PART !== '3') {
+  console.error(`motion-move: --part ${PART} is no part of this file; it is 1 (the moves), 2 (the rest), 3 (the film's moves and what travels), or left out for the whole`);
   process.exit(2);
 }
 const { failures, check: said, sinceS } = steps(LIMIT_MINUTES);
 /** The check lines written by this run, for its count line; each is said by the steps' own `check`, unchanged. */
 let lines = 0;
 const check = (ok, text) => { lines += 1; said(ok, text); };
+/** The recorded day asked of the build (kit/FAULTS.md row 579), and the loads of it this run was refused. */
+const REFUSED_ID = '20261205T0639Z';
+let refusedLoads = 0;
 
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, format);
@@ -72,7 +80,7 @@ await withApp(async ({ browser, origin }) => {
     return window.drawn.pixelHash();
   }, [address, bars]);
   // PART 1, the moves. Its lines stand as they stood, at their old indent, so that the commit of the split shows none of them changed.
-  const moves = PART === '2' ? null : await (async () => {
+  const moves = PART === '2' || PART === '3' ? null : await (async () => {
   const move = { from, to, startedAtBars: STARTED_AT_BARS };
   const first = await draw(move, STARTED_AT_BARS);
   const named = first.info.move;
@@ -118,7 +126,14 @@ await withApp(async ({ browser, origin }) => {
   check(px(sizes[0].width) === config.sizes.iphone.width && px(sizes[2].width) === config.sizes.ipad.width, 'a size move starts at the left size and ends at the arrived size');
   check(px(sizes[1].width) > px(sizes[0].width) && px(sizes[1].width) < px(sizes[2].width), 'and its middle is between the two');
   // D58 at a boundary (R04): inside a size move the layout is the one of the pane's width of the instant, with 24 px of give, both ways.
-  for (const [left, arrived, at] of [['1260x792', '1340x792', 1324], ['1340x792', '1260x792', 1276]]) {
+  // THE NINE INSTANTS LIE ACROSS THE ROOM, the 2 beats in which the frame travels (the lead's D1443 of Dec 13, 2026). On Now a step
+  // between the iPad's layout and Desktop's is a move in which the hour ring arrives or leaves (src/motion/mover.ts, `moveBetween`;
+  // src/motion/moves.ts, `sizeMove`; src/motion/settings.ts, `SIZE_RING`: 6 beats whatever shorter length is handed, the room 2 of
+  // them, written Dec 10, 2026, in dc3f5333 and on main since Dec 11, f1496c8d): the room is the move's first 2 beats where the ring
+  // arrives (to the iPad's layout) and its last 2 where it leaves (to Desktop's). The line was written Dec 5 for a move of 2 beats and read the first 2 beats both ways, so to Desktop it
+  // read nine instants before the frame had begun to travel (1260 px wide and the iPad's layout at every one). `roomFromBeats`: the
+  // beat of the move the room begins on. The rule and its line are as they were.
+  for (const [left, arrived, at, roomFromBeats] of [['1260x792', '1340x792', 1324, 4], ['1340x792', '1260x792', 1276, 0]]) {
     const across = { from: `/now?size=${left}`, to: `/now?size=${arrived}`, startedAtBars: 17, lengthBeats: 2 };
     const seen = [];
     for (let i = 0; i <= 8; i += 1) {
@@ -126,7 +141,7 @@ await withApp(async ({ browser, origin }) => {
         await window.drawn.setMove(m, null, t);
         const format = window.drawn.info().format;
         return { width: format.width, layout: format.layout };
-      }, [across, 17 + (i / 8) * 0.5]));
+      }, [across, 17 + roomFromBeats / 4 + (i / 8) * 0.5]));
     }
     const changes = seen.filter((one, i) => i > 0 && one.layout !== seen[i - 1].layout);
     const up = at === 1324;
@@ -134,6 +149,22 @@ await withApp(async ({ browser, origin }) => {
     const after = seen.filter((one) => (up ? one.width >= at : one.width <= at));
     check(changes.length === 1 && before.every((one) => one.layout === seen[0].layout) && after.every((one) => one.layout === seen[8].layout) && seen[0].layout !== seen[8].layout,
       `a size move ${left} to ${arrived}: the layout changes once, ${seen[0].layout} to ${seen[8].layout}, at the first instant ${up ? 'at or past' : 'at or under'} ${at} px (drawn at ${changes.map((one) => one.width).join(', ')} px; widths ${seen.map((one) => one.width).join(' ')})`);
+    // BEFORE THE ROOM NOTHING OF THE FRAME HAS MOVED (the lead's D1446 of Dec 13, 2026, term 2): where the room is not the move's first
+    // beats (to Desktop's layout), at each whole beat before the room's first the frame is the left size's, to the px, in the left
+    // layout, with the move in hand; and the room's own first instant, the first of the nine above, stands the same.
+    if (roomFromBeats > 0) {
+      const held = [];
+      for (let beat = 0; beat < roomFromBeats; beat += 1) {
+        held.push(await app.page.evaluate(async ([m, t]) => {
+          await window.drawn.setMove(m, null, t);
+          const info = window.drawn.info();
+          return { width: info.format.width, height: info.format.height, layout: info.format.layout, moving: info.move !== null };
+        }, [across, 17 + beat / 4]));
+      }
+      const [wide, high] = left.split('x').map(Number);
+      check(held.every((one) => one.width === wide && one.height === high && one.layout === seen[0].layout && one.moving) && seen[0].width === wide && seen[0].layout === held[0].layout,
+        `a size move ${left} to ${arrived}: before the room, at beats ${held.map((one, beat) => beat).join(', ')} of the move and at the room's first instant, the frame stands ${wide} by ${high} px in the layout it left, the move in hand (${[...held, seen[0]].map((one) => `${one.width}${one.height === undefined ? '' : ` x ${one.height}`} ${one.layout}${one.moving === false ? ' no move' : ''}`).join('; ')})`);
+    }
   }
   // The world is kept through a change of size and of address: back at the first address and size, the first picture, to the pixel.
   const back = await alone(`${from}${from.includes('?') ? '&' : '?'}size=desktop`, instants.start);
@@ -147,6 +178,10 @@ await withApp(async ({ browser, origin }) => {
   for (let i = 0; i <= 30; i += 1) await app.page.evaluate(([m, t]) => window.drawn.setMove(m, null, t), [step, 15 + (i / 30) * 0.5]);
   const stepMs = Number(process.hrtime.bigint() - stepBegan) / 1e6 / 31;
   console.log(`a frame of a size move (setMove, a new size each frame): ${stepMs.toFixed(1)} ms each over 31`);
+  return { lengthBars, instants, hashes, sizes, named };
+  })();
+  // PART 3, the film's moves and what travels. Its lines stand as they stood in part 1, at their old indent; none reads what part 1 made.
+  const travels = PART === '1' || PART === '2' ? null : await (async () => {
   // Two of the film's six moves, with the numbers `filmState(frame).move` gives for them (src/film/moves.ts, measured by the film's builder):
   // a size step and a kind change on the desk. Each instant twice, another drawn between; after its end the move draws `to`.
   const FILM_MOVES = [
@@ -162,8 +197,31 @@ await withApp(async ({ browser, origin }) => {
     for (const bars of [...at].reverse()) secondPass.unshift((await draw(one.move, bars)).hash);
     check(firstPass.every((hash, i) => hash === secondPass[i]), `the film's ${one.name}: six instants drawn twice, in two orders, give the same pixels`);
     check(new Set(firstPass.slice(0, 5)).size === 5, `the film's ${one.name}: its five instants from start to end are five pictures`);
-    check((await alone(one.move.to, at[5])) === firstPass[5] && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end it is the arrived address drawn alone at that later time, and the weather has moved on`);
-    check((await alone(one.move.to, at[4])) === firstPass[4], `the film's ${one.name}: its end is the arrived address drawn alone`);
+    // A FAIR COMPARE (the lead's D1600 item 5, Dec 14, 2026, 1:35 AM MT). kit/spec/MOTION.md, 9.2: "Events are held off during a move and start again on the first beat after it." So the arrived
+    // address drawn alone, a history with no move, may carry an event of the schedule that the move held off: at the kind change's end `aurora.surge`, started on
+    // bar 25 inside the move, stands at half its way in the Moon's glass of the address alone and not in the move's frame (MEASURED on the build of 81268f63, Desktop: 173,622 px at the end,
+    // 153,746 px half a length after it, none by more than 22 of 255). As tests/motion-start.mjs proves a start: where the schedule's events of the two draws are the same the two pictures are compared as
+    // they stand, the line as it stood; where they are not, with the schedule held off on both (`setCues([])`, as the film holds it). The page is left with no cues.
+    const endAs = async (i) => {
+      const seen = (what, cues) => app.page.evaluate(async ([w, t, c]) => {
+        window.drawn.setCues(c);
+        if (typeof w === 'string') await window.drawn.setAddress(w, null, t); else await window.drawn.setMove(w, null, t);
+        const drawn = { hash: await window.drawn.pixelHash(), scheduled: window.drawn.info().events.filter((event) => event.by === 'schedule').map((event) => `${event.name} from bar ${event.startBars}`).sort() };
+        window.drawn.setCues(null);
+        return drawn;
+      }, [what, at[i], cues]);
+      const arrived = await seen(one.move.to, null), moved = await seen(one.move, null);
+      const heldOff = arrived.scheduled.filter((event) => !moved.scheduled.includes(event));
+      if (arrived.scheduled.join('; ') === moved.scheduled.join('; ')) return { same: arrived.hash === firstPass[i], how: '', heldOff };
+      console.log(`     the film's ${one.name}, bar ${at[i]}: the schedule's events of the arrived address alone: ${arrived.scheduled.join('; ') || 'none'}; of the move's frame: ${moved.scheduled.join('; ') || 'none'}; drawn as they stand the two pictures are ${arrived.hash === moved.hash ? 'the same' : 'not the same'}`);
+      return { same: (await seen(one.move.to, [])).hash === (await seen(one.move, [])).hash && moved.hash === firstPass[i], how: 'with the schedule held off on both, ', heldOff };
+    };
+    const afterEnd = await endAs(5), atEnd = await endAs(4);
+    check(afterEnd.same && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end ${afterEnd.how}it is the arrived address drawn alone at that later time, and the weather has moved on`);
+    check(atEnd.same, `the film's ${one.name}: ${atEnd.how}its end is the arrived address drawn alone`);
+    // The watch on the event itself (D1600 item 5): where the move holds one off, the page opened at the arrived address alone still fires it, by the schedule, from a bar inside the move.
+    const inside = (event) => { const bar = Number(event.slice(event.lastIndexOf(' ') + 1)); return bar >= one.move.startedAtBars && bar < one.move.startedAtBars + one.lengthBars; };
+    if (one.name === 'kind change') check(atEnd.heldOff.length > 0 && atEnd.heldOff.every(inside), `the film's ${one.name}: the event the move holds off still fires on the arrived address opened alone (${atEnd.heldOff.join('; ') || 'none'}), from a bar inside the move`);
     await startOfMove(app.page, check, one.move, `the film's ${one.name}`);
     film[one.name] = { move: one.move, at, hashes: firstPass };
     console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
@@ -175,17 +233,20 @@ await withApp(async ({ browser, origin }) => {
   await nowAndWeek(app.page, check);
   await nowToInstrument(app.page, check);
   await placesAndNow(app.page, check);
-  return { lengthBars, instants, hashes, sizes, named, film };
+  return { film };
   })();
+  // The record: part 1 writes the move's own, part 3 lays the film's two moves into what is there, the whole writes both at once.
   const writeRecord = () => {
-    const { lengthBars, instants, hashes, sizes, named, film } = moves;
-    writeFileSync(join(work, 'record.json'), JSON.stringify({ from, to, startedAtBars: STARTED_AT_BARS, lengthBars, instants, hashes, sizes, move: named, film }, null, 2));
+    const file = join(work, 'record.json');
+    const kept = PART === '3' && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    const own = moves ? { from, to, startedAtBars: STARTED_AT_BARS, lengthBars: moves.lengthBars, instants: moves.instants, hashes: moves.hashes, sizes: moves.sizes, move: moves.named } : {};
+    writeFileSync(file, JSON.stringify({ ...kept, ...own, ...(travels ? { film: travels.film } : {}) }, null, 2));
   };
-  if (PART === '1') {
+  if (PART === '1' || PART === '3') {
     // The page's two lines are part 2's and the whole's; this page is closed here, so what it threw and called is said here, and counts.
     const page = [...app.errors.map((one) => `threw ${one}`), ...app.outside.map((one) => `called ${one}`)];
-    if (page.length > 0) failures.push(`part 1's page: ${page.join('; ')}`);
-    console.log(`     [${sinceS()} s] part 1's page, ${page.length > 0 ? `RED: ${page.join('; ')}` : 'threw nothing and called nothing outside'}`);
+    if (page.length > 0) failures.push(`part ${PART}'s page: ${page.join('; ')}`);
+    console.log(`     [${sinceS()} s] part ${PART}'s page, ${page.length > 0 ? `RED: ${page.join('; ')}` : 'threw nothing and called nothing outside'}`);
     await app.close();
     writeRecord();
     return;
@@ -271,27 +332,40 @@ await withApp(async ({ browser, origin }) => {
     console.log(`ahead: now ${noHand.hash.slice(0, 16)}, 3 hours ahead ${ahead.hash.slice(0, 16)}; the Map now ${mapNow.hash.slice(0, 16)}, 5 hours ahead ${mapAhead.hash.slice(0, 16)}`);
   }
   // A recorded day (DATA 1.3, kit/spec/DATA.md line 48): where the build serves the day, world time is the instant in its manifest
-  // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: the id is then
-  // ignored and the app runs as if it were not given, at the showcase moment, and `kind` and `time` apply as on any showcase address.
-  const recordedId = '20261205T0639Z';
+  // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: in capture the
+  // address is then refused with the line "recorded=<id> did not play in this build ...: the day shown is not the recorded one."
+  // (kit/FAULTS.md row 579; src/data/source.ts, `notPlayed`), with `kind` and `time` or without, and the page plays on at the next address.
+  const recordedId = REFUSED_ID;
   const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
   const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
+  const refusedAt = async (address) => recordedAt(address).then((worldTime) => `not refused: world time ${worldTime}`, (error) => { refusedLoads += 1; return String(error?.message ?? error); });
   const served = await app.page.evaluate((id) => fetch(`data/recorded/${id}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), recordedId);
-  const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
-  const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
-  console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
   if (served) {
+    const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
+    const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+    console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
     check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
     check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
   } else {
-    check(Date.parse(recordedPlain) === Date.parse(config.showcase.moment), 'a recorded day this build does not serve is ignored: world time is the showcase moment, not the instant in the id');
-    check(recordedKind === (await recordedAt('/now?kind=rainbow&time=600&size=desktop')), 'and with `kind` and `time` the clock is the one of the same address with no recorded day');
+    const line = `recorded=${recordedId} did not play in this build`;
+    const refusedPlain = await refusedAt(`/now?recorded=${recordedId}&size=desktop`);
+    const refusedKind = await refusedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+    const after = await recordedAt('/now?kind=rainbow&time=600&size=desktop');
+    console.log(`recorded day ${recordedId}: served by this build ${served}; ${refusedPlain.slice(0, 200)}; the next address stands at ${after}`);
+    check(refusedPlain.includes(line) && refusedPlain.includes('the day shown is not the recorded one'), 'a recorded day this build does not serve is refused in capture: the address says the day did not play (row 579)');
+    check(refusedKind.includes(line) && Number.isFinite(Date.parse(after)), 'and with `kind` and `time` it is refused the same way; the same address with no recorded day then plays');
   }
-  const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
+  // The events of a beat are a function of the time alone, never of the picture's size, so the 34 reads below are drawn
+  // small: a desktop draw of the rainbow is 2816x1584 px and this step took 684 s of part 2 on the gate's card (TOOLS,
+  // Dec 13, 2026). MEASURED in a lab run the same day, same page: a draw at 352x198 took 5.4 to 5.8 s where the desktop
+  // draw took 42 to 61 s, the beat's events were the same at both sizes, and the desktop picture came back with the
+  // same pixel hash after the small draws. The last read stands at desktop size again, as the steps after expect.
+  const rainbowSmall = '/now?kind=rainbow&size=352x198';
+  const eventsAt = async (bars, cues, address = rainbowSmall) => app.page.evaluate(async ([a, t, c]) => {
     window.drawn.setCues(c);
     await window.drawn.setAddress(a, null, t);
     return window.drawn.info().events;
-  }, [rainbow, bars, cues]);
+  }, [address, bars, cues]);
   const natural = [];
   for (let beat = 0; beat < 32; beat += 1) for (const one of await eventsAt(beat / 4, null)) if (one.share === 0) natural.push(one.name);
   const count = (name) => natural.filter((one) => one === name).length;
@@ -299,7 +373,7 @@ await withApp(async ({ browser, origin }) => {
   check(count('gust') === 2 && count('drip') === 6 && count('sunbreak') === 1, 'on the page the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each on a beat');
   const cued = await eventsAt(3.5, [{ name: 'gust', atBars: 3.25, lengthBeats: 6 }]);
   check(cued.length === 1 && cued[0].name === 'gust' && cued[0].by === 'cue' && Math.abs(cued[0].share - 1 / 6) < 1e-9, "the film's cue fires on its bar and the schedule is held off");
-  await eventsAt(0, null);
+  await eventsAt(0, null, rainbow);
   const bowAt = async (bars) => app.page.evaluate(async ([m, t]) => {
     await window.drawn.setMove(m, null, t);
     return window.drawn.info().events;
@@ -368,18 +442,25 @@ await withApp(async ({ browser, origin }) => {
   const drawnLook = join(folder, 'Weather App - Drawn camera and hours - five instants - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', drawnLook]);
   console.log(`${drawnLook}: ${Math.round(statSync(drawnLook).size / 1000)} kB`);
-  check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
+  // Row 579 (the lead's D1292): the refusal of a recorded day this build does not serve is thrown in the page too. The check
+  // holds by text and by count: every page error is the refusal line of the id this script asked, and there are no more of
+  // them than the loads it was refused. Any other page error is red as before.
+  const refusalLine = `recorded=${REFUSED_ID} did not play in this build`;
+  const unasked = app.errors.filter((one) => !(String(one).includes(refusalLine) && String(one).includes('the day shown is not the recorded one')));
+  const refusals = app.errors.length - unasked.length;
+  for (const one of app.errors) console.log(`page error: ${String(one).slice(0, 400)}`);
+  check(unasked.length === 0 && refusals <= refusedLoads, `the page threw nothing but one refusal line for each recorded day it was refused (${refusals} refusal lines for ${refusedLoads} refused loads; other page errors ${unasked.length}: ${unasked.join('; ').slice(0, 600)})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
   if (moves) writeRecord();
 });
 
-// The start, the middle and the end are part 1's pictures: part 2 leaves the look as it stands.
-if (PART !== '2') {
+// The start, the middle and the end are part 1's pictures: parts 2 and 3 leave the look as it stands.
+if (PART === null || PART === '1') {
   const look = join(folder, 'Weather App - Move start middle end - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(work, 'start.png'), '-i', join(work, 'middle.png'), '-i', join(work, 'end.png'),
     '-filter_complex', 'hstack=inputs=3,scale=1200:-2:flags=lanczos', '-q:v', '3', look]);
   console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
 }
-console.log(`motion-move, ${PART === null ? 'the whole' : `part ${PART} of 2`}: ${lines} check lines, ${failures.length} failed, in ${sinceS()} s`);
+console.log(`motion-move, ${PART === null ? 'the whole' : `part ${PART} of 3`}: ${lines} check lines, ${failures.length} failed, in ${sinceS()} s`);
 if (failures.length > 0) { console.error(`${failures.length} failed`); process.exit(1); }
