@@ -26,7 +26,7 @@ const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop', 
   return stageFrame({ address: parseAddress(`/now?size=${size}&kind=${kind}`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
 };
 /** What one ask of the renderer held. */
-interface Ask { matrix: number[]; seed: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; loop: unknown }
+interface Ask { matrix: number[]; seed: number; arms: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; loop: unknown }
 /** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
 // Restated Dec 12, 2026 (order 278, the lead's D781: all the bands' cards in ONE instanced draw; fault row 163). Old:
 // one ask of the renderer a card, read from the mesh's own matrix and the material's uSeed and uBright. New: one ask a
@@ -39,7 +39,7 @@ const stand = (more: Record<string, { value: unknown }> = {}) => {
     const mesh = scene.children[0] as InstancedMesh, m = mesh.material as ShaderMaterial, u = m.uniforms, one = mesh.geometry.getAttribute('aOne');
     expect(mesh).toBeInstanceOf(InstancedMesh); expect(m.defines).toEqual({ SHEET_MANY: '' });
     count.draws += 1;
-    for (let i = 0; i < mesh.count; i += 1) asks.push({ matrix: [...mesh.instanceMatrix.array.slice(16 * i, 16 * i + 16)], seed: one.getX(i), near: u.uNear!.value as number, bright: one.getY(i), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, loop: u.uLoop });
+    for (let i = 0; i < mesh.count; i += 1) asks.push({ matrix: [...mesh.instanceMatrix.array.slice(16 * i, 16 * i + 16)], seed: one.getX(i), arms: one.getW(i), near: u.uNear!.value as number, bright: one.getY(i), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, loop: u.uLoop });
   } } as unknown as WebGLRenderer & { autoClear: boolean };
   publishGlass(renderer, { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null }, ...more });
   const drawer = createBandsSheetDrawer({ renderer, config, seed: config.seed });
@@ -66,28 +66,30 @@ describe("the hurricane's cloud bands", () => {
 
   it('is the sheet\'s very text on cards along both arms, after the glass, WITH the depth test and writing no depth: five an arm at high and in a capture, three at medium and at low, none where no spiral stands', () => {
     expect(B.passes).toEqual(['front']);
-    expect(B.per).toEqual({ final: 5, high: 5, medium: 3, low: 3 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 0, no card at low)
-    // Restated Dec 12, 2026 (order 278). Old: 2 * per cards a frame (the arms' alone). New: the body between the arms
-    // stands under them, B.between.per cards an arm more, drawn first.
-    expect(B.between.per).toEqual({ final: 4, high: 4, medium: 2, low: 0 });
-    for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 3]] as const) {
+    // Restated Dec 13, 2026 (the lead's D1339, item 3: the wound body). Old: { final: 5, high: 5, medium: 3, low: 3 } on
+    // the arm's whole run 0.06 to 0.95. New: the arms' cards stand on the outer half alone, the wound body round the eye.
+    expect(B.per).toEqual({ final: 3, high: 3, medium: 2, low: 2 }); expect(B.run).toEqual([0.5, 0.95]);
+    // Restated Dec 13, 2026 (D1339). Old: the body between the arms, B.between.per { final: 4, high: 4, medium: 2,
+    // low: 0 } chord cards an arm, drawn first. New: the wound body, B.wound.per layers of ONE card over the disc, drawn first.
+    expect(B.wound.per).toEqual({ final: 2, high: 2, medium: 2, low: 1 }); expect(B.wound.layers.length).toBe(2);
+    for (const [tier, per] of [['final', 3], ['high', 3], ['medium', 2], ['low', 2]] as const) {
       const { asks, drawer, draw, count } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('hurricane', 'desktop', tier));
       expect(count.draws).toBe(1); expect(asks.length).toBeLessThanOrEqual(BANDS_MOST); // D781: every card of the spiral in one draw (old: a draw a card, 24 at high, 6 at low)
       // Restated Dec 12, 2026, 6:20 AM MT (order 278). Old: 2 * per + 2 * B.between.per[tier] cards a frame. New: the rags off the rims follow, B.rags.per cards an arm more.
-      expect(asks.length).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
+      expect(asks.length).toBe(B.wound.per[tier] + 2 * per + 2 * B.rags.per[tier]); // restated Dec 13, 2026 (D1339): old 2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]
       for (const ask of asks) {
         expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
         expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
         expect(ask.streak).toEqual([B.across, B.strand, B.travel, B.skyShare]);
       }
       // No two cards of a frame share a seed.
-      expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(2 * per + 2 * B.between.per[tier] + 2 * B.rags.per[tier]);
+      expect(new Set(asks.map((ask) => ask.seed.toFixed(9))).size).toBe(B.wound.per[tier] + 2 * per + 2 * B.rags.per[tier]);
     }
     const { asks, draw, count } = stand();
     draw(frameOf('clear')); draw(frameOf('windy'));
-    expect(asks).toEqual([]); expect(count.draws).toBe(0); expect(BANDS_MOST).toBe(24);
+    expect(asks).toEqual([]); expect(count.draws).toBe(0); expect(BANDS_MOST).toBe(14); // restated Dec 13, 2026 (D1339): old 24 (two arms of 5, 4 and 3), new 2 layers and two arms of 3 and 3
   });
 
   it('reads the arms from the world\'s own numbers: a point of an arm\'s line stands where the glass\'s does, the lower arm the upper turned half a turn and made shallower', () => {
@@ -107,15 +109,18 @@ describe("the hurricane's cloud bands", () => {
     for (const size of ['desktop', 'ipad', 'iphone'] as const) {
       const frame = frameOf('hurricane', size), o = frame.objects.find((object) => object.part === B.of)!, w = o.box[0] * o.at.scale[0], { asks, draw } = stand();
       draw(frame);
-      // Restated Dec 12, 2026 (order 278). Old: every card of the frame was an arm's. New: the first 2 * B.between.per
-      // are the body between the arms (the arms' line turned about the eye), each dimmer by B.between.cover; the arms' follow.
-      const per = B.per.final, mid = B.between.per.final, arms = asks.slice(2 * mid, 2 * mid + 2 * per); // restated Dec 12, 2026, 6:20 AM MT: old, every card after the body's; new, the rags follow the arms'
+      // Restated Dec 13, 2026 (D1339). Old: the first 2 * B.between.per cards were the body between the arms (the arms'
+      // line turned about the eye), each dimmer by B.between.cover. New: the first B.wound.per are the wound body's
+      // layers: one square card each, 2 * B.wound.radius of the spiral's width a side, its middle at the eye.
+      const per = B.per.final, mid = B.wound.per.final, arms = asks.slice(mid, mid + 2 * per);
       expect(arms.length).toBe(2 * per);
-      asks.slice(0, 2 * mid).forEach((ask, i) => {
-        const n = i % mid, run = B.between.run, um = run[0] + (run[1] - run[0]) * (n + 0.5) / mid;
-        expect(ask.bright).toBeCloseTo(B.cover * B.between.cover * (1 - B.thin * um), 6);
-        expect(Math.abs(ask.matrix[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(ask.matrix[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
+      asks.slice(0, mid).forEach((ask, i) => {
+        const e = ask.matrix;
+        expect(ask.bright).toBeCloseTo(B.cover * B.wound.cover, 6); expect(ask.seed).toBeCloseTo(B.wound.layers[i]![2], 6); expect(ask.arms).toBe(B.wound.arms);
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!) / (2 * B.wound.radius * w)).toBeCloseTo(1, 5); expect(Math.hypot(e[4]!, e[5]!, e[6]!) / (2 * B.wound.radius * w)).toBeCloseTo(1, 5);
+        expect(Math.hypot(e[12]! - o.at.position[0], e[13]! - o.at.position[1]) / w).toBeCloseTo(Math.hypot(HURRICANE.eye[0], HURRICANE.eye[1]), 2);
       });
+      for (const ask of asks.slice(mid)) expect(ask.arms).toBe(0); // every other card is a plain card
       arms.forEach((ask, i) => {
         const way = i < per ? 1 : -1, n = i % per, e = ask.matrix;
         const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
@@ -143,10 +148,35 @@ describe("the hurricane's cloud bands", () => {
     draw({ ...frameOf('hurricane'), reducedMotion: true });
     for (const ask of asks) { expect(ask.streak[2]).toBe(B.travel); expect(ask.loop).toBe(own); }
     expect(Number.isInteger(B.travel)).toBe(true); expect(B.travel).toBeGreaterThanOrEqual(1);
-    expect(asks.length).toBe(2 * (B.per.final + B.between.per.final + B.rags.per.final)); // restated Dec 12, 2026: the body between the arms' cards too; again at 6:20 AM MT: old 18, new 24 with the rags
+    expect(asks.length).toBe(B.wound.per.final + 2 * (B.per.final + B.rags.per.final)); // restated Dec 13, 2026 (D1339): old 2 * (B.per.final + B.between.per.final + B.rags.per.final), 24; new 14
     // A frame that carries no share of the vapour's own: the frame's loop stands.
     const bare = stand(); bare.draw(frameOf('hurricane'));
     expect((bare.asks[0]!.loop as { value: number }).value).toBe(0.25);
+  });
+
+  // THE WOUND BODY (the lead's D1339, item 3, Dec 13, 2026; picture Hurricane: bands of cloud wound in to the eye).
+  it('winds a body of bands in to the eye: one card over the disc whose pattern the many-card text reads along a wound line, from the eye\'s ring to the card\'s rim, the loop closing', () => {
+    const D = B.wound, H = HURRICANE;
+    expect(D.arms).toBeGreaterThanOrEqual(2); expect(Number.isInteger(D.arms)).toBe(true); // whole bands a turn: the read closes round the eye
+    expect(D.wind).toBeGreaterThan(0); // out clockwise, as the glass's arms wind (H.from over H.to)
+    expect(H.from).toBeGreaterThan(H.to);
+    expect(Number.isInteger(D.card[1] * B.travel)).toBe(true); expect(Number.isInteger(D.card[2] * B.travel)).toBe(true); // whole tiles and turns a loop
+    // Nothing inside the ring's own line, and the card covers the arms' roots: past the arm's middle line where it starts.
+    expect(D.eye * D.radius).toBeGreaterThanOrEqual(H.ring); expect(D.eye * D.radius).toBeLessThan(H.ring + 2 * H.tube);
+    expect(D.radius).toBeGreaterThan(H.root); expect(D.radius).toBeLessThan(0.5);
+    expect(D.span[0]).toBeLessThan(D.span[1]); expect(D.span[1]).toBeLessThanOrEqual(1);
+    for (const [, tone] of D.layers) { expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); }
+    expect(D.layers[0]![1]).toBeLessThan(D.layers[1]![1]); // the under layer is the greyer
+    expect(D.layers[0]![0] - D.layers[1]![0]).toBeCloseTo(180 / D.arms, 9); // and turned half a band
+    // The text: the wound read and the bands' shade stand in the many-card text alone, once each.
+    const many = SHEET_FRAG.split('#ifdef SHEET_MANY').length - 1;
+    expect(many).toBe(3);
+    expect(SHEET_FRAG.split('if(vOne.w > 0.0){').length).toBe(2);
+    expect(SHEET_FRAG.split('gl_FragColor.rgb *= 1.0 - ').length).toBe(2);
+    expect(SHEET_FRAG).toContain('back = 2.0 * (uLoop * uStreak.z + uAhead) + '); // the loop and the gust run the wound body too, in toward the eye
+    // At a level the last layers are drawn: at low the upper, white one alone.
+    const { asks, draw } = stand(); draw(frameOf('hurricane', 'desktop', 'low'));
+    expect(asks[0]!.arms).toBe(D.arms); expect(asks[0]!.seed).toBeCloseTo(D.layers[1]![2], 6); expect(asks.filter((ask) => ask.arms > 0).length).toBe(1);
   });
 
   // THE RAGS OFF THE RIMS (order 278, Dec 12, 2026; MOTION 3.20: "rags of cloud tear off the arms' outer edges and
