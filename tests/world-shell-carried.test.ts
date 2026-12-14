@@ -59,7 +59,12 @@ describe('the shell carried past the half of Now to Places (LAB, D1465)', () => 
     let last = -1.5;
     for (let glass = 0.01; glass <= SHELL_SEAT_BY; glass += 0.01) { const x = placed(glass)[0]; expect(x).toBeLessThan(last); expect(x).toBeGreaterThanOrEqual(-2.214); last = x; }
     // The shell's own two numbers are not moved by the seat.
-    expect(read([jar(-2.214), body(-1.5, 0.3), icon(-2.214)])!.arrival).toMatchObject({ glass: 0, opacity: 0.7 });
+    // The thin middle of e9bb5bb0: with a seat to go to the shell is whole until it is on the seat, then leaves by the rest of the body's glass share.
+    expect(read([jar(-2.214), body(-1.5, 0.3), icon(-2.214)])!.arrival).toMatchObject({ glass: 0, opacity: 1 });
+    expect(read([jar(-2.214), body(-1.5, SHELL_SEAT_BY), icon(-2.214)])!.arrival!.opacity).toBe(1);
+    expect(read([jar(-2.214), body(-1.5, 0.725), icon(-2.214)])!.arrival!.opacity).toBeCloseTo(0.5, 12);
+    expect(read([jar(-2.214), body(-1.5, 1), icon(-2.214)])!.arrival!.opacity).toBe(0);
+    expect(read([jar(-2.214), body(-1.5, 0.3)])!.arrival!.opacity).toBeCloseTo(0.7, 12);
   });
 
   it('step 2: the jar\'s own cloud is out until the shell is on the seat, then up by the root of the rest of the body\'s glass, over its own forming', () => {
@@ -79,6 +84,7 @@ describe('the shell carried past the half of Now to Places (LAB, D1465)', () => 
 
   it('writes no depth under opacity 1 and is drawn after the others of its pass (D1392, way (a))', () => {
     expect(pipeline).toContain('for (const m of [glassMat, glassMirrorMat]) m.depthWrite = shellCarried === undefined || (arrival?.opacity ?? 1) >= 1;');
-    expect(pipeline).toContain("for (const d of shellCarried && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {");
+    expect(pipeline).toContain("const late = (one: { part: string | null }) => one.part === 'jar-icons';");
+    expect(pipeline).toContain("for (const d of shellCarried && name === 'glass' ? [...list.filter((one) => one.part !== 'glass' && !late(one)), ...list.filter((one) => one.part === 'glass'), ...list.filter(late)] : list) {");
   });
 });

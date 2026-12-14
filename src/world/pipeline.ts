@@ -1443,8 +1443,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      // LAB (D1465): the carried shell is drawn after the jars it stands among (it writes no depth under opacity 1).
-      for (const d of shellCarried && name === 'glass' ? [...list.filter((one) => one.part !== 'glass'), ...list.filter((one) => one.part === 'glass')] : list) {
+      // LAB (D1465; the thin middle): the carried shell is drawn after the jars it stands among (it writes no depth under opacity 1), and the jars' own clouds
+      // after the shell: MEASURED, drawn before it the jar's own cloud cut the shell's crown flat from the frame it came up.
+      const late = (one: { part: string | null }) => one.part === 'jar-icons';
+      for (const d of shellCarried && name === 'glass' ? [...list.filter((one) => one.part !== 'glass' && !late(one)), ...list.filter((one) => one.part === 'glass'), ...list.filter(late)] : list) {
         r.setRenderTarget(target);
         const held = heldNow();
         const triangles = r.info.render.triangles, calls = r.info.render.calls;
@@ -1691,7 +1693,10 @@ export function carriedShell(objects: readonly WorldObject[]): WorldObject | und
   const t = Math.min(glass / SHELL_SEAT_BY, 1), k = seat ? t * t * (3 - 2 * t) : 0;
   const from = body.at.position, to = seat ? seat.at.position : from;
   const position: [number, number, number] = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k];
-  return { ...body, at: { ...body.at, position }, part: 'glass', arrival: { ...body.arrival!, glass: 0, opacity: 1 - glass } };
+  // LAB (the thin middle of e9bb5bb0): with a seat to go to the shell stays whole until it is on the seat, then leaves by the rest of the body's
+  // glass share while the jar's own cloud comes up over it by the root (heldSeat), so the two are never both thin. With no seat it leaves by the share, as before.
+  const rest = Math.min(Math.max((glass - SHELL_SEAT_BY) / (1 - SHELL_SEAT_BY), 0), 1);
+  return { ...body, at: { ...body.at, position }, part: 'glass', arrival: { ...body.arrival!, glass: 0, opacity: seat ? 1 - rest : 1 - glass } };
 }
 /**
  * LAB (D1465, step 2): the jar's own cloud under the carried shell, held: out while the shell is on its way to the seat, then up by the rest of the body's
