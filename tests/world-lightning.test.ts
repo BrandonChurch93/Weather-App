@@ -415,17 +415,21 @@ describe('the guard: a flash that starts within 3 beats (or 1.1 s) of the one be
       expect(flashesOf({ motionBars: 3.25, events: two }, SEED, BEATS_PER_BAR, BEAT_S).map((flash) => flash.startBars)).toEqual([3]);
       expect(flashesOf({ motionBars: 3.25, events: [two[0]] }, SEED, BEATS_PER_BAR, BEAT_S).map((flash) => flash.startBars)).toEqual([3.25]); // alone in the frame and on no timetable: drawn
     }
-    // The showcase's own timetable: the glow of beat 13 runs (the runtime's schedule, fault 119) and is not drawn, on every frame of its life, also once the glow of beat 12 has ended.
+    // RESTATED Dec 13, 2026, by the keeper (fault 119's own mend, src/motion/eventLines.ts, `FLASH`): the runtime's schedule now keeps the gap itself, so the showcase's
+    // timetable starts no flash within 3 beats of another and the guard drops none of them at a beat of 1 s. It was: the glow of beat 13 ran and was not drawn
+    // (timetable 0, 12, 13, 17, 22, 29; tornado 15, 17, 27 with 17 not drawn). The glow of beat 13 is drawn on every frame of its life.
     for (const motionBars of [3.25, 3.5, 3.6, 3.74]) {
       const events = [event(LIGHTNING.glow, 3.25)];
-      expect(flashesOf({ motionBars, events, air: { kind: 'thunderstorm' } }, SEED, BEATS_PER_BAR, BEAT_S)).toEqual([]);
+      expect(flashesOf({ motionBars, events, air: { kind: 'thunderstorm' } }, SEED, BEATS_PER_BAR, BEAT_S).map((flash) => flash.startBars)).toEqual([3.25]);
     }
-    expect(flashTimetable(SEED, 'thunderstorm')).toEqual({ startBeats: [0, 12, 13, 17, 22, 29], loopBeats: 32 });
-    // The lead's reading (9:26, kit/spec/MOTION.md 2.1), pinned on the showcase's seed through the runtime's own events: fewer than 3 beats apart is within, exactly 3 stands;
-    // thunderstorm loses beat 13 and nothing else (29 and the next round's 0 stay), tornado loses beat 17 and nothing else.
-    expect(flashTimetable(SEED, 'tornado')).toEqual({ startBeats: [15, 17, 27], loopBeats: 32 });
-    expect(drawnOver(SEED, 'thunderstorm', BEAT_S)).toMatchObject({ running: [0, 12, 13, 17, 22, 29], starts: [0, 12, 17, 22, 29] });
-    expect(drawnOver(SEED, 'tornado', BEAT_S)).toMatchObject({ running: [15, 17, 27], starts: [15, 27] });
+    expect(flashTimetable(SEED, 'thunderstorm')).toEqual({ startBeats: [0, 6, 13, 17, 20, 24], loopBeats: 32 });
+    // The lead's reading (9:26, kit/spec/MOTION.md 2.1), pinned on the showcase's seed through the runtime's own events: fewer than 3 beats apart is within, exactly 3 stands
+    // (17 and 20): every flash of thunderstorm and of tornado is drawn.
+    expect(flashTimetable(SEED, 'tornado')).toEqual({ startBeats: [17, 23, 27], loopBeats: 32 });
+    expect(drawnOver(SEED, 'thunderstorm', BEAT_S)).toMatchObject({ running: [0, 6, 13, 17, 20, 24], starts: [0, 6, 13, 17, 20, 24] });
+    expect(drawnOver(SEED, 'tornado', BEAT_S)).toMatchObject({ running: [17, 23, 27], starts: [17, 23, 27] });
+    // The guard still stands where 3 beats are shorter than 1.1 s (the schedule knows no tempo): at a beat of 0.3 s the gap is 3.67 beats, and of the same timetable 20 is not drawn (the strike: the guard's own order, as it was).
+    expect(flashesKept(flashTimetable(SEED, 'thunderstorm').startBeats, 32, flashGapBeats(0.3))).toEqual([0, 6, 13, 17, 24]);
     expect(flashTimetable(SEED, 'rainbow').startBeats).toEqual([]);
     expect(flashTimetable(SEED, null).startBeats).toEqual([]);
   });

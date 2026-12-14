@@ -254,6 +254,20 @@ describe("the pillars' wisp", () => {
     expect(dark.asks).toEqual([]);
   });
 
+  it('lifts the shared guarded maths out of the colour pin once and no more: a vec3 of numbers set anywhere else still turns it red (the lead\'s ruling D1394, Dec 13)', () => {
+    // The pin above reads the text less the block every group shares. The block stands in the text exactly once,
+    // and the lift takes one copy only, so nothing else hides behind it.
+    expect(SHEET_FRAG.split(GUARD).length - 1).toBe(1);
+    const red = (text: string): boolean => /vec3\(\s*[0-9]/.test(text.replace(GUARD, ''));
+    expect(red(SHEET_FRAG)).toBe(false);
+    // The block's own way up is the one vec3 of numbers there is: with the block left in, the pin is red.
+    expect(/vec3\(\s*[0-9]/.test(SHEET_FRAG)).toBe(true);
+    // A colour written after the block, before it, or inside a second copy of it, is seen.
+    expect(red(SHEET_FRAG + '\nvec3 tint = vec3(0.4, 0.5, 0.6);')).toBe(true);
+    expect(red('vec3 tint = vec3( 1.0);\n' + SHEET_FRAG)).toBe(true);
+    expect(red(SHEET_FRAG + GUARD)).toBe(true);
+  });
+
   it('closes the loop by construction: everything that travels is one function of the height less the loop\'s share, by whole tiles and whole turns a loop', () => {
     expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop * uStreak.z - uAhead,`); // Restated Dec 12, 2026 (order 278; old: no `- uAhead`): a whole length a gust of Windy's, 0 in every other row (./cloud-gust.test.ts); // the lengths a loop: the wisp's is one (the streaks' third, pinned above), a whole number in every row (./cloud-plume.test.ts)
     // uLoop is read once, in that line; the tile is read at q whole (its period is one), at q times a whole count, and the waves at whole turns of q.
