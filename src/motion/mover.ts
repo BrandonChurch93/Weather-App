@@ -114,8 +114,12 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
   // length, not lengthened), and the way back starts as far before its end as that move was past its start, by its written beats
   // and not lengthened to a beat: every clock that reads the newest move reads the mirror of the instant it turned at, so no body
   // goes back to its first beat and none stands whole in one frame. Under reduced motion the fade is as before.
+  // Row 570 (Dec 14, 2026): the same for a move whose way back is its mirror (`MoveSpec.back`: one of the two is the other run the other way).
+  // As two legs one over the other, Now to Tonight turned back at a fifth of its way took the showcase and the ring in one frame, stood
+  // Tonight's interface whole in one frame, and was about 5 beats coming home.
   const last = mover.legs[mover.legs.length - 1];
-  const ran = last && !mover.reducedMotion && last.move.name === move.name && move.name === 'size-to-size' && sameShown(last.from, to) ? legState(last, nowBars) : null;
+  const mirrors = move.name === 'size-to-size' || (last !== undefined && !move.back !== !last.move.back);
+  const ran = last && !mover.reducedMotion && last.move.name === move.name && mirrors && sameShown(last.from, to) ? legState(last, nowBars) : null;
   if (ran?.running) {
     const arrived: Leg = { ...last, startedAtBars: last.startedAtBars - barsOfBeats(last.move.lengthBeats), film: true };
     const back: Leg = { from, to, move, startedAtBars: nowBars - barsOfBeats((1 - ran.share) * move.lengthBeats), film: true };
