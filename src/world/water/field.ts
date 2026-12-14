@@ -8,7 +8,7 @@
 import { Vector4 } from 'three';
 import { veilShare, type RainBirths } from '../weather/births';
 import { RAIN } from '../weather/settings';
-import { RINGS, WATER } from './settings';
+import { FEET, RINGS, WATER } from './settings';
 import { STRAY_RINGS, strayRingsNow } from './strays';
 
 export const RAIN_FIELD = {
@@ -28,7 +28,14 @@ export const RAIN_FIELD = {
 };
 
 type V3 = readonly [number, number, number];
-interface Stood { part: string; at: { position: V3; scale: V3 }; box: V3 }
+interface Stood { part: string; at: { position: V3; scale: V3 }; box: V3; arrival?: { way?: string; opacity: number; glass: number; vapour?: number } }
+
+/** LAB (D1411): how far a leaving fall still stands for its marks on the sea, 0 to 1 (FEET.fallSeen); 1 for a rain that is not leaving and with none. */
+export function fallSeen(rain: Pick<Stood, 'arrival'> | undefined): number {
+  const a = rain?.arrival; if (!a || a.way !== 'unform') return 1;
+  const share = Math.min(Math.max(a.opacity, 0), 1) * Math.min(Math.max(Math.max(a.vapour ?? 0, a.glass), 0), 1), [from, to] = FEET.fallSeen;
+  const t = Math.min(Math.max((share - from) / (to - from), 0), 1); return t * t * (3 - 2 * t);
+}
 
 /** How many whole turns the rings make in one loop of loopSec shown seconds: the rings' own speed (RINGS.speedMS) at the shown speed S, to the nearest whole turn, never none. */
 export const fieldTurns = (loopSec: number, S: number = RAIN.S): number => Math.max(1, Math.round((RINGS.speedMS * S * loopSec) / RAIN_FIELD.gapM));
@@ -52,7 +59,9 @@ export function rainField(): { u: Vector4; far: Vector4[]; set(rain: Stood | und
   return {
     u, far,
     set(rain, births, loop, loopSec) {
-      const now = rainFieldNow(rain, births, loop, loopSec), rings = strayRingsNow(now, loop, loopSec, RAIN.S);
+      const now = rainFieldNow(rain, births, loop, loopSec);
+      now[2] *= fallSeen(rain); // LAB (D1411): the field and its far rings thin with the leaving fall
+      const rings = strayRingsNow(now, loop, loopSec, RAIN.S);
       u.fromArray(now);
       for (let i = 0; i < far.length; i += 1) far[i].fromArray(rings, i * 4);
     },
