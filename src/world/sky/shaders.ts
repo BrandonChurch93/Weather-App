@@ -124,6 +124,7 @@ uniform vec3 uDeckLate;
 uniform float uDeckGrey;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
+uniform float uTwilightSlow;
 uniform float uDusk;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
@@ -182,7 +183,11 @@ float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakS
 float skyTwilight(){
   float d = -min(uSunDir.y, 0.0);
   // The twilight's linger (AIR.twilightLinger, air.ts twilightLinger): 1.0 by day, at every picture's hour and by night.
+  float gone = 1.0 - smoothstep(${f(Math.sin(-AIR.twilightSlow.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightSlow.outDeg[1] * (Math.PI / 180)))}, d);
+  // The slower fall (AIR.twilightSlow, air.ts twilightLinger): the exponent is at most (twilightFall - fall) * sin(toDeg), a small number.
+  float slow = 1.0 + (exp(${f(AIR.twilightFall - AIR.twilightSlow.fall)} * min(d, ${f(Math.sin(-AIR.twilightSlow.toDeg * (Math.PI / 180)))})) - 1.0) * gone;
   float linger = 1.0 + ${f(AIR.twilightLinger.gain - 1)} * smoothstep(${f(Math.sin(-AIR.twilightLinger.inDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.inDeg[1] * (Math.PI / 180)))}, d) * (1.0 - smoothstep(${f(Math.sin(-AIR.twilightLinger.outDeg[0] * (Math.PI / 180)))}, ${f(Math.sin(-AIR.twilightLinger.outDeg[1] * (Math.PI / 180)))}, d));
+  if (uTwilightSlow > 0.5) linger = slow;
   return exp(-d * ${f(AIR.twilightFall)}) * linger;
 }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
@@ -613,13 +618,13 @@ vec4 skyLow(vec3 d){
   return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
 }
 // The low sun's colour in the open sky (LOW_SUN): a warm light all round the horizon and a bell of gold at the sun's
-// own bearing, the red standing highest. uLowSun: the sun's bearing in degrees and the share. Itself it only adds; the air under it gives way at the sky's last line.
+// own bearing, the red standing highest. uLowSun: the sun's bearing in degrees, the share, and the ring's part of it (1 by day; under the horizon the ring goes first and the bell stays at the sun's side). Itself it only adds; the air under it gives way at the sky's last line.
 vec3 skyLowSunColour(vec3 d){
   float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - uLowSun.x;
   az -= 360.0 * floor((az + 180.0) / 360.0);
   float el = safeAtan(max(d.y, 0.0), length(d.xz)) * ${f(180 / Math.PI)};
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_SUN.bellDeg[0] * LOW_SUN.bellDeg[0])} + el * el / vec3(${f(LOW_SUN.bellDeg[1] * LOW_SUN.bellDeg[1])}, ${f(LOW_SUN.bellDeg[2] * LOW_SUN.bellDeg[2])}, ${f(LOW_SUN.bellDeg[3] * LOW_SUN.bellDeg[3])})));
-  return uLowSun.y * (vec3(${LOW_SUN.ring.map(f).join(', ')}) * exp(-el / ${f(LOW_SUN.ringUpDeg)}) + vec3(${LOW_SUN.bell.map(f).join(', ')}) * bell);
+  return uLowSun.y * (vec3(${LOW_SUN.ring.map(f).join(', ')}) * (exp(-el / ${f(LOW_SUN.ringUpDeg)}) * uLowSun.z) + vec3(${LOW_SUN.bell.map(f).join(', ')}) * bell);
 }
 // The warm light in the middle of a kind's sky (SUN_GLOW): two bells round its place, a core and a wide one, each
 // measured in degrees along the line and in height, taller than wide. It only adds.

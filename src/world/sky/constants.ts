@@ -112,6 +112,21 @@ export const AIR = {
   // lower), so every picture's hour stands to the bit. The light never rises as the sun goes down
   // (tests/sky-twilight-linger.test.ts). AUTHORED for the picture, a first form; no measurement of a real sky.
   twilightLinger: { gain: 5, inDeg: [-1.8, -7], outDeg: [-7, -12] },
+  // The slower fall, a LAB form (the lead's D1405 and D1409, Dec 13, 2026: "a lit brown dusk at 8:30 PM, near black ten
+  // minutes after sunset"; "full night should come no sooner than about an hour after sunset"). The linger above comes
+  // in only from the sun 1.8 under, so through the first ten minutes the air's light fell by its own law alone while
+  // the exposure rose 1.4 times: shown at 0.37 of sunset's with the sun 1.69 under (8:40 PM of the made day), at 0.24
+  // with it 3.29 under and at 0.08 with it 6.39 under. fall: what the air's light falls by per unit of the sine of
+  // the sun's depth, in place of twilightFall, from sunset to toDeg (shown then at 0.68, 0.44 and 0.16 at the same
+  // heights); from there it goes out to the light's own law over outDeg. toDeg and outDeg are the dusk ground's own
+  // fall (DUSK.fallDeg), so the air's last light and the dusk go out together, just over the night kinds' hours (the
+  // sun 13.46 under and lower, which stand to the bit); the sun is 10.5 under an hour after sunset at Denver in
+  // December. lateKinds: kinds whose own picture stands inside the first degrees (Snow and Ice, the sun 1.776 under)
+  // were FITTED without it and keep the linger above, to the bit, until they are fitted again. fall is FITTED on the
+  // page under Dust on Desktop (the whole frame's mean 32.4 at 8:30 PM, then 25.4, 20.1, 18.1, 17.2 by ten minutes;
+  // at 20 it was 27.5, 22.5, 19.8); no measurement of a real sky is behind it. The light never rises as the sun
+  // goes down.
+  twilightSlow: { fall: 25, toDeg: -10, outDeg: [-10, -13.4], lateKinds: ['snow', 'ice'] as readonly string[] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
   // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
@@ -289,6 +304,16 @@ export const NIGHT_FLOOR = { comeDeg: [-1.8, -6.4] as readonly [number, number] 
 export const LOW_SUN = {
   byKind: { sunny: 1, windy: 1, cold: 1, partly_cloudy: 1, showers: 0.8, cloudy: 0.4, clear_night: 1, stars: 1, full_moon: 1, partly_cloudy_night: 1, northern_lights: 1 } as Readonly<Record<string, number>>,
   sunDeg: [-6, 1, 3, 12] as readonly [number, number, number, number],
+  // bellFromDeg: where the BELL alone comes in (the ring all round keeps sunDeg[0]). With both from -6 no warm light
+  // was left on the sun's side with the sun 6.05 under (Denver, Dec 13, 2026, 35 minutes after sunset; the lead's
+  // D1409: "a blue dusk with a low glow on the sun's side must still read"); with both from -9 the whole line went
+  // toward brown (MEASURED on Desktop at that instant: low left 52, 28, 32 over 42, 47, 87 in the middle), which the
+  // lead ruled out (D1423: "The warm light stays on the sun's side"). So only the bell at the sun's own bearing
+  // stays longer. A LAB form, FITTED on the page at that instant and 15 minutes on (the sun 8.71 under), rows 440 to
+  // 480 of Desktop, low left then middle: from -9, 39, 31, 68 and 45, 55, 100, then nothing; from -11, 50, 27, 39 and
+  // 47, 54, 97, then 21, 17, 40 and 40, 48, 78; from -13, 58, 27, 19 and 49, 54, 95, then a brown 36, 17, 17 that
+  // reads as a smudge. -11 is taken. No measurement of a real sky is behind it.
+  bellFromDeg: -11,
   ring: [0.156, 0.057, 0.028] as readonly [number, number, number], ringUpDeg: 4,
   bell: [0.61, 0.195, 0.043] as readonly [number, number, number], bellDeg: [45, 7, 5.5, 4.5] as readonly [number, number, number, number],
   hid: 0.6, levelDeg: 3.5,
