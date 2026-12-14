@@ -103,9 +103,9 @@ export const ROD = {
    * CELL E (row 565's hard white rim, decided by the stage's seat at 9:33 PM MT, Dec 13, 2026, LAB ONLY): `whole`, the share of
    * `domed.rim` a standing pillar's rim reaches, This Week's rest too. At 1 (main's) the line's warm white (`domed.rimTint`)
    * is blown past white on every channel; under it the line keeps its colour. A starting number for a sheet beside approved
-   * iPad 03 and Desktop 03, ruled by nobody. The tube's foot and the other wearers of `domed` keep the whole rim.
+   * iPad 03 and Desktop 03, ruled by nobody (cell F: 0.33, the rim at 1 where main has 3). The tube's foot and the other wearers of `domed` keep the whole rim.
    */
-  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3, whole: 0.5 },
+  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3, whole: 0.33 },
 } as const;
 
 /**
