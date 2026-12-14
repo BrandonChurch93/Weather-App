@@ -99,7 +99,7 @@ describe("the blizzard's plume", () => {
     for (const ask of asks) { expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG); expect(ask.streak).toEqual([P.across, P.strand, P.travel, P.skyShare]); expect(ask.card).toEqual([...P.card]); }
     // Restated Dec 12, 2026 (order 278, the lead's D781: the bands' cards are one draw). Old: 'uniform vec4 uCard, uStreak;'. New: the card's four stands with the three a card of many carries for itself.
     expect(SHEET_FRAG).toContain('uniform vec4 uStreak;'); expect(SHEET_FRAG).toContain('uniform float uSeed, uBright, uTone; uniform vec4 uCard;');
-    expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
+    expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(6); // Restated Dec 13, 2026 (order 278; old: 5): the sixth is the hurricane's wound bands' own run, in the many-card text alone (./cloud-bands.test.ts)
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z - uAhead,'); // Restated Dec 12, 2026 (order 278; old: '- uLoop * uStreak.z,'): the read runs ahead by uAhead in a gust of Windy's, 0 on the plume (./cloud-gust.test.ts)
     expect(SHEET_FRAG).toContain(' * uTone * uNight * topOne('); // Restated Dec 11, 2026 (WORLD, the night fault): was ' * uTone * topOne('; the level falls by the glass's night share
