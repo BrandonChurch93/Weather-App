@@ -99,7 +99,7 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from'][
  *   (`partSame`), and where the two kinds stand at one moment the place's whole line does. Every other part (a title, a drawing), and whoever asks with no
  *   part's name (the frame's cross of the two sides, the shade behind the type, a screen's icons), keeps the cross
  *   through the vapour's beat, so nothing that is the same on both sides blinks. Only on the screens whose numbers
- *   are the place's. Place to place keeps its cross for every part (line 1130).
+ *   are the place's. Place to place dips inside its own beat (line 1130; LAB, below): out over the first half of beat 2, in over the second.
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
  * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
  * `props.opening`).
@@ -166,7 +166,11 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move));
+    const dips = part !== undefined && KIND_DIP.test(part) && (places || !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move)));
+    // LAB (the lead's line of Dec 14, 2026, 11:32 AM MT, on Denver to Nampa: two temperatures stood one over the other): place to place
+    // dips too, inside its own beat (9.3, "Beat 2: ... the numbers cross-fade"): the side left goes out over the beat's first half and the
+    // side arrived at comes in over its second, so the beat still carries both and no two numbers stand at one place.
+    if (dips && places) return leaving ? 1 - clamp01(2 * cross.share) : clamp01(2 * cross.share - 1);
     const clears = dips ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
@@ -236,11 +240,15 @@ export type SameWords = 'label' | 'date' | 'bar' | 'chip';
  */
 export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | undefined, part: string): { words: SameWords; shown: number } | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
-  if (move.from.route !== move.to.route || (move.from.place !== move.to.place && drawn.route !== 'map') || move.from.kind === move.to.kind) return null;
+  const places = move.from.place !== move.to.place && drawn.route !== 'map';
+  if (move.from.route !== move.to.route || (!places && move.from.kind === move.to.kind)) return null;
   const words: SameWords | null =
     drawn.route === 'map'
       ? part.startsWith('chip:') ? 'chip' : part === 'time-bar' ? 'bar' : part === 'place' ? 'date' : part === 'headline' && sameMoment(move) ? 'label' : null
-      : SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
+      : places
+        // Place to place (LAB): a reading's label is the same at both places and keeps the cross; every other word is the place's own and dips.
+        ? SAME_LABEL.test(part) ? 'label' : null
+        : SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
   if (words === null) return null;
   const values = partShown(move, drawn, part);
   const whole = partShown(move, drawn);

@@ -124,20 +124,22 @@ describe('the ring\'s own type in a kind move', () => {
       near(shown(turn(1.75), OLD, name) + shown(turn(1.75), NEW, name), 1);
     }
   });
-  it('place to place keeps its cross for the ring\'s type too (MOTION 9.3, "the numbers cross-fade")', () => {
+  // LAB (Dec 14, 2026; tests/screens-place-dip.test.ts): place to place dips inside its own beat. These two lines said the cross before.
+  it('place to place dips the ring\'s type inside beat 2: neither side at the half (MOTION 9.3, "the numbers cross-fade")', () => {
     const swipe = (beats: number) => moveAt('#/?place=denver-co', '#/?place=nampa-id', beats);
     for (const name of RING) {
-      near(shown(swipe(1.5), '#/?place=denver-co', name), 0.5);
-      near(shown(swipe(1.5), '#/?place=nampa-id', name), 0.5);
+      near(shown(swipe(1.25), '#/?place=denver-co', name), 0.5);
+      near(shown(swipe(1.5), '#/?place=denver-co', name), 0);
+      near(shown(swipe(1.5), '#/?place=nampa-id', name), 0);
+      near(shown(swipe(1.75), '#/?place=nampa-id', name), 0.5);
     }
   });
-  // The lead's fault rows of Dec 11, 2026, 6:10 PM MT: "only a value that changes should dip".
-  // Promised in the mail of 6:17 PM MT: place to place, every part that dips in a change of kind crosses.
-  it('place to place keeps its cross for every part that dips in a change of kind, and marks no words as the same', () => {
+  it('place to place: of every part that dips in a change of kind one side alone is there, and only a reading\'s label is marked the same', () => {
     const [a, b] = ['#/?place=denver-co', '#/?place=nampa-id'];
     for (const name of ['hero', 'place', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning', 'hour:3']) for (const beats of [1.25, 1.5, 1.75]) {
-      near(shown(moveAt(a, b, beats), a, name) + shown(moveAt(a, b, beats), b, name), 1);
-      expect(same(moveAt(a, b, beats), a, name), name).toBeNull();
+      expect(Math.min(shown(moveAt(a, b, beats), a, name), shown(moveAt(a, b, beats), b, name)), name).toBe(0);
+      if (/^(reading:|fact:)/.test(name)) expect(same(moveAt(a, b, beats), a, name)?.words, name).toBe('dipLabel');
+      else expect(same(moveAt(a, b, beats), a, name), name).toBeNull();
     }
   });
   it('a reading\'s and a fact\'s label keep the cross while the value dips; the box stands at the greater share and the type\'s sheet brings each down to its own', () => {
