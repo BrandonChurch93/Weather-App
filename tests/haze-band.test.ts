@@ -40,8 +40,9 @@ describe('haze-band', () => {
     expect(above / n).toBeLessThan(0.12);
     expect(below / n).toBeLessThan(0.05);
     expect(Math.max(...HAZE.left)).toBeLessThan(0.5);
-    // A layer's top is softer than its foot: the same distance above the middle line keeps more than below it.
-    for (const layer of HAZE.layers) expect(layer.fallUp).toBeLessThan(layer.fallDown);
+    // A layer's head is firmer than its foot (lab cell F1, Dec 14, 2026; it was the other way about, 1.5 under 2.6 and
+    // 1.1 under 1.6): the same distance below the middle line keeps more than above it, as the approved picture's band does.
+    for (const layer of HAZE.layers) expect(layer.fallUp).toBeGreaterThan(layer.fallDown);
     expect(layerAt(HAZE.layers[0]!, 0, 10)).toBeLessThan(1e-9);
   });
 
