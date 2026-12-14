@@ -32,6 +32,11 @@ describe('the Warning sheet: a label beside its text keeps its room at every tex
     expect(sideLabelColumn('iphone', BESIDE, 1.3)).toBeCloseTo(widest * 1.3 + SIDE_LABEL_CLEAR, 9);
   });
 
+  it('nothing moves where the labels stood clear: Desktop and iPad at every text size, iPhone at 1 and 1.15', () => {
+    for (const f of [1, 1.15, 1.3]) for (const layout of ['desktop', 'ipad'] as const) expect(sideLabelColumn(layout, BESIDE, f), `${layout} at ${f}`).toBe(SHEET[layout].labelColumn);
+    for (const f of [1, 1.15]) expect(sideLabelColumn('iphone', BESIDE, f), `iphone at ${f}`).toBe(SHEET.iphone.labelColumn);
+  });
+
   it('a sheet with no label beside its text keeps the layout\'s column', () => {
     expect(sideLabelColumn('iphone', [], 1.3)).toBe(SHEET.iphone.labelColumn);
   });

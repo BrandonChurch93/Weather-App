@@ -70,14 +70,19 @@ export function warningParts(values: Values): WarningPart[] {
   return all.flatMap(([id, label, words, stacked]) => (words === undefined ? [] : [{ id, label, text: words, stacked }]));
 }
 
-/** The least room between a label that stands beside its text and that text, reference px. */
-export const SIDE_LABEL_CLEAR = 8;
+/**
+ * The least room between a label that stands beside its text and that text, reference px, by the label's safe width
+ * (src/ui/frame/typeBox.ts), which is about 4 px over the label as drawn at these sizes (MEASURED on stills, Dec 13,
+ * 2026: 8 px from ink to ink on iPhone at f 1.15 and on Desktop at f 1.3, where the safe width leaves 3.96 and 4.43).
+ * So 3 here is 7 px or more of clear ground between the label and its text.
+ */
+export const SIDE_LABEL_CLEAR = 3;
 
 /**
  * How wide the column of the labels that stand beside their text is, reference px (R44; FOUND Dec 13, 2026, on iPhone
  * 393 x 852 at f 1.3: the first two labels ran into their text, the label growing with the page and its column not).
- * The layout's own column where the widest label at f keeps `SIDE_LABEL_CLEAR` in it, as at the factor 1 on every
- * layout; else that label's width at f and the clear room.
+ * The layout's own column where the widest label at f keeps `SIDE_LABEL_CLEAR` in it: at the factor 1 on every
+ * layout, on Desktop and iPad at every factor, on iPhone to 1.15. Else that label's width at f and the clear room.
  */
 export function sideLabelColumn(layout: Group3Layout, labels: readonly string[], f: number): number {
   const widest = Math.max(0, ...labels.map((label) => labelWide(label, layout)));
