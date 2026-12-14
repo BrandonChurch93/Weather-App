@@ -206,7 +206,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]), pulse: glow(boltM) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
   const boltM = spanM * BOLT.heightShare;
-  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, rimThin: 3, sheen: 1, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) })];
+  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.edge.rim, rimThin: 3, sheen: 1, milk: { ...paleBody(boltM), cover: BOLT.body.cover * BOLT.edge.bodyShare }, pulse: glow(boltM) })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */

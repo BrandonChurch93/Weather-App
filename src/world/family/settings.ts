@@ -1487,12 +1487,12 @@ export const BOLT = {
    * here, 0.014 at the worst (06:00, 19:42), 0.010 at 00:00, 0.013 at 22:00, 0.008 or less from 09:00 to 17:00. The pulse on the icon itself, its cloud and its plate is as it was: only its picture
    * in the water is held.
    */
-  /** LAB (D1751, 2): the right edge the light runs, top right to the notch, out to the wing, down to the tip (shares of the height, the outline's own corners); `inset`: how far inside the edge the line lies; `radius`, `rest`: the still bands' radius and their share of the low light; `half`, `runRadius`: the running band's half length and radius; `bodyShare`: the bolt's own share of the guests' pale body cover (`body.cover`, which the fog's bars, the wind's ribbons and the other guests keep whole). */
-  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.02, radius: 0.02, rest: 2, half: 0.12, runRadius: 0.03, bodyShare: 0.1 },
+  /** LAB (D1751, 2): the right edge the light runs, top right to the notch, out to the wing, down to the tip (shares of the height, the outline's own corners); `inset`: how far inside the edge the line lies; `radius`, `rest`: the still bands' radius and their share of the low light; `half`, `runRadius`: the running band's half length and radius; `rim`: the bolt's own lit line (`BOLT.rim`, 16, is the guests' too: the bow, the wind, the icicles, the flakes, the funnel, the spiral and the curtain read it, and at 40 the hurricane's spiral stood in a halo); `bodyShare`: the bolt's own share of the guests' pale body cover (`body.cover`, which the fog's bars, the wind's ribbons and the other guests keep whole). */
+  edge: { path: [[0.28, 0.5], [0.06, 0.1], [0.3, 0.1], [-0.24, -0.5]], inset: 0.02, radius: 0.02, rest: 2, half: 0.12, runRadius: 0.03, bodyShare: 0.1, rim: 40 },
   pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.1, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64, image: 0.1 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
-  blur: 0.15, rim: 40,
+  blur: 0.15, rim: 16,
   /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
    * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
