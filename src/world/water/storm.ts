@@ -141,12 +141,14 @@ export const STORM = {
   // page's own pixel (the screen's pixel times the screen's pixels to one of the page's), so the sea carries the
   // same foam on every screen; at 1 time nothing moves.
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
-  // LAB (the lead's order of Dec 14, 2026, 9:27 AM MT; the type seat's find): the week row on a phone on its side. Its
-  // words stand over the lowest fifth of the picture (MEASURED by the type seat: 0.784 to 0.947 of the height at
-  // 560 x 320, 0.845 to 0.944 at 667 x 375), and a breaking crest's white crossed them. There alone the foam keeps
-  // foamRow.keep of its share: so below foamRow.full of the picture's height from its foot, none of it above
-  // foamRow.none. The pipeline says the frame is Short (uFoamRow 1); on every other frame it is 0 and nothing moves.
-  foamRow: { keep: 0.2, full: 0.24, none: 0.36 },
+  // LAB (the lead's rulings D1841 and D1845, Dec 14, 2026; the type seat's find): the words over the sea on a phone on
+  // its side. A breaking crest's white crossed the week row and the lower readings. Under a word's box alone the foam
+  // keeps foamRow.keep of its share; everywhere else it is whole. The boxes are the type seat's MEASURED ones, CSS px:
+  // under 375 px of height the row stands in the right column (from 333 px to 22 px short of the right edge, 69 to
+  // 13 px over the foot); from 375 px it runs across the foot (0.035 of the width in from each side, 58 to 17 px
+  // over the foot). The lower readings' line stands 12 to 214 px from the left, 273 to 292 px from the top.
+  // Each box is padPx wider, and the foam comes back whole over softPx inside its edge. Off Short frames: no box.
+  foamRow: { keep: 0.7, padPx: 8, softPx: 8, tallFrom: 375, column: { left: 333, right: 22, top: 69, foot: 13 }, across: { side: 0.035, top: 58, foot: 17 }, readings: { left: 12, right: 214, top: 273, foot: 292 } },
 } as const;
 
 /** The storm's share of a kind's sea: 0 for every kind but a storm's. */
@@ -261,6 +263,21 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
 // The colour: read after the sea's own colour is whole, before the horizon's row. The wave's own body first, on
 // the faces looked into. The foam is a white face turned
 // up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
+/**
+ * LAB (D1841, D1845): the words' boxes over the sea on a frame of `width` by `height` CSS px whose layout is Short, as
+ * [x0, y0, x1, y1] shares of the picture from its left and its FOOT (the sea's own vUv), the week row's then the lower
+ * readings'; and the soft edge as shares of the width and the height.
+ */
+export function foamBoxes(width: number, height: number): { row: [number, number, number, number]; readings: [number, number, number, number]; soft: [number, number] } {
+  const R = STORM.foamRow, pad = R.padPx, tall = height >= R.tallFrom;
+  const [left, right, top, foot] = tall ? [R.across.side * width, R.across.side * width, R.across.top, R.across.foot] : [R.column.left, R.column.right, R.column.top, R.column.foot];
+  return {
+    row: [(left - pad) / width, (foot - pad) / height, (width - right + pad) / width, (top + pad) / height],
+    readings: [(R.readings.left - pad) / width, (height - R.readings.foot - pad) / height, (R.readings.right + pad) / width, (height - R.readings.top + pad) / height],
+    soft: [R.softPx / width, R.softPx / height],
+  };
+}
+
 export const STORM_COLOUR_GLSL = /* glsl */ `
     if(uStorm > 0.0) col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
     if(uStorm > 0.0) if(uMud > 0.0){
@@ -273,7 +290,8 @@ export const STORM_COLOUR_GLSL = /* glsl */ `
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})
         * (skySoft(safeNormalize(vec3(d.x, ${f(STORM.foam.lowSky, 3)}, d.z))) * ${f(STORM.foam.lift, 3)} + Lf.sun * (${f(STORM.foam.sun, 3)} * max(dot(n, Lf.sunDir), 0.0)));
-      // LAB: the week row on a phone on its side (settings above, foamRow): the foam thins where the row's words stand.
-      col = mix(col, foamLit, stormFoam * (1.0 - under) * (1.0 - uFoamRow * ${f(1 - STORM.foamRow.keep, 3)} * (1.0 - smoothstep(${f(STORM.foamRow.full, 3)}, ${f(STORM.foamRow.none, 3)}, vUv.y))));
+      // LAB: the words over the sea on a phone on its side (settings above, foamRow): the foam thins under a word's box alone.
+      vec2 rowIn = smoothstep(vec2(0.0), uFoamSoft, min(vUv - uFoamRow.xy, uFoamRow.zw - vUv)), readIn = smoothstep(vec2(0.0), uFoamSoft, min(vUv - uFoamRead.xy, uFoamRead.zw - vUv));
+      col = mix(col, foamLit, stormFoam * (1.0 - under) * (1.0 - ${f(1 - STORM.foamRow.keep, 3)} * max(rowIn.x * rowIn.y, readIn.x * readIn.y)));
     }
 `;
