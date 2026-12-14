@@ -592,8 +592,10 @@ export const MAP_CLOUDS = {
       // LAB (the lead's D1810 item 2: at frames 183 and 186 the Map cloud read as a flat body with the state lines straight through it). Fog's cover is 1 (it was 0.97 at both):
       // SEEN on iPad, Fog at 9:30 PM, frames 183 to 189: at 0.97 the land's lines and the towns' lights, many times brighter than the body, stood through it; at 1 none does.
       fog: { bright: 0.1, cover: 1, sun: 0, shade: 4, fill: [0.5, 0.2, 0.2], coming: { cover: 1, fill: [0.4, 0.1, 0], sun: 0 } },
-      rain: { bright: 1, cover: 0.85, sun: 0.05, shade: 4, fill: [0.9, 0.35, 0.45], coming: { cover: 0.93, fill: [2.6, 0.1, 0], sun: 0.05 } },
-      heavy_rain: { bright: 0.4, cover: 0.93, sun: 0, shade: 4, fill: [0.6, 0.25, 0.3], coming: { cover: 0.95, fill: [1, 0.1, 0], sun: 0 } },
+      // The same for rain and heavy rain (SEEN on iPad, Rain at 1 PM, frames 183 to 189: the lines and the fall's streaks through a heap paler than the sculpture's): cover 1
+      // (rain's were 0.85 and 0.93, heavy rain's 0.93 and 0.95), and rain's a step darker (bright 1 to 0.7, the coming fill 2.6 to 1.7).
+      rain: { bright: 0.7, cover: 1, sun: 0.05, shade: 4, fill: [0.9, 0.35, 0.45], coming: { cover: 1, fill: [1.7, 0.1, 0], sun: 0.05 } },
+      heavy_rain: { bright: 0.4, cover: 1, sun: 0, shade: 4, fill: [0.6, 0.25, 0.3], coming: { cover: 1, fill: [1, 0.1, 0], sun: 0 } },
     } as Record<string, { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number]; coming: { cover: number; fill: readonly [number, number, number]; sun: number } }>,
     // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
     // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
