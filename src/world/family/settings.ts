@@ -1277,7 +1277,11 @@ export const CLOUD = {
    * it (noise 2.5 at 0.4 of the tile: a speckle with blue pixels). Tried and left: the swollen lit rim (`rimLit` 1: the top blown white), `thinWall` at sharp 1.4 (a second line round every lobe).
    * By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 30 lab stills. The beads are not drawn (grains are fenced).
    */
-  vessel: { bandShare: 0.2, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 0.9, noise: 1.2, thinBright: 2 } },
+  // Sitting 10 (my eye on sitting 9: "the wall is a pale even band between two white lines, not clear glass"; "the smoke is one dark mass with faint threads, not twisting wisps"): the wall is clear (`bandShare` 0.2 to 0:
+  // the sky stands between the outline and the inner line; at 0.08 it was still milky) and the smoke stands in masses with clear gaps between them (`wisps.cut`: the glass's own `milk.wisp` on a vapour held
+  // still, the whole of the cover cut between the noise's 0.35 and 0.65, as wide along as across; `tileTimes` 0.9 to 1.62: at 0.9 the gaps were a speckle, drawn out to 0.3 along they were upright streaks as a rain,
+  // sideways they were level bands). By eye on Desktop, MON at 1 PM and Now at 10 PM, F300, 24 lab stills.
+  vessel: { bandShare: 0, footShare: 0.7, joinTimes: 1.2, glint: { gain: 1500, tight: 150 }, sheen: 2, wisps: { tileTimes: 1.62, noise: 1.2, thinBright: 2, cut: [1.0, 0.35, 0.65, 1.0] as readonly [number, number, number, number] } },
   /**
    * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
    * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
