@@ -7,8 +7,14 @@ import { cueFrame, shotAt } from '../timeline';
 import { FILM_PAGE, HAND_HOURS, STAGE } from '../settings';
 import { APP_STAND_IN, CENTRE, addressOf, drift, emptyLayer, lerp, placed, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 
-/** LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of its height that stands on the frame's middle (the ring's own middle). Starting numbers. */
-export const RING_CLOSE = { scale: 1.5, centreY: 0.55 } as const;
+/**
+ * LAB: how much larger than the film frame's height the iPhone frame stands while the ring is turned, and the share of
+ * its height that stands on the frame's middle (the ring's own middle). The frame's top edge then lies under the line
+ * "Feels like" and its bottom edge over the week's row, through the 3 bars of drift, so no word and no number is cut
+ * (measured Dec 14, 2026 on the still of frame 2057: the hours' labels stand from 33% to 74.5% of the pane's height).
+ * At 1.5 the frame's top edge cut the temperature's digits in half.
+ */
+export const RING_CLOSE = { scale: 2.24, centreY: 0.545 } as const;
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {

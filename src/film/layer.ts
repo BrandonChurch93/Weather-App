@@ -271,7 +271,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         // and a little larger: one soft round light on the point (the film page moves it onto the app's own mark).
         const pane = stage.pane;
         const carried = layer.touch.share;
-        const lit = Math.min(carried / BEAD_GLOW.edge, (1 - carried) / BEAD_GLOW.edge, 1);
+        const lit = Math.min(BEAD_GLOW.taken + ((1 - BEAD_GLOW.taken) * carried) / BEAD_GLOW.edge, (1 - carried) / BEAD_GLOW.edge, 1);
         const ease = lit * lit * (3 - 2 * lit);
         const size = 2 * pane.width * (BEAD_GLOW.radius[0] + (BEAD_GLOW.radius[1] - BEAD_GLOW.radius[0]) * ease);
         const strength = BEAD_GLOW.strength * ease;

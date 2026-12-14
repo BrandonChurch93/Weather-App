@@ -276,9 +276,10 @@ export const BARE_WORLD = { share: 0.001, leavesBeats: 2 } as const;
 /**
  * LAB (D1816, 4): the touch with no finger and no cursor. While the ring's point of light is carried, a soft glow
  * stands on it: `radius` in shares of the pane's width from rest to its most, `strength` its most, `edge` the share
- * of the carry over which it comes and goes. Film only. Starting numbers.
+ * of the carry over which it swells and goes, `taken` how much of it stands on the frame the point is taken (the cut
+ * of `hand:close`), so the taking is marked on its beat. Film only. Starting numbers.
  */
-export const BEAD_GLOW = { radius: [0.05, 0.085], strength: 0.9, edge: 0.18, colour: '255,244,214' } as const;
+export const BEAD_GLOW = { radius: [0.04, 0.07], strength: 0.9, edge: 0.12, taken: 0.55, colour: '255,244,214' } as const;
 
 export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
