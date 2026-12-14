@@ -94,8 +94,14 @@ export const ROD = {
    * (a smooth step, iPad, white pixels under the lone sun): the rim reads as white as main's from about 0.35 of its whole, so
    * B's rim came on over frames 100 to 112 (124 white px, then 324, 457, 584 at frames 104, 108, 112; main about 590). With
    * the power 3 the rim reaches 0.35 of its whole at about two thirds of the rise, so the white comes on over about twice the frames.
+   * CELL D (the lead's word of 9:10 PM MT, Dec 13, 2026): the rim keyed to the lift's own share, ONE number for all seven at a
+   * frame, in place of each crown's height in metres: SEEN on cell C (Desktop frame 124, iPhone back frames 116 and 124) the
+   * low pillar was still a rimless grey dome while its six neighbours wore white rims. `fromShare` and `fullShare`: the share
+   * of a pillar's own height that stands over the water (the top of its box over the sea over its box's height; the same for
+   * every pillar at a frame, src/motion/settings.ts UNDER_SEA_SHARE). 0.13 and 0.43 are cell C's 0.04 m and 0.13 m on a pillar
+   * 0.73 of the tallest (0.299 m); on the lowest a week can stand (0.139 m) they are 18 mm and 60 mm. At rest the share is 1.
    */
-  seaRim: { low: 0.125, fromM: 0.04, fullM: 0.13, power: 3 },
+  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.43, power: 3 },
 } as const;
 
 /**

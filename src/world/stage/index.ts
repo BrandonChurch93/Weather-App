@@ -45,9 +45,9 @@ export function domedDress(): Partial<GlassDressOptions> {
   return { ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low };
 }
 
-/** The times a pillar's rim is given back by how far its crown's top stands over the water, metres (`ROD.seaRim`): 1 up to `fromM`, the whole from `fullM` up. */
-export function seaRimTimes(topOverM: number): number {
-  const t = Math.min(1, Math.max(0, (topOverM - ROD.seaRim.fromM) / (ROD.seaRim.fullM - ROD.seaRim.fromM))), share = Math.pow(t, ROD.seaRim.power);
+/** The times a pillar's rim is given back by how far its crown's top stands over the water as a share of the pillar's own height (`ROD.seaRim`): 1 up to `fromShare`, the whole from `fullShare` up. */
+export function seaRimTimes(topOverShare: number): number {
+  const t = Math.min(1, Math.max(0, (topOverShare - ROD.seaRim.fromShare) / (ROD.seaRim.fullShare - ROD.seaRim.fromShare))), share = Math.pow(t, ROD.seaRim.power);
   return 1 + (1 / ROD.seaRim.low - 1) * share;
 }
 
@@ -191,8 +191,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         // THE NEEDLE'S TIP WITH REDUCED MOTION (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings NEEDLE_TIP; MOTION 6.3, Reduced motion): its tip glows once a loop.
         else if (part === NEEDLE_TIP.part) one.dress.inner(needleTipLights(rod.box, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, arrival ? arrival.opacity : 1)); // and goes with its needle in a fade (the same builder, the same day)
-        // A pillar's lit rim comes with its crown out of the sea (`ROD.seaRim`, row 565).
-        if (!star && typeof rod.values[ROD.roundValue] === 'number') one.dress.rimTimes(seaRimTimes(y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM));
+        // A pillar's lit rim comes with its crown out of the sea (`ROD.seaRim`, row 565): by the share of its own height that stands over the water, which is one number for all seven at a frame (the motion's UNDER_SEA_SHARE: each starts that share of its height under and rises its height and that much more).
+        if (!star && typeof rod.values[ROD.roundValue] === 'number') one.dress.rimTimes(seaRimTimes((y + rod.box[1] / 2 - ROD.inSea.waterCut.levelM) / rod.box[1]));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
