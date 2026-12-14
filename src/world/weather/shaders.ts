@@ -487,8 +487,7 @@ void main(){
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun);
-  col += sunLight.sun * lit * uJarLine * vLead.x * (1.0 - vKind.x); // a miniature's lines take more of the one sun (RAIN.box.lineSun; LAB, row 625)
+  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun + uJarLine * vLead.x * (1.0 - vKind.x)); // (the last term: a miniature's lines take more of the one sun, RAIN.box.lineSun; LAB, row 625)
   // The mark takes the small lights that stand by it, in their own colour (no tint), by the named share.
   col += vNear * ${f(RAIN.near.thread)};
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
