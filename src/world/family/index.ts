@@ -731,8 +731,6 @@ function doorway(context: PartContext, onLink?: (dress: GlassDress) => void) {
 
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
   const clothes = wardrobe(context);
-  /** LAB (`CLOUD.jarSlate`): the share of its own light each cloud's dress was last told (none: 1, its own). */
-  const slates = new WeakMap<object, number>();
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()], barPlaces = Array.from({ length: Math.max(FOG.bars.length, HAZE.bars.length) }, () => new Matrix4()), beadPlaces = FREEZE.icicles.map(() => new Matrix4()), flakePlaces = BLIZZARD.flakes.map(() => new Matrix4());
@@ -904,17 +902,6 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
           if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share * moon); } else if (!way.open && glassHere(icon) <= 0) continue;
-          // LAB (the lead's order of Dec 14, 2026, 9:24 AM MT, the land seat's proposal; lands nowhere): a jar's cloud starts at the kept body's slate tone and pales to its own as the jar's glass firms
-          // (`CLOUD.jarSlate`): the vapour's light told for the draw (the glass's `milkLight`, as the land's clouds tell theirs on a hand-over), its own numbers at rest. Told only where it changes, and told
-          // back to its own for a draw outside a jar, so a dress two icons share keeps each its light.
-          if (piece.name === 'cloud' && piece.milk?.fill) {
-            const J = CLOUD.jarSlate, g = part === J.part ? unit(glassHere(icon) / J.whole) : 1, here = g * g * (3 - 2 * g);
-            if ((slates.get(one.dress) ?? 1) !== here) {
-              slates.set(one.dress, here);
-              const M = piece.milk, at = (from: number) => from + (1 - from) * here;
-              one.dress.milkLight(M.bright * at(J.bright), M.cover, M.sun * at(J.sun), M.shade ?? 0, [M.fill![0] * at(J.fill[0]), M.fill![1] * at(J.fill[1]), M.fill![2] * at(J.fill[2])]);
-            }
-          }
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
