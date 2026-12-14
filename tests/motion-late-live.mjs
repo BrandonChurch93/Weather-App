@@ -49,7 +49,11 @@ const TO = '/now?kind=thunderstorm';
 const HELD = '**/assets/**';
 
 async function openLive(browser, origin, address, reduced) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  // No worker of the site (src/data/browser.ts keeps the shell on the device since Dec 12, 2026): once it has taken the page
+  // over, the page's asks pass the worker and never reach this script's hold on the wire, so nothing was held back, the
+  // twin "whose values never come" got its values, and the late page never left it (MEASURED on main 4b7d0fe1, Dec 13,
+  // 2026: "0 asks held", "0 of 35 frames differ"). This script is of the values on the wire, not of the kept shell.
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
   const page = await context.newPage();
   await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
@@ -188,6 +192,10 @@ async function prove(browser, origin, reduced) {
   lap(`${tag}: the late page, ${late.steps.length} steps at ${VIEWPORT.width}x${VIEWPORT.height}`);
   const never = await run(browser, origin, { way: 'never', reduced, plan: late.made });
   lap(`${tag}: the twin whose values never come`);
+  // The hold itself: both pages' asks for the values waited on this script. With none held nothing below is proved.
+  check(late.asked > 0 && never.asked > 0, `${tag}: the wire was held: ${late.asked} asks of the late page and ${never.asked} of its twin waited for this script`);
+  const neverAfter = never.steps.slice(never.steps.indexOf(never.rest) + 1);
+  check(neverAfter.length > 0 && neverAfter.every((one) => !one.onHand), `${tag}: the twin whose values never come never has them: ${neverAfter.filter((one) => one.onHand).length} of its ${neverAfter.length} frames after the change say on hand`);
   const inTime = await run(browser, origin, { way: 'in-time', reduced, plan: late.made });
   lap(`${tag}: the twin whose values were there in time`);
   console.log(`     ${tag}, the late page from the change:`);
