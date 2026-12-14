@@ -197,8 +197,31 @@ await withApp(async ({ browser, origin }) => {
     for (const bars of [...at].reverse()) secondPass.unshift((await draw(one.move, bars)).hash);
     check(firstPass.every((hash, i) => hash === secondPass[i]), `the film's ${one.name}: six instants drawn twice, in two orders, give the same pixels`);
     check(new Set(firstPass.slice(0, 5)).size === 5, `the film's ${one.name}: its five instants from start to end are five pictures`);
-    check((await alone(one.move.to, at[5])) === firstPass[5] && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end it is the arrived address drawn alone at that later time, and the weather has moved on`);
-    check((await alone(one.move.to, at[4])) === firstPass[4], `the film's ${one.name}: its end is the arrived address drawn alone`);
+    // A FAIR COMPARE (the lead's D1600 item 5, Dec 14, 2026, 1:35 AM MT). kit/spec/MOTION.md, 9.2: "Events are held off during a move and start again on the first beat after it." So the arrived
+    // address drawn alone, a history with no move, may carry an event of the schedule that the move held off: at the kind change's end `aurora.surge`, started on
+    // bar 25 inside the move, stands at half its way in the Moon's glass of the address alone and not in the move's frame (MEASURED on the build of 81268f63, Desktop: 173,622 px at the end,
+    // 153,746 px half a length after it, none by more than 22 of 255). As tests/motion-start.mjs proves a start: where the schedule's events of the two draws are the same the two pictures are compared as
+    // they stand, the line as it stood; where they are not, with the schedule held off on both (`setCues([])`, as the film holds it). The page is left with no cues.
+    const endAs = async (i) => {
+      const seen = (what, cues) => app.page.evaluate(async ([w, t, c]) => {
+        window.drawn.setCues(c);
+        if (typeof w === 'string') await window.drawn.setAddress(w, null, t); else await window.drawn.setMove(w, null, t);
+        const drawn = { hash: await window.drawn.pixelHash(), scheduled: window.drawn.info().events.filter((event) => event.by === 'schedule').map((event) => `${event.name} from bar ${event.startBars}`).sort() };
+        window.drawn.setCues(null);
+        return drawn;
+      }, [what, at[i], cues]);
+      const arrived = await seen(one.move.to, null), moved = await seen(one.move, null);
+      const heldOff = arrived.scheduled.filter((event) => !moved.scheduled.includes(event));
+      if (arrived.scheduled.join('; ') === moved.scheduled.join('; ')) return { same: arrived.hash === firstPass[i], how: '', heldOff };
+      console.log(`     the film's ${one.name}, bar ${at[i]}: the schedule's events of the arrived address alone: ${arrived.scheduled.join('; ') || 'none'}; of the move's frame: ${moved.scheduled.join('; ') || 'none'}; drawn as they stand the two pictures are ${arrived.hash === moved.hash ? 'the same' : 'not the same'}`);
+      return { same: (await seen(one.move.to, [])).hash === (await seen(one.move, [])).hash && moved.hash === firstPass[i], how: 'with the schedule held off on both, ', heldOff };
+    };
+    const afterEnd = await endAs(5), atEnd = await endAs(4);
+    check(afterEnd.same && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end ${afterEnd.how}it is the arrived address drawn alone at that later time, and the weather has moved on`);
+    check(atEnd.same, `the film's ${one.name}: ${atEnd.how}its end is the arrived address drawn alone`);
+    // The watch on the event itself (D1600 item 5): where the move holds one off, the page opened at the arrived address alone still fires it, by the schedule, from a bar inside the move.
+    const inside = (event) => { const bar = Number(event.slice(event.lastIndexOf(' ') + 1)); return bar >= one.move.startedAtBars && bar < one.move.startedAtBars + one.lengthBars; };
+    if (one.name === 'kind change') check(atEnd.heldOff.length > 0 && atEnd.heldOff.every(inside), `the film's ${one.name}: the event the move holds off still fires on the arrived address opened alone (${atEnd.heldOff.join('; ') || 'none'}), from a bar inside the move`);
     await startOfMove(app.page, check, one.move, `the film's ${one.name}`);
     film[one.name] = { move: one.move, at, hashes: firstPass };
     console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
