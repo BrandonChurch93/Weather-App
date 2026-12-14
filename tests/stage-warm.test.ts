@@ -27,7 +27,7 @@ vi.mock('../src/world/glass/dress', async (original) => {
         one.warmed += 1;
         return one.warmed < PROGRAMS;
       };
-      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers, dispose() {} };
+      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, sheenTimes() {}, arrival() {}, warmBuffers, dispose() {} };
     },
   };
 });

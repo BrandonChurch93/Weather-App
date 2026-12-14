@@ -93,7 +93,8 @@ describe('the pillars: cut at the water', () => {
     expect(ROD.inSea).toEqual({ waterCut: { levelM: 0, softPx: 1 } });
     expect(ROD.inSea.waterCut).toEqual(ARCH.waterCut);
     // Restated Dec 13, 2026 (row 565): it read `{ ...ROD.domed, ...ROD.inSea }`; the dress now holds the low share of the rim and the draw gives the rest back.
-    expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low });
+    // Restated Dec 14, 2026 (row 594, LAB): the dress also names the glass's own plain sheen, so that the draw may give more of it while the crown is low.
+    expect(domedDress()).toEqual({ ...ROD.domed, ...ROD.inSea, rim: ROD.domed.rim * ROD.seaRim.low, sheen: GLASS.sheen });
     // The cut takes no word of the pillar's dress.
     for (const word of Object.keys(ROD.inSea)) expect(Object.keys(ROD.domed), word).not.toContain(word);
   });
