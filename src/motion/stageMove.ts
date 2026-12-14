@@ -372,7 +372,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number }; clouds?: VapourPair }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number; placeGiver?: string; shareKey?: string }; clouds?: VapourPair }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -402,7 +402,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         if (numberIn(here, old.id) === null) continue;
         const next = (to.objects as MovedObject[]).find((one) => numberIn(there, one.id) !== null && one.values[pair.key] === value && !fromIds.has(one.id) && !carriedTo.has(one.id));
         if (next) {
-          pairs.set(old.id, { next, way, worn: { toOther: here === pair.one, spanOne: pair.spanOne } });
+          pairs.set(old.id, { next, way, worn: { toOther: here === pair.one, spanOne: pair.spanOne, placeGiver: pair.placeGiver, shareKey: pair.shareKey } });
           carriedTo.add(next.id);
           break;
         }
@@ -499,10 +499,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const far = next ? undefined : pairs.get(old.id);
     if (far && far.worn) {
       // LAB: a pair carried told by a value wears the part and the values of the pair's `other` end all the way, its box sized so that its drawn width eases.
-      if (far.way <= 0 || far.way >= 1) { objects.push(far.way <= 0 ? old : far.next); continue; }
+      // At either end of its way it rests as that end's own object; its name is the old screen's until the words change hands, as on its way.
+      if (far.way <= 0 || far.way >= 1) { objects.push({ ...(far.way <= 0 ? old : far.next), id: late ? far.next.id : old.id }); continue; }
       const there = far.worn.toOther ? far.next : old, here = far.worn.toOther ? old : far.next, toward = far.worn.toOther ? far.way : 1 - far.way;
       const sized: MovedObject = { ...here, part: there.part, unit: there.unit, values: there.values, box: [here.box[0] / far.worn.spanOne, here.box[1] / far.worn.spanOne, here.box[2] / far.worn.spanOne] };
-      objects.push({ ...objectBetween(sized, there, toward, true), id: late ? far.next.id : old.id });
+      // LAB: the `one` end gives its part its place still (travellers.ts, `placeGiver`): staged where it rests, nothing of it standing,
+      // for as long as the rest of its part is staged (the leaving's length there, the arriving's back).
+      if (far.worn.placeGiver !== undefined && (far.worn.toOther ? leaving < 1 : arriving > 0)) objects.push(withArrival({ ...here, id: far.worn.placeGiver + here.id }, { way: far.worn.toOther ? 'unform' : 'form', share: state.share, vapour: 0, glass: 0, opacity: 0, weatherBorn: false }));
+      const went = objectBetween(sized, there, toward, true);
+      objects.push({ ...went, id: late ? far.next.id : old.id, ...(far.worn.shareKey === undefined ? {} : { values: { ...went.values, [far.worn.shareKey]: 1 - toward } }) });
       continue;
     }
     if (far && far.clouds && old.part !== far.next.part) {
