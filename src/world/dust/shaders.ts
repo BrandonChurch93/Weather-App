@@ -246,11 +246,11 @@ void main(){
     // LAB: toward the far end the strands' band is wider and the plume's sweep and its strands' bends are as much less (the plume is wider there, so a bend of the same share of its width stood as a steep fold, an M of cloth).
     float wider = mix(1.0, uRunThrownUnder.z, smoothstep(uRunDrawn.x, uRunDrawn.y, vOff));
     float sy = vRun.y + uRunDark.z / wider * (sweep - 0.5) * smoothstep(0.0, uRunPlume.y, vOff);
-    // Long along the plume and narrow across it (half the cells along that the first form had, more across): torn strands, not round blots.
-    float f1 = runNoise(vec2(sx * 3.0, sy * 2.0 + 11.0 + each), cx * 3.0);
-    float f2 = runNoise(vec2(sx * 6.0 + 1.7 * f1, sy * 4.0 + 1.2 * f1 + 5.0), cx * 6.0);
-    float f3 = runNoise(vec2(sx * 12.0 + 1.3 * f2, sy * 8.0 + 1.1 * f2 + 7.0), cx * 12.0);
-    float f4 = runNoise(vec2(sx * 24.0 + f3, sy * 16.0 + f3 + 2.0), cx * 24.0);
+    // Long along the plume and narrow across it (half the cells along that the lab's R89 had): long woven strands, not round blots.
+    float f1 = runNoise(vec2(sx * 1.5, sy * 2.0 + 11.0 + each), cx * 1.5);
+    float f2 = runNoise(vec2(sx * 3.0 + 1.7 * f1, sy * 4.0 + 1.2 * f1 + 5.0), cx * 3.0);
+    float f3 = runNoise(vec2(sx * 6.0 + 1.3 * f2, sy * 8.0 + 1.1 * f2 + 7.0), cx * 6.0);
+    float f4 = runNoise(vec2(sx * 12.0 + f3, sy * 16.0 + f3 + 2.0), cx * 12.0);
     float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
     float lift = 0.32 * f1 + 0.27 * f2 + 0.23 * f3 + 0.18 * f4;
     float body = vRun.z * max(1.0 - sy * sy, 0.0) * (1.0 + uRunEnd.z);
@@ -286,7 +286,7 @@ void main(){
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));
     // The dark is told in light, where a tenth of the gold left in a strand is brighter than the strand: the gold leaves by the square of what is not core.
-    float puff = clamp(1.0 + uRunShade.z * (f1 - runNoise(vec2(sx * 3.0 + uRunShade.x, sy * 2.0 + 11.0 + each + uRunShade.y), cx * 3.0)), 2.0 - uRunShade.w, mix(uRunShade.w, 1.0, stands));
+    float puff = clamp(1.0 + uRunShade.z * (f1 - runNoise(vec2(sx * 1.5 + uRunShade.x, sy * 2.0 + 11.0 + each + uRunShade.y), cx * 1.5)), 2.0 - uRunShade.w, mix(uRunShade.w, 1.0, stands));
     vec3 shown = mix(uRunGold * mix(uRunSmokePale, 1.0, stands) * puff * (fill * uRunLight.x * uRunCloud.w + key), uRunBrown.rgb * uRunSmokeUmber * uRunHeld.w * mix(1.0 - uRunSmokeRoot.z, 1.0 + uRunSmokeRoot.z, fib) * (fill * uRunLight.y + key), 1.0 - (1.0 - core) * (1.0 - core));
     // Where type stands its lit gold is no ground for the words: it gives up a share of its light there and hides as much as it did.
     shown *= 1.0 - uRunSmokeWord * stands;
