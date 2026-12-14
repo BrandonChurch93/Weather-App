@@ -344,6 +344,10 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * LAB (the vapour seat's ask of Dec 14, 2026, 10:33 AM MT, under the lead's D1758 item 2: never two bodies, never a gap): a kept body of vapour falls over the very frames the jar's
  * own cloud rises, `cloudBy` from 23 / 27 of the way (the way at `riseFrom`, 2 / 3 of the jar's side of the time: frame 200 of 240; it was 0.9692, frame 223), so the kept share and
  * the rise sum to 1 on every frame and the two cross as one. At most 1 / ((1 - thinSoft) * 40) = 0.0294 a frame. The icon's (`iconBy`) is as it was.
+ * LAB (the lead's D1834 of Dec 14, 2026, 1:31 PM MT, by the vapour seat's word of 1:32 PM; LAND's offer b of 12:37 PM): the kept body of vapour is GONE BY FRAME 214, not 240: `cloudBy`
+ * ends at the way at 47 / 60 of the jar's side of the time (1.5 t - 0.5 t^3, frame 214 of 240; it ended at 1, frame 240), since the jar's own heap stands whole round it from about
+ * frame 208 (the vapour seat's c483d74d) and the kept body's strands stood dark at its foot to frame 232. The rise handed to the puff is as it was (0 at frame 200, 1 at 240), so
+ * the two numbers no longer sum to 1. At most 1 / ((1 - thinSoft) * 14) = 0.084 a frame. It still begins at frame 200 (DECIDED BY LAND: an earlier start thins it before any puff stands).
  */
 /**
  * LAB (the lead's D1662 d, Dec 14, 2026; LAND's line, not for main): a thing carried under two names whose two ends are two parts (9.4, Now to Map: the kind's sculpture
@@ -363,4 +367,4 @@ export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
  * the carried one, and the vapour's layers how far the sculpture is handed on; the sculpture keeps its own vapour whole.
  */
 export const HANDED = { beats: 0.4, soft: 0.15, cross: 0.1, sculpture: 'glass' } as const;
-export const KEPT = { seatBy: 0.58, lead: 0.08, through: 1, iconBy: [0.9692, 1], cloudBy: [23 / 27, 1], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15, riseFrom: 2 / 3 } as const;
+export const KEPT = { seatBy: 0.58, lead: 0.08, through: 1, iconBy: [0.9692, 1], cloudBy: [23 / 27, 1.5 * (47 / 60) - 0.5 * (47 / 60) ** 3], downBy: 0.85, soft: 0.05, clearM: 0.07, downLeast: 0.533, thinSoft: 0.15, riseFrom: 2 / 3 } as const;
