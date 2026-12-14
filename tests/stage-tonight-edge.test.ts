@@ -11,7 +11,7 @@ import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig, fitFraming, metresPerPx, screenRest } from '../src/scenes/camera';
 import { HOUR_POINTS, HOURS } from '../src/scenes/tonight/settings';
-import { HOUR_IN_WINDOW, hourIn } from '../src/scenes/tonight/window';
+import { HOUR_IN_WINDOW, HOURS_PITCH, hourIn, hoursIn } from '../src/scenes/tonight/window';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -66,10 +66,11 @@ describe('Tonight: an hour\'s sculpture stands whole in the window', () => {
     const last = at.length - 1;
     expect(at[last]).toBeLessThan(pictured[last]);
     expect(at[last] + seenHalf(frame, 'iphone', staged[last])).toBeCloseTo(320 - HOUR_IN_WINDOW.edgePx, 6);
-    // One pitch (D1821 (2)): every gap is the pictures' own gap times one share, so no outer gap is pinched.
-    const share = (at[last] - at[0]) / (pictured[last] - pictured[0]);
-    expect(share).toBeLessThan(1);
-    for (let index = 1; index <= last; index += 1) expect(at[index] - at[index - 1]).toBeCloseTo((pictured[index] - pictured[index - 1]) * share, 6);
+    // RESTATED Dec 14, 2026 (LAB; the lead's D1830 (4): the gaps of 66, 71, 63 and 61 px read uneven). It read: every gap is the
+    // pictures' own gap times one share. Now: at 320 wide the row stands on one even pitch, every gap the same.
+    expect(at[last] - at[0]).toBeLessThan(pictured[last] - pictured[0]);
+    const pitch = (at[last] - at[0]) / last;
+    for (let index = 1; index <= last; index += 1) expect(at[index] - at[index - 1]).toBeCloseTo(pitch, 6);
   });
   it('the hours keep their order and no two sculptures\' bodies meet', () => {
     for (const [width, height] of NARROW) {
@@ -87,6 +88,23 @@ describe('Tonight: an hour\'s sculpture stands whole in the window', () => {
     const frame = tonight('iphone', 320, 640), xs = narrow.map((piece) => columnOf(frame, 'iphone', piece.at.position[0]));
     expect(Math.min(...xs)).toBeLessThan(0);
     expect(Math.max(...xs)).toBeGreaterThan(320);
+  });
+  it('the row\'s rule: no move where the outer two have their room, an even pitch once they have moved in far enough, and no step on the way', () => {
+    const columns = [55, 128, 206, 276, 343], wide = 70.8;
+    expect(hoursIn(columns, wide, 393)).toEqual([0, 0, 0, 0, 0]);
+    expect(hoursIn([], wide, 320)).toEqual([]);
+    const at320 = columns.map((column) => column - 36.5), moved = hoursIn(at320, wide, 320).map((move, index) => at320[index] + move);
+    expect(Math.abs(hourIn(at320[0], wide, 320)) + Math.abs(hourIn(at320[4], wide, 320))).toBeGreaterThanOrEqual(HOURS_PITCH.evenByPx);
+    for (let index = 2; index < moved.length; index += 1) expect(moved[index] - moved[index - 1]).toBeCloseTo(moved[1] - moved[0], 9);
+    expect(moved[0]).toBeCloseTo(at320[0] + hourIn(at320[0], wide, 320), 12);
+    expect(moved[4]).toBeCloseTo(at320[4] + hourIn(at320[4], wide, 320), 12);
+    // A window one px narrower moves no hour by a step: from the pictures' width down to 320, a px at a time.
+    let before = hoursIn(columns, wide, 393);
+    for (let width = 392; width >= 320; width -= 1) {
+      const shift = (width - 393) / 2, now = hoursIn(columns.map((column) => column + shift), wide, width);
+      now.forEach((move, index) => expect(Math.abs(move - before[index]), `${width} hour ${index}`).toBeLessThan(1));
+      before = now;
+    }
   });
   it('the rule itself: nothing where there is room, the least move where there is not, the middle where the window is too narrow', () => {
     const half = (40 * HOUR_IN_WINDOW.seenShare) / 2 + HOUR_IN_WINDOW.edgePx;

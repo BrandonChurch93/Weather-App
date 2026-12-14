@@ -11,7 +11,7 @@ import { cameraConfig, fitFraming, metresPerPx, restCamera, screenRest, shortFra
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
 import { tubeLine, tubeTempNames } from './line';
-import { hourIn } from './window';
+import { hoursIn } from './window';
 
 const UNIT = 'tonight';
 
@@ -70,20 +70,13 @@ export default defineScene({
     // wide as the pictures, where the column is the label's own, to the bit. The framing is the one the camera is laid by (`restCamera`).
     const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
     const hourWidePx = (hour / mPerPx) * framing.scale;
-    // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths): the hours
-    // between take their share of the outer two's moves by their labels' own columns, so the row closes up as one and keeps the
-    // pictures' own rhythm, where the outer two alone moving in left the outer gaps pinched.
-    const firstColumn = points[0][0], lastColumn = points[count - 1][0];
-    const inPx = (column: number): number => hourIn(column * framing.scale + framing.shiftX, hourWidePx, format.width);
-    const firstIn = inPx(firstColumn), lastIn = inPx(lastColumn);
-    const columnIn = (column: number): number => {
-      if (firstIn === 0 && lastIn === 0) return column;
-      const share = lastColumn === firstColumn ? 0 : (column - firstColumn) / (lastColumn - firstColumn);
-      return column + (firstIn + (lastIn - firstIn) * share) / framing.scale;
-    };
+    // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths; LAB, the
+    // lead's D1830 (4)): the hours between close up with the outer two toward one even pitch (`hoursIn`, ./window.ts), where the
+    // pictures' own rhythm carried into the narrower row left gaps of 66, 71, 63 and 61 px at 320 wide.
+    const movesIn = hoursIn(points.slice(0, count).map(([column]) => column * framing.scale + framing.shiftX), hourWidePx, format.width);
     const centres = Array.from({ length: count }, (_, index) => {
       const [pointColumn, pictured] = points[index], labelTop = pictured - rows.lift[index];
-      const column = columnIn(pointColumn);
+      const column = pointColumn + movesIn[index]! / framing.scale;
       const x = xOf(column);
       return { x, y: (yOf(labelTop + TOP_UNDER_LABEL_PX[layout]) + tubeY(x) + tube / 2 + HOUR_OVER_TUBE_PX[layout] * mPerPx) / 2 };
     });

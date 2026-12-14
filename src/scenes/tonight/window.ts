@@ -23,3 +23,35 @@ export function hourIn(at: number, wide: number, frameWide: number): number {
   if (2 * half > frameWide) return frameWide / 2 - at;
   return Math.max(half - at, 0) + Math.min(frameWide - half - at, 0);
 }
+
+/**
+ * THE HOURS' PITCH AS THE ROW CLOSES UP (LAB, Dec 14, 2026; the lead's D1830 (4): the gaps between the hours at 320 wide read
+ * 66, 71, 63 and 61 px, the pictures' own rhythm carried into a row it was not drawn for). `evenByPx`: the outer two hours'
+ * moves in, summed, px of the frame, at which the row stands on one even pitch; under it the row is that share of the way
+ * from the pictures' rhythm to the even pitch, so a window a px narrower moves no hour by a step.
+ */
+export const HOURS_PITCH = { evenByPx: 16 } as const;
+
+/**
+ * How far each hour moves in from its label's column, px of the frame: the outer two by the least that keeps their sculptures
+ * whole in the window (`hourIn`), the hours between closing up with them, toward one even pitch as the row closes (`HOURS_PITCH`).
+ * Every move is 0, to the bit, where the outer two have their room. `columns`: the hours' label columns in the frame, west to
+ * east; `wide`: a sculpture's box in the frame; `frameWide`: the window's width. The page's words read the same moves
+ * (src/ui/screens/tonight.tsx), so an hour's words stand over its own sculpture.
+ */
+export function hoursIn(columns: readonly number[], wide: number, frameWide: number): number[] {
+  const count = columns.length;
+  if (count === 0) return [];
+  const first = columns[0]!, last = columns[count - 1]!;
+  const firstIn = hourIn(first, wide, frameWide), lastIn = hourIn(last, wide, frameWide);
+  if ((firstIn === 0 && lastIn === 0) || last === first) return columns.map((_, index) => (index === 0 ? firstIn : index === count - 1 ? lastIn : 0));
+  const even = Math.min(1, (Math.abs(firstIn) + Math.abs(lastIn)) / HOURS_PITCH.evenByPx);
+  const from = first + firstIn, to = last + lastIn;
+  return columns.map((column, index) => {
+    if (index === 0) return firstIn;
+    if (index === count - 1) return lastIn;
+    const rhythm = column + firstIn + ((lastIn - firstIn) * (column - first)) / (last - first);
+    const pitched = from + ((to - from) * index) / (count - 1);
+    return rhythm + (pitched - rhythm) * even - column;
+  });
+}
