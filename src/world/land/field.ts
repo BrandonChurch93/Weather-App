@@ -1,5 +1,5 @@
 // LAB (the layers' cell; never committed): a field's own light for the land's light picture (./night.ts, `field`).
-import { gridPosition, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { gridPosition, valueAt, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
 import { FIELD, NIGHT } from './settings';
 
 // LAB (way A): the scene light that the look's curve shows as the ramp's colour, each 2.5 F from -10 F to 110 F; what a level lit place of the top
@@ -146,10 +146,12 @@ export function rainLight(rates: Float32Array, set: typeof FIELD.rain = FIELD.ra
   return out;
 }
 
-/** How far a cloud's fall is there at a texel (u, v) of the rates' picture, 0 to 1: by the most rain within `nearTexels` of it (settings, THE FALL UNDER A CLOUD BY THE HOUR). */
-export function rainNear(rates: Float32Array, width: number, height: number, u: number, v: number, set: typeof FIELD.rain = FIELD.rain): number {
-  let most = 0;
-  const u0 = Math.max(0, Math.floor(u - set.nearTexels)), u1 = Math.min(width - 1, Math.ceil(u + set.nearTexels)), v0 = Math.max(0, Math.floor(v - set.nearTexels)), v1 = Math.min(height - 1, Math.ceil(v + set.nearTexels));
-  for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) most = Math.max(most, rates[y * width + x]!);
-  return Math.min(1, most / set.wetAtMmHr);
+/**
+ * THE FALL UNDER A PLACE'S CLOUD (kit/FAULTS.md row 579): whether the hour's picture rains over a place itself, 1 or 0: the rate at the place's own
+ * cell by the data's own blend of the four cells about it (src/data/fields.ts, `valueAt`: the number the place's chip
+ * and the stage's rain are told from), rain from the one line (`least`). No reach about the place.
+ */
+export function rainOver(rain: { picture: Picture; layer: FieldLayer }, grid: FieldGrid, latitude: number, longitude: number, set: typeof FIELD.rain = FIELD.rain): number {
+  const rate = valueAt({ grid, layers: { rain: rain.layer } }, 'rain', rain.picture, latitude, longitude);
+  return rate !== null && rate >= set.least ? 1 : 0;
 }
