@@ -397,7 +397,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (options.mapRead) {
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
     // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
-    const chipOnly = new Set(storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])).filter((id) => !headline.some((one) => one.id === id)));
+    // So is a place held for the view, not saved, that is no headline city.
+    const chipOnly = new Set([...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])), ...manifest.places.filter((place) => place.saved === false).map((place) => place.id)].filter((id) => !headline.some((one) => one.id === id)));
     const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
@@ -496,7 +497,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   for (const meta of manifest.places) {
     const own = places.find((p) => p.id === meta.id);
     const city = fieldOf(meta.id);
-    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+    // D8: a place shows its point values at NOW, "the same place must not show two temperatures". A place held for
+    // the view, not saved, is a place of the set as well: its Now screen shows its point's values, so its chip does.
+    // SEEN Dec 13, 2026, 7:18 PM MT, Live /map?place=boise-id: the chip read "Boise" with no number, beside "Denver 25°".
+    if (own) {
       for (const [field, from] of Object.entries(CITY_POINT)) {
         const value = own.values[from];
         if (value) city[field] = value;

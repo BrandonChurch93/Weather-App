@@ -35,7 +35,7 @@ import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedStateLines, shippedTowns } from './shipped';
-import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
+import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewCities, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
 
 type RainCells = NonNullable<MapRead['rain']>;
 import { parseStateLines, type StateLines } from './regions';
@@ -487,7 +487,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         .catch(() => null);
       const places = await asked;
       const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
-      return await mapReadOf(cities, await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
+      // A place held for the view, not saved, is read for its own chip: it is no headline city and decides no sentence.
+      const viewed = viewCities(manifest.places, cities);
+      return await mapReadOf([...cities, ...viewed], await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`), new Set(viewed.map((city) => city.id)));
     } catch {
       return null;
     }
@@ -506,6 +508,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
         .catch(() => null)));
       const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
+      cities.push(...viewCities(manifest.places, cities));
       return await mapStepsOf(cities, [layer], instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {
       return null;
