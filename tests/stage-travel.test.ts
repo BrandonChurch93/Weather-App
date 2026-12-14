@@ -12,8 +12,8 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { moveEndBars, moveState, screenMove } from '../src/motion/moves';
-import { UNDER_SEA_M } from '../src/motion/settings';
-import { changedHands, stageMove, type MovedObject } from '../src/motion/stageMove';
+import { HANDED, UNDER_SEA_M } from '../src/motion/settings';
+import { beatsFromHands, changedHands, stageMove, type MovedObject } from '../src/motion/stageMove';
 import { CARRIED, OF_THE_SEA } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
@@ -45,17 +45,21 @@ const staged = (address: string, bars: number, layout: (typeof LAYOUTS)[number])
 };
 const asStaged = (frame: WorldFrame): Staged => ({ camera: frame.camera, air: frame.air, objects: [...frame.objects] });
 /** Every frame of the move between two addresses, from its first to the one before its end, with the move's share. */
-function framesOf(fromAddress: string, toAddress: string, layout: (typeof LAYOUTS)[number]): { share: number; late: boolean; objects: MovedObject[] }[] {
+function framesOf(fromAddress: string, toAddress: string, layout: (typeof LAYOUTS)[number]): { share: number; late: boolean; fromHands: number | null; objects: MovedObject[] }[] {
   const move = screenMove(parseAddress(fromAddress, config).route, parseAddress(toAddress, config).route);
   const end = moveEndBars(move, START_BARS);
-  const frames: { share: number; late: boolean; objects: MovedObject[] }[] = [];
+  const frames: { share: number; late: boolean; fromHands: number | null; objects: MovedObject[] }[] = [];
   for (let bars = START_BARS; bars < end - NEAR; bars += FRAME_BARS) {
     const state = moveState(move, START_BARS, bars);
-    frames.push({ share: state.share, late: changedHands(state), objects: stageMove(asStaged(staged(fromAddress, bars, layout)), asStaged(staged(toAddress, bars, layout)), state).objects });
+    frames.push({ share: state.share, late: changedHands(state), fromHands: beatsFromHands(state), objects: stageMove(asStaged(staged(fromAddress, bars, layout)), asStaged(staged(toAddress, bars, layout)), state).objects });
   }
   return frames;
 }
 const clouds = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.id === SCULPTURE || one.id === CLOUD);
+/** The body a frame is named for: the sculpture until the move's words change hands, the Map's cloud from there. */
+const named = (frame: { late: boolean; objects: readonly WorldObject[] }): MovedObject => clouds(frame.objects).find((one) => one.id === (frame.late ? CLOUD : SCULPTURE)) as MovedObject;
+/** Whether a frame stands where the two bodies cross as vapour (the lead's D1794, 2; src/motion/settings.ts, `HANDED.beats` either side of the frame the name changes). */
+const crossing = (fromHands: number | null): boolean => fromHands !== null && Math.abs(fromHands) < HANDED.beats;
 const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 beforeEach(() => hearFall(FALL_WHOLE));
@@ -84,25 +88,47 @@ describe('what travels from Now to the Map', () => {
       expect(frames.length).toBeGreaterThan(200);
       let left = far(from.at.position, to.at.position) + NEAR, handed = 0, wasCloud = false, rose = 0;
       for (const frame of frames) {
-        const one = clouds(frame.objects);
-        expect(one.length, `${layout} at ${frame.share}`).toBe(1);
-        const cloud = one[0] as MovedObject;
-        // It bears the old screen's name and part until the move's words change hands, and the new screen's from there.
-        expect(cloud.id, `${layout} at ${frame.share}`).toBe(frame.late ? CLOUD : SCULPTURE);
-        expect(cloud.part, `${layout} at ${frame.share}`).toBe(frame.late ? to.part : from.part);
+        const pair = clouds(frame.objects) as MovedObject[], at = `${layout} at ${frame.share}`;
+        // PROPOSED (the lead's order of Dec 14, 2026, 10:46 AM MT; D1794, 2): never none, never more than two, never two of one name, and the body the frame is named for is there.
+        expect(pair.length, at).toBeGreaterThanOrEqual(1);
+        expect(pair.length, at).toBeLessThanOrEqual(2);
+        expect(new Set(pair.map((one) => one.id)).size, at).toBe(pair.length);
+        const cloud = named(frame);
+        expect(cloud, at).toBeDefined();
+        // It bears the old screen's part until the move's words change hands, and the new screen's from there.
+        expect(cloud.part, at).toBe(frame.late ? to.part : from.part);
         if (cloud.id === CLOUD && !wasCloud) handed += 1;
         wasCloud = cloud.id === CLOUD;
-        // It only comes nearer its place on the Map.
-        const now = far(cloud.at.position, to.at.position);
-        expect(now, `${layout} at ${frame.share}`).toBeLessThanOrEqual(left + NEAR);
-        left = now;
-        // Whole all the way: as the sculpture it says no arrival; as the Map's cloud it arrives (the lead's order of Dec 7, 2026,
-        // 12:22 AM MT: `form`, its share 0 on the frame the part changes, rising to 1 at the end) with its glass, its vapour
-        // and its opacity whole on every frame, so nothing of it is ever taken away.
-        if (!frame.late) expect(cloud.arrival, `${layout} at ${frame.share}`).toBeUndefined();
-        else {
-          expect(cloud.arrival, `${layout} at ${frame.share}`).toEqual({ way: 'form', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: true });
-          expect(cloud.arrival!.share, `${layout} at ${frame.share}`).toBeGreaterThanOrEqual(rose);
+        // Each body only comes nearer its place on the Map.
+        for (const one of pair) expect(far(one.at.position, to.at.position), at).toBeLessThanOrEqual(left + NEAR);
+        left = far(cloud.at.position, to.at.position);
+        if (pair.length === 2) {
+          // Two only where they cross: from `HANDED.beats` before the frame the name changes to `HANDED.cross` after it. On one place; what is there sums to 1
+          // (the sculpture by its opacity, the Map's body by its vapour); one glass number on both.
+          expect(frame.fromHands, at).not.toBeNull();
+          expect(frame.fromHands!, at).toBeGreaterThan(-HANDED.beats);
+          expect(frame.fromHands!, at).toBeLessThanOrEqual(HANDED.cross + NEAR);
+          const sculpture = pair.find((one) => one.id === SCULPTURE)!, body = pair.find((one) => one.id === CLOUD)!;
+          expect(far(sculpture.at.position, body.at.position), at).toBeLessThan(NEAR);
+          expect(sculpture.arrival!.opacity + body.arrival!.vapour, at).toBeCloseTo(1, 9);
+          expect(sculpture.arrival!.glass, at).toBe(body.arrival!.glass);
+          expect(body.arrival!.opacity, at).toBe(body.arrival!.vapour > 0 ? 1 : 0);
+        }
+        if (!crossing(frame.fromHands)) {
+          // Whole outside the crossing: as the sculpture it says no arrival; as the Map's cloud it arrives (the lead's order of Dec 7, 2026,
+          // 12:22 AM MT: `form`, rising to 1 at the end) with its glass, its vapour and its opacity whole.
+          expect(pair.length, at).toBe(1);
+          if (!frame.late) expect(cloud.arrival, at).toBeUndefined();
+          else expect(cloud.arrival, at).toEqual({ way: 'form', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: true });
+        } else {
+          // Inside it the glass is the pair's one number, 0 to 1, and the frame's own body is at least half there.
+          expect(cloud.arrival!.glass, at).toBeGreaterThanOrEqual(0);
+          expect(cloud.arrival!.glass, at).toBeLessThanOrEqual(1);
+          expect(cloud.id === SCULPTURE ? cloud.arrival!.opacity : cloud.arrival!.vapour, at).toBeGreaterThanOrEqual(0.5 - NEAR);
+        }
+        if (frame.late) {
+          expect(cloud.arrival!.way, at).toBe('form');
+          expect(cloud.arrival!.share, at).toBeGreaterThanOrEqual(rose);
           expect(cloud.arrival!.share).toBeLessThan(1);
           rose = cloud.arrival!.share;
         }
@@ -111,16 +137,16 @@ describe('what travels from Now to the Map', () => {
       // The arrival begins at nothing on the frame of the change (within a frame's step) and has all but ended on the last.
       const first = frames.find((frame) => frame.late)!, last = frames.at(-1)!;
       const span = 1 - first.share, step = frames[1].share - frames[0].share;
-      expect((clouds(first.objects)[0] as MovedObject).arrival!.share).toBeLessThan(step / span + NEAR);
-      expect((clouds(last.objects)[0] as MovedObject).arrival!.share).toBeGreaterThan(1 - 2 * step / span);
-      expect((clouds(last.objects)[0] as MovedObject).arrival!.share).toBeCloseTo((last.share - first.share) / span, 2);
+      expect(named(first).arrival!.share).toBeLessThan(step / span + NEAR);
+      expect(named(last).arrival!.share).toBeGreaterThan(1 - 2 * step / span);
+      expect(named(last).arrival!.share).toBeCloseTo((last.share - first.share) / span, 2);
       expect(clouds(frames[0].objects)[0].id).toBe(SCULPTURE);
       expect(clouds(frames.at(-1)!.objects)[0].id).toBe(CLOUD);
       // No step where the part changes: the place and the box go on.
       const change = frames.findIndex((frame) => frame.late);
       expect(change).toBeGreaterThan(0);
-      expect(far(clouds(frames[change - 1].objects)[0].at.position, clouds(frames[change].objects)[0].at.position)).toBeLessThan(far(from.at.position, to.at.position) * 0.05);
-      expect(far(clouds(frames[change - 1].objects)[0].box, clouds(frames[change].objects)[0].box)).toBeLessThan(far(from.box, to.box) * 0.05 + NEAR);
+      expect(far(named(frames[change - 1]).at.position, named(frames[change]).at.position)).toBeLessThan(far(from.at.position, to.at.position) * 0.05);
+      expect(far(named(frames[change - 1]).box, named(frames[change]).box)).toBeLessThan(far(from.box, to.box) * 0.05 + NEAR);
     }
   });
 
@@ -181,7 +207,11 @@ describe('what travels from Now to the Map', () => {
             // The Map's cloud leaves as it came: `unform`, its share 0 at the way back's start, rising to 1 up to the frame
             // the part changes back, as far as the way there's `form` stood from its end; whole in glass, vapour and opacity.
             if (a[i].id === CLOUD) {
-              expect(a[i].arrival, `${layout} frame ${n}`).toEqual({ way: 'unform', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: false });
+              // PROPOSED (the same order; D1794, 2): whole outside the crossing; inside it its vapour, glass and opacity are the mirror frame's of the way there.
+              const whole = crossing(mirror.fromHands) ? { vapour: expect.any(Number), glass: expect.any(Number), opacity: expect.any(Number) } : { vapour: 1, glass: 1, opacity: 1 };
+              expect(a[i].arrival, `${layout} frame ${n}`).toEqual({ way: 'unform', share: expect.any(Number), ...whole, weatherBorn: false });
+              expect(a[i].arrival!.vapour, `${layout} frame ${n}`).toBeCloseTo(b[i].arrival!.vapour, 6);
+              expect(a[i].arrival!.opacity, `${layout} frame ${n}`).toBeCloseTo(b[i].arrival!.opacity, 6);
               expect(a[i].arrival!.share + b[i].arrival!.share, `${layout} frame ${n}`).toBeCloseTo(1, 6);
             }
           }
