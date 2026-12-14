@@ -652,7 +652,9 @@ export const WATER = {
   // LAB (D1473 cell 3): the share of a plate's radius from which the side edge of its tight image's mark fades out, to the radius
   // and plateEdge past it (shaders, uPlateTop.z). 1 is the old edge, begun at the radius: there the image's two ends were
   // cut hard and stood as steps on the water (D1512). Cell 2's blend of the depth cut is dropped: it gave nothing to the eye.
-  plateEdgeFrom: { desktop: 1, ipad: 1, iphone: 0.7 } as Record<'desktop' | 'ipad' | 'iphone', number>,
+  // D1588 item 4: from 0.7 a short dark dash stood at the plate's end at the flash's peak (the wall's shaded end in the image);
+  // from 0.5 it is all but gone.
+  plateEdgeFrom: { desktop: 1, ipad: 1, iphone: 0.5 } as Record<'desktop' | 'ipad' | 'iphone', number>,
   plateEdge: 0.05,
   // THE TICK BY A PLATE (iPad at night, by the plate of SAT; the lead's order of Dec 7, 2026: "one read of the
   // mirror's depth inside a plate's width"). The plate's mark is worked from its disc and height and reaches a
