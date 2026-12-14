@@ -192,7 +192,7 @@ export const RAIN = {
   // The first look, fault 71 (the hour ring's lit rain under the picture's on iPad and iPhone, 4.59 and 9.86 % to
   // 5.75 and 11.87 %, MEASURED on the ring's box at frame 240): the picture's marks there are more and dimmer than
   // ours were (mean lift 33 to our 48 on iPad), so the counts rise to 1.6 and 1.25.
-  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.3 }, // LAB (row 503): iphone 1.1 stands on main
+  layoutCount: { desktop: 1.0, ipad: 1.3, iphone: 1.1 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
