@@ -271,6 +271,8 @@ void main(){
   // By night, where no body shows, the marks that have only begun to fall crowd the belly as one pale band. There a
   // mark comes to sight over its first centimetres of fall, so the rain begins loosely under the cloud as the picture's does.
   vLead.y *= mix(1.0, smoothstep(${f(RAIN.near.seen[0])}, ${f(RAIN.near.seen[1])}, drop), noBody);
+  // None low in a jar (RAIN.box.gone; LAB, row 625): a miniature's drop thins to nothing between two shares of its fall.
+  if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(${f(RAIN.box.gone[0])}, ${f(RAIN.box.gone[1])}, drop / max(y0, 1e-4)) * boxedBy;
   // A boxed rain is a body of the scene (fault 184, the lead's rulings of Dec 7, 2026, 8:32 AM MT): its marks keep
   // their own depth, so a land under them does not cut them and a cloud before them hides them. Through a move the
   // marks turn one by one, each by its own seed against the share (uBox.z), so no frame turns them all. A mark of

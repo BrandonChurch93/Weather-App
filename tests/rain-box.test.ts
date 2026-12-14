@@ -264,6 +264,9 @@ describe('the boxed rain', () => {
     expect(RAIN.box.layoutBeads.iphone).toBeLessThan(0); expect(RAIN.box.layoutBeads.ipad).toBe(1); expect(RAIN.box.layoutBeads.desktop).toBe(1);
     expect(RAIN.box.streak).toBeGreaterThan(0); expect(RAIN.box.streak).toBeLessThanOrEqual(1);
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy;');
+    // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, gone before the lower half; the open rain and a far box never read it.
+    expect(RAIN.box.gone[0]).toBeGreaterThan(0); expect(RAIN.box.gone[1]).toBeGreaterThan(RAIN.box.gone[0]); expect(RAIN.box.gone[1]).toBeLessThanOrEqual(0.5);
+    expect(RAIN_VERT).toContain(`if (boxed && uBoxOwn.y > 0.0) vLead.y *= 1.0 - smoothstep(${RAIN.box.gone[0]}, ${RAIN.box.gone[1]}, drop / max(y0, 1e-4)) * boxedBy;`);
     expect(row.uLeanK.value.x).toBe(0); expect(row.uLeanK.value.y).toBe(plain.uLeanK.value.y);
     expect(row.uBoxFoot.value.x).toBeCloseTo(plain.uBoxFoot.value.x / RAIN.box.far.wide, 12);
     // Through a move (the share between) the list's runs stand as they were and the wind's lean with them: only the box whole is the one run.
