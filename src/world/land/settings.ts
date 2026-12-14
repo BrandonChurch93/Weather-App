@@ -731,6 +731,10 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
  *   at its middle, at `ring` of the jar's radius, from `from` to `to` of the jar's height and no nearer the jar's two
  *   sides than `sides` of the half turn. Their places are told by the drop's number alone: the same every frame.
+ *   BEADS, LAB (the lead's D1776 item 2, Dec 14, 2026; approved 16: wet beads on the glass, each dark above and bright
+ *   at a point below, where ours was a pale scatter of dots 1 to 2 px wide): fewer and larger (`count`, `wet`, `sizeM`);
+ *   `point`: the bright point's width, a share of the bead's; `rim`: the dark of the bead, as wide as the bead, its
+ *   middle `up` of the bead's half height over the point's, leaving `colour` of the frame under it by `cover` at its middle.
  */
 export const JARS = {
   icons: 'jar-icons',
@@ -745,20 +749,27 @@ export const JARS = {
   // `under`: the shares of the jar's own cloud's vapour between which the bolt comes in under it (./dome-inside.ts, `boltUnder`; D1525: nothing falls under no cloud; working).
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2, under: [0.8, 1] },
   air: {
-    rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
+    // LAB (the lead's D1776 item 2, Dec 14, 2026: the air a low soft pool on the jar's floor, no upright pillar, no hump that reads as a body). The two inner walls stood at
+    // 0.75 and 0.5 of the jar's radius and were seen as a pillar in the jar's middle: they stand at 0.95 and 0.9, so the body ends at the glass and no side of it is seen
+    // inside the jar; every top is lower and the cover falls sooner over the height (`fall`). The fog's own light is brought down (`most` 1.7 to 1.15): at 1.7 its soft top
+    // was burnt to one white and read as the top of a box.
+    // LAB (D1776 round 2, Dec 14, 2026): the air is drawn after the jar's glass (./dome-inside.ts), so it is seen where it stands and not through the glass: the walls
+    // stand at 0.97, 0.9 and 0.8 of the jar's radius, the outer one at the glass, and a kind's `edge` thins every wall to its two ends, so the pool lies from glass to glass
+    // with no upright side. The beads (`drops`) stand on the glass's outer face (`ring` over 1), each a round of `corners` points: a dark body (`rim`) and a bright point in it.
+    rings: [0.97, 0.9, 0.8], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
     // `night` (LAB, Dec 14, 2026): the power of the frame's night share (the glass's uNight: 1 by day and at the showcase's dusk) the air's and the beads' light takes. SEEN on iPhone and iPad at
     // 10 PM: with none the fog's air stood blown white in a night jar; at 1 it was all but gone. Starting number, by eye.
     night: 0.5,
-    mist: { cover: [0.95, 0.85, 0.85], fall: 1.1, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
+    mist: { cover: [0.55, 0.4, 0.35], fall: 1.8, lift: 0.1, lump: 0.8, round: 0.5, rise: 0, edge: 1.15, most: 1, bumps: 0 },
     kinds: {
-      fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
-      thunderstorm: { top: 0.6, colour: [1.4, 1, 2.4] },
-      clear_night: { top: 0.55, colour: [0.1, 0.3, 0.7] },
-      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.35, rise: 0, edge: 1 },
+      fog: { top: 0.68, colour: [32, 32.5, 34], most: 1.15, bumps: 2, cover: [0.55, 0.4, 0.4], fall: 1.7, lift: 0.3, lump: 0.6, round: 0.1, rise: 0, edge: 0.6 },
+      thunderstorm: { top: 0.36, colour: [1.4, 1, 2.4] },
+      clear_night: { top: 0.42, colour: [0.1, 0.3, 0.7] },
+      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.8, lift: 0.25, lump: 0.5, round: 0.2, rise: 0, edge: 0.9 },
     },
-    wet: { top: 0.5, colour: [1.2, 1.2, 1.3] },
+    wet: { top: 0.3, colour: [1.2, 1.2, 1.3] },
   },
-  drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
+  drops: { count: 30, wet: 64, sizeM: [0.016, 0.05], tall: 1.25, corners: 8, colour: [40, 38, 36], cover: 0.95, ring: 1.004, from: 0.04, to: 0.86, sides: 0.07, point: 0.42, rim: { colour: [0.12, 0.13, 0.18], cover: 0.92, up: 0.04 } },
 } as const;
 
 /**
