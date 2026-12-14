@@ -13,7 +13,11 @@ export interface HazeLayer {
   /** Half its thickness, and two waves that swell and pinch it [share, waves a frame's width, turn]. */
   half: number;
   swell: readonly (readonly [number, number, number])[];
-  /** The top edge's own lumps [share of the half thickness, waves a frame's width, turn]. */
+  /**
+   * The foot's own lumps [share of the half thickness, waves a frame's width, turn]. Lab, Dec 14, 2026 (cell F1): they
+   * stood on the top edge; the approved picture's band has a firm, level head and a ragged, lighter foot (MEASURED on it:
+   * the head at the orb's middle right across, the foot 210 to 300 px under at half).
+   */
   lumps: readonly (readonly [number, number, number])[];
   /** The fall of the cover from the middle line, upward and downward: two to the power of minus this, times the distance in half thicknesses, squared. */
   fallUp: number; fallDown: number;
@@ -43,10 +47,20 @@ export const HAZE = {
    * (two stills); at 0.16 both layers at their thickest leave near a quarter. By eye beside the picture.
    */
   left: [0.16, 0.155, 0.145],
+  /**
+   * FIRM HEAD, RAGGED FOOT, DARKER TO THE LEFT (lab cells F1 to F5, Dec 14, 2026, 5:40 to 5:53 AM MT). SEEN on the
+   * approved picture: the band's head is one firm level line and its foot is soft, lumpy and lighter; ours had a soft
+   * head with the lumps on it and a firmer foot. So the falls are turned about (near layer 1.5 up, 2.6 down to 6 and
+   * 1.2; far layer 1.1 and 1.6 to 3 and 1.4), the lumps stand on the foot, and the near layer's are greater (0.2 and
+   * 0.11 to 0.36 and 0.2). MEASURED on the picture: the band at its darkest is 0.44 of the sky at the left and 0.71
+   * at the right; ours was even. The near layer's `thin` wave is turned so its thick stretch lies left of the frame's
+   * middle and across the body, its thin one to the right (0.5, 0.37, 0.7 to 0.6, 0.8, 0.87); the layer creeps 0.08 of
+   * a width in a loop, so the lean holds the loop through.
+   */
   /** The two layers (MOTION 3.13: \"creeps sideways in two layers\"): the near, dark body and the far, wide veil. */
   layers: [
-    { cover: 0.9, creep: 0.01, middle: -0.05, sway: [[0.3, 0.43, 0.13], [0.14, 1.27, 0.61]], half: 0.5, swell: [[0.34, 0.61, 0.37], [0.2, 1.73, 0.82]], lumps: [[0.2, 2.9, 0.21], [0.11, 5.3, 0.57]], fallUp: 1.5, fallDown: 2.6, thin: [0.5, 0.37, 0.7] },
-    { cover: 0.42, creep: 0.005, middle: 0.12, sway: [[0.3, 0.31, 0.52], [0.12, 0.93, 0.08]], half: 0.85, swell: [[0.2, 0.47, 0.91], [0.1, 1.31, 0.33]], lumps: [[0.16, 2.1, 0.74], [0.08, 4.1, 0.19]], fallUp: 1.1, fallDown: 1.6, thin: [0.5, 0.53, 0.25] },
+    { cover: 0.9, creep: 0.01, middle: -0.05, sway: [[0.3, 0.43, 0.13], [0.14, 1.27, 0.61]], half: 0.5, swell: [[0.34, 0.61, 0.37], [0.2, 1.73, 0.82]], lumps: [[0.36, 2.3, 0.21], [0.2, 5.3, 0.57]], fallUp: 6, fallDown: 1.2, thin: [0.6, 0.8, 0.87] },
+    { cover: 0.42, creep: 0.005, middle: 0.12, sway: [[0.3, 0.31, 0.52], [0.12, 0.93, 0.08]], half: 0.85, swell: [[0.2, 0.47, 0.91], [0.1, 1.31, 0.33]], lumps: [[0.16, 2.1, 0.74], [0.08, 4.1, 0.19]], fallUp: 3, fallDown: 1.4, thin: [0.5, 0.53, 0.25] },
   ] as readonly HazeLayer[],
   /** The wind: the creep is for this many mph and under, times the wind over it, to `windMost` times at most (MOTION 3.13: wind sets the creep, x 1 to x 2). */
   windMph: 3, windMost: 2,
@@ -71,8 +85,14 @@ export const HAZE = {
    * flat top. `least`: the least the band is taken to let through, so the logarithm is of a number over nothing.
    * `thin` (the lead's D741, 7:45 PM MT the same day: on iPhone the lit ribbon lay across the hour ring and faded inside
    * the frame): the share of the layers' thinner stretches the night's draw keeps. The day's draw keeps them whole.
+   * `lumps` (lab, Dec 14, 2026): the share of the foot's lumps the night's draw keeps. None: the lit band's edges run
+   * level, so the unlit Moon, held under the sky straight behind it, is under the sky beside it too (MEASURED on iPhone at
+   * 10 PM with the day's ragged foot kept: over on 6 of 154 rows by at most 0.18 of a level).
+   * `head` (the same lab): the share of the head's fall the night's draw keeps. SEEN at 10 PM at three times the
+   * light: the day's firm head stood as one level line across the Moon's unlit side; a quarter is the head's fall as it
+   * was before the day's head was made firm (6 to 1.5 on the near layer).
    */
-  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25 },
+  night: { wholeDeg: 0, goneDeg: -6, glow: [0.0056, 0.0063, 0.0084], band: [0.05, 3], least: 0.02, thin: 0.25, lumps: 0, head: 0.25 },
   /**
    * THE BAND ACROSS THE DISC (LAB, D1675, Dec 14, 2026, 4:56 AM MT). SEEN on the approved picture: the band lies across
    * the peach disc's lower half and takes from it as it takes from the sky (MEASURED there: the disc's lower half at
@@ -87,8 +107,18 @@ export const HAZE = {
    * over, so the band filled it), where the picture's glass is clear over the band's head and dark under it, the band's
    * line straight across glass and disc alike. So in the pass `pass` the band is left out of the ball's disc by day,
    * and after the glass it is drawn across the whole ball: `share` is now the ball's radius (MEASURED 164 px).
+   * GLASS AND BODY APART (cell G4, 5:37 AM MT the same day). MEASURED on G3, Desktop 1 PM: the glass under the band
+   * stood at 47 where the band beside it is 59 (the picture's two are one: 93 81 68 and 90 83 72), and the disc's
+   * lower half at 153 105 54 where the picture's is 140 97 73, more orange. So `most` is now the clear glass's share
+   * (0.95 to 0.79, then 0.83: at 0.79 the glass under stood at 66 where the band beside it is 59; reckoned from those two levels in light) and `body` is the peach body's own disc: its radius as a
+   * share of the row's box (0.384, as S8 had it), its edge as a share of the ball's radius, its own share of the
+   * cover, and what the band leaves of its light, red, green and blue (reckoned from the two lower halves in light).
+   * THE MOON'S SEAT (the lead's D1706, 5:39 AM MT the same day). SEEN at 8:50 PM: the Moon stands at the body's seat
+   * while the body is still going, and the draw across the ball took from the crescent's low part. `yields`: the row
+   * the disc gives way to, by that row's share shown (its `show`): with the Moon whole, nothing is left out behind the
+   * glass and nothing is drawn after it.
    */
-  disc: { row: 'haze-orb', pass: 'behind', share: 0.6, edge: 0.03, most: 0.95, firm: [0.6, 0.8] },
+  disc: { row: 'haze-orb', yields: 'moon-ball', pass: 'behind', share: 0.6, edge: 0.03, most: 0.83, firm: [0.6, 0.8], body: { share: 0.384, edge: 0.012, most: 0.95, left: [0.13, 0.13, 0.28] } },
   /** The passes it is drawn in: the sea's image and what lies behind the glass; after the glass, the veil before the Moon alone (D687, ./veil.ts). */
   passes: ['mirror', 'behind', 'front'],
 } as const;

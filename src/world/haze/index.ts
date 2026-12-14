@@ -31,15 +31,17 @@ const wave = (x: number, [share, waves, turn]: readonly [number, number, number]
 /**
  * One layer's cover (0 to 1) at a place of the band, in plain numbers, line for line with the text: `x` across, in
  * widths of the frame; `y` up from the middle of the stage's box, in its heights. `thin`: the share of its thinner
- * stretches it keeps (1 by day; `HAZE.night.thin` in the night's draw).
+ * stretches it keeps (1 by day; `HAZE.night.thin` in the night's draw). `rag`: the share of its foot's lumps it keeps
+ * (1 by day; `HAZE.night.lumps` in the night's draw). `firm`: the share of its head's fall it keeps (1 by day;
+ * `HAZE.night.head` in the night's draw).
  */
-export function layerAt(layer: HazeLayer, x: number, y: number, thin = 1): number {
+export function layerAt(layer: HazeLayer, x: number, y: number, thin = 1, rag = 1, firm = 1): number {
   const middle = layer.middle + layer.sway.reduce((sum, w) => sum + wave(x, w), 0);
   const swell = 1 + layer.swell.reduce((sum, w) => sum + wave(x, w), 0);
   const up = y >= middle;
-  const half = layer.half * swell * (up ? 1 + layer.lumps.reduce((sum, w) => sum + wave(x, w), 0) : 1);
+  const half = layer.half * swell * (up ? 1 : 1 + rag * layer.lumps.reduce((sum, w) => sum + wave(x, w), 0));
   const d = (y - middle) / half;
-  return (1 - layer.thin[0] * thin * (0.5 + 0.5 * Math.sin(TURN * (layer.thin[1] * x + layer.thin[2])))) * 2 ** (-(up ? layer.fallUp : layer.fallDown) * d * d);
+  return (1 - layer.thin[0] * thin * (0.5 + 0.5 * Math.sin(TURN * (layer.thin[1] * x + layer.thin[2])))) * 2 ** (-(up ? layer.fallUp * firm : layer.fallDown) * d * d);
 }
 
 /** How far a layer has crept at a share of the loop, in widths of the frame: its creep a beat, times the beats of a loop, times the wind's word. */
@@ -59,10 +61,10 @@ export function thickOf(visibilityM: unknown): number {
  * The band's cover (0 to 1) at a place and a share of the loop, in plain numbers, for the tests and the proofs: each
  * layer read at its place this loop and one loop on, mixed by the loop's share; the two layers together as two veils.
  */
-export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1, thin = 1): number {
+export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1, thin = 1, rag = 1, firm = 1): number {
   let through = 1;
   for (const layer of HAZE.layers) {
-    const here = layerAt(layer, x - creepOf(layer, loop, wind), y, thin), on = layerAt(layer, x - creepOf(layer, loop - 1, wind), y, thin);
+    const here = layerAt(layer, x - creepOf(layer, loop, wind), y, thin, rag, firm), on = layerAt(layer, x - creepOf(layer, loop - 1, wind), y, thin, rag, firm);
     through *= 1 - layer.cover * thick * (here + (on - here) * loop);
   }
   return 1 - through;
@@ -83,13 +85,13 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 
 const waveText = (x: string, [share, waves, turn]: readonly [number, number, number]): string => `${f(share)} * sin(6.2831853 * (${f(waves)} * ${x} + ${f(turn)}))`;
 const sumText = (x: string, waves: readonly (readonly [number, number, number])[]): string => waves.map((w) => waveText(x, w)).join(' + ');
-const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(float x, float y, float thin){
+const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(float x, float y, float thin, float rag, float firm){
   float middle = ${f(layer.middle)} + ${sumText('x', layer.sway)};
   float swell = 1.0 + ${sumText('x', layer.swell)};
   bool up = y >= middle;
-  float half_ = ${f(layer.half)} * swell * (up ? 1.0 + ${sumText('x', layer.lumps)} : 1.0);
+  float half_ = ${f(layer.half)} * swell * (up ? 1.0 : 1.0 + rag * (${sumText('x', layer.lumps)}));
   float d = (y - middle) / half_;
-  return (1.0 - ${f(layer.thin[0])} * thin * (0.5 + 0.5 * sin(6.2831853 * (${f(layer.thin[1])} * x + ${f(layer.thin[2])})))) * exp2(-(up ? ${f(layer.fallUp)} : ${f(layer.fallDown)}) * d * d);
+  return (1.0 - ${f(layer.thin[0])} * thin * (0.5 + 0.5 * sin(6.2831853 * (${f(layer.thin[1])} * x + ${f(layer.thin[2])})))) * exp2(-(up ? ${f(layer.fallUp)} * firm : ${f(layer.fallDown)}) * d * d);
 }`;
 /** uBand: the card's width in widths of the frame, its height in heights of the stage's box, the loop's share, the wind's word. uThick: the visibility's word. */
 export const HAZE_FRAG = /* glsl */ `precision highp float;
@@ -99,16 +101,21 @@ void main(){
   float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
   // By night the thinner stretches are thinned less, so the lit ribbon runs on off both ends of a narrow frame.
   float thin = uNight > 0.0 ? ${f(HAZE.night.thin)} : 1.0;
-${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin), layer${i}(x - creep * (loop - 1.0), y, thin), loop); }`).join('\n')}
+  float rag = uNight > 0.0 ? ${f(HAZE.night.lumps)} : 1.0, firm = uNight > 0.0 ? ${f(HAZE.night.head)} : 1.0;
+${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y, thin, rag, firm), layer${i}(x - creep * (loop - 1.0), y, thin, rag, firm), loop); }`).join('\n')}
   float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
   float cover = (1.0 - through) * fade;
   // uDisc: the body's disc in the picture (its middle and radius, px) and the share taken there; none: the whole card.
   // Under 0: the draw behind the glass, the band left out of the ball's disc by that share (the glass turns what stands behind it over).
   float inDisc = 1.0 - smoothstep(1.0 - ${f(HAZE.disc.edge)}, 1.0, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z);
-  if (uDisc.w > 0.0) cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc;
-  else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
+  // body: the peach body's own disc inside the ball, where the band takes its own share and leaves its own colour.
+  float body = 0.0;
+  if (uDisc.w > 0.0) {
+    body = 1.0 - smoothstep(${f(HAZE.disc.body.share / HAZE.disc.share - HAZE.disc.body.edge)}, ${f(HAZE.disc.body.share / HAZE.disc.share)}, length(gl_FragCoord.xy - uDisc.xy) / uDisc.z);
+    cover = smoothstep(${f(HAZE.disc.firm[0])}, ${f(HAZE.disc.firm[1])}, cover) * uDisc.w * inDisc * mix(${f(HAZE.disc.most)}, ${f(HAZE.disc.body.most)}, body);
+  } else if (uDisc.w < 0.0) cover *= 1.0 + uDisc.w * inDisc;
   // uNight under 0: the day's draw, what the haze leaves of the light behind it. Over 0: the night's draw, the light it adds.
-  gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), cover), 1.0);
+  gl_FragColor = uNight > 0.0 ? vec4(vec3(${HAZE.night.glow.map(f).join(', ')}) * (uNight * smoothstep(${f(HAZE.night.band[0])}, ${f(HAZE.night.band[1])}, -log(max(1.0 - cover, ${f(HAZE.night.least)})))), 1.0) : vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}) * (1.0 - body) + vec3(${HAZE.disc.body.left.map(f).join(', ')}) * body, cover), 1.0);
 }`;
 
 /** The card's model: the stage's box where it stands and as it is turned, as wide as the box and `HAZE.tall` of its heights tall. */
@@ -141,13 +148,16 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
   const discOf = (pass: PartPass): [number, number, number, number] | null => {
     const body = (pass.frame.objects as WorldFrame['objects'] | undefined)?.find((o) => o.part === HAZE.disc.row);
     const here = pass.shared.bySun ? pass.shared.bySun((deg) => kindSunBody('haze', deg)) : kindSunBody('haze', pass.shared.light?.sunAltitudeDeg);
-    if (!body || !(here > 0)) return null;
+    // The Moon at the body's seat (`yields`): by its share shown the disc gives way, so nothing is taken from the Moon's own face.
+    const moon = (pass.frame.objects as WorldFrame['objects'] | undefined)?.find((o) => o.part === HAZE.disc.yields);
+    const shown = typeof moon?.values.show === 'number' ? Math.min(1, Math.max(0, moon.values.show)) : 0;
+    if (!body || !(here * (1 - shown) > 0)) return null;
     const image = renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(size);
     const far = -at.set(...body.at.position).applyMatrix4(pass.camera.matrixWorldInverse).z;
     if (!(far > 0)) return null;
     const radius = (HAZE.disc.share * body.box[0] * body.at.scale[0] * pass.camera.projectionMatrix.elements[5]! * image.height) / (2 * far);
     at.applyMatrix4(pass.camera.projectionMatrix);
-    return [(at.x + 1) * image.width / 2, (at.y + 1) * image.height / 2, radius, HAZE.disc.most * here * (body.arrival ? body.arrival.opacity : 1)];
+    return [(at.x + 1) * image.width / 2, (at.y + 1) * image.height / 2, radius, here * (1 - shown) * (body.arrival ? body.arrival.opacity : 1)];
   };
   let made = false, last = { bands: 0, draws: 0 };
   const veil = createVeil(renderer);
@@ -167,7 +177,7 @@ export function createHazeBandDrawer(context: PartContext): PartDrawer {
       // Behind the glass, by day: the band is left out of the ball's disc, so the glass is clear over the band's head.
       const disc = front || pass.name === HAZE.disc.pass ? discOf(pass) : null;
       if (front && !disc) return;
-      if (disc && !front) disc[3] = -disc[3] / HAZE.disc.most;
+      if (disc && !front) disc[3] = -disc[3];
       uniforms.uDisc.value = disc ?? [0, 0, 1, 0]; material.depthTest = !front;
       for (const object of pass.objects) {
         const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];

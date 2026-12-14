@@ -27,5 +27,8 @@ export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
  * cameras stand farther off and see the orb lower. `under`: how far under the sculpture's middle the band's middle
  * is seen from the rest camera, a share of the sculpture's height. `tall`: the box's height as it is seen at the
  * sculpture, a share of the sculpture's width.
+ * Cell F2 (5:42 AM MT the same day): `under` 0.16 to 0.1. MEASURED on Desktop at 1 PM with the band's head made firm
+ * (../../world/haze/settings.ts, cell F1): the band's line across the disc stood 0.27 of the ball's radius under its
+ * middle, the picture's 0.11; at 0.1 it stands at 0.06 to 0.13.
  */
-export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number } = { bearingDeg: 0, under: 0.16, tall: 0.42, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+export const BAND: Omit<FarBox, 'lowDeg' | 'highDeg'> & { under: number; tall: number } = { bearingDeg: 0, under: 0.1, tall: 0.42, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
