@@ -1295,6 +1295,33 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(down.utcOffsetMinutes('phoenix-az', Date.parse('2026-06-19T01:42:00Z'))).toBe(-420);
   });
 
+  it('the clock of `here` where the forecast office names a zone the written clocks do not hold: Detroit, Guam; null for a name no machine knows', async () => {
+    const pointOf = answer('https://api.weather.gov/points/39.7392,-104.9903') as { properties: Record<string, unknown> };
+    const never = (): Promise<void> => new Promise<void>(() => undefined);
+    const located = async (zone: string) => {
+      const body = { ...pointOf, properties: { ...pointOf.properties, timeZone: zone } };
+      const source = createSource(config, address, { outside: async (a: string) => answer(a), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
+      await source.load(address, RECORDED_AT);
+      await settle();
+      expect(await source.locate(RECORDED_AT)).toBe('here');
+      return source;
+    };
+    const june = Date.parse('2026-06-19T01:42:00Z');
+    // READ from POINT, Dec 13, 2026: Detroit's word is America/Detroit, Guam's Pacific/Guam.
+    const detroit = await located('America/Detroit');
+    expect(detroit.utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
+    expect(detroit.utcOffsetMinutes('here', june)).toBe(-240);
+    const indianapolis = await located('America/Indiana/Indianapolis');
+    expect(indianapolis.utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
+    const guam = await located('Pacific/Guam');
+    expect(guam.utcOffsetMinutes('here', RECORDED_AT)).toBe(600);
+    expect(guam.utcOffsetMinutes('here', june)).toBe(600);
+    // A zone the written clocks hold keeps its written answer; a name no machine knows, and no instant, have none.
+    expect((await located('America/Denver')).utcOffsetMinutes('here', june)).toBe(-360);
+    expect((await located('Nowhere/Nothing')).utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(detroit.utcOffsetMinutes('here', Number.NaN)).toBeNull();
+  });
+
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
     const called: string[] = [];
     const fails = (a: string) => a.includes('/gridpoints/') && !a.endsWith('/stations');

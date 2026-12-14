@@ -30,7 +30,7 @@ import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellKindCountry,
 import { farGate, isFarPlace, pressureStepsWithFar } from './farPressure';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
-import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
+import { writeClock, writeHour, writeWeekday, writeWeekdayShort, zoneOffsetMinutes } from './units';
 import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
@@ -227,6 +227,19 @@ type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetch
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+/**
+ * Minutes east of UTC at an instant in a zone the written clocks (./zones.ts) do not hold, by the machine's own zone
+ * tables; null for a name the machine does not know or an instant that is not one. For the device's own position only.
+ */
+function machineOffsetMinutes(zone: string, instantMs: number): number | null {
+  if (!Number.isFinite(instantMs)) return null;
+  try {
+    const minutes = zoneOffsetMinutes(instantMs, zone);
+    return Number.isFinite(minutes) ? minutes : null;
+  } catch {
+    return null;
+  }
+}
 /** How long the place in view before is held after the last ask for it (a move ends well inside it). Frame seat, Dec 12, 2026. */
 const VIEWED_BEFORE_MS = 10 * 1000;
 
@@ -1841,7 +1854,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     utcOffsetMinutes(placeId, instantMs) {
       if (placeId === HERE) {
         const zone = here !== null ? hereZone : (readKeptHere(options.livePlaces === undefined ? options.kept : null)?.zone ?? null);
-        return zone === null ? null : zoneClockMinutes(zone, instantMs);
+        if (zone === null) return null;
+        // The forecast office names zones the written clocks do not hold (READ from POINT, Dec 13, 2026: America/Detroit
+        // at Detroit, America/Indiana/Indianapolis, America/Menominee, Pacific/Guam, America/St_Thomas, Pacific/Pago_Pago).
+        // With no answer the world kept the first place's clock, so a visitor in Detroit saw Denver's sun. The device's own
+        // position is never in a capture, so the machine's zone tables may answer for it, as they write its clock.
+        return zoneClockMinutes(zone, instantMs) ?? machineOffsetMinutes(zone, instantMs);
       }
       return utcOffsetMinutes(placeId, instantMs);
     },
