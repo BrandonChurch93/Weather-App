@@ -1321,9 +1321,9 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
   it('the clock of `here` where the forecast office names a zone the written clocks do not hold: the machine answers first, the written clocks after it, then the zone of the page\'s own words', async () => {
     const pointOf = answer('https://api.weather.gov/points/39.7392,-104.9903') as { properties: Record<string, unknown> };
     const never = (): Promise<void> => new Promise<void>(() => undefined);
-    const located = async (zone: string | null) => {
+    const located = async (zone: string | null, alone = false) => {
       const body = { ...pointOf, properties: { ...pointOf.properties, timeZone: zone } };
-      const source = createSource(config, address, { outside: async (a: string) => (a.includes('/points/') ? body : answer(a)), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
+      const source = createSource(config, address, { outside: async (a: string) => (a.includes('/points/') ? body : answer(a)), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: alone ? [] : denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
       await source.load(address, RECORDED_AT);
       await settle();
       expect(await source.locate(RECORDED_AT)).toBe('here');
@@ -1357,9 +1357,23 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(await wordsOf(none)).toBe('11:39 PM');
     expect(none.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
     // A name no machine knows and no written clock holds: the place has no words, and the sky keeps the device's own clock, not the first place's.
-    const unknown = await located('Nowhere/Nothing');
+    // The case stands on a device with no listed place saved, so the words read are those of `here` and of no other place. Until Dec 13, 2026 it
+    // stood beside a saved Denver whose own forecast office named the same unreadable zone in this fixture: `here` has no values then, the page
+    // falls to the first place, and the line read Denver's missing clock. A listed place keeps the list's zone now (D1397), so Denver has one.
+    const unknown = await located('Nowhere/Nothing', true);
+    expect(unknown.values(own, RECORDED_AT).ids('place')).toEqual([]);
     expect(await wordsOf(unknown)).toBeUndefined();
+    expect(unknown.values(own, RECORDED_AT).ids('place')).toEqual([]);
     expect(unknown.utcOffsetMinutes('here', RECORDED_AT)).toBe(-new Date(RECORDED_AT).getTimezoneOffset());
+    // Saved beside that `here`, a listed place reads the list's own zone whatever its forecast office names (D1397): Denver's clock is written,
+    // and the sky of `here` still keeps the device's own clock, not Denver's.
+    const beside = await located('Nowhere/Nothing');
+    const listed = at('/?place=denver-co');
+    await beside.load(listed, RECORDED_AT);
+    await settle();
+    expect(beside.values(listed, RECORDED_AT).get('place.time')?.text).toBe('11:39 PM');
+    expect(beside.utcOffsetMinutes('denver-co', RECORDED_AT)).toBe(-420);
+    expect(beside.utcOffsetMinutes('here', RECORDED_AT)).toBe(-new Date(RECORDED_AT).getTimezoneOffset());
     // Every listed place keeps the written clock, whatever the machine holds: the same answer as the place list's own, at a winter and a summer instant.
     const list = JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as { columns: { name: string[]; state: string[] } };
     expect(list.columns.name.length).toBeGreaterThan(30000);
