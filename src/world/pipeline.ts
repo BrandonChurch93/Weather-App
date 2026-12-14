@@ -279,7 +279,7 @@ export const PASS_LEAST_PX = 2;
 // turned to the sky's own blue for the one frame that landed on the hand (MEASURED iPad at 0.5, Denver to Nampa, px over 24 of 255 into that frame and
 // out of it: 2,340 and 1,924 with 234 and 264 beside; PROVEN by knock-out, the sun's colour alone and that gate alone). So the light stops at a
 // thousandth, and that gate's level falls with the hand (below, `hand`): the lines keep their hue through the change and nothing is lit that was dark.
-export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1, least: 0.001 } as const;
+export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1, least: 0.001, band: [-18, 20], bandPart: 0.8 } as const;
 
 /** What `passSizePx` needs of a frame: its layout, level and whether it is a capture, its size in CSS pixels and the page's pixel ratio. */
 export interface PassSizeOf { layout: Layout; level: Level; capture: boolean; width: number; height: number; pixelRatio: number }
@@ -884,7 +884,16 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         sunOne.copy(holds ? sunFrom : sunTo);
       } else sunOne.copy(sunTo).lerp(sunFrom, part).normalize();
       sunDir.copy(sunOne); altTo = to.l.sunAltitudeDeg; altFrom = from.l.sunAltitudeDeg;
-      lit = held.l; moon = moonInStage(held.e.worldMs, held.e.place, held.e.headingDeg); sunAt = { altitudeDeg: held.l.sunAltitudeDeg, azimuthDeg: held.l.sunAzimuthDeg };
+      // The held end's HEIGHT does not change hands in one frame (LAB, the lead's D1829 item 3, Dec 14, 2026): whoever reads the light's height alone (the ring's
+      // suns, a night body's own light, the page's ground) took the other end's in the one frame after the hand, a day to a night at a cut. The height
+      // goes from the leaving end's to the arriving end's across the hand's own width (SUN_HANDS.wide either side); the direction stays the held end's,
+      // so the sun is never seen twice, and the direct light is at its least where the direction changes.
+      const across = Math.min(1, Math.max(0, (ends.share - (SUN_HANDS.at - SUN_HANDS.wide)) / (2 * SUN_HANDS.wide))), fromHeld = across * across * (3 - 2 * across);
+      // Evenly, and slowly where its readers change: the stretch of the way between the two heights that lies in SUN_HANDS.band takes SUN_HANDS.bandPart of the width.
+      const hA = from.l.sunAltitudeDeg, hB = to.l.sunAltitudeDeg, bLo = Math.max(SUN_HANDS.band[0], Math.min(hA, hB)), bHi = Math.min(SUN_HANDS.band[1], Math.max(hA, hB));
+      const cA = bLo < bHi ? Math.min(bHi, Math.max(bLo, hA)) : hA, cB = bLo < bHi ? Math.min(bHi, Math.max(bLo, hB)) : hB, way = 1 - across, edge = (1 - SUN_HANDS.bandPart) / 2;
+      const heightDeg = bLo < bHi ? (way < edge ? hA + (cA - hA) * (way / edge) : way > 1 - edge ? cB + (hB - cB) * ((way - (1 - edge)) / edge) : cA + (cB - cA) * ((way - edge) / SUN_HANDS.bandPart)) : hA * fromHeld + hB * (1 - fromHeld);
+      lit = { ...held.l, sunAltitudeDeg: heightDeg }; moon = moonInStage(held.e.worldMs, held.e.place, held.e.headingDeg); sunAt = { altitudeDeg: heightDeg, azimuthDeg: held.l.sunAzimuthDeg };
       deep = from.deep * part + to.deep * (1 - part);
       lift = from.lift * part + to.lift * (1 - part);
     } else setSky(skyU, own);
