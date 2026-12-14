@@ -115,6 +115,12 @@ export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
  */
 export function cloudLight(arrival: WorldObject['arrival']): number {
   if (!arrival) return 1;
+  // LAB ONLY (the lead's D1649, Dec 14, 2026): A HANDED CLOUD HOLDS ITS REST FILL. A body the stage carries whole (vapour 1, glass 1: the
+  // sculpture handed over to the Map's cloud on a move from Now, and back) came in at `milkFrom`, which under Fog and under Cloudy is nearly
+  // clear beside the sculpture it is handed from: SEEN on main 304ddf4d, a filled body to frame 179 of 240, an empty outline from 180 that
+  // gathered to the end, and the same the other way before frame 60. It is at its own light on every frame, so the hand is full to full.
+  // A cloud that forms or leaves by itself (a cold open of the Map: vapour or glass under 1) comes to its light as before.
+  if (arrival.vapour >= 1 && arrival.glass >= 1) return 1;
   return over(MAP_CLOUDS.arrival.light, unit(arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1));
 }
 
