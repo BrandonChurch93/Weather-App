@@ -518,6 +518,9 @@ function shearOf(object: WorldObject, into: Matrix4): Matrix4 {
  */
 const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount(object) * depthM;
 
+/** LAB (D1440 item 3): the lone sun's share at a drawn size on its way to the week's (`sideM`): the row's up to `SUN.aloneFrom` of the week's size, the week's at the week's size, by the size's ratio
+ * between (even steps of share for even steps of growth). */
+export const aloneAt = (drawnM: number, sideM: number, layout: keyof typeof SUN.aloneTimes): number => SUN.aloneTimes[layout] + (SUN.aloneWeek[layout] - SUN.aloneTimes[layout]) * Math.min(1, Math.max(0, 1 - Math.log(drawnM / sideM) / Math.log(SUN.aloneFrom)));
 /**
  * Where an icon of the row stands in a frame and how wide it is drawn: one place for the icons' drawer and for the suns' lights (the lead's term of Dec 8, 2026, about 5:19 PM MT: the lone sun's share by
  * layout was carried twice). The icon is sized from its plate, 0.68 of it on every layout (the ruling of Dec 8, 2026, 3:51 PM MT, way (i): iPad's clouds are the picture's width again); with no plate
@@ -537,7 +540,13 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
   // move makes a mesh a step and not seven a frame. At a rest `grow` is 1 and the mesh is the size's own.
   const pillar = floats ? undefined : frame.objects.find((object) => object.part !== icon.part && object.id === icon.id.replace(/\.icon$/, ''));
   const moving = carry > 0 || (pillar !== undefined && pillar.at.position[1] < (pillar.box[1] * pillar.at.scale[1]) / 2 - CARRY.restM);
-  const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = drawn / whole, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
+  // LAB (D1440 item 3): the lone sun's share is the row's over its plate and the week's over a pillar (`SUN.aloneWeek`). Between, it goes by the icon's own drawn size on its way to the week's
+  // (`aloneAt`: the day's pillar is in every frame of the move and gives the week's size), so no frame steps it: by the carry it changed whole in the 14 frames an iPad's icon crosses its plate
+  // (MEASURED, tests/family-carry.test.ts line 57: 0.037 a frame for the stage's own 0.022). On its way the meshes stay at the row's share times the ladder's step and the rest of the share is in
+  // `grow`, so the way makes no mesh a frame; at a rest the mesh is the size's own and `grow` is 1.
+  const lone = code === 'I01' && icon.part === 'small-icons', aloneRow = SUN.aloneTimes[frame.format.layout], weekPillar = lone ? frame.objects.find((object) => object.id === `week.pillar.${index}`) : undefined;
+  const alone = !lone ? (code === 'I01' ? aloneRow : 1) : weekPillar ? aloneAt(drawn, weekPillar.box[0] * weekPillar.at.scale[0] * ICON_SIDE_SHARES[frame.format.layout], frame.format.layout) : aloneRow, base = lone && moving ? aloneRow : alone;
+  const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = (drawn / whole) * (alone / base), span = code === 'I01' ? whole * base : whole;
   // `liftedM` (the mover's word, src/motion/stageMove.ts `HELD_LIFT`): how far the stage has lifted it off its plate's ride (the crown that rises under it has it). It is added whole while the icon is
   // near its plate, where its height is else the plate's own, and not at all a plate width away, where its height is the stage's: before, the crown stood through the icon while it went across.
   // Its word of size is read at its own screen's rest (`restPx`, `home`): Now's over a plate, the week's over a pillar, the frame's own with neither.
@@ -559,17 +568,17 @@ export function standOf(icon: WorldObject, code: string, plates: readonly WorldO
  */
 export function rungsAhead(icon: WorldObject, code: string, plateWidthM: number, frame: WorldFrame): { span: number; scale: Scale; row: boolean }[] {
   if (!made) return [];
-  const layout = frame.format.layout, alone = code === 'I01' ? SUN.aloneTimes[layout] : 1;
+  const layout = frame.format.layout, alone = code === 'I01' ? SUN.aloneTimes[layout] : 1, aloneWeek = code === 'I01' ? SUN.aloneWeek[layout] : 1;
   const own = plateWidthM * ICON.spanShare, side = cameraConfig(made).heroes.pillars.widthM * ICON_SIDE_SHARES[layout], box = icon.box[0] * icon.at.scale[0];
   const [x0, , z0] = icon.at.position, index = typeof icon.values.index === 'number' ? icon.values.index : 0, xWeek = (index - (HEIGHT_SHARES.length - 1) / 2) * PITCH_M[layout];
   const rungOf = (metres: number) => Math.round(Math.log(metres) / Math.log(CARRY.ladder)), first = rungOf(own), last = rungOf(side), by = last < first ? -1 : 1, half = Math.sqrt(CARRY.ladder);
-  const wordAt = (drawn: number, home: string): Scale => { const along = side === box ? 1 : Math.min(1, Math.max(0, (drawn - box) / (side - box))); return scaleAt(frame, drawn * alone, x0 + (xWeek - x0) * along, z0 * (1 - along), home); };
+  const wordAt = (drawn: number, home: string): Scale => { const along = side === box ? 1 : Math.min(1, Math.max(0, (drawn - box) / (side - box))); return scaleAt(frame, drawn * (code === 'I01' ? aloneAt(drawn, side, layout) : 1), x0 + (xWeek - x0) * along, z0 * (1 - along), home); };
   const rungs: { span: number; scale: Scale; row: boolean }[] = [];
   for (let n = first; n !== last + by; n += by) {
     const whole = CARRY.ladder ** n, least = Math.max(Math.min(own, side), whole / half), most = Math.min(Math.max(own, side), whole * half);
     for (const scale of new Set([wordAt(least, NOW_REST), wordAt(most, NOW_REST), ...(n === last ? [wordAt(least, WEEK_REST), wordAt(most, WEEK_REST)] : [])])) rungs.push({ span: whole * alone, scale, row: Math.abs(n - first) < CARRY.rowRungs });
   }
-  rungs.push({ span: side * alone, scale: wordAt(side, WEEK_REST), row: false });
+  rungs.push({ span: side * aloneWeek, scale: wordAt(side, WEEK_REST), row: false });
   return rungs;
 }
 

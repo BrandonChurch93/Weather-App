@@ -955,6 +955,16 @@ export const SUN = {
    * lies on the picture's circle on Desktop and iPad. Desktop 1 to 0.985 (the lead's ruling of Dec 9, 2026, 2:56 AM MT, item 1: by the eye at 3x the ball stood about 1 px big; the outline by
    * light 57.13 px times 0.985 is 56.27, the picture's 56.25 by the first ruler). The lone sun over a plate alone: no other sun reads this. */
   aloneTimes: { desktop: 0.985, ipad: 0.89, iphone: 1.035 },
+  /**
+   * LAB CELL (the lead's D1440 item 3, Dec 13, 2026; lands nowhere): the lone sun's share over a PILLAR of This Week, by layout, where `aloneTimes` is its share over a plate of Now's row (which
+   * stays: iPad's ball there is the picture's 80 px). STAGE's read at the week's rest on its lab 1325db0b2 (icon across over pillar across): FRI 1.24 and SUN 1.27 on iPad for approved iPad 03's 1.43
+   * and 1.38 (band 1.37 to 1.60), the other five days in the band; 1.00 over 0.89 is 1.12 times. On its way the sun goes from the one share to the other by its drawn size (index.ts, `aloneAt`).
+   * Desktop and iPhone: their row's share, nothing moves there.
+   */
+  aloneWeek: { desktop: 0.985, ipad: 1, iphone: 1.035 },
+  /** LAB (the same cell): the share of the week's size up to which the lone sun keeps its row's share on its way (Now's row stands at 0.27 to 0.36 of the week's size on the three layouts, so the row is
+   * as it was). */
+  aloneFrom: 0.4,
   /** The lone sun's rays' far end on the week row by layout (the same ruling, item 2: the ball smaller, the tips where the picture's are), handed by the plates' icons' drawer in `rowSmall`'s
    * place to I01 alone. MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): see the head's message.
    * `rings` 12 on iPhone (the lead's yes of Dec 9, 2026, 2:22 AM MT, item 5): the small ball's profile has 6 rings, so its outline stood a twelve-sided polygon (flat 3.41 in 100, MEASURED by the
