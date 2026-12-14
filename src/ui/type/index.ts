@@ -58,8 +58,8 @@ export function nearClass(route: string, kind: string | null | undefined, part?:
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_LINE_KINDS.includes(kind)) return styles.nearRow;
   // And under a kind whose pale sky stands behind it there, three close shadows (settings.ts, NEAR_SHORT_WARNING_KINDS).
   if (layout === NEAR_SHORT_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_SHORT_WARNING_KINDS.includes(kind)) return styles.nearCell;
-  // Desktop under a kind whose pale cloud band lies behind the right column and the warning: the readings wear the half rim, the warning three close shadows (settings.ts, NEAR_DESKTOP_KINDS).
-  if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return styles.nearShort;
+  // Desktop under a kind whose pale cloud band lies behind the right column and the warning: the readings wear the week row's rim, the warning three close shadows, both as on a phone on its side (settings.ts, NEAR_DESKTOP_KINDS).
+  if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_SHORT_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return styles.nearRow;
   if (layout === NEAR_DESKTOP_LAYOUT && route === 'now' && NEAR_WARNING_PARTS.test(part) && NEAR_DESKTOP_KINDS.includes(kind)) return styles.nearCell;
   // The warning's words on Now, under every kind (settings.ts, NEAR_WARNING_SHADOW).
   if (route === 'now' && NEAR_WARNING_PARTS.test(part)) return styles.nearWarning;

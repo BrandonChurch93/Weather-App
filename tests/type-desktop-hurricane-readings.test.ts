@@ -2,8 +2,9 @@
 // readings and the warning's second line. MEASURED by tests/type-ground.mjs on main f21aa1e8 at eight frames (0 to
 // 1200): the same six lines over their limit at every frame, "in" 3.33 to 3.41 to 1, "PM" 3.49 to 3.57, "Dew point
 // 79°" 3.81 to 4.00, "SUNSET" 4.23 to 4.34, "PRESSURE" 4.39 to 4.44, "Until 11:00 PM EDT" 3.75 to 4.39. On that
-// layout the readings wear the half rim and the warning three close shadows (src/ui/type/settings.ts,
-// NEAR_DESKTOP_KINDS). No rule of CSS is new. Nothing else changes.
+// layout the readings wear the week row's rim and the warning three close shadows, each as on a phone on its side
+// under this kind (src/ui/type/settings.ts, NEAR_DESKTOP_KINDS). The half rim left "Falling" at 4.27 to 1 on a live
+// page at 1440 x 900; the row's rim brings it to 4.91. No rule of CSS is new. Nothing else changes.
 import { describe, expect, it } from 'vitest';
 import { nearClass } from '../src/ui/type';
 import { LAYOUTS } from '../src/ui/layout/layout';
@@ -11,6 +12,7 @@ import { NEAR_DESKTOP_KINDS, NEAR_DESKTOP_LAYOUT, NEAR_SHORT_LAYOUT } from '../s
 
 describe('the readings and the warning on Desktop under Hurricane', () => {
   const readings = ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'];
+  const row = nearClass('now', 'hurricane', 'day:0');
   const half = nearClass('now', 'snow', 'reading:wind', NEAR_SHORT_LAYOUT);
   const three = nearClass('now', 'hurricane', 'own:warning', NEAR_SHORT_LAYOUT);
   const one = nearClass('now', 'sunny', 'own:warning', NEAR_DESKTOP_LAYOUT);
@@ -21,14 +23,18 @@ describe('the readings and the warning on Desktop under Hurricane', () => {
     expect(LAYOUTS).toContain(NEAR_DESKTOP_LAYOUT);
   });
 
-  it('the readings wear the half rim of a phone on its side, the warning three close shadows', () => {
+  it('the readings wear the week row\'s rim, the warning three close shadows, as on a phone on its side', () => {
+    expect(row).toBeTruthy();
     expect(half).toBeTruthy();
     expect(three).toBeTruthy();
     expect(one).toBeTruthy();
     expect(three).not.toBe(one);
-    expect(half).not.toBe(nearClass('now', 'hurricane', 'day:0'));
+    expect(row).not.toBe(half);
     for (const kind of NEAR_DESKTOP_KINDS) {
-      for (const part of readings) expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(half);
+      for (const part of readings) {
+        expect(nearClass('now', kind, part, NEAR_DESKTOP_LAYOUT), `${kind} ${part}`).toBe(row);
+        expect(nearClass('now', kind, part, NEAR_SHORT_LAYOUT), `${kind} ${part} on its side`).toBe(row);
+      }
       expect(nearClass('now', kind, 'own:warning', NEAR_DESKTOP_LAYOUT), kind).toBe(three);
     }
   });

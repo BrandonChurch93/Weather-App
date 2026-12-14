@@ -216,9 +216,11 @@ export const NEAR_SHORT_WARNING_KINDS: readonly string[] = ['hurricane'];
  * line stand in front of it. MEASURED by tests/type-ground.mjs on main f21aa1e8 under Hurricane at frames 0, 120, 240,
  * 360, 480, 600, 900 and 1200, the same six lines over their limit at every frame: "in" 3.33 to 3.41 to 1 (ground
  * 0.171 to 0.178 of 0.109), "PM" 3.49 to 3.57, "Dew point 79°" 3.81 to 4.00, "SUNSET" 4.23 to 4.34, "PRESSURE" 4.39
- * to 4.44, "Until 11:00 PM EDT" 3.75 to 4.39. So on that layout the readings wear the half rim of a phone on its
- * side (`NEAR_SHORT_LIGHT_SHADOW`) and the warning three close shadows (`NEAR_CELL_SHADOW`), as it does on a phone
- * on its side (`NEAR_SHORT_WARNING_KINDS`). A fixed strength by the kind, not by need.
+ * to 4.44, "Until 11:00 PM EDT" 3.75 to 4.39. So on that layout the readings wear the week row's rim
+ * (`NEAR_ROW_SHADOW`) and the warning three close shadows (`NEAR_CELL_SHADOW`), each as it does on a phone on its
+ * side under this kind (`NEAR_SHORT_KINDS`, `NEAR_SHORT_WARNING_KINDS`). The half rim was tried first: on a live page
+ * at 1440 x 900 "Falling", on the palest strip of the band, stood at 4.27 to 1 in six looks of six under it, at 4.43
+ * under three close shadows, and at 4.91 under the row's rim. A fixed strength by the kind, not by need.
  */
 export const NEAR_DESKTOP_KINDS: readonly string[] = ['hurricane'];
 /** The layout whose readings and warning wear it. */
