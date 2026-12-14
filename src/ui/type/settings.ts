@@ -101,6 +101,19 @@ export const NEAR_CELL_SHADOW = { blurPx: 6, share: 0.9, times: 3 } as const;
  */
 export const NEAR_ROW_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
 export const NEAR_ROW_KINDS: readonly string[] = ['hurricane', 'windy', 'blizzard', 'tornado'];
+/**
+ * The kinds whose days on Now wear half that rim on every layout (`NEAR_SHORT_LIGHT_SHADOW`, the readings' lighter
+ * one on a phone on its side; the lead's D1387 and D1491, Dec 13, 2026). Dust: its sea stands pale under the row, as
+ * the approved picture has it (STATED by WATER: the picture's band under our Desktop boxes is over the limit in 12 of
+ * 21 runs), so the sea does not give way and the words wear a close shadow of their own. No approved picture shows a
+ * week row. MEASURED by tests/type-ground.mjs on main 14579702 at 1 PM, 7:40 PM and 10 PM, frames 870, 900 and 930,
+ * Desktop, iPad and iPhone, the ground under a line against its limit: 15 of 567 lines over (at 1 PM Desktop frame 870
+ * "SAT" 0.179 of 0.141; iPad frame 900 "60°" 0.110 and "62°" 0.123 of 0.109; iPhone frame 900 "SUN" 0.158 and "MON"
+ * 0.248 of 0.141, "59°" and "54°" 0.116 of 0.109). With the half rim 0 of 567, the nearest iPad "60°" 0.079 of 0.109.
+ * One step lighter (the warning line's one close shadow) left iPhone "MON" at 0.145 of 0.141. A fixed strength by the
+ * kind, not by need.
+ */
+export const NEAR_ROW_LIGHT_KINDS: readonly string[] = ['dust'];
 /** The parts that wear it: the days of the week row on Now. */
 export const NEAR_ROW_PARTS = /^day:\d+$/;
 /**
@@ -110,7 +123,7 @@ export const NEAR_ROW_PARTS = /^day:\d+$/;
  * "SUN" 2.58, "59°" 2.81, "74°" 2.85, at 560 x 320 "THU" 1.96, "FRI" 2.89 (text size 1; the same words at 1.3); Dust
  * at 852 x 393 "55°" 2.69, at 667 x 375 at text size 1.3 "55°" 2.02. No other kind of the 25 had a day under 3 to 1
  * there. On that layout a day under these kinds wears the week row's near ground (`NEAR_ROW_SHADOW`); iPhone, iPad
- * and Desktop keep the bare row, where it stands on darker ground.
+ * and Desktop keep the bare row, where it stands on darker ground (but for the kinds of `NEAR_ROW_LIGHT_KINDS`).
  */
 export const NEAR_SHORT_ROW_KINDS: readonly string[] = ['hot', 'dust'];
 /**
@@ -234,6 +247,22 @@ export const NEAR_PATCH_LIGHT = { share: 0.1 } as const;
 export const NEAR_PATCH_LIGHT_KINDS: readonly string[] = ['cloudy', 'ice'];
 /** The parts that wear it: the hours (the ring's and Desktop's list). */
 export const NEAR_PATCH_LIGHT_PARTS = /^hour:\d+$/;
+
+/**
+ * The hours and NOW under Windy (the words a visitor reads, each at 4.5 to 1 or more): the sky's bright curl stands
+ * inside the ring behind NOW, and its pale band behind the hours of Desktop's list. MEASURED by the judge on main
+ * 037f69a6 at 3 PM: iPhone NOW on a ground of 0.219 at frame 64 and 0.202 at frame 600, the limit 0.183 (3.90 and 4.17
+ * to 1). Under this kind an hour's words and NOW on Now wear the ring's own shadow with `times` close layers of `blurEm`
+ * over it: one rule for both, no patch and no box, the weather not dimmed. With it NOW stands on 0.116 at frame 64 and
+ * Desktop's "5 PM" on 0.039 (before 0.080). The light patch read 0.176 for NOW and stood as a smudge on the curl; the
+ * readings' half rim read 0.089 and is heavier than needed, so the lighter one is taken. The ring's own shadow is not
+ * touched (`RING_NEAR_SHADOW` may not get heavier): the rule is by the kind, and it says "!important" because the
+ * ring's words carry their shadow on the word itself.
+ */
+export const NEAR_RING_SHADOW = { blurEm: 0.4, share: 0.9, times: 1 } as const;
+export const NEAR_RING_KINDS: readonly string[] = ['windy'];
+/** The parts that wear it on Now: the hours (the ring's and Desktop's list) and NOW on the ring. */
+export const NEAR_RING_PARTS = /^(hour:\d+|own:now-mark)$/;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
