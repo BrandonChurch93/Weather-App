@@ -7,7 +7,8 @@ import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
-import { milesBetween, parsePlaces, stormPlace } from '../src/data/places';
+import { milesBetween, parsePlaces, placeId, stormPlace } from '../src/data/places';
+import { utcOffsetMinutes as listOffsetMinutes } from '../src/data/zones';
 import { parseAlerts } from '../src/data/parse';
 import { sortStorms, stormPosition } from '../src/data/storm';
 import { holdsPlace } from '../src/data/values';
@@ -1295,31 +1296,57 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(down.utcOffsetMinutes('phoenix-az', Date.parse('2026-06-19T01:42:00Z'))).toBe(-420);
   });
 
-  it('the clock of `here` where the forecast office names a zone the written clocks do not hold: Detroit, Guam; null for a name no machine knows', async () => {
+  it('the clock of `here` where the forecast office names a zone the written clocks do not hold: the machine answers first, the written clocks after it, then the zone of the page\'s own words', async () => {
     const pointOf = answer('https://api.weather.gov/points/39.7392,-104.9903') as { properties: Record<string, unknown> };
     const never = (): Promise<void> => new Promise<void>(() => undefined);
-    const located = async (zone: string) => {
+    const located = async (zone: string | null) => {
       const body = { ...pointOf, properties: { ...pointOf.properties, timeZone: zone } };
-      const source = createSource(config, address, { outside: async (a: string) => answer(a), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
+      const source = createSource(config, address, { outside: async (a: string) => (a.includes('/points/') ? body : answer(a)), wait: (ms) => (ms === 10000 ? never() : Promise.resolve()), livePlaces: denver.map((p) => ({ ...p, isCurrent: true })), position: async () => ({ latitude: 42.3314, longitude: -83.0458 }), answer: async () => ({ status: 200, body }) });
       await source.load(address, RECORDED_AT);
       await settle();
       expect(await source.locate(RECORDED_AT)).toBe('here');
       return source;
     };
     const june = Date.parse('2026-06-19T01:42:00Z');
-    // READ from POINT, Dec 13, 2026: Detroit's word is America/Detroit, Guam's Pacific/Guam.
+    // READ from POINT, Dec 13, 2026: Detroit's word is America/Detroit, Guam's Pacific/Guam. Red on main: null, so the world kept Denver's hour.
     const detroit = await located('America/Detroit');
     expect(detroit.utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
     expect(detroit.utcOffsetMinutes('here', june)).toBe(-240);
-    const indianapolis = await located('America/Indiana/Indianapolis');
-    expect(indianapolis.utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
+    expect((await located('America/Indiana/Indianapolis')).utcOffsetMinutes('here', RECORDED_AT)).toBe(-300);
     const guam = await located('Pacific/Guam');
     expect(guam.utcOffsetMinutes('here', RECORDED_AT)).toBe(600);
     expect(guam.utcOffsetMinutes('here', june)).toBe(600);
-    // A zone the written clocks hold keeps its written answer; a name no machine knows, and no instant, have none.
+    // A zone both hold gives one answer; no instant has none.
     expect((await located('America/Denver')).utcOffsetMinutes('here', june)).toBe(-360);
-    expect((await located('Nowhere/Nothing')).utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
     expect(detroit.utcOffsetMinutes('here', Number.NaN)).toBeNull();
+    // The sky's hour is the hour of the page's own words: the offset of `here` is the offset `place.time` was written with.
+    const own = at('/?place=here');
+    const wordsOf = async (source: Awaited<ReturnType<typeof located>>) => {
+      await source.load(own, RECORDED_AT);
+      await settle();
+      return source.values(own, RECORDED_AT).get('place.time')?.text;
+    };
+    // The sky's hour is the hour of the page's own words: 06:39Z is 1:39 AM in Detroit and 4:39 PM in Guam.
+    expect(await wordsOf(detroit)).toBe('1:39 AM');
+    expect(await wordsOf(guam)).toBe('4:39 PM');
+    // POINT names no zone: the words are written in a station's zone, and the sky keeps the same one.
+    const none = await located(null);
+    expect(none.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(await wordsOf(none)).toBe('11:39 PM');
+    expect(none.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
+    // A name no machine knows and no written clock holds: the place has no words, and the sky keeps the device's own clock, not the first place's.
+    const unknown = await located('Nowhere/Nothing');
+    expect(await wordsOf(unknown)).toBeUndefined();
+    expect(unknown.utcOffsetMinutes('here', RECORDED_AT)).toBe(-new Date(RECORDED_AT).getTimezoneOffset());
+    // Every listed place keeps the written clock, whatever the machine holds: the same answer as the place list's own, at a winter and a summer instant.
+    const list = JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as { columns: { name: string[]; state: string[] } };
+    expect(list.columns.name.length).toBeGreaterThan(30000);
+    const differ: string[] = [];
+    for (let i = 0; i < list.columns.name.length; i += 1) {
+      const id = placeId(list.columns.name[i]!, list.columns.state[i]!);
+      for (const instant of [RECORDED_AT, june]) if (detroit.utcOffsetMinutes(id, instant) !== listOffsetMinutes(id, instant)) differ.push(id);
+    }
+    expect(differ).toEqual([]);
   });
 
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
