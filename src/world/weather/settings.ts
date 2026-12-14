@@ -326,7 +326,7 @@ export const RAIN = {
     // 7.7 / 7.5 / 6.8 px with 20 of 92 / 19 of 90 / 22 of 79. The iPhone's: 5.9 / 5.2 / 5.7 px, then 8.2 / 7.5 / 7.9,
     // to the picture's 7.8 / 8.3 / 7.3. (At 4 and 5: 10.4 / 10.2 / 9.1 and 9.3 / 9.6 / 9.6 px, over the pictures'.)
     // Desktop's are `speckShutter` and `speckRound` themselves and its frames are the same bytes.
-    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 1.5 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 2 } }, // LAB (row 503): iphone 3 and 4 stand on main
+    layoutSpeckShutter: { desktop: 0.35, ipad: 3, iphone: 3 }, layoutSpeckRound: { desktop: 1.2, ipad: 4, iphone: 4 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
