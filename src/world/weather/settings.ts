@@ -445,6 +445,10 @@ export const RAIN = {
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
+    // LAB (row 503): a long thread's own light by day, as the night's thread has its own (night.lightBy): the least
+    // share, the skew of the seed toward it, the whole's gain, and the share of all this a long thread takes (0: none,
+    // as it stands).
+    ownLight: { least: 1.0, skew: 1.0, light: 1.0, share: 0.0 },
     // The long streak's width on each layout, as a multiple of `wide` (D117, item 4). MEASURED with
     // tests/rain-measure.mjs: the approved iPhone's long streaks are 4.2 to 5.5 px wide and soft, the iPad's 3.2 to
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
