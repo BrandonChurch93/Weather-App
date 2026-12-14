@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { MOTION } from '../src/world/shared/motion';
-import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, type Foot } from '../src/world/water/feet';
+import { feetOf, footSpentS, footSquare, footStamps, footStampsMost, pillarsUp, type Foot } from '../src/world/water/feet';
+import { fallSeen } from '../src/world/water/field';
+import { CROWN_FRAG, RING_FRAG } from '../src/world/water/shaders';
 import { RING_STRIDE } from '../src/world/water/rings';
 import { FEET, HOLLOW, RINGS } from '../src/world/water/settings';
 
@@ -75,7 +77,7 @@ describe('the rings at the feet of what stands in the sea', () => {
     for (const f of legs) expect(Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) + reach).toBeLessThanOrEqual((side * FEET.squareEdge) / 2 + 1e-9);
     expect(side).toBeGreaterThan(RINGS.squareM);
     // The pipeline reads the feet's square for the sea only while no rain is in the frame.
-    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square);');
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('ringRect.z = RINGS.squareM; if (!rain || feetRings.glide.share > 0) ringRect.copy(feetRings.square);'); // restated (D1411, D1449): the square is the feet's from the frame its glide begins
   });
 
   it('stamps every foot at every share of the loop: its hollow, and a packet always spreading', () => {
@@ -138,5 +140,53 @@ describe('the rings at the feet of what stands in the sea', () => {
     expect(pipeline.indexOf('feetHere = feetRings.stand(frame.objects, frame.reducedMotion === true);')).toBeGreaterThan(pipeline.indexOf("rainHere = frame.objects.some((object) => object.part === 'rain');"));
     expect(pipeline).toContain("if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c);");
     expect(pipeline).toContain('feetRings.dispose();');
+  });
+});
+
+// The half of a move from a rain to a kind with none (fault of the near sea's one-frame step, the lead's rulings
+// D1411 and D1449, Dec 13, 2026): the feet's rings begin when the pillar's crown breaks the water and grow with it,
+// the rain's rings and crowns fade with the leaving fall and are gone before the half, and the rings' square glides
+// over frames instead of jumping in one.
+describe('the sea at the half of a move away from a rain', () => {
+  const leaving = (vapour: number, opacity = 1, glass = 0) => ({ arrival: { way: 'unform', opacity, glass, vapour } });
+  const pillar = (y: number, h = 2) => ({ part: 'pillars', at: { position: [0, y, 0] as [number, number, number], scale: [1, 1, 1] as [number, number, number] }, box: [1, h, 1] as [number, number, number] });
+
+  it('keeps the marks of a rain that is not leaving whole, to the bit', () => {
+    expect(fallSeen(undefined)).toBe(1);
+    expect(fallSeen({})).toBe(1);
+    expect(fallSeen({ arrival: { way: 'form', opacity: 0.2, glass: 0.1, vapour: 0.1 } })).toBe(1);
+    expect(fallSeen({ arrival: { opacity: 0.2, glass: 0.1 } })).toBe(1);
+  });
+
+  it('fades the marks of a leaving rain with its fall: whole while it stands, gone before it is', () => {
+    const [none, whole] = FEET.fallSeen;
+    expect(none).toBeGreaterThan(0); expect(whole).toBeGreaterThan(none); expect(whole).toBeLessThan(1);
+    expect(fallSeen(leaving(1))).toBe(1);
+    expect(fallSeen(leaving(whole))).toBe(1);
+    expect(fallSeen(leaving(none))).toBe(0);
+    expect(fallSeen(leaving(none / 2))).toBe(0); // gone while a little of the fall still stands, so before the half
+    let last = 0;
+    for (let i = 0; i <= 20; i++) { const now = fallSeen(leaving(i / 20)); expect(now).toBeGreaterThanOrEqual(last); last = now; }
+    expect(fallSeen(leaving(1, 0.05))).toBe(0); // by the fall's opacity too
+    expect(fallSeen(leaving(0, 1, 1))).toBe(1); // a fall that still stands in the glass counts as standing
+  });
+
+  it('reads how far the pillars stand over the water: none under it, whole on it, the tallest one', () => {
+    expect(pillarsUp([])).toBeNull();
+    expect(pillarsUp([{ ...pillar(0), part: 'rain' }])).toBeNull();
+    expect(pillarsUp([pillar(-1)])).toBe(0);
+    expect(pillarsUp([pillar(0)])).toBeCloseTo(0.5, 12);
+    expect(pillarsUp([pillar(1)])).toBe(1);
+    expect(pillarsUp([pillar(3)])).toBe(1);
+    expect(pillarsUp([pillar(-1), pillar(-0.5)])).toBeCloseTo(0.25, 12);
+  });
+
+  it('glides the square before the feet are whole, and draws the fade by one value in the rings and the crowns', () => {
+    expect(FEET.rise.squareUp).toBeGreaterThan(0); expect(FEET.rise.fullUp).toBeGreaterThan(FEET.rise.squareUp); expect(FEET.rise.fullUp).toBeLessThanOrEqual(1);
+    expect(RING_FRAG).toContain('uniform float uRingSeen;');
+    expect(CROWN_FRAG).toContain('uniform float uFallSeen;');
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('uFallSeen: ringMat.uniforms.uRingSeen,');
+    expect(pipeline).toContain('ringMat.uniforms.uRingSeen.value = fallSeen(rain);');
   });
 });

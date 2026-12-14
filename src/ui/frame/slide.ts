@@ -127,9 +127,29 @@ const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: 
   const u = (wider ? way : 1 - way) - begins, narrow = soft(clamp(u / PILL.leaves)), wide = 1 - soft(clamp((u - PILL.gap) / PILL.comes));
   return { was: pillAt(props, left, wider ? narrow : wide), here: pillAt(props, to, wider ? wide : narrow) };
 };
+/**
+ * How much of a part that sits on the ring is seen in the ring's own run: an hour's words on its seat's clock (clocks.ts, `seatSeen`; the
+ * seat is the hour's place from `first`, the hour the list begins with), NOW's word and the ring's control on the first seat's. With no
+ * run in hand: none. null: the part is not on the ring.
+ */
+export function seatedSeen(name: string, first: number | undefined, run: Pick<RingRun, 'up' | 'share'> | null): number | null {
+  const hour = /^(?:was:)?hour:(\d+)$/.exec(name);
+  if (!hour && !/^(?:was:)?own:(now-mark|ring)$/.test(name)) return null;
+  return run === null ? 0 : seatSeen(run.up, hour ? Math.max(0, Number(hour[1]) - (first ?? Number(hour[1]))) : 0, run.share);
+}
 export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null, run: RingRun | null = null): Slide | null {
   const inner = slideBetween(props, partsOf, now);
   const { frame } = props;
+  // The cut that brings the ring (a jump from Desktop to iPhone, the one pair with a run of the ring: src/app/main.tsx, `ringRun`; MEASURED
+  // Dec 13, 2026 on a visitor's own window, 1408 by 792 set to 393 by 852 in one step: the world raises the ring over the move, its first
+  // body about a third of the way in, its hours from 0.69 of it): the hours round it, NOW's word and the ring's control are seen on their
+  // seat's clock as in the move that is no cut, and not at all before the move runs. (MEASURED the same day, 1408 by 792 set to 1000 by
+  // 700: from Desktop to iPad the layout left fits and the step is no cut; the hours come by their seats on the road below.)
+  if (inner?.cut && now?.from === 'desktop' && frame.layout === 'iphone') {
+    const first = listedHours(props.values)[0];
+    const pose = (name: string): Slid | null => { const slid = inner(name), seen = seatedSeen(name, first, run); return slid && seen !== null ? { ...slid, shown: slid.shown * seen } : slid; };
+    return Object.assign(pose, inner);
+  }
   if (run === null || inner?.cut) return inner;
   // LAB (the type's finding of Dec 9, 2026, 11:28 PM MT): on the pair laid by the window a day's words stand under their stand as the world
   // stages it in this frame, in whichever layout is laid: across on the stand's middle (drawn in by the layout's `PLATE_SPREAD`), down at
@@ -156,11 +176,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const unposed = (name: string): Slid | null => (pills && name === 'tab-pill' ? { x: 0, y: 0, k: 1, shown: 0, at: at.get(name)! } : null);
   if (frame.layout === 'desktop') return Object.assign((name: string): Slid | null => unposed(name) ?? dayOf(name) ?? (inner ? inner(name) : null), inner ?? bare, pills ? { pills } : {});
   const listed = listedHours(props.values);
-  const seenOf = (name: string): number | null => {
-    const hour = /^(?:was:)?hour:(\d+)$/.exec(name);
-    if (!hour && !/^(?:was:)?own:(now-mark|ring)$/.test(name)) return null;
-    return seatSeen(run.up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, run.share);
-  };
+  const seenOf = (name: string): number | null => seatedSeen(name, listed[0], run);
   if (inner === null) {
     const pose = (name: string): Slid | null => { const seen = seenOf(name), corner = at.get(name); return unposed(name) ?? (seen === null || seen >= 1 || !corner ? dayOf(name) : { x: 0, y: 0, k: 1, shown: seen, at: corner }); };
     return Object.assign(pose, bare, { pills });
@@ -206,6 +222,17 @@ export function crossers(was: ReadonlyMap<string, readonly [number, number]>, he
 export function sizeJumps(left: LayoutName, was: { width: number; height: number }, to: { width: number; height: number }): boolean {
   const before = scaleOf(left, was.width, was.height), after = scaleOf(left, to.width, to.height);
   return after < before * JUMP_FLOOR || after * JUMP_FLOOR > before;
+}
+/**
+ * HOW MUCH OF A PART THAT DOES NOT TRAVEL IS SEEN IN THE CUT. In a jump (`fits` false) the world is the state arrived at from the move's
+ * first frame (row 568; src/capture/drawn.ts, `resize` and `drawStand`), so every part of the layout arrived at stands whole with it from
+ * that frame (but for what sits on a ring the world is still to raise: `seatedSeen`, in `slideOf`). MEASURED Dec 13, 2026 on a visitor's
+ * own window (Now, 1194 by 834 set to 393 by 852 in one step): the ring and the day row stood whole on the first frame and the hours
+ * and the seven days had no words by them until the move's last quarter (only the names of `STAND` stood). Where the layout left fits (the cut from iPhone) nothing changes: a part both layouts have is whole, and one
+ * the layout arrived at has alone comes in over the last quarter (`late`).
+ */
+export function cutShown(both: boolean, fits: boolean, late: number): number {
+  return !fits || both ? 1 : late;
 }
 /** Half the tab pill's width at rest, px of the layout's reference frame (MEASURED Dec 12, 2026: 244 px across on Desktop and on iPad; its box wears no width of its own, controls/places.ts). */
 const PILL_HALF = 122;
@@ -336,7 +363,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
       const at = here.get(name), before = was.get(name);
       if (!at) return null;
       if (pills && name === 'tab-pill') return { x: 0, y: 0, k: 1, shown: 0, at };
-      return before && fits && !/^(tab-p|reading)/.test(name) && !cross.has(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
+      return before && fits && !/^(tab-p|reading)/.test(name) && !cross.has(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: cutShown(before !== undefined, fits, late), at };
     };
     return Object.assign(pose, { cut: true, pills, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
   }
