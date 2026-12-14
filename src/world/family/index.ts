@@ -66,7 +66,7 @@ export interface IconPiece {
   /** The cloud's wall (`CLOUD.wall`): the glass's `rimTint`, `rimFacing` and `rimFar`, handed to the dress as they are. */
   wall?: Pick<GlassDressOptions, 'rimTint' | 'rimFacing' | 'rimFar'>;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; rimThin?: number; tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number; /** The masses' own colour: what they keep of light()'s red, green and blue (the glass's `milk.tint`; no light of their own). */ tint?: readonly [number, number, number] };
+  blur?: number; rim?: number; rimThin?: number; tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; /** LAB: the week's lone sun (`SUN.week`). */ week?: true; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number; /** The masses' own colour: what they keep of light()'s red, green and blue (the glass's `milk.tint`; no light of their own). */ tint?: readonly [number, number, number] };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout.
@@ -75,10 +75,16 @@ export interface IconPiece {
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
  * `sunShape`: the sun's own shape where a caller has one (the drawer hands a shape to an icon that stands over a plate, Now's row, and to no other: `SUN.rowAlone`, its layout's, to the lone sun, and to a sun behind a cloud the row's spike, `SUN.rowBehind`, over `SUN.rowSmall`, the longer rays, where the icon is small; the lead's rules of Dec 8, 2026, 8:18 PM MT and of Dec 10, 2026, 11:05 and 11:38 PM MT, D450 (4) and D452); left out, the icon's, as before. */
-export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
+export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] { return cutPieces(code, spanM, scale, drops, cloudDetail, pearlFine, sunShape, false); }
+/** LAB (D1777 B): the plates' icons' drawer's own cut (`createIconsDrawer`): as `iconPieces`, and its lone sun with no shape handed is the week's (`SUN.week`). The small icons' seat's suns (the list's, the ring's) are not: they ask `iconPieces`. */
+const platePieces = (code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] => cutPieces(code, spanM, scale, drops, cloudDetail, pearlFine, sunShape, true);
+function cutPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one', cloudDetail: number | undefined, pearlFine: number | undefined, sunShape: SunShape | undefined, week: boolean): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
-  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale, 1, sunShape), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
+  // LAB (D1777 B, the week's lone sun beside approved iPad 03; lands nowhere): the lone sun with no shape handed (over a pillar of This Week, and the week's sun that comes over the row's on the way) takes
+  // the week's own shape and dress (`SUN.week`; `weekSunDress`). A lab page may lay numbers over both (`__LAB.sun`), so one build draws several cells.
+  const weekSun = week && code === 'I01' && sunShape === undefined, weekShape: SunShape | undefined = weekSun ? { ...SUN.week.shape, ...(labSun().shape ?? {}) } : sunShape;
+  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale, 1, weekShape), { acrossM: 2 * spanM * share * (weekShape?.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true, ...(weekSun ? { week: true as const } : {}) })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   // `clear` (I09, `NIGHT_CLOUD.clear`): the cloud as clear glass with a thick rim and next to no white body, less than whole so the moon drawn before it shows through.
   const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear, detail = cloudDetail) => {
@@ -270,8 +276,18 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}), ...(piece.milk.tint ? { tint: piece.milk.tint } : {}) };
   // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings by their own names, no text of its own.
-  return { ...solid, ...piece.wall };
+  return piece.week && solid.fire ? weekSunDress(solid) : { ...solid, ...piece.wall };
 }
+
+/** LAB: a lab page's numbers for the week's lone sun (`window.__LAB.sun`: `shape`, `fire`, `glow`, `amber`, `blur`, `rim`, `rimThin`, `rimTint`, `bubbles`); none on any other page. */
+type LabSun = { shape?: SunShape; fire?: Partial<NonNullable<GlassDressOptions['fire']>>; glow?: number; amber?: readonly [number, number, number]; blur?: number; rim?: number; rimThin?: number; rimTint?: readonly [number, number, number]; bubbles?: boolean; reachM?: number };
+const labSun = (): LabSun => (globalThis as { __LAB?: { sun?: LabSun } }).__LAB?.sun ?? {};
+/** LAB (D1777 B): the week's lone sun in its own dress (`SUN.week.dress`), the icon's dress with the week's numbers laid over it, then a lab page's. */
+const weekSunDress = (dress: GlassDressOptions): GlassDressOptions => {
+  const W = { ...SUN.week.dress, ...labSun() }, fire = dress.fire!, takes = dress.absorbPerM!, glow = W.glow ?? 1, amber = W.amber ?? [1, 1, 1];
+  return { ...dress, ...(W.blur !== undefined ? { blur: W.blur } : {}), ...(W.rim !== undefined ? { rim: W.rim } : {}), ...(W.rimThin !== undefined ? { rimThin: W.rimThin } : {}), ...(W.rimTint ? { rimTint: W.rimTint } : {}), ...(W.reachM !== undefined ? { reachM: W.reachM } : {}), ...(W.bubbles === false ? { bubbles: undefined } : {}),
+    absorbPerM: [takes[0] * amber[0], takes[1] * amber[1], takes[2] * amber[2]], fire: { ...fire, ...SUN.week.dress.fire, ...(labSun().fire ?? {}), rgb: [fire.rgb[0] * glow, fire.rgb[1] * glow, fire.rgb[2] * glow] } };
+};
 
 /**
  * The dress of a piece the plates' drawer draws: a carried icon (`standOf`) is drawn `grow` times as large, so the glass's two world lengths (the fire's ball, the vapour's masses) go by the model's scale
@@ -723,6 +739,8 @@ function doorway(context: PartContext, onLink?: (dress: GlassDress) => void) {
 }
 
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
+  // LAB (D1777 B): inside this drawer `iconPieces` is the drawer's own cut (`platePieces`: its lone sun with no shape handed is the week's, `SUN.week`); the calls below stand as they were written.
+  const iconPieces = platePieces;
   const clothes = wardrobe(context);
   // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
   const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
