@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, UNDER_SEA_SHARE, WHOLE_TURN_DEG } from './settings';
-import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CELL_HANDED, CARRIED, CARRIED_BY_VALUE, CARRIED_UNDER_VAPOUR, CHOSEN, GROUND_CARRIED, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -372,7 +372,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     values: { ...object.values, [GROUND_CARRIED.shareKey]: groundEnds!.toward, [GROUND_CARRIED.latKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[0]], [GROUND_CARRIED.lonKey]: groundEnds!.storm.values[GROUND_CARRIED.placeKeys[1]] },
   }, undefined);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
-  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number } }>();
+  const pairs = new Map<string, { next: MovedObject; way: Share; worn?: { toOther: boolean; spanOne: number }; clouds?: boolean }>();
   const carriedTo = new Set<string>();
   for (const pair of CARRIED) {
     const way = wayOf(pair.traveller);
@@ -383,7 +383,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const number = numberIn(here, old.id);
         const next = number === null ? undefined : toById.get(idOf(there, number));
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
-          pairs.set(old.id, { next, way });
+          pairs.set(old.id, { next, way, clouds: CARRIED_UNDER_VAPOUR.includes(pair.traveller) });
           carriedTo.add(next.id);
           break;
         }
@@ -503,6 +503,11 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       const there = far.worn.toOther ? far.next : old, here = far.worn.toOther ? old : far.next, toward = far.worn.toOther ? far.way : 1 - far.way;
       const sized: MovedObject = { ...here, part: there.part, unit: there.unit, values: there.values, box: [here.box[0] / far.worn.spanOne, here.box[1] / far.worn.spanOne, here.box[2] / far.worn.spanOne] };
       objects.push({ ...objectBetween(sized, there, toward, true), id: late ? far.next.id : old.id });
+      continue;
+    }
+    if (far && far.clouds && old.part !== far.next.part) {
+      // LAB: a pair carried whose two parts are not alike changes hands under its own vapour at the half of its way (`CARRIED_UNDER_VAPOUR`).
+      objects.push(chosenBetween(old, far.next, far.way, state.share));
       continue;
     }
     if (far) {
