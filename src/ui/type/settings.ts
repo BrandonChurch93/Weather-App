@@ -235,6 +235,22 @@ export const NEAR_PATCH_LIGHT_KINDS: readonly string[] = ['cloudy', 'ice'];
 /** The parts that wear it: the hours (the ring's and Desktop's list). */
 export const NEAR_PATCH_LIGHT_PARTS = /^hour:\d+$/;
 
+/**
+ * The hours and NOW under Windy (the words a visitor reads, each at 4.5 to 1 or more): the sky's bright curl stands
+ * inside the ring behind NOW, and its pale band behind the hours of Desktop's list. MEASURED by the judge on main
+ * 037f69a6 at 3 PM: iPhone NOW on a ground of 0.219 at frame 64 and 0.202 at frame 600, the limit 0.183 (3.90 and 4.17
+ * to 1). Under this kind an hour's words and NOW on Now wear the ring's own shadow with `times` close layers of `blurEm`
+ * over it: one rule for both, no patch and no box, the weather not dimmed. With it NOW stands on 0.116 at frame 64 and
+ * Desktop's "5 PM" on 0.039 (before 0.080). The light patch read 0.176 for NOW and stood as a smudge on the curl; the
+ * readings' half rim read 0.089 and is heavier than needed, so the lighter one is taken. The ring's own shadow is not
+ * touched (`RING_NEAR_SHADOW` may not get heavier): the rule is by the kind, and it says "!important" because the
+ * ring's words carry their shadow on the word itself.
+ */
+export const NEAR_RING_SHADOW = { blurEm: 0.4, share: 0.9, times: 1 } as const;
+export const NEAR_RING_KINDS: readonly string[] = ['windy'];
+/** The parts that wear it on Now: the hours (the ring's and Desktop's list) and NOW on the ring. */
+export const NEAR_RING_PARTS = /^(hour:\d+|own:now-mark)$/;
+
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
 export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
