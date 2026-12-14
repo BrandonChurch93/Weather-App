@@ -638,7 +638,10 @@ export const WATER = {
   // and the band under a plate ended in that outline's own texels (soft lumps 9 to 12 px wide; FAMILY's find under
   // MON's plate in Dust at the flash's peak). On iPhone the mark ends inside the outline, so the image fades out
   // before the mirror's own edge is reached. Desktop and iPad keep plateTopShare's pair to the digit.
-  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.6 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.92 } },
+  // Cell 3, step 2: with 0.6 and 0.92 the image's lower edge still stood in dark teeth with pale dots (the mirror's
+  // colour there, a third of the frame: with the image painted one flat grey the edge was smooth). 0.4 and 0.7 end
+  // the mark above them; the image is thinner by it.
+  plateTopBy: { whole: { desktop: 0.85, ipad: 0.85, iphone: 0.4 }, none: { desktop: 1.05, ipad: 1.05, iphone: 0.7 } },
   // LAB (D1473 cell 3): the share of a plate's radius from which the side edge of its tight image's mark fades out, to the radius
   // and plateEdge past it (shaders, uPlateTop.z). 1 is the old edge, begun at the radius: there the image's two ends were
   // cut hard and stood as steps on the water (D1512). Cell 2's blend of the depth cut is dropped: it gave nothing to the eye.
