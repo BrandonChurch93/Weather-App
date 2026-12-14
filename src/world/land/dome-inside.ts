@@ -49,8 +49,8 @@ export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM:
 }
 
 /**
- * LAB (the lead's D1662 b term 6): what a jar holds is handed raised with its lifted glass by the stage (src/motion/stageMove.ts, `withJars`: every object `<glass id>.`),
- * so this file raises nothing. Its own read of the lift (`jarLift`, `raisedWithJar`, D1611) was MEASURED 0 on every frame before it was taken out.
+ * LAB (the lead's D1662 b term 6): where what a jar holds stands is the stage's to say (src/motion/stageMove.ts: raised with a lifted glass by `withJars`, or left on
+ * the slab under a jar that keeps a thing, D1686), so this file raises nothing. Its own read of the lift (`jarLift`, `raisedWithJar`, D1611) was MEASURED 0 on every frame before it was taken out.
  */
 /**
  * LAB (the lead's D1608 item 3, D1611 term 3 and D1662 a: two forms in one seat is the fault): THE KEPT SHARE. While Now's sculpture is kept in a jar the stage hands every
@@ -72,7 +72,7 @@ export function formedOutOfKept(one: WorldObject): WorldObject {
   const arrival = one.arrival ?? { way: 'form' as const, share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
   return { ...one, arrival: { ...arrival, opacity: arrival.opacity * (1 - share) } };
 }
-/** A drawer of what jars hold, handed each thing raised with its jar and formed out of the body kept in it. */
+/** A drawer of what jars hold, handed each thing where the stage stands it and formed out of the body kept in it. */
 const withJar = (drawer: PartDrawer): PartDrawer => ({ ...drawer, draw: (pass) => drawer.draw({ ...pass, objects: pass.objects.map((one) => formedOutOfKept(one)) }) });
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */
