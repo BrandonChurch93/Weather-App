@@ -92,3 +92,42 @@ export function humidityOf(temperature: Quantity | null, dewpoint: Quantity | nu
   const value = (100 * vapour(dewpoint.value)) / vapour(temperature.value);
   return Number.isFinite(value) ? { value: Math.min(100, value), unit: 'wmoUnit:percent' } : null;
 }
+
+// THE INDEXES OF A RECORD READ FROM ITS REPORT. A record whose values are null beside its report carries no wind
+// chill and no heat index either, so "Feels like" fell to the forecast or was hidden (row 606) where the record's own
+// temperature and wind say it plainly: SEEN from the sources, Dec 13, 2026, 12:08 PM MT, Denver read from Buckley's
+// report, 31° in a wind of 12 mph, with no feels like, and Rafael Hernandez, Puerto Rico, 86° at 70% with none. The
+// two below are the source's own rules, MEASURED on its decoded records that day (tests/fixtures/feels-report.json):
+// wind chill on 3,591 records with a temperature and a wind, present exactly where the temperature is under 50 °F
+// and the wind over 3 mph, 691 values equal to under 0.01 °F; heat index on 901 records, present exactly over 70 °F,
+// equal to under 0.001 °F. They are worked for a record read from its report and for no other: a decoded record
+// that carries no index has none.
+const fahrenheitOf = (c: number): number => (c * 9) / 5 + 32;
+const celsius = (f: number): Quantity | null => (Number.isFinite(f) ? { value: ((f - 32) * 5) / 9, unit: C } : null);
+const KMH_A_MPH = 1.609344;
+/** The source's wind chill: under 50 °F in a wind over 3 mph, else none. */
+export function windChillOf(temperature: Quantity | null, windSpeed: Quantity | null): Quantity | null {
+  if (!temperature || !windSpeed || temperature.unit !== C || windSpeed.unit !== KMH) return null;
+  const t = fahrenheitOf(temperature.value);
+  const mph = windSpeed.value / KMH_A_MPH;
+  if (!(t < 50) || !(mph > 3)) return null;
+  const power = mph ** 0.16;
+  return celsius(35.74 + 0.6215 * t - 35.75 * power + 0.4275 * t * power);
+}
+/**
+ * The source's heat index: over 70 °F, the short form; where the short form reaches 80 °F the long form, lowered in
+ * very dry air (humidity under 13% from 80 to 112 °F). MEASURED: the source does not raise it in very damp air.
+ */
+export function heatIndexOf(temperature: Quantity | null, humidity: Quantity | null): Quantity | null {
+  if (!temperature || !humidity || temperature.unit !== C) return null;
+  const t = fahrenheitOf(temperature.value);
+  const rh = humidity.value;
+  if (!(t > 70) || !(rh >= 0 && rh <= 100)) return null;
+  const short = 0.5 * (t + 61 + (t - 68) * 1.2 + rh * 0.094);
+  if (short < 80) return celsius(short);
+  const long =
+    -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh - 0.00683783 * t * t - 0.05481717 * rh * rh +
+    0.00122874 * t * t * rh + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh;
+  const dry = rh < 13 && t >= 80 && t <= 112 ? ((13 - rh) / 4) * Math.sqrt((17 - Math.abs(t - 95)) / 17) : 0;
+  return celsius(long - dry);
+}
