@@ -51,8 +51,9 @@ export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
  * then came in over 9 frames; the jar may not read empty at any frame; the kept body's fall and the puff's rise overlap as ONE vapour that
  * starts at the kept body's slate and pales). The one who stages the puff hands `rise` among its object's values: 0 at the puff's first
  * frame to 1 at the last before rest, even in time, 0.033 a frame at most (the land's: from frame 200, where it was 223). Where the word
- * stands the puff's share is the rise over `VAPOUR.kept.full`, held at 1, by `VAPOUR.kept.rise`, and no longer 1 less the kept share: the two overlap, the puff at the kept
- * body's tone while that body is whole. No word, or not a number: none, and the share goes by the kept share as before.
+ * stands the puff is marched whole and is FORMED by the rise over `VAPOUR.kept.full`, held at 1, by `VAPOUR.kept.rise` (bodyFormedOf below; its size and its answer's
+ * share, settings.ts, THE PUFF COMES IN WHOLE AND SWELLS), and no longer thinned by 1 less the kept share: the two overlap, the puff at the kept body's tone while that
+ * body is whole. No word, or not a number: none, and the share goes by the kept share as before.
  */
 export function riseOf(object: Pick<WorldObject, 'values'>): number | null {
   const rise = object.values.rise;
@@ -73,11 +74,16 @@ export function bodyToneOf(object: Pick<WorldObject, 'values'>, keptTone: readon
   // fell, it stood slate on the slate sea behind an iPhone's jar and drew nothing (MEASURED by knock-out, iPhone Fog 1 PM, frame 216: 0 px).
   return [r, g, b, 1 - rise ** VAPOUR.kept.pale];
 }
-/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour by the rise where one is handed, else less the kept share; none where there is none of the three. */
+/** How far a free body has formed (settings.ts, THE PUFF COMES IN WHOLE AND SWELLS): the rise over `VAPOUR.kept.full`, held at 1, by `VAPOUR.kept.rise`; whole where no rise is handed. */
+export function bodyFormedOf(object: Pick<WorldObject, 'values'>): number {
+  const rise = riseOf(object);
+  return rise === null ? 1 : Math.min(1, rise / VAPOUR.kept.full) ** VAPOUR.kept.rise;
+}
+/** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour whole where a rise is handed (the forming is bodyFormedOf's), else less the kept share; none where there is none of the three. */
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
   const a = object.arrival, kept = keptShareOf(object), rise = riseOf(object);
   if (!a && kept === 0 && rise === null) return null;
-  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (rise !== null ? Math.min(1, rise / VAPOUR.kept.full) ** VAPOUR.kept.rise : 1 - kept), opacity: a ? a.opacity : 1 };
+  return { glass: a ? a.glass : 1, vapour: (a ? a.vapour : 1) * (rise !== null ? 1 : 1 - kept), opacity: a ? a.opacity : 1 };
 }
 
 /**
@@ -117,6 +123,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         one.given.arrival = bodyArrivalOf(object);
         one.given.tone = bodyToneOf(object, row.keptTone);
+        one.given.formed = bodyFormedOf(object);
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);

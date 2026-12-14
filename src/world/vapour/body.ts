@@ -128,6 +128,8 @@ export interface BodyGiven {
   travel?: number;
   /** How far the body has left with the view's tilt, 0 to 1 (./parts.ts, goneOf): its vapour's share is taken down by that much. None or 0: all of it stands. At 1 nothing is drawn. */
   gone?: number;
+  /** How far the body has formed, 0 to 1 (./parts.ts, bodyFormedOf; settings.ts, THE PUFF COMES IN WHOLE AND SWELLS): its size about its masses' own middle and its whole answer's share, the body marched at its whole depth. None or 1: as it stood, to the bit. */
+  formed?: number;
 }
 
 export interface VapourBody {
@@ -325,7 +327,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!(stays > 0)) { if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; } return false; }
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
-      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: 1 }, tone: given.tone });
+      updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: (a ? a.vapour * a.opacity : 1) * stays, opacity: Math.min(Math.max((given.formed ?? 1) / VAPOUR.kept.cover, 0), 1) }, tone: given.tone });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;
@@ -349,6 +351,14 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // bank), where one is born and one dies. A body that stands (f 0) is handed its masses as made.
       const ls = made.ls, f = t && (Math.round(t / loop / (ls[1].x - ls[0].x)) || 1) * loop % 1;
       (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.lerpVectors(ls[i], ls[i + 1] || ls[i], f).x -= t; });
+      // THE PUFF SWELLS (settings.ts, THE PUFF COMES IN WHOLE AND SWELLS): a body that forms in a kept body's place is drawn smaller about its masses' own middle, from
+      // `VAPOUR.kept.small` of its size to all of it by how far it has formed. Formed, or with no word: as handed, to the bit.
+      const formed = Math.min(Math.max(given.formed ?? 1, 0), 1);
+      if (formed < 1) {
+        const g = VAPOUR.kept.small + (1 - VAPOUR.kept.small) * formed; let sx = 0, sy = 0, sz = 0, sw = 0;
+        for (const l of ls) { sx += l.x * l.w; sy += l.y * l.w; sz += l.z * l.w; sw += l.w; }
+        if (sw > 0) (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l) => { l.set(sx / sw + (l.x - sx / sw) * g, sy / sw + (l.y - sy / sw) * g, sz / sw + (l.z - sz / sw) * g, l.w * g); });
+      }
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
       m.uniforms.uVSteps.value = stepsOf(steps, pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1); // half the steps in the mirror, as the cloud's own
       m.uniformsNeedUpdate = true;

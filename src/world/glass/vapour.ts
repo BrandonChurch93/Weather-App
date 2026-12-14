@@ -40,7 +40,7 @@ uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
 uniform float uVClear; // a kind's own share by which its bodies thin away toward the lobe the sun stands behind (settings.ts, clear, clearWay)
 uniform float uVGrain; // a kind's own share of a step by which its rays are offset at their start (settings.ts, grain)
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
-// stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
+// stands, z the object's opacity (the drawer's; read by a free body alone, as its whole answer's share, at the text's end). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
 uniform vec4 uVTone; // a kept body's dimming and how far this body is held at it (0 at rest: its own answer to the bit, 1: its own answer times that share, light and shade kept): a free body that forms in a kept body's place starts as dark as that body and pales (../vapour/parts.ts, THE KEPT SHARE)
 // How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
@@ -550,6 +550,9 @@ void main(){
   float stay = 1.0 - vThin();
   gl_FragColor *= stay * stay;
 #ifdef VAPOUR_FREE
+  // A free body that forms in a kept body's place comes in WHOLE, by its answer's share alone (uVArrival.z, the free body's drawer's):
+  // marched at its whole depth, so its light and shade stand at every frame. Thinned to come in, it was a flat shape with no form.
+  gl_FragColor *= clamp(uVArrival.z, 0.0, 1.0);
   // A body that stands free of glass is a layer behind type (kit/spec/SCREENS.md 8): under type it gives up light as the
   // sky behind it does, by the scene's one line, on its own colour (the march's answer is its colour times its cover).
   // In the frame's own picture alone (uVField): the mirror's copy is shaded by the water's line.
