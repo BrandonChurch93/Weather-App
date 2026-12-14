@@ -27,48 +27,48 @@ import {
 } from './settings';
 
 type Instants = Partial<Record<EventInstant, Beats>>;
-const line = (name: EventName, timesPerSchedule: number, lengthBeats: Beats, instants: Instants | null = null, arrival = false): EventLine => ({
-  name, timesPerSchedule, lengthBeats, ...(instants ? { instants } : {}), ...(arrival ? { arrival } : {}),
+const line = (name: EventName, lengthBeats: Beats, instants: Instants | null = null, arrival = false): EventLine => ({
+  name, timesPerSchedule: 0, lengthBeats, ...(instants ? { instants } : {}), ...(arrival ? { arrival } : {}),
 });
 
 /** The written form of an event where a kind's own line says nothing else. */
-export const EVENT_FORMS: Readonly<Record<EventName, EventLine>> = {
+export const EVENT_FORMS = Object.fromEntries([
   // 2.4: a small star of light, rising over 0.25 beat and fading over 0.5 beat.
-  glint: line('glint', 0, 0.75, { peak: 0.25 }),
+  line('glint', 0.75, { peak: 0.25 }),
   // 2.4: one large bead swells over 1 beat, lets go, falls.
-  drip: line('drip', 0, DRIP_BEATS, { 'let-go': 1 }),
+  line('drip', DRIP_BEATS, { 'let-go': 1 }),
   // 3.9: a point flashes for half a beat.
-  twinkle: line('twinkle', 0, 0.5),
-  ring: line('ring', 0, RING_EVENT_BEATS),
-  crown: line('crown', 0, CROWN_EVENT_BEATS),
+  line('twinkle', 0.5),
+  line('ring', RING_EVENT_BEATS),
+  line('crown', CROWN_EVENT_BEATS),
   // 3.6: rises over 1 beat, holds 2, eases back over 3.
-  gust: line('gust', 0, GUST_BEATS, { peak: 1 }),
+  line('gust', GUST_BEATS, { peak: 1 }),
   // 3.10: 4 beats.
-  lull: line('lull', 0, 4),
+  line('lull', 4),
   // 3.1: brightens over 2 beats and fades over 2.
-  flare: line('flare', 0, 4, { peak: 2 }),
+  line('flare', 4, { peak: 2 }),
   // 3.3: brighter over 1 beat, held 1, easing back over 2.
-  pulse: line('pulse', 0, 4, { peak: 1 }),
+  line('pulse', 4, { peak: 1 }),
   // 3.5: rises over 2 beats, holds 4, falls over 4.
-  burst: line('burst', 0, 10, { peak: 2 }),
+  line('burst', 10, { peak: 2 }),
   // 3.7: crosses over 4 beats.
-  sheet: line('sheet', 0, 4),
+  line('sheet', 4),
   // 2.3.
-  sunbreak: line('sunbreak', 0, SUNBREAK_BEATS),
+  line('sunbreak', SUNBREAK_BEATS),
   // 3.25: runs along the curtain over 1 bar, eases over 1 bar.
-  'aurora.surge': line('aurora.surge', 0, 8, { peak: 4 }),
+  line('aurora.surge', 8, { peak: 4 }),
   // 3.19: the funnel lowers over 3 beats and the spray ring bursts out as it touches.
-  'funnel.touch': line('funnel.touch', 0, 3 + FUNNEL_BURST_BEATS, { touch: 3 }, true),
+  line('funnel.touch', 3 + FUNNEL_BURST_BEATS, { touch: 3 }, true),
   // 3.9: in the bar after the sculpture arrives.
-  'frost.grow': line('frost.grow', 0, FROST_GROW_BEATS, null, true),
+  line('frost.grow', FROST_GROW_BEATS, null, true),
   // 3.17: climbs over 2 beats, passes its level by 3% and settles in 1 beat.
-  'mercury.set': line('mercury.set', 0, 3, { overshoot: 2 }, true),
+  line('mercury.set', 3, { overshoot: 2 }, true),
   // 3.8.
-  'lightning.glow': line('lightning.glow', 0, LIGHTNING_EVENT_BEATS),
-  'lightning.strike': line('lightning.strike', 0, LIGHTNING_EVENT_BEATS),
+  line('lightning.glow', LIGHTNING_EVENT_BEATS),
+  line('lightning.strike', LIGHTNING_EVENT_BEATS),
   // 3.6: launches on one beat, lands on the next, at rest on the third.
-  'bow.shoot': line('bow.shoot', 0, 2, { launch: 0, landing: 1 }),
-};
+  line('bow.shoot', 2, { launch: 0, landing: 1 }),
+].map((one) => [one.name, one])) as Readonly<Record<EventName, EventLine>>;
 const of = (name: EventName, timesPerSchedule: number, more: Partial<EventLine> = {}): EventLine => ({ ...EVENT_FORMS[name], timesPerSchedule, ...more });
 
 /** The event lines of each kind's showcase, from its block in section 3. */

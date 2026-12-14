@@ -55,6 +55,9 @@ const openingFirstTravels = (shift: Beats): Traveller[] => [
  * `release` (9.6 Hover and pressed), `scroll-stop` (9.7 Scroll) and `reduced-fade` (9.2 Laws for every move, M11). What travels between two
  * screens is 9.4 (Screen to screen: what travels); the short kind move is 9.5.
  */
+/** The rest of a screen, last of what travels between two screens (9.3, 9.4): the old one's unforms over the first half, the new one's forms over the second. */
+const REST = [t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)];
+
 /** One row of the table. The weather's two beats are null where the weather stays and never stops; the camera stays unless the row says it moves. */
 const row = (name: MoveName, from: string, to: string, lengthBeats: Beats, word: EaseWord, travels: readonly Traveller[], oldWeatherEndsBeat: Beats | null = null, newWeatherStartsBeat: Beats | null = null, cameraMoves = false): MoveSpec =>
   ({ name, from, to, lengthBeats, word, cameraMoves, travels, oldWeatherEndsBeat, newWeatherStartsBeat });
@@ -65,7 +68,7 @@ export const MOVES = Object.fromEntries([
   row('opening-film', 'home', 'now', OPENING_FILM_SWELL_BEATS + OPENING_FIRST_BEATS, 'swell', [t('icon', 'swell', 0, OPENING_FILM_SWELL_BEATS), ...openingFirstTravels(OPENING_FILM_SWELL_BEATS)], 0, OPENING_FILM_SWELL_BEATS + 4, true),
   row('kind-to-kind', 'kind', 'kind', KIND_BEATS, 'swell', [t('old-glass-clouds-over', 'swell', 0, 1), t('vapour-moves', 'swell', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky-light-water', 'swell', 0, 4)], 0, 2),
   row('place-to-place', 'place', 'place', PLACE_BEATS, 'settle', [t('old-sculpture-slides-off', 'settle', 0, 1), t('new-sculpture-gathers', 'settle', 1, 2), t('numbers', 'steady', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky', 'swell', 0, 4)], 0, 2),
-  row('screen-to-screen', 'screen', 'screen', SCREEN_BEATS, 'swell', [t('camera', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)], 0, 3, true),
+  row('screen-to-screen', 'screen', 'screen', SCREEN_BEATS, 'swell', [t('camera', 'swell', 0, 4), ...REST], 0, 3, true),
   row('tab-to-tab', 'tab', 'tab', TAB_BEATS, 'swell', [t('old-clouds-over', 'swell', 0, 1), t('new-clears', 'swell', 1, 2)], 0, 1),
   row('size-to-size', 'layout', 'layout', SIZE_REFLOW_BEATS, 'swell', [t('camera', 'swell', 0, SIZE_REFLOW_BEATS), t('parts', 'swell', 0, SIZE_REFLOW_BEATS)], null, null, true),
   row('hour-to-hour', 'hour', 'hour', HOUR_MOVE_MIN_BEATS, 'swell', [t('sky', 'swell', 0, HOUR_MOVE_MIN_BEATS)]),
@@ -89,7 +92,7 @@ export const WEEK_LIFT_BEATS = [1, 3.5] as const;
 const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
 const screen = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
-  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels],
+  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels, ...REST],
 });
 const sheet = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
   ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null,
@@ -99,12 +102,12 @@ function forward(from: string, to: string): MoveSpec | null {
   if (to === 'search') return sheet(from, to, [t('search-list', 'form', 0, TAB_BEATS)]);
   if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to };
-  if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'places' && to === 'now') return screen(from, to, [t('dome-glass-lifts', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4)]);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('pillars-rise', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1]), t('plates-sink', 'swell', WEEK_LIFT_BEATS[0], WEEK_LIFT_BEATS[1])]);
+  if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2)]);
+  if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4)]);
+  if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4)]);
+  if (from === 'places' && to === 'now') return screen(from, to, [t('dome-glass-lifts', 'swell', 0, 4)]);
   return null;
 }
 
