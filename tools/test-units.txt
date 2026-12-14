@@ -115,3 +115,4 @@ T-light-59|typed|first|tests/feels-grid.test.ts tests/feels-report.test.ts tests
 P-sea-size-move|plain|first|tests/sea-size-move.test.mjs
 T-light-60|typed|first|tests/family-rays-alike.test.ts tests/film-day.test.ts tests/frame-reflow-ran.test.ts tests/land-glow-small.test.ts tests/lowest-no-sunrise.test.ts tests/place-clock-by-list.test.ts tests/rain-size-move.test.ts tests/warning-label-room.test.ts
 T-light-61|typed|first|tests/places-row-room.test.ts tests/warning-text-grows.test.ts
+T-light-62|typed|first|tests/here-again.test.ts tests/map-far-place.test.ts tests/map-view-chip.test.ts tests/type-dust-week-row.test.ts tests/warning-head-room.test.ts
