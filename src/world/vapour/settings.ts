@@ -58,6 +58,13 @@ const HEAPS_COLD = heaps([0.5, 0.3, 0.46, 0.26, 0.5, 0.28, 0.38, 0.5]);
 const HEAPS_HOT = heaps([0.5, 0.5, 0.36, 0.5, 0.46, 0.34, 0.5, 0.5]);
 
 export const VAPOUR = {
+  /**
+   * THE KEPT BODY'S TONE (lab, the lead's D1697 item 2, Dec 14, 2026). A free body that forms in a kept body's place (parts.ts, THE KEPT
+   * SHARE) is drawn at this tone while the kept share stands at `by` or over, and goes to its own, by even steps to the eye, as the share falls from `by` to none: SEEN on
+   * iPhone Fog, Now to Places, frames 161 to 167: a dark slate sculpture turned into a white puff in place. Start numbers, by eye against
+   * the kept Fog sculpture (MEASURED there, its darkest tenth 101,102,105 of 255; the puff's brightest tenth 246,246,247).
+   */
+  kept: { tone: [0.16, 0.165, 0.18], by: 0.75 },
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the

@@ -45,6 +45,14 @@ export function keptShareOf(object: Pick<WorldObject, 'values'>): number {
   const kept = object.values.kept;
   return typeof kept === 'number' && kept > 0 ? Math.min(kept, 1) : 0;
 }
+/** The tone a free body is drawn at by its object's kept share (settings.ts, THE KEPT BODY'S TONE): none where nothing is kept. */
+export function bodyToneOf(object: Pick<WorldObject, 'values'>): BodyGiven['tone'] {
+  const kept = keptShareOf(object);
+  if (kept === 0) return null;
+  // By a power, so the steps are even to the eye from the kept tone up to the body's own (a straight mix went most of the way in its first frames).
+  const s = Math.min(1, kept / VAPOUR.kept.by), [r, g, b] = VAPOUR.kept.tone;
+  return [r ** s, g ** s, b ** s];
+}
 /** What a free body's march is handed of its object's arrival: the arrival's own three, its vapour less the kept share; none where there is neither. */
 export function bodyArrivalOf(object: { values: WorldObject['values']; arrival?: { glass: number; vapour: number; opacity: number } | null }): BodyGiven['arrival'] {
   const a = object.arrival, kept = keptShareOf(object);
@@ -80,6 +88,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         one.given.arrival = bodyArrivalOf(object);
+        one.given.tone = bodyToneOf(object);
         // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
         // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
         one.given.travel = travelOf(row.travel, object.values.windMph);

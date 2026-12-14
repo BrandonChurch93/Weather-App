@@ -14,9 +14,9 @@ import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
-import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
+import { VAPOUR, kindSet, updateVapourUniforms, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
-import { bodyArrivalOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { bodyArrivalOf, bodyToneOf, bodyModel, bodyShapeOf, keptShareOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
 import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
@@ -914,5 +914,18 @@ describe("a free body's kept share (lab, the lead's D1664 item 1, Dec 14, 2026; 
     expect(bodyArrivalOf({ values: { kept: 1 } })!.vapour).toBe(0);
     expect(keptShareOf({ values: { kept: 7 } })).toBe(1);
     for (let kept = 0; kept <= 1; kept += 0.125) expect(bodyArrivalOf({ values: { kept } })?.vapour ?? 1).toBeCloseTo(1 - kept, 12);
+  });
+  it("a body that forms in a kept body's place starts at that body's tone and reaches its own as the kept share falls to none (the lead's D1697 item 2); with no share it has no tone, and the text's tone is 1", () => {
+    for (const values of [{}, { kept: 0 }, { kept: -1 }, { kept: 'x' }] as Record<string, number | string>[]) expect(bodyToneOf({ values })).toBeNull();
+    expect(bodyToneOf({ values: { kept: 1 } })).toEqual(VAPOUR.kept.tone);
+    const at = bodyToneOf({ values: { kept: VAPOUR.kept.by } })!;
+    for (let c = 0; c < 3; c++) expect(at[c]).toBeCloseTo(VAPOUR.kept.tone[c]!, 12);
+    let before = 1;
+    for (let i = 1; i <= 30; i++) { const tone = bodyToneOf({ values: { kept: (i / 30) * VAPOUR.kept.by } })!; expect(tone[0]).toBeLessThan(before); expect(before - tone[0]).toBeLessThan(0.07); before = tone[0]; }
+    const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'jar-puff' }, { noise: { value: null }, blue: { value: null } });
+    expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
+    updateVapourUniforms(own, { kind: 'jar-puff', tone: [0.2, 0.3, 0.4] }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([0.2, 0.3, 0.4]);
+    updateVapourUniforms(own, { kind: 'jar-puff' }); expect((own.uVTone!.value as THREE.Vector3).toArray()).toEqual([1, 1, 1]);
+    expect(VAPOUR_FRAG).toContain('col * uVTone');
   });
 });

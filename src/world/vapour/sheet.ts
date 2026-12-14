@@ -879,11 +879,16 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   for (const o of pass.frame.objects) {
     if (o.part !== V.on) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
+    // THE VEIL GOES WITH ITS SCULPTURE (lab, the lead's D1697 item 1, Dec 14, 2026). MEASURED by leaving parts out at frame 165 of Now to Places, iPhone
+    // Fog: the level line, the two white specks and the darker band across the jar's puff were this veil, whole before a kept sculpture at 0.45 of
+    // itself. Its cards stand by the sculpture's own arrival: its vapour's share times its opacity; none: whole, as before.
+    const stands = o.arrival ? Math.min(1, Math.max(0, o.arrival.vapour * o.arrival.opacity)) : 1;
+    if (stands <= 0) continue;
     // THE VEIL'S CARDS, then THE NEAR WISPS (V.wisps): the same lay, faster streaks, nearer the eye; a lull thins the veil alone.
     for (const [cards, travel, tiles, before, cover] of [[V.cards.slice(V.levelFrom[tier]), V.travel, V.card[1], V.before, k], [V.wisps.cards.slice(V.wisps.levelFrom[tier]), V.wisps.travel, V.wisps.tiles, V.wisps.before, arrival]] as const) {
       (u.uStreak!.value as Vector4).z = travel; (u.uCard!.value as Vector4).set(V.card[0], tiles, V.card[2], V.card[3]); u.uNear!.value = before * w;
       for (const [x, y, long, wide, seed, share, grey] of cards) {
-        u.uSeed!.value = seed; u.uBright!.value = cover * share; u.uTone!.value = grey * sky;
+        u.uSeed!.value = seed; u.uBright!.value = cover * share * stands; u.uTone!.value = grey * sky;
         matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
         draw();
       }
