@@ -84,12 +84,14 @@ export const ROD = {
    * glass's own `rimTimes` gives the rest back by how far the crown's top stands over the water: whole at `fullM`,
    * metres, and above. At rest every pillar stands higher, so the rest frame is as it was. `low` is a power of two so
    * that the whole is the rim's own number to the bit.
-   * LAB CELL (the lead's D1479 item 5, Dec 13, 2026; lands nowhere): `fullM` 0.13 where cell E had 0.06. With 0.06 the rim was
-   * 0.35 of its whole at frame 91 (the crown's top 20 mm up) and 0.78 at frame 100 (40 mm up), so the mound under the icon
-   * still wore a white rim; with 0.13 it is 0.18 and 0.31 there and whole from frame 131 on. The least pillar a week can
-   * stand is 0.139 m at rest (0.34 of the tallest, src/data/weekHeights.ts), so every rest frame still has the whole rim.
+   * LAB CELL B (the lead's D1479 item 5, Dec 13, 2026; lands nowhere): the rim stays at `low` until the crown's top stands
+   * `fromM` over the water and is whole at `fullM`. Cell E had no `fromM` and `fullM` 0.06: the rim was 0.35 of its whole at
+   * frame 91 of Now to This Week (the top 20 mm up) and 0.78 at frame 100 (40 mm up), and the mound under the icon still
+   * wore a white rim. The first cell (`fullM` 0.13, no `fromM`) read 0.18 and 0.33 there: thinner, white again at the flanks
+   * by frame 97. With `fromM` 0.04 the rim is `low` to frame 99 and whole from frame 131. The least pillar a week can stand
+   * is 0.139 m at rest (0.34 of the tallest, src/data/weekHeights.ts), so every rest frame still has the whole rim.
    */
-  seaRim: { low: 0.125, fullM: 0.13 },
+  seaRim: { low: 0.125, fromM: 0.04, fullM: 0.13 },
 } as const;
 
 /**
