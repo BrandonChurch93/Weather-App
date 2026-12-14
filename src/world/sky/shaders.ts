@@ -125,6 +125,7 @@ uniform float uDeckGrey;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
 uniform float uDusk;
+uniform vec2 uNightHeld;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
@@ -199,7 +200,8 @@ float skyTwilight(){
 // by day and deep in the night, and the greater of a share and 0 is the share itself). The stars come out by the
 // night's own share alone: the dusk's ground is the air's light, which hides them.
 float skyNightOwn(){ return 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y); }
-float skyNightShare(){ return max(skyNightOwn(), uDusk); }
+// LAB (NIGHT_HELD): never under the hold on the way to the night (uNightHeld.x), and no more than the kind's limit after it (uNightHeld.y; 0: none).
+float skyNightShare(){ float share = max(max(skyNightOwn(), uDusk), uNightHeld.x); return uNightHeld.y > 0.0 ? min(share, uNightHeld.y) : share; }
 vec3 skyNight(vec3 up){
   float share = skyNightShare();
   float h = max(up.y, 0.0);

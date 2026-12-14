@@ -280,6 +280,23 @@ export const DUSK = {
 export const NIGHT_FLOOR = { comeDeg: [-1.8, -6.4] as readonly [number, number] } as const;
 
 /**
+ * LAB (the lead's D1530 items 3 and 4, Dec 13, 2026): the night's ground as it is SHOWN (its share times the exposure).
+ * On main it stands on 3.6 with the sun 10 under, dips to 2.14 at 12 under, is 3.18 at the night kinds' own hour
+ * (13.458 under) and then climbs with the exposure to 6.0 at 18 under, so a night with no picture of its own grows
+ * lighter after dusk (MEASURED on main 037f69a6, Snow on Desktop: the whole frame's mean 27.4 an hour after sunset,
+ * 39.2 at +90 minutes, 42.3 at 10 PM).
+ * holdDeg (B1): between these two heights the ground's share is held so that it is shown falling evenly from what it
+ * shows at the first to what the night's own shows at the second, never under that. The second stands just OVER
+ * the night kinds' own hour, so at that hour nothing is held and the approved pictures stand to the bit.
+ * capDeg, free (the row by kind): from capDeg down every kind but those named in `free` keeps the ground, the
+ * night's light on the cloud and the fills' floor as they are SHOWN at capDeg; capDeg stands just UNDER the same own
+ * hour, so Clear Night, Partly Cloudy Night and Thunderstorm keep their approved level all night. The kinds in `free`
+ * carry a night light of their own and rise to the full night as before. The exposure curve and the stars are not
+ * touched: the stars come out by the night's own share, not by the ground's.
+ */
+export const NIGHT_HELD = { holdDeg: [-10, -13.45] as readonly [number, number], capDeg: -13.47, free: ['stars', 'full_moon', 'northern_lights'] as readonly string[] } as const;
+
+/**
  * The low sun's colour in the open sky, a FIRST FORM (the lead's fault of 4:41 PM MT, Dec 11, 2026: "no dusk colour 22
  * minutes before sunset on live Denver"). AUTHORED, not physics, as the low glow of D148 is: with the sun 3.5 degrees
  * up the model's one scatter draws a level violet blue from the top of the frame to a thin rose line (MEASURED on
