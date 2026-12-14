@@ -143,7 +143,7 @@ void main(){
   float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);
   float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy; // a boxed miniature's drops are of one size (RAIN.box.drops)
   float bead = step(uBead.x, mm) * apart;
-  if (boxed && uBoxOwn.y > 0.0) mm *= 1.0 + (mix(${f(RAIN.box.sizeVary[0])}, ${f(RAIN.box.sizeVary[1])}, fract(aSlot2.z * ${f(RAIN.box.sizeBy[0])} + ${f(RAIN.box.sizeBy[1])})) - 1.0) * boxedBy * bead; // a miniature's drops are not all one drop: each is this share of the one size, by its own seed, and its dashes are left as they are (RAIN.box.sizeVary, sizeBy; LAB, row 625)
+  if (boxed && uBoxOwn.y > 0.0) { float sizeOwn = mix(${f(RAIN.box.sizeVary[0])}, ${f(RAIN.box.sizeVary[1])}, fract(aSlot2.z * ${f(RAIN.box.sizeBy[0])} + ${f(RAIN.box.sizeBy[1])})); mm *= 1.0 + (sizeOwn - 1.0) * boxedBy * bead; } // a miniature's drops are not all one drop: each is this share of the one size, by its own seed, and its dashes are left as they are (RAIN.box.sizeVary, sizeBy; LAB, row 625)
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
   float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
