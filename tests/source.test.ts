@@ -591,6 +591,28 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(repo.length).toBe(asked);
   });
+  it('Live on the Map: a place put in view after a layer\'s hours were read has its own number at those hours, by one more read (7.6)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => day);
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+    const map = { ...address, route: 'map' as const, layer: 'temperature' as const, step: 3 };
+    await source.load(map, INSTANT);
+    source.values(map, INSTANT);
+    await vi.waitFor(() => expect(source.values(map, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^-?\d+°$/), { timeout: 8000 });
+    // Nampa is no saved place and no city of 250,000 people: it is held for the view alone.
+    const nampa = { ...map, place: 'nampa-id' };
+    await vi.waitFor(() => {
+      const seen = source.values(nampa, INSTANT);
+      expect(seen.ids('city')[0]).toBe('nampa-id');
+      expect(seen.get('city[nampa-id].temp' as never)?.text).toMatch(/^-?\d+°$/);
+    }, { timeout: 8000 });
+    // Read once for it: looking again asks the data repo for nothing more.
+    await settle();
+    const asked = repo.length;
+    source.values(nampa, INSTANT);
+    await settle();
+    expect(repo.length).toBe(asked);
+  });
   it('Live on Storm: a storm new with the warnings of a later minute has its wind at once, off the wind layer on hand, with no call (3.9)', async () => {
     const day = dayWarnings();
     // A second warning: the day's own under another id, moved 13.7 degrees west to the Red River.

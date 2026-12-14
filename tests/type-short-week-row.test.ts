@@ -2,7 +2,7 @@
 // week row's rim there, under Dust half of it. MEASURED live before it, on main: Hot "SUN" 1.80 to 1 at 852 x 393, Dust "55°" 2.02 at 667 x 375.
 import { describe, expect, it } from 'vitest';
 import { nearClass } from '../src/ui/type';
-import { NEAR_ROW_KINDS, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS } from '../src/ui/type/settings';
+import { NEAR_ROW_KINDS, NEAR_ROW_LIGHT_KINDS, NEAR_SHORT_LIGHT_KINDS, NEAR_SHORT_ROW_KINDS, NEAR_SHORT_ROW_LIGHT_KINDS } from '../src/ui/type/settings';
 
 describe('the week row on a phone on its side under Hot and Dust', () => {
   const row = nearClass('now', 'hurricane', 'day:0', 'iphone');
@@ -19,9 +19,10 @@ describe('the week row on a phone on its side under Hot and Dust', () => {
     expect(half).not.toBe(row);
     for (const kind of NEAR_SHORT_ROW_KINDS) for (let day = 0; day < 7; day += 1) expect(nearClass('now', kind, `day:${day}`, 'short'), `${kind} ${day}`).toBe(NEAR_SHORT_ROW_LIGHT_KINDS.includes(kind) ? half : row);
   });
-  it('on no other layout, and on no other screen', () => {
+  // Restated with the Dust week row (settings.ts, NEAR_ROW_LIGHT_KINDS; the lead's D1491): the line read "toBeUndefined()" for both kinds; Dust now wears the half rim on every layout of Now.
+  it('on no other layout but for a kind of the half rim on every layout (Dust), and on no other screen', () => {
     for (const kind of NEAR_SHORT_ROW_KINDS) {
-      for (const layout of [undefined, 'desktop', 'ipad', 'iphone', 'glance']) expect(nearClass('now', kind, 'day:3', layout), `${kind} ${layout}`).toBeUndefined();
+      for (const layout of [undefined, 'desktop', 'ipad', 'iphone', 'glance']) expect(nearClass('now', kind, 'day:3', layout), `${kind} ${layout}`).toBe(NEAR_ROW_LIGHT_KINDS.includes(kind) ? half : undefined);
       for (const route of ['week', 'tonight', 'places', 'wind']) expect(nearClass(route, kind, 'day:3', 'short'), `${kind} ${route}`).toBeUndefined();
     }
   });
