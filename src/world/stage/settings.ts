@@ -107,7 +107,10 @@ export const ROD = {
    * 0.995 the rim is whole from frame 204, where the row is within 10 mm of its rest place; at frames 124 to 140 it is 0.14 to
    * 0.21 of its whole. First try 0.94 (whole from frame 188): Desktop read 0.84 to 0.86 at frames 172 to 188 against 0.81.
    */
-  seaRim: { low: 0.125, fromShare: 0.13, fullShare: 0.995, power: 3 },
+  // LAB CELL, the lead's pick D1812 (Dec 14, 2026, 11:03 AM MT, row 594), rung B of four drawn side by side: the rim at 0.25 from the
+  // first frame a crown is seen and whole at 0.6 of the height, so the first crowns are a clear step brighter. Before it (rung A):
+  // low 0.125, fromShare 0.13, fullShare 0.995, power 3, whose first crowns the lead found thin and dim. Not passed by eye.
+  seaRim: { low: 0.25, fromShare: 0.02, fullShare: 0.6, power: 1.5 },
   /**
    * LAB CELL (the lead's D1517 (a), Dec 13, 2026, row 629; lands nowhere): A PILLAR AMONG ITS NEIGHBOURS. The crowns rise
    * while the row is still as close as Now's plates stand, closer than a pillar is wide (MEASURED on the lab base: iPhone's
