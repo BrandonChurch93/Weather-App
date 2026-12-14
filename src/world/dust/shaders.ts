@@ -66,6 +66,7 @@ attribute vec4 aRun; // the way gone from the tail in widths, across the veil (-
 attribute vec2 aPlume; // a plume's point: how far it lies from where the plume leaves the curl (metres); nothing on a veil
 uniform vec4 uRunMove; // the place in the cycle, the whole patterns a cycle, the pattern's length in widths, how far the part is here (0 to 1)
 uniform float uRunGust; // how much longer the plume stands in a gust, as a share of its length
+uniform vec3 uRunTravel; // LAB: the torn plumes' own travel (see the fragment's)
 attribute float aOff; // a plume's point: how far along the plume it lies (0 to 1); nothing on a veil
 uniform vec3 uRunWave; // the plume's wave: its height as a share of the way from the curl, the whole waves in a pattern's length, and (LAB) the way from the curl, in metres, past which it grows no higher
 attribute float aWide; // the veil's half width here, in widths of the box
@@ -74,8 +75,8 @@ varying vec3 vWide; // the way gone and the place across, each times the half wi
 varying float vOff;
 varying vec3 vP;
 void main(){
-  // A plume's point is carried further in a gust, and rides a wave that travels with the dust and grows with the way from the curl.
-  float wave = uRunWave.x * min(length(aPlume), uRunWave.z) * sin(6.28318530718 * uRunWave.y * (aRun.x / uRunMove.z - uRunMove.x * uRunMove.y));
+  // A plume's point is carried further in a gust, and rides a wave that travels with the plume's own dust and grows with the way from the curl.
+  float wave = uRunWave.x * min(length(aPlume), uRunWave.z) * sin(6.28318530718 * uRunWave.y * (aRun.x / uRunMove.z - uRunTravel.x));
   vec4 world = modelMatrix * vec4(position + vec3(aPlume * uRunGust, 0.0) + vec3(0.0, wave, 0.0), 1.0);
   vP = world.xyz;
   vRunAt = aRun;
@@ -120,12 +121,11 @@ uniform float uRunLesser; // the share of its dark a lesser plume keeps, so it i
 uniform vec3 uRunThrownUnder; // LAB: the thrown grains lie under the root: across the plume (its half width; under is less than 0), from where all are thrown to where none are; and how many times wider the strands' band is at the far end
 uniform vec2 uRunRoot; // the dark plume's root: how many times its nearness counts at its dark core's line, and the share of the plume's half width from that line at which it is none (LAB: it stood as wide as the plume, a lump as tall as the curl, where the picture's is a stream no taller than the curl's end)
 uniform vec2 uRunDrawn; // LAB: the dark plume's far end: from where and to where along it (shares of its length) its strands' band comes to be wider and its sweep and bends as much less
-uniform vec2 uRunQuick; // LAB: how much quicker than the dark plume a lesser one is carried off and grows back, so they do not go and come in step; and the largest chip's half width as a share of its cell's
+uniform vec3 uRunTravel; // LAB: the torn plumes travel as one body, slower than the stream: the pattern lengths they have gone (whole in a cycle, so the loop closes); the share of their dust they have now (1, less in a lull: they are worn thinner and never gone); and the largest chip's half width as a share of its cell's
 uniform vec4 uRunSpray; // LAB: the spray under the root: the share of the plume's length it reaches; the share of what the dark hides that it gives up where type stands (no dark stain behind the words); the share of the cells at the curl that hold no chip, and the least chip's half width as a share of its cell's
 uniform vec4 uRunGrit; // LAB: the spray's cells along a pattern cell and across the half width (coarser than the powder: a chip lies in each that holds one); and how near type stands before the dark gives up what it hides (the word's fall is wide: taken whole, the root went pale a long way from any word); and to what share of the plume's length the root keeps all its dark (it fell from the clump's own rise: a quarter of the way out the mass was mid brown)
 uniform vec2 uRunHaze; // LAB: the pale haze round the dark (none where type stands): how much it hides, and the share of the plume's length it comes in over
-uniform vec4 uRunLull; // LAB: a lull carries the torn plumes off: how far their near end has gone from the curl (0: it stands at the curl; 1: past their far end), how far they have grown out from it again (1: whole), the span of their length the dust comes in over at either front (the widest billow tears the front as far), and the share of its dust the part carried off has lost by then
-uniform float uRunPlumeHere; // LAB: how far the torn plumes are here (0 to 1): a lull does not thin them as it thins the dust on the glass, it carries them off
+uniform float uRunPlumeHere; // LAB: how far the torn plumes are here (0 to 1): a lull does not fade them as it thins the dust on the glass
 uniform float uRunLesserTear; // LAB: how far the billows tear a lesser plume's pale dust (the dark plume's own is uRunDark.w)
 uniform float uRunSmokePale; // the dark plume: how many times the cloud's light its own thin dust returns
 uniform vec4 uRunShade; // LAB: the plume's pale dust is lit as billows: how far toward the light (along, across, in billow cells) its widest billow is read again, how much the difference lifts or lowers its light, and the most it lifts it (it lowers it as far the other way; where type stands it lifts nothing)
@@ -242,7 +242,7 @@ void main(){
   float lesser = 1.0 - dark, each = (vRun.w - uRunDark.x) * uRunEach.w;
   dark = mix(dark, step(uRunEach.x, vRun.w) * (1.0 - step(uRunEach.y, vRun.w)), uRunEach.z); // a torn plume off every stream, each with its own billows
   if (dark > 0.5 && vOff > 0.0) {
-    float sx = a * cx, sweep = runNoise(vec2(b * cx * 2.0, vRun.y * 1.5 + 3.0), cx * 2.0);
+    float sx = (way - uRunTravel.x) * cx, sweep = runNoise(vec2(b * cx * 2.0, vRun.y * 1.5 + 3.0), cx * 2.0);
     // LAB: toward the far end the strands' band is wider and the plume's sweep and its strands' bends are as much less (the plume is wider there, so a bend of the same share of its width stood as a steep fold, an M of cloth).
     float wider = mix(1.0, uRunThrownUnder.z, smoothstep(uRunDrawn.x, uRunDrawn.y, vOff));
     float sy = vRun.y + uRunDark.z / wider * (sweep - 0.5) * smoothstep(0.0, uRunPlume.y, vOff);
@@ -254,12 +254,10 @@ void main(){
     float fib = runNoise(vec2(sx * uRunFibre.x + f2, sy * uRunFibre.y + uRunFibre.z * f1), cx * uRunFibre.x);
     float lift = 0.32 * f1 + 0.27 * f2 + 0.23 * f3 + 0.18 * f4;
     float body = vRun.z * max(1.0 - sy * sy, 0.0) * (1.0 + uRunEnd.z);
-    // LAB: a lull carries it off. Its dust is not faded where it stands (a ghost): what is past the front is worn down to its thickest knots and then to none, as its sides are torn.
-    float front = vOff + uRunLull.z * (f1 - 0.5), quick = 1.0 + lesser * uRunQuick.x, gone = mix(-0.5 * uRunLull.z, 1.0 + 1.5 * uRunLull.z, min(uRunLull.x * quick, 1.0)), back = mix(-0.5 * uRunLull.z, 1.0 + 1.5 * uRunLull.z, min(uRunLull.y * quick, 1.0));
-    float carried = max(smoothstep(gone - uRunLull.z, gone, front) * (1.0 - uRunLull.w * uRunLull.x), 1.0 - smoothstep(back - uRunLull.z, back, front));
+    // LAB: a lull wears it thinner where it travels (less dust under the same billows: its thinnest places open, its knots stay); it is never carried off and never faded.
     // It ends before its card does, softly, to each side: of the card itself and of its own swept middle line, so no side of it is a line.
     float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);
-    float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, carried * (body + mix(uRunDark.w, uRunLesserTear, lesser) * (lift - 0.5))) * feather;
+    float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, uRunTravel.y * (body + mix(uRunDark.w, uRunLesserTear, lesser) * (lift - 0.5))) * feather;
     // Its thick brown root where it leaves the curl is short (its own length, not the pale plumes' clump's): past it the dark is strands.
     float clumped = uRunPlume.w * smoothstep(0.0, uRunSmokeRoot.w * uRunClump.x, vOff) * (1.0 - smoothstep(uRunGrit.w, uRunSmokeRoot.x, vOff));
     // Its dark is strands, not a slab: one bent line and a lesser second beside it, each bent by the billows (the widest and the next), so they wander, part and meet; the dark comes in over a short span of its dust.
@@ -273,18 +271,18 @@ void main(){
     // Its own fibres: long along the flow and many times finer across it, bent by the widest billow, so the dark's sides are drawn out into streaks of dust.
     float powder = runNoise(vec2(sx * uRunPowder.x + 3.0 * f3, sy * uRunPowder.y + 17.0), cx * uRunPowder.x);
     float strand = smoothstep(uRunTear.x, uRunTear.y, near + uRunTear.z * (dot(vec3(f2, f3, f4), uRunTearMix) - 0.5) + uRunFibre.w * (fib - 0.5) + uRunPowder.z * (powder - 0.5));
-    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser) * carried * mix(uRunPowder.w, 1.0, powder);
+    float core = max(smoothstep(uRunSmoke.z, uRunSmoke.z + uRunStrand.z, smoke), clumped * smoothstep(0.0, uRunSmokeRoot.y, smoke)) * mix(uRunSmokeLeast, 1.0, f3) * mix(1.0, uRunDark.y, smoothstep(uRunClump.x, uRunClump.y, vOff)) * strand * mix(1.0, uRunLesser, lesser) * mix(uRunPowder.w, 1.0, powder);
     // LAB: a spray under the root: grains thrown clear of the plume's dust are dark alone and each as dark as the next; they are many at the curl and fewer outward (a cell's cut rises by the square of the way), none past the spray's reach or over the plume's middle line. Each is a chip in its own cell: a slant four sided flake of its own size (few are large) and its own slant, not a round dot and not a stipple.
     float sprayed = 1.0 - smoothstep(0.0, uRunSpray.x, vOff);
     float cut = mix(1.0, uRunSpray.z, sprayed * sprayed * (1.0 - smoothstep(uRunThrownUnder.x, uRunThrownUnder.y, sy)));
     vec2 chipAt = vec2(sx * uRunGrit.x + 5.0 * f2, sy * uRunGrit.y + 29.0), inChip = fract(chipAt) - 0.5;
-    float chip = runHash(vec2(mod(floor(chipAt.x), cx * uRunGrit.x), floor(chipAt.y))), chipSize = mix(uRunSpray.w, uRunQuick.y, fract(chip * 57.0) * fract(chip * 57.0));
-    core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser) * carried);
+    float chip = runHash(vec2(mod(floor(chipAt.x), cx * uRunGrit.x), floor(chipAt.y))), chipSize = mix(uRunSpray.w, uRunTravel.z, fract(chip * 57.0) * fract(chip * 57.0));
+    core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser));
     // A strand hides all that is behind it wherever it stands, thin dust or thick: it is the plume's dark figure, the pale dust its air.
     float stands = softShadeStands(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, uRunWallWord.z));
     // LAB: a pale lit haze round the dark: the card's own dust, soft to its sides (the square of its fall), come in over a way from the curl, not torn; none where type stands. In a lull the plume is gone at the lull's clearest.
     float across = max(1.0 - vRun.y * vRun.y, 0.0);
-    float haze = carried * uRunHaze.x * vRun.z * (1.0 + uRunEnd.z) * across * across * smoothstep(0.0, uRunHaze.y, vOff) * (1.0 - stands);
+    float haze = uRunHaze.x * vRun.z * (1.0 + uRunEnd.z) * across * across * smoothstep(0.0, uRunHaze.y, vOff) * (1.0 - stands);
     float hides = clamp(uRunLook.w * mix(max(smoke * smoke * uRunSmoke.w * mix(uRunPowder.w, 1.0, powder) * (1.0 - stands), haze), 1.0, core * (1.0 - uRunSpray.y * smoothstep(uRunGrit.z, 1.0, stands))) * uRunPlumeHere, 0.0, 1.0);
     vec3 up = safeNormalize(vec3(0.0, 0.5, 1.0));
     vec3 fill = lightFill(up), key = uSunCol * uSunShare * (uRunLight.z * max(dot(up, uSunDir), 0.0));

@@ -1,7 +1,7 @@
 // The dust's run along the glass (MOTION 3.15, Leading; src/world/dust/run.ts): what is pure of it.
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
-import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
+import { plumeLong, runDrift, runMesh, runPatterns, runTravel, streamWay, veilHalves } from '../src/world/dust/run';
 import { HEAP, RUN } from '../src/world/dust/settings';
 import { RUN_FRAG, RUN_VERT } from '../src/world/dust/shaders';
 import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
@@ -504,22 +504,26 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('float onCurl = max(-vOff, 0.0);');
   });
 
-  it('carries its torn plumes off in a lull and grows them back from the curl, with bare air between; nothing of them fades where it stands', () => {
-    const C = RUN.dark.carried;
-    // The near end is past the far end no later than the lull's clearest instant, and the plume grows back after it.
-    expect(C.off).toBeGreaterThan(0);
-    expect(C.off).toBeLessThanOrEqual(0.5);
-    expect(C.back).toBeGreaterThan(0);
-    expect(C.off + C.back).toBeLessThanOrEqual(1);
-    expect(C.grow).toBeGreaterThanOrEqual(1);
-    expect(C.soft).toBeGreaterThan(0);
-    expect(C.thin).toBeGreaterThanOrEqual(0);
-    expect(C.thin).toBeLessThan(1);
-    expect(RUN.dark.lull).toBe(1);
-    // The front wears the dust down (the smoke's own measure); what the plume hides is not thinned by the lull.
-    expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, carried * (body + ');
+  it('travels its torn plumes as one body, slower than the stream, and a lull wears them thinner: never carried off, never bare, never faded where they stand', () => {
+    // They go whole pattern lengths a cycle (the loop closes), fewer than the stream's and never none.
+    expect(RUN.dark.travel).toBeGreaterThan(0);
+    expect(RUN.dark.travel).toBeLessThan(1);
+    expect(RUN_FRAG).toContain('float sx = (way - uRunTravel.x) * cx,');
+    expect(RUN_VERT).toContain('(aRun.x / uRunMove.z - uRunTravel.x));');
+    for (const patterns of [1, 2, 5, 8, RUN.mostPatterns]) {
+      const slow = runTravel(patterns);
+      expect(Number.isInteger(slow)).toBe(true);
+      expect(slow).toBeGreaterThanOrEqual(1);
+      expect(slow).toBeLessThanOrEqual(patterns);
+    }
+    expect(runTravel(RUN.mostPatterns)).toBeLessThan(RUN.mostPatterns);
+    // At a lull's clearest they keep the greater part of their dust.
+    expect(RUN.dark.lull).toBeGreaterThan(0.5);
+    expect(RUN.dark.lull).toBeLessThanOrEqual(1);
+    // The lull takes dust under the same billows (the smoke's own measure); what the plume hides is not faded by it.
+    expect(RUN_FRAG).toContain('float smoke = smoothstep(uRunSmoke.x, uRunSmoke.y, uRunTravel.y * (body + ');
     expect(RUN_FRAG).toContain(' * uRunPlumeHere, 0.0, 1.0);');
-    expect(RUN_FRAG).toContain('* mix(1.0, uRunLesser, lesser) * carried * mix(uRunPowder.w, 1.0, powder);');
+    expect(RUN_FRAG).not.toContain('carried *');
     // Its far end keeps its dust longer than a pale plume's; its grit is thrown under the root; behind type its pale body hides nothing.
     expect(RUN.dark.thin).toBeGreaterThan(0);
     expect(RUN.dark.thin).toBeLessThan(RUN.plume.thin);
@@ -555,15 +559,12 @@ describe("the dust's run along the glass", () => {
     expect(RUN_VERT).toContain('float wave = uRunWave.x * min(length(aPlume), uRunWave.z) * sin(');
     expect(RUN.dark.waveTo).toBeGreaterThan(0);
     expect(RUN.dark.waveTo).toBeLessThanOrEqual(1);
-    // The lesser plumes are carried off and grow back quicker than the dark one, the lower quicker than the upper: not in step.
-    expect(C.quick).toBeGreaterThan(0);
-    expect(RUN_FRAG).toContain('quick = 1.0 + lesser * uRunQuick.x,');
     // A spray grain is a chip in its own cell: a slant four sided flake between the least and the largest size (few are large), whole inside its cell; a cell whose own number is under the cut holds none, and past the spray's reach the cut is 1.
     expect(S.spray.chip[0]).toBeGreaterThan(0);
     expect(S.spray.chip[1]).toBeGreaterThan(S.spray.chip[0]);
     expect(S.spray.chip[1]).toBeLessThanOrEqual(0.5);
-    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunQuick.y, fract(chip * 57.0) * fract(chip * 57.0));');
-    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser) * carried);');
+    expect(RUN_FRAG).toContain('chipSize = mix(uRunSpray.w, uRunTravel.z, fract(chip * 57.0) * fract(chip * 57.0));');
+    expect(RUN_FRAG).toContain('core = max(core, step(cut, chip) * (1.0 - smoothstep(chipSize * 0.6, chipSize, abs(inChip.x + (fract(chip * 91.0) - 0.5) * inChip.y) + abs(inChip.y))) * feather * (1.0 - lesser));');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {

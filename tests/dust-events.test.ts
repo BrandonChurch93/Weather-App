@@ -62,14 +62,6 @@ describe("Dust's gust and lull", () => {
     expect(lull.ahead(8)).toBeCloseTo(-1, 12);
   });
 
-  it('say how far through a lull the frame is, and nothing where none runs (the torn plumes are carried off by it)', () => {
-    expect(dustEvents([], false).through).toBe(0);
-    expect(dustEvents([{ name: G.name, share: 0.5 }], false).through).toBe(0);
-    expect(dustEvents([{ name: L.name, share: 0.25 }], false).through).toBe(0.25);
-    expect(dustEvents([{ name: L.name, share: 0.25, waiting: true }], false).through).toBe(0);
-    expect(dustEvents([{ name: L.name, share: 1 }], true).through).toBe(1);
-  });
-
   it('read no gust under reduced motion, no event that waits, and no event of another name', () => {
     expect(dustEvents([{ name: G.name, share: 0.5 }], true)).toMatchObject({ plume: 0, clear: 0 });
     expect(dustEvents([{ name: G.name, share: 0.5 }], true).ahead(8)).toBe(0);

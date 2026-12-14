@@ -66,6 +66,11 @@ export function runPatterns(windMph: number, widthM: number, loopSeconds: number
   return Math.min(RUN.mostPatterns, Math.max(1, Math.round(lengths)));
 }
 
+/** LAB: the whole patterns the torn plumes travel in a loop where the stream goes `patterns`: their share of them, whole, never none. */
+export function runTravel(patterns: number): number {
+  return Math.max(1, Math.round(RUN.dark.travel * patterns));
+}
+
 /** The whole patterns the second size of billow goes in a loop where the first goes `patterns`: its share of them, whole, never none. */
 export function runDrift(patterns: number): number {
   return Math.max(1, Math.round(RUN.drift * patterns));
