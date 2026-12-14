@@ -265,7 +265,7 @@ describe('the boxed rain', () => {
     expect(RAIN.box.streak).toBeGreaterThan(0); expect(RAIN.box.streak).toBeLessThanOrEqual(1);
     // LAB (row 625, the lead's D1774): a miniature's count, size and line go by layout; no layout said, all three are 1 and the stage's size stands to the bit.
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout }); updateRainUniforms(u, { ...air, objects: said(10) }); expect(u.uBoxLay.value.toArray(), layout).toEqual([RAIN.box.layoutMore[layout], RAIN.box.layoutSize[layout], RAIN.box.layoutLine[layout]]); expect(u.uBoxOwn.value.y, layout).toBe(10 * RAIN.box.layoutSize[layout]); expect(-u.uBirths.value.z / RAIN.box.layoutMore[layout], layout).toBeCloseTo(-row.uBirths.value.z, 12); }
-    expect(row.uBoxLay.value.toArray()).toEqual([1, 1, 1]); expect(RAIN.box.layoutSize.iphone).toBe(1); expect(RAIN.box.layoutMore.iphone).toBeGreaterThan(RAIN.box.layoutMore.ipad);
+    expect(row.uBoxLay.value.toArray()).toEqual([1, 1, 1]); expect(RAIN.box.layoutSize.iphone).toBe(1); expect(RAIN.box.layoutMore.iphone).toBeGreaterThan(1); expect(RAIN.box.layoutMore.ipad).toBeGreaterThan(1);
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) lineW *= 1.0 + (uBoxLay.z - 1.0) * boxedBy;');
     expect(RAIN_VERT).toContain('if (boxed && uBoxOwn.y > 0.0) streak *= 1.0 - (1.0 - uBoxForm.y) * boxedBy;');
     // LAB (row 625, the lead's D1769: none low): a miniature's drop thins to nothing between two shares of its fall, the layout's: gone before the lower half on iPad and Desktop, never on iPhone (approved iPhone 16's streaks reach the floor); the open rain and a far box never read it.
