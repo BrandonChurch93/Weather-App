@@ -792,6 +792,7 @@ function workshop(context: PartContext) {
         const quad = (fieldQuad ??= labFieldQuad()), tex = (key: string, data: Uint8Array): DataTexture => { let one = fieldTex.get(key); if (!one) { one = fieldTexture(data); fieldTex.set(key, one); } return one; };
         if (quad.held !== frame) { Object.assign(quad.material.uniforms, frame); quad.material.needsUpdate = true; quad.held = frame; }
         const w = Math.min(1, Math.max(0, t)), e = w * w * (3 - 2 * w), side = 2 * Math.max(Math.abs(fa.ox) + fa.boxM / 2, Math.abs(fa.oy) + fa.boxM / 2, Math.abs(fb.ox) + fb.boxM / 2, Math.abs(fb.oy) + fb.boxM / 2), u = quad.material.uniforms;
+        u.uVapourNight = (frame as unknown as Record<string, { value: unknown }>).uVapourNight!; // LAB (the night vapour cell, the lead's D1646): the frame's own night line, the very object WORLD's frame keeps (src/world/pipeline.ts), so the quad's vapour pales by night as the bodies' does
         u.uA!.value = tex(a.key, fa.data); u.uB!.value = tex(b.key, fb.data);
         (u.uMix!.value as Vector4).set(e, 0.5 - LAB_FIELD.swell * 4 * e * (1 - e), LAB_FIELD.edge, opacity);
         (u.uBox!.value as Vector4).set(1 / fa.boxM, 1 / fb.boxM, Math.min(fa.boxM, fb.boxM) / LAB_FIELD.cells, LAB_FIELD.dome); (u.uOff!.value as Vector4).set(fa.ox, fa.oy, fb.ox, fb.oy);

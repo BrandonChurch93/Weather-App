@@ -2,6 +2,7 @@
 // "the same vapour moves into the new outline"). The fields are made here once an hour; the quad that draws them is lit by light() of the weather's speck text, taken
 // BY IMPORT (its head alone: the guard and the frame's light), as ./specks.ts takes it. Lab only: tried by globalThis.__labField with __labSwap.pillow.
 import { DataTexture, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector4 } from 'three';
+import { VAPOUR_NIGHT_UNIFORM, vapourNight } from '../glass/shaders';
 import { GUARD } from '../shared/glsl';
 import { BUBBLE_VERT } from '../weather/shaders';
 
@@ -44,12 +45,14 @@ export function labFieldQuad(): { material: ShaderMaterial; mesh: Mesh; scene: S
   const head = parts[0]!;
   const material = new ShaderMaterial({
     uniforms: { uA: { value: null }, uB: { value: null }, uMix: { value: new Vector4() }, uBox: { value: new Vector4() }, uOff: { value: new Vector4() }, uVap: { value: new Vector4() } },
-    vertexShader: `${head}uniform vec4 uVap; varying vec2 vP; varying vec3 vLit; varying vec3 vDim; varying vec2 vSun;
+    vertexShader: `${head}${VAPOUR_NIGHT_UNIFORM}uniform vec4 uVap; varying vec2 vP; varying vec3 vLit; varying vec3 vDim; varying vec2 vSun;
 void main(){
   vec4 w = modelMatrix * vec4(position.xy * uVap.w, 0.0, 1.0);
   gl_Position = projectionMatrix * viewMatrix * w;
   Light L = light(modelMatrix[3].xyz, vec3(0.0, 0.0, 1.0));
-  vLit = L.zenith * uVap.x + L.sun * uVap.y; vDim = vLit * uVap.z; vSun = L.sunDir.xy; vP = position.xy * uVap.w;
+  vLit = L.zenith * uVap.x + L.sun * uVap.y;
+  ${vapourNight('vLit')}
+  vDim = vLit * uVap.z; vSun = L.sunDir.xy; vP = position.xy * uVap.w;
 }`,
     fragmentShader: `${GUARD}uniform sampler2D uA; uniform sampler2D uB; uniform vec4 uMix; uniform vec4 uBox; uniform vec4 uOff; varying vec2 vP; varying vec3 vLit; varying vec3 vDim; varying vec2 vSun;
 float field(vec2 p){ return mix(texture2D(uA, (p - uOff.xy) * uBox.x + 0.5).r, texture2D(uB, (p - uOff.zw) * uBox.y + 0.5).r, uMix.x); }
