@@ -13,20 +13,28 @@ import type { PartDrawer, PartFactory, PassName } from '../index';
 import { DOMES } from './settings';
 
 /**
- * A jar `widthM` wide and `heightM` high about the middle of its box: its outer face, closed under the foot. The face
- * under the foot lies `footShare` of the radius under the box, in the plate the jar stands on, with its edge cut by as much.
+ * A jar `widthM` wide and `heightM` high about the middle of its box: its outer face, OPEN under the foot, as a bell jar
+ * is. The straight wall ends `footShare` of the radius under the box, in the plate the jar stands on.
+ * OPEN (LAB, Dec 14, 2026; the lead's find of 3:13 PM MT): the jar was closed under its foot by a face with a cut edge.
+ * On the jar that lifts (Now to Places and back) that face and its edge look down, across the eye's line, and the glass
+ * drew them as a rim: a straight line under the lifted jar on iPad and a dark line under the body on iPhone to about
+ * frame 212 (SEEN; with the face away both are gone and the jar at rest is the same picture). The lathe's lower pole
+ * stays in the buffers and carries no face; the lowest ring's normals are set level, the wall's own.
  */
 export function domeMesh(widthM: number, heightM: number) {
-  const R = widthM / 2, h = heightM / 2, c = R * DOMES.footShare, profile: [number, number, number][] = [[0, -h - c, R], [R - c, -h - c, R], [R, -h, R]];
+  const R = widthM / 2, h = heightM / 2, c = R * DOMES.footShare, profile: [number, number, number][] = [[0, -h - c, R], [R, -h - c, R]];
   for (let s = 0; s < DOMES.arc; s++) { const t = (Math.PI / 2) * (s / DOMES.arc); profile.push([R * Math.cos(t), h - R + R * Math.sin(t), R]); }
   profile.push([0, h, R]);
-  return lathe(profile, DOMES.steps);
+  const whole = lathe(profile, DOMES.steps), normals = new Float32Array(whole.normals), open: number[] = [];
+  for (let j = 0; j < DOMES.steps; j++) { const t = (2 * Math.PI * j) / DOMES.steps; normals.set([Math.cos(t), 0, Math.sin(t)], 3 * (1 + j)); }
+  for (let i = 0; i < whole.indices.length; i += 3) if (whole.indices[i]! > 0 && whole.indices[i + 1]! > 0 && whole.indices[i + 2]! > 0) open.push(whole.indices[i]!, whole.indices[i + 1]!, whole.indices[i + 2]!);
+  return { ...whole, normals, indices: new Uint32Array(open) };
 }
 
 /**
  * The passes a jar is drawn in: its image in the sea, then the body in the pass after the scene, where the picture behind
  * the glass holds what stands inside the jar (the Map's clouds are drawn so over the land). Its back faces are not drawn:
- * a jar is closed under its foot, and that face's back stood as a dark ellipse on the plate (SEEN, Dec 7, 2026).
+ * closed under its foot as it then was, that face's back stood as a dark ellipse on the plate (SEEN, Dec 7, 2026).
  */
 const PASSES: readonly PassName[] = ['mirror', GLASS_OVER_PASS as PassName];
 
@@ -39,7 +47,7 @@ export const domesPart: PartFactory = (context): PartDrawer => {
   const model = new Matrix4();
   const bodyOf = (jar: WorldObject): GlassDress => {
     let dress = dresses.get(jar.box[1]);
-    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall, rimTint: DOMES.rimTint, rimFar: DOMES.rimFar, arrival: {} })));
+    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall, wallM: DOMES.wallM, rimTint: DOMES.rimTint, rimFar: DOMES.rimFar, arrival: {} })));
     return dress;
   };
   return {

@@ -654,17 +654,21 @@ export const MAP_CLOUDS = {
 
 /**
  * THE BELL JARS OF PLACES (./domes.ts; approved 16), first making. `steps`: the turns of the lathe about the vertical;
- * `arc`: the rings of the half ball over the wall (triangles a jar: twice `steps` times `arc` and two more rings).
- * `footShare`: how far the face under the foot lies under the jar's box and how far its edge is cut, as a share of the
- * jar's radius: it lies in the plate, so the wall stands straight in its light down to the plate's top.
- * `wall`: the glass's wall as a share of the jar's radius (thin blown glass: 8 mm on a jar 0.84 m wide); `grade`: the
+ * `arc`: the rings of the half ball over the wall (triangles a jar: `steps` times twice `arc` and one more: the foot is open).
+ * `footShare`: how far the open foot's edge lies under the jar's box, as a share of the jar's radius: it lies in the
+ * plate, so the wall stands straight in its light down to the plate's top.
+ * `wall`, `wallM`: the glass's wall as a share of the jar's radius, and its cap in metres, the jar's own (LAB, Dec 14,
+ * 2026; the lead's find of 3:13 PM MT: a thin double line where approved 16 has thick glass). At 0.0345 the wall was 14.5 mm,
+ * the glass's own cap (GLASS.wallM), and no larger share showed; with a cap of its own (the world seat's yes, 4:46 PM MT,
+ * src/world/glass/dress.ts `wallM`) 0.07 gives 29 mm: an outer line, a clear band and an inner line (SEEN on iPad Places
+ * at 7:42 PM beside approved 16; 0.095 with 40 mm was heavy). Starting numbers, by eye. `grade`: the
  * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
  * no picture and the weather inside was gone, SEEN Dec 7, 2026).
  * `ease`: the power the jar's share is raised to before its glass is mixed over what is behind it (./domes.ts). The rim's
  * light stands far over white, so mixed in by the bare share it was still plain at a share of 0.067 and the jar left in
  * one frame (SEEN Dec 12, 2026, Places to Now, instants 116 and 120 of 240); 1: the bare share.
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 }, ease: 2 } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.07, wallM: 0.03, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 }, ease: 2 } as const;
 
 /**
  * WHAT STANDS INSIDE A JAR (./dome-inside.ts; MOTION 7.5 and 12.6, approved 16). Each number read on Desktop stills of

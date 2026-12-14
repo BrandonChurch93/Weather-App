@@ -72,6 +72,8 @@ export interface GlassDressOptions {
   name?: string;
   /** A shell's wall as a share of the radius; GLASS.wallShare where none is given. Never more than GLASS.wallM. */
   wall?: number;
+  /** A shell's own cap of its wall, metres, in place of GLASS.wallM in its own materials alone (it also widens its inner rim's band by as much). None: the shared cap, and nothing moves. Asked by the land's builder for the jars of Places (the world seat's yes, Dec 14, 2026, 4:46 PM MT; lab). */
+  wallM?: number;
   /** The glass's own colour as what it takes of red, green and blue per metre of path; GLASS.absorbPerM where none is given. */
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
@@ -417,6 +419,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   if (opts.ior !== undefined) own.uIor = { value: opts.ior };
+  if (opts.wallM !== undefined) own.uWallM = { value: opts.wallM };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
   if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
   if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };
