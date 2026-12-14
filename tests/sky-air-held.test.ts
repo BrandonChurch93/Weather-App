@@ -33,6 +33,18 @@ describe('the air held through the fall after sunset (AIR_HELD, lab)', () => {
     }
   });
 
+  it('names a height for every minute while the night comes in, and no wider apart than 5 minutes after', () => {
+    // The sun goes down 0.17 to 0.19 degrees a minute on the Snow unit (Jan 15, Denver): with a height only every 5
+    // minutes the frame stood up to 0.55 of a level off the even course between them (MEASURED on e28684f5).
+    const heights = [from, ...row.at, to];
+    for (let i = 1; i < heights.length; i++) {
+      const gap = heights[i - 1]! - heights[i]!;
+      expect(gap).toBeGreaterThan(0.05);
+      expect(gap).toBeLessThan(heights[i]! > -9.1 ? 0.2 : 0.96);
+    }
+    expect(row.at.filter((deg) => deg > -9.1).length).toBe(35);
+  });
+
   it('is 1 with no row in hand, in a kind with no row, and outside the two heights', () => {
     for (let alt = 60; alt >= -60; alt -= 0.25) expect(airHeld(alt)).toBe(1);
     for (const kind of ['rain', 'sunny', 'clear_night', 'partly_cloudy_night', 'thunderstorm', 'blizzard']) {
