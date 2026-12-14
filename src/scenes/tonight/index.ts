@@ -11,7 +11,7 @@ import { cameraConfig, fitFraming, metresPerPx, restCamera, screenRest, shortFra
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX } from './settings';
 import { tubeLine, tubeTempNames } from './line';
-import { hoursIn } from './window';
+import { tonightHoursIn } from './window';
 
 const UNIT = 'tonight';
 
@@ -69,11 +69,10 @@ export default defineScene({
     // an outer hour's sculpture with it. An outer hour's column moves in by the least that keeps its drawn body in the window; 0 on every frame as
     // wide as the pictures, where the column is the label's own, to the bit. The framing is the one the camera is laid by (`restCamera`).
     const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
-    const hourWidePx = (hour / mPerPx) * framing.scale;
     // ONE PITCH (the lead's ruling D1821 (2), Dec 14, 2026, 12:25 PM MT: an even pitch across the hours at narrow widths; LAB, the
-    // lead's D1830 (4)): the hours between close up with the outer two toward one even pitch (`hoursIn`, ./window.ts), where the
+    // lead's D1830 (4)): the hours between close up with the outer two toward one even pitch (`tonightHoursIn`, ./window.ts), where the
     // pictures' own rhythm carried into the narrower row left gaps of 66, 71, 63 and 61 px at 320 wide.
-    const movesIn = hoursIn(points.slice(0, count).map(([column]) => column * framing.scale + framing.shiftX), hourWidePx, format.width);
+    const movesIn = tonightHoursIn(config, format);
     const centres = Array.from({ length: count }, (_, index) => {
       const [pointColumn, pictured] = points[index], labelTop = pictured - rows.lift[index];
       const column = pointColumn + movesIn[index]! / framing.scale;

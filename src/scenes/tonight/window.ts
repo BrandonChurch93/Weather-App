@@ -5,6 +5,11 @@
 // by the left. The outer sculptures move in along the tube by the least that keeps them whole and the hours between close up with
 // them in one pitch (./index.ts; D1821 (2)); the tube and every frame as wide as the pictures stay as they were, to the bit. Pure: the stage (./index.ts) reads it.
 
+import type { AppConfig } from '../../core/config';
+import type { WorldFormat } from '../../core/frame';
+import { cameraConfig, fitFraming, metresPerPx, screenRest, shortFraming } from '../camera';
+import { HOUR_POINTS, HOURS } from './settings';
+
 /**
  * `seenShare`: the share of an hour sculpture's box its drawn body takes across at the most. MEASURED on main f21aa1e8a, iPhone
  * 393 x 852 at 3 to 1: the sun with its rays 51 px of a box 70.8 px wide (the cloud 45.7 px, the stars under that).
@@ -54,4 +59,15 @@ export function hoursIn(columns: readonly number[], wide: number, frameWide: num
     const pitched = from + ((to - from) * index) / (count - 1);
     return rhythm + (pitched - rhythm) * even - column;
   });
+}
+
+/**
+ * The hours' moves in on a window, px of the frame, west to east (`hoursIn` fed the labels' columns under the framing the
+ * camera is laid by): one reading for the stage (./index.ts) and for the page's words (src/ui/screens/tonight.tsx).
+ */
+export function tonightHoursIn(config: AppConfig, format: Pick<WorldFormat, 'layout' | 'width' | 'height' | 'short'>): number[] {
+  const layout = format.layout, rest = screenRest(config, 'tonight', layout);
+  const framing = shortFraming(config, format, rest.box) ?? fitFraming(config, format);
+  const wide = (cameraConfig(config).heroes.hourSculpture.widthM / metresPerPx(config, layout, rest.distanceM)) * framing.scale;
+  return hoursIn(HOUR_POINTS[layout].slice(0, HOURS[layout]).map(([column]) => column * framing.scale + framing.shiftX), wide, format.width);
 }
